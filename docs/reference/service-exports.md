@@ -192,7 +192,8 @@ Without a token, `createRestHandler` throws a `ConfigError` that says how to mak
   throws `NOT_ALLOWED` for such a token, so it never gets the sources' own policy.
 - `callerOf("oauth", authInfo, options.auth)` takes the issuer from `authInfo.extra.issuer`. Write it
   exactly as `auth.issuer` or the entry of `auth.issuers` does: a token exchange sends the person's
-  token only when that issuer is the exchange's `tokenExchange.issuer`.
+  token only when that issuer is the exchange's `tokenExchange.issuer`. For another issuer, the
+  caller does not see the source (`SOURCE_NOT_FOUND`).
 - A secret in your options is a reference, `{ "env": "NAME" }` or `{ "file": "path" }`
   (`SECRET_REF`). `readSecret(ref, options, env)` reads it on every use, so a rotated file works
   without a restart. It trims one trailing newline and refuses a value with another line break or a
