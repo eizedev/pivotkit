@@ -131,7 +131,7 @@ const [view, setView] = useState({ rows: ["Product"], values: [{ field: "Sales",
 // in your chart's click handler: replace the filter on Region, keep the others
 setView((view) => ({
     ...view,
-    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"] }],
+    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"], blanks: "exclude" }],
 }));
 ```
 
@@ -150,6 +150,7 @@ These features are off by default, so a host decides:
 | `drillDownExport` | The drill-down's copy and download without Source data. | [The rows behind a number](../use/drill-down.md#copy-or-download-the-rows) |
 | `shareLink`, `persistView` | Links, and the tab's view. | [Sharing](../concepts/sharing.md) |
 | `templateStore` | Views in the browser. | [Templates and shared views](../concepts/templates.md) |
+| `server` | The report reads its rows from pivotkit-server with a short-lived token. | [Live rows](../reference/live-rows.md) |
 
 These are on by default, and a prop switches them off: `drillDown`, the rows behind a value, and the
 tips (`tips`). Every file and copy passes `onExport` first. See

@@ -4,7 +4,7 @@
 <text x="26" y="72" font-size="18" font-weight="600" fill="#1f2328">Your file</text>
 <text x="26" y="98" font-size="15" fill="#59636e">.xlsx  .csv  .tsv</text>
 <text x="26" y="120" font-size="15" fill="#59636e">.txt  .json</text>
-<text x="26" y="146" font-size="15" fill="#59636e">up to 100 MiB</text>
+<text x="26" y="146" font-size="15" fill="#59636e">100 MiB by default</text>
 <text x="202" y="92" font-size="15" fill="#59636e">drop</text>
 <path d="M190 105 H246" fill="none" stroke="#0969da" stroke-width="2"/><polygon points="236,100 246,105 236,110" fill="#0969da"/>
 <rect x="250" y="10" width="214" height="190" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>

@@ -75,7 +75,8 @@ with the data a moment later.
   `1,234` asks what it means.
 - Large files show their progress and can be cancelled. Excel files need the
   [pivotkit-xlsx plugin](https://pivotkit.eize.dev/reference/plugins/#pivotkit-xlsx).
-  [Load your own data](https://pivotkit.eize.dev/use/load-data/)
+
+[Load your own data](https://pivotkit.eize.dev/use/load-data/)
 
 ## Built into the app you already have
 
@@ -96,7 +97,7 @@ const [view, setView] = useState({ rows: ["Product"], values: [{ field: "Sales",
 // in your chart's click handler: replace the filter on Region, keep the others
 setView((view) => ({
     ...view,
-    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"] }],
+    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"], blanks: "exclude" }],
 }));
 ```
 
@@ -117,7 +118,7 @@ the same server and get the same numbers.
 </picture>
 
 A live link opens the report with its filters on the server's viewer page, which signs the person
-in. Both are off until you switch them on.
+in. Live rows (`server`) and the viewer page (`rest.browser.viewer`) are off by default.
 [Live rows in the browser](https://pivotkit.eize.dev/reference/live-rows/) ·
 [Server in 5 minutes](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/)
 
@@ -133,11 +134,11 @@ pivotkit takes on your company's look and name instead of showing its own.
 
 - **Your design.** Every colour, font, size, corner, focus ring and duration is a `--pk-*` CSS token.
   The chart, the HTML report, print and the Excel export take the same tokens. The report follows
-  your page's light or dark theme. [Theming](https://pivotkit.eize.dev/reference/theming/)
+  `data-theme` on your page or the system setting. [Theming](https://pivotkit.eize.dev/reference/theming/)
 - **Your words.** English and German built in. Replace any text, or add your own language.
   [Localisation](https://pivotkit.eize.dev/reference/localisation/)
-- **Your name.** The REST service and the MCP server show your name and icon, and link your own
-  documentation or none: [your own name and links](https://pivotkit.eize.dev/reference/branding/).
+- **Your name.** The REST service and the MCP server show your name and link your own documentation
+  or none; the MCP server and its page show your icon: [your own name and links](https://pivotkit.eize.dev/reference/branding/).
   The view files the report writes can point to your own copy of the schema
   ([`schemaUrl`](https://pivotkit.eize.dev/reference/react/#prop-schemaurl)).
 
