@@ -119,7 +119,8 @@ test("group titles: an unknown title, someone else's title or group, and a serve
             await linkOf(on, "Nobody's title"), // a title nobody gave
             await linkOf(on, "Board"), // the title of a group ana is not in
             await linkOf(on, OTHERS), // that group's ID
-            await linkOf(off, "Sales") // a title on a server without titles
+            await linkOf(off, "Sales"), // a title on a server without titles
+            await linkOf(on, "Sales", { groups: null }) // a sign-in that carries no groups
         ];
         for (const r of refusals) {
             assert.equal(r.status, 403, r.text);
@@ -149,7 +150,7 @@ test("group titles: an unknown title, someone else's title or group, and a serve
     }
 });
 
-test("group titles: a title that names more than one of the maker's groups is refused; one shared with someone else's group is not", async () => {
+test("group titles: a title that names more than one of the maker's groups is refused; one shared with someone else's group is not; a group comes before a title", async () => {
     const issuer = await localIssuer();
     // Team is the title of SALES and of OTHERS; FINANCE's title is SALES's ID
     const server = await serverOf(issuer, [
@@ -169,9 +170,15 @@ test("group titles: a title that names more than one of the maker's groups is re
         assert.equal(one.status, 200, one.text);
         assert.equal(await opens(server, one.value, [SALES]), 200);
         assert.equal(await opens(server, one.value, [OTHERS]), 403, "the link is SALES's, not the other Team's");
-        // a text that is one group's ID and another's title names two groups
-        assert.equal((await linkOf(server, SALES, { groups: [SALES, FINANCE] })).status, 403);
-        assert.equal((await linkOf(server, SALES, { groups: [SALES] })).status, 200);
+        // a group comes first: FINANCE's title SALES does not hide the group SALES
+        const id = await linkOf(server, SALES, { groups: [SALES, FINANCE] });
+        assert.equal(id.status, 200, id.text);
+        assert.equal(await opens(server, id.value, [SALES]), 200);
+        assert.equal(await opens(server, id.value, [FINANCE]), 403);
+        // without SALES among her groups, the text is FINANCE's title
+        const titled = await linkOf(server, SALES, { groups: [FINANCE] });
+        assert.deepEqual(titled.data.access, { level: "group", title: SALES });
+        assert.equal(await opens(server, titled.value, [FINANCE]), 200);
     } finally {
         await server.close();
         await issuer.close();
@@ -210,7 +217,7 @@ test("rest.browser.groupTitles is checked: a group once, a title on one line of 
     const base = { sources: { s: { file: "x.csv" } } };
     const of = (groupTitles) => () => validateOptions({ ...base, rest: { browser: { levels: ["group"], groupTitles } } });
     assert.doesNotThrow(of(TITLES));
-    for (const title of ["", "   ", "x".repeat(81), "Sales\nTeam", "Sales\u0007", "Sales‮Team", "Sales⁦", "Sales Team"]) {
+    for (const title of ["", "   ", " Sales", "Sales ", "x".repeat(81), "Sales\nTeam", "Sales\u0007", "Sales\u202eTeam", "Sales\u2066", "Sales\u2028Team", "Sales\u200b", "\ufeffSales", "Sa\u2060les"]) {
         assert.throws(of([{ group: SALES, title }]), /rest\.browser\.groupTitles\[0\]\.title: a name of 1 to 80 characters on one line/, JSON.stringify(title));
     }
     assert.doesNotThrow(of([{ group: SALES, title: "x".repeat(80) }]));

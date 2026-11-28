@@ -58,9 +58,11 @@ const linkRefusal = (why, message) => Object.assign(new OperationError("NOT_ALLO
 export const NOT_OWN_GROUP = "a group link names one of your own groups: as your sign-in carries it, or by its title where the operator gives one";
 
 /**
- * The group of the caller's own that a group link names: `given` is one of their groups, or the
- * title rest.browser.groupTitles gives one of them (exactly, case and all). NOT_ALLOWED when none of
- * their groups is meant (NOT_OWN_GROUP), and when more than one is: the caller then gives the group.
+ * The group of the caller's own that a group link names: `given` is one of their groups, or else the
+ * title rest.browser.groupTitles gives one of them (exactly, case and all). A group comes first, so a
+ * title never hides a group, and turning titles on changes no link made by a group. NOT_ALLOWED when
+ * none of their groups is meant (NOT_OWN_GROUP), and when a title names more than one: the caller
+ * then gives the group.
  * @param {import("./config.js").ServerOptions} options
  * @param {import("./registry.js").Caller} caller
  * @param {unknown} given
@@ -69,7 +71,7 @@ export const NOT_OWN_GROUP = "a group link names one of your own groups: as your
 function groupOf(options, caller, given) {
     const titles = new Map(browserSettingsOf(options).groupTitles.map((e) => [e.group, e.title]));
     const own = typeof given === "string" ? [...new Set(caller.groups ?? [])] : [];
-    const meant = own.filter((g) => g === given || titles.get(g) === given);
+    const meant = own.includes(/** @type {string} */ (given)) ? [/** @type {string} */ (given)] : own.filter((g) => titles.get(g) === given);
     if (!meant.length) {
         throw new OperationError("NOT_ALLOWED", NOT_OWN_GROUP);
     }
@@ -81,10 +83,11 @@ function groupOf(options, caller, given) {
 }
 
 /**
- * The pk-access value of a level for a link a caller makes, and how create_link shows the level:
- * a group by its title where the operator gives one, else as the caller's sign-in carries it. NOT_ALLOWED on a server without the
- * browser path (no profile reads rows), for a level the instance does not offer, a group the caller is not in, and "me" or a group for a person of an external
- * issuer (record 0014: no links bound to a sign-in).
+ * The pk-access value of a level for a link a caller makes, and the level as create_link shows it
+ * (`shown`: a group by its title where the operator gives one, else as the sign-in carries it).
+ * NOT_ALLOWED on a server without the browser path (no profile reads rows), for a level the
+ * instance does not offer, a group the caller is not in, and "me" or a group for a person of an
+ * external issuer (record 0014: no links bound to a sign-in).
  * @param {() => Promise<{ access: Buffer }>} keys
  * @param {import("./config.js").ServerOptions} options
  * @param {import("./registry.js").Caller} caller

@@ -44,26 +44,30 @@ request to the provider and no right more. #1038 sets the rules for the lookup.
 
 The rules:
 
-- `create_link` resolves `group` only among the groups of the maker's own token. It matches a
-  group as the claim carries it, or its title, exactly as written.
+- `create_link` resolves `group` only among the groups of the maker's own token, exactly as
+  written. A group as the claim carries it comes first. Only when none of the maker's groups is
+  that text does it look for a title. So a title never hides a group, and turning titles on changes
+  no call that names a group.
 - No match gets one refusal. Its words are the same for a title nobody gave, a group or a title the
   maker is not in, and a server without titles. It does not repeat what was asked for. So the
   answer tells nothing about other people's groups.
-- More than one match is refused, and the maker gives the group as the claim carries it. Only the
-  maker's own groups count, so this says nothing about anyone else's. A text that is one group's ID
-  and another group's title counts as two matches.
+- A title that names more than one of the maker's groups is refused, and the maker gives the group
+  as the claim carries it. Only the maker's own groups count, so this says nothing about anyone
+  else's.
 - `pk-access` holds the digest of the group, never of its title. A link keeps opening for its group
   when the title changes or goes.
-- A title follows the rule of a parameter's title (0022): one line of at most 80 characters, without
-  control or bidi characters. Each group has one title at most. The list has at most 1,000 entries.
+- A title follows the rule of a parameter's title (0022), one rule in one place: one line of at
+  most 80 characters, without spaces at either end and without control, bidi or other invisible
+  characters. Two titles that look alike are then alike. Each group has one title at most. The list
+  has at most 1,000 entries.
 - The answer's `access` names the level, and a group by its title where it has one, else as the
   claim carries it. The answer does not add the ID when the maker gave the title.
 
 On and off: titles are on when `rest.browser.groupTitles` is set, and off when it is not. There is
 no switch of its own. A list and a switch would be two settings for one choice, and principle 5 of
-PRODUCT.md asks for no toggle without a clear benefit. 0022 does the same for parameter titles.
-To switch titles off, the operator removes the list. Links made by a title keep working, since they
-hold the group.
+PRODUCT.md asks for no toggle without a clear benefit. Parameter titles (0022) have no switch
+either. To switch titles off, the operator removes the list. Links made by a title keep working,
+since they hold the group.
 
 ### Consequences
 
@@ -71,6 +75,9 @@ hold the group.
 - Good: other people's groups stay unknown to the maker, and a link does not depend on a title.
 - Bad: the operator keeps the titles in step with the provider by hand. A renamed group keeps its
   old title until the configuration changes.
+- Bad: an operator cannot keep titles in the configuration while they are off.
+- Bad: the maker and their AI client read the operator's title. An internal name written into it
+  reaches them.
 - Bad: titles match exactly. "sales" does not find "Sales". The refusal says how to name the group.
 - Bad: a person in two groups of the same title has to give the ID. `check-config` warns about
   shared titles.

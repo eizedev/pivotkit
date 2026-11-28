@@ -324,14 +324,15 @@ titles, and `create_link` takes `group` by its title too:
 
 - Without `rest.browser.groupTitles`, `group` is the group as the sign-in carries it. Remove the
   list to switch titles off.
-- A title is one line of at most 80 characters, without control or bidi characters. Each group
-  has one title at most.
-- `create_link` looks `group` up among the maker's own groups only, exactly as written: as the
-  sign-in carries a group, or as its title.
+- A title is one line of at most 80 characters, without spaces at either end and without control,
+  bidi or other invisible characters. Each group has one title at most. The maker and their AI
+  client see it: write no internal names into it.
+- `create_link` looks `group` up among the maker's own groups only, exactly as written. A group as
+  the sign-in carries it comes first, then a title. So titles never change a link made by a group.
 - The refusal is the same for a title nobody gave, a group or a title the maker is not in, and a
   server without titles. It does not say whether a title exists.
-- A text that names more than one of the maker's groups is refused, also when it is one group's ID
-  and another's title. The maker then gives the group as the sign-in carries it.
+- A title that names more than one of the maker's groups is refused. The maker then gives the group
+  as the sign-in carries it.
 - `pk-access` holds the group's digest, never its title. A link keeps opening for the group when its
   title changes or goes.
 - `check-config` counts the titles. It warns when `rest.browser.levels` has no `group`, when the

@@ -62,6 +62,9 @@ test("params: a declaration is checked when the configuration is", () => {
         [{ x: { type: "string", title: "Customer\u001b[31m" } }, /title must be a name/],
         [{ x: { type: "string", title: "Customer \u202enumber" } }, /title must be a name/],
         [{ x: { type: "string", title: "a".repeat(81) } }, /title must be a name/],
+        // invisible, and spaces at either end: two titles that look alike are alike
+        [{ x: { type: "string", title: "Customer\u200b" } }, /title must be a name/],
+        [{ x: { type: "string", title: "Customer " } }, /title must be a name/],
         [{ x: { type: "string", title: 5 } }, /title must be a name/],
         [Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${i}`, { type: "string" }])), /at most 16 parameters/]
     ];
