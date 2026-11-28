@@ -37,8 +37,11 @@ function valueText(value, type) {
 /** The filter types that work on a field of a type (FILTERS' field-type matrix); a data set has no groupings. */
 const filtersFor = (type) => Object.keys(FILTERS).filter((t) => FILTERS[t].fields.includes(type));
 
-/** A field's name in a summary's words: capped as a value is (a data set's names are data too). */
-const nameText = (name) => /** @type {string} */ (valueText(name, "string"));
+/**
+ * A field's name in a summary's words and messages: without control, invisible or direction
+ * characters (shown()), capped as a value is (a data set's names are data too).
+ */
+const nameText = (name) => /** @type {string} */ (valueText(shown(name), "string"));
 
 /**
  * @typedef {object} FieldSummary
@@ -71,9 +74,12 @@ function checkFieldList(list, prefix, rawArray) {
             const tail = rawArray ? ` (allowed types: ${allowed}); encode() the rows first if passing raw rows` : `; allowed types: ${allowed}`;
             throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has no type${tail}`);
         }
-        if (typeof type !== "string" || !/** @type {readonly string[]} */ (FIELD_TYPES).includes(type)) {
-            const shownType = typeof type === "string" ? JSON.stringify(shown(type)) : shown(type);
-            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has unknown type ${shownType}; allowed types: ${allowed}`);
+        if (typeof type !== "string") {
+            // not its value: `type: null` would read "unknown type null" beside the allowed "null"
+            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has a type that is not a string; allowed types: ${allowed}`);
+        }
+        if (!/** @type {readonly string[]} */ (FIELD_TYPES).includes(type)) {
+            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has unknown type ${JSON.stringify(shown(type))}; allowed types: ${allowed}`);
         }
     }
 }

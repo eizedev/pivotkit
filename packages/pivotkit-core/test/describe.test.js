@@ -84,6 +84,42 @@ test("describeSource: each field's type, items, blanks, range, and what works on
     assert.ok(long.text.length < 200 && long.fields[0].text.length < 200, long.text);
 });
 
+test("describeSource: field names in its messages and texts lose control, invisible and direction characters", () => {
+    // a direction override, a zero-width space, a bell and a NUL; a line break becomes a space
+    const name = "Re‮gion​\u0007\u0000\nEast";
+    const clean = /[\u0000-\u001f​‮]/u;
+    const messageOf = (input) => {
+        try {
+            describeSource(input);
+        } catch (e) {
+            return /** @type {Error} */ (e).message;
+        }
+        assert.fail(`no error for ${JSON.stringify(input)}`);
+    };
+    for (const input of [[{ name }], [{ name, type: "Number" }], [{ name, type: 3 }], { fields: [{ name }] }, { schema: { fields: [{ name, type: "bogus" }] } }]) {
+        const message = messageOf(input);
+        assert.ok(message.includes('("Region East")'), message);
+        assert.doesNotMatch(message, clean);
+    }
+    for (const d of [describeSource(encode([{ [name]: 1 }])), describeSource({ fields: [{ name, type: "number" }] })]) {
+        assert.equal(d.fields[0].name, name, "the structured name stays as the data has it");
+        assert.equal(d.fields[0].text.startsWith("Region East: number"), true, d.fields[0].text);
+        assert.ok(d.text.includes("Region East (number)"), d.text);
+        assert.doesNotMatch(d.text, clean);
+        assert.doesNotMatch(d.fields[0].text, clean);
+    }
+});
+
+test("describeSource: a type that is no string is named as such, not as the allowed type null", () => {
+    for (const input of [[{ name: "A", type: null }], { fields: [{ name: "A", type: null }] }]) {
+        assert.throws(
+            () => describeSource(input),
+            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message.includes('("A") has a type that is not a string;') && e.message.match(/null/g)?.length === 1,
+            JSON.stringify(input)
+        );
+    }
+});
+
 test("describeView: an invalid view says so in its words, and an empty list of items is named", () => {
     const d = describeView({ version: 2, rows: ["Nope"], filters: [{ field: "Region", type: "compare", op: "!=", value: 3, blanks: "exclude" }] }, data);
     assert.equal(d.valid, false);
