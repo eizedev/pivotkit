@@ -459,9 +459,9 @@ function TopicFirst({ topic, labels, onPick, onOpen }) {
 
 /**
  * The search of a menu: every choice of every level, by its text and its path. Enter runs only a hit
- * the arrow keys moved to; nothing found says so.
+ * the arrow keys moved to; nothing found says so, and so do more hits than show (`hasMore`).
  */
-function SearchHits({ hits, labels, onPick, onOpen, close, hasMore }) {
+function SearchHits({ hits, hasMore, labels, onPick, onOpen, close }) {
     if (!hits.length) {
         return (
             <p className="pk-hint pk-level-nothing" role="status" data-testid="menu-search-nothing">
@@ -584,10 +584,7 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
     const first = () => {
         const typed = search && query.trim() ? query : "";
         const shown = typed && filter ? filter(typed) : topics;
-        const entries = typed && !filter ? searchEntries(topics, query) : null;
-        const result = entries ? searchHits(entries, query, labels.lang) : null;
-        const hits = result?.hits ?? null;
-        const hasMore = result?.hasMore ?? false;
+        const found = typed && !filter ? searchHits(searchEntries(topics, query), query, labels.lang) : null;
         const none = typed && filter && !shown.some((t) => !t.hidden && (t.groups ?? []).some((g) => g.choices.length));
         return (
             <>
@@ -620,8 +617,8 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
                     </label>
                 ) : null}
                 <Scroller className="pk-level-first">
-                    {hits || none ? (
-                        <SearchHits hits={hits ?? []} labels={labels} onPick={pick} onOpen={open} close={close} hasMore={hasMore} />
+                    {found || none ? (
+                        <SearchHits hits={found?.hits ?? []} hasMore={found?.hasMore} labels={labels} onPick={pick} onOpen={open} close={close} />
                     ) : (
                         <MenuList label={name} close={close} testId="level-first" lang={labels.lang}>
                             {shown.map((t) => (

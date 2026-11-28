@@ -921,7 +921,7 @@ export const SEARCH_HITS = 8;
 
 /**
  * The entries every word of `query` is found in (its text or its path), at most SEARCH_HITS; those
- * whose text starts with the query first.
+ * whose text starts with the query first. `hasMore`: more entries match than `hits` holds.
  * @param {SearchEntry[]} entries
  * @param {string} query
  * @param {string} [locale]
@@ -930,29 +930,20 @@ export const SEARCH_HITS = 8;
 export function searchHits(entries, query, locale) {
     const lower = (s) => s.toLocaleLowerCase(locale);
     const words = lower(query).split(/\s+/).filter(Boolean);
-
     if (!words.length) {
         return { hits: [], hasMore: false };
     }
-
     const found = entries.filter((e) => {
         const text = lower(`${e.text} ${e.path} ${e.topic.keywords ?? ""} ${e.choice?.keywords ?? e.keywords ?? ""}`);
         return words.every((w) => text.includes(w));
     });
-
     // a stable sort: the entries with the first word among their own keywords ("percent": the shares
     // of Show as), then those whose text starts with it, in their order, then the rest
     const own = (/** @type {SearchEntry} */ e) => lower(e.choice?.keywords ?? "").split(/\s+/).includes(words[0]);
     const rank = (/** @type {SearchEntry} */ e) => (own(e) ? 0 : lower(e.text).startsWith(words[0]) ? 1 : 2);
-
-    const all = [0, 1, 2].flatMap((r) => found.filter((e) => rank(e) === r));
-
-    return {
-        hits: all.slice(0, SEARCH_HITS),
-        hasMore: all.length > SEARCH_HITS,
-    };
+    const ranked = [0, 1, 2].flatMap((r) => found.filter((e) => rank(e) === r));
+    return { hits: ranked.slice(0, SEARCH_HITS), hasMore: ranked.length > SEARCH_HITS };
 }
-
 
 /**
  * A row's accessible name: "Filter, 3 of 12, changed" (`changedWord`: ", changed").
