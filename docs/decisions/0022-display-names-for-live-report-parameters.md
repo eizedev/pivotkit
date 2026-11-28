@@ -1,7 +1,7 @@
 ---
 title: Display names for a live report's parameters come from the source
 description: A source's parameter may have a title, set by the operator. The rows answer carries the titles of the parameters a caller sent, and a live report shows them in place of the technical names.
-status: proposed
+status: accepted
 date: 2026-11-28
 ---
 
