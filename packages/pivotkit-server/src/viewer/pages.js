@@ -21,7 +21,11 @@ export const OWN_PATH = `${VIEWER_PATH}/_`;
  */
 export const VIEWER_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-/** The page's words. `{name}` is the operator's name (branding.name). */
+/**
+ * The page's words. `{name}` is the operator's name (branding.name). `report` is what the report says
+ * on this page in place of its own texts (pivotkit-react's labels.server): here the sign-in that ended
+ * is not a reload of the host's page but a new sign-in, which brings back the view the person had.
+ */
 export const TEXTS = Object.freeze({
     en: {
         brand: "{name} report",
@@ -29,6 +33,10 @@ export const TEXTS = Object.freeze({
         script: "This page needs JavaScript to show the report.",
         again: "Sign in again",
         reference: "Request id",
+        report: {
+            expired: { title: "Your sign-in for this report has ended", text: "For your security, a sign-in only lasts a while. Sign in again to see the data. The report keeps your view.", action: "Sign in again" },
+            expiredData: { text: "The data could not be refreshed. The report still shows the data from {time}. Sign in again to refresh it." }
+        },
         answers: {
             NOT_FOUND: { heading: "Page not found", text: "There is no such report page. Check that the whole link was copied." },
             LINK_TOO_LONG: { heading: "Link too long", text: "This link is longer than the sign-in can take. Ask for a link with fewer settings." },
@@ -50,6 +58,10 @@ export const TEXTS = Object.freeze({
         script: "Diese Seite braucht JavaScript, um den Bericht zu zeigen.",
         again: "Erneut anmelden",
         reference: "Anfrage-ID",
+        report: {
+            expired: { title: "Die Anmeldung für diesen Bericht ist abgelaufen", text: "Aus Sicherheitsgründen gilt eine Anmeldung nur eine Weile. Erneut anmelden, um die Daten zu sehen. Der Bericht behält die Ansicht.", action: "Erneut anmelden" },
+            expiredData: { text: "Die Daten konnten nicht aktualisiert werden. Der Bericht zeigt weiter die Daten von {time}. Erneut anmelden, um sie zu aktualisieren." }
+        },
         answers: {
             NOT_FOUND: { heading: "Seite nicht gefunden", text: "Diese Berichtsseite gibt es nicht. Prüfen Sie, ob der ganze Link kopiert wurde." },
             LINK_TOO_LONG: { heading: "Link zu lang", text: "Dieser Link ist länger, als die Anmeldung annimmt. Bitten Sie um einen Link mit weniger Einstellungen." },

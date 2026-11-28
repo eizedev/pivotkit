@@ -626,11 +626,11 @@ const storedSheet = (target, ctx) => (target.storeSource && target.storeSource =
 /**
  * The note under Share: what leaves the report with a view (filter values can be values of the data).
  * With a server, a link keeps parameters in its address: it says which, before whose rights apply.
- * @param {{ canLink?: boolean, keepQuery?: Array<[string, string]> }} share
+ * @param {{ canLink?: boolean, keepQuery?: Array<[string, string]>, keepTitles?: unknown }} share
  * @param {any} labels
  */
 function shareNote(share, labels) {
-    const params = share.canLink ? paramsText(share.keepQuery ?? []) : "";
+    const params = share.canLink ? paramsText(share.keepQuery ?? [], share.keepTitles) : "";
     return params ? `${fill(labels.shareKeeps, { params })} ${labels.sharePrivacy}` : labels.sharePrivacy;
 }
 

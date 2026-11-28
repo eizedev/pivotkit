@@ -18,7 +18,9 @@
  * 4. The answer is the page with the report: the token is in its data block, never in an address,
  *    a cookie or the log. The script takes it into memory, puts the link's address and view back in
  *    the address bar, and gives it to the report as its getToken(). When the report asks for
- *    another, the page signs in again (step 1). The person's access token never reaches the browser.
+ *    another, the report says that the sign-in ended, with Sign in again (TEXTS' report); that
+ *    button loads the page again, which signs in again (step 1) and keeps the view the person had.
+ *    The person's access token never reaches the browser.
  *
  * /live/_/ holds the page's script and style and the built pivot-report element (viewer/assets.js).
  */
@@ -258,8 +260,10 @@ export async function createViewerHandler(context, rest, runtime = {}) {
         // window's is the operator's name), and not the parameters the source takes
         const given = Boolean(shown.data.token);
         const heading = given ? input.title : brand.name;
-        const report = given ? { source: input.source, params: input.names } : {};
-        return viewerPage(brand, languageOf(request), { heading, report: true, title: given, headers: { "set-cookie": cookie }, data: { step: "report", to: entry.to, ...report, ...shown.data } });
+        // texts: what the report says when this token ends; a page without a token needs none
+        const lang = languageOf(request);
+        const report = given ? { source: input.source, params: input.names, texts: TEXTS[lang].report } : {};
+        return viewerPage(brand, lang, { heading, report: true, title: given, headers: { "set-cookie": cookie }, data: { step: "report", to: entry.to, ...report, ...shown.data } });
     }
 
     /** The answer of a request after its precheck. */

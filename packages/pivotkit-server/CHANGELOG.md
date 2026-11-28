@@ -28,7 +28,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `rest.browser.viewer` serves `/live/<source>`, the server's own page for a live link. It signs
   the person in with the download links' client (one more redirect URI, `/live/_/callback`), reads
   their rights from the access token of that sign-in, and shows the report with a browser token
-  only. No session follows. It needs pivotkit-element installed next to the server, in the range of
+  only. No session follows: when the browser token has ended, the report says "Your sign-in for this
+  report has ended" with **Sign in again**, in English or German, and the view the person had comes
+  back after the sign-in ([#1022](https://github.com/eizedev/pivotkit/issues/1022)). It needs
+  pivotkit-element installed next to the server, in the range of
   the new optional peer dependency; the container image holds its built files. A sign-in counts against the person's REST rate limit. The log
   has a `viewer` line per sign-in. `check-config` names the redirect URI and the scopes, and warns
   when the page is not served, the sign-in lacks `rest.requiredScopes`, pivotkit-element is missing
@@ -45,6 +48,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - `tokenExchange.issuer`: the issuer whose people a token exchange serves, required with more than
   one issuer. A person of another issuer does not see such a source, and their token never goes to
   its token endpoint. `check-config` lists each issuer with its audience and scopes.
+- `sources.<id>.params.<name>.title`: the name a live report shows for a parameter, at most 80
+  characters on one line. `list_sources` lists it, and the rows answer gives the titles of the
+  parameters the caller sent as `paramTitles`. An older server refuses a configuration with `title`
+  ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed
 

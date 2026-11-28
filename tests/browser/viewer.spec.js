@@ -3,6 +3,8 @@
 // flow with PKCE, checked for real), and the report on the server's own origin with its rows. Under
 // the page's own Content-Security-Policy header: no violation in any engine. The link's view comes
 // back after the sign-in, the address never holds the token, the page's data block is gone once read.
+// A sign-in that ended says so and waits for Sign in again, which keeps the person's view; the
+// report's other link opens with its own view.
 // Then the states: a link not shared with this account, a cancelled sign-in and its Sign in again,
 // in German too; light and dark, wide and at 390 px, every text 4.5:1 or more.
 import { createHash, randomBytes } from "node:crypto";
@@ -164,26 +166,72 @@ test("a live link: the page signs in at the provider, shows the report with the 
     }
 });
 
-test("the report reads again after its token ran out: the page signs in again, and the report comes back with the view the tab kept", async ({ page }) => {
+test("the report reads again after its token ran out: it says the sign-in ended and waits; Sign in again brings back the view the person had", async ({ page }) => {
     const viewer = await viewerServer();
     try {
         await page.clock.install();
         await page.goto(`${viewer.server.url}/live/sales${FRAGMENT}`);
-        await expect(page.locator("pivot-report").getByTestId("pivot-table")).toContainText("37");
+        const report = page.locator("pivot-report");
+        await expect(report.getByTestId("pivot-table")).toContainText("37");
+        // the person changes the view: Region moves to the columns
+        await report.getByTestId("swap").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
         const signIns = [];
         page.on("request", (r) => r.url().includes("/live/_/sign-in") && signIns.push(r.url()));
-        // past the token's 5 minutes the report keeps its rows; reading them again asks for a new token,
-        // and the page goes to the sign-in
+        // past the token's 5 minutes the report keeps its rows; reading them again needs a new
+        // sign-in: the report says so over its rows, and the page stays
         await page.clock.runFor("06:00");
+        await report.evaluate((el) => /** @type {any} */ (el).refresh());
+        const banner = report.getByTestId("server-banner");
+        await expect(banner).toHaveAttribute("data-state", "expired");
+        await expect(banner).toContainText("Your sign-in for this report has ended");
+        await expect(banner).toContainText(/The report still shows the data from \d{1,2}:\d{2}( [AP]M)?\. Sign in again to refresh it\./);
+        await page.clock.runFor("01:00");
         expect(signIns).toHaveLength(0);
+        await expect(report.getByTestId("pivot-table")).toContainText("37");
         const back = page.waitForResponse((r) => r.url().includes("/live/_/callback"));
-        await page.locator("pivot-report").evaluate((el) => /** @type {any} */ (el).refresh());
+        await banner.getByRole("button", { name: "Sign in again" }).click();
         await back;
         expect(signIns).toHaveLength(1);
         await expect(page.locator("pivot-report").getByTestId("pivot-table")).toContainText("37");
-        // the view is the tab's (persist-view), not the link's fragment, which is gone
+        // the view is the one the person had (persist-view), not the link's fragment, which is gone
+        await expect(page.locator("pivot-report").getByTestId("zones-sub")).toContainText("Columns: Region");
         expect(page.url()).toBe(`${viewer.server.url}/live/sales`);
+        // ended again, but the person opens another link to the report instead: its own view
+        await page.clock.runFor("06:00");
+        await page.locator("pivot-report").evaluate((el) => /** @type {any} */ (el).refresh());
+        await expect(page.locator("pivot-report").getByTestId("server-banner")).toHaveAttribute("data-state", "expired");
+        // (a page in between: a link that differs only in its fragment would not load the page anew)
+        await page.goto("about:blank");
+        await page.goto(`${viewer.server.url}/live/sales#pivot=${encodeViewLink({ ...VIEW, rows: ["Customer"] })}`);
+        await expect(page.locator("pivot-report").getByTestId("zones-sub")).toContainText("Rows: Customer");
     } finally {
+        await viewer.close();
+    }
+});
+
+test("a sign-in that ended before any rows came says so in place of the report, in German", async ({ browser }) => {
+    const viewer = await viewerServer();
+    const de = await browser.newContext({ locale: "de-DE" });
+    try {
+        const page = await de.newPage();
+        // the browser logs the 401 the test answers on purpose
+        const problems = watchConsole(page, { ignore: [new RegExp(`${EXPECTED.source}|^Failed to load resource: the server responded with a status of 401`)] });
+        await page.clock.install();
+        // the rows route refuses the first token as ended: the report asks for another and gets none
+        let refused = true;
+        await page.route("**/api/v1/sources/records", (route) => (refused ? route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ code: "INVALID_TOKEN" }) }) : route.continue()));
+        await page.goto(`${viewer.server.url}/live/sales${FRAGMENT}`);
+        const state = page.locator("pivot-report").getByTestId("server-state");
+        await expect(state).toHaveAttribute("data-state", "expired");
+        await expect(state).toContainText("Die Anmeldung für diesen Bericht ist abgelaufen");
+        await expect(state).toContainText("Der Bericht behält die Ansicht.");
+        refused = false;
+        await state.getByRole("button", { name: "Erneut anmelden" }).click();
+        await expect(page.locator("pivot-report").getByTestId("pivot-table")).toContainText("Gesamtergebnis");
+        expect(problems).toEqual([]);
+    } finally {
+        await de.close();
         await viewer.close();
     }
 });

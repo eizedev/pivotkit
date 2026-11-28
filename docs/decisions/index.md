@@ -43,3 +43,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0019](0019-more-than-one-oauth-issuer.md) | More than one OAuth issuer, each checked on its own | accepted | 2026-11-28 |
 | [0020](0020-browser-tokens-for-live-rows.md) | A browser token for the rows of one report | accepted | 2026-11-28 |
 | [0021](0021-the-browser-path.md) | The browser path for live reports | accepted | 2026-11-28 |
+| [0022](0022-display-names-for-live-report-parameters.md) | Display names for a live report's parameters come from the source | proposed | 2026-11-28 |

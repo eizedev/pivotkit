@@ -10,6 +10,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 - `create_link` takes `access`: the access level of a live link (`me`, `signedIn`, or `group` with
   `group`). pivotkit-server signs it into the link.
+- `list_sources` gives a parameter's `title` where the source declares one
+  ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed
 

@@ -17,15 +17,22 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - Its states: a message in place of the report while it shows no rows (no access, the link not
   shared with this account or no longer working, a link that does not fit, the sign-in ended, failed
   or too large, too much data, the server busy or not reachable), a banner above the report when
-  reading rows again fails, and after 3 seconds a line over the skeleton. A line for IT support names
-  the server's code and request id where there is one. `onServerState`
-  gets every state, never the token. The texts are `labels.server`, English and German
+  reading rows again fails, and after 3 seconds a line over the skeleton. A line for IT support
+  names the server's code and request id where there is one. `onServerState` gets every state,
+  never the token. The texts are `labels.server`, English and German
   ([#621](https://github.com/eizedev/pivotkit/issues/621)).
+- A busy server's `Retry-After` of up to 60 seconds is counted down, and the report then reads
+  again on its own, once; **Try again** stays. A host with its own language adds the new texts
+  `labels.server.busy.textAuto` and `saidAuto`
+  ([#1018](https://github.com/eizedev/pivotkit/issues/1018)).
 - Copy link of a report with a server keeps the parameters it read and `pk-access`. The toast and
   the share note name the parameters ([#621](https://github.com/eizedev/pivotkit/issues/621)).
 - The rows' state, the network code, the states and their texts load on first use
   (`dist/chunks/server-module-*.js`). A report without `server` loads none of it; a report with one
   shows its skeleton until it is here.
+- A report with a server names its parameters in the toast and the share note by the server's
+  `title` for them, else by their name in the link
+  ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed
 
@@ -44,6 +51,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   palette's colour had an empty swatch and its colour field started at black, and a pale colour set
   there showed lighter than its tile. The picker opens on the colour set, and a hidden tile keeps
   its colour in the list ([#1009](https://github.com/eizedev/pivotkit/issues/1009)).
+- The menu search says when it shows only the first 8 results
+  ([#851](https://github.com/eizedev/pivotkit/issues/851), [#941](https://github.com/eizedev/pivotkit/pull/941), thanks @harshita-jangra).
 
 ## [0.11.0] - 2026-11-26
 

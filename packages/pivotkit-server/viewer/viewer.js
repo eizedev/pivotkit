@@ -3,11 +3,16 @@
 //
 // - "start": the link was opened. The view in the fragment never reaches the server, so the tab
 //   keeps it (sessionStorage) and goes to the sign-in, which comes back with the report's page.
+//   After a sign-in that ended while the report showed rows (below), the page's address as it was
+//   brings back the view the person had (persist-view), not the link's: the tab keeps no view of
+//   it. Before any rows came, the person had only the link's view, so it stays. Another link to the
+//   report, with a view of its own, opens with that view.
 // - "report": signed in. The browser token is in the block; it stays in memory only. The link's
 //   address and view go back into the address bar, so a reload or Copy link uses the link, and the
 //   report reads its rows with the token. When the report asks for another (it reads again after
-//   the token expired), the page signs in again, and the report comes back with the view the person
-//   had (persist-view), not the link's.
+//   the token expired), the page does not leave: getToken() gives nothing, and the report says that
+//   the sign-in ended, in the page's words (the block's texts), with Sign in again. That button
+//   loads the page again, which signs in.
 // - any other: a sign-in that failed; its button signs in again with the link this tab opened.
 
 const STORE = "pivotkit-live:";
@@ -41,7 +46,12 @@ block?.remove();
 
 if (data.step === "start") {
     const link = location.pathname + location.search;
-    session.set(`view:${link}`, location.hash);
+    // the sign-in that ended is this address as the report left it: the element's Sign in again
+    // reloads it, and a GET of /live/<source> is always this step. Another link to the report, with
+    // a view of its own, opens with that view; the same address opened anew counts as that reload
+    const ended = session.get("ended") === link + location.hash;
+    session.set("ended", "");
+    session.set(`view:${link}`, ended ? "" : location.hash);
     session.set("last", link);
     signIn(link);
 } else if (data.step === "report") {
@@ -59,10 +69,11 @@ if (data.step === "start") {
 
 /**
  * The report of a live link: pivot-report with the server's rows. Its first getToken() is the
- * sign-in's answer (a token, or the refusal the report shows as its state); a later one signs in again.
+ * sign-in's answer (a token, or the refusal the report shows as its state); a later one gives nothing,
+ * so the report says that the sign-in ended, and its button loads this page again.
  * A refused person's page names neither the source nor its parameters: the report then takes the
  * source from the link they opened, and shows the refusal.
- * @param {{ to: string, source?: string, params?: string[], lang: string, token?: unknown, problem?: unknown, failed?: boolean }} page
+ * @param {{ to: string, source?: string, params?: string[], lang: string, texts?: object, token?: unknown, problem?: unknown, failed?: boolean }} page
  */
 async function showReport(page) {
     await import("./element/index.js");
@@ -82,16 +93,27 @@ async function showReport(page) {
     if (page.lang === "de") {
         report.setAttribute("locale", "de-DE");
     }
+    // the sign-in that ended says "Sign in again", as this page does
+    if (page.texts) {
+        report.labels = { server: page.texts };
+    }
+    // whether the report showed rows: only then does it keep a view of the person's own (persist-view)
+    let shown = false;
+    report.addEventListener("pivot-server-state", (e) => {
+        shown ||= /** @type {CustomEvent} */ (e).detail?.state === "ready";
+    });
     let answer = { token: page.token, problem: page.problem, failed: page.failed };
     report.getToken = () => {
         const first = answer;
         answer = null;
         if (!first) {
-            // a new token: sign in again; the page leaves, so no answer comes. Without the
-            // link's view, the report opens with the one it keeps for this tab
-            session.set(`view:${page.to}`, "");
-            signIn(page.to);
-            return new Promise(() => {});
+            // a new token needs a new sign-in: the report says so and waits for the person. Its
+            // button (or a reload) signs in, and the report opens with the view it keeps for this
+            // tab, or the link's when it never showed rows
+            if (shown) {
+                session.set("ended", location.pathname + location.search + location.hash);
+            }
+            return null;
         }
         if (first.token) {
             return first.token;

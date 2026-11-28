@@ -19,7 +19,7 @@ import { ClearInput } from "./clear-input.jsx";
 import { HelpContext } from "./help.js";
 import { Group, menuItemRole } from "./popover.jsx";
 import { SettingInfo } from "./section.jsx";
-import { rowName, searchEntries, searchHits, stepIndex, typeAheadIndex } from "./menu-topics.js";
+import { rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, typeAheadIndex } from "./menu-topics.js";
 
 /**
  * A scrolling part of a menu (the first level's list, a topic's level), marked while more of it lies
@@ -459,9 +459,9 @@ function TopicFirst({ topic, labels, onPick, onOpen }) {
 
 /**
  * The search of a menu: every choice of every level, by its text and its path. Enter runs only a hit
- * the arrow keys moved to; nothing found says so.
+ * the arrow keys moved to; nothing found says so, and so do more hits than show (`hasMore`).
  */
-function SearchHits({ hits, labels, onPick, onOpen, close }) {
+function SearchHits({ hits, hasMore, labels, onPick, onOpen, close }) {
     if (!hits.length) {
         return (
             <p className="pk-hint pk-level-nothing" role="status" data-testid="menu-search-nothing">
@@ -470,11 +470,18 @@ function SearchHits({ hits, labels, onPick, onOpen, close }) {
         );
     }
     return (
-        <MenuList label={labels.searchResults} close={close} testId="menu-search-hits" lang={labels.lang}>
-            {hits.map((h) => (
-                <MenuItem key={h.id} id={`hit-${h.id}`} text={h.choice ? h.text : `${h.text}…`} plain={h.text} checked={h.choice?.checked} icon={h.choice ? h.topic.icon : "chevronRight"} hint={h.path || undefined} haspopup={h.choice ? undefined : "dialog"} disabled={h.choice?.disabled} reason={h.choice?.reason} note={h.choice?.note} onSelect={() => (h.choice ? onPick(h.choice) : onOpen(h.topic.id, undefined, h.focus))} />
-            ))}
-        </MenuList>
+        <>
+            <MenuList label={labels.searchResults} close={close} testId="menu-search-hits" lang={labels.lang}>
+                {hits.map((h) => (
+                    <MenuItem key={h.id} id={`hit-${h.id}`} text={h.choice ? h.text : `${h.text}…`} plain={h.text} checked={h.choice?.checked} icon={h.choice ? h.topic.icon : "chevronRight"} hint={h.path || undefined} haspopup={h.choice ? undefined : "dialog"} disabled={h.choice?.disabled} reason={h.choice?.reason} note={h.choice?.note} onSelect={() => (h.choice ? onPick(h.choice) : onOpen(h.topic.id, undefined, h.focus))} />
+                ))}
+            </MenuList>
+            {hasMore ? (
+                <p className="pk-hint" role="status" data-testid="menu-search-more">
+                    {fill(labels.searchMore, { count: SEARCH_HITS })}
+                </p>
+            ) : null}
+        </>
     );
 }
 
@@ -577,7 +584,7 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
     const first = () => {
         const typed = search && query.trim() ? query : "";
         const shown = typed && filter ? filter(typed) : topics;
-        const hits = typed && !filter ? searchHits(searchEntries(topics, query), query, labels.lang) : null;
+        const found = typed && !filter ? searchHits(searchEntries(topics, query), query, labels.lang) : null;
         const none = typed && filter && !shown.some((t) => !t.hidden && (t.groups ?? []).some((g) => g.choices.length));
         return (
             <>
@@ -610,8 +617,8 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
                     </label>
                 ) : null}
                 <Scroller className="pk-level-first">
-                    {hits || none ? (
-                        <SearchHits hits={hits ?? []} labels={labels} onPick={pick} onOpen={open} close={close} />
+                    {found || none ? (
+                        <SearchHits hits={found?.hits ?? []} hasMore={found?.hasMore} labels={labels} onPick={pick} onOpen={open} close={close} />
                     ) : (
                         <MenuList label={name} close={close} testId="level-first" lang={labels.lang}>
                             {shown.map((t) => (

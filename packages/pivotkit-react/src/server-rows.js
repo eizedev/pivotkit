@@ -38,6 +38,7 @@ const EARLY_SECONDS = 15;
  * @property {number} [maxRows]  LIMIT_EXCEEDED: the server's row limit
  * @property {number} [maxCells]  LIMIT_EXCEEDED: the server's limit of values
  * @property {number} [retryAfter]  BUSY: seconds the server asks to wait
+ * @property {number} [retryAt]  busy: when the report reads again on its own (retryAtOf), ms since the epoch
  */
 
 /**
@@ -45,6 +46,7 @@ const EARLY_SECONDS = 15;
  * @property {import("pivotkit-core").ColumnarData} data  columnar, as pivotkit-core's encode takes it (encode checks the types)
  * @property {number} rowCount
  * @property {string | undefined} dataAsOf
+ * @property {unknown} titles  the answer's paramTitles, as it came
  * @property {string | undefined} requestId
  */
 
@@ -143,6 +145,23 @@ export function failureOf(status, problem, host) {
     return /** @type {ServerFailure} */ ({ state, host, ...defined({ status, code, requestId }), ...detailsOf(state, p) });
 }
 
+/** The longest wait of a busy server, in seconds, after which the report reads again on its own. */
+export const AUTO_RETRY_MAX = 60;
+
+/**
+ * When the report reads again on its own after a busy answer, in ms since the epoch, or null. Only
+ * when the server said how long to wait (Retry-After in seconds) and that wait is at most
+ * AUTO_RETRY_MAX: a longer wait, or none given, is left to Try again. A wait of 0 is one second, so a
+ * server that answers busy at once is not asked again at once.
+ * @param {ServerFailure} failure
+ * @param {number} [now]
+ * @returns {number | null}
+ */
+export function retryAtOf(failure, now = Date.now()) {
+    const after = failure.retryAfter;
+    return failure.state === "busy" && after !== undefined && after <= AUTO_RETRY_MAX ? now + Math.max(after, 1) * 1000 : null;
+}
+
 /**
  * The rows of a request, or why not.
  * @param {import("./server.js").ServerRequest} request
@@ -216,8 +235,9 @@ export async function fetchRows(request, how) {
             continue;
         }
         const problem = parsed && typeof parsed === "object" ? /** @type {Record<string, any>} */ (parsed) : null;
-        const retryAfter = answer.headers.get("retry-after");
-        return { ok: false, failure: failureOf(answer.status, problem && retryAfter !== null ? { ...problem, retryAfter } : problem, host) };
+        // a wait in whole seconds only: an empty header, a date or "1e1" is no wait
+        const retryAfter = answer.headers.get("retry-after")?.trim();
+        return { ok: false, failure: failureOf(answer.status, problem && /^\d+$/.test(retryAfter ?? "") ? { ...problem, retryAfter } : problem, host) };
     }
     return { ok: false, failure: { state: "expired", host } };
 }
@@ -257,6 +277,8 @@ function rowsOf(body) {
         data: /** @type {import("pivotkit-core").ColumnarData} */ ({ columns: b.columns, types: b.types, data: b.data }),
         rowCount: Number.isSafeInteger(b.rowCount) ? b.rowCount : (b.data[0]?.length ?? 0),
         dataAsOf: typeof b.dataAsOf === "string" ? b.dataAsOf : undefined,
+        // the server's names of the parameters, checked where they are shown (share.js paramsText)
+        titles: b.paramTitles,
         requestId: typeof b.requestId === "string" ? b.requestId : undefined
     };
 }

@@ -19,6 +19,7 @@ const here = () => (typeof location !== "undefined" ? location.href : undefined)
  * @typedef {object} ShareContext  what the report passes (use-share-link.js)
  * @property {boolean} canLink  the host allows links (shareLink) and the page has an address
  * @property {Array<[string, string]>} [keepQuery]  query entries a copied link keeps (a report with a server: server-request.js keptQuery)
+ * @property {unknown} [keepTitles]  the server's names of those parameters (paramTitles)
  * @property {(() => void) | undefined} prepare  starts loading pivotkit-core/link, so a copy happens in the click
  * @property {any} view  the view shown
  * @property {string | null} viewName  the loaded view's name
@@ -68,7 +69,7 @@ export function shareActions(ctx, labels) {
             // a report with a server: the link keeps the parameters it read and its access level
             const kept = ctx.keepQuery ?? [];
             const ok = await copyText(withLinkParam(withQuery(target, kept), linkKey, text), ctx.root.current);
-            const named = paramsText(kept);
+            const named = paramsText(kept, ctx.keepTitles);
             announce(ok ? (named ? fill(labels.toastLinkCopiedWith, { params: named }) : labels.toastLinkCopied) : labels.toastCopyFailed, ok ? undefined : { tone: "error" });
         },
         copyJson: async () => {

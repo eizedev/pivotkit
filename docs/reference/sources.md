@@ -204,7 +204,7 @@ into the query string of the source's page ([link parameters](../concepts/sharin
 | `.http.paging` | none | How further pages are found (see [Paging](#http-paging)) |
 | `.http.maxPages` | 10 | 1 to 100; a source with more pages answers `LIMIT_EXCEEDED` |
 | `.http.maxBytes` | 20 MiB | All pages together, after decompression; over it `LIMIT_EXCEEDED`. A load reads at most `limits.fileBytes` (50 MiB unless set): a larger value is refused when `limits.fileBytes` is set, and a `check-config` warning otherwise |
-| `sources.<id>.params` | none | The values a caller passes: `type` (`string`, `integer`, `number`, `boolean`), `required`, `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: default 64, at most 256), `minimum`, `maximum`, `format: "date"`, `default`, `claim` (filled from the sign-in, [claims](#http-claims)) |
+| `sources.<id>.params` | none | The values a caller passes: `type` (`string`, `integer`, `number`, `boolean`), `required`, `title` (the name a live report shows for it: one line, at most 80 characters, [live rows](live-rows.md)), `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: default 64, at most 256), `minimum`, `maximum`, `format: "date"`, `default`, `claim` (filled from the sign-in, [claims](#http-claims)) |
 | `sources.<id>.linkParams` | none | The parameters a link from `create_link` may carry, in the page's query string ([link parameters](../concepts/sharing.md#link-params)) |
 | `sources.<id>.timeMs` | 15000 ms | All pages of one load, at most 600000 |
 | `sources.<id>.ttl` | 60 s | Seconds a load is reused for the same caller and values; `0` only shares loads that run at the same time |
@@ -241,7 +241,7 @@ who can read the configuration file reads that value too.
 - Write no secret into the address or `query`. The configuration file holds them in plain text. A
   backend's sign-in goes to [`http.auth`](#http-auth). The log and `check-source` write each literal
   query value as `...`, but the path as it is.
-- Callers see a parameter's `description`, `example`, `enum`, `pattern`, `format`, lengths and
+- Callers see a parameter's `title`, `description`, `example`, `enum`, `pattern`, `format`, lengths and
   range, in `list_sources` and in the message of a refused value. Write no internal names or secrets
   there.
 - Each query name appears once, without regard to case. A name the paging fills cannot also be a

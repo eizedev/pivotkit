@@ -195,6 +195,8 @@ their first level stays short:
         - It knows a few more words. "percent" and "%" find the shares of Show as first. "rename" finds
           Name. "top 5", or "5", applies Top 5. "text condition" or "value condition" opens the Filter
           level on its conditions.
+        - It shows the first 8 hits. When more match, a line below them says so; typing more narrows
+          the search.
         - The arrow keys move into the hits, and Enter runs one. "Nothing found" says when there is none.
     - A name, a count or a number you typed applies when you leave the field, press Enter, go back a
       level or click outside the menu. Escape in the field gives back what applied.

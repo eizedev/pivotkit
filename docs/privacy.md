@@ -183,8 +183,8 @@ through the host application's server:
   person as on every line.
 - A link's access level (`pk-access`) holds the maker or the group only as a keyed digest, different
   for each link. It travels in the query string like the [link's parameters](security.md#link-params).
-- Copy link keeps the parameters in the address. Its toast and the share note show their values, such
-  as `customer: acme`, to the person who copies the link.
+- Copy link keeps the parameters in the address. Its toast and the share note show their values, by
+  the operator's title, such as `Customer: acme`, to the person who copies the link.
 - The page holds the rows in the browser's memory, as with a host's backend. pivotkit keeps neither
   the token nor the rows in the browser's storage.
 - The server's [viewer page](reference/records.md#records-viewer) signs the person in itself. A

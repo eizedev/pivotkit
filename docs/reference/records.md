@@ -36,6 +36,9 @@ curl -s -H "Authorization: Bearer $PERSON_TOKEN" -H "Content-Type: application/j
 - `rowCount` is every row of the source. The policy's `rows: false` and `counts: false` do not
   hide it here, since `data` holds every row anyway.
 - `withheld` names the fields at `values` or `summary` for the caller. They are left out.
+- `paramTitles` gives the `title` of each parameter the caller sent, where the source's declaration
+  has one ([sources](sources.md)): `{ "customer": "Customer number" }`. A parameter bound to a claim
+  is never named. Without any title, the answer has no `paramTitles`.
 - `dataAsOf` and `stale` are as on every other route.
 
 The input:
@@ -361,8 +364,10 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 - The callback checks the ID token as a sign-in link does. The access token of the same answer must
   name the same issuer and subject. The page gets only the browser token, never the person's tokens.
 - A short cookie, `__Host-pivotkit-live`, holds the sign-in under way. The answer clears it. No
-  session follows: when the report needs a new browser token, the page signs in again. A link over
-  2,048 characters gets "Link too long" (414): its sign-in would not fit the cookie.
+  session follows: when the report needs a new browser token, it says that the sign-in ended, with
+  **Sign in again**. The page does not leave on its own when the report needs a new token. After
+  the sign-in, the report comes back with the view the person had. A link over 2,048 characters gets "Link too long" (414): its sign-in
+  would not fit the cookie.
 - A used sign-in is marked in the server's memory, so a callback replayed on another replica fails
   only at the provider, which takes a code once.
 - A sign-in counts against the person's REST rate limit and concurrency (`rest.rateLimit`), as a
