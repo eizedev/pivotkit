@@ -105,7 +105,7 @@ writes a console warning. Setting the property does not write the attribute.
 
 These are properties only: `data`, `dataKey`, `templates`, `sources`, `labels`, `fieldDefaults`,
 `limits`, `importLimits`, `plugins`, `dismissedTips`, `chartOptions`, `colorMap`, `importWorkerUrl`
-and `getToken`.
+and `getToken`. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
 
 A view is user input either way. pivotkit-core normalizes it against the data, and it cannot run code.
 

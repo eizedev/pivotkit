@@ -28,8 +28,11 @@ Measurements in Chromium, Firefox and WebKit on one Mac go up to 1,000,000 rows:
 [Measured in the browser](concepts/limits.md#measured-in-the-browser) has the details. It also says
 what was not measured, such as loading a file.
 
-A million rows is the default `rows` limit. Beyond the rows, the [limits](concepts/limits.md#limits)
-guard four more things:
+A million rows is the default `rows` limit, for data the browser loads itself. A live report gets at
+most `rest.records.maxRows` rows per answer, 50,000 by default. The operator can raise it
+([limits](reference/records.md#records-limits), [what that costs](reference/records.md#records-sizing)).
+
+Beyond the rows, the [limits](concepts/limits.md#limits) guard four more things:
 
 - the work of a layout: `work`
 - its groups: `groups`
@@ -40,10 +43,11 @@ For more rows, see [more than a million rows](concepts/limits.md#more-than-a-mil
 
 ## My data is on a server. Does pivotkit fetch it?
 
-The report in the browser does not fetch it on its own. It loads only its own code: its chunks and
-its import worker. It takes an array of plain objects that you load yourself, for example with
-`fetch`, a framework's data layer or a `<script type="application/json">` block. Where the host turns
-it on, the report reads its rows from your pivotkit-server instead: [live rows](reference/live-rows.md).
+The report in the browser does not fetch it on its own. It takes an array of plain objects that you
+load yourself, for example with `fetch`, a framework's data layer or a
+`<script type="application/json">` block. Where the host turns it on, the report reads its rows from
+your pivotkit-server instead: [live rows](reference/live-rows.md). Otherwise it requests only its own
+code: its chunks and its import worker.
 
 To aggregate on the server instead, you have two ways:
 

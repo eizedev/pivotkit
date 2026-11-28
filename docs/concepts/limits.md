@@ -384,7 +384,9 @@ What this means for a host:
 
 ### More than a million rows
 
-A million rows is the default `rows` limit and the largest size measured. For more:
+A million rows is the default `rows` limit and the largest size measured, for data the browser loads
+itself. A live report gets at most `rest.records.maxRows` rows per answer, 50,000 by default. The
+operator can raise it ([limits](../reference/records.md#records-limits), [sizing](../reference/records.md#records-sizing)). For more:
 
 1. **Aggregate on the server first**, where the rows are stored, with SQL `GROUP BY` or an API that
    returns totals. Group by the fields people put into Rows, Columns and Filters, and pass the

@@ -1,6 +1,6 @@
 ---
 title: Rows of a source
-description: The REST route POST /api/v1/sources/records - the rows of a source for a person who signed in, so a host application's backend can show a live pivotkit report - how to turn it on, who gets rows, which fields leave, its limits, a host backend that fetches the rows, a page that reads them with a browser token, the log and sizing.
+description: The REST route POST /api/v1/sources/records - the rows of a source for a person who signed in, for a live pivotkit report - how to turn it on, who gets rows, which fields leave, its limits, the three ways to show them (a host backend that fetches the rows, a page that reads them with a browser token, the server's viewer page), the log and sizing.
 ---
 
 # Rows of a source
@@ -10,8 +10,13 @@ routes are in [pivotkit-server (REST)](rest.md#routes).
 
 ## What the route gives { #records }
 
-A host application can show a live report over a source that only pivotkit-server can reach. Its
-backend fetches the rows for the person who opens the page. The page hands them to the components.
+A live report shows the rows of a source that only pivotkit-server can reach, for the person who
+opens it. It gets them in one of three ways:
+
+- [A host backend fetches the rows](#records-host), and the page hands them to the components.
+- [A page reads the rows itself](#records-browser), with a short-lived browser token.
+- The server's own [viewer page](#records-viewer) signs the person in and shows the report.
+
 This route is off by default. [Record 0015](../decisions/0015-live-rows-for-a-host-page.md) says
 why it works this way.
 

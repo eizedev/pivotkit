@@ -136,9 +136,9 @@ and platforms, and how each one was tested.
 
 !!! note "What pivotkit does not do"
 
-    - The report in the browser fetches no data on its own. It loads only its own code. The
-      application passes the rows, a person loads a file, or, where the host turns it on, the report
-      reads its rows from your pivotkit-server ([live rows](reference/live-rows.md)). Only the REST
+    - The report in the browser fetches no data on its own. The application passes the rows, a
+      person loads a file, or, where the host turns it on, the report reads its rows from your
+      pivotkit-server ([live rows](reference/live-rows.md)). Only the REST
       service and the MCP server answer requests and fetch data. You run them yourself, and they fetch the files and HTTP APIs
       you configure, or run your code. See the
       [FAQ](faq.md#my-data-is-on-a-server-does-pivotkit-fetch-it).

@@ -226,12 +226,14 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
     - Sign-in with tokens or OAuth, tokens that expire on their own
       ([signed tokens](reference/tokens.md#signed-tokens)), and tokens another system issues
       ([tokens from another system](reference/tokens.md#external-issuers)).
+    - Up to 10 OAuth issuers ([more than one issuer](reference/sign-in.md#issuers)).
     - Sign-in from the command line with a code in the browser
       ([sign in from the command line](reference/sign-in.md#sign-in-cli)).
     - Policy profiles per caller, with data sent in the request where a profile allows it
       ([profiles](reference/rest.md#profiles)).
-    - The rows of a source for a host application's backend, off by default
-      ([rows route](reference/records.md#records)).
+    - The rows of a source for a live report, off by default ([rows route](reference/records.md#records)).
+    - Live links with [access levels](reference/records.md#records-access) and [group titles](reference/records.md#records-group-titles).
+    - Parameter titles that a live report shows ([options](reference/sources.md#http-options)).
     - CORS off by default, and limits per caller.
     - A configuration check that says whether the server starts. Commands make tokens and keys, and
       list, revoke and remove tokens ([tokens and keys](reference/tokens.md)).
@@ -316,6 +318,8 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
     - `pivotkit-react`: `<PivotReport>`, for React 18 and 19.
     - `pivotkit-element`: `<pivot-report>` with its own React, for Angular, PHP and plain HTML. It
       has attributes, properties, and `pivot-*` events with `respondWith()`.
+- Rows straight from pivotkit-server with `server` or `server-url` ([live rows](reference/live-rows.md)).
+- A live report's states, and one retry on its own when the server is busy ([states](reference/live-rows.md#states)).
     - `pivotkit-core`: the engine, for the browser and Node.
     - `pivotkit-xlsx`, `pivotkit-report`, `pivotkit-cli`, `pivotkit-server` and `pivotkit-mcp`,
       with the internal `pivotkit-node` that the last three share.

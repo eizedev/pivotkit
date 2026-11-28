@@ -294,9 +294,11 @@ person to bind it to. Such a report gets no link, and its result says to ask you
 bound link still reaches a client with a browser tool in the person's signed-in session
 ([what the policy does not cover](#beyond-policy)).
 
-The report page that a link from `create_link` opens is your application's, not pivotkit's. It loads
-the data with the rights of the person who opens it, and the exposure policy does not limit it. The
-same holds for a PowerShell Universal app that shows a report with `New-UDPivotReport`. The report
+The report page that a link from `create_link` opens is your application's, or pivotkit-server's
+[viewer page](reference/records.md#records-viewer) at `/live/<source>`. It loads the data with the
+rights of the person who opens it. Rows from the [rows route](reference/records.md#records-fields)
+hold only the fields at `show`. Data your application loads its own way is not limited. The same
+holds for a PowerShell Universal app that shows a report with `New-UDPivotReport`. The report
 runs in the person's browser with the data the app gives it.
 
 ## What the policy does not cover { #beyond-policy }
