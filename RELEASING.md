@@ -40,6 +40,7 @@ Release packages in this order. It follows their run-time dependencies.
 - Install the tarballs in fresh projects.
 - Follow each getting-started page and the CLI's "Try it" exactly as written.
 - Fix what does not run.
+- Have someone who did not write it review the whole documentation against the release: READMEs, package READMEs, the docs site and the changelogs.
 
 ### 2. Prepare one pull request
 
