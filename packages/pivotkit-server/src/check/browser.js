@@ -7,6 +7,7 @@
  *     browser tokens live 5 minutes, never longer than the person's own token
  *     pages that read rows with one: https://intranet.example.com (rest.browser.origins)
  *     access levels of live links: signedIn (rest.browser.levels)
+ *     group titles: 2 groups (rest.browser.groupTitles); create_link takes a title for the maker's own group
  *     key from the file secrets/browser.key
  *     viewer page: https://reports.example.com/live/<source> (rest.browser.viewer)
  *       register https://reports.example.com/live/_/callback at the provider for the client pivotkit-web
@@ -16,6 +17,7 @@
  * (tokens and levels end on a restart and differ between replicas), for rest.browser while no profile
  * reads rows, for a source whose backend exchanges the person's token: the browser path refuses it, and
  * for signedIn beside me or group: a link without its level then opens for every signed-in person,
+ * for group titles (rest.browser.groupTitles) no link can use or one title for several groups,
  * for a viewer page without pivotkit-element installed next to the server (it answers 503) or with
  * one older than pivotkit-server needs, for a viewer page that is not served (http.enable without
  * rest), for a sign-in that does not ask for the REST service's required scopes, and for a source's
@@ -36,6 +38,7 @@ import { settingsOf } from "../options/downloads.js";
 import { VIEWER_PATH, VIEWER_CALLBACK_PATH } from "../viewer.js";
 import { elementProblem, viewerAssets } from "../viewer/assets.js";
 import { requiredScopesOf } from "../scopes.js";
+import { countText } from "../text.js";
 
 /**
  * The sources whose link is an address of the viewer page.
@@ -62,6 +65,36 @@ function strayLinks(options) {
     return ids.length ? warning(`the link of ${idsText(ids)} is an address of the viewer page (${VIEWER_PATH}/<source>), but rest.browser.viewer is off: the link answers 404; set rest.browser.viewer to true or give the source another link`) : null;
 }
 
+/**
+ * The lines of rest.browser.groupTitles: how many groups have a title, and warnings where create_link
+ * cannot use them (no group level, no groups from a sign-in) or a title names more than one group.
+ * @param {any} options
+ * @param {ReturnType<typeof browserSettingsOf>} settings
+ */
+function groupTitleItems(options, settings) {
+    const entries = settings.groupTitles;
+    if (!entries.length) {
+        return [];
+    }
+    const items = [plain(`group titles: ${countText(entries.length, "group")} (rest.browser.groupTitles); create_link takes a title for the maker's own group`)];
+    if (!settings.levels.includes("group")) {
+        items.push(warning("rest.browser.groupTitles is set, but rest.browser.levels does not offer group: no link uses the titles"));
+    }
+    if (options.auth?.mode !== "oauth") {
+        items.push(warning('rest.browser.groupTitles is set, but only a sign-in with auth.mode "oauth" carries groups: no link uses the titles'));
+    }
+    const groupsOf = new Map();
+    for (const e of entries) {
+        groupsOf.set(e.title, [...(groupsOf.get(e.title) ?? []), e.group]);
+    }
+    for (const [title, groups] of groupsOf) {
+        if (groups.length > 1) {
+            items.push(warning(`rest.browser.groupTitles gives ${countText(groups.length, "group")} the title ${JSON.stringify(title)}: a person in more than one of them makes the link with the group as the sign-in carries it`));
+        }
+    }
+    return items;
+}
+
 /** @type {import("./index.js").Section} */
 export async function section(options, _registry, runtime) {
     const written = /** @type {any} */ (options.rest)?.browser;
@@ -78,6 +111,7 @@ export async function section(options, _registry, runtime) {
     if (settings.levels.includes("signedIn") && settings.levels.length > 1) {
         items.push(warning("rest.browser.levels offers signedIn beside me or group: a live link without its pk-access opens for every person who signs in, so me and group are advisory; each person still reads only the rows their own rights allow"));
     }
+    items.push(...groupTitleItems(options, settings));
     const unusable = { effect: "the server starts; nobody gets a browser token until it can be read" };
     if (settings.key) {
         items.push(plain(`key from ${secretText(options, settings.key)}`));

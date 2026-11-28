@@ -298,6 +298,9 @@ the server's own origin comes from it.
 A level is advisory, not a data boundary. Rows stay limited to what each person may see, with or
 without the link.
 
+The answer's `access` names the level, and a group by its title where it has one (`title`), else as
+the sign-in carries it (`group`).
+
 - The level goes signed into the link's query string as `pk-access`, for the link's source only.
   The person and the group are in it as keyed digests, different for each link.
 - The exchange route checks it. A refusal is 403 `NOT_ALLOWED` with `linkAccess`: `"refused"` when
@@ -308,6 +311,32 @@ without the link.
   hold only while the link keeps its `pk-access`. `check-config` warns about this mix.
 - A person of an [external issuer](tokens.md#external-issuers) gets `signedIn` links only.
 
+### Group titles of a live link { #records-group-titles }
+
+The groups claim often carries IDs, such as the object IDs of Microsoft Entra ID. Give such groups
+titles, and `create_link` takes `group` by its title too:
+
+```json
+"rest": { "browser": { "levels": ["group"], "groupTitles": [
+  { "group": "6f1c2d3e-0000-4000-8000-000000000001", "title": "Sales" }
+] } }
+```
+
+- Without `rest.browser.groupTitles`, `group` is the group as the sign-in carries it. Remove the
+  list to switch titles off.
+- A title is one line of at most 80 characters, without control or bidi characters. Each group
+  has one title at most.
+- `create_link` looks `group` up among the maker's own groups only, exactly as written: as the
+  sign-in carries a group, or as its title.
+- The refusal is the same for a title nobody gave, a group or a title the maker is not in, and a
+  server without titles. It does not say whether a title exists.
+- A text that names more than one of the maker's groups is refused, also when it is one group's ID
+  and another's title. The maker then gives the group as the sign-in carries it.
+- `pk-access` holds the group's digest, never its title. A link keeps opening for the group when its
+  title changes or goes.
+- `check-config` counts the titles. It warns when `rest.browser.levels` has no `group`, when the
+  sign-in is not OAuth, and when several groups share a title.
+
 ### Settings { #records-browser-settings }
 
 | Key | Default | What it is |
@@ -317,6 +346,7 @@ without the link.
 | `rest.browser.key` | made in the state directory | The key of the tokens and of `pk-access`: a secret like `output.downloads.key` (`{ "env" }` or `{ "file" }`, 32 bytes or more) |
 | `rest.browser.levels` | `["signedIn"]` | The access levels live links may carry: `me`, `signedIn`, `group` |
 | `rest.browser.viewer` | `false` | The server's own [viewer page](#records-viewer) for live links, at `/live/<source>` |
+| `rest.browser.groupTitles` | none | [Titles](#records-group-titles) for groups of the groups claim: `[{ "group", "title" }]`, at most 1,000 |
 
 - With a state directory, the server makes the key at the first start where a profile reads rows
   (`<state>/secrets/browser.key`). Make one yourself with `pivotkit-server key new --for browser`.
@@ -324,8 +354,8 @@ without the link.
   restart and differ between replicas, and so do the levels of links. `check-config` warns.
 - A new key ends every browser token within a second, without a restart. It also ends the levels
   of the links made before it.
-- `check-config` has a section "Browser path". It names the lifetime, the pages, the levels and
-  the key, and the sources the browser path refuses.
+- `check-config` has a section "Browser path". It names the lifetime, the pages, the levels, the
+  group titles and the key, and the sources the browser path refuses.
 
 ### The viewer page { #records-viewer }
 

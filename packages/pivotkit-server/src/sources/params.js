@@ -15,6 +15,7 @@
 import { createContext, Script } from "node:vm";
 import { LIMITS } from "pivotkit-core";
 import { OperationError } from "pivotkit-report/operations";
+import { TITLE_MAX, isTitle } from "../text.js";
 
 /** A parameter's name. */
 export const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
@@ -34,19 +35,13 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** The keys a parameter's declaration may have. */
 const DECLARATION_KEYS = new Set(["type", "required", "title", "description", "example", "enum", "pattern", "minLength", "maxLength", "minimum", "maximum", "format", "default", "claim"]);
 
-/** The longest title of a parameter: the name a live report shows for it (record 0022; pivotkit-react's share.js caps it too). */
-const TITLE_MAX = 80;
-
-/** A character that breaks a line, controls a terminal or turns the text's direction: none in a title (as log.js strips them). */
-const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
-
 /**
  * What is wrong with a parameter's texts for people: its title, one line, and its description.
  * @param {Record<string, any>} p
  * @param {(what: string) => void} fail
  */
 function textProblems(p, fail) {
-    if (p.title !== undefined && (typeof p.title !== "string" || !p.title.trim() || p.title.length > TITLE_MAX || CONTROL.test(p.title))) {
+    if (p.title !== undefined && !isTitle(p.title)) {
         fail(`title must be a name of 1 to ${TITLE_MAX} characters on one line`);
     }
     if (p.description !== undefined && (typeof p.description !== "string" || p.description.length > 500)) {

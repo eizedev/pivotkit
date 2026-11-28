@@ -647,7 +647,15 @@
             "custom": "fn"
           },
           "levels": "strings",
-          "viewer": "boolean"
+          "viewer": "boolean",
+          "groupTitles": {
+            "list": {
+              "object": {
+                "group": "string",
+                "title": "string"
+              }
+            }
+          }
         }
       }
     }

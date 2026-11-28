@@ -182,7 +182,7 @@ counts.
 | `get_view_guide` | How to write a view: pivotkit's own text, nothing of yours. |
 | `validate_view`, `describe_view` | Findings with field names, the items the model wrote, and the data's spelling for `show` and `values` fields. Also the view in words, the fields it uses and `dataAsOf`. |
 | `render_view` | The file's name, over stdio its path. A link where the report gets one. Counts and an inline result only where every field of the view is `show`. |
-| `create_link` | A link to the source's report page with the view in it: field names and filter items. The values of the source's `linkParams` go into the page's address. The page loads the data, not the link. A named view that holds values of a field at `summary` gets no link. |
+| `create_link` | A link to the source's report page with the view in it: field names and filter items. The values of the source's `linkParams` go into the page's address. The page loads the data, not the link. With `access`, the answer names who opens the link: a group by the operator's title, else as the person's sign-in carries it. A named view that holds values of a field at `summary` gets no link. |
 | `draft_schedule` | The draft with the view, formats, when and recipients by name, and where it is saved. A named view that holds values of a field at `summary` gets no draft. |
 
 ## What else the model reads { #other }

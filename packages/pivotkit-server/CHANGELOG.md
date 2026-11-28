@@ -48,6 +48,14 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - `tokenExchange.issuer`: the issuer whose people a token exchange serves, required with more than
   one issuer. A person of another issuer does not see such a source, and their token never goes to
   its token endpoint. `check-config` lists each issuer with its audience and scopes.
+- `rest.browser.groupTitles`: titles for groups of the groups claim, such as the object IDs of
+  Microsoft Entra ID ([records](https://pivotkit.eize.dev/reference/records/#records-group-titles)).
+  `create_link` then takes a group link's group by its title, looked up among the maker's own groups
+  only, and answers `access` with the title. A title nobody gave and a group the maker is not in get
+  the same refusal; a title that names more than one of the maker's groups is refused. The link's
+  `pk-access` keeps the group's digest. Off unless set. `check-config` counts the titles and warns
+  where no link can use them or several groups share one
+  ([#1038](https://github.com/eizedev/pivotkit/issues/1038)).
 - `sources.<id>.params.<name>.title`: the name a live report shows for a parameter, at most 80
   characters on one line. `list_sources` lists it, and the rows answer gives the titles of the
   parameters the caller sent as `paramTitles`. An older server refuses a configuration with `title`

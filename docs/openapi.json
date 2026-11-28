@@ -4174,7 +4174,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200,
-                "description": "With level group: one of your own groups."
+                "description": "With level group: one of your own groups, as your sign-in carries it or by its title where the operator gives one."
               }
             },
             "required": [
@@ -4196,6 +4196,31 @@
           },
           "url": {
             "type": "string"
+          },
+          "access": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "me",
+                  "signedIn",
+                  "group"
+                ]
+              },
+              "group": {
+                "type": "string",
+                "description": "The group as your sign-in carries it, where the operator gives it no title."
+              },
+              "title": {
+                "type": "string",
+                "description": "The group's title, where the operator gives one."
+              }
+            },
+            "required": [
+              "level"
+            ],
+            "additionalProperties": false
           },
           "findings": {
             "type": "array",

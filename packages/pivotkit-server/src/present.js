@@ -386,6 +386,20 @@ const withViewLists = (context, caller, sources) =>
     );
 
 /**
+ * Who opens a live link, as create_link says it: a group by its title where the operator gives one.
+ * @param {{ level: string, group?: string, title?: string }} access
+ */
+function accessText(access) {
+    if (access.level === "me") {
+        return "It opens only for you.";
+    }
+    if (access.level === "group") {
+        return `It opens for the members of the group ${JSON.stringify(access.title ?? access.group)}.`;
+    }
+    return "It opens for every person who signs in.";
+}
+
+/**
  * An operation's result as the caller sees it: its findings through the policy (exposeFindings), any
  * of the step's own after them, and when its data is from.
  * @param {{ result: Record<string, any> }} outcome
@@ -514,15 +528,21 @@ const STEPS = {
     async create_link(args, context, caller, how) {
         // link: the params the source's linkParams allow go into the page's query (link-params.js)
         const resolved = await resolveFor(context, args, caller, { ...how, link: true });
+        /** @type {{ level: string, group?: string, title?: string } | null} */
+        let access = null;
         if (args.access !== undefined && resolved.link) {
             // the level of a live link, signed into its query (link-access.js); the exchange route checks it
-            const value = await linkAccessOf(context.browserTokens.keys, context.options, caller, args.source, args.access);
-            resolved.link = { ...resolved.link, url: withLinkQuery(resolved.link.url, [[ACCESS_PARAM, value]]) };
+            const made = await linkAccessOf(context.browserTokens.keys, context.options, caller, args.source, args.access);
+            access = made.shown;
+            resolved.link = { ...resolved.link, url: withLinkQuery(resolved.link.url, [[ACCESS_PARAM, made.value]]) };
         }
         const { outcome, policy, ...read } = await compute(context, "create_link", args, resolved, caller, { ...how, link: true });
         const notCarried = notCarriedFinding(resolved.link?.notCarried ?? []);
         const result = shownResult(outcome, policy, read, outcome.result.ok && notCarried ? [notCarried] : []);
-        return { text: result.ok ? `Link ready: give the user the url.${notCarried ? ` ${capitalized(notCarried.message)}.` : ""}` : findingsText(false, result.findings), result };
+        if (result.ok && access) {
+            result.access = access;
+        }
+        return { text: result.ok ? `Link ready: give the user the url.${access ? ` ${accessText(access)}` : ""}${notCarried ? ` ${capitalized(notCarried.message)}.` : ""}` : findingsText(false, result.findings), result };
     },
 
     async draft_schedule(args, context, caller, how) {

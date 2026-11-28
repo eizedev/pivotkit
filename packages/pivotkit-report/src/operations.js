@@ -391,11 +391,11 @@ export const OPERATIONS = Object.freeze({
                 view: VIEW,
                 layout: LAYOUT,
                 name: { type: "string", maxLength: 200, description: "The view's name, shown on the page." },
-                access: object({ level: { type: "string", enum: ["me", "signedIn", "group"], description: "Advisory, not a data boundary: me: only you; signedIn: every person who signs in; group: the members of one of your groups. Rows stay limited to what each reader may see." }, group: { type: "string", minLength: 1, maxLength: 200, description: "With level group: one of your own groups." } }, ["level"])
+                access: object({ level: { type: "string", enum: ["me", "signedIn", "group"], description: "Advisory, not a data boundary: me: only you; signedIn: every person who signs in; group: the members of one of your groups. Rows stay limited to what each reader may see." }, group: { type: "string", minLength: 1, maxLength: 200, description: "With level group: one of your own groups, as your sign-in carries it or by its title where the operator gives one." } }, ["level"])
             },
             ["source"]
         ),
-        output: object({ ok: { type: "boolean" }, url: { type: "string" }, findings: FINDINGS, uses: USES }, ["ok", "findings"]),
+        output: object({ ok: { type: "boolean" }, url: { type: "string" }, access: object({ level: { type: "string", enum: ["me", "signedIn", "group"] }, group: { type: "string", description: "The group as your sign-in carries it, where the operator gives it no title." }, title: { type: "string", description: "The group's title, where the operator gives one." } }, ["level"]), findings: FINDINGS, uses: USES }, ["ok", "findings"]),
         run: async (input, env) => {
             checkViewOrLayout(input);
             const target = env.link ? await env.link(input.source) : null;

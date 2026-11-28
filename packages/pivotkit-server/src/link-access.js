@@ -15,6 +15,11 @@
  * with their own rights, and could read the same rows without the link. rest.browser.levels lists
  * the levels the instance offers; a link without a level opens as signed-in where that is offered.
  *
+ * A group link names its group by the groups claim's text, or by its title in rest.browser.groupTitles
+ * where the operator gives one. A title resolves only within the maker's own groups (groupOf), and the
+ * digest is always built from the group itself, so a title changed or removed later leaves the link as
+ * it was.
+ *
  * A refusal says why in `linkAccess` of the exchange route's problem (browser.js): "refused" when the
  * level shuts this person out, "invalid" when the value is not valid, no longer offered or missing,
  * so the page asks for a new link.
@@ -46,7 +51,38 @@ const signatureOf = (key, source, text) => mac(key, JSON.stringify([source, text
 const linkRefusal = (why, message) => Object.assign(new OperationError("NOT_ALLOWED", message), { linkAccess: why });
 
 /**
- * The pk-access value of a level for a link a caller makes. NOT_ALLOWED on a server without the
+ * What create_link says about a group the maker does not name as one of their own: the same words for
+ * a group or title they are not in, a title nobody gave and a server without titles, so the answer
+ * tells nothing about other people's groups.
+ */
+export const NOT_OWN_GROUP = "a group link names one of your own groups: as your sign-in carries it, or by its title where the operator gives one";
+
+/**
+ * The group of the caller's own that a group link names: `given` is one of their groups, or the
+ * title rest.browser.groupTitles gives one of them (exactly, case and all). NOT_ALLOWED when none of
+ * their groups is meant (NOT_OWN_GROUP), and when more than one is: the caller then gives the group.
+ * @param {import("./config.js").ServerOptions} options
+ * @param {import("./registry.js").Caller} caller
+ * @param {unknown} given
+ * @returns {{ group: string, title?: string }}
+ */
+function groupOf(options, caller, given) {
+    const titles = new Map(browserSettingsOf(options).groupTitles.map((e) => [e.group, e.title]));
+    const own = typeof given === "string" ? [...new Set(caller.groups ?? [])] : [];
+    const meant = own.filter((g) => g === given || titles.get(g) === given);
+    if (!meant.length) {
+        throw new OperationError("NOT_ALLOWED", NOT_OWN_GROUP);
+    }
+    if (meant.length > 1) {
+        throw new OperationError("NOT_ALLOWED", "this title names more than one of your groups; give the group as your sign-in carries it");
+    }
+    const title = titles.get(meant[0]);
+    return { group: meant[0], ...(title ? { title } : {}) };
+}
+
+/**
+ * The pk-access value of a level for a link a caller makes, and how create_link shows the level:
+ * a group by its title where the operator gives one, else as the caller's sign-in carries it. NOT_ALLOWED on a server without the
  * browser path (no profile reads rows), for a level the instance does not offer, a group the caller is not in, and "me" or a group for a person of an external
  * issuer (record 0014: no links bound to a sign-in).
  * @param {() => Promise<{ access: Buffer }>} keys
@@ -54,7 +90,7 @@ const linkRefusal = (why, message) => Object.assign(new OperationError("NOT_ALLO
  * @param {import("./registry.js").Caller} caller
  * @param {string} source  the link's source
  * @param {{ level: string, group?: string }} access
- * @returns {Promise<string>}
+ * @returns {Promise<{ value: string, shown: { level: string, group?: string, title?: string } }>}
  */
 export async function linkAccessOf(keys, options, caller, source, { level, group }) {
     if (!browserPathUsed(options)) {
@@ -67,6 +103,8 @@ export async function linkAccessOf(keys, options, caller, source, { level, group
     if (level !== "signedIn" && isExternalCaller(caller)) {
         throw new OperationError("NOT_ALLOWED", "a sign-in of a host application gets no link bound to a person or a group; use the level signedIn");
     }
+    // the group before the key: a refused group costs no key read
+    const named = level === "group" ? groupOf(options, caller, group) : null;
     const key = (await keys()).access;
     /** @type {Record<string, unknown>} */
     const body = { v: 1, l: level, t: Math.floor(Date.now() / 1000), n: randomBytes(9).toString("base64url") };
@@ -76,14 +114,12 @@ export async function linkAccessOf(keys, options, caller, source, { level, group
             throw new OperationError("NOT_ALLOWED", "only a person who signed in can make a link for themselves");
         }
         body.d = digestOf(key, ["me", source, body.t, body.n, ...grant.basis]);
-    } else if (level === "group") {
-        if (typeof group !== "string" || !(caller.groups ?? []).includes(group)) {
-            throw new OperationError("NOT_ALLOWED", "a group link names one of your own groups");
-        }
-        body.d = digestOf(key, ["group", source, body.t, body.n, group]);
+    } else if (named) {
+        body.d = digestOf(key, ["group", source, body.t, body.n, named.group]);
     }
     const text = Buffer.from(JSON.stringify(body)).toString("base64url");
-    return `${text}.${signatureOf(key, source, text)}`;
+    const shown = named ? { level, ...(named.title ? { title: named.title } : { group: named.group }) } : { level };
+    return { value: `${text}.${signatureOf(key, source, text)}`, shown };
 }
 
 /**

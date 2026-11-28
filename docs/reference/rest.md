@@ -548,7 +548,7 @@ The server never reads cookies, so no credentials mode is needed: the page sends
 | --- | --- | --- |
 | `rest.cors.origins` | none | Browser origins allowed to call |
 | `rest.cors.maxAge` | 600 | Seconds a browser may keep a preflight's answer |
-| `rest.browser.*` | | The browser path's pages, lifetime, key and access levels ([settings](records.md#records-browser-settings)) |
+| `rest.browser.*` | | The browser path's pages, lifetime, key, access levels and group titles ([settings](records.md#records-browser-settings)) |
 
 ## Limits { #limits }
 
