@@ -207,10 +207,10 @@ Side by side with other pivot components, with a source and date for each cell:
 
 ## Packages
 
-- [pivotkit-react](packages/pivotkit-react/) [![npm version of pivotkit-react](https://img.shields.io/npm/v/pivotkit-react?label=npm)](https://www.npmjs.com/package/pivotkit-react): the React 18/19 report builder. The host provides React and ECharts.
+- [pivotkit-react](packages/pivotkit-react/) [![npm version of pivotkit-react](https://img.shields.io/npm/v/pivotkit-react?label=npm)](https://www.npmjs.com/package/pivotkit-react): the React 18/19 report builder, also in PowerShell Universal. The host provides React and ECharts.
   `npm install pivotkit-react react react-dom echarts`
 - [pivotkit-element](packages/pivotkit-element/) [![npm version of pivotkit-element](https://img.shields.io/npm/v/pivotkit-element?label=npm)](https://www.npmjs.com/package/pivotkit-element): the report builder as the web component `<pivot-report>`,
-  for Angular, PHP, plain HTML and PowerShell Universal. `npm install pivotkit-element`
+  for Angular, PHP and plain HTML. `npm install pivotkit-element`
 - [pivotkit-core](packages/pivotkit-core/) [![npm version of pivotkit-core](https://img.shields.io/npm/v/pivotkit-core?label=npm)](https://www.npmjs.com/package/pivotkit-core): the engine in plain JavaScript, without UI. `npm install pivotkit-core`
 - [pivotkit-xlsx](packages/pivotkit-xlsx/) [![npm version of pivotkit-xlsx](https://img.shields.io/npm/v/pivotkit-xlsx?label=npm)](https://www.npmjs.com/package/pivotkit-xlsx): a [plugin](https://pivotkit.eize.dev/reference/plugins/) that
   reads Excel workbooks in the browser. `npm install pivotkit-xlsx`
