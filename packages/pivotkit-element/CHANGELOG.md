@@ -24,6 +24,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   ([#1000](https://github.com/eizedev/pivotkit/issues/1000)).
 - Chart settings › Entries of a treemap shows each tile's colour. See pivotkit-react's changelog
   ([#1009](https://github.com/eizedev/pivotkit/issues/1009)).
+- The menu search says when it shows only the first 8 results. See pivotkit-react's changelog
+  ([#851](https://github.com/eizedev/pivotkit/issues/851), [#941](https://github.com/eizedev/pivotkit/pull/941), thanks @harshita-jangra).
+  The `texts` budget is 8.9 KiB gzip, for its German text.
 
 ## [0.11.0] - 2026-11-26
 
