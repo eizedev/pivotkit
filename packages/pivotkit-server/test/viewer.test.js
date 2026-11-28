@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { SignJWT } from "jose";
 import { checkConfig, validateOptions } from "pivotkit-server";
 import { ACCESS_PARAM } from "../src/link-access.js";
-import { VIEWER_CSP } from "../src/viewer/pages.js";
+import { TEXTS, VIEWER_CSP } from "../src/viewer/pages.js";
 import { elementProblem, viewerAssets } from "../src/viewer/assets.js";
 import { cookieJar } from "../src/downloads/tokens.js";
 import { call, factsOf, restServer, tempDir, untilReady, workspace } from "./helpers.js";
@@ -170,6 +170,9 @@ test("viewer: the link's page signs nobody in; the sign-in's callback answers th
         assert.equal(data.to, "/live/team?team=north");
         assert.equal(data.source, "team");
         assert.deepEqual(data.params, ["team"]);
+        // the report's words for a sign-in that ended: Sign in again, as this page says it
+        assert.deepEqual(data.texts, TEXTS.en.report);
+        assert.equal(data.texts.expired.action, TEXTS.en.again);
         assert.match(html, /<h1 class="title">Team<\/h1>/);
         assert.match(data.token.token, /^[A-Za-z0-9_-]+\.\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/, "a browser token (an encrypted JWT)");
         assert.doesNotMatch(html, /eyJhbGciOiJSUzI1Ni/, "the person's access token never reaches the page");
@@ -451,5 +454,14 @@ test("check-config: the viewer page's address, what to register at the provider,
     for (const given of [off, { ...off, rest: {}, policy: { profiles: { staff: {} } } }]) {
         const said = factsOf((await checkConfig(given, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
         assert.match(said, /WARNING \(Browser path\): the link of sales is an address of the viewer page \(\/live\/<source>\), but rest\.browser\.viewer is off: the link answers 404/);
+    }
+});
+
+test("the report's words on the viewer page: English and German have the same keys and placeholders, and the button says Sign in again", () => {
+    /** Each text's key path with its placeholders. */
+    const holes = (o, at = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [`${at}${k}:${(v.match(/\{\w+\}/g) ?? []).join("")}`] : holes(v, `${at}${k}.`)));
+    assert.deepEqual(holes(TEXTS.de.report), holes(TEXTS.en.report));
+    for (const lang of /** @type {const} */ (["en", "de"])) {
+        assert.equal(TEXTS[lang].report.expired.action, TEXTS[lang].again);
     }
 });

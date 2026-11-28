@@ -50,9 +50,11 @@ The report's settings, such as a customer, stay in the link's address. The note 
 ## How long you stay signed in
 
 The page keeps no sign-in of its own. The report keeps the data it read while the tab is open. A
-reload or a new tab signs you in again, mostly without a question. When the report reads its data
-again after a few minutes, such as after **Try again**, the page signs you in first. The report then
-comes back with the view you had.
+reload or a new tab signs you in again, mostly without a question.
+
+When the report reads its data again after a few minutes, such as after **Try again**, it says
+**Your sign-in for this report has ended**. The data you see stays. Choose **Sign in again**: the
+report then comes back with the view you had.
 
 !!! note "For operators"
     The page is part of pivotkit-server and off by default. The
