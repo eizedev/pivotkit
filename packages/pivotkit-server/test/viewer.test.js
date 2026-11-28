@@ -227,7 +227,7 @@ test("viewer: a link only for its maker, opened by another person, says it is no
         // the refused person learns nothing of the report beyond the link they hold: no title, no
         // parameters of the source, no text of the refusal (the report shows its own)
         assert.doesNotMatch(bob.html, /class="title"/);
-        assert.deepEqual([bob.data.source, bob.data.params], [undefined, undefined]);
+        assert.deepEqual([bob.data.source, bob.data.params, bob.data.texts], [undefined, undefined, undefined]);
         assert.deepEqual(Object.keys(bob.data.problem).sort(), ["code", "linkAccess", "requestId", "status"]);
         assert.equal(bob.data.problem.status, 403);
         // a person whose profile reads no rows is refused by their rights, with or without the link
@@ -245,7 +245,7 @@ test("viewer: an access token the REST service refuses, a missing one, or one of
     try {
         // another audience: the sign-in client's token is not one for this service
         const audience = await signedIn(viewer, "/live/sales", "alice", { aud: "someone-else" });
-        assert.deepEqual([audience.data.failed, audience.data.token], [true, undefined]);
+        assert.deepEqual([audience.data.failed, audience.data.token, audience.data.texts], [true, undefined, undefined]);
         // no access token in the answer: the operator's setup, on the log as a warning
         const none = await signedIn(viewer, "/live/sales", "alice", { access: null });
         assert.equal(none.data.failed, true);

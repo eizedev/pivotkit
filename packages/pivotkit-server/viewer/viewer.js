@@ -46,8 +46,9 @@ block?.remove();
 
 if (data.step === "start") {
     const link = location.pathname + location.search;
-    // the sign-in that ended is this address as the report left it (its Sign in again reloads it);
-    // another link to the same report, with a view of its own, opens with that view
+    // the sign-in that ended is this address as the report left it: the element's Sign in again
+    // reloads it, and a GET of /live/<source> is always this step. Another link to the report, with
+    // a view of its own, opens with that view; the same address opened anew counts as that reload
     const ended = session.get("ended") === link + location.hash;
     session.set("ended", "");
     session.set(`view:${link}`, ended ? "" : location.hash);

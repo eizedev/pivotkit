@@ -29,6 +29,7 @@ The report works as every pivotkit report does: move fields, filter, show a char
 | **Link too long** | The link carries more settings than the sign-in can take. | Ask for a link with fewer settings. |
 | **No access to this data** | Your account may not see the data of this report. | Ask the person who shared it, or your IT support. |
 | **Not signed in**, **Sign-in failed** or **Sign-in page out of date** | You cancelled the sign-in, it did not complete, or the page used it already. | Choose **Sign in again**. |
+| **Your sign-in for this report has ended** | A sign-in lasts a few minutes. The report needs a new one to read the data again. | Choose **Sign in again**. The report comes back with your view. |
 | **The sign-in for this report did not work** | The sign-in service let you in, but the report server could not read your rights. | Reload the page. If it keeps happening, tell your IT support. |
 | **Too many sign-ins** | Many sign-ins came from your network in a short time. | Wait a minute, then sign in again. |
 | **Report page not available** | The report server cannot show reports in the browser yet. | Tell your IT support, with the request id on the page. |
@@ -54,7 +55,8 @@ reload or a new tab signs you in again, mostly without a question.
 
 When the report reads its data again after a few minutes, such as after **Try again**, it says
 **Your sign-in for this report has ended**. The data you see stays. Choose **Sign in again**: the
-report then comes back with the view you had.
+report then comes back with the view you had. A private window that keeps no data for the page
+opens the report with the link's view instead.
 
 !!! note "For operators"
     The page is part of pivotkit-server and off by default. The
