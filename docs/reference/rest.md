@@ -35,7 +35,7 @@ PIVOTKIT_TOKEN=... pivotkit-server serve --config pivotkit.json --auth token   #
 ```
 
 Node 24 or later. It brings [pivotkit-report](report.md), pivotkit-xlsx, ECharts 6 and jose; for
-`pivotkit-server cli`, install pivotkit-cli beside it. The MCP SDK comes with pivotkit-mcp.
+`pivotkit-server cli`, install pivotkit-cli beside it; for the [viewer page](records.md#records-viewer), pivotkit-element. The MCP SDK comes with pivotkit-mcp.
 
 ## Routes { #routes }
 
@@ -541,7 +541,7 @@ it (`https://app.example.com`, never `*`). For these origins:
 - Every answer, errors included, carries `Access-Control-Allow-Origin` with that origin and
   `Vary: Origin`.
 
-The server never reads cookies, so no credentials mode is needed: the page sends the token in the
+The REST routes never read cookies, so no credentials mode is needed: the page sends the token in the
 `Authorization` header. MCP's `http.allowOrigins` is a separate list, and so is `rest.browser.origins`
 for pages with a browser token ([the browser path](../security.md#browser-path)).
 

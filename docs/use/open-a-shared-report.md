@@ -22,6 +22,9 @@ The report works as every pivotkit report does: move fields, filter, show a char
 
 ## What the page can say
 
+A message for IT support ends with a line "For IT support:" with a code and a request id. Give
+them that line.
+
 | The page says | What it means | What you can do |
 | --- | --- | --- |
 | **This link is not shared with this account** | The person who shared the link made it for themselves or for a group you are not in. | Ask them to share it with you, or sign in with another account. |
@@ -43,11 +46,8 @@ The report works as every pivotkit report does: move fields, filter, show a char
 | **Address not served** | The report server does not serve the address in the link. | Tell your IT support. |
 | **The page failed** | Something went wrong on the report server. | Try again. If it keeps failing, tell your IT support, with the request id. |
 
-When the report reads its data again and that fails, the data you see stays. A line above it says
-why, and that **the report still shows the data from** a given time.
-
-A message for IT support ends with a line "For IT support:" with a code and a request id. Give
-them that line.
+When the report cannot read its data again, the data you see stays. A line above it says why and
+from when the data is: **The report still shows the data from** that time.
 
 Everyone sees only the data their own account may see. Two people who open the same link can see
 different numbers.

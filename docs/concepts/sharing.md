@@ -210,7 +210,7 @@ whose link carries the customer:
 `https://reports.example.com/tickets?customer=acme#pivot-tickets=1.…`.
 
 Anyone can write such an address by hand. A report with [live rows](../reference/live-rows.md)
-reads the query itself: the names in `server.allowParams`, and `pk-access`. Otherwise the host page
+reads the query itself: the names in `server.allowParams` (`server-params`), and `pk-access`. Otherwise the host page
 reads it, and passes on only the names `list_sources` or `GET /sources` gives as the source's
 `linkParams`. The backend that loads the rows checks the values again, with the viewer's rights.
 

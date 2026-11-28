@@ -31,7 +31,10 @@ const getToken = async (request) => {
 | `source` | The source id. A view link's own source does not change it. |
 | `getToken` | `({ source, params, access? }) => token`, or a promise of it. See below. |
 | `allowParams` | The source's parameters the page's query string may set (`?customer=acme`). None by default. A name given twice counts once, with its first value. |
-| `refreshKey` | Any value: a new one reads the rows again, while the report keeps showing the ones it has. |
+| `refreshKey` | A text or a number: a new one reads the rows again, while the report keeps showing the ones it has. |
+
+The page's [Content-Security-Policy](../security.md#content-security-policy) needs the server's origin
+in `connect-src`. The server needs the page's origin in [`rest.browser.origins`](records.md#records-browser-origins).
 
 ### getToken { #gettoken }
 
@@ -91,9 +94,6 @@ and their texts load on first use, so a report without `server` loads none of it
 
 A `url` over `http` that is not this machine gets one warning in the console: the token would cross
 the network in clear text.
-
-The page's [Content-Security-Policy](../security.md#content-security-policy) needs the server's origin
-in `connect-src`. The server needs the page's origin in [`rest.browser.origins`](records.md#records-browser-origins).
 
 Copy link keeps the parameters the report read and `pk-access`. The toast and the share note name the
 parameters: whoever opens the link reads with their own account's rights. A parameter's name there is

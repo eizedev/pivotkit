@@ -318,11 +318,11 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
     - `pivotkit-react`: `<PivotReport>`, for React 18 and 19.
     - `pivotkit-element`: `<pivot-report>` with its own React, for Angular, PHP and plain HTML. It
       has attributes, properties, and `pivot-*` events with `respondWith()`.
-- Rows straight from pivotkit-server with `server` or `server-url` ([live rows](reference/live-rows.md)).
-- A live report's states, and one retry on its own when the server is busy ([states](reference/live-rows.md#states)).
     - `pivotkit-core`: the engine, for the browser and Node.
     - `pivotkit-xlsx`, `pivotkit-report`, `pivotkit-cli`, `pivotkit-server` and `pivotkit-mcp`,
       with the internal `pivotkit-node` that the last three share.
+- Rows straight from pivotkit-server with `server` or `server-url` ([live rows](reference/live-rows.md)).
+- A live report's states and its retry when the server is busy ([states](reference/live-rows.md#states)).
 - Programs over REST and AI clients through MCP. You set per field what a caller may see
   ([REST service](getting-started/rest.md), [MCP server](getting-started/mcp.md)).
 - Recipes ([recipes](embed/recipes.md), [PowerShell Universal](getting-started/react.md#powershell-universal)):

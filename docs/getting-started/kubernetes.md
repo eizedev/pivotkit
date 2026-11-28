@@ -160,8 +160,8 @@ as a `PROBLEM` the server starts with, and exits with 1. Run it with the flags o
   a live report's browser token then work on every replica.
 - pivotkit does not support a volume per pod, such as a StatefulSet's volume claim template, with
   the token made at the first start. Each pod would make its own. Give such replicas tokens and keys
-  of your own instead: [managed secrets](#managed-secrets), and a key file such as
-  `{ "file": "/run/secrets/download-key" }` for `output.downloads.key` and
+  of your own instead: [managed secrets](#managed-secrets), and a key file of its own each for
+  `output.downloads.key` (`{ "file": "/run/secrets/download-key" }`) and
   [`rest.browser.key`](../reference/records.md#records-browser-settings). The server reads each key
   file again within a second of a change.
 
