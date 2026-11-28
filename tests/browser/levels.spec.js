@@ -3,7 +3,8 @@
 // Escape or the left arrow to the row it came from, Escape on the first level closes the menu and the
 // focus goes back to its button, Tab closes it and moves on; levels with form controls are groups
 // with a heading; the search finds a choice in any level. Every test fails without its feature.
-import { chipMenu, chips, expect, openLevel, openZones, tableRows, test, toolbar } from "./fixtures.js";
+import { SEARCH_HITS } from "../../packages/pivotkit-react/src/menu-topics.js";
+import { chipMenu, chips, expect, openLevel, openZones, tableRows, test, textOf, toolbar } from "./fixtures.js";
 
 /** The data-testid of the focused element, inside a shadow root too. */
 const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
@@ -189,6 +190,23 @@ test.describe("the search of a menu", () => {
         await search.press("Escape");
         await expect(search).toHaveValue("");
         await expect(menu.getByTestId("topic-summarize")).toBeVisible();
+    });
+
+    test("says when it shows only the first hits; a narrower search shows all and no hint", async ({ page }) => {
+        await page.goto("?data=sales");
+        await chipMenu(page, "Sum of Revenue");
+        const menu = page.locator(".pk-chip-menu");
+        const search = menu.getByTestId("menu-search");
+        const hits = menu.getByTestId("menu-search-hits").locator('[role^="menuitem"]');
+        const more = menu.getByTestId("menu-search-more");
+        await search.fill("o");
+        await expect(hits).toHaveCount(SEARCH_HITS);
+        await expect(more).toHaveText(textOf("searchMore", { count: SEARCH_HITS }));
+        // "of": fewer hits than fit, all of them shown
+        await search.fill("of");
+        await expect(hits.first()).toContainText("List of distinct values");
+        expect(await hits.count()).toBeLessThan(SEARCH_HITS);
+        await expect(more).toHaveCount(0);
     });
 });
 
