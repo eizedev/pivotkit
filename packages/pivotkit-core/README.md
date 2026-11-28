@@ -69,9 +69,10 @@ const option = toEChartsOption(result, { chart: { type: "bar", stacked: true } }
 | Topic | Page |
 | --- | --- |
 | Getting started | [Engine guide](https://pivotkit.eize.dev/getting-started/engine/) |
-| Reference | [Core API](https://pivotkit.eize.dev/reference/core/), [Import and plugins](https://pivotkit.eize.dev/reference/import/), [View file format](https://pivotkit.eize.dev/reference/view-file/) |
+| Reference | [Core API](https://pivotkit.eize.dev/reference/core/), [Loading files](https://pivotkit.eize.dev/reference/import/), [Plugins](https://pivotkit.eize.dev/reference/plugins/), [View file format](https://pivotkit.eize.dev/reference/view-file/) |
 | Concepts | [Views](https://pivotkit.eize.dev/concepts/views/), [Values](https://pivotkit.eize.dev/concepts/values/), [Dates](https://pivotkit.eize.dev/concepts/dates/), [Filters](https://pivotkit.eize.dev/concepts/filters/), [Charts](https://pivotkit.eize.dev/concepts/charts/) |
 | Security and compatibility | [Security](https://pivotkit.eize.dev/security/), [Browser support](https://pivotkit.eize.dev/browser-support/), [Limits](https://pivotkit.eize.dev/concepts/limits/) |
+| Try it | [Live demo](https://pivotkit.eize.dev/demo/#live-demo), [FAQ](https://pivotkit.eize.dev/faq/) |
 | Changelog | [CHANGELOG](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md) |
 
 ## License

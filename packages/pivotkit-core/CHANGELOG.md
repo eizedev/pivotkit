@@ -16,6 +16,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   `--pk-chart-tile-padding`); `--pk-chart-tile-contrast: 0` keeps every tile's colour.
   `decorateOption` takes `parseColor` (ECharts' `color.parse`), so a tile in a colour name or
   `hsl()` is darkened too ([#984](https://github.com/eizedev/pivotkit/issues/984)).
+- The README's table of docs links is shorter: one row per topic, plus the live demo and the FAQ
+  ([#1030](https://github.com/eizedev/pivotkit/pull/1030), thanks @ItsHardikSoni).
 
 ### Fixed
 

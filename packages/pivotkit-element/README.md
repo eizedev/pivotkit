@@ -62,10 +62,11 @@ report.addEventListener("pivot-view-change", (e) =>
 
 | Topic | Page |
 | --- | --- |
-| Getting started | [Web component guide](https://pivotkit.eize.dev/getting-started/web-component/) |
+| Getting started | [Web component guide](https://pivotkit.eize.dev/getting-started/web-component/), [Embed pivotkit](https://pivotkit.eize.dev/embed/) |
 | Reference | [Element API](https://pivotkit.eize.dev/reference/element/), [Theming](https://pivotkit.eize.dev/reference/theming/), [Localisation](https://pivotkit.eize.dev/reference/localisation/) |
 | Integration and usage | [Angular](https://pivotkit.eize.dev/getting-started/web-component/#angular), [PHP and server-rendered pages](https://pivotkit.eize.dev/getting-started/web-component/#php-and-other-server-rendered-pages), [Views](https://pivotkit.eize.dev/concepts/views/), [Recipes](https://pivotkit.eize.dev/embed/recipes/) |
 | Security and compatibility | [Security](https://pivotkit.eize.dev/security/), [Browser support](https://pivotkit.eize.dev/browser-support/), [Limits](https://pivotkit.eize.dev/concepts/limits/) |
+| Try it | [Live demo](https://pivotkit.eize.dev/demo/#the-web-component-example), [FAQ](https://pivotkit.eize.dev/faq/) |
 | Changelog | [CHANGELOG](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-element/CHANGELOG.md) |
 
 ## License

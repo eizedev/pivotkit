@@ -17,6 +17,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   181.7 KiB gzip on an official Node 24 build. The states' style rules reuse the empty report's,
   and their icons load with them. The menus' budget is 61 KiB, for the share note's parameters.
 
+### Changed
+
+- The README's table of docs links is shorter: one row per topic, plus the live demo and the FAQ
+  ([#1030](https://github.com/eizedev/pivotkit/pull/1030), thanks @ItsHardikSoni).
+
 ### Fixed
 
 - The chart draws again when its `--pk-*` tokens change without a theme switch, and measures a
