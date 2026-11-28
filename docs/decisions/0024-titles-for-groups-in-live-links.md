@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-28
 ---
 
-# 0023 Titles for groups in live links come from the server's configuration
+# 0024 Titles for groups in live links come from the server's configuration
 
 Source: [#1038](https://github.com/eizedev/pivotkit/issues/1038), a follow-up to
 [0022](0022-display-names-for-live-report-parameters.md)
