@@ -16,7 +16,8 @@ Release packages in this order. It follows their run-time dependencies.
 5. `pivotkit-element` - bundles core, react and report as devDependencies
 6. `pivotkit-node` - core, report, xlsx
 7. `pivotkit-cli` - core, node, report, xlsx
-8. `pivotkit-server` - core, node, report, xlsx, and cli by name
+8. `pivotkit-server` - core, node, report, xlsx, element as an optional peer (the viewer page),
+   and cli by name
 9. `pivotkit-mcp` - report, server
 
 - pivotkit-cli and pivotkit-server import `pivotkit-node/files` and `pivotkit-node/rest`.

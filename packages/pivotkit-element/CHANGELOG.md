@@ -17,15 +17,19 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A load group `server`: the rows' state, the network code and the states load once `server-url`
   is set. A page without it loads none of them. The states' style rules reuse the empty report's,
   and their icons load with them.
+- A live report tries again on its own after a busy server's `Retry-After`, and names its
+  parameters by the server's `title` for them. See pivotkit-react's changelog
+  ([#1018](https://github.com/eizedev/pivotkit/issues/1018),
+  [#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed
 
 - Bundles pivotkit-core 0.12.0, pivotkit-react 0.12.0 and pivotkit-report 0.8.0.
 - With all changes in this release, the first load is 181.8 KiB gzip on an official Node 24 build,
-  in 16 files (was 180.0 KiB), within its budget of 182.5 KiB. On the first chart, 262.8 KiB load
-  with ECharts. The other groups that grow: menus 60.6 KiB (the share note's parameters), report
-  29.7 KiB, and the new group `server` 6.6 KiB. The budgets of chart, menus, texts and report rise
-  to 262.8, 61, 8.9 and 29.8 KiB; `server` has 6.6 KiB.
+  in 16 files (was 180.0 KiB in 13), within its budget of 182.5 KiB. On the first chart, 262.8 KiB
+  load with ECharts. The menus grow to 60.6 KiB (the share note's parameters), and the new group
+  `server` loads 6.6 KiB. The budgets of chart, menus, texts and report rise to 262.8, 61, 8.9 and
+  29.8 KiB; `server` has 6.6 KiB.
 - A treemap's labels are white at each tile's top left, and a tile too light for them is drawn
   darker, just enough for 4.6:1. New tokens `--pk-chart-tile-text`, `--pk-chart-tile-contrast`,
   `--pk-chart-tile-size`, `--pk-chart-tile-weight` and `--pk-chart-tile-padding`. See

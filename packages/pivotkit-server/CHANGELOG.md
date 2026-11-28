@@ -10,9 +10,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Added
 
-- The browser path ([records](https://pivotkit.eize.dev/reference/records/#records-browser)): `POST
-  /api/v1/sources/records/token` exchanges a person's token for a short-lived browser token that
-  reads the rows of one source with its parameters. Every other route, `/openapi.json` and MCP
+- The browser path ([records](https://pivotkit.eize.dev/reference/records/#records-browser)):
+  `POST /api/v1/sources/records/token` exchanges a person's token for a short-lived browser token
+  that reads the rows of one source with its parameters. Every other route, `/openapi.json` and MCP
   refuse it. The log names its ID, never its value. An expired one is 401 `INVALID_TOKEN` with
   `expired: true`.
 - `rest.browser.origins`: pages that read rows with a browser token, with CORS on the rows route
@@ -27,40 +27,41 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `key new --for browser` makes one.
 - `check-config` has a section "Browser path".
 - The viewer page ([records](https://pivotkit.eize.dev/reference/records/#records-viewer)):
-  `rest.browser.viewer` serves `/live/<source>`, the server's own page for a live link. It signs
-  the person in with the download links' client (one more redirect URI, `/live/_/callback`), reads
-  their rights from the access token of that sign-in, and shows the report with a browser token
-  only. No session follows: when the browser token has ended, the report says "Your sign-in for this
-  report has ended" with **Sign in again**, in English or German, and the view the person had comes
-  back after the sign-in ([#1022](https://github.com/eizedev/pivotkit/issues/1022)). It needs
-  pivotkit-element installed next to the server, in the range of
-  the new optional peer dependency; the container image holds its built files. A sign-in counts against the person's REST rate limit. The log
-  has a `viewer` line per sign-in. `check-config` names the redirect URI and the scopes, and warns
-  when the page is not served, the sign-in lacks `rest.requiredScopes`, pivotkit-element is missing
-  or too old, or a source's `link` points at the page while it is off.
+  `rest.browser.viewer` serves `/live/<source>`, the server's own page for a live link. It signs the
+  person in with the download links' client (one more redirect URI, `/live/_/callback`), reads their
+  rights from the access token of that sign-in, and shows the report with a browser token only. No
+  session follows: when the browser token has ended, the report says "Your sign-in for this report
+  has ended" with **Sign in again**, in English or German, and the view the person had comes back
+  after the sign-in ([#1022](https://github.com/eizedev/pivotkit/issues/1022)). It needs
+  pivotkit-element installed next to the server, in the range of the new optional peer dependency;
+  the container image holds its built files. A sign-in counts against the person's REST rate limit.
+  The log has a `viewer` line per sign-in. `check-config` names the redirect URI and the scopes, and
+  warns when the page is not served, the sign-in lacks `rest.requiredScopes`, pivotkit-element is
+  missing or too old, or a source's `link` points at the page while it is off.
 - The sign-in cookie of the download links drops an entry too large for a browser on its own.
 - The rows route's 413 `LIMIT_EXCEEDED` holds its limit as `maxRows` or `maxCells`.
-- `auth.issuers`: the server accepts the tokens of up to 10 OAuth issuers, for example two
-  Authentik applications with an issuer each ([#587](https://github.com/eizedev/pivotkit/issues/587)).
-  A token is checked with the keys of the issuer its `iss` names only. Each entry can set its own
-  `jwksUri`, `audience` (in place of the endpoint's) and `requiredScopes` (on top of the
-  endpoint's; without them 403 `insufficient_scope`). The first issuer is the one named to clients.
-  `auth.issuer` works as before; both together are refused. Each issuer loads on its own: a token
-  of an issuer not loaded yet gets 503, the others' pass, and `/readyz` names the waiting issuers.
+- `auth.issuers`: the server accepts the tokens of up to 10 OAuth issuers, for example two Authentik
+  applications with an issuer each ([#587](https://github.com/eizedev/pivotkit/issues/587)). A token
+  is checked with the keys of the issuer its `iss` names only. Each entry can set its own `jwksUri`,
+  `audience` (in place of the endpoint's) and `requiredScopes` (on top of the endpoint's; without
+  them 403 `insufficient_scope`). The first issuer is the one named to clients. `auth.issuer` works
+  as before; both together are refused. Each issuer loads on its own: a token of an issuer not
+  loaded yet gets 503, the others' pass, and `/readyz` names the waiting issuers.
 - `tokenExchange.issuer`: the issuer whose people a token exchange serves, required with more than
   one issuer. A person of another issuer does not see such a source, and their token never goes to
   its token endpoint. `check-config` lists each issuer with its audience and scopes.
 - `rest.browser.groupTitles`: titles for groups of the groups claim, such as the object IDs of
   Microsoft Entra ID ([records](https://pivotkit.eize.dev/reference/records/#records-group-titles)).
   `create_link` then takes a group link's group by its title, looked up among the maker's own groups
-  only and after the groups themselves, and answers `access` with the title. A title nobody gave and a group the maker is not in get
-  the same refusal; a title that names more than one of the maker's groups is refused. The link's
-  `pk-access` keeps the group's digest. Off unless set. `check-config` counts the titles and warns
-  where no link can use them or several groups share one
+  only and after the groups themselves, and answers `access` with the title. A title nobody gave and
+  a group the maker is not in get the same refusal; a title that names more than one of the maker's
+  groups is refused. The link's `pk-access` keeps the group's digest. Off unless set. `check-config`
+  counts the titles and warns where no link can use them or several groups share one
   ([#1038](https://github.com/eizedev/pivotkit/issues/1038)).
 - `sources.<id>.params.<name>.title`: the name a live report shows for a parameter, at most 80
-  characters on one line, without spaces at either end or invisible characters. `list_sources` lists it, and the rows answer gives the titles of the
-  parameters the caller sent as `paramTitles`. An older server refuses a configuration with `title`
+  characters on one line, without spaces at either end or invisible characters. `list_sources` lists
+  it, and the rows answer gives the titles of the parameters the caller sent as `paramTitles`. An
+  older server refuses a configuration with `title`
   ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed

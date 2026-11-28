@@ -13,6 +13,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - The MCP endpoint accepts the tokens of every issuer in `auth.issuers`
   ([#587](https://github.com/eizedev/pivotkit/issues/587)). Its resource metadata names the first.
   A token without its issuer's own required scopes gets 403 `insufficient_scope`.
+- `create_link` takes `access`, the access level of a live link (`me`, `signedIn`, or `group` with
+  `group`, by its title where the operator gives one), and its answer names the level
+  ([#1038](https://github.com/eizedev/pivotkit/issues/1038)). `list_sources` gives a parameter's
+  `title` where the source declares one ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
+  See pivotkit-report's changelog. MCP clients reconnect to see the new input and output.
 
 ### Changed
 
