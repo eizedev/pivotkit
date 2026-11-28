@@ -98,8 +98,8 @@ To check a view before you compute, call `validate(view, data)` from `pivotkit-c
 ## Drawing the grid
 
 `grid.rows` holds the header rows first, then the body. `grid.headerRows` says how many header rows
-there are. A cell covered by a merge is `null`. The other cells carry `rowSpan` and `colSpan`. A
-minimal HTML table:
+there are. A cell covered by a merge is `null`. The cell that starts a merge carries `rowSpan` and
+`colSpan`. A minimal HTML table:
 
 ```js
 function renderTable(grid) {
