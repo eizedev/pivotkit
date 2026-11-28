@@ -51,8 +51,9 @@ For another port, use one of these and use that port in the calls below:
 
 The flag wins over the file, and the file wins over the variable.
 
-`npx -y` takes the newest release at each start. For a service others use, install a version you
-name. Update it as [Update an installation](upgrading.md#update) describes.
+`npx -y` takes the newest release at each start, unless pivotkit-server is installed globally or in a
+parent folder: then it runs that copy. For a service others use, install a version you name. Update
+it as [Update an installation](upgrading.md#update) describes.
 
 ## 2. Look at the data { #describe }
 
