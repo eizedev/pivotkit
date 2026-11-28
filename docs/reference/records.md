@@ -36,6 +36,9 @@ curl -s -H "Authorization: Bearer $PERSON_TOKEN" -H "Content-Type: application/j
 - `rowCount` is every row of the source. The policy's `rows: false` and `counts: false` do not
   hide it here, since `data` holds every row anyway.
 - `withheld` names the fields at `values` or `summary` for the caller. They are left out.
+- `paramTitles` gives the `title` of each parameter the caller sent, where the source's declaration
+  has one ([sources](sources.md)): `{ "customer": "Customer number" }`. A parameter bound to a claim
+  is never named. Without any title, the answer has no `paramTitles`.
 - `dataAsOf` and `stale` are as on every other route.
 
 The input:

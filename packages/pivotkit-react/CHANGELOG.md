@@ -26,6 +26,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - The rows' state, the network code, the states and their texts load on first use
   (`dist/chunks/server-module-*.js`). A report without `server` loads none of it; a report with one
   shows its skeleton until it is here.
+- A report with a server names its parameters in the toast and the share note by the server's
+  `title` for them, else by their name in the link
+  ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed
 

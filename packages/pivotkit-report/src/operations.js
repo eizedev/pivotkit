@@ -72,7 +72,7 @@ export { FINDING_TEXT, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, OperationError, V
  * @property {boolean} link  create_link works for it
  * @property {string[]} [linkParams]  the params a link to it may carry, in the page's query string
  * @property {boolean} schedulable
- * @property {Array<{ name: string, type: string, required: boolean, description?: string, example?: string | number | boolean, enum?: Array<string | number>, pattern?: string, format?: string, minLength?: number, maxLength?: number, minimum?: number, maximum?: number }>} [params]  the values the source takes (params)
+ * @property {Array<{ name: string, type: string, required: boolean, title?: string, description?: string, example?: string | number | boolean, enum?: Array<string | number>, pattern?: string, format?: string, minLength?: number, maxLength?: number, minimum?: number, maximum?: number }>} [params]  the values the source takes (params)
  */
 
 /**
@@ -128,7 +128,7 @@ export const OPERATIONS = Object.freeze({
                             params: {
                                 type: "array",
                                 description: "The values the source takes: pass them as params with its id.",
-                                items: { type: "object", required: ["name", "type", "required"], properties: { name: { type: "string" }, type: { type: "string" }, required: { type: "boolean" }, description: { type: "string" }, example: { type: ["string", "number", "boolean"] }, enum: { type: "array", items: { type: ["string", "number"] } }, pattern: { type: "string" }, format: { type: "string" }, minLength: { type: "integer" }, maxLength: { type: "integer" }, minimum: { type: "number" }, maximum: { type: "number" } } }
+                                items: { type: "object", required: ["name", "type", "required"], properties: { name: { type: "string" }, type: { type: "string" }, required: { type: "boolean" }, title: { type: "string" }, description: { type: "string" }, example: { type: ["string", "number", "boolean"] }, enum: { type: "array", items: { type: ["string", "number"] } }, pattern: { type: "string" }, format: { type: "string" }, minLength: { type: "integer" }, maxLength: { type: "integer" }, minimum: { type: "number" }, maximum: { type: "number" } } }
                             }
                         }
                     }

@@ -116,6 +116,20 @@ test("Copy link keeps the parameters the report read and the link's access level
     expect([...link.searchParams]).toEqual([["customer", "acme"], ["pk-access", "abc.def"]]);
 });
 
+test("the server's title names a parameter in the share note and the toast, as text; the link keeps the name", async ({ page }) => {
+    await captureClipboard(page);
+    const title = "Kunde <img src=x onerror=window.pwned=1>";
+    await page.route(ROUTE, (route) => route.fulfill(json(200, { ...ROWS, paramTitles: { customer: title } })));
+    await page.goto("pages/element-server.html?customer=4711&pk-access=abc.def");
+    await toolbar(live(page), "views");
+    await expect(live(page).getByText(`The link keeps ${title}: 4711.`)).toBeVisible();
+    await live(page).getByTestId("copy-link").click();
+    await expect(live(page).locator(".pk-toasts")).toContainText(`Link copied, with ${title}: 4711`);
+    const link = new URL(await page.evaluate(() => /** @type {any} */ (window).__copied));
+    expect([...link.searchParams]).toEqual([["customer", "4711"], ["pk-access", "abc.def"]]);
+    expect(await page.evaluate(() => /** @type {any} */ (window).pwned)).toBeUndefined();
+});
+
 test("the link's access level shuts this account out: its own message, without the rows route", async ({ page }) => {
     let calls = 0;
     await page.route(ROUTE, (route) => (calls++, route.fulfill(json(200, ROWS))));

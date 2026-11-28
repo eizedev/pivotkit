@@ -2620,6 +2620,9 @@
                       "required": {
                         "type": "boolean"
                       },
+                      "title": {
+                        "type": "string"
+                      },
                       "description": {
                         "type": "string"
                       },
@@ -4901,6 +4904,13 @@
           "rowCount": {
             "type": "integer",
             "description": "The rows: every row of the source."
+          },
+          "paramTitles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The names to show for the parameters you sent, by parameter: their title in the source's declaration, where it has one."
           },
           "dataAsOf": {
             "type": "string",

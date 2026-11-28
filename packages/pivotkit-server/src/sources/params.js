@@ -32,7 +32,27 @@ const SAFE_TEXT = /^[A-Za-z0-9._~-]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The keys a parameter's declaration may have. */
-const DECLARATION_KEYS = new Set(["type", "required", "description", "example", "enum", "pattern", "minLength", "maxLength", "minimum", "maximum", "format", "default", "claim"]);
+const DECLARATION_KEYS = new Set(["type", "required", "title", "description", "example", "enum", "pattern", "minLength", "maxLength", "minimum", "maximum", "format", "default", "claim"]);
+
+/** The longest title of a parameter: the name a live report shows for it (record 0022; pivotkit-react's share.js caps it too). */
+const TITLE_MAX = 80;
+
+/** A character that breaks a line, controls a terminal or turns the text's direction: none in a title (as log.js strips them). */
+const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+
+/**
+ * What is wrong with a parameter's texts for people: its title, one line, and its description.
+ * @param {Record<string, any>} p
+ * @param {(what: string) => void} fail
+ */
+function textProblems(p, fail) {
+    if (p.title !== undefined && (typeof p.title !== "string" || !p.title.trim() || p.title.length > TITLE_MAX || CONTROL.test(p.title))) {
+        fail(`title must be a name of 1 to ${TITLE_MAX} characters on one line`);
+    }
+    if (p.description !== undefined && (typeof p.description !== "string" || p.description.length > 500)) {
+        fail("description must be a text of at most 500 characters");
+    }
+}
 
 /** The longest name of a claim a parameter is bound to. */
 const CLAIM_NAME_MAX = 256;
@@ -261,9 +281,7 @@ export function declaredProblems(declared) {
         if (p.required !== undefined && typeof p.required !== "boolean") {
             fail("required must be true or false");
         }
-        if (p.description !== undefined && (typeof p.description !== "string" || p.description.length > 500)) {
-            fail("description must be a text of at most 500 characters");
-        }
+        textProblems(p, fail);
         if (p.claim !== undefined && (typeof p.claim !== "string" || !p.claim || p.claim.length > CLAIM_NAME_MAX)) {
             fail(`claim must be a claim's name (at most ${CLAIM_NAME_MAX} characters)`);
         }
@@ -349,6 +367,7 @@ export function paramSchemaOf(declared) {
         }
         properties[p.name] = {
             type: p.type,
+            ...(p.title ? { title: p.title } : {}),
             ...(p.description ? { description: p.description } : {}),
             ...(p.enum ? { enum: p.enum } : {}),
             ...(p.type === "string" ? { maxLength: p.maxLength ?? PARAM_LIMITS.defaultLength, ...(p.minLength !== undefined ? { minLength: p.minLength } : {}), ...(p.pattern ? { pattern: p.pattern } : {}), ...(p.format ? { format: p.format } : {}) } : {}),
@@ -542,7 +561,7 @@ function valueOf(name, p, value, budget = { left: Infinity }) {
 /**
  * What list_sources says about a source's parameters (those bound to a claim left out).
  * @param {Record<string, any> | undefined} declared
- * @returns {Array<{ name: string, type: string, required: boolean, description?: string, example?: string | number | boolean, enum?: Array<string | number>, pattern?: string, format?: string, minLength?: number, maxLength?: number, minimum?: number, maximum?: number }>}
+ * @returns {Array<{ name: string, type: string, required: boolean, title?: string, description?: string, example?: string | number | boolean, enum?: Array<string | number>, pattern?: string, format?: string, minLength?: number, maxLength?: number, minimum?: number, maximum?: number }>}
  */
 export function paramsList(declared) {
     if (!declared) {
@@ -554,6 +573,7 @@ export function paramsList(declared) {
             name: p.name,
             type: p.type,
             required: Boolean(p.required) && p.default === undefined,
+            ...(p.title ? { title: p.title } : {}),
             ...(p.description ? { description: p.description } : {}),
             ...(p.example !== undefined ? { example: p.example } : {}),
             ...(p.enum ? { enum: p.enum } : {}),

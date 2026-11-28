@@ -99,7 +99,7 @@
             "packages/pivotkit-server/src/sources/fetch.js Function 'v4Rule'": [33],
             "packages/pivotkit-server/src/sources/http.js Async function 'loadHttp'": [74],
             "packages/pivotkit-server/src/sources/json-rows.js Function 'push'": [60],
-            "packages/pivotkit-server/src/sources/params.js Function 'declaredProblems'": [70],
+            "packages/pivotkit-server/src/sources/params.js Function 'declaredProblems'": [67],
             "packages/pivotkit-server/src/sources/params.js Function 'normalizeParams'": [35],
             "packages/pivotkit-server/src/sources/params.js Function 'valueOf'": [41],
             "packages/pivotkit-server/src/sources/template.js Function 'compileTemplate'": [46],

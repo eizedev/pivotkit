@@ -18,7 +18,7 @@
  *    A view's filters are no permission: every row leaves;
  * 6. the limits: rest.records.maxRows (or the source's lower records.maxRows) and .maxCells, 413
  *    LIMIT_EXCEEDED before the first byte;
- * 7. the answer, written in pieces: { columns, types, rowCount, dataAsOf, withheld, requestId, data }.
+ * 7. the answer, written in pieces: { columns, types, rowCount, paramTitles, dataAsOf, withheld, requestId, data }.
  *    The worker writes `data` one piece per read of the answer; a reader idle for rest.records.idleMs
  *    loses its place and its answer is cut, and so does one that has not read it all within
  *    rest.records.writeMs. The whole job is bounded by compute.timeMs.
@@ -72,6 +72,7 @@ export const RECORDS_OUTPUT = Object.freeze({
         columns: { type: "array", items: { type: "string" }, description: "The fields, as the data spells them." },
         types: { type: "array", items: { type: ["string", "null"], enum: ["string", "number", "boolean", "date", null] }, description: "Each column's type; null for a column without any value." },
         rowCount: { type: "integer", description: "The rows: every row of the source." },
+        paramTitles: { type: "object", additionalProperties: { type: "string" }, description: "The names to show for the parameters you sent, by parameter: their title in the source's declaration, where it has one." },
         dataAsOf: { type: "string", description: "When the data is from: ISO 8601 in UTC, to the second." },
         stale: { type: "object", properties: { since: { type: "string" } }, required: ["since"], description: "The source could not be refreshed: this is the last good data, kept since then." },
         withheld: { type: "array", items: { type: "string" }, description: "The fields at values or summary for you: they are left out. A hidden field is never named." },
@@ -80,6 +81,19 @@ export const RECORDS_OUTPUT = Object.freeze({
     },
     additionalProperties: true
 });
+
+/**
+ * The titles of the parameters a caller sent (record 0022): what a live report shows for their names,
+ * as the answer's paramTitles. A parameter bound to a claim is never named; nothing when none has a title.
+ * @param {import("./config.js").ServerOptions} options
+ * @param {Record<string, any>} input  the request (its source and params)
+ */
+function paramTitlesOf(options, input) {
+    const declared = /** @type {Record<string, any>} */ (options.sources?.[input.source]?.params ?? {});
+    const sent = input.params ?? {};
+    const titles = Object.entries(declared).filter(([name, p]) => p?.title && p.claim === undefined && Object.hasOwn(sent, name));
+    return titles.length ? { paramTitles: Object.fromEntries(titles.map(([name, p]) => [name, p.title])) } : {};
+}
 
 /** How long a caller refused for want of a place waits before it tries again, in seconds. */
 const BUSY_RETRY = "5";
@@ -236,7 +250,7 @@ export function createRecords(context) {
             }
             const id = requestId();
             const columns = chosen.columns.map((i) => head.columns[i]);
-            const members = { columns: columns.map((c) => c.name), types: columns.map((c) => c.type), rowCount: head.rows, ...asOfMembers(ran), withheld: chosen.withheld, ...(id ? { requestId: id } : {}) };
+            const members = { columns: columns.map((c) => c.name), types: columns.map((c) => c.type), rowCount: head.rows, ...paramTitlesOf(options, input), ...asOfMembers(ran), withheld: chosen.withheld, ...(id ? { requestId: id } : {}) };
             const prefix = `${JSON.stringify(members).slice(0, -1)},"data":[`;
             writer.write(chosen.columns, PIECE_CHARS);
             const started = Date.now();

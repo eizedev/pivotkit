@@ -483,7 +483,7 @@ sources: {
 }
 ```
 
-A parameter has a `type` (`string`, `integer`, `number`, `boolean`). It may have `required`,
+A parameter has a `type` (`string`, `integer`, `number`, `boolean`). It may have `required`, `title`,
 `default`, `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: 64 unless
 set, at most 256), `minimum`, `maximum` and `format: "date"`. A source has at most 16 parameters.
 Their names are letters, digits and `_`.

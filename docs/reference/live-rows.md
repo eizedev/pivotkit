@@ -76,7 +76,9 @@ A `url` over `http` that is not this machine gets one warning in the console: th
 the network in clear text.
 
 Copy link keeps the parameters the report read and `pk-access`. The toast and the share note name the
-parameters: whoever opens the link reads with their own account's rights.
+parameters: whoever opens the link reads with their own account's rights. A parameter's name there is
+the `title` the server's source gives it ([sources](sources.md)), else its name in the link, such as
+`customer`. The report shows a title as plain text on one line, at most 80 characters.
 
 ## pivotkit-element { #element }
 

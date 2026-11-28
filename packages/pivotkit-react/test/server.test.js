@@ -48,6 +48,17 @@ test("a copied link keeps the parameters read and the access level; the toast na
     const kept = keptQuery(read.request);
     assert.deepEqual(kept, [["customer", "acme"], [ACCESS_PARAM, "abc.def"]]);
     assert.equal(paramsText(kept), "customer: acme");
+    // the server's title names a parameter; anything else in its place leaves the name as it is
+    assert.equal(paramsText([["customer", "4711"], ["year", "2026"]], { customer: "Customer number" }), "Customer number: 4711, year: 2026");
+    assert.equal(paramsText([["customer", "4711"]], { customer: " Kunde\n  Nr. " }), "Kunde Nr.: 4711");
+    assert.equal(paramsText([["customer", "4711"]], { customer: "x".repeat(200) }), `${"x".repeat(80)}: 4711`);
+    // a hostile answer: no turned direction, no cut character
+    assert.equal(paramsText([["customer", "4711"]], { customer: "Kunde\u202e\u2066 Nr." }), "Kunde Nr.: 4711");
+    assert.equal(paramsText([["customer", "4711"]], { customer: "😀".repeat(100) }), `${"😀".repeat(80)}: 4711`);
+    for (const odd of [null, "text", [], { customer: 5 }, { customer: "  " }, Object.create({ customer: "inherited" })]) {
+        assert.equal(paramsText([["customer", "4711"]], odd), "customer: 4711", JSON.stringify(odd));
+    }
+    assert.equal(paramsText([["__proto__", "a"]], JSON.parse('{"__proto__": "Proto"}')), "Proto: a");
     assert.equal(withQuery("https://intranet.example.com/report#pivot=1.x", kept), "https://intranet.example.com/report?customer=acme&pk-access=abc.def#pivot=1.x");
     assert.equal(withQuery("https://intranet.example.com/report?customer=old", [["customer", "new"]]), "https://intranet.example.com/report?customer=new");
     assert.deepEqual(keptQuery(null), []);

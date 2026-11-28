@@ -45,7 +45,7 @@ test("the kinds of source; inline: is reserved for data sent in the request, nev
 });
 
 test("params: a declaration is checked when the configuration is", () => {
-    assert.deepEqual(declaredProblems({ customer: { type: "string", required: true, pattern: "^[a-z0-9-]{1,40}$", example: "acme" }, state: { type: "string", enum: ["running", "stopped"], default: "running" }, n: { type: "integer", minimum: 1, maximum: 10 } }), []);
+    assert.deepEqual(declaredProblems({ customer: { type: "string", required: true, title: "Customer number", pattern: "^[a-z0-9-]{1,40}$", example: "acme" }, state: { type: "string", enum: ["running", "stopped"], default: "running" }, n: { type: "integer", minimum: 1, maximum: 10 } }), []);
     const bad = [
         [{ "1x": { type: "string" } }, /a name is letters/],
         [{ x: { type: "date" } }, /type must be one of/],
@@ -55,6 +55,14 @@ test("params: a declaration is checked when the configuration is", () => {
         [{ x: { type: "string", enum: ["a"], default: "b" } }, /default: must be one of a/],
         [{ x: { type: "string", pattern: "^[a-z]+$", example: "ACME" } }, /example: is not in the expected form/],
         [{ x: { type: "string", secret: true } }, /unknown key "secret"/],
+        // a title is a name on one line: no empty one, no line break, no control character
+        [{ x: { type: "string", title: "" } }, /title must be a name of 1 to 80 characters on one line/],
+        [{ x: { type: "string", title: "   " } }, /title must be a name/],
+        [{ x: { type: "string", title: "Customer\nnumber" } }, /title must be a name/],
+        [{ x: { type: "string", title: "Customer\u001b[31m" } }, /title must be a name/],
+        [{ x: { type: "string", title: "Customer \u202enumber" } }, /title must be a name/],
+        [{ x: { type: "string", title: "a".repeat(81) } }, /title must be a name/],
+        [{ x: { type: "string", title: 5 } }, /title must be a name/],
         [Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${i}`, { type: "string" }])), /at most 16 parameters/]
     ];
     for (const [declared, why] of bad) {
@@ -100,13 +108,14 @@ test("params: values are checked, typed and written again; defaults filled; unkn
 });
 
 test("params: what list_sources says and the schema of the values leave out claim-bound ones", () => {
-    const declared = { state: { type: "string", enum: ["running", "stopped"] }, customer: { type: "string", required: true, example: "acme" }, tenant: { type: "string", claim: "tid" } };
+    const declared = { state: { type: "string", enum: ["running", "stopped"] }, customer: { type: "string", required: true, title: "Customer number", example: "acme" }, tenant: { type: "string", claim: "tid", title: "Tenant" } };
     assert.deepEqual(paramsList(declared), [
-        { name: "customer", type: "string", required: true, example: "acme" },
+        { name: "customer", type: "string", required: true, title: "Customer number", example: "acme" },
         { name: "state", type: "string", required: false, enum: ["running", "stopped"] }
     ]);
     const schema = paramSchemaOf(declared);
     assert.deepEqual(Object.keys(schema.properties), ["customer", "state"]);
+    assert.equal(schema.properties.customer.title, "Customer number");
     assert.deepEqual(schema.required, ["customer"]);
     assert.equal(schema.additionalProperties, false);
 });

@@ -45,6 +45,7 @@ const EARLY_SECONDS = 15;
  * @property {import("pivotkit-core").ColumnarData} data  columnar, as pivotkit-core's encode takes it (encode checks the types)
  * @property {number} rowCount
  * @property {string | undefined} dataAsOf
+ * @property {unknown} titles  the answer's paramTitles, as it came
  * @property {string | undefined} requestId
  */
 
@@ -257,6 +258,8 @@ function rowsOf(body) {
         data: /** @type {import("pivotkit-core").ColumnarData} */ ({ columns: b.columns, types: b.types, data: b.data }),
         rowCount: Number.isSafeInteger(b.rowCount) ? b.rowCount : (b.data[0]?.length ?? 0),
         dataAsOf: typeof b.dataAsOf === "string" ? b.dataAsOf : undefined,
+        // the server's names of the parameters, checked where they are shown (share.js paramsText)
+        titles: b.paramTitles,
         requestId: typeof b.requestId === "string" ? b.requestId : undefined
     };
 }

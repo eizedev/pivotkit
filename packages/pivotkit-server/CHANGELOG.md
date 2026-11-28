@@ -45,6 +45,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - `tokenExchange.issuer`: the issuer whose people a token exchange serves, required with more than
   one issuer. A person of another issuer does not see such a source, and their token never goes to
   its token endpoint. `check-config` lists each issuer with its audience and scopes.
+- `sources.<id>.params.<name>.title`: the name a live report shows for a parameter, at most 80
+  characters on one line. `list_sources` lists it, and the rows answer gives the titles of the
+  parameters the caller sent as `paramTitles`. An older server refuses a configuration with `title`
+  ([#1019](https://github.com/eizedev/pivotkit/issues/1019)).
 
 ### Changed
 

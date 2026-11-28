@@ -47,6 +47,7 @@ const SLOW_MS = 3000;
  * @property {any} mod  server-module.js (null while it loads or after it failed to: PivotReport.jsx ServerGate)
  * @property {() => void} retry
  * @property {Array<[string, string]>} kept  the query entries a copied link keeps (server.js keptQuery)
+ * @property {unknown} [titles]  the names the server gives the parameters (paramTitles), unchecked
  */
 
 /**
@@ -54,6 +55,7 @@ const SLOW_MS = 3000;
  * @property {import("pivotkit-core").ColumnarData | undefined} data  the rows shown
  * @property {string | undefined} dataKey
  * @property {number | null} loadedAt
+ * @property {unknown} [titles]  the answer's names of the parameters (paramTitles)
  * @property {import("./server-rows.js").ServerFailure | null} failure  of the read `done`
  * @property {string | null} done  the read that answered last (`readId`)
  */
@@ -130,7 +132,7 @@ export function useServerRows(props, told = false) {
             }
             if (got.ok) {
                 const { rows } = got;
-                setState({ data: rows.data, dataKey: readId, loadedAt: Date.now(), failure: null, done: readId });
+                setState({ data: rows.data, dataKey: readId, loadedAt: Date.now(), titles: rows.titles, failure: null, done: readId });
                 tell({ state: "ready", rows: rows.rowCount, ...(rows.dataAsOf ? { dataAsOf: rows.dataAsOf } : {}), ...(rows.requestId ? { requestId: rows.requestId } : {}) }, true);
                 return;
             }
@@ -167,7 +169,8 @@ export function useServerRows(props, told = false) {
         loadedAt: state.loadedAt,
         mod: serverModule,
         retry,
-        kept
+        kept,
+        titles: state.titles
     };
 }
 

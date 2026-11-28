@@ -194,14 +194,28 @@ export function loadCheck(loaded, labels, sources = []) {
 export const ACCESS_PARAM = "pk-access";
 
 /**
- * The parameters as people read them: "customer: acme, year: 2026".
+ * The parameters as people read them: "Customer number: 4711, year: 2026". A parameter's name is the
+ * server's title for it (paramTitles), a text of one line, else the name itself.
  * @param {Array<[string, string]>} entries
+ * @param {unknown} [titles]
  */
-export const paramsText = (entries) =>
+export const paramsText = (entries, titles) =>
     entries
         .filter(([name]) => name !== ACCESS_PARAM)
-        .map(([name, value]) => `${name}: ${value}`)
+        .map(([name, value]) => `${titleOf(titles, name)}: ${value}`)
         .join(", ");
+
+/**
+ * A parameter's title as the page shows it: one line without characters that turn the text's
+ * direction, at most 80 characters (pivotkit-server's TITLE_MAX); else the name.
+ * @param {unknown} titles
+ * @param {string} name
+ */
+function titleOf(titles, name) {
+    const title = titles && typeof titles === "object" && Object.hasOwn(titles, name) ? /** @type {any} */ (titles)[name] : null;
+    const text = typeof title === "string" ? Array.from(title.replace(/[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, "").replace(/\s+/g, " ").trim()).slice(0, 80).join("") : "";
+    return text || name;
+}
 
 /**
  * A URL with these query entries set (each replaces one of its name), the rest of it as it is.
