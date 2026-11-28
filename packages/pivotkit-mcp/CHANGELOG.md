@@ -6,11 +6,21 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
 ### Added
 
 - The MCP endpoint accepts the tokens of every issuer in `auth.issuers`
   ([#587](https://github.com/eizedev/pivotkit/issues/587)). Its resource metadata names the first.
   A token without its issuer's own required scopes gets 403 `insufficient_scope`.
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.8.0` and `pivotkit-server` `^0.7.0`. Install pivotkit-server and
+  pivotkit-mcp 0.7.0 in one command
+  ([update](https://pivotkit.eize.dev/getting-started/upgrading/#update-global)).
+- The README links the page on what reaches an AI model, and says that the server shows your name
+  and icon instead of pivotkit's.
 
 ## [0.6.0] - 2026-11-26
 
@@ -363,7 +373,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.6.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.0...HEAD
+[0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.6.0...pivotkit-mcp@0.7.0
 [0.6.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.5.0...pivotkit-mcp@0.6.0
 [0.5.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.4.0...pivotkit-mcp@0.5.0
 [0.4.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.3.2...pivotkit-mcp@0.4.0

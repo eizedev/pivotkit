@@ -111,33 +111,26 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.11 to 0.12 { #from-0-11 }
 
-These changes are on `main` and come with the next release.
+Every package moves one minor with this release: pivotkit-core, pivotkit-react and pivotkit-element
+from 0.11 to 0.12, pivotkit-server and pivotkit-mcp from 0.6 to 0.7, pivotkit-cli from 0.7 to 0.8,
+pivotkit-xlsx from 0.8 to 0.9, pivotkit-report from 0.7 to 0.8 and pivotkit-node from 0.2 to 0.3.
+The table lists the changes that need an action. The changelogs list changes of texts, of the
+layout, and new options.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | **Breaking:** `describeSource` takes a fields array or a schema (`{ fields }`, `{ schema: { fields } }`) only when each entry has a string `name` and a [field type](../reference/core.md), and throws `INVALID_ARGUMENT` otherwise | you call `describeSource` yourself with raw rows, or with fields without a `type` or with a type of your own | pass the data `encode()` returns, or give each field its type |
 | `create_link` takes `access`, a live link's [access level](../reference/records.md#records-access), with a group by its [title](../reference/records.md#records-group-titles) | an MCP client keeps the tool list of an earlier connection | connect the client again, so it sees the new input |
 | With a state directory, the server makes `secrets/browser.key` where a profile reads rows (`records`) | you back up or mount `secrets/` file by file | keep `browser.key` with the other files, or set `rest.browser.key`. Without it, browser tokens and link levels end on a restart |
-
-### From 0.10 to 0.11 { #from-0-10 }
-
-pivotkit-server and pivotkit-mcp move from 0.5 to 0.6 with this release, pivotkit-cli from 0.6 to
-0.7 and pivotkit-node from 0.1 to 0.2. The table lists the changes that need an action. The
-changelogs list changes of texts, of the layout, and new options.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| **Breaking:** a key file that starts with a UTF-8 byte order mark is refused | a key's `{ "file" }` (`output.downloads.key`, `audit.key`, a backend's sign-in, the upload store's headers, the download sign-in's client secret) starts with one, as Windows PowerShell 5.1's `-Encoding UTF8` writes it | save the file as UTF-8 without the mark. `check-config` names the file. Download links made with the old key stop working, and audit hashes change |
-| A rows request that finds every place taken waits up to `rest.records.waitMs` (default 5 s) for one before 503 `BUSY` | a proxy or load balancer in front of the server ends this route's requests sooner than the route's time plus the wait | raise the proxy's time limit for `POST /api/v1/sources/records` by `waitMs`, or set `rest.records.waitMs: 0` for the old behavior. See [records](../reference/records.md) |
-| A backend's sign-in and `output.upload`'s headers read `{ "env" }` secrets from the `env` the host passes | a host passes its own `env` to `createContext` or `serve()` without those variables | add the variables to that `env`. The start warns when a backend's sign-in cannot read its secret |
-| The report's corners and type icons: `--pk-radius` is 8 px (was 10 px), chips take `--pk-radius-sm`, and `--pk-type-string`, `--pk-type-number`, `--pk-type-date` and `--pk-type-boolean` default to `--pk-muted` (were one colour each) | a host sets `--pk-radius` or relies on coloured type icons, such as a theme that maps its own colours to these tokens | set `--pk-radius` or the `--pk-type-*` tokens yourself. See [theming](../reference/theming.md#tokens) |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.11: core 0.11.0, report 0.7.0, xlsx 0.8.0 |
+| A treemap writes its labels in white at each tile's top left and draws a tile too light for them darker, just enough for 4.6:1 | your treemap must show its own tile colours exactly | set `--pk-chart-tile-contrast: 0` to keep every tile's colour, or `--pk-chart-tile-text` for another text colour. See [theming](../reference/theming.md#chart-colours) |
+| A token exchange sends a person's token only when their issuer is the exchange's issuer | your code builds callers with `callerOf("oauth", ...)` from pivotkit-server's exports | pass the issuer exactly as `auth.issuer` writes it |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.12: core 0.12.0, report 0.8.0, xlsx 0.9.0 |
 
 ## Older releases { #older }
 
-The changes of 0.10 and earlier are in each package's changelog:
+The changes of 0.11 and earlier are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -145,6 +138,7 @@ The changes of 0.10 and earlier are in each package's changelog:
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.11](https://github.com/eizedev/pivotkit/blob/fb7696cde3196b091ff25f2e068850aa0b00d572/docs/getting-started/upgrading.md?plain=1#L114),
 [0.10](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114),
 [0.9](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md#from-0-8-2)
 and [0.4 to 0.8](https://github.com/eizedev/pivotkit/blob/5e36b19f07b8c9cff75a14c57316576d8dd9d50b/docs/getting-started/upgrading.md).

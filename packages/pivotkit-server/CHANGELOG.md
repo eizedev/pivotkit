@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
 ### Added
 
 - The browser path ([records](https://pivotkit.eize.dev/reference/records/#records-browser)): `POST
@@ -63,6 +65,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.12.0`, `pivotkit-node` `^0.3.0`, `pivotkit-report` `^0.8.0` and
+  `pivotkit-xlsx` `^0.9.0`.
+- The README says that a report can read its rows itself with a short-lived browser token, that an
+  optional viewer page opens a live link, and that the server shows your name, icon and
+  documentation links instead of pivotkit's.
 - A token exchange sends a person's token only when their issuer is the exchange's issuer. A host
   that builds callers with `callerOf("oauth", ...)` passes the issuer exactly as `auth.issuer` writes
   it ([#587](https://github.com/eizedev/pivotkit/issues/587)).
@@ -1253,7 +1260,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.6.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.0...HEAD
+[0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.6.0...pivotkit-server@0.7.0
 [0.6.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.5.0...pivotkit-server@0.6.0
 [0.5.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.4.0...pivotkit-server@0.5.0
 [0.4.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.3.2...pivotkit-server@0.4.0

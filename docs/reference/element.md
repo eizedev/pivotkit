@@ -551,7 +551,7 @@ much they check:
 
 ## Bundle size
 
-The table shows what a page loads. `npm run size -w pivotkit-element` measured it on 2026-11-24,
+The table shows what a page loads. `npm run size -w pivotkit-element` measured it on 2026-11-28,
 with an official Node 24 build, esbuild 0.28.2 and gzip level 9 per file. Sizes add up per group.
 They are approximate and change with every dependency update.
 
@@ -565,18 +565,18 @@ CI runs the same command on Node 24 and measures the same numbers. It fails when
 
 | Loaded | Files | Size | gzip |
 | --- | ---: | ---: | ---: |
-| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, @dnd-kit, the styles the first render uses) | 16 | 544 KiB | 181.7 KiB |
-| Before the first render of a German report only (the German texts of the first render) | 1 | 17 KiB | 6.0 KiB |
+| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, @dnd-kit, the styles the first render uses) | 16 | 545 KiB | 181.8 KiB |
+| Before the first render of a German report only (the German texts of the first render) | 1 | 17 KiB | 6.1 KiB |
 | Right after the first render (the tips' table) | 1 | 4 KiB | 1.6 KiB |
-| On the first chart (ECharts with bar, line, pie (also the donut), heatmap, treemap, the components they use, the title, the zoom slider, the reference lines' markLine and the high and low points' markPoint among them, the canvas renderer, pivotkit-core's ECharts option and the layout of the chart's labels) | 2 | 760 KiB | 262 KiB |
+| On the first chart (ECharts with bar, line, pie (also the donut), heatmap, treemap, the components they use, the title, the zoom slider, the reference lines' markLine and the high and low points' markPoint among them, the canvas renderer, pivotkit-core's ECharts option and the layout of the chart's labels) | 2 | 762 KiB | 263 KiB |
 | On the first export or copy (pivotkit-core's export, and fflate as a chunk it shares with the link; the Export menu and the drill-down's start loading it when they open) | 3 | 31 KiB | 13 KiB |
 | On the first shared link, Copy link or loaded link (pivotkit-core's link with fflate) | 2 | 15 KiB | 7 KiB |
-| Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 2 | 187 KiB | 60.5 KiB |
+| Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 2 | 188 KiB | 60.6 KiB |
 | With the menus, for a German report only (the menus' German texts) | 1 | 25 KiB | 9 KiB |
 | When a view has unused parts (their plain words: English, and German for a German report) | 2 | 18 KiB | 6 KiB |
 | With `allow-import`, on the first use of the Data menu, a drop or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 60 KiB | 23.7 KiB |
 | With `allow-import`, the worker of a CSV or JSON file (`dist/import-worker.js`, one file) | 1 | 29 KiB | 12 KiB |
-| With `server-url`, before the first read (the rows' state, the network code, the states with their English and German texts) | 1 | 17 KiB | 6.1 KiB |
+| With `server-url`, before the first read (the rows' state, the network code, the states with their English and German texts) | 1 | 19 KiB | 6.6 KiB |
 
 A page that copies `dist/` by hand deploys all of it, `dist/chunks/` included:
 

@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-29
+
 ### Added
 
 - `server={{ url, source, getToken, allowParams, refreshKey }}`: the report reads its rows from
@@ -36,10 +38,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.12.0` (was `^0.11.0`) and `pivotkit-report` `^0.8.0` (was
+  `^0.7.0`): a host that also lists pivotkit-core updates both together, or it gets two copies.
 - A treemap's labels are white at each tile's top left, as in ECharts, and a tile too light for
   them is drawn darker, just enough for 4.6:1. See pivotkit-core's changelog. New tokens:
   `--pk-chart-tile-text`, `--pk-chart-tile-contrast`, `--pk-chart-tile-size`,
   `--pk-chart-tile-weight` and `--pk-chart-tile-padding` ([#984](https://github.com/eizedev/pivotkit/issues/984)).
+- The README names the table and chart side by side, the drill-down from a chart point, the
+  `--pk-*` tokens, a file people drop onto the report, and `server` among the features a host turns
+  on.
 
 ### Fixed
 
@@ -1604,7 +1611,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.11.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.0...HEAD
+[0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.11.0...pivotkit-react@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.10.0...pivotkit-react@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.9.0...pivotkit-react@0.10.0
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.8.2...pivotkit-react@0.9.0
