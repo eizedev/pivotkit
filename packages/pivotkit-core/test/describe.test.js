@@ -85,9 +85,9 @@ test("describeSource: each field's type, items, blanks, range, and what works on
 });
 
 test("describeSource: field names in its messages and texts lose control, invisible and direction characters", () => {
-    // a direction override, a zero-width space, a bell and a NUL; a line break becomes a space
-    const name = "Re\u202Egion\u200B\u0007\u0000\nEast";
-    const hidden = (text) => [...text].some((c) => c.codePointAt(0) < 0x20 || c === "\u200B" || c === "\u202E");
+    // direction marks, a zero-width space, a soft hyphen, a bell, NUL and DEL; a line break becomes a space
+    const name = "Re\u202Egion\u200B\u00AD\u2066\u0007\u0000\u007F\nEast";
+    const hidden = (text) => [...text].some((c) => /** @type {number} */ (c.codePointAt(0)) < 0x20 || "\u007F\u0085\u00AD\u200B\u2028\u202E\u2066".includes(c));
     const messageOf = (input) => {
         try {
             describeSource(input);
@@ -113,7 +113,7 @@ test("describeSource: a type that is no string is named as such, not as the allo
     for (const input of [[{ name: "A", type: null }], { fields: [{ name: "A", type: null }] }]) {
         assert.throws(
             () => describeSource(input),
-            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message.includes('("A") has a type that is not a string;') && e.message.match(/null/g)?.length === 1,
+            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message.includes('("A") has a type that is not a string (') && e.message.match(/null/g)?.length === 1,
             JSON.stringify(input)
         );
     }

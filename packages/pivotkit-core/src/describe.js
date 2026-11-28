@@ -76,7 +76,7 @@ function checkFieldList(list, prefix, rawArray) {
         }
         if (typeof type !== "string") {
             // not its value: `type: null` would read "unknown type null" beside the allowed "null"
-            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has a type that is not a string; allowed types: ${allowed}`);
+            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has a type that is not a string (write it as text, such as "number"); allowed types: ${allowed}`);
         }
         if (!/** @type {readonly string[]} */ (FIELD_TYPES).includes(type)) {
             throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${at} (${label}) has unknown type ${JSON.stringify(shown(type))}; allowed types: ${allowed}`);
