@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>The pivot report people build themselves.<br>Your apps, scripts and AI clients reuse it.</strong></p>
 
-<p class="hero-lead">pivotkit looks good, handles a million rows in the browser, and people find their way without a manual. Put it into the app you have, open it filtered from your dashboards, and let your own server feed it live data per person.</p>
+<p class="hero-lead">pivotkit looks good, handles a million rows in the browser, and people get started without reading a manual first. Put it into the app you have, open it filtered from your dashboards, and let your own server feed it live data per person.</p>
 
 MIT · the report runs in the browser, nothing uploaded
 

@@ -7,8 +7,8 @@
 
 <h3 align="center">The pivot report people build themselves.<br>Your apps, scripts and AI clients reuse it.</h3>
 
-<p align="center">pivotkit looks good, handles a million rows in the browser, and people find their way
-without a manual. Put it into the app you have, open it filtered from your dashboards, and let your
+<p align="center">pivotkit looks good, handles a million rows in the browser, and people get started
+without reading a manual first. Put it into the app you have, open it filtered from your dashboards, and let your
 own server feed it live data per person.</p>
 
 <a href="https://pivotkit.eize.dev/demo/"><picture>
@@ -32,6 +32,8 @@ run code. Every part of pivotkit reads the same view, so the numbers stay the sa
 report shows up.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/one-view-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/one-view-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/one-view-dark.svg">
   <img src="docs/assets/readme/one-view-light.svg"
     alt="One view, every output: people drag fields, pivotkit keeps the report as one view in plain JSON, and the same view feeds the report in your app, the Excel, CSV and HTML exports, the command line and CI, the REST service and the MCP server">
@@ -65,6 +67,8 @@ No upload. Where your app allows it, people drag a file onto the report, check a
 with the data a moment later.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/own-file-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/own-file-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/own-file-dark.svg">
   <img src="docs/assets/readme/own-file-light.svg"
     alt="A file dropped onto the report opens a preview, where people pick the sheet and check each column's type; Load data then shows the file's columns as fields, and Undo goes back to the app's data">
@@ -84,26 +88,17 @@ A dashboard shows the big picture. pivotkit answers the next question. A click o
 chart opens the report already filtered, and people drag on from there.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/dashboard-click-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/dashboard-click-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dashboard-click-dark.svg">
   <img src="docs/assets/readme/dashboard-click-light.svg"
     alt="A click on a bar in your own dashboard sets the filter Region = North in the view, and the pivot report shows North only, ready for people to drag on">
 </picture>
 
-```jsx
-const [view, setView] = useState({ rows: ["Product"], values: [{ field: "Sales", agg: "sum" }] });
-
-<PivotReport data={rows} view={view} onViewChange={setView} />
-
-// in your chart's click handler: replace the filter on Region, keep the others
-setView((view) => ({
-    ...view,
-    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"], blanks: "exclude" }],
-}));
-```
-
-Or put the view into a link: the page opens the report with the same fields and filters.
-[Share and link views](https://pivotkit.eize.dev/concepts/sharing/) ·
-[Embed pivotkit](https://pivotkit.eize.dev/embed/#open-the-report-from-your-dashboard)
+A few lines in your chart's click handler set the filter. A link can carry the same view, with its
+fields and filters.
+[Open the report from your dashboard](https://pivotkit.eize.dev/embed/#open-the-report-from-your-dashboard) ·
+[Share and link views](https://pivotkit.eize.dev/concepts/sharing/)
 
 ## Live data from your server
 
@@ -112,6 +107,8 @@ The server checks who is asking, applies the policy and reads the source. Script
 the same server and get the same numbers.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/live-server-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/live-server-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/live-server-dark.svg">
   <img src="docs/assets/readme/live-server-light.svg"
     alt="The report on your page or on the server's viewer page, a script and an AI client all ask pivotkit-server; it checks who is asking, applies the policy to rows and fields, and reads your sources: files, HTTP APIs or your own code">
@@ -127,6 +124,8 @@ in. Live rows (`server`) and the viewer page (`rest.browser.viewer`) are off by 
 pivotkit takes on your company's look and name instead of showing its own.
 
 <picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/make-it-yours-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/make-it-yours-phone-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/make-it-yours-dark.svg">
   <img src="docs/assets/readme/make-it-yours-light.svg"
     alt="Your --pk- CSS tokens style the table and chart in light and dark, the HTML report and print, and the Excel export alike; the server's branding settings put your name, icon and links on its pages">
