@@ -86,8 +86,8 @@ test("describeSource: each field's type, items, blanks, range, and what works on
 
 test("describeSource: field names in its messages and texts lose control, invisible and direction characters", () => {
     // a direction override, a zero-width space, a bell and a NUL; a line break becomes a space
-    const name = "Re‮gion​\u0007\u0000\nEast";
-    const clean = /[\u0000-\u001f​‮]/u;
+    const name = "Re\u202Egion\u200B\u0007\u0000\nEast";
+    const hidden = (text) => [...text].some((c) => c.codePointAt(0) < 0x20 || c === "\u200B" || c === "\u202E");
     const messageOf = (input) => {
         try {
             describeSource(input);
@@ -99,14 +99,13 @@ test("describeSource: field names in its messages and texts lose control, invisi
     for (const input of [[{ name }], [{ name, type: "Number" }], [{ name, type: 3 }], { fields: [{ name }] }, { schema: { fields: [{ name, type: "bogus" }] } }]) {
         const message = messageOf(input);
         assert.ok(message.includes('("Region East")'), message);
-        assert.doesNotMatch(message, clean);
+        assert.equal(hidden(message), false, message);
     }
     for (const d of [describeSource(encode([{ [name]: 1 }])), describeSource({ fields: [{ name, type: "number" }] })]) {
         assert.equal(d.fields[0].name, name, "the structured name stays as the data has it");
         assert.equal(d.fields[0].text.startsWith("Region East: number"), true, d.fields[0].text);
         assert.ok(d.text.includes("Region East (number)"), d.text);
-        assert.doesNotMatch(d.text, clean);
-        assert.doesNotMatch(d.fields[0].text, clean);
+        assert.equal(hidden(d.text) || hidden(d.fields[0].text), false, d.text);
     }
 });
 
