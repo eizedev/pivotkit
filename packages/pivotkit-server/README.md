@@ -35,6 +35,10 @@ curl -s -H "Content-Type: application/json" \
 - Signs callers in with static tokens, tokens it issues itself that expire, or OAuth 2.1.
 - Hands the rows of a source to a person who signed in, where a profile allows it, so a host
   application's page can show a live report. It is off by default and sends only fields at `show`.
+  The report can read them itself with a short-lived browser token, and an optional viewer page
+  opens a live link and signs the person in ([live rows](https://pivotkit.eize.dev/reference/live-rows/)).
+- Shows your name, icon and documentation links instead of pivotkit's
+  ([your own name and links](https://pivotkit.eize.dev/reference/branding/)).
 - Is the shared core of [pivotkit-mcp](https://www.npmjs.com/package/pivotkit-mcp).
   `pivotkit-server serve` runs the REST service. With pivotkit-mcp installed, the command also runs
   the MCP endpoint on the same port.

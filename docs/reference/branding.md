@@ -12,6 +12,7 @@ documentation, or no documentation at all. It can also send `/` to its own page.
 - These are names and links only. The server never requests pivotkit.eize.dev, with or without them
   ([network requests](../security.md#network)).
 - The same configuration works for `pivotkit-server serve` and `pivotkit-mcp --http`.
+- The report's colours, fonts and sizes come from its `--pk-*` tokens: [theming](theming.md).
 
 ## The settings { #settings }
 

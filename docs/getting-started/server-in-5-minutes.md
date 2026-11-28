@@ -190,9 +190,12 @@ docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/
   [step 6](#own-data). There is no flag or variable for them
   ([connections per address](../reference/container.md#per-address)).
 
-### Your own tokens, Kubernetes { #more }
+### Your own tokens, Kubernetes, live reports { #more }
 
 - The server makes `admin` only when nothing else gives a token. If `auth.tokens` or
   `$PIVOTKIT_TOKEN` holds a token, the server uses that one instead.
 - Tokens you manage as secrets: [Container image: managed secrets](../reference/container.md#managed-secrets).
 - A cluster: [Kubernetes](kubernetes.md).
+- A report in the browser that reads its rows from the server, and a link that opens it. Both are off
+  by default: [live rows](../reference/live-rows.md).
+- Your own name, icon and documentation links: [your own name and links](../reference/branding.md).

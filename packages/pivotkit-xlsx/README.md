@@ -1,7 +1,8 @@
 # pivotkit-xlsx
 
 A reader plugin for [pivotkit](https://pivotkit.eize.dev/). It loads Excel workbooks (.xlsx) into a
-pivot report in the browser. It uploads nothing.
+pivot report in the browser. People drop a workbook onto the report, pick its sheet in the preview
+and check each column's type ([load your own data](https://pivotkit.eize.dev/use/load-data/)). It uploads nothing.
 
 ## Install
 

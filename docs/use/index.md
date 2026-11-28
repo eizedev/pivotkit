@@ -24,7 +24,7 @@ every application that uses pivotkit. You can follow along in the [live demo](..
 | Put fields into rows, columns and values, rearrange them, read the table | [Fields, zones and the table](fields.md) |
 | Sum, count or average, show a share or a running total, format numbers, group dates | [Values and formats](values.md) |
 | Leave values out, keep the top 10, sort | [Filters, top N and sorting](filters.md) |
-| Show the report as a chart, change labels, legend and title | [Charts](charts.md) |
+| Show the report as a chart or beside the table, change labels, legend and title | [Charts](charts.md) |
 | See the rows behind a number, copy or download them where the application allows it | [The rows behind a number](drill-down.md) |
 | Undo, save a view, pick a shared one, share a link or a file, load one | [Views, saving and sharing](views.md) |
 | Open a live report someone shared with me, know what its messages mean | [Open a shared live report](open-a-shared-report.md) |

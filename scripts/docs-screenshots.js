@@ -342,9 +342,8 @@ const SHOTS = [
     },
     // the hero of the start page: real data (the weather of 14 cities)
     { name: "report", query: "data=weather", size: WIDE },
-    // the README (README.md): the hero, the start view, then a row of four
+    // the README (README.md): the hero, then a row of four
     { name: "readme-weather", query: `data=weather&empty&${README_QUERY}`, hash: README_WEATHER, size: WIDE, chart: true, open: (page) => readmeFrame(page, { split: true }) },
-    { name: "readme-start", query: `data=weather&${README_QUERY}`, size: WIDE, open: (page) => readmeFrame(page) },
     { name: "readme-report", query: `data=sales&empty&${README_QUERY}`, hash: README_SALES, size: WIDE, chart: true, fullPage: true, open: async (page) => { await readmeFrame(page); await htmlReport(page); } },
     {
         name: "readme-export",

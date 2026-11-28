@@ -64,7 +64,8 @@ keeps, for example "3 of 5".
 ## 6. Switch to the chart
 
 Click the tab **Chart** on top of the table. The report draws the same data as bars, one colour per category.
-**Table** brings the table back.
+**Table** brings the table back. On a wide report, **Both** shows them side by side
+([table and chart side by side](charts.md#both)).
 
 ![The same report as bars, one colour per category](../assets/screenshots/quick-chart-light.png#only-light)
 ![The same report as bars, one colour per category](../assets/screenshots/quick-chart-dark.png#only-dark)
@@ -78,7 +79,10 @@ Click the tab **Chart** on top of the table. The report draws the same data as b
   downloads the view as a file. See [Views, saving and sharing](views.md).
 - **Export** downloads the table as Excel or CSV, or the chart as a picture. It also copies the table
   into a spreadsheet. See [Export and copy](export.md).
-- Click any number to see the rows behind it. See [The rows behind a number](drill-down.md).
+- Click any number, or double-click a bar or point of the chart, to see the rows behind it. See
+  [The rows behind a number](drill-down.md).
+- Where the application allows it, drop a file of your own onto the report. See
+  [Load your own data](load-data.md).
 
 Next: [Learn with real data](../learn.md) has questions to answer on real public data, and
 [Use a report](index.md) lists a page for every task.

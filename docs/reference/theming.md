@@ -15,6 +15,8 @@ chart, the HTML report, print and the Excel export take the same tokens.
 The tokens are not part of the [versioning promise](../versioning.md#what-is-public-interface). A
 minor release can change them. The changelog names the change.
 
+The name, icon and links the services show are settings of their own: [your own name and links](branding.md).
+
 ## Light and dark
 
 `theme` is a prop or an attribute. Its value is `"auto"`, `"light"` or `"dark"`. With `"auto"` the

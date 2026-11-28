@@ -57,20 +57,25 @@ it as user input and checks it against the data. A view cannot run code.
 - A searchable field list.
 - Four drop zones: Rows, Columns, Values and Filters, with drag and drop, "+ Add" in each zone and a
   menu on every field.
-- Table and chart. The chart uses Apache ECharts.
+- Table and chart, also side by side. The chart uses Apache ECharts.
 - Filters with value counts.
 - Dates grouped by year, quarter, month and more. The footer gives the data's date range, and a
   grouping such as "Month of year" says which years it combines.
-- Drill-down to the rows behind a value.
+- Drill-down to the rows behind a value: a click on a number, or a double click on a chart point.
 - Undo and redo.
 - Saved and shared views as JSON files.
 - Export to Excel, CSV, HTML report, PNG and SVG, and printing.
+- Your look: every colour, font and size is a `--pk-*` CSS token, in light and dark, and the exports
+  take the same tokens ([theming](https://pivotkit.eize.dev/reference/theming/)).
 
-Two more features are off until the host turns them on:
+Three more features are off until the host turns them on:
 
-- `allowImport`: people load their own CSV, JSON or Excel file, with a preview.
+- `allowImport`: people drop their own CSV, JSON or Excel file onto the report and check it in a
+  preview. Excel needs [pivotkit-xlsx](https://www.npmjs.com/package/pivotkit-xlsx).
 - `exportData`: people download the rows behind the report for the command line. It also gives
   the drill-down its copy and download. `drillDownExport` gives the drill-down those alone.
+- `server`: the report reads its rows from pivotkit-server itself, with a short-lived token from your
+  page ([live rows](https://pivotkit.eize.dev/reference/live-rows/)).
 
 ## Where in the docs
 

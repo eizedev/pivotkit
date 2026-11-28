@@ -3,7 +3,9 @@
 The pivot report builder of [pivotkit](https://pivotkit.eize.dev/) as one web component,
 `<pivot-report>`, for pages without React: Angular apps, PHP and other server-rendered pages, plain
 HTML. Everything the React component does works the same: field list, drag and drop, table and
-chart, filters, drill-down, undo, saved and shared views, export.
+chart side by side, filters, drill-down, undo, saved and shared views, export, a file people drop
+onto the report where you allow it, and rows read live from
+[pivotkit-server](https://pivotkit.eize.dev/reference/live-rows/#element).
 
 ![A line chart of monthly revenue per category](https://pivotkit.eize.dev/assets/screenshots/chart-light.png)
 

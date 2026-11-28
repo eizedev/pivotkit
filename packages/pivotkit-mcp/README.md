@@ -3,7 +3,8 @@
 An [MCP](https://modelcontextprotocol.io) server for [pivotkit](https://pivotkit.eize.dev/). An AI
 client such as Claude Code, Claude Desktop or VS Code describes your data sources, writes and checks
 pivot views, and has reports made into Excel, HTML, CSV, JSON or SVG files or into links. Through
-pivotkit the client reads only what the operator's policy shows.
+pivotkit the client reads only what the operator's policy shows:
+[what reaches an AI model](https://pivotkit.eize.dev/model-data/).
 
 ## Install
 
@@ -51,6 +52,7 @@ npx -y pivotkit-mcp --config pivotkit-mcp.json --http --auth token
 - Lets the operator decide per field what the model may see: names and counts, values, or nothing.
 - Talks to a local client over stdio.
 - Serves a team over Streamable HTTP, with a token or OAuth 2.1.
+- Shows your name and icon instead of pivotkit's ([your own name and links](https://pivotkit.eize.dev/reference/branding/)).
 
 ## Where in the docs
 

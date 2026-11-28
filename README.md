@@ -5,8 +5,11 @@
   </picture>
 </p>
 
-pivotkit is Excel's PivotTable for web applications and the command line. People load their data,
-build a report by dragging fields and take it to Excel. The same report renders again in CI.
+<h3 align="center">The pivot report people build themselves.<br>Your apps, scripts and AI clients reuse it.</h3>
+
+<p align="center">pivotkit looks good, handles a million rows in the browser, and people find their way
+without a manual. Put it into the app you have, open it filtered from your dashboards, and let your
+own server feed it live data per person.</p>
 
 <a href="https://pivotkit.eize.dev/demo/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme-weather-dark.png">
@@ -14,47 +17,131 @@ build a report by dragging fields and take it to Excel. The same report renders 
     alt="Table and chart side by side: the average temperature of six cities by month as a colour scale, and a line per city">
 </picture></a>
 
-**[Try pivotkit](https://pivotkit.eize.dev/demo/)** · [Documentation](https://pivotkit.eize.dev/) ·
-[Comparison](https://pivotkit.eize.dev/compare/) · [Releases](#releases-and-changelogs) ·
-[Discussions](https://github.com/eizedev/pivotkit/discussions)
+<p align="center"><a href="https://pivotkit.eize.dev/demo/"><b>Try pivotkit</b></a> ·
+<a href="https://pivotkit.eize.dev/">Documentation</a> ·
+<a href="https://pivotkit.eize.dev/compare/">Comparison</a> · <a href="#releases-and-changelogs">Releases</a> ·
+<a href="https://github.com/eizedev/pivotkit/discussions">Discussions</a></p>
 
-[![CI](https://github.com/eizedev/pivotkit/actions/workflows/ci.yml/badge.svg)](https://github.com/eizedev/pivotkit/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-
-## Start here
-
-- **You want to see it first:** [try pivotkit](https://pivotkit.eize.dev/demo/) in the browser, on
-  the command line, on your machine, on a page of your own or in a container.
-- **You build reports:** the six-step [quick start](https://pivotkit.eize.dev/use/quick-start/).
-- **You run the services:** one `docker run` starts the REST service and the MCP server:
-  [server in 5 minutes](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/).
-- **You use a running server:** the [REST service](https://pivotkit.eize.dev/getting-started/rest/)
-  from curl or PowerShell, the [MCP server](https://pivotkit.eize.dev/getting-started/mcp/) from an AI client.
-- **You develop:** put the report in your application or make reports from code:
-  [Embed pivotkit](https://pivotkit.eize.dev/embed/).
-
-> [!NOTE]
-> pivotkit is 0.x. A minor release (0.y to 0.y+1) can break things. Each break is marked
-> **Breaking** in the changelog, and [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/)
-> says what to do. [Versioning](https://pivotkit.eize.dev/versioning/) has the full promise.
+<p align="center"><a href="https://github.com/eizedev/pivotkit/actions/workflows/ci.yml"><img src="https://github.com/eizedev/pivotkit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a></p>
 
 ## What pivotkit does
 
-- Table and Chart are tabs with their own settings. Charts zoom, stack to 100 % and draw reference lines.
-- People drop their own CSV, JSON or Excel file onto the report. pivotkit uploads nothing:
-  [load your own data](https://pivotkit.eize.dev/use/load-data/).
-- The [export](https://pivotkit.eize.dev/use/export/) to Excel keeps the layout. The rows behind the
-  report download as CSV or JSON.
-- A view is safe JSON that cannot run code. The [command line](https://pivotkit.eize.dev/getting-started/cli/)
-  renders the same report from it, also in CI.
-- A [REST service](https://pivotkit.eize.dev/getting-started/rest/) and an
-  [MCP server](https://pivotkit.eize.dev/getting-started/mcp/) make reports from live data. A model
-  gets rows only where the policy shows them: [what reaches an AI model](https://pivotkit.eize.dev/model-data/).
+Someone builds a report by dragging fields. pivotkit keeps it as a **view**: plain JSON that cannot
+run code. Every part of pivotkit reads the same view, so the numbers stay the same wherever the
+report shows up.
 
-<a href="https://pivotkit.eize.dev/demo/"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme-start-dark.png">
-  <img src="docs/assets/screenshots/readme-start-light.png" width="100%" alt="The live demo's start: the average temperature of 14 cities by month as a colour scale">
-</picture></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/one-view-dark.svg">
+  <img src="docs/assets/readme/one-view-light.svg"
+    alt="One view, every output: people drag fields, pivotkit keeps the report as one view in plain JSON, and the same view feeds the report in your app, the Excel, CSV and HTML exports, the command line and CI, the REST service and the MCP server">
+</picture>
+
+- **For the people who read the data.** Rows, columns, values and filters by drag and drop. Shares
+  of a total, differences, running totals and ranks, top N, dates grouped by year, quarter or
+  weekday: the [feature list](https://pivotkit.eize.dev/features/) has them all. Table and chart
+  [side by side](https://pivotkit.eize.dev/use/charts/#both): a click on a number, or a double click
+  on a bar or point, shows the [rows behind it](https://pivotkit.eize.dev/use/drill-down/). The
+  [Excel export](https://pivotkit.eize.dev/use/export/) keeps layout and colour scales.
+- **With their own file.** Where the app allows it, people drop an Excel workbook, a CSV, TSV, text
+  or JSON file onto the report. A preview shows what was read: pick the sheet, check each column's
+  type. The file stays in the browser.
+- **In your app.** The [React component](https://pivotkit.eize.dev/getting-started/react/), also in
+  [PowerShell Universal](https://pivotkit.eize.dev/getting-started/react/#powershell-universal), or
+  the [web component](https://pivotkit.eize.dev/getting-started/web-component/) `<pivot-report>` for
+  pages without React, such as Angular or PHP. People answer new questions themselves, so you build
+  fewer fixed reports.
+- **From your server.** [One container](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/)
+  runs the REST service and the MCP server. They read the sources you configure, check who signed
+  in, through your OAuth sign-in provider or tokens you issue, and show each person only what the
+  policy allows.
+- **With AI clients.** Claude, VS Code and other [MCP clients](https://pivotkit.eize.dev/getting-started/mcp/)
+  build the same reports. The model gets rows only where the policy shows them:
+  [what reaches an AI model](https://pivotkit.eize.dev/model-data/).
+
+## Drop in your own file
+
+No upload. Where your app allows it, people drag a file onto the report, check a preview and work
+with the data a moment later.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/own-file-dark.svg">
+  <img src="docs/assets/readme/own-file-light.svg"
+    alt="A file dropped onto the report opens a preview, where people pick the sheet and check each column's type; Load data then shows the file's columns as fields, and Undo goes back to the app's data">
+</picture>
+
+- Workbooks with several sheets: pick one, hidden sheets are marked. A saved view remembers its sheet.
+- German and English numbers and dates. A postcode such as `01067` stays text, and a value like
+  `1,234` asks what it means.
+- Large files show their progress and can be cancelled. Excel files need the
+  [pivotkit-xlsx plugin](https://pivotkit.eize.dev/reference/plugins/#pivotkit-xlsx).
+  [Load your own data](https://pivotkit.eize.dev/use/load-data/)
+
+## Built into the app you already have
+
+A dashboard shows the big picture. pivotkit answers the next question. A click on a bar in your own
+chart opens the report already filtered, and people drag on from there.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dashboard-click-dark.svg">
+  <img src="docs/assets/readme/dashboard-click-light.svg"
+    alt="A click on a bar in your own dashboard sets the filter Region = North in the view, and the pivot report shows North only, ready for people to drag on">
+</picture>
+
+```jsx
+const [view, setView] = useState({ rows: ["Product"], values: [{ field: "Sales", agg: "sum" }] });
+
+<PivotReport data={rows} view={view} onViewChange={setView} />
+
+// in your chart's click handler: replace the filter on Region, keep the others
+setView((view) => ({
+    ...view,
+    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"] }],
+}));
+```
+
+Or put the view into a link: the page opens the report with the same fields and filters.
+[Share and link views](https://pivotkit.eize.dev/concepts/sharing/) ·
+[Embed pivotkit](https://pivotkit.eize.dev/embed/#open-the-report-from-your-dashboard)
+
+## Live data from your server
+
+The report can read its rows from pivotkit-server itself. Your page hands it a short-lived token.
+The server checks who is asking, applies the policy and reads the source. Scripts and AI clients ask
+the same server and get the same numbers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/live-server-dark.svg">
+  <img src="docs/assets/readme/live-server-light.svg"
+    alt="The report on your page or on the server's viewer page, a script and an AI client all ask pivotkit-server; it checks who is asking, applies the policy to rows and fields, and reads your sources: files, HTTP APIs or your own code">
+</picture>
+
+A live link opens the report with its filters on the server's viewer page, which signs the person
+in. Both are off until you switch them on.
+[Live rows in the browser](https://pivotkit.eize.dev/reference/live-rows/) ·
+[Server in 5 minutes](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/)
+
+## Make it yours
+
+pivotkit takes on your company's look and name instead of showing its own.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/make-it-yours-dark.svg">
+  <img src="docs/assets/readme/make-it-yours-light.svg"
+    alt="Your --pk- CSS tokens style the table and chart in light and dark, the HTML report and print, and the Excel export alike; the server's branding settings put your name, icon and links on its pages">
+</picture>
+
+- **Your design.** Every colour, font, size, corner, focus ring and duration is a `--pk-*` CSS token.
+  The chart, the HTML report, print and the Excel export take the same tokens. The report follows
+  your page's light or dark theme. [Theming](https://pivotkit.eize.dev/reference/theming/)
+- **Your words.** English and German built in. Replace any text, or add your own language.
+  [Localisation](https://pivotkit.eize.dev/reference/localisation/)
+- **Your name.** The REST service and the MCP server show your name and icon, and link your own
+  documentation or none: [your own name and links](https://pivotkit.eize.dev/reference/branding/).
+  The view files the report writes can point to your own copy of the schema
+  ([`schemaUrl`](https://pivotkit.eize.dev/reference/react/#prop-schemaurl)).
+
+## See it
 
 <table>
 <tr>
@@ -80,18 +167,43 @@ build a report by dragging fields and take it to Excel. The same report renders 
 </table>
 
 Open a picture to see it full size. Every feature: [feature list](https://pivotkit.eize.dev/features/).
+Side by side with other pivot components, with a source and date for each cell:
+[comparison](https://pivotkit.eize.dev/compare/).
 
-The report in the browser computes on the rows the host passes and fetches no data. The services fetch
-data from the sources you configure. pivotkit sends nothing home:
-[network requests](https://pivotkit.eize.dev/security/#network). [Security](https://pivotkit.eize.dev/security/) ·
-[Security policy](SECURITY.md) ·
-[Measured performance](https://pivotkit.eize.dev/concepts/limits/#measured-in-the-browser)
+## Start here
 
-The report runs in Chrome and Edge from 111, Firefox from 113 and Safari from 16.4:
-[browser support](https://pivotkit.eize.dev/browser-support/). The engine, the command line and the services
-run in Node 24 or later.
-[What works with pivotkit](https://pivotkit.eize.dev/compatibility/) lists sign-in providers, MCP clients,
-data sources and platforms, and how each was tested.
+- **See it first:** [try pivotkit](https://pivotkit.eize.dev/demo/) in the browser, on the command
+  line or in a container.
+- **Build reports:** the six-step [quick start](https://pivotkit.eize.dev/use/quick-start/).
+- **Put it in your app:** [Embed pivotkit](https://pivotkit.eize.dev/embed/).
+- **Run the server:** one `docker run` starts the REST service and the MCP server:
+  [server in 5 minutes](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/).
+- **Use a running server:** the [REST service](https://pivotkit.eize.dev/getting-started/rest/)
+  from curl or PowerShell, the [MCP server](https://pivotkit.eize.dev/getting-started/mcp/) from an AI client.
+
+## Good to know
+
+- The report reads only what you give it: rows from your app, a file a person drops, which stays on
+  the page, or a source on your own pivotkit-server.
+- It is measured up to 1,000,000 rows in the browser, on one Apple M4 machine: the first table takes
+  1 to 2.5 s, and the page waits meanwhile. A filter or a field then takes about 0.1 s. For more
+  rows, aggregate on the server first.
+  [Measured performance](https://pivotkit.eize.dev/concepts/limits/#measured-in-the-browser)
+- Charts: bars, stacked and horizontal bars, lines, area, pie, donut, heatmap, bars with lines,
+  treemap.
+- It is not access control. Whoever sees the report can read every row the app passes. The server's
+  policy decides what reaches a person or a model. [Security](https://pivotkit.eize.dev/security/) ·
+  [Security policy](SECURITY.md)
+- pivotkit sends nothing home: [network requests](https://pivotkit.eize.dev/security/#network).
+  The report runs in Chrome and Edge from 111, Firefox from 113 and Safari from 16.4:
+  [browser support](https://pivotkit.eize.dev/browser-support/). The engine, the command line and
+  the services run in Node 24 or later.
+  [What works with pivotkit](https://pivotkit.eize.dev/compatibility/)
+
+> [!NOTE]
+> pivotkit is 0.x. A minor release (0.y to 0.y+1) can break things. Each break is marked
+> **Breaking** in the changelog, and [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/)
+> says what to do. [Versioning](https://pivotkit.eize.dev/versioning/) has the full promise.
 
 ## Packages
 

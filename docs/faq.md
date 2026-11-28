@@ -40,9 +40,10 @@ For more rows, see [more than a million rows](concepts/limits.md#more-than-a-mil
 
 ## My data is on a server. Does pivotkit fetch it?
 
-The report in the browser does not. It loads only its own code: its chunks and its import worker.
-It takes an array of plain objects that you load yourself, for example with `fetch`, a framework's
-data layer or a `<script type="application/json">` block.
+The report in the browser does not fetch it on its own. It loads only its own code: its chunks and
+its import worker. It takes an array of plain objects that you load yourself, for example with
+`fetch`, a framework's data layer or a `<script type="application/json">` block. Where the host turns
+it on, the report reads its rows from your pivotkit-server instead: [live rows](reference/live-rows.md).
 
 To aggregate on the server instead, you have two ways:
 

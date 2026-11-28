@@ -1,6 +1,6 @@
 ---
 title: Embed pivotkit
-description: For developers and the people who run applications with pivotkit - which of the pivotkit packages fits, a first report in a few lines for React, the web component, the engine, reports in code, the command line, the REST service and the MCP server, what a host switches on or off, and where to go next.
+description: For developers and the people who run applications with pivotkit - which of the pivotkit packages fits, a first report in a few lines for React, the web component, the engine, reports in code, the command line, the REST service and the MCP server, the report opened filtered from your own dashboard, what a host switches on or off, and where to go next.
 ---
 
 # Embed pivotkit
@@ -113,6 +113,31 @@ Coming from an earlier release? [Upgrading](../getting-started/upgrading.md) lis
 `rows` is an array of plain objects, one per record. Each key is a field the user can drag. The
 getting-started pages have complete projects to copy and run. The engine's project is an ES module:
 `"type": "module"` in `package.json`, or a `.mjs` file.
+
+## Open the report from your dashboard { #open-the-report-from-your-dashboard }
+
+A click on a bar in your own chart opens the report already filtered, and people drag on from there.
+Keep the view in your app and set its filter in the chart's click handler. The report takes the new
+view as one undo step ([controlled `view`](../reference/react.md#controlled-and-uncontrolled)).
+
+![A click on a bar in your own dashboard sets the filter Region = North in the view, and the pivot report shows North only, ready for people to drag on](../assets/readme/dashboard-click-light.svg#only-light)
+![A click on a bar in your own dashboard sets the filter Region = North in the view, and the pivot report shows North only, ready for people to drag on](../assets/readme/dashboard-click-dark.svg#only-dark)
+
+```jsx
+const [view, setView] = useState({ rows: ["Product"], values: [{ field: "Sales", agg: "sum" }] });
+
+<PivotReport data={rows} view={view} onViewChange={setView} />
+
+// in your chart's click handler: replace the filter on Region, keep the others
+setView((view) => ({
+    ...view,
+    filters: [...(view.filters ?? []).filter((f) => f.field !== "Region"), { field: "Region", type: "in", items: ["North"] }],
+}));
+```
+
+A page that only links to the report puts the view into the link instead:
+[links](../concepts/sharing.md#links-for-developers). The filter's shape is in
+[filters](../concepts/filters.md).
 
 ## What a host switches on
 

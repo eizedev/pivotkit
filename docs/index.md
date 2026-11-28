@@ -12,7 +12,9 @@ hide:
 
 # pivotkit
 
-<p class="hero-lead">Excel's PivotTable for your web application. People load their data, drag fields into rows, columns and values, and take the result to Excel. The same report runs again on the command line.</p>
+<p class="hero-lead"><strong>The pivot report people build themselves.<br>Your apps, scripts and AI clients reuse it.</strong></p>
+
+<p class="hero-lead">pivotkit looks good, handles a million rows in the browser, and people find their way without a manual. Put it into the app you have, open it filtered from your dashboards, and let your own server feed it live data per person.</p>
 
 MIT · the report runs in the browser, nothing uploaded
 
@@ -20,6 +22,9 @@ MIT · the report runs in the browser, nothing uploaded
 [I embed or automate pivotkit](embed/index.md){ .md-button .md-button--primary title="For developers: React, web component, engine, reports, the command line, REST and MCP" }
 [I run the services](getting-started/server-in-5-minutes.md){ .md-button .md-button--primary title="For operators: the REST service and the MCP server in a container, with tokens and sources" }
 [Try pivotkit](demo.md){ .md-button title="The live demo in the browser, the playground on your machine, a page of your own, the command line or the services in a container" }
+
+![One view, every output: people drag fields, pivotkit keeps the report as one view in plain JSON, and the same view feeds the report in your app, the Excel, CSV and HTML exports, the command line and CI, the REST service and the MCP server](assets/readme/one-view-light.svg#only-light)
+![One view, every output: people drag fields, pivotkit keeps the report as one view in plain JSON, and the same view feeds the report in your app, the Excel, CSV and HTML exports, the command line and CI, the REST service and the MCP server](assets/readme/one-view-dark.svg#only-dark)
 
 </div>
 
@@ -131,9 +136,10 @@ and platforms, and how each one was tested.
 
 !!! note "What pivotkit does not do"
 
-    - The report in the browser fetches no data. It loads only its own code. The application
-      passes the rows, or a person loads a file. Only the REST service and the MCP server answer
-      requests and fetch data. You run them yourself, and they fetch the files and HTTP APIs
+    - The report in the browser fetches no data on its own. It loads only its own code. The
+      application passes the rows, a person loads a file, or, where the host turns it on, the report
+      reads its rows from your pivotkit-server ([live rows](reference/live-rows.md)). Only the REST
+      service and the MCP server answer requests and fetch data. You run them yourself, and they fetch the files and HTTP APIs
       you configure, or run your code. See the
       [FAQ](faq.md#my-data-is-on-a-server-does-pivotkit-fetch-it).
     - It is not access control. Whoever sees the report can read every row the application passes.

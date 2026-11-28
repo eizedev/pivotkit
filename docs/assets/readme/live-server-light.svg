@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240" role="img" aria-label="The report on your page or the server's viewer page, a script and an AI client all ask pivotkit-server; it checks who is asking, applies the policy to rows and fields, and reads your sources: files, HTTP APIs or your own code" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>The report on your page or the server's viewer page, a script and an AI client all ask pivotkit-server; it checks who is asking, applies the policy to rows and fields, and reads your sources: files, HTTP APIs or your own code</title>
+<rect x="10" y="10" width="200" height="60" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="26" y="36" font-size="18" fill="#1f2328">Your page</text>
+<text x="26" y="58" font-size="15" fill="#59636e">or the viewer page</text>
+<rect x="10" y="90" width="200" height="60" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="26" y="116" font-size="18" fill="#1f2328">Script or CI</text>
+<text x="26" y="138" font-size="15" fill="#59636e">REST, OpenAPI</text>
+<rect x="10" y="170" width="200" height="60" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="26" y="196" font-size="18" fill="#1f2328">AI client</text>
+<text x="26" y="218" font-size="15" fill="#59636e">MCP</text>
+<path d="M210 40 C254 40 252 120 296 120" fill="none" stroke="#0969da" stroke-width="2"/>
+<path d="M210 200 C254 200 252 120 296 120" fill="none" stroke="#0969da" stroke-width="2"/>
+<path d="M210 120 H296" fill="none" stroke="#0969da" stroke-width="2"/><polygon points="286,115 296,120 286,125" fill="#0969da"/>
+<rect x="300" y="50" width="230" height="140" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="316" y="82" font-size="18" font-weight="600" fill="#1f2328">pivotkit-server</text>
+<text x="316" y="110" font-size="15" fill="#59636e">1 sign-in: who asks</text>
+<text x="316" y="136" font-size="15" fill="#59636e">2 policy: rows, fields</text>
+<text x="316" y="162" font-size="15" fill="#59636e">3 rows or a report</text>
+<text x="542" y="108" font-size="15" fill="#59636e">reads</text>
+<path d="M530 120 H590" fill="none" stroke="#0969da" stroke-width="2"/><polygon points="580,115 590,120 580,125" fill="#0969da"/>
+<rect x="594" y="60" width="116" height="120" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="610" y="92" font-size="18" font-weight="600" fill="#1f2328">Sources</text>
+<text x="610" y="118" font-size="15" fill="#59636e">files</text>
+<text x="610" y="140" font-size="15" fill="#59636e">HTTP APIs</text>
+<text x="610" y="162" font-size="15" fill="#59636e">your code</text>
+</svg>
