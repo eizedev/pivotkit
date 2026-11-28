@@ -81,10 +81,11 @@ Three more features are off until the host turns them on:
 
 | Topic | Page |
 | --- | --- |
-| Getting started | [React guide](https://pivotkit.eize.dev/getting-started/react/) |
-| Reference | [React props, events and layout](https://pivotkit.eize.dev/reference/react/), [Theming](https://pivotkit.eize.dev/reference/theming/), [Localisation](https://pivotkit.eize.dev/reference/localisation/) |
+| Getting started | [React guide](https://pivotkit.eize.dev/getting-started/react/), [PowerShell Universal](https://pivotkit.eize.dev/getting-started/react/#powershell-universal), [Embed pivotkit](https://pivotkit.eize.dev/embed/) |
+| Reference | [React reference](https://pivotkit.eize.dev/reference/react/), [Theming](https://pivotkit.eize.dev/reference/theming/), [Localisation](https://pivotkit.eize.dev/reference/localisation/) |
 | Views and data | [Views](https://pivotkit.eize.dev/concepts/views/), [Fields](https://pivotkit.eize.dev/concepts/fields/), [Charts](https://pivotkit.eize.dev/concepts/charts/), [Loading data](https://pivotkit.eize.dev/use/load-data/) |
 | Security and compatibility | [Security](https://pivotkit.eize.dev/security/), [Browser support](https://pivotkit.eize.dev/browser-support/), [Limits](https://pivotkit.eize.dev/concepts/limits/) |
+| Try it | [Live demo](https://pivotkit.eize.dev/demo/#live-demo), [FAQ](https://pivotkit.eize.dev/faq/) |
 | Changelog | [CHANGELOG](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md) |
 
 ## License

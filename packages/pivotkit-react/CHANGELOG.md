@@ -47,6 +47,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - The README names the table and chart side by side, the drill-down from a chart point, the
   `--pk-*` tokens, a file people drop onto the report, and `server` among the features a host turns
   on.
+- The README's table of docs links is shorter: one row per topic, plus the live demo and the FAQ
+  ([#1030](https://github.com/eizedev/pivotkit/pull/1030), thanks @ItsHardikSoni).
 
 ### Fixed
 

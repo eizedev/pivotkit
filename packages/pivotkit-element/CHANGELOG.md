@@ -32,6 +32,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   pivotkit-react's changelog ([#984](https://github.com/eizedev/pivotkit/issues/984)).
 - The README names the table and chart side by side, a file people drop onto the report where you
   allow it, and rows read live from pivotkit-server.
+- The README's table of docs links is shorter: one row per topic, plus the live demo and the FAQ
+  ([#1030](https://github.com/eizedev/pivotkit/pull/1030), thanks @ItsHardikSoni).
 
 ### Fixed
 
