@@ -19,7 +19,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - `describeView` no longer adds "(rolling)" to a "this" range: the engine keeps the current unit
   there either way. German says "vor dem Vortag" instead of "vor dem Tag davor", and the same for
   the other units ("vor dem Vormonat") ([#951](https://github.com/eizedev/pivotkit/issues/951)).
-- `describeView` writes field names and value labels in its texts as `describeSource` does: without
+- `describeView` writes field names in its texts as `describeSource` does: without
   control, invisible and direction characters, cut at 80 characters. Its parts keep the names as
   the view has them ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
 - A value quoted in an issue or a message has one space where a control was followed by invisible

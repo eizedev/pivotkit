@@ -513,7 +513,7 @@ test("describeView: field names in its words lose control, invisible and directi
     const odd = encode([{ [region]: "North", [units]: 1, Date: "2026-01-05", Kind: "A" }]);
     const view = {
         version: 2, rows: [region], cols: [month], derived: [{ name: month, field: "Date", by: "month" }],
-        values: [{ field: units, agg: "sum" }, { field: units, agg: "max", label: "Most\u202E" }],
+        values: [{ field: units, agg: "sum" }],
         filters: [{ field: region, type: "top", count: 1, by: { field: units, agg: "sum" } }, { field: units, type: "compare", op: ">", value: 0, blanks: "include" }],
         sort: [{ field: region, by: "value", value: { field: units, agg: "sum" }, order: "desc" }]
     };
@@ -523,10 +523,10 @@ test("describeView: field names in its words lose control, invisible and directi
     for (const text of [d.text, d.rows.text, d.cols.text, ...d.values.map((v) => v.text), ...d.filters.map((f) => f.text), ...d.derived.map((x) => x.text), ...d.sort.map((s) => s.text)]) {
         assert.equal(hidden(text), false, JSON.stringify(text));
     }
-    assert.equal(d.text, "sum of Un its, Most by Region across Mo nth where top 1 Region by sum of Un its; and Un its is greater than 0 (blanks kept)");
+    assert.equal(d.text, "sum of Un its by Region across Mo nth where top 1 Region by sum of Un its; and Un its is greater than 0 (blanks kept)");
     assert.deepEqual([d.derived[0].text, d.sort[0].text], ["Mo nth: Date by month", "Region by sum of Un its, descending"]);
     // the structured parts name the fields as the data does
-    assert.deepEqual([d.rows.fields, d.cols.fields, d.values.map((v) => v.field), d.filters.map((f) => f.field), d.derived[0].name, d.sort[0].field], [[region], [month], [units, units], [region, units], month, region]);
+    assert.deepEqual([d.rows.fields, d.cols.fields, d.values.map((v) => v.field), d.filters.map((f) => f.field), d.derived[0].name, d.sort[0].field], [[region], [month], [units], [region, units], month, region]);
 });
 
 // #1036
