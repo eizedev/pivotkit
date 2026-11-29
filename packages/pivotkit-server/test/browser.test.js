@@ -187,8 +187,8 @@ test("the rows route tells an identity provider's encrypted access token from a 
         const refused = await rows(server, encrypted, { source: "sales" }, { origin: PAGE });
         assert.equal(refused.status, 401);
         assert.equal(refused.data.code, "INVALID_TOKEN");
-        assert.match(refused.data.detail, /encrypted access token/);
-        assert.doesNotMatch(refused.data.detail, /browser token/);
+        assert.match(refused.data.detail, /^not a browser token, and the server cannot read it; if it is an encrypted access token/);
+        assert.doesNotMatch(refused.data.detail, /get a new/, "a new browser token would not help");
         assert.equal(refused.data.expired, undefined);
         assert.equal(refused.headers.get("access-control-allow-origin"), PAGE, "the page reads why");
         const line = server.log.findLast((l) => /token refused/.test(String(l.message)));

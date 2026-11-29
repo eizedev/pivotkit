@@ -58,7 +58,7 @@ export const BROWSER_TOKEN_OUTPUT = Object.freeze({
 });
 
 /** What a refused browser token is told: never which check failed beyond expiry. */
-const REFUSALS = Object.freeze({ EXPIRED: "this browser token expired; get a new one", NOT_YET_VALID: "this browser token is not valid yet; the clocks of the server and the browser differ", FOREIGN: "an encrypted access token, which the server cannot read: it reads signed access tokens only; set the identity provider not to encrypt them" });
+const REFUSALS = Object.freeze({ EXPIRED: "this browser token expired; get a new one", NOT_YET_VALID: "this browser token is not valid yet; the clocks of the server and the browser differ", FOREIGN: "not a browser token, and the server cannot read it; if it is an encrypted access token, set the identity provider to sign it without encrypting" });
 
 /** The rows route's full path: the one route that reads a browser token. */
 const ROWS = `${REST_BASE}${RECORDS_PATH}`;

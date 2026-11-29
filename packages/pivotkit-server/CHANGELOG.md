@@ -19,8 +19,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   another `env` shared the token of client credentials, a person's exchanged token and the rows
   loaded for the same person ([#932](https://github.com/eizedev/pivotkit/issues/932)).
 - The rows route tells an identity provider's encrypted access token from a browser token by its
-  header's `typ`. It refuses it as an encrypted access token the server cannot read, not with the
-  browser token's "get a new browser token", and the debug line says it is not a browser token
+  header's `typ`. A token of that shape without a browser token's `typ` is refused as not a browser
+  token the server can read, with a hint for an encrypted access token, not with "get a new browser
+  token". The debug line says it is not a browser token
   ([#1017](https://github.com/eizedev/pivotkit/issues/1017)).
 - With `auth.issuers`, REST's resource metadata (`/.well-known/oauth-protected-resource/api/v1`)
   answers once one issuer is loaded and names the first issuer as configured. It answered 503

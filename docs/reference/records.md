@@ -282,7 +282,7 @@ An expired browser token is 401 `INVALID_TOKEN` with `expired: true`. Get a new 
 does not count against the address's limit of failed sign-ins. A sign-in with more groups or claims
 than a browser token holds is 413 `LIMIT_EXCEEDED` with `limit: "token"`. An access token that the
 identity provider encrypts has a browser token's shape. The rows route tells them apart by the
-header's `typ` and refuses such a token as an encrypted access token the server cannot read (401
+header's `typ`. It refuses such a token as not a browser token that the server can read (401
 `INVALID_TOKEN`). Set the provider to sign its access tokens without encrypting them.
 
 ### Pages of another origin { #records-browser-origins }
