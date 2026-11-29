@@ -129,7 +129,8 @@ and `{host}` are filled in, and in the busy texts `{action}`, the name of the bu
 `busy.textAfter` with the server's wait; `busy.textAuto` on screen and `busy.saidAuto` for a screen
 reader while the report counts down; `busy.stopped` and `busy.stoppedAfter`, which ask for
 **Try again** after the report tried on its own. A host's own `busy.text` and `busy.textAfter`
-stand in for the last two until it gives them. The texts load with the network code, English and
+stand in for the last two until it gives them: they should promise no automatic try, or the host
+gives `busy.stopped` and `busy.stoppedAfter` too. The texts load with the network code, English and
 German in one file. A host's own language takes English there unless its `labels` give `server`.
 
 `labels.dataImport.formatNames` names the formats of the built-in readers and pivotkit-xlsx by the
