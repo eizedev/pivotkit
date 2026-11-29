@@ -496,8 +496,9 @@ export function requestLabels(locale, loaders, { again = false } = {}) {
 }
 
 /**
- * Partial labels a host passes: any entry of UiLabels, nested objects partial too.
- * @typedef {{ [K in keyof UiLabels]?: UiLabels[K] extends string | string[] ? UiLabels[K] : Partial<UiLabels[K]> }} PartialLabels
+ * Partial labels a host passes: any entry of UiLabels, nested objects partial too; the server's texts
+ * as server-labels.js types them.
+ * @typedef {{ [K in Exclude<keyof UiLabels, "server">]?: UiLabels[K] extends string | string[] ? UiLabels[K] : Partial<UiLabels[K]> } & { server?: import("./server-labels.js").ServerLabels }} PartialLabels
  */
 
 /** The message of a thrown value, for a note. */

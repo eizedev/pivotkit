@@ -19,7 +19,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   choose Try again (`labels.server.busy.stopped` and `stoppedAfter`). A host with its own busy
   texts keeps them there too: its `text` and `textAfter` stand in until it gives those two.
   `textAfter`, `saidAuto` and `stoppedAfter` take plural forms, and a host's single text still
-  applies to every count ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
+  applies to every count. The type `PartialLabels` takes both, and each server text on its own
+  ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
 
 ## [0.12.0] - 2026-11-29
 

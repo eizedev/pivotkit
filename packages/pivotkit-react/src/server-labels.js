@@ -90,6 +90,12 @@ export const en = {
 
 /** @typedef {typeof en} ServerTexts */
 
+/**
+ * The server texts a host gives (`labels.server`): any of them, as mergeLabels() takes them. A count
+ * is one text for every count or its plural forms, with `other` (any category of Intl.PluralRules).
+ * @typedef {{ [K in keyof ServerTexts]?: ServerTexts[K] extends string ? string : { [L in keyof ServerTexts[K]]?: ServerTexts[K][L] extends string ? string : string | ({ other: string } & Partial<Record<"zero" | "one" | "two" | "few" | "many", string>>) } }} ServerLabels
+ */
+
 /** @type {ServerTexts} */
 export const de = {
     loading: { title: "Bericht wird geladen…", text: "Der Bericht holt seine Daten vom Server. Ein großer Bericht braucht ein paar Sekunden." },

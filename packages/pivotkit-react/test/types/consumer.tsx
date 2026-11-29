@@ -25,6 +25,12 @@ const defaults: Record<string, FieldDefaults> = { Units: { agg: "average", forma
 const partial: PartialLabels = { zones: { rows: de }, undo: "Zurück" };
 // @ts-expect-error a label is text, not a number
 const wrong: PartialLabels = { undo: 5 };
+// a host's busy texts as written before their counts took plural forms: one text for every count
+const ownBusy: PartialLabels = { server: { busy: { title: "Serveur occupé", text: "Réessayez plus tard.", textAfter: "Réessayez dans {seconds} s.", textAuto: "Nouvel essai dans {seconds} s.", saidAuto: "Nouvel essai dans {seconds} secondes." } } };
+// a count in plural forms: "other" alone, or with the forms of the host's language
+const ownForms: PartialLabels = { server: { busy: { stoppedAfter: { other: "Réessayez dans {seconds} s." }, saidAuto: { one: "dans {seconds} seconde", few: "za {seconds} sekundy", other: "dans {seconds} secondes" } } } };
+// @ts-expect-error a count's plural forms need "other"
+const noOther: PartialLabels = { server: { busy: { textAfter: { one: "in {seconds} second" } } } };
 const deleteLater = async (name: string): Promise<void> => void name;
 const keepCsv = (f: ExportFile): boolean => (f.kind !== "csv" && f.kind !== "print") || f.blob.size < 0 || f.fileName === "";
 // loading data: a reader plugin, columnar data, the host told (and refusing a large file)
@@ -39,5 +45,8 @@ export const elements = [
     <PivotReport key="c" view={start} onViewChange={() => undefined} labels={wrong} />,
     <PivotReport key="i" data={columnar} allowImport plugins={[jsonl]} onDataLoad={onLoad} importWorker={() => new Worker(new URL("pivotkit-react/import-worker", import.meta.url), { type: "module" })} />,
     <PivotReport key="t" data={[]} tips={allowed} />,
+    <PivotReport key="l" data={[]} labels={ownBusy} />,
+    <PivotReport key="m" data={[]} labels={ownForms} />,
+    <PivotReport key="n" data={[]} labels={noOther} />,
     <PivotReport key="d" data={[]} tips={["top", "cells"]} storageKey="sales" dismissedTips={["values"]} onTipDismiss={(c) => c.dismissed.length + (c.id ?? "").length} fieldDefaults={{ Units: { label: "Units sold", description: "How many.", href: "https://example.org", type: "number" } }} />
 ];
