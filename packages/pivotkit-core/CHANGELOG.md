@@ -8,7 +8,24 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Fixed
 
-- Preserve signed expanded-year days and minutes in descriptions, relative anchors and ranges.
+- Preserve signed expanded-year days and minutes in descriptions, relative anchors and ranges
+  ([#374](https://github.com/eizedev/pivotkit/pull/374), thanks @KirDE).
+- `describeView` writes relative date ranges in plain English: "Date is in this year", "Date is
+  before the last 2 months", "Date is in the next day". Before, it wrote "in the this year", "in the
+  before 2 months" and "in the next 1 day". The English words of a range in `DESCRIBE_LABELS` now
+  hold their preposition ("in the last {count} days"), and `relative` is "{field} is {range}". A host
+  that passes its own words for a range writes the preposition into them too
+  ([#925](https://github.com/eizedev/pivotkit/issues/925)).
+- `describeView` no longer adds "(rolling)" to a "this" range: the engine keeps the current unit
+  there either way. German says "vor dem Vortag" instead of "vor dem Tag davor", and the same for
+  the other units ("vor dem Vormonat") ([#951](https://github.com/eizedev/pivotkit/issues/951)).
+- `describeView` writes field names and value labels in its texts as `describeSource` does: without
+  control, invisible and direction characters, cut at 80 characters. Its parts keep the names as
+  the view has them ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
+- A value quoted in an issue or a message has one space where a control was followed by invisible
+  characters, not two ([#1036](https://github.com/eizedev/pivotkit/issues/1036)).
+- `describeSource` with a `schema` that holds no list of `fields` throws `INVALID_ARGUMENT` instead of
+  a `TypeError` ([#1027](https://github.com/eizedev/pivotkit/issues/1027)).
 
 ## [0.12.0] - 2026-11-29
 
