@@ -210,6 +210,42 @@ test("the report reads again after its token ran out: it says the sign-in ended 
     }
 });
 
+test("a later link in the same tab opens with its own view or the source's default, not the view of the link before; a reload keeps the view shown", async ({ page }) => {
+    const viewer = await viewerServer();
+    try {
+        const report = page.locator("pivot-report");
+        // the source's default view: the empty report, which says how to start; the field list shows that the rows came
+        const empty = report.getByRole("heading", { name: "Build your report in three steps" });
+        /** Opens an address of the server anew (a page in between: a change of only the fragment loads no page). */
+        const open = async (address) => {
+            await page.goto("about:blank");
+            await page.goto(`${viewer.server.url}${address}`);
+            await expect(report.getByRole("button", { name: "Drag Region" })).toBeVisible();
+        };
+        // a link with a view, which the person changes
+        await open(`/live/sales${FRAGMENT}`);
+        await report.getByTestId("swap").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
+        // the same link without its view is another link: the source's default
+        await open("/live/sales");
+        await expect(empty).toBeVisible();
+        await expect(report.getByTestId("pivot-table")).toHaveCount(0);
+        // the person builds a view there; a reload of that address keeps it
+        await report.getByTestId("add-field-rows").click();
+        await report.getByTestId("add-pick-Customer").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Rows: Customer");
+        await page.reload();
+        await expect(report.getByTestId("zones-sub")).toContainText("Rows: Customer");
+        // a link with another query (its access level) and no view: the source's default too
+        const link = new URL(await viewer.linkOf("alice", { level: "me" }));
+        await open(`${link.pathname}${link.search}`);
+        await expect(empty).toBeVisible();
+        await expect(report.getByTestId("pivot-table")).toHaveCount(0);
+    } finally {
+        await viewer.close();
+    }
+});
+
 test("a sign-in that ended before any rows came says so in place of the report, in German", async ({ browser }) => {
     const viewer = await viewerServer();
     const de = await browser.newContext({ locale: "de-DE" });

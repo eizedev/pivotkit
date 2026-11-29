@@ -6,7 +6,7 @@
 //   After a sign-in that ended while the report showed rows (below), the page's address as it was
 //   brings back the view the person had (persist-view), not the link's: the tab keeps no view of
 //   it. Before any rows came, the person had only the link's view, so it stays. Another link to the
-//   report, with a view of its own, opens with that view.
+//   report opens with its own view, or the source's default: the tab drops the view shown.
 // - "report": signed in. The browser token is in the block; it stays in memory only. The link's
 //   address and view go back into the address bar, so a reload or Copy link uses the link, and the
 //   report reads its rows with the token. When the report asks for another (it reads again after
@@ -17,6 +17,8 @@
 
 const STORE = "pivotkit-live:";
 const SIGN_IN = "/live/_/sign-in";
+/** The view shown, as the element keeps it for this tab (persist-view without storage-key; pivotkit-react's viewStorageName()). */
+const SHOWN = "pivotkit:view:";
 
 /** The tab's own store: nothing breaks where the browser refuses it. */
 const session = {
@@ -32,6 +34,14 @@ const session = {
             sessionStorage.setItem(STORE + key, value);
         } catch {
             // a private window may refuse it: the link then opens without its view
+        }
+    },
+    /** Drops the view shown, so the report opens with the link's view or the source's default. */
+    dropShown() {
+        try {
+            sessionStorage.removeItem(SHOWN);
+        } catch {
+            // refused: nothing was kept
         }
     }
 };
@@ -51,6 +61,12 @@ if (data.step === "start") {
     // a view of its own, opens with that view; the same address opened anew counts as that reload
     const ended = session.get("ended") === link + location.hash;
     session.set("ended", "");
+    // the view shown is the address the tab opened last (its link and view, as the report step put
+    // them in the address bar): any other address, also this link with another view or none, is
+    // another link and opens with its own view or the source's default
+    if (!ended && (session.get("last") !== link || session.get(`view:${link}`) !== location.hash)) {
+        session.dropShown();
+    }
     session.set(`view:${link}`, ended ? "" : location.hash);
     session.set("last", link);
     signIn(link);
