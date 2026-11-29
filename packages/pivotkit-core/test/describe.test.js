@@ -532,6 +532,14 @@ test("describeView: its errors and warnings quote names without control, invisib
     assert.deepEqual(d.errors.map((e) => e.message), ['unknown field "Nope"', 'unknown field "Gone\\u0007"']);
 });
 
+test("describeView: its warnings quote names without direction characters, and a name's inner spaces stay", () => {
+    const name = "Re\u202Egion  East";
+    const odd = encode([{ [name]: "North", Units: 1 }]);
+    const d = describeView({ version: 2, rows: [name], values: [{ field: "Units", agg: "sum" }], fieldLabels: { [name]: "Area", [name.toLowerCase()]: "Zone" } }, odd);
+    assert.deepEqual(d.warnings.map((w) => [w.code, w.message]), [["labelTwice", '"Region  East" is named twice; the last name is used']]);
+    assert.equal(d.warnings[0].params.field, name, "the params keep the name as the data has it");
+});
+
 // #1036
 test("shown: invisible characters after a control leave one space, not two", () => {
     assert.equal(shown("a\u0007\u00AD\nb"), "a b");
