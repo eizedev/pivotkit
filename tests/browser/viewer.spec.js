@@ -14,7 +14,7 @@ import { SignJWT } from "jose";
 import { serve } from "pivotkit-server";
 import { encodeViewLink } from "pivotkit-core/link";
 import { localIssuer } from "../../packages/pivotkit-server/test/auth/local-issuer.js";
-import { expect, test, watchConsole } from "./fixtures.js";
+import { expect, test, textOf, watchConsole } from "./fixtures.js";
 import { measure } from "./report-contrast.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
 
@@ -215,12 +215,12 @@ test("a later link in the same tab opens with its own view or the source's defau
     try {
         const report = page.locator("pivot-report");
         // the source's default view: the empty report, which says how to start; the field list shows that the rows came
-        const empty = report.getByRole("heading", { name: "Build your report in three steps" });
+        const empty = report.getByRole("heading", { name: textOf("emptyTitle") });
         /** Opens an address of the server anew (a page in between: a change of only the fragment loads no page). */
         const open = async (address) => {
             await page.goto("about:blank");
             await page.goto(`${viewer.server.url}${address}`);
-            await expect(report.getByRole("button", { name: "Drag Region" })).toBeVisible();
+            await expect(report.getByRole("button", { name: textOf("dragHandle", { field: "Region" }) })).toBeVisible();
         };
         // a link with a view, which the person changes
         await open(`/live/sales${FRAGMENT}`);
