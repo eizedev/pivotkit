@@ -124,10 +124,12 @@ These texts are part of the first load:
 
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
 state, the buttons, and the lines for IT support. `{limit}`, `{seconds}`, `{time}`, `{code}`, `{id}`
-and `{host}` are filled in. A busy server's countdown has its own two texts: `busy.textAuto` on
-screen and `busy.saidAuto` for a screen reader. `busy.stopped` and `busy.stoppedAfter` say that the
-report has stopped trying on its own. They load with the network code, English and German in one file. A host's own
-language takes English there unless its `labels` give `server`.
+and `{host}` are filled in. A busy server has six texts besides its heading: `busy.text`, and
+`busy.textAfter` with the server's wait; `busy.textAuto` on screen and `busy.saidAuto` for a screen
+reader while the report counts down; `busy.stopped` and `busy.stoppedAfter`, which ask for
+**Try again** after the report tried on its own. A host's own `busy.text` and `busy.textAfter`
+stand in for the last two until it gives them. The texts load with the network code, English and
+German in one file. A host's own language takes English there unless its `labels` give `server`.
 
 `labels.dataImport.formatNames` names the formats of the built-in readers and pivotkit-xlsx by the
 reader's `name`. The report shows another plugin's own `label` as it is.

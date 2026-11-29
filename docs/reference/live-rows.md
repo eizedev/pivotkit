@@ -80,10 +80,11 @@ When the server answers busy with a `Retry-After` of at most 60 seconds, the rep
 down and then reads again on its own, once. **Try again** is there all the time. The report does not
 try on its own when:
 
-- the next answer is busy again: the report says that it has stopped trying on its own;
+- the next answer is busy again;
 - the wait is longer than 60 seconds;
 - `Retry-After` gives a date or no whole number of seconds, or is missing.
 
+When the next answer is busy again, the report's text asks the person to choose **Try again**.
 After **Try again**, a new request, or rows that came, the report may try on its own once more. The
 60 seconds are fixed. `onServerState` and `pivot-server-state` tell `busy`, then `loading` when the
 report reads again on its own, then its outcome, as with Try again. A screen reader hears the wait
