@@ -29,7 +29,7 @@ import { discover, exchangeTokenFor, identityKey } from "../auth.js";
 import { readSecret, SecretError } from "../secrets.js";
 import { requestId } from "../request-id.js";
 import { GuardedFetchError, guardedFetch, upstreamCauseOf } from "./fetch.js";
-import { canonicalJson } from "./keys.js";
+import { canonicalJson, envIdOf } from "./keys.js";
 import { firstIssuerOf } from "../issuer.js";
 import { SourceError } from "./run.js";
 import { headerValueOf } from "../options/headers.js";
@@ -434,24 +434,6 @@ async function tokenExchange(auth, caller, how) {
     // never past the person's own token (unknown: used for this request only), never longer than maxAgeSeconds
     const ends = [now + (got.expiresIn - TOKEN_LIMITS.earlySeconds) * 1000, now + auth.maxAgeSeconds * 1000, answer.subjectExpiresAt !== null ? answer.subjectExpiresAt * 1000 : 0];
     return { token: got.token, until: Math.min(...ends) };
-}
-
-/** @type {WeakMap<object, number>} a number per environment the { env } secrets are read from */
-const envIds = new WeakMap();
-let envCount = 0;
-
-/**
- * The number of the environment a sign-in reads its { env } secrets from (default process.env): two
- * contexts with the same settings and another env have other secrets, so never one kept token.
- * @param {Record<string, string | undefined> | undefined} env
- */
-function envIdOf(env = process.env) {
-    let id = envIds.get(env);
-    if (id === undefined) {
-        id = ++envCount;
-        envIds.set(env, id);
-    }
-    return id;
 }
 
 /**

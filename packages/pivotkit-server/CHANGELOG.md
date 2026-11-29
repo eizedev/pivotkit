@@ -14,10 +14,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `auth.groupProfiles`, `rest.browser.groupTitles` and `create_link`'s `access.group` all take
   256 characters. `create_link` took 200, so a group of 201 to 256 characters could get a title but
   no link by its ID ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
-- A backend's kept tokens are kept apart for each environment a context reads its `{ env }` secrets
-  from. Two contexts in one process with the same options and another `env` shared the token of
-  client credentials, and a person's exchanged token
-  ([#932](https://github.com/eizedev/pivotkit/issues/932)).
+- A backend's kept tokens and an HTTP source's kept rows are kept apart for each environment a
+  context reads its `{ env }` secrets from. Two contexts in one process with the same options and
+  another `env` shared the token of client credentials, a person's exchanged token and the rows
+  loaded for the same person ([#932](https://github.com/eizedev/pivotkit/issues/932)).
 - The rows route tells an identity provider's encrypted access token from a browser token by its
   header's `typ`. It refuses it as an encrypted access token the server cannot read, not with the
   browser token's "get a new browser token", and the debug line says it is not a browser token

@@ -334,6 +334,28 @@ test("client credentials: two contexts in one process with the same options and 
     }
 });
 
+test("two contexts in one process with the same options and another env never share loaded rows: each loads with its own secret", async () => {
+    routes.set("/v1/vms", json({ items: VMS }));
+    // kept a minute: a second load within it would come from the cache
+    const options = optionsOf({ header: { name: "X-Api-Key", value: { env: "PIVOTKIT_TEST_API_KEY" } } }, { source: { ttl: 60 } });
+    const quiet = { write: () => true };
+    const first = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "key-of-the-first" }, stderr: quiet });
+    const second = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "key-of-the-second" }, stderr: quiet });
+    const keys = () => asked.filter((a) => a.path === "/v1/vms").map((a) => a.headers["x-api-key"]);
+    try {
+        await describe(first, person("ana"));
+        await describe(second, person("ana"));
+        assert.deepEqual(keys(), ["key-of-the-first", "key-of-the-second"], "the second context loads with its own key");
+        // each context's rows stay kept for it
+        await describe(first, person("ana"));
+        await describe(second, person("ana"));
+        assert.equal(keys().length, 2);
+    } finally {
+        await first.close();
+        await second.close();
+    }
+});
+
 test("client credentials: a client assertion (a service account token) read on every token request; a token endpoint on a private address needs intranet", async () => {
     routes.set("/token", tokenEndpoint({ expires_in: 1 }));
     routes.set("/v1/vms", json({ items: VMS }));
