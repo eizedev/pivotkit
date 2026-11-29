@@ -14,7 +14,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A busy server's texts say "1 second" and, after the second busy answer, ask the person to choose
   Try again. See pivotkit-react's changelog
   ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
-- A rule's list of items, opened again right after the first rule was picked, stays open. See
+- A rule's list of items, opened again right after the first rule was added, stays open. See
   pivotkit-react's changelog ([#964](https://github.com/eizedev/pivotkit/issues/964)).
 
 ### Changed
