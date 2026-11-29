@@ -41,7 +41,7 @@ them that line.
 | **Too many sign-ins** | Many sign-ins came from your network in a short time. | Wait a minute, then sign in again. |
 | **Too much data for one report** | The report would have more rows or values than a report shows. | Ask the person who shared it for a link to less data, for example for one customer or one month. |
 | **The report server cannot be reached** | The network, or the server is away for a moment. | Check your connection and choose **Try again**. If it keeps happening, tell your IT support. |
-| **The report server is busy** | Many reports are loading at the moment. | Wait. When the report counts down, it tries again by itself once. Otherwise choose **Try again** a little later. |
+| **The report server is busy** | Many reports are loading at the moment. | Wait. When the report counts down, it tries again by itself once. If it is still busy then, or does not count down, choose **Try again** a little later. |
 | **Report page not available** | The report server cannot show reports in the browser yet. | Tell your IT support, with the request id on the page. |
 | **Address not served** | The report server does not serve the address in the link. | Tell your IT support. |
 | **The page failed** | Something went wrong on the report server. | Try again. If it keeps failing, tell your IT support, with the request id. |

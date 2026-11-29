@@ -1866,6 +1866,17 @@
     white-space: nowrap;
 }
 
+/* a search hit's path: beside the hit while both fit, else on a line of its own below it, at the
+   right, so a long hit and a long path never overlap (#1026) */
+.pk-search-hit {
+    flex-wrap: wrap;
+}
+
+.pk-search-hit .pk-item-hint {
+    white-space: normal;
+    text-align: end;
+}
+
 /* an item that would change nothing here: muted (still 4.5:1), its reason under it */
 .pk-option.pk-disabled {
     color: var(--pk-muted);
@@ -3152,15 +3163,15 @@
 
 /* a filled name's fill reaches on past the name as a shadow, which takes no room: 0.8em after the
    text, 0.05em before the edge of a cell that does not sort (its padding: 0.85em); on a narrow report
-   0.55em (padding 0.6em), so there the end of a sorting name's arrow (0.9em after the text, padding
-   1.1em) stands out of the fill. So the fill widens no column, and fitLabels' caps (table.jsx) hold
-   for the name as for the labels below it */
+   0.55em (padding 0.6em). A name that sorts has its own tail (below), at every width: the narrow
+   report's tail leaves it out, so neither rule depends on the other's order (#983). So the fill
+   widens no column, and fitLabels' caps (table.jsx) hold for the name as for the labels below it */
 .pk-table thead .pk-th-field.pk-zone-fill {
     --pk-th-tail: 0.4em;
     box-shadow: var(--pk-th-tail) 0 0 var(--pk-zone-fill);
 }
 
-.pk-root[data-pk-size="narrow"] .pk-table thead .pk-th-field.pk-zone-fill {
+.pk-root[data-pk-size="narrow"] .pk-table thead .pk-th-field.pk-zone-fill:not(:has(> .pk-th-sort)) {
     --pk-th-tail: 0.15em;
 }
 
@@ -3177,7 +3188,7 @@
 /* a filled name that sorts: its fill reaches on past its mark as far as the zone's icon stands from
    the fill's start (0.4em; the mark takes 0.9em after the text), drawn as the shadow above, so it
    takes no room: no column widens and the caps of fitLabels hold (#70). On a name as wide as its
-   column it ends 0.2em past the cell's edge (padding 1.1em) */
+   column it ends 0.2em past the cell's edge (padding 1.1em, on a narrow report too) */
 .pk-table thead .pk-th-field.pk-zone-fill:has(> .pk-th-sort) {
     --pk-th-tail: 0.9em;
 }

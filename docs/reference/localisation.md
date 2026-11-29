@@ -124,9 +124,14 @@ These texts are part of the first load:
 
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
 state, the buttons, and the lines for IT support. `{limit}`, `{seconds}`, `{time}`, `{code}`, `{id}`
-and `{host}` are filled in. A busy server's countdown has its own two texts: `busy.textAuto` on
-screen and `busy.saidAuto` for a screen reader. They load with the network code, English and German in one file. A host's own
-language takes English there unless its `labels` give `server`.
+and `{host}` are filled in, and in the busy texts `{action}`, the name of the button
+(`unreachable.action`). A busy server has six texts besides its heading: `busy.text`, and
+`busy.textAfter` with the server's wait; `busy.textAuto` on screen and `busy.saidAuto` for a screen
+reader while the report counts down; `busy.stopped` and `busy.stoppedAfter`, which ask for
+**Try again** after the report tried on its own. A host's own `busy.text` and `busy.textAfter`
+stand in for the last two until it gives them: they should promise no automatic try, or the host
+gives `busy.stopped` and `busy.stoppedAfter` too. The texts load with the network code, English and
+German in one file. A host's own language takes English there unless its `labels` give `server`.
 
 `labels.dataImport.formatNames` names the formats of the built-in readers and pivotkit-xlsx by the
 reader's `name`. The report shows another plugin's own `label` as it is.
@@ -152,17 +157,23 @@ report.labels = { zones: { values: "Kennzahlen" }, core: { grandTotal: "Summe" }
 
 The report fills in the `{name}` placeholders in a text. A count is an object with one text per
 plural category of the language. The counts are `rowsCount`, `rowsFiltered`, `drillCount`,
-`chartCategories` and `chartSeries`. The report picks the text with `Intl.PluralRules` for the
-labels' `lang`:
+`chartCategories` and `chartSeries`, and a busy server's seconds in `server.busy.textAfter`,
+`saidAuto` and `stoppedAfter`, which fill `{seconds}` instead of `{count}`. The report picks the
+text with `Intl.PluralRules` for the labels' `lang`:
 
 ```js
 { rowsCount: { one: "{count} row", other: "{count} rows" } }
 ```
 
+A single text instead of the object applies to every count. In an object, a form the host leaves
+out keeps the language's text when the language has it: `{ other: "…" }` alone leaves its `one` in
+place.
+
 `rowsFiltered` is the row count when a filter leaves rows out ("2,190 of 4,386 rows"). `{count}` is
 the data's rows and picks the form. `{shown}` is the rows the filters keep.
 
-A language with more forms adds them (`few`, `many`). A missing form falls back to `other`.
+A language with more forms adds them (`few`, `many`). A form neither the host nor the language
+gives falls back to `other`.
 
 `quote` is how the language quotes, in a sentence, a text the user typed or a field's name. Examples
 are "Filter: contains “an”" and "Fields this data does not have: “Country”". It uses the placeholder

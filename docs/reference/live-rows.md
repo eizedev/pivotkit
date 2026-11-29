@@ -80,7 +80,7 @@ When the server answers busy with a `Retry-After` of at most 60 seconds, the rep
 down and then reads again on its own, once. **Try again** is there all the time. The report does not
 try on its own when:
 
-- the next answer is busy again;
+- the next answer is busy again: then the report's own text asks the person to choose **Try again**;
 - the wait is longer than 60 seconds;
 - `Retry-After` gives a date or no whole number of seconds, or is missing.
 

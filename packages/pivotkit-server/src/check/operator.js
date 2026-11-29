@@ -1,8 +1,8 @@
 /*
  * check-config's section for the operator's controls: how the log names a person (Audit:). How a
  * signed-in person gets a profile (groups, the default profile), which scopes the OAuth metadata
- * offers and which source no caller can reach are said under Auth: (signInItems, used by
- * check/access.js), next to the sign-in they belong to.
+ * offers, which source no caller can reach and required scopes no call needs (auth.mode "token")
+ * are said under Auth: (signInItems, used by check/access.js), next to the sign-in they belong to.
  *
  * check/index.js says what a section returns. Without audit the section prints nothing.
  */
@@ -77,18 +77,36 @@ export async function signInItems(options, runtime) {
             items.push(warning("auth.groupProfiles without auth.defaultProfile: a person in none of the groups is refused (403); set auth.defaultProfile to a narrow profile to let them in"));
         }
     } else if (mode === "token") {
-        // a scope no static token holds: nobody reaches the source
-        const all = (auth.tokens ?? []).length === 0 || (auth.tokens ?? []).some((t) => !t.scopes);
-        const held = new Set((auth.tokens ?? []).flatMap((t) => t.scopes ?? []));
-        for (const [id, source] of Object.entries(options.sources ?? {})) {
-            for (const scope of all ? [] : (source.scopes ?? [])) {
-                if (!held.has(scope)) {
-                    items.push(warning(`the source ${id} needs the scope ${scope}, which no static token holds: no caller can use it`));
-                }
+        items.push(...tokenScopeWarnings(options));
+    }
+    items.push(...widerEntries(options).map((line) => warning(line)));
+    return items;
+}
+
+/**
+ * The scope warnings of auth.mode "token": required scopes, which only an OAuth sign-in checks, so
+ * no call needs them; and a source's scope no static token holds, so nobody reaches the source.
+ * @param {import("../config.js").ServerOptions} options
+ * @returns {import("./format.js").Item[]}
+ */
+function tokenScopeWarnings(options) {
+    const auth = options.auth ?? {};
+    const items = [];
+    const written = /** @type {const} */ (["auth", "rest"]).filter((key) => options[key]?.requiredScopes?.length);
+    if (written.length) {
+        const scopes = [...new Set(written.flatMap((key) => /** @type {string[]} */ (options[key]?.requiredScopes)))];
+        const keys = written.map((key) => `${key}.requiredScopes`);
+        items.push(warning(`${keys.join(" and ")} take${keys.length === 1 ? "s" : ""} effect with auth.mode oauth only: in token mode no call needs ${scopes.join(" ")}; what a caller gets is limited by its token's scopes and profile (auth.tokens[], auth.externalIssuers[]) and the sources' scopes (sources.<id>.scopes)`));
+    }
+    const all = (auth.tokens ?? []).length === 0 || (auth.tokens ?? []).some((t) => !t.scopes);
+    const held = new Set((auth.tokens ?? []).flatMap((t) => t.scopes ?? []));
+    for (const [id, source] of Object.entries(options.sources ?? {})) {
+        for (const scope of all ? [] : (source.scopes ?? [])) {
+            if (!held.has(scope)) {
+                items.push(warning(`the source ${id} needs the scope ${scope}, which no static token holds: no caller can use it`));
             }
         }
     }
-    items.push(...widerEntries(options).map((line) => warning(line)));
     return items;
 }
 

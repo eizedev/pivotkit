@@ -10,6 +10,20 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter
   ([#1042](https://github.com/eizedev/pivotkit/issues/1042), [#1057](https://github.com/eizedev/pivotkit/pull/1057), thanks @Archanachaurasiya30).
+- `check-config` warns when a configuration with `auth.mode` `"token"` sets `rest.requiredScopes`
+  or `auth.requiredScopes`. Only an OAuth sign-in checks them, so no call needs them there. The warning
+  names what limits a caller instead: the scopes and profile of a static token (`auth.tokens[]`) or
+  of an external issuer's token (`auth.externalIssuers[]`), and the sources' scopes
+  ([#1059](https://github.com/eizedev/pivotkit/issues/1059)).
+
+### Changed
+
+- The viewer page's `check-config` warning and log line for a missing pivotkit-element, and the
+  message for one outside the range, name the command with the range pivotkit-server takes as an
+  optional peer dependency, `npm install pivotkit-element@"<range>"`, and `--global` for a global
+  install. The `check-config` warning links the viewer page's docs. A plain
+  `npm install pivotkit-element` could install a release the page refuses
+  ([#1060](https://github.com/eizedev/pivotkit/issues/1060)).
 
 ### Fixed
 

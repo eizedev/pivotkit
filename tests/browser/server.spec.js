@@ -191,8 +191,8 @@ test("busy: the report counts down the server's wait and reads again on its own,
     await page.clock.runFor(3000);
     await expect(countdown).toHaveText(/Trying again in 7 s\.$/);
     await page.clock.runFor(7000);
-    // the second busy answer: no more automatic tries, the server's wait as before
-    await expect(state(page)).toContainText("Try again in 10 seconds");
+    // the second busy answer: no more automatic tries, and the report asks for Try again, with the server's wait (#1041)
+    await expect(state(page)).toContainText("Many reports are loading at the moment. Choose “Try again” in 10 seconds.");
     await expect(countdown).toHaveCount(0);
     expect(calls).toBe(2);
     await page.clock.runFor("02:00");
@@ -224,6 +224,36 @@ test("busy over rows already shown: the banner counts down and the report reads 
     await expect(banner).toHaveCount(0);
 });
 
+test("busy for one second: one second, not 1 seconds, shown, said and after the report stopped trying on its own (#1041)", async ({ page }) => {
+    await page.clock.install();
+    let calls = 0;
+    await page.route(ROUTE, (route) => (calls++, route.fulfill(busy(1))));
+    await page.goto("pages/element-server.html");
+    await expect(state(page).getByTestId("server-countdown")).toHaveText("Many reports are loading at the moment. Trying again in 1 s.");
+    await expect(state(page).locator(".pk-sr")).toHaveText("Many reports are loading at the moment. The report tries again in 1 second.");
+    await page.clock.runFor(1000);
+    await expect(state(page)).toContainText("Many reports are loading at the moment. Choose “Try again” in 1 second. If it keeps happening, tell your IT support.");
+    await page.clock.runFor("01:00");
+    expect(calls).toBe(2);
+});
+
+test("busy over rows already shown, again after the automatic try and with no wait given: the banner asks for Try again, in German (#1041)", async ({ page }) => {
+    await page.clock.install();
+    const answers = [json(200, ROWS), busy(5), json(503, { code: "BUSY" })];
+    let calls = 0;
+    await page.route(ROUTE, (route) => route.fulfill(answers[calls++]));
+    await page.goto("pages/element-server.html?lang=de");
+    await expect(live(page).getByTestId("pivot-table")).toContainText("37");
+    await live(page).evaluate((el) => /** @type {any} */ (el).refresh());
+    const banner = live(page).getByTestId("server-banner");
+    await expect(banner.getByTestId("server-countdown")).toHaveText(/Neuer Versuch in 5 s\.$/);
+    await page.clock.runFor(5000);
+    await expect(banner).toContainText("Gerade laden viele Berichte. In einem Moment „Erneut versuchen“ wählen.");
+    await expect(banner.getByTestId("server-countdown")).toHaveCount(0);
+    await expect(live(page).getByTestId("pivot-table")).toContainText("37");
+    expect(calls).toBe(3);
+});
+
 test("busy with a wait over a minute, or none given: no automatic try, the wait as the server said it, in German too", async ({ page }) => {
     await page.clock.install();
     let calls = 0;
@@ -231,6 +261,8 @@ test("busy with a wait over a minute, or none given: no automatic try, the wait 
     await page.goto("pages/element-server.html?lang=de");
     await expect(state(page)).toHaveAttribute("data-state", "busy");
     await expect(state(page)).toContainText("In 120 Sekunden erneut versuchen");
+    // it never tried on its own, so it does not ask for the button as after a stop
+    await expect(state(page)).not.toContainText("„Erneut versuchen“ wählen");
     await page.clock.runFor("05:00");
     expect(calls).toBe(1);
     await page.unroute(ROUTE);

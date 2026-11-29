@@ -43,7 +43,7 @@ import { ACCESS_PARAM } from "./link-access.js";
 import { cookieJar, keySource } from "./downloads/tokens.js";
 import { createSignInSteps, signInIssuer } from "./downloads/sign-in.js";
 import { OWN_PATH, STATUSES, TEXTS, VIEWER_PATH, answerPage, languageOf, viewerPage } from "./viewer/pages.js";
-import { elementProblem, viewerAssets } from "./viewer/assets.js";
+import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "./viewer/assets.js";
 
 export { VIEWER_PATH } from "./viewer/pages.js";
 
@@ -120,7 +120,7 @@ async function viewerSetup(context, runtime) {
     const signInRules = downloads.signIn?.tokenUrl ? Object.freeze({ ...issuerRules, origins: [...issuerRules.origins, new URL(downloads.signIn.tokenUrl).origin] }) : issuerRules;
     const issuer = enabled && downloads.signIn ? signInIssuer(downloads.signIn, issuerRules, issuersOf(options)[0], context.log) : null;
     if (enabled && assets && !assets.ready) {
-        context.log.warn("viewer page: pivotkit-element is not installed next to pivotkit-server (or not built), so /live/ answers 503; install pivotkit-element");
+        context.log.warn(`viewer page: pivotkit-element is not installed next to pivotkit-server (or not built), so /live/ answers 503; ${ELEMENT_INSTALL}`);
     } else if (enabled && !runtime.files && elementProblem()) {
         context.log.warn(`viewer page: ${elementProblem()}`);
     }

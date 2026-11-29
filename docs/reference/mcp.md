@@ -828,7 +828,7 @@ The server follows the [MCP authorization spec](https://modelcontextprotocol.io/
 | `auth.issuers` | none | More than one issuer, instead of `auth.issuer` and `auth.jwksUri` ([more than one issuer](sign-in.md#issuers)) |
 | `auth.resource` | - | The canonical address of the MCP endpoint, for example `https://reports.example.com/mcp` (required) |
 | `auth.audience` | `[resource]` | The `aud` values accepted, for providers that put a client id or an `api://` URI there |
-| `auth.requiredScopes` | none (a warning at start) | Scopes every request needs, for example `["pivotkit"]`. Also the scopes the 401 asks for |
+| `auth.requiredScopes` | none (a warning at start) | Scopes every request needs, for example `["pivotkit"]`, with OAuth only. Also the scopes the 401 asks for. With `auth.mode` `"token"`, `check-config` warns |
 | `auth.toolScopes` | none | Scopes per tool: `{ "render_view": ["pivotkit:render"], "draft_schedule": ["pivotkit:schedule"] }` |
 | `sources.<id>.scopes`, `files.scopes` | none | Scopes a caller needs to see a source (without them it is not listed and is `SOURCE_NOT_FOUND`) |
 | `auth.scopesSupported` | `requiredScopes` | What the metadata lists, taken as it is when set ([which scopes](#scopes)) |

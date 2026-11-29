@@ -11,7 +11,7 @@
  *   with the anchor of its section on the upgrading page (format.js Upgrade); check-config closes
  *   with them, one per line, each with its address.
  *
- * `runtime` is check-config's own (`http`, `env`, `name`, `tokenEnv`, `rest`, `mcp`, `discover`) plus
+ * `runtime` is check-config's own (`http`, `env`, `name`, `tokenEnv`, `rest`, `mcp`, `discover`, `viewerFiles`) plus
  * `columns` and `everyColumn`, which check/sources.js fills with the column names and statistics of
  * each file source it read (by id), so no later section reads a file again.
  */
@@ -47,6 +47,7 @@ import { docsLink } from "../options/branding.js";
  * @property {boolean} rest
  * @property {boolean} [mcp]  the MCP server is served (false: a REST-only server)
  * @property {(issuer: string, rules: import("../issuer.js").IssuerRules, how: { signal: AbortSignal }) => Promise<unknown>} [discover]  loads an issuer's metadata (auth.js discover); without it no issuer is asked
+ * @property {Parameters<typeof import("../viewer/assets.js").viewerAssets>[0]} [viewerFiles]  other directories of the viewer page's files (tests)
  * @property {import("../state.js").StatePlan | null} [state]  over HTTP: the state directory's defaults and the secrets made at start (state.js planState)
  * @property {string | null} [unusedToken]  over HTTP: the warning for a token's variable set while auth stays none (state.js unusedTokenText)
  * @property {Map<string, { names: string[], stats: any, unnamed?: string[] }>} columns  filled by check/sources.js

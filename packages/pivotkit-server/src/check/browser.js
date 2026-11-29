@@ -18,10 +18,11 @@
  * reads rows, for a source whose backend exchanges the person's token: the browser path refuses it, and
  * for signedIn beside me or group: a link without its level then opens for every signed-in person,
  * for group titles (rest.browser.groupTitles) no link can use or one title for several groups,
- * for a viewer page without pivotkit-element installed next to the server (it answers 503) or with
- * one older than pivotkit-server needs, for a viewer page that is not served (http.enable without
- * rest), for a sign-in that does not ask for the REST service's required scopes, and for a source's
- * link to the viewer page while it is off.
+ * for a viewer page without pivotkit-element installed next to the server (it answers 503; the
+ * warning names the npm command with the range pivotkit-server takes) or with one outside that
+ * range, for a viewer page that is not served (http.enable without rest), for a sign-in that does
+ * not ask for the REST service's required scopes, and for a source's link to the viewer page while
+ * it is off.
  *
  * check/index.js says what a section returns.
  */
@@ -36,7 +37,8 @@ import { heading, idsText, plain, problem, secretText, warning } from "./format.
 import { publicOriginOf } from "../config.js";
 import { settingsOf } from "../options/downloads.js";
 import { VIEWER_PATH, VIEWER_CALLBACK_PATH } from "../viewer.js";
-import { elementProblem, viewerAssets } from "../viewer/assets.js";
+import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../viewer/assets.js";
+import { docsLink, docsOf } from "../options/branding.js";
 import { requiredScopesOf } from "../scopes.js";
 import { countText } from "../text.js";
 
@@ -152,7 +154,7 @@ export async function section(options, _registry, runtime) {
  * The viewer page's lines: where it is, what to register at the provider, what its sign-in asks for,
  * and whether it is served and pivotkit-element is installed next to the server in a version it takes.
  * @param {any} options
- * @param {{ rest?: boolean }} runtime  rest: the REST service is served (http.enable)
+ * @param {{ rest?: boolean, viewerFiles?: Parameters<typeof viewerAssets>[0] }} runtime  rest: the REST service is served (http.enable); viewerFiles: other directories of the page's files (tests)
  */
 async function viewerItems(options, runtime) {
     const host = options.http?.host ?? "127.0.0.1";
@@ -170,9 +172,11 @@ async function viewerItems(options, runtime) {
     if (missing.length) {
         items.push(warning(`output.downloads.signIn.scopes does not ask for ${missing.join(" ")} (rest.requiredScopes): the REST service refuses the sign-in's access token, so every person gets "no access" on the viewer page`));
     }
-    const tooOld = elementProblem();
-    if (!(await viewerAssets()).ready) {
-        items.push(warning("the viewer page needs pivotkit-element installed next to pivotkit-server (npm install pivotkit-element): until then it answers 503"));
+    // other directories (tests) name no installed package whose version could be read
+    const tooOld = runtime.viewerFiles ? null : elementProblem();
+    if (!(await viewerAssets(runtime.viewerFiles)).ready) {
+        const how = docsLink(docsOf(options), "reference/records/#records-viewer");
+        items.push(warning(`the viewer page needs pivotkit-element and answers 503 until it is there; ${ELEMENT_INSTALL}${how ? `; see ${how}` : ""}`));
     } else if (tooOld) {
         items.push(warning(tooOld));
     }

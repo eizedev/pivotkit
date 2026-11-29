@@ -473,7 +473,7 @@ function SearchHits({ hits, hasMore, labels, onPick, onOpen, close }) {
         <>
             <MenuList label={labels.searchResults} close={close} testId="menu-search-hits" lang={labels.lang}>
                 {hits.map((h) => (
-                    <MenuItem key={h.id} id={`hit-${h.id}`} text={h.choice ? h.text : `${h.text}…`} plain={h.text} checked={h.choice?.checked} icon={h.choice ? h.topic.icon : "chevronRight"} hint={h.path || undefined} haspopup={h.choice ? undefined : "dialog"} disabled={h.choice?.disabled} reason={h.choice?.reason} note={h.choice?.note} onSelect={() => (h.choice ? onPick(h.choice) : onOpen(h.topic.id, undefined, h.focus))} />
+                    <MenuItem key={h.id} id={`hit-${h.id}`} className="pk-search-hit" text={h.choice ? h.text : `${h.text}…`} plain={h.text} checked={h.choice?.checked} icon={h.choice ? h.topic.icon : "chevronRight"} hint={h.path || undefined} haspopup={h.choice ? undefined : "dialog"} disabled={h.choice?.disabled} reason={h.choice?.reason} note={h.choice?.note} onSelect={() => (h.choice ? onPick(h.choice) : onOpen(h.topic.id, undefined, h.focus))} />
                 ))}
             </MenuList>
             {hasMore ? (

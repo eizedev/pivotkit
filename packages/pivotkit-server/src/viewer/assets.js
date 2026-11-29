@@ -25,6 +25,16 @@ const TYPES = Object.freeze({ ".js": "text/javascript; charset=utf-8", ".css": "
 /** The headers of every file: checked again on every use, never sniffed, for this origin's pages only. */
 const FILE_HEADERS = Object.freeze({ "cache-control": "no-cache", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer" });
 
+/** The versions of pivotkit-element the viewer page takes: pivotkit-server's optional peer dependency. */
+const ELEMENT_RANGE = createRequire(import.meta.url)("../../package.json").peerDependencies["pivotkit-element"];
+
+/**
+ * How to install pivotkit-element for the viewer page, as check-config and the log say it: in the
+ * range it takes (the newest release may be outside it for an older server), and with --global for
+ * a global pivotkit-server, which a local install does not reach.
+ */
+export const ELEMENT_INSTALL = `install it where pivotkit-server is installed: npm install pivotkit-element@"${ELEMENT_RANGE}" (add --global if pivotkit-server is installed globally)`;
+
 /** pivotkit-element's package.json where it is installed next to pivotkit-server, or null. */
 function elementPackage() {
     try {
@@ -48,10 +58,8 @@ function elementDir() {
  * @returns {string | null}
  */
 export function elementProblem(file = elementPackage()) {
-    const require = createRequire(import.meta.url);
-    const needs = require("../../package.json").peerDependencies["pivotkit-element"];
-    const version = file ? require(file).version : null;
-    return version && fitsRange(needs, version) === false ? `pivotkit-element ${version} is installed, but the viewer page needs ${needs}: its report cannot read rows from the server; install a version in that range` : null;
+    const version = file ? createRequire(import.meta.url)(file).version : null;
+    return version && fitsRange(ELEMENT_RANGE, version) === false ? `pivotkit-element ${version} is installed, but the viewer page needs ${ELEMENT_RANGE}: its report cannot read rows from the server; ${ELEMENT_INSTALL}` : null;
 }
 
 /**

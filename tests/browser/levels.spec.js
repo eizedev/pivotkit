@@ -4,7 +4,7 @@
 // focus goes back to its button, Tab closes it and moves on; levels with form controls are groups
 // with a heading; the search finds a choice in any level. Every test fails without its feature.
 import { SEARCH_HITS } from "../../packages/pivotkit-react/src/menu-topics.js";
-import { chipMenu, chips, expect, openLevel, openZones, tableRows, test, textOf, toolbar } from "./fixtures.js";
+import { animationsSettled, chipMenu, chips, expect, openLevel, openZones, pinFont, tableRows, test, textOf, toolbar } from "./fixtures.js";
 
 /** The data-testid of the focused element, inside a shadow root too. */
 const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
@@ -208,6 +208,35 @@ test.describe("the search of a menu", () => {
         expect(await hits.count()).toBeLessThan(SEARCH_HITS);
         await expect(more).toHaveCount(0);
     });
+
+    for (const width of [1280, 390]) {
+        test(`a long hit and its path do not overlap: the path goes below it when both do not fit, a short hit keeps it beside it (German, ${width} px, #1026)`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto("?data=sales&lang=de");
+            await pinFont(page);
+            await openZones(page);
+            await chipMenu(page, "Summe von Revenue");
+            const menu = page.locator(".pk-chip-menu");
+            await menu.getByTestId("menu-search").fill("e");
+            const hits = menu.getByTestId("menu-search-hits").locator('[role^="menuitem"]');
+            await expect(hits.filter({ hasText: "Anzahl verschiedener Werte" })).toBeVisible();
+            await animationsSettled(page);
+            const boxes = await hits.evaluateAll((els) =>
+                els.map((el) => {
+                    const text = document.createRange();
+                    text.selectNodeContents(el.querySelector(".pk-option-text").firstChild);
+                    const lines = [...text.getClientRects()];
+                    const path = el.querySelector(".pk-item-hint").getBoundingClientRect();
+                    const item = el.getBoundingClientRect();
+                    const overlaps = lines.some((r) => r.right > path.left && r.left < path.right && r.bottom > path.top && r.top < path.bottom);
+                    const besides = lines.some((r) => r.bottom > path.top && r.top < path.bottom);
+                    return { text: el.getAttribute("data-pk-text"), overlaps, besides, inside: path.left >= item.left && path.right <= item.right + 0.5 };
+                })
+            );
+            expect(boxes.filter((b) => b.overlaps || !b.inside)).toEqual([]);
+            expect(boxes.find((b) => b.text === "Summe")?.besides).toBe(true);
+        });
+    }
 });
 
 test.describe("the Views menu in levels", () => {

@@ -8,11 +8,19 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- A menu search's long hits no longer overlap their path, and on a phone the table header's sort
+  marks stay inside their field's zone fill. See pivotkit-react's changelog
+  ([#1026](https://github.com/eizedev/pivotkit/issues/1026), [#983](https://github.com/eizedev/pivotkit/issues/983)).
+- A busy server's texts say "1 second" and, after the second busy answer, ask the person to choose
+  Try again. See pivotkit-react's changelog
+  ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
 - A rule's list of items, opened again right after the first rule was picked, stays open. See
   pivotkit-react's changelog ([#964](https://github.com/eizedev/pivotkit/issues/964)).
 
 ### Changed
 
+- The load group `server` grows to 6.8 KiB gzip with those texts in English and German; its
+  budget rises from 6.6 to 6.9 KiB.
 - CI measures the sizes on one Node release, `SIZE_NODE` in `build.js`, not on the newest Node 24.
   `npm run size` says when it runs on another release, whose zlib can give other sizes
   ([#1010](https://github.com/eizedev/pivotkit/issues/1010)).

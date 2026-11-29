@@ -8,14 +8,15 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SignJWT } from "jose";
 import { checkConfig, validateOptions } from "pivotkit-server";
 import { ACCESS_PARAM } from "../src/link-access.js";
+import { DOCS_SITE } from "../src/options/branding.js";
 import { TEXTS, VIEWER_CSP } from "../src/viewer/pages.js";
-import { elementProblem, viewerAssets } from "../src/viewer/assets.js";
+import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../src/viewer/assets.js";
 import { cookieJar } from "../src/downloads/tokens.js";
 import { call, factsOf, restServer, tempDir, untilReady, workspace } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
@@ -392,9 +393,38 @@ test("viewer: a pivotkit-element outside the range pivotkit-server needs is name
     const dir = tempDir("old-element");
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "pivotkit-element", version: "0.1.0" }));
     assert.match(String(elementProblem(join(dir, "package.json"))), /^pivotkit-element 0\.1\.0 is installed, but the viewer page needs \^\d+\.\d+\.\d+: its report cannot read rows/);
+    assert.ok(String(elementProblem(join(dir, "package.json"))).endsWith(`; ${ELEMENT_INSTALL}`), "it names the command");
     // the one of this repository is in the range
     assert.equal(elementProblem(fileURLToPath(new URL("../../pivotkit-element/package.json", import.meta.url))), null);
     assert.equal(elementProblem(null), null, "not installed: viewerAssets says so");
+});
+
+// #1060: the command names the range pivotkit-server takes (a plain install can be newer than an older
+// server takes) and --global, where pivotkit-server is often installed
+test("check-config: without pivotkit-element it names the install command with the range of the peer dependency, --global and the docs", async () => {
+    const range = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).peerDependencies["pivotkit-element"];
+    const command = `install it where pivotkit-server is installed: npm install pivotkit-element@"${range}" (add --global if pivotkit-server is installed globally)`;
+    assert.equal(ELEMENT_INSTALL, command);
+    const options = {
+        sources: { sales: { file: "data/sales.csv" } },
+        policy: { profiles: { staff: { records: ["sales"] } } },
+        auth: { mode: "oauth", issuer: "https://idp.example.com", resource: `${PUBLIC}/mcp`, defaultProfile: "staff" },
+        output: { dir: "out", downloads: { signIn: { clientId: "pivotkit-web", scopes: ["openid", "pivotkit"] } } },
+        rest: { browser: { viewer: true, key: { env: "BROWSER_KEY" } } },
+        http: { publicUrl: PUBLIC },
+        baseDir: workspace({ "sales.csv": CSV })
+    };
+    // the page's files from directories of the test's own: the result does not depend on whether
+    // this workspace's pivotkit-element is built
+    const run = async (given, viewerFiles) => factsOf((await checkConfig(given, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server", viewerFiles })).text).split("\n");
+    const without = { ownDir: viewerFiles().ownDir, elementDir: null };
+    const missing = `WARNING (Browser path): the viewer page needs pivotkit-element and answers 503 until it is there; ${command}`;
+    const said = await run(options, without);
+    assert.ok(said.includes(`${missing}; see ${DOCS_SITE}reference/records/#records-viewer`), said.join("\n"));
+    const undocumented = await run({ ...options, branding: { docsUrl: null } }, without);
+    assert.ok(undocumented.includes(missing), undocumented.join("\n"));
+    const installed = await run(options, viewerFiles());
+    assert.ok(!installed.some((l) => /needs pivotkit-element/.test(l)), installed.join("\n"));
 });
 
 test("viewer: the page's own files and pivotkit-element's built ones, from where they are installed", async () => {
@@ -422,7 +452,7 @@ test("viewer: off by default; without pivotkit-element the page says it is not a
         const r = await fetch(`${viewer.server.url}/live/sales`);
         assert.equal(r.status, 503);
         assert.match(await r.text(), /This server cannot show reports in the browser yet/);
-        assert.ok(viewer.server.log.some((l) => l.level === "warn" && /pivotkit-element is not installed/.test(l.message)));
+        assert.ok(viewer.server.log.some((l) => l.level === "warn" && /pivotkit-element is not installed/.test(l.message) && l.message.endsWith(ELEMENT_INSTALL)));
     } finally {
         await viewer.server.close();
     }
