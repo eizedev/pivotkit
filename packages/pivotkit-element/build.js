@@ -323,27 +323,31 @@ async function sizes(metafile) {
     return out;
 }
 
-/** The Node major of CI's size step (.github/workflows/ci.yml; tests/workflows.test.js checks it). */
-export const SIZE_NODE = "24";
+/**
+ * The Node release of CI's size steps (.github/workflows/ci.yml; tests/workflows.test.js checks it).
+ * One release, not the newest of its line: a Node release can bundle another zlib, which can move
+ * the gzip sizes by more than some load groups have room for (#1010). Raise it on purpose, and
+ * measure the budgets again.
+ */
+export const SIZE_NODE = "24.22.3";
 
 /**
  * Which zlib measured the gzip sizes, and a warning when CI would measure other ones. CI runs the
- * size check on an official Node build, which compresses with the zlib bundled in Node. A Node built
- * against the system's zlib (Homebrew's, for one) compresses the same bytes differently: Homebrew's
- * Node 26 on a Mac measured the first load 0.6 KiB smaller than CI. Another Node major bundles
- * another zlib build. An official Node of SIZE_NODE gives CI's numbers.
+ * size check on an official build of SIZE_NODE, which compresses with the zlib bundled in Node. A
+ * Node built against the system's zlib (Homebrew's, for one) compresses the same bytes differently:
+ * Homebrew's Node 26 on a Mac measured the first load 0.6 KiB smaller than CI. Another Node release
+ * can bundle another zlib build. An official Node of SIZE_NODE gives CI's numbers.
  * @param {{ version: string, versions: { zlib?: string }, config: { variables: Record<string, unknown> } }} [node]  process, or a stand-in
  * @returns {string[]}
  */
 export function zlibNote(node = process) {
     const line = `gzip level 9 with zlib ${node.versions.zlib}, Node ${node.version}`;
     const shared = Boolean(node.config.variables.node_shared_zlib);
-    const major = node.version.replace(/^v/, "").split(".")[0];
-    if (!shared && major === SIZE_NODE) {
+    if (!shared && node.version === `v${SIZE_NODE}`) {
         return [line];
     }
-    const why = shared ? "this Node uses the system's zlib" : `this is Node ${major}`;
-    return [line, `CI measures with an official Node ${SIZE_NODE} build and its bundled zlib; ${why}, so the sizes can differ from CI's.`];
+    const why = shared ? "this Node uses the system's zlib" : `this is Node ${node.version}`;
+    return [line, `CI measures with an official Node v${SIZE_NODE} build and its bundled zlib; ${why}, so the sizes can differ from CI's.`];
 }
 
 if (isMain(import.meta.url)) {

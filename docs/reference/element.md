@@ -555,13 +555,13 @@ The table shows what a page loads. `npm run size -w pivotkit-element` measured i
 with an official Node 24 build, esbuild 0.28.2 and gzip level 9 per file. Sizes add up per group.
 They are approximate and change with every dependency update.
 
-CI runs the same command on Node 24 and measures the same numbers. It fails when a group is over
-`SIZE_BUDGET_KIB` in `build.js`:
+CI runs the same command on one Node 24 release, `SIZE_NODE` in `build.js`, and measures the same
+numbers. It fails when a group is over `SIZE_BUDGET_KIB` there:
 
 - The first load's budget is a hard line: a feature that needs room there makes it by moving
   something out of the first load.
 - The budgets of the groups loaded later leave a little room above what CI measures.
-- A Node with the system's zlib, such as Homebrew's, measures other sizes. The command says so.
+- Another Node release, or one with the system's zlib (Homebrew's), measures other sizes. The command says so.
 
 | Loaded | Files | Size | gzip |
 | --- | ---: | ---: | ---: |

@@ -229,9 +229,12 @@ test("only pivotkit-report gets describeView from pivotkit-core's index.js: a bu
 
 test("the size check says when its gzip sizes can differ from CI's", () => {
     const node = (version, shared) => ({ version, versions: { zlib: "1.3.2" }, config: { variables: { node_shared_zlib: shared } } });
-    assert.deepEqual(zlibNote(node(`v${SIZE_NODE}.1.0`, false)), [`gzip level 9 with zlib 1.3.2, Node v${SIZE_NODE}.1.0`]);
-    assert.match(zlibNote(node(`v${SIZE_NODE}.1.0`, true))[1], /system's zlib/);
-    assert.match(zlibNote(node("v22.1.0", false))[1], /this is Node 22/);
+    assert.deepEqual(zlibNote(node(`v${SIZE_NODE}`, false)), [`gzip level 9 with zlib 1.3.2, Node v${SIZE_NODE}`]);
+    assert.match(zlibNote(node(`v${SIZE_NODE}`, true))[1], /system's zlib/);
+    assert.match(zlibNote(node("v22.1.0", false))[1], /this is Node v22\.1\.0/);
+    // another release of the same line can bundle another zlib (#1010)
+    const [major] = SIZE_NODE.split(".");
+    assert.match(zlibNote(node(`v${major}.0.0`, false))[1], new RegExp(`this is Node v${major}\\.0\\.0`));
 });
 
 test("the HTML report, the SVG and printing load on first use: pivotkit-report is no part of the first load or the menus", () => {

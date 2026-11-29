@@ -8,6 +8,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A rule's list of items, opened again right after the first rule was added, no longer closes at
+  once: the Filter level took the focus in the list for lost and moved it to the Rules header
+  ([#964](https://github.com/eizedev/pivotkit/issues/964)).
 - Count complete expanded-year days in relative quick choices
   ([#374](https://github.com/eizedev/pivotkit/pull/374), thanks @KirDE).
 - A comparison rule on dates before year 1 or after 9999 has a text field instead of a date picker.

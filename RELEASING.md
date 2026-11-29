@@ -64,6 +64,11 @@ Release packages in this order. It follows their run-time dependencies.
 - Two more files carry a version. Their package's tests check them:
   - `docs/openapi.json`. Run `node scripts/openapi.js`.
   - `packages/pivotkit-mcp/.claude-plugin/plugin.json`
+- Check the npm that `publish` pins: `NPM_VERSION` in `.github/workflows/release.yml` against
+  `npm view npm dist-tags.latest`. When it is behind, raise it in this pull request: both values in
+  one commit. `npm view npm@<version> dist.integrity` prints the integrity. Take it on a machine you
+  trust, not in a CI run: CI compares against it and cannot check it. A new major of npm can change
+  `npm stage`: read its release notes first.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
 - Merge the pull request.
@@ -98,8 +103,7 @@ Release packages in this order. It follows their run-time dependencies.
 - Staging needs npm 11.15.0 or later. Trusted publishing needs Node 22.14.0 or later.
 - `publish` runs the npm version that `NPM_VERSION` pins in `.github/workflows/release.yml`.
   It installs npm only from a tarball whose integrity matches `NPM_INTEGRITY` there.
-- To raise npm, change both values in one commit. `npm view npm@<version> dist.integrity` prints the integrity.
-  Take it on a machine you trust, not in a CI run: CI compares against it and cannot check it.
+- Raise npm as [step 2](#2-prepare-one-pull-request) says. Dependabot does not update the pin.
 - The run's summary names the tarball and its integrity.
 - To check the staged tarball itself, fetch it with `npm stage download <stage-id>`.
   `echo "sha512-$(openssl dgst -sha512 -binary <file> | openssl base64 -A)"` must print the summary's integrity.

@@ -208,6 +208,20 @@ test("pivotkit-element bundles the pivotkit-core and pivotkit-react of this repo
     }
 });
 
+// npm ci takes a lock file whose workspace entries name other ranges than the manifests, and the next
+// npm install rewrites them, so the change lands in an unrelated pull request (#1007)
+test("the lock file records the dependencies of the root and of each workspace as their package.json names them", () => {
+    const lock = JSON.parse(readFileSync(new URL("package-lock.json", root), "utf8"));
+    for (const path of ["", ...WORKSPACES]) {
+        const pkg = JSON.parse(readFileSync(new URL(`${path || "."}/package.json`, root), "utf8"));
+        const entry = lock.packages[path];
+        assert.ok(entry, `package-lock.json has no entry for "${path}"`);
+        for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+            assert.deepEqual(entry[section] ?? {}, pkg[section] ?? {}, `package-lock.json "${path}" ${section}: run npm install and commit the lock file`);
+        }
+    }
+});
+
 test("the React 19 check installs from its own lock file", () => {
     const lock = JSON.parse(readFileSync(new URL("tests/react19/package-lock.json", root), "utf8"));
     const pkg = JSON.parse(readFileSync(new URL("tests/react19/package.json", root), "utf8"));

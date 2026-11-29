@@ -8,6 +8,7 @@ The root [AGENTS.md](../AGENTS.md) applies too.
 ```bash
 node scripts/test-run.js node --test "tests/*.test.js"   # the repository checks alone
 npm run test:browser                                      # build, then Playwright in three engines
+npm run test:browser -- tests/browser/<spec> --project=chromium   # build, then one spec in Chromium
 PLAYGROUND_PORT=4195 npm run test:browser                 # when port 4173 is taken
 npx playwright test tests/browser/report-                 # only the HTML report specs
 PIVOTKIT_REACT=19 npm run test:browser                    # on React 19

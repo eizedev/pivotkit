@@ -5,22 +5,11 @@
 // left out on Windows, where CI runs the rest of this file too.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { chmodSync, chownSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "pivotkit-server";
-import { BIN, BY_REGION, POSIX, TOKEN, binEnv, call, factsOf, restServer, runBin, tempDir, workspace } from "../helpers.js";
-
-/** The command as a person runs it (runBin), not waiting: for runs at the same time. */
-const runAsync = (args, { cwd } = {}) =>
-    new Promise((resolve) => {
-        const child = spawn(process.execPath, [BIN, ...args], { cwd, env: binEnv() });
-        let stdout = "";
-        let stderr = "";
-        child.stdout.on("data", (c) => (stdout += c));
-        child.stderr.on("data", (c) => (stderr += c));
-        child.on("exit", (status) => resolve({ status, stdout, stderr }));
-    });
+import { BY_REGION, POSIX, TOKEN, call, factsOf, restServer, runBin, runBinAsync, tempDir, workspace } from "../helpers.js";
 
 /** A token as `token new` makes it: 32 random bytes in base64url. */
 const TOKEN_TEXT = /^[A-Za-z0-9_-]{43}$/;
@@ -289,10 +278,10 @@ test("round trip: token new --add, the server takes it with its profile, --force
         assert.equal((await call(`${server.api}/sources`)).status, 401);
         assert.equal((await call(`${server.api}/sources`, { token })).status, 200);
         assert.equal((await call(`${server.api}/views/render/file`, { token, body })).status, 200, "the profile export may download");
-        const shown = runBin(["token", "show", "export", "--config", config]);
+        const shown = await runBinAsync(["token", "show", "export", "--config", config]);
         assert.equal(shown.status, 0, shown.stderr);
         assert.equal(shown.stdout, `${token}\n`);
-        const rotated = runBin(["token", "new", "--file", file, "--force"]);
+        const rotated = await runBinAsync(["token", "new", "--file", file, "--force"]);
         assert.equal(rotated.status, 0, rotated.stderr);
         const next = fileValue(file);
         assert.equal((await call(`${server.api}/sources`, { token })).status, 401, "the old value is cut off");
@@ -331,7 +320,7 @@ test("token show: the value of a configured token; 1 when it cannot be used, 2 f
 test("five runs of --if-missing at once leave one value and no temporary file", async () => {
     const dir = tempDir();
     const file = join(dir, "shared.token");
-    const runs = await Promise.all(Array.from({ length: 5 }, () => runAsync(["token", "new", "--file", file, "--if-missing", "--print"])));
+    const runs = await Promise.all(Array.from({ length: 5 }, () => runBinAsync(["token", "new", "--file", file, "--if-missing", "--print"])));
     for (const r of runs) {
         assert.equal(r.status, 0, r.stderr);
     }

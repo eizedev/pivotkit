@@ -78,6 +78,13 @@ jobs:
         # timings for the log only: shared runners vary too much for a threshold
         if: matrix.node == '24'
         run: npm run bench -w pivotkit-core
+      - name: Node of the size checks
+        # one Node release, SIZE_NODE in pivotkit-element's build.js: the zlib it bundles gives the
+        # gzip sizes the budgets are set in, and a newer release of the line can bundle another one
+        if: matrix.node == '24'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.3"
       - name: Web component size
         # what a page loads (first, on the first chart, on the first export), gzip, for the log
         if: matrix.node == '24'

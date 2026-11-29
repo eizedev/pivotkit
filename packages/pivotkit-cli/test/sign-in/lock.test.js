@@ -19,6 +19,11 @@ async function withLock(settings, work) {
     }
 }
 
+// Each wait below that a test does not measure is long (lockWaitMs, lockStaleMs of 60 s): a busy
+// machine (a CI runner, parallel browser runs) can hold this process for hundreds of milliseconds,
+// and a short one would end the test's wait before the lock's own (#958, #1047). A run that must be
+// inside before the next one starts says so through a gate, not a sleep.
+
 /** A promise and the function that ends it. */
 function gate() {
     let open;
@@ -41,19 +46,23 @@ test("two token runs at once: the lock lets one refresh at a time, so neither sp
 });
 
 test("the lock: a slow holder keeps the next run waiting, its heartbeat keeps the lock fresh, and a run that waits too long says why", async () => {
-    await withLock({ lockBeatMs: 10, lockStaleMs: 60, lockWaitMs: 5000 }, async () => {
+    // the heartbeat 100 times within lockStaleMs: a held lock counts as stale only when this process
+    // stands still for about a second
+    await withLock({ lockBeatMs: 10, lockStaleMs: 1000, lockWaitMs: 60_000 }, async () => {
         const store = credentialStore(envOf(tempDir()));
         const resource = "https://reports.example/api/v1";
         const events = [];
+        const inside = gate();
         const holding = gate();
         const first = store.locked(resource, async () => {
             events.push("first in");
+            inside.open();
             // longer than lockStaleMs: only the heartbeat keeps the lock from counting as stale
-            await new Promise((resolve) => setTimeout(resolve, 200));
+            await new Promise((resolve) => setTimeout(resolve, 1200));
             await holding.done;
             events.push("first out");
         });
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await inside.done;
         const second = store.locked(resource, async () => void events.push("second in"));
         await new Promise((resolve) => setTimeout(resolve, 300));
         assert.deepEqual(events, ["first in"], "the second run waits while the first holds the lock");
@@ -63,9 +72,13 @@ test("the lock: a slow holder keeps the next run waiting, its heartbeat keeps th
     });
     await withLock({ lockBeatMs: 10, lockStaleMs: 60_000, lockWaitMs: 50 }, async () => {
         const store = credentialStore(envOf(tempDir()));
+        const inside = gate();
         const holding = gate();
-        const first = store.locked("https://reports.example/api/v1", () => holding.done);
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        const first = store.locked("https://reports.example/api/v1", () => {
+            inside.open();
+            return holding.done;
+        });
+        await inside.done;
         await assert.rejects(store.locked("https://reports.example/api/v1", async () => undefined), (e) => e.code === "LOCKED" && /it may wait for a keychain unlock dialog/.test(e.message));
         holding.open();
         await first;
@@ -73,7 +86,7 @@ test("the lock: a slow holder keeps the next run waiting, its heartbeat keeps th
 });
 
 test("the lock: two runs that find a stale lock at once take it over one after the other; the owner removes only its own lock", async () => {
-    await withLock({ lockBeatMs: 1000, lockStaleMs: 1000, lockWaitMs: 5000 }, async () => {
+    await withLock({ lockBeatMs: 1000, lockStaleMs: 60_000, lockWaitMs: 60_000 }, async () => {
         const dir = tempDir();
         const store = credentialStore(envOf(dir));
         const resource = "https://reports.example/api/v1";
@@ -102,7 +115,7 @@ test("the lock: two runs that find a stale lock at once take it over one after t
 // #717: three runs read a stale lock's age at once. The first takes it over and works; the second,
 // late, must not move the first one's fresh lock even for a moment, or the third gets in beside it
 test("the lock's takeover: a late run leaves a lock made since alone, never letting a third run in; one takeover at a time", async () => {
-    await withLock({ lockStaleMs: 1000 }, async () => {
+    await withLock({ lockStaleMs: 60_000 }, async () => {
         const dir = tempDir();
         const path = join(dir, "server.lock");
         // a lock another run made since this run read the old one's age: the late takeover finds it fresh
@@ -151,13 +164,13 @@ test("the lock's takeover: a late run leaves a lock made since alone, never lett
 });
 
 test("the lock while a takeover runs: a waiting run neither spins nor enters, and gives up after lockWaitMs", async () => {
-    await withLock({ lockStaleMs: 1000, lockWaitMs: 300, lockPollMs: 20 }, async () => {
-        const dir = tempDir();
-        const store = credentialStore(envOf(dir));
-        const resource = "https://reports.example/api/v1";
-        const locks = join(dir, "pivotkit", "locks");
-        mkdirSync(locks, { recursive: true, mode: 0o700 });
-        const path = join(locks, `${accountOf(resource)}.lock`);
+    const dir = tempDir();
+    const store = credentialStore(envOf(dir));
+    const resource = "https://reports.example/api/v1";
+    const locks = join(dir, "pivotkit", "locks");
+    mkdirSync(locks, { recursive: true, mode: 0o700 });
+    const path = join(locks, `${accountOf(resource)}.lock`);
+    await withLock({ lockStaleMs: 60_000, lockWaitMs: 300, lockPollMs: 20 }, async () => {
         // a stale lock and another run's live takeover: this run waits for it, as for any lock
         writeFileSync(path, "a crashed run's id");
         utimesSync(path, new Date(1_000_000_000_000), new Date(1_000_000_000_000));
@@ -170,6 +183,9 @@ test("the lock while a takeover runs: a waiting run neither spins nor enters, an
             (e) => e.code === "LOCKED"
         );
         assert.equal(ran, false);
+    });
+    // the wait has no say here: the run must enter, and only once the takeover lock is gone
+    await withLock({ lockStaleMs: 60_000, lockWaitMs: 60_000, lockPollMs: 20 }, async () => {
         // no lock: a run that makes its own while the takeover lock is there backs off until it goes
         unlinkSync(path);
         let guardGone = false;

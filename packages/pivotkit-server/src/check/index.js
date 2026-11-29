@@ -16,26 +16,26 @@
  * each file source it read (by id), so no later section reads a file again.
  */
 
-import * as sources from "./sources.js";
-import * as views from "./views.js";
-import * as http from "./http.js";
-import * as code from "./code.js";
-import * as inline from "./inline.js";
-import * as output from "./output.js";
-import * as downloads from "./downloads.js";
-import * as upload from "./upload.js";
-import * as access from "./access.js";
-import * as credentials from "./credentials.js";
-import * as signed from "./signed.js";
-import * as external from "./external.js";
-import * as issuer from "./issuer.js";
-import * as operator from "./operator.js";
-import * as profiles from "./profiles.js";
-import * as records from "./records.js";
-import * as browser from "./browser.js";
-import * as rest from "./rest.js";
-import * as log from "./log.js";
-import * as branding from "./branding.js";
+import { section as sources } from "./sources.js";
+import { section as views } from "./views.js";
+import { section as http } from "./http.js";
+import { section as code } from "./code.js";
+import { section as inline } from "./inline.js";
+import { section as output } from "./output.js";
+import { section as downloads } from "./downloads.js";
+import { section as upload } from "./upload.js";
+import { section as access } from "./access.js";
+import { section as credentials } from "./credentials.js";
+import { section as signed } from "./signed.js";
+import { section as external } from "./external.js";
+import { section as issuer } from "./issuer.js";
+import { section as operator } from "./operator.js";
+import { section as profiles } from "./profiles.js";
+import { section as records } from "./records.js";
+import { section as browser } from "./browser.js";
+import { section as rest } from "./rest.js";
+import { section as log } from "./log.js";
+import { section as branding } from "./branding.js";
 import { docsLink } from "../options/branding.js";
 
 /**
@@ -72,7 +72,7 @@ export const upgradingUrlOf = (docs) => docsLink(docs, "getting-started/upgradin
  * @type {ReadonlyArray<{ name: string, section: Section }>}
  */
 export const SECTIONS = Object.freeze(
-    Object.entries({ sources, views, http, code, inline, output, downloads, upload, access, credentials, signed, external, issuer, operator, profiles, records, browser, rest, log, branding }).map(([name, module]) => Object.freeze({ name, section: module.section }))
+    Object.entries({ sources, views, http, code, inline, output, downloads, upload, access, credentials, signed, external, issuer, operator, profiles, records, browser, rest, log, branding }).map(([name, section]) => Object.freeze({ name, section }))
 );
 
 /**

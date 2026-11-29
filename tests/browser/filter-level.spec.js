@@ -389,6 +389,29 @@ test.describe("the Filter level on data that reach today (endoflife)", () => {
         await expect(value).toBeFocused();
         await expect(badge(page, MONTHLY)).toHaveText("from Feb 2024");
     });
+
+    // the level checks a moment after its first rule came (a timer) whether the focus went with a
+    // control; the list opened again before that is no lost focus (#964). The clock stands still
+    // from the pick to the check, so the list is open when it runs
+    test("the searchable list opened again right after a pick keeps the focus", async ({ page }) => {
+        await openView(page, "endoflife", { derived: [{ name: MONTHLY, field: "Released", by: "yearMonth" }], rows: [MONTHLY], values: [{ agg: "count" }] });
+        await chipMenu(page, MONTHLY, "filter");
+        const menu = page.locator(".pk-chip-menu");
+        await menu.getByTestId("section-rules").click();
+        await menu.getByTestId("rule-add-item").click();
+        const value = menu.getByTestId("rule-item-value");
+        await value.click();
+        const search = page.getByTestId("picker-search");
+        await expect(search).toBeFocused();
+        await page.clock.pauseAt(SNAPSHOT_DAY.getTime() + 1000);
+        await search.press("Enter");
+        await value.click();
+        await page.clock.runFor(500);
+        await page.clock.resume();
+        await expect(search).toBeFocused();
+        await expect(page.getByTestId("picker-list")).toBeVisible();
+        await expect(badge(page, MONTHLY)).toHaveText(/^from /);
+    });
 });
 
 // What a hands-on test and a review found on the Filter level (weather, to Dec 31, 2025).
