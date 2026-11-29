@@ -46,3 +46,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0022](0022-display-names-for-live-report-parameters.md) | Display names for a live report's parameters come from the source | accepted | 2026-11-28 |
 | [0023](0023-the-viewer-page-asks-before-it-signs-in-again.md) | The viewer page asks before it signs in again | accepted | 2026-11-28 |
 | [0024](0024-titles-for-groups-in-live-links.md) | Titles for groups in live links come from the server's configuration | accepted | 2026-11-28 |
+| [0025](0025-the-viewer-tab-keeps-the-view-until-another-link-opens.md) | The viewer tab keeps the view shown until another link opens | accepted | 2026-11-29 |
