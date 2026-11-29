@@ -84,9 +84,8 @@ export async function signInItems(options, runtime) {
 }
 
 /**
- * The scope warnings of auth.mode "token": required scopes, which only an OAuth sign-in checks
- * (rest/sign-in.js, pivotkit-mcp's auth.js), so no call needs them; and a source's scope no static
- * token holds, so nobody reaches the source.
+ * The scope warnings of auth.mode "token": required scopes, which only an OAuth sign-in checks, so
+ * no call needs them; and a source's scope no static token holds, so nobody reaches the source.
  * @param {import("../config.js").ServerOptions} options
  * @returns {import("./format.js").Item[]}
  */

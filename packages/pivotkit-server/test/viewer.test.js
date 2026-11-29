@@ -403,12 +403,8 @@ test("viewer: a pivotkit-element outside the range pivotkit-server needs is name
 // server takes) and --global, where pivotkit-server is often installed
 test("check-config: without pivotkit-element it names the install command with the range of the peer dependency, --global and the docs", async () => {
     const range = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).peerDependencies["pivotkit-element"];
-    const command = `npm install pivotkit-element@"${range}" where pivotkit-server is installed, with --global when it is installed globally`;
+    const command = `install it where pivotkit-server is installed: npm install pivotkit-element@"${range}" (add --global if pivotkit-server is installed globally)`;
     assert.equal(ELEMENT_INSTALL, command);
-    // the element is a workspace package here; built only after npm run build (as one CI job does)
-    if (existsSync(new URL("../../pivotkit-element/dist/index.js", import.meta.url))) {
-        return;
-    }
     const options = {
         sources: { sales: { file: "data/sales.csv" } },
         policy: { profiles: { staff: { records: ["sales"] } } },
@@ -418,11 +414,17 @@ test("check-config: without pivotkit-element it names the install command with t
         http: { publicUrl: PUBLIC },
         baseDir: workspace({ "sales.csv": CSV })
     };
-    const said = factsOf((await checkConfig(options, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
-    const missing = `WARNING (Browser path): the viewer page needs pivotkit-element: ${command}; until then it answers 503`;
-    assert.ok(said.split("\n").includes(`${missing} (${DOCS_SITE}reference/records/#records-viewer)`), said);
-    const undocumented = factsOf((await checkConfig({ ...options, branding: { docsUrl: null } }, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
-    assert.ok(undocumented.split("\n").includes(missing), undocumented);
+    // the page's files from directories of the test's own: the result does not depend on whether
+    // this workspace's pivotkit-element is built
+    const run = async (given, viewerFiles) => factsOf((await checkConfig(given, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server", viewerFiles })).text).split("\n");
+    const without = { ownDir: viewerFiles().ownDir, elementDir: null };
+    const missing = `WARNING (Browser path): the viewer page needs pivotkit-element and answers 503 until it is there; ${command}`;
+    const said = await run(options, without);
+    assert.ok(said.includes(`${missing}; see ${DOCS_SITE}reference/records/#records-viewer`), said.join("\n"));
+    const undocumented = await run({ ...options, branding: { docsUrl: null } }, without);
+    assert.ok(undocumented.includes(missing), undocumented.join("\n"));
+    const installed = await run(options, viewerFiles());
+    assert.ok(!installed.some((l) => /needs pivotkit-element/.test(l)), installed.join("\n"));
 });
 
 test("viewer: the page's own files and pivotkit-element's built ones, from where they are installed", async () => {

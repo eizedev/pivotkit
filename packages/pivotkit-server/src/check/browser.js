@@ -154,7 +154,7 @@ export async function section(options, _registry, runtime) {
  * The viewer page's lines: where it is, what to register at the provider, what its sign-in asks for,
  * and whether it is served and pivotkit-element is installed next to the server in a version it takes.
  * @param {any} options
- * @param {{ rest?: boolean }} runtime  rest: the REST service is served (http.enable)
+ * @param {{ rest?: boolean, viewerFiles?: Parameters<typeof viewerAssets>[0] }} runtime  rest: the REST service is served (http.enable); viewerFiles: other directories of the page's files (tests)
  */
 async function viewerItems(options, runtime) {
     const host = options.http?.host ?? "127.0.0.1";
@@ -172,10 +172,11 @@ async function viewerItems(options, runtime) {
     if (missing.length) {
         items.push(warning(`output.downloads.signIn.scopes does not ask for ${missing.join(" ")} (rest.requiredScopes): the REST service refuses the sign-in's access token, so every person gets "no access" on the viewer page`));
     }
-    const tooOld = elementProblem();
-    if (!(await viewerAssets()).ready) {
+    // other directories (tests) name no installed package whose version could be read
+    const tooOld = runtime.viewerFiles ? null : elementProblem();
+    if (!(await viewerAssets(runtime.viewerFiles)).ready) {
         const how = docsLink(docsOf(options), "reference/records/#records-viewer");
-        items.push(warning(`the viewer page needs pivotkit-element: ${ELEMENT_INSTALL}; until then it answers 503${how ? ` (${how})` : ""}`));
+        items.push(warning(`the viewer page needs pivotkit-element and answers 503 until it is there; ${ELEMENT_INSTALL}${how ? `; see ${how}` : ""}`));
     } else if (tooOld) {
         items.push(warning(tooOld));
     }

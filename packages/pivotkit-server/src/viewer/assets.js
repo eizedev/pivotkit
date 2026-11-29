@@ -33,7 +33,7 @@ const ELEMENT_RANGE = createRequire(import.meta.url)("../../package.json").peerD
  * range it takes (the newest release may be outside it for an older server), and with --global for
  * a global pivotkit-server, which a local install does not reach.
  */
-export const ELEMENT_INSTALL = `npm install pivotkit-element@"${ELEMENT_RANGE}" where pivotkit-server is installed, with --global when it is installed globally`;
+export const ELEMENT_INSTALL = `install it where pivotkit-server is installed: npm install pivotkit-element@"${ELEMENT_RANGE}" (add --global if pivotkit-server is installed globally)`;
 
 /** pivotkit-element's package.json where it is installed next to pivotkit-server, or null. */
 function elementPackage() {
