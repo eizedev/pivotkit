@@ -75,11 +75,11 @@ export const en = {
             other: "Many reports are loading at the moment. The report tries again in {seconds} seconds."
         },
         // busy again after the report tried again on its own: it does not try once more by itself, so
-        // the text names the button (unreachable.action)
-        stopped: "Many reports are loading at the moment. Choose Try again in a moment. If it keeps happening, tell your IT support.",
+        // the text names the button, {action} (unreachable.action)
+        stopped: "Many reports are loading at the moment. Choose {action} in a moment. If it keeps happening, tell your IT support.",
         stoppedAfter: {
-            one: "Many reports are loading at the moment. Choose Try again in {seconds} second. If it keeps happening, tell your IT support.",
-            other: "Many reports are loading at the moment. Choose Try again in {seconds} seconds. If it keeps happening, tell your IT support."
+            one: "Many reports are loading at the moment. Choose {action} in {seconds} second. If it keeps happening, tell your IT support.",
+            other: "Many reports are loading at the moment. Choose {action} in {seconds} seconds. If it keeps happening, tell your IT support."
         }
     },
     support: "For IT support: {code}, request {id}",
@@ -152,10 +152,10 @@ export const de = {
             one: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunde erneut.",
             other: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunden erneut."
         },
-        stopped: "Gerade laden viele Berichte. In einem Moment „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.",
+        stopped: "Gerade laden viele Berichte. In einem Moment „{action}“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.",
         stoppedAfter: {
-            one: "Gerade laden viele Berichte. In {seconds} Sekunde „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.",
-            other: "Gerade laden viele Berichte. In {seconds} Sekunden „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben."
+            one: "Gerade laden viele Berichte. In {seconds} Sekunde „{action}“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.",
+            other: "Gerade laden viele Berichte. In {seconds} Sekunden „{action}“ wählen. Passiert es wieder, dem IT-Support Bescheid geben."
         }
     },
     support: "Für den IT-Support: {code}, Anfrage {id}",
@@ -235,13 +235,14 @@ export function stateWords(failure, t, how) {
  */
 function busyWords(failure, t, lang, left, support) {
     const words = { title: t.busy.title, action: /** @type {const} */ ("retry"), support };
-    // a count of seconds in the plural form it takes, in {seconds} ("1 second", "2 seconds")
-    const seconds = (forms, n) => fill(plural(forms, n, lang), { seconds: n.toLocaleString(lang.locale) });
+    // {action}: the button's name; a count of seconds in the plural form it takes, in {seconds} ("1 second")
+    const action = t.unreachable.action;
+    const seconds = (forms, n) => fill(plural(forms, n, lang), { seconds: n.toLocaleString(lang.locale), action });
     if (failure.retryAt !== undefined && typeof left === "number") {
         return { ...words, text: fill(t.busy.textAuto, { seconds: left.toLocaleString(lang.locale) }), said: seconds(t.busy.saidAuto, Math.max(1, Math.ceil(failure.retryAfter ?? left))) };
     }
     if (failure.retryAfter) {
         return { ...words, text: seconds(failure.stopped ? t.busy.stoppedAfter : t.busy.textAfter, failure.retryAfter) };
     }
-    return { ...words, text: failure.stopped ? t.busy.stopped : t.busy.text };
+    return { ...words, text: fill(failure.stopped ? t.busy.stopped : t.busy.text, { action }) };
 }
