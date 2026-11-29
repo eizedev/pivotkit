@@ -18,8 +18,9 @@ need an account at your organisation's sign-in service. Nothing to install.
 When you are still signed in at the sign-in service, step 2 takes a moment and asks for nothing.
 
 The report works as every pivotkit report does: move fields, filter, show a chart. See
-[Use a report](index.md). A reload keeps your changes. Another link opened in the same tab starts
-from its own view, and so does this link when you open it again after that one.
+[Use a report](index.md). A reload, or this link opened again right away, keeps your changes. Another
+link opened in the same tab starts from its own view, and so does this link when you open it again
+after that one.
 
 ## What the page can say
 

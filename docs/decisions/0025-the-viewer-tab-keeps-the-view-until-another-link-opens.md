@@ -76,3 +76,5 @@ What the page does:
   the element's name.
 - Bad: a person who opens another link and then the first one again gets the first link's view, not
   the one they shaped there.
+- Bad: the same address opened again in the tab, such as the same link clicked again in a mail, counts
+  as a reload: the person gets the view they shaped, not the link's.

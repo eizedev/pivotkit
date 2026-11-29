@@ -60,9 +60,9 @@ test("docs/privacy.md names each entry the viewer page keeps in the tab, and how
     for (const parts of Object.values(kept)) {
         assertStates(privacy, "docs/privacy.md", ...parts);
     }
-    // every address kept is the link's path and query, so it holds the link's parameters and access level
-    assertStates(privacy, "docs/privacy.md", "Each of these addresses", "path and query", "parameters", "`pk-access`");
+    // every address kept is the whole link: its parameters, its access level and its view
+    assertStates(privacy, "docs/privacy.md", "These addresses hold", "parameters", "`pk-access`", "its view", "filter values");
     // what the page holds while the person signs in, the report deletes
     assert.match(SCRIPT, /session\.drop\(\s*["'`]link["'`]/, "the report keeps the link");
-    assertStates(privacy, "docs/privacy.md", "report deletes it when it opens", "or the next start replaces it");
+    assertStates(privacy, "docs/privacy.md", "report deletes it when it opens", "after a failed sign-in it stays until the next start or the tab closes");
 });

@@ -187,10 +187,12 @@ through the host application's server:
   signed cookie holds the sign-in under way for up to 10 minutes: its random values and the link's
   address. The answer deletes it, and no session follows.
 - While the person signs in, the tab's `sessionStorage` holds the link's address with its view. The
-  report deletes it when it opens, or the next start replaces it.
+  report deletes it when it opens; after a failed sign-in it stays until the next start or the tab
+  closes.
 - Until another link opens or the tab closes, the tab keeps the address where the report last
   showed rows and the view shown there, so that a reload shows that view again.
-- Each of these addresses is the link's path and query, with its parameters and `pk-access`.
+- These addresses hold the link's parameters, its `pk-access` and its view, which can name filter
+  values.
 
 ## Recipients { #recipients }
 
