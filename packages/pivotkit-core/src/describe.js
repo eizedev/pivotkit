@@ -303,7 +303,7 @@ export function describeView(input, schema, options) {
     const say = { words, value: valueWriter(words, locale) };
     const { valid, errors, warnings } = validate(input, schema, options);
     const view = normalize(input, schema, options).view;
-    const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: v.label ?? refText(v, words) }));
+    const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: v.label ? nameText(v.label) : refText(v, words) }));
     const filters = view.filters.map((f) => ({ ...f, text: filterText(f, say) }));
     const derived = view.derived.map((d) => ({ ...d, text: fill(d.by === "bin" ? words.bins : words.derived, { name: nameText(d.name), field: nameText(d.field), by: wordOf(words.units, d.by), size: say.value(d.size) }) }));
     // a sort's column holds one key per column field: a date's key is milliseconds, written as its day

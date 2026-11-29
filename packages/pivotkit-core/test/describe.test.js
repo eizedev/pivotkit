@@ -515,6 +515,15 @@ test("describeView: field names in its words lose control, invisible and directi
     assert.deepEqual([d.rows.fields, d.cols.fields, d.values.map((v) => v.field), d.filters.map((f) => f.field), d.derived[0].name, d.sort[0].field], [[region], [month], [units], [region, units], month, region]);
 });
 
+// #1034: a label comes from a view file as it is
+test("describeView: a value's label in its words loses direction and invisible characters; the part keeps it", () => {
+    const label = "Total\u202E\u200B sales";
+    const d = describeView({ version: 2, rows: ["Region"], values: [{ field: "Units", agg: "sum", label }] }, data);
+    assert.equal(d.values[0].label, label, "the structured label stays as the view has it");
+    assert.equal(d.values[0].text, "Total sales");
+    assert.equal(d.text, "Total sales by Region");
+});
+
 // #1036
 test("shown: invisible characters after a control leave one space, not two", () => {
     assert.equal(shown("a\u0007\u00AD\nb"), "a b");
