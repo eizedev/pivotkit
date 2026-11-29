@@ -479,6 +479,32 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         }
     });
 
+    test("a filled name that sorts holds its mark inside the fill on a phone too: 390, 430 and 640 px, one and two fields per axis, sorted and not, in German (#983)", async ({ page }) => {
+        const seen = new Set();
+        for (const width of [390, 430, 640]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const layout of [LAYOUTS[0], LAYOUTS[3]]) {
+                await open(page, layout.view, { lang: "de" });
+                await expect(page.locator(".pk-root")).toHaveAttribute("data-pk-size", "narrow");
+                const marks = await page.locator(".pk-table thead .pk-th-field.pk-zone-fill:has(> .pk-th-sort)").evaluateAll((els) =>
+                    els.map((f) => {
+                        const fill = f.getBoundingClientRect();
+                        // the fill runs on past the box as a shadow, which takes no room
+                        const tail = Number(/(-?[\d.]+)px/.exec(getComputedStyle(f).boxShadow)?.[1]);
+                        const mark = f.querySelector(".pk-th-arrow").getBoundingClientRect();
+                        return { name: f.textContent, sorted: Boolean(f.querySelector(".pk-sorted")), inside: mark.left >= fill.left && mark.right <= fill.right + tail };
+                    })
+                );
+                const where = `${width} px, ${layout.name}`;
+                expect(marks.length, where).toBeGreaterThan(1);
+                expect(marks.filter((m) => !m.inside), where).toEqual([]);
+                for (const m of marks) seen.add(m.sorted);
+            }
+        }
+        // a sorted name (the sort colour's arrow) and names that are not (the grey up-down mark)
+        expect(seen).toEqual(new Set([true, false]));
+    });
+
     test("reflow: at 640 px (1280 px at 200 %) the zones stand in one column and the page does not scroll sideways; at 390 px neither", async ({ page }) => {
         for (const width of [640, 390]) {
             await page.setViewportSize({ width, height: 900 });

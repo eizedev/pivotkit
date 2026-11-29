@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- A menu search's long hits no longer overlap their path, and on a phone the table header's sort
+  marks stay inside their field's zone fill. See pivotkit-react's changelog
+  ([#1026](https://github.com/eizedev/pivotkit/issues/1026), [#983](https://github.com/eizedev/pivotkit/issues/983)).
+
 ## [0.12.0] - 2026-11-29
 
 ### Added

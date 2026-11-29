@@ -9,6 +9,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Fixed
 
 - Count complete expanded-year days in relative quick choices.
+- A long hit of a menu's search no longer runs into its path, as "Anzahl verschiedener Werte" did
+  in German: the path goes on a line below the hit when both do not fit side by side
+  ([#1026](https://github.com/eizedev/pivotkit/issues/1026)).
+- On a phone, the sort mark of a field's name in the table's header stays inside the name's zone
+  fill, as on a wide report ([#983](https://github.com/eizedev/pivotkit/issues/983)).
 
 ## [0.12.0] - 2026-11-29
 
