@@ -103,7 +103,9 @@ test("a test run passes the command's exit code on, and its run id to the comman
     const clean = spawnSync(process.execPath, [TEST_RUN, "node", "--input-type=module", "-e", maker("")], { encoding: "utf8", env: { ...process.env, [RUN_ENV]: run } });
     assert.equal(clean.status, 0, clean.stderr);
     assert.match(clean.stdout, new RegExp(`pivotkit-${run}-server-`));
-    const failed = spawnSync(process.execPath, [TEST_RUN, "node", "-e", "process.exit(7)"], { encoding: "utf8" });
+    // a run of its own: a run that took the id of this one (npm test) would remove the directories
+    // of the test files running beside this one at its end (#1035)
+    const failed = spawnSync(process.execPath, [TEST_RUN, "node", "-e", "process.exit(7)"], { encoding: "utf8", env: { ...process.env, [RUN_ENV]: newRun() } });
     assert.equal(failed.status, 7, failed.stderr);
     // without an outer run, the command gets an id of its own
     const fresh = spawnSync(process.execPath, [TEST_RUN, "node", "-e", `console.log(process.env.${RUN_ENV})`], { encoding: "utf8", env: { ...process.env, [RUN_ENV]: "" } });
