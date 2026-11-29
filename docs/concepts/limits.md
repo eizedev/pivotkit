@@ -36,7 +36,8 @@ the value to the reader's zone.
   `"+010000-01-01"`, or `"-000001-12-31"` for 2 BC. This works within what a `Date` holds
   (`MAX_DATE_MS`: the years -271821 to 275760). pivotkit writes such years the same way, in exports
   and in a compare filter's day at the edges of that range. The day reads the same when you save the
-  view and load it again. pivotkit refuses `"-000000"`, which is not a year.
+  view and load it again. Those two years are not whole: a rule of Years combined on one of them
+  keeps the days from -271821-04-20 or up to +275760-09-13. pivotkit refuses `"-000000"`, which is not a year.
 - A `Date`, epoch milliseconds, or an ISO string with an offset (`"2026-03-04T10:00:00Z"`) is an
   **instant**. pivotkit reads it at the wall clock of the zone given to `encode(rows, { timeZone })`.
   In the UI, that is the `timeZone` prop or the `time-zone` attribute. The zone is one of:
