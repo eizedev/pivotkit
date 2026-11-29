@@ -184,7 +184,7 @@ this device, and they are gone when the site's data is cleared.
 
 | Entry | Gives |
 | --- | --- |
-| **Copy link** | An address with the view in it, when the application allows links. Whoever opens it sees the same report on the same data. Reset still goes to the application's start view. A view too large for a link says so: share it as a file. |
+| **Copy link** | An address with the view in it, when the application allows links. Whoever opens it sees the same report on the same data. A live report shows each person what their own account may see ([pass the report on](open-a-shared-report.md#pass-the-report-on)). Reset still goes to the application's start view. A view too large for a link says so: share it as a file. |
 | **Copy view as JSON** | The view file as text, for a message or a ticket. |
 | **Download view (.pivotkit.json)** | The view as a file, named `<name>.pivotkit.json`. The name is the view's name, from the saved view or file it came from. Else it is the data's name, else the application's file name. Without one, the file is `pivot.pivotkit.json`. |
 | **Open view file…** | Opens a view from a file, pasted text or a link. See below. |

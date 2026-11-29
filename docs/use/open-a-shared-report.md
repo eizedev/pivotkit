@@ -22,21 +22,32 @@ The report works as every pivotkit report does: move fields, filter, show a char
 
 ## What the page can say
 
+A message for IT support ends with a line "For IT support:" with a code and a request id. Give
+them that line.
+
 | The page says | What it means | What you can do |
 | --- | --- | --- |
 | **This link is not shared with this account** | The person who shared the link made it for themselves or for a group you are not in. | Ask them to share it with you, or sign in with another account. |
 | **This link no longer works** | The link is not complete, or belongs to another report. | Ask for a new link. |
+| **The link does not fit this report** | Its settings, such as a customer or a month, are not ones this report takes. | Ask for a new link. |
 | **Link too long** | The link carries more settings than the sign-in can take. | Ask for a link with fewer settings. |
+| **Page not found** | There is no such report page. | Check that the whole link was copied. |
 | **No access to this data** | Your account may not see the data of this report. | Ask the person who shared it, or your IT support. |
 | **Not signed in**, **Sign-in failed** or **Sign-in page out of date** | You cancelled the sign-in, it did not complete, or the page used it already. | Choose **Sign in again**. |
 | **Your sign-in for this report has ended** | A sign-in lasts a few minutes. The report needs a new one to read the data again. | Choose **Sign in again**. The report comes back with your view. |
 | **The sign-in for this report did not work** | The sign-in service let you in, but the report server could not read your rights. | Reload the page. If it keeps happening, tell your IT support. |
+| **Your sign-in carries too much for this report** | Your account has more groups or details than the report can take along. | Tell your IT support, with the line for IT support. |
+| **Sign-in not ready** | The report server is waiting for its sign-in service. | Try again in a moment. |
 | **Too many sign-ins** | Many sign-ins came from your network in a short time. | Wait a minute, then sign in again. |
+| **Too much data for one report** | The report would have more rows or values than a report shows. | Ask the person who shared it for a link to less data, for example for one customer or one month. |
+| **The report server cannot be reached** | The network, or the server is away for a moment. | Check your connection and choose **Try again**. If it keeps happening, tell your IT support. |
 | **The report server is busy** | Many reports are loading at the moment. | Wait. When the report counts down, it tries again by itself once. Otherwise choose **Try again** a little later. |
 | **Report page not available** | The report server cannot show reports in the browser yet. | Tell your IT support, with the request id on the page. |
+| **Address not served** | The report server does not serve the address in the link. | Tell your IT support. |
+| **The page failed** | Something went wrong on the report server. | Try again. If it keeps failing, tell your IT support, with the request id. |
 
-A message for IT support ends with a line "For IT support:" with a code and a request id. Give
-them that line.
+When the report cannot read its data again, the data you see stays. A line above it says why and
+from when the data is: **The report still shows the data from** that time.
 
 Everyone sees only the data their own account may see. Two people who open the same link can see
 different numbers.

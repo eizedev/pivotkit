@@ -297,4 +297,5 @@ pivot-report { height: 640px; }
 - [Element reference](../reference/element.md): every attribute, property and event, controlled and
   uncontrolled use, CSP and bundle size.
 - [Theming](../reference/theming.md): the `--pk-*` tokens, set on the element.
+- [Live rows](../reference/live-rows.md): the report reads its rows from pivotkit-server itself.
 - [Use a report](../use/index.md): what the people using it can do.

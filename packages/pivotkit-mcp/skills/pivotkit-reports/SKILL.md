@@ -28,7 +28,9 @@ JSON), and the server runs it and hands the result to the user as a file or a li
 5. `render_view` (`format`: `xlsx` for Excel, the default; `html` for a report to read or print, with
    `chart: "on"` for a chart above the table; `csv` or `json` for data; `svg` for the chart alone).
    Give it a `name` that says what it is (`sales-by-region-per-quarter`). Or `create_link`, but only
-   for a source whose `list_sources` entry says `link: true`.
+   for a source whose `list_sources` entry says `link: true`. For a live link, `access: { level, group }` says who
+   may open it: `me` (only the user), `signedIn` (every person who signs in) or `group` (one of the user's
+   groups). It is advisory: each reader still sees only what their own rights allow.
 6. Tell the user the `message` of the result as it is: where the file is, or the link (give `output.url` whole when there is one). Only csv and json
    can come back to you inline; xlsx, html and svg are files for the user, and you have not seen them.
    A csv or json result that fits comes back inline and is saved as a file too. When the user wants

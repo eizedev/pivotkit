@@ -139,9 +139,10 @@ project's own docs name.
 
 ## What pivotkit does not do
 
-- The report does not fetch data. It loads only its own code. The host passes the rows. Or a
-  person loads a file of their own in the browser, where the host allows it (`allowImport`, off by
-  default). See the [FAQ](faq.md#my-data-is-on-a-server-does-pivotkit-fetch-it).
+- The report fetches no data on its own. The host passes the rows, or a person loads a file of
+  their own in the browser, where the host allows it (`allowImport`, off by default). Where the host
+  turns it on, the report reads its rows from your pivotkit-server
+  ([live rows](reference/live-rows.md)). See the [FAQ](faq.md#my-data-is-on-a-server-does-pivotkit-fetch-it).
 - The command line reads local files, or asks a REST service. An operator runs the REST service and
   the MCP server. They answer requests, and they read the files,
   [HTTP APIs](reference/sources.md#http) and [code sources](reference/code-sources.md#code) that their

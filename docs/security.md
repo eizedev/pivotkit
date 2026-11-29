@@ -83,8 +83,8 @@ The report in the browser, pivotkit-react and pivotkit-element:
 - the import worker that reads a person's file: pivotkit-element's own, from the page's origin
   ([the import worker](reference/element.md#the-import-worker)), or the one a React app starts
   through [`importWorker`](reference/react.md#prop-importworker)
-
-It fetches no data. The host passes the rows.
+- with [live rows](reference/live-rows.md) only: `POST /api/v1/sources/records` to the server the
+  page names, with the browser token of the page's `getToken()`. Otherwise the host passes the rows.
 
 The REST service and the MCP server request only addresses that the operator writes in the
 configuration or on the command line:
@@ -634,8 +634,8 @@ and the sign-in above hold for it too. What differs:
       field answers as one that does not exist, and no answer names it.
     - A view's filters are no permission: every row leaves. The policy decides in the main thread,
       never in the worker that writes the rows.
-    - The rows land in the host application and in the page. From there, the browser is not access
-      control ([pivotkit is not access control](#pivotkit-is-not-access-control)).
+    - The rows land in the page, and with a host backend in the host application too. From there,
+      the browser is not access control ([pivotkit is not access control](#pivotkit-is-not-access-control)).
     - Each answer is bounded before its first byte: rows and cells, at most `rest.records.concurrency`
       at once and one per person, `compute.timeMs` for the whole request. Others wait for a place up
       to `rest.records.waitMs`. A reader that stalls for `rest.records.idleMs`, or has not read the
@@ -874,6 +874,8 @@ Not covered:
   `style-src 'unsafe-inline'`, since the element has no nonce option.
 - The HTTP header form was measured on the [viewer page](#viewer-page) (`tests/browser/viewer.spec.js`).
 - `script-src` must allow the origin that serves `dist/` and its chunks.
+- A report with [live rows](reference/live-rows.md), React or the element, needs the server's origin
+  in `connect-src`. The browser tests measured a server of the page's own origin (`'self'`) only.
 - A page script that sets the element's properties must be a file or carry a nonce.
 
 pivotkit-react has no measured policy of its own. What it needs depends on how your app is built and

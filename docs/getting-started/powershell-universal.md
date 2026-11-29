@@ -44,6 +44,9 @@ cd D:\pivotkit\app
 npm install pivotkit-server@<version> pivotkit-mcp@<version>
 ```
 
+The [viewer page](../reference/records.md#records-viewer) of live links needs pivotkit-element: add
+`pivotkit-element@<version>` to that command.
+
 On a machine without internet, install from the packages' tarballs. Make them with `npm pack` on a
 machine with internet. To update, run the same command with the new versions and restart the
 service. See [Update an installation](upgrading.md#update-project).

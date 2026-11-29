@@ -35,11 +35,11 @@ PIVOTKIT_TOKEN=... pivotkit-server serve --config pivotkit.json --auth token   #
 ```
 
 Node 24 or later. It brings [pivotkit-report](report.md), pivotkit-xlsx, ECharts 6 and jose; for
-`pivotkit-server cli`, install pivotkit-cli beside it. The MCP SDK comes with pivotkit-mcp.
+`pivotkit-server cli`, install pivotkit-cli beside it; for the [viewer page](records.md#records-viewer), pivotkit-element. The MCP SDK comes with pivotkit-mcp.
 
 ## Routes { #routes }
 
-Every route is under `/api/v1` and answers JSON. A `GET` route answers `HEAD` too, without the body.
+Every route is under `/api/v1` and answers JSON. The [viewer page](records.md#records-viewer) under `/live/` is a page, no route. A `GET` route answers `HEAD` too, without the body.
 The routes are RPC-style (`POST /views/validate`), one per operation of the
 [operation table](report.md#operations), and the [rows route](records.md#records):
 
@@ -54,7 +54,7 @@ The routes are RPC-style (`POST /views/validate`), one per operation of the
 | `POST /views/describe` | `describe_view` | A view in plain parts with the same findings |
 | `POST /views/render` | `render_view` | The report as `xlsx` (default), `html`, `csv`, `json` or `svg`, saved in the output directory |
 | `POST /views/render/file` | `render_view` | The same report as the answer itself, a download ([below](#downloads)) |
-| `POST /views/link` | `create_link` | A link that opens the view in the source's report page, with the source's link parameters in the page's query string ([link parameters](../concepts/sharing.md#link-params)) |
+| `POST /views/link` | `create_link` | A link that opens the view in the source's report page, with the source's link parameters in the page's query string ([link parameters](../concepts/sharing.md#link-params)). `access` says who opens a live link ([access levels](records.md#records-access)) |
 | `POST /schedules/draft` | `draft_schedule` | A draft of a scheduled report for a person to approve. It runs and sends nothing |
 | `POST /sources/records` | none (REST only) | The rows of a source for a person who signed in, where a profile allows it ([below](records.md#records)) |
 | `POST /sources/records/token` | none (REST only) | A short-lived browser token for the rows of one source, in exchange for a person's token ([browser path](records.md#records-browser)) |
@@ -541,8 +541,9 @@ it (`https://app.example.com`, never `*`). For these origins:
 - Every answer, errors included, carries `Access-Control-Allow-Origin` with that origin and
   `Vary: Origin`.
 
-The server never reads cookies, so no credentials mode is needed: the page sends the token in the
-`Authorization` header. MCP's `http.allowOrigins` is a separate list.
+The REST routes never read cookies, so no credentials mode is needed: the page sends the token in the
+`Authorization` header. MCP's `http.allowOrigins` is a separate list, and so is `rest.browser.origins`
+for pages with a browser token ([the browser path](../security.md#browser-path)).
 
 | Key | Default | What it is |
 | --- | --- | --- |

@@ -31,7 +31,10 @@ const getToken = async (request) => {
 | `source` | The source id. A view link's own source does not change it. |
 | `getToken` | `({ source, params, access? }) => token`, or a promise of it. See below. |
 | `allowParams` | The source's parameters the page's query string may set (`?customer=acme`). None by default. A name given twice counts once, with its first value. |
-| `refreshKey` | Any value: a new one reads the rows again, while the report keeps showing the ones it has. |
+| `refreshKey` | A text or a number: a new one reads the rows again, while the report keeps showing the ones it has. |
+
+The page's [Content-Security-Policy](../security.md#content-security-policy) needs the server's origin
+in `connect-src`. The server needs the page's origin in [`rest.browser.origins`](records.md#records-browser-origins).
 
 ### getToken { #gettoken }
 
@@ -58,6 +61,8 @@ does the report say that the sign-in ended.
 
 | `state` | When |
 | --- | --- |
+| `loading` | The report reads the rows, also when it reads them again. |
+| `ready` | The rows came: how many (`rows`) and from when (`dataAsOf`). |
 | `refused` | The person may not read this source or these parameters (403, 404). |
 | `linkRefused` | The link's [access level](records.md#records-access) shuts this account out. |
 | `linkInvalid` | The link's access level is not valid, no longer offered or missing: ask for a new link. |
@@ -118,5 +123,4 @@ as the React prop `server` does. It shows the server's rows in place of `data`.
 - `report.refresh()` reads the rows again. The report keeps showing the rows it has meanwhile, and a
   banner says from when they are if the new read fails.
 - Each state is a `pivot-server-state` event.
-- The page's [Content-Security-Policy](element.md#content-security-policy) needs the server's origin in
-  `connect-src`, and the server needs the page's origin in [`rest.browser.origins`](records.md#records-browser-origins).
+- The page's `connect-src` and `rest.browser.origins`: as for [pivotkit-react](#server).

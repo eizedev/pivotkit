@@ -1,6 +1,6 @@
 ---
 title: Rows of a source
-description: The REST route POST /api/v1/sources/records - the rows of a source for a person who signed in, so a host application's backend can show a live pivotkit report - how to turn it on, who gets rows, which fields leave, its limits, a host backend that fetches the rows, a page that reads them with a browser token, the log and sizing.
+description: The REST route POST /api/v1/sources/records - the rows of a source for a person who signed in, for a live pivotkit report - how to turn it on, who gets rows, which fields leave, its limits, the three ways to show them (a host backend that fetches the rows, a page that reads them with a browser token, the server's viewer page), the log and sizing.
 ---
 
 # Rows of a source
@@ -10,8 +10,13 @@ routes are in [pivotkit-server (REST)](rest.md#routes).
 
 ## What the route gives { #records }
 
-A host application can show a live report over a source that only pivotkit-server can reach. Its
-backend fetches the rows for the person who opens the page. The page hands them to the components.
+A live report shows the rows of a source that only pivotkit-server can reach, for the person who
+opens it. It gets them in one of three ways:
+
+- [A host backend fetches the rows](#records-host), and the page hands them to the components.
+- [A page reads the rows itself](#records-browser), with a short-lived browser token.
+- The server's own [viewer page](#records-viewer) signs the person in and shows the report.
+
 This route is off by default. [Record 0015](../decisions/0015-live-rows-for-a-host-page.md) says
 why it works this way.
 
@@ -367,7 +372,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 1. Set `"rest": { "browser": { "viewer": true } }`.
 2. Set the source's `link` to the page: `"link": "https://reports.example.com/live/sales"`.
    `create_link` then gives that address with the view, the `linkParams` and `pk-access`.
-3. Install pivotkit-element next to pivotkit-server: `npm install pivotkit-element`. The
+3. Install pivotkit-element where pivotkit-server is installed: `npm install pivotkit-element@<version>`,
+   with `--global` for a global install. The
    [container image](container.md#oauth) holds it already. The page serves its built files. Without them it answers 503 and the log warns. Its version must be in the range
    pivotkit-server names as an optional peer dependency; an older report cannot read rows from the
    server, and the log and `check-config` warn.

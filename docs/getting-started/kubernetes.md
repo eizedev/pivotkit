@@ -156,13 +156,14 @@ as a `PROBLEM` the server starts with, and exits with 1. Run it with the flags o
   the refused tokens per address. With more than one replica, each counts on its own.
 - The MCP endpoint keeps no sessions, so any replica can answer any request.
 - Replicas need one state volume they all share (ReadWriteMany). Replicas that start together end
-  with one token and one link key. A [download link](../reference/delivery.md) then works on every
-  replica.
+  with one token, one link key and one browser key. A [download link](../reference/delivery.md) and
+  a live report's browser token then work on every replica.
 - pivotkit does not support a volume per pod, such as a StatefulSet's volume claim template, with
-  the token made at the first start. Each pod would make its own. Give such replicas tokens and a
-  link key of your own instead: [managed secrets](#managed-secrets) and
-  `"output": { "downloads": { "key": { "file": "/run/secrets/download-key" } } }`. The server reads
-  that key file again within a second of a change.
+  the token made at the first start. Each pod would make its own. Give such replicas tokens and keys
+  of your own instead: [managed secrets](#managed-secrets), and a key file of its own each for
+  `output.downloads.key` (`{ "file": "/run/secrets/download-key" }`) and
+  [`rest.browser.key`](../reference/records.md#records-browser-settings). The server reads each key
+  file again within a second of a change.
 
 ## Memory and workers { #sizing }
 
@@ -329,6 +330,8 @@ These answer without a token:
 - `/icon.png`, with `branding.icon` set
 - `/healthz` and `/readyz`
 - the [download links](../reference/delivery.md) under `/downloads/`. The link is the credential.
+- the [viewer page](../reference/records.md#records-viewer) under `/live/`, where it is on. It signs
+  the person in itself.
 
 Everything else needs a token.
 
@@ -341,7 +344,7 @@ limit for an answer must be longer than `compute.queueMs` + `compute.timeMs`, wh
 with the defaults; the rows route adds `rest.records.waitMs` (5 s). Check your controller's default.
 
 To publish less, give the Ingress the paths `/mcp`, `/api/v1` and `/downloads` instead of `/`. With
-OAuth, add the prefix `/.well-known/oauth-protected-resource`.
+OAuth, add the prefix `/.well-known/oauth-protected-resource`, and `/live` for the viewer page.
 
 The ingress controller may sit behind a LoadBalancer Service. Then the client's address reaches it
 only with `externalTrafficPolicy: Local`, or with the PROXY protocol, depending on the controller.

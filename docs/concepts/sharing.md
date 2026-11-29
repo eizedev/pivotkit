@@ -209,8 +209,9 @@ whose link carries the customer:
 `create_link` with `"params": { "customer": "acme" }` then answers
 `https://reports.example.com/tickets?customer=acme#pivot-tickets=1.…`.
 
-Anyone can write such an address by hand. pivotkit's report does not read the query. The host page
-does, and passes on only the names `list_sources` or `GET /sources` gives as the source's
+Anyone can write such an address by hand. A report with [live rows](../reference/live-rows.md)
+reads the query itself: the names in `server.allowParams` (`server-params`), and `pk-access`. Otherwise the host page
+reads it, and passes on only the names `list_sources` or `GET /sources` gives as the source's
 `linkParams`. The backend that loads the rows checks the values again, with the viewer's rights.
 
 How the query relates to the fragment. The host page applies these rules, as the snippet below shows:
@@ -219,7 +220,8 @@ How the query relates to the fragment. The host page applies these rules, as the
   as a workbook's `sheet`.
 - Where the query and the fragment name the same parameter, the query wins.
 - Only `create_link` writes the query. Copy link drops the query, unless the host passes a
-  `shareLink` that keeps it ([links](#links-for-developers)).
+  `shareLink` that keeps it ([links](#links-for-developers)). A report with live rows keeps the
+  parameters it read and the link's [access level](../reference/records.md#records-access), `pk-access`.
 
 ```js
 import { readViewLink } from "pivotkit-core/link";
