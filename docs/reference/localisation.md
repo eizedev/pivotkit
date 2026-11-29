@@ -159,18 +159,21 @@ The report fills in the `{name}` placeholders in a text. A count is an object wi
 plural category of the language. The counts are `rowsCount`, `rowsFiltered`, `drillCount`,
 `chartCategories` and `chartSeries`, and a busy server's seconds in `server.busy.textAfter`,
 `saidAuto` and `stoppedAfter`, which fill `{seconds}` instead of `{count}`. The report picks the
-text with `Intl.PluralRules` for the labels' `lang`. A form the host leaves out keeps the
-language's: `{ other: "…" }` alone leaves its `one` in place. A single text instead of the object
-applies to every count:
+text with `Intl.PluralRules` for the labels' `lang`:
 
 ```js
 { rowsCount: { one: "{count} row", other: "{count} rows" } }
 ```
 
+A single text instead of the object applies to every count. In an object, a form the host leaves
+out keeps the language's text when the language has it: `{ other: "…" }` alone leaves its `one` in
+place.
+
 `rowsFiltered` is the row count when a filter leaves rows out ("2,190 of 4,386 rows"). `{count}` is
 the data's rows and picks the form. `{shown}` is the rows the filters keep.
 
-A language with more forms adds them (`few`, `many`). A missing form falls back to `other`.
+A language with more forms adds them (`few`, `many`). A form neither the host nor the language
+gives falls back to `other`.
 
 `quote` is how the language quotes, in a sentence, a text the user typed or a field's name. Examples
 are "Filter: contains “an”" and "Fields this data does not have: “Country”". It uses the placeholder

@@ -76,10 +76,10 @@ export const en = {
         },
         // busy again after the report tried again on its own: it does not try once more by itself, so
         // the text names the button, {action} (unreachable.action)
-        stopped: "Many reports are loading at the moment. Choose {action} in a moment. If it keeps happening, tell your IT support.",
+        stopped: "Many reports are loading at the moment. Choose “{action}” in a moment. If it keeps happening, tell your IT support.",
         stoppedAfter: {
-            one: "Many reports are loading at the moment. Choose {action} in {seconds} second. If it keeps happening, tell your IT support.",
-            other: "Many reports are loading at the moment. Choose {action} in {seconds} seconds. If it keeps happening, tell your IT support."
+            one: "Many reports are loading at the moment. Choose “{action}” in {seconds} second. If it keeps happening, tell your IT support.",
+            other: "Many reports are loading at the moment. Choose “{action}” in {seconds} seconds. If it keeps happening, tell your IT support."
         }
     },
     support: "For IT support: {code}, request {id}",
@@ -182,8 +182,8 @@ export function serverLabels(labels) {
     }
     const base = Object.hasOwn(SERVER_TEXTS, labels.lang) ? SERVER_TEXTS[/** @type {"en" | "de"} */ (labels.lang)] : en;
     const own = /** @type {any} */ (labels)[MENU_TEXTS]?.server;
-    // a host's own busy texts also stand for those after the automatic try where it gave none of
-    // those, which came later: so a host's own language shows no English sentence there
+    // a host's busy.text and textAfter also stand for stopped and stoppedAfter where it gave none
+    // of those (they came later), so a host that translated the busy texts keeps its language there
     const busy = own?.busy;
     const out = /** @type {ServerTexts} */ (mergeLabels(base, { ...own, busy: { stopped: busy?.text, stoppedAfter: busy?.textAfter, ...busy } }));
     done.set(labels, out);

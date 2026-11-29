@@ -209,17 +209,17 @@ test("busy counts its seconds in the language's plural forms: one second, not 1 
 
 test("busy after the report tried again on its own: it asks for Try again, by the button's name, with the server's wait or without (#1041)", () => {
     const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, stopped: true };
-    assert.equal(stateWords(failure, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose Try again in 10 seconds. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords(failure, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose “Try again” in 10 seconds. If it keeps happening, tell your IT support.");
     assert.equal(stateWords({ ...failure, retryAfter: 1 }, de, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte. In 1 Sekunde „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.");
-    assert.equal(stateWords({ ...failure, retryAfter: undefined }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose Try again in a moment. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords({ ...failure, retryAfter: undefined }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose “Try again” in a moment. If it keeps happening, tell your IT support.");
     assert.equal(stateWords({ ...failure, retryAfter: undefined }, de, { locale: "de-DE", lang: "de" }).action, "retry");
 });
 
 test("busy after the automatic try names the button the state shows, also when a host renames it (#1041)", () => {
     const stopped = { state: /** @type {const} */ ("busy"), host: "h", stopped: true };
     const en2 = serverLabels(resolveLabels("en-US", { server: { unreachable: { action: "Load again" } } }));
-    assert.equal(stateWords(stopped, en2, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose Load again in a moment. If it keeps happening, tell your IT support.");
-    assert.equal(stateWords({ ...stopped, retryAfter: 2 }, en2, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose Load again in 2 seconds. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords(stopped, en2, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose “Load again” in a moment. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords({ ...stopped, retryAfter: 2 }, en2, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose “Load again” in 2 seconds. If it keeps happening, tell your IT support.");
     const de2 = serverLabels(resolveLabels("de-DE", { server: { unreachable: { action: "Neu laden" } } }));
     assert.equal(stateWords({ ...stopped, retryAfter: 1 }, de2, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte. In 1 Sekunde „Neu laden“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.");
     // a host's own text without {action} is shown as it is
@@ -246,7 +246,7 @@ test("a host's own busy texts stand for those after the automatic try where it g
     const title = serverLabels(resolveLabels("de-DE", { server: { busy: { title: "Ausgelastet" } } }));
     assert.equal(stateWords(stopped, title, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte. In einem Moment „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.");
     // the language's own texts stay as they are
-    assert.equal(en.busy.stopped, "Many reports are loading at the moment. Choose {action} in a moment. If it keeps happening, tell your IT support.");
+    assert.equal(en.busy.stopped, "Many reports are loading at the moment. Choose “{action}” in a moment. If it keeps happening, tell your IT support.");
 });
 
 test("the server's texts write IT-Support with a plain hyphen", () => {

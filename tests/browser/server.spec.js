@@ -192,7 +192,7 @@ test("busy: the report counts down the server's wait and reads again on its own,
     await expect(countdown).toHaveText(/Trying again in 7 s\.$/);
     await page.clock.runFor(7000);
     // the second busy answer: no more automatic tries, and the report asks for Try again, with the server's wait (#1041)
-    await expect(state(page)).toContainText("Many reports are loading at the moment. Choose Try again in 10 seconds.");
+    await expect(state(page)).toContainText("Many reports are loading at the moment. Choose “Try again” in 10 seconds.");
     await expect(countdown).toHaveCount(0);
     expect(calls).toBe(2);
     await page.clock.runFor("02:00");
@@ -232,7 +232,7 @@ test("busy for one second: one second, not 1 seconds, shown, said and after the 
     await expect(state(page).getByTestId("server-countdown")).toHaveText("Many reports are loading at the moment. Trying again in 1 s.");
     await expect(state(page).locator(".pk-sr")).toHaveText("Many reports are loading at the moment. The report tries again in 1 second.");
     await page.clock.runFor(1000);
-    await expect(state(page)).toContainText("Many reports are loading at the moment. Choose Try again in 1 second. If it keeps happening, tell your IT support.");
+    await expect(state(page)).toContainText("Many reports are loading at the moment. Choose “Try again” in 1 second. If it keeps happening, tell your IT support.");
     await page.clock.runFor("01:00");
     expect(calls).toBe(2);
 });
