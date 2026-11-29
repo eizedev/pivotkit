@@ -94,6 +94,7 @@ export async function section(options, registry, runtime) {
         }
         // a file's full path on a line of its own: never cut, and the lines around it keep their width
         items.push(...(s.file ? [plain(`${s.id}: a file`), plain(s.file, 2)] : [plain(`${s.id}: ${written.http ? `an HTTP source, described under ${HTTP_HEADING}` : "a code source, described under Code sources"}`)]));
+        items.push(...paramTitleItems(s.id, written));
         if (s.file && !s.exists) {
             items.push(problem(`sources.${s.id}.file: ${written.file} is not there`, { effect: `the server starts; ${s.id} answers FILE_NOT_AVAILABLE` }));
         }
@@ -245,6 +246,21 @@ async function columnsOf(path, sheet, options) {
     } catch (e) {
         return { names: null, unnamed: [], longRows: 0, quotedBreak: 0, stats: null, why: String(e?.message ?? e).slice(0, 200) };
     }
+}
+
+/**
+ * Parameter titles shown by check-config; claim-bound parameters are never named.
+ * @param {string} id
+ * @param {Record<string, any>} written
+ */
+function paramTitleItems(id, written) {
+    return Object.entries(written.params ?? {}).flatMap(([name, p]) => {
+        if (!p?.title) return [];
+        if (p.claim !== undefined) {
+            return [warning(`sources.${id}.params.${name}.title: has no effect because claim-bound parameters are never named in a report`)];
+        }
+        return [plain(`parameter ${nameText(name)}: ${findingText(p.title)}`, 2)];
+    });
 }
 
 /**

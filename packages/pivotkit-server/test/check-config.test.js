@@ -294,3 +294,25 @@ test("check-config and serve name every value out of its range at once, each on 
     assert.equal(await run(["check-config", "--config", config({ rest: { records: { maxRows: 0 } } })], io), 2);
     assert.equal(out.join(""), "pivotkit-server: rest.records.maxRows: from 1 to 10000000\n");
 });
+
+
+test("check-config shows parameter titles and warns on claim-bound titles", async () => {
+    const options = {
+        sources: {
+            mine: {
+                http: { url: "https://platform.example.com/v1/{region}/{customer}/vms", rows: "/items" },
+                params: {
+                    region: { type: "string", required: true, title: "Sales region" },
+                    customer: { type: "string", claim: "customer", required: true, pattern: "^[a-z0-9-]{1,40}$", title: "Customer account" }
+                },
+                policy: { default: "hide" }
+            }
+        },
+        auth: OAUTH
+    };
+    const result = await checkConfig(options, { http: false, env: {} });
+    const text = factsOf(result.text);
+    assert.match(text, /parameter region: Sales region/);
+    assert.ok(text.includes("sources.mine.params.customer.title: has no effect because claim-bound parameters are never named in a report"));
+    assert.doesNotMatch(text, /Customer account/);
+});
