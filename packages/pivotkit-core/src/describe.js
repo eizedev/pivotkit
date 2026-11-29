@@ -106,6 +106,9 @@ export function describeSource(data, options) {
             checkFieldList(schemaFields, "fields", false);
         } else if (Array.isArray(nestedFields)) {
             checkFieldList(nestedFields, "schema.fields", false);
+        } else if (get(data, "schema")) {
+            // a TypeError in schemaFields otherwise
+            throw new PivotkitError("INVALID_ARGUMENT", "describeSource: schema has no list of fields; pass encoded data, { fields } or an array of { name, type }");
         }
     }
     const fields = encoded ? encoded.schema.fields : viewFields(/** @type {any} */ ({ derived: [] }), data);
@@ -157,7 +160,7 @@ const refText = (ref, words) => {
         return words.firstValue;
     }
     const agg = wordOf(words.aggregators, ref.agg);
-    return ref.field ? fill(words.valueName, { agg, field: ref.field }) : fill(words.valueOfRows, { agg });
+    return ref.field ? fill(words.valueName, { agg, field: nameText(ref.field) }) : fill(words.valueOfRows, { agg });
 };
 
 /**
@@ -231,8 +234,9 @@ function filterPhrase(f, say) {
         case "relative": {
             const { range, saysCurrent } = rangeText(f, words);
             const phrase = fill(yesNot(words.relative), { range });
-            // a rolling range counts back from the moment itself: the engine ignores includeCurrent there
-            const how = [f.calendar === false ? words.rolling : null, f.includeCurrent === false && f.calendar !== false && !saysCurrent ? words.currentExcluded : null, f.anchor && f.anchor !== "today" ? fill(words.fromAnchor, { anchor: Object.hasOwn(words.anchors, f.anchor) ? words.anchors[f.anchor] : "{anchor}" }) : null].filter(Boolean);
+            // a rolling range counts back from the moment itself: the engine ignores includeCurrent there;
+            // "this" is the current unit alone: the engine ignores calendar there
+            const how = [f.calendar === false && f.direction !== "this" ? words.rolling : null, f.includeCurrent === false && f.calendar !== false && !saysCurrent ? words.currentExcluded : null, f.anchor && f.anchor !== "today" ? fill(words.fromAnchor, { anchor: Object.hasOwn(words.anchors, f.anchor) ? words.anchors[f.anchor] : "{anchor}" }) : null].filter(Boolean);
             return { phrase: how.length ? fill(words.how, { text: phrase, how: how.join(", ") }) : phrase, values: { count: f.count, anchor: f.anchor } };
         }
         case "top": {
@@ -254,7 +258,7 @@ function filterPhrase(f, say) {
 function filterText(f, say) {
     const { phrase, values, blanks } = filterPhrase(f, say);
     const withBlanks = blanks !== false && f.blanks ? fill(say.words.withBlanks, { text: phrase, blanks: say.words.blanks[f.blanks] }) : phrase;
-    return fill(withBlanks, { ...values, field: f.field });
+    return fill(withBlanks, { ...values, field: nameText(f.field) });
 }
 
 /**
@@ -299,20 +303,22 @@ export function describeView(input, schema, options) {
     const say = { words, value: valueWriter(words, locale) };
     const { valid, errors, warnings } = validate(input, schema, options);
     const view = normalize(input, schema, options).view;
-    const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: v.label ?? refText(v, words) }));
+    const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: v.label ? nameText(v.label) : refText(v, words) }));
     const filters = view.filters.map((f) => ({ ...f, text: filterText(f, say) }));
-    const derived = view.derived.map((d) => ({ ...d, text: fill(d.by === "bin" ? words.bins : words.derived, { name: d.name, field: d.field, by: wordOf(words.units, d.by), size: say.value(d.size) }) }));
+    const derived = view.derived.map((d) => ({ ...d, text: fill(d.by === "bin" ? words.bins : words.derived, { name: nameText(d.name), field: nameText(d.field), by: wordOf(words.units, d.by), size: say.value(d.size) }) }));
     // a sort's column holds one key per column field: a date's key is milliseconds, written as its day
     const types = new Map(viewFields(view, schema).map((f) => [f.name, f.type]));
     const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : String(key));
     const sortPhrase = (s) => (s.by === "value" ? (s.column ? words.sortColumn : words.sortValue) : s.by === "custom" ? words.sortCustom : words.sortLabel);
-    const sort = view.sort.map((s) => ({ ...s, text: fill(sortPhrase(s), { field: s.field, by: s.by === "value" ? refText(s.value, words) : "", column: s.column ? s.column.map(keyText).join(" › ") : "", order: s.order === "desc" ? words.orders.desc : words.orders.asc }) }));
+    const sort = view.sort.map((s) => ({ ...s, text: fill(sortPhrase(s), { field: nameText(s.field), by: s.by === "value" ? refText(s.value, words) : "", column: s.column ? s.column.map(keyText).join(" › ") : "", order: s.order === "desc" ? words.orders.desc : words.orders.asc }) }));
     const chart = wordOf(words.chartTypes, view.chart.type);
+    // the names in the words, without control, invisible or direction characters; the parts keep them
+    const [rows, cols] = [view.rows, view.cols].map((names) => names.map(nameText).join(" > "));
     // what it shows and by what, then the rest, each after the words' separator
-    const head = [values.length ? values.map((v) => v.text).join(", ") : words.countRows, view.rows.length ? fill(words.rows, { fields: view.rows.join(" > ") }) : null].filter(Boolean).join(" ");
+    const head = [values.length ? values.map((v) => v.text).join(", ") : words.countRows, rows ? fill(words.rows, { fields: rows }) : null].filter(Boolean).join(" ");
     const parts = [
         head,
-        view.cols.length ? fill(words.cols, { fields: view.cols.join(" > ") }) : null,
+        cols ? fill(words.cols, { fields: cols }) : null,
         filters.length ? fill(words.where, { filters: filters.map((f) => f.text).join(words.and) }) : null,
         view.display === "table" ? null : fill(view.display === "both" ? words.both : words.chart, { type: chart })
     ];
@@ -320,8 +326,8 @@ export function describeView(input, schema, options) {
         valid,
         errors,
         warnings,
-        rows: { fields: view.rows, text: view.rows.join(" > ") },
-        cols: { fields: view.cols, text: view.cols.join(" > ") },
+        rows: { fields: view.rows, text: rows },
+        cols: { fields: view.cols, text: cols },
         values,
         filters,
         derived,
