@@ -122,7 +122,9 @@ test("auth.issuers: while only the first issuer is loading, REST's and MCP's res
             assert.equal(prm.status, 200, JSON.stringify(prm.data));
             assert.deepEqual(prm.data.authorization_servers, [a.url], "the first issuer, as configured");
         }
-        assert.equal((await call(`${server.url}/.well-known/oauth-authorization-server`)).status, 404, "a's own metadata is not there yet");
+        for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/"]) {
+            assert.equal((await call(`${server.url}${path}`)).status, 404, `a's own metadata is not there yet: ${path}`);
+        }
         delete a.routes["/.well-known/openid-configuration"];
         await until(() => server.log.some((l) => l.message === "oauth: issuer metadata loaded" && l.issuer === a.url), { message: "a loaded", tries: 2000 });
         const loaded = [await call(`${server.url}/.well-known/oauth-protected-resource/api/v1`), await call(`${server.url}/.well-known/oauth-protected-resource/mcp`)];

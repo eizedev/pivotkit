@@ -71,8 +71,9 @@ function typeOf(token) {
 
 /**
  * Why a browser token was refused: INVALID (shape, key, issuer, claims), EXPIRED, NOT_YET_VALID, or
- * FOREIGN: a token of the same shape whose header names another type, such as an identity
- * provider's encrypted access token. The message never holds the token.
+ * FOREIGN: a token of the same shape whose header does not name a browser token's type (another
+ * type, none, or a header that cannot be read), such as an identity provider's encrypted access
+ * token. The message never holds the token.
  */
 /** @extends {CodedError<"INVALID" | "EXPIRED" | "NOT_YET_VALID" | "FOREIGN", undefined>} */
 export class BrowserTokenError extends CodedError {

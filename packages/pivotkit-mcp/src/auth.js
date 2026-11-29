@@ -29,9 +29,6 @@ const refusedClients = new WeakMap();
  */
 export const refusedClientOf = (response) => refusedClients.get(response);
 
-/** Where the SDK serves the issuer's metadata for older clients (RFC 8414). */
-const AS_METADATA_PATH = "/.well-known/oauth-authorization-server";
-
 /** A JSON answer with a status and headers. */
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
@@ -136,7 +133,8 @@ export async function createAuth(context, runtime) {
          */
         metadata(request) {
             const metadata = core.metadata();
-            if (!core.ready() || (!metadata && new URL(request.url).pathname.replace(/\/$/, "") === AS_METADATA_PATH)) {
+            // before the first issuer is loaded, RFC 9728's document alone, at its own path
+            if (!core.ready() || (!metadata && new URL(request.url).pathname.replace(/\/$/, "") !== new URL(resourceMetadataUrl).pathname)) {
                 return undefined;
             }
             const offered = offeredScopes(options, "mcp");
