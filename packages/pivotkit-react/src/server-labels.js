@@ -74,11 +74,12 @@ export const en = {
             one: "Many reports are loading at the moment. The report tries again in {seconds} second.",
             other: "Many reports are loading at the moment. The report tries again in {seconds} seconds."
         },
-        // busy again after the report tried again on its own: it does not try once more by itself
-        stopped: "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in a moment. If it keeps happening, tell your IT support.",
+        // busy again after the report tried again on its own: it does not try once more by itself, so
+        // the text names the button (unreachable.action)
+        stopped: "Many reports are loading at the moment. Choose Try again in a moment. If it keeps happening, tell your IT support.",
         stoppedAfter: {
-            one: "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in {seconds} second. If it keeps happening, tell your IT support.",
-            other: "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in {seconds} seconds. If it keeps happening, tell your IT support."
+            one: "Many reports are loading at the moment. Choose Try again in {seconds} second. If it keeps happening, tell your IT support.",
+            other: "Many reports are loading at the moment. Choose Try again in {seconds} seconds. If it keeps happening, tell your IT support."
         }
     },
     support: "For IT support: {code}, request {id}",
@@ -145,10 +146,10 @@ export const de = {
             one: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunde erneut.",
             other: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunden erneut."
         },
-        stopped: "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In einem Moment erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
+        stopped: "Gerade laden viele Berichte. In einem Moment „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.",
         stoppedAfter: {
-            one: "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In {seconds} Sekunde erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
-            other: "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In {seconds} Sekunden erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben."
+            one: "Gerade laden viele Berichte. In {seconds} Sekunde „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.",
+            other: "Gerade laden viele Berichte. In {seconds} Sekunden „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben."
         }
     },
     support: "Für den IT-Support: {code}, Anfrage {id}",
@@ -216,7 +217,7 @@ export function stateWords(failure, t, how) {
 
 /**
  * The words of "busy": with the automatic try, the seconds left (shown) and the wait (said once);
- * else the server's wait, or none, and whether the report has stopped trying on its own.
+ * else the server's wait, or none, and after the automatic try (stopped) the texts that ask for Try again.
  * @param {import("./server-rows.js").ServerFailure} failure
  * @param {ServerTexts} t
  * @param {{ lang: string, locale: string }} lang

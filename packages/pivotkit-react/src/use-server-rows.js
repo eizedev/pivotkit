@@ -12,9 +12,8 @@
  *   happened, the server's code and request id, the rows and when. Never the token.
  * - The token is kept in a ref of this report only: in memory, for its next request.
  * - A busy server that says how long to wait (Retry-After, at most AUTO_RETRY_MAX seconds) is asked
- *   again on its own once that wait has passed, once per request: a second busy answer says the report
- *   stopped trying on its own and waits for Try again. Try again, another request and rows that came
- *   allow the next automatic try.
+ *   again on its own once that wait has passed, once per request: a second busy answer asks for Try
+ *   again and waits for it. Try again, another request and rows that came allow the next automatic try.
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -159,7 +158,7 @@ export function useServerRows(props, told = false) {
                 tell({ state: "ready", rows: rows.rowCount, ...(rows.dataAsOf ? { dataAsOf: rows.dataAsOf } : {}), ...(rows.requestId ? { requestId: rows.requestId } : {}) }, true);
                 return;
             }
-            // this request's automatic try is used up: a busy answer to it says the report stopped trying on its own
+            // this request's automatic try is used up: a busy answer to it asks for Try again (busy.stopped)
             const used = autoFor.current === asked.key;
             const retryAt = used ? null : retryAtOf(got.failure);
             if (retryAt !== null) {

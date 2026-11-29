@@ -207,12 +207,18 @@ test("busy counts its seconds in the language's plural forms: one second, not 1 
     assert.equal(stateWords({ ...failure, retryAfter: 2 }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Try again in 2 seconds. If it keeps happening, tell your IT support.");
 });
 
-test("busy after the report tried again on its own: it says it has stopped trying by itself, with the server's wait or without (#1041)", () => {
+test("busy after the report tried again on its own: it asks for Try again, by the button's name, with the server's wait or without (#1041)", () => {
     const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, stopped: true };
-    assert.equal(stateWords(failure, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in 10 seconds. If it keeps happening, tell your IT support.");
-    assert.equal(stateWords({ ...failure, retryAfter: 1 }, de, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In 1 Sekunde erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.");
-    assert.equal(stateWords({ ...failure, retryAfter: undefined }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in a moment. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords(failure, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose Try again in 10 seconds. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords({ ...failure, retryAfter: 1 }, de, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte. In 1 Sekunde „Erneut versuchen“ wählen. Passiert es wieder, dem IT-Support Bescheid geben.");
+    assert.equal(stateWords({ ...failure, retryAfter: undefined }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Choose Try again in a moment. If it keeps happening, tell your IT support.");
     assert.equal(stateWords({ ...failure, retryAfter: undefined }, de, { locale: "de-DE", lang: "de" }).action, "retry");
+    // the button the texts name is the one the state shows (server-ui.jsx: unreachable.action)
+    for (const t of [en, de]) {
+        for (const text of [t.busy.stopped, ...Object.values(t.busy.stoppedAfter)]) {
+            assert.ok(text.includes(t.unreachable.action), text);
+        }
+    }
 });
 
 test("a host's busy text written as one text, as before the plural forms, still applies to every count", () => {
