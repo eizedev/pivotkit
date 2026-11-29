@@ -8,6 +8,13 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter.
 
+### Fixed
+
+- One limit for a group's length, `GROUP_MAX` of pivotkit-report: a token's groups,
+  `auth.groupProfiles`, `rest.browser.groupTitles` and `create_link`'s `access.group` all take
+  256 characters. `create_link` took 200, so a group of 201 to 256 characters could get a title but
+  no link by its ID ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
+
 ## [0.7.0] - 2026-11-29
 
 ### Added

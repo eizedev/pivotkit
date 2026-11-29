@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { checkConfig, validateOptions } from "pivotkit-server";
+import { GROUP_MAX } from "pivotkit-report/operations";
 import { ACCESS_PARAM, NOT_OWN_GROUP } from "../src/link-access.js";
 import { GROUP_TITLES_MAX } from "../src/options/browser.js";
 import { call, factsOf, restServer, untilReady, workspace } from "./helpers.js";
@@ -146,6 +147,32 @@ test("group titles: an unknown title, someone else's title or group, and a serve
         await Promise.all(clients.map((c) => c.close().catch(() => undefined)));
         await on.close();
         await off.close();
+        await issuer.close();
+    }
+});
+
+test("group titles: a group as long as a sign-in may carry gets a title and a link by its ID, on REST and MCP (one limit for a group's length)", async () => {
+    const issuer = await localIssuer();
+    // the longest group the groups claim may carry, configured with a title
+    const long = `g${"x".repeat(GROUP_MAX - 1)}`;
+    const server = await serverOf(issuer, [{ group: long, title: "Long" }]);
+    const { as, linkOf, opens } = people(issuer);
+    const client = new Client({ name: "group-titles", version: "1.0.0" });
+    try {
+        await untilReady(server, 100);
+        const made = await linkOf(server, long, { groups: [long] });
+        assert.equal(made.status, 200, made.text);
+        assert.deepEqual(made.data.access, { level: "group", title: "Long" });
+        assert.equal(await opens(server, made.value, [long]), 200);
+        await client.connect(new StreamableHTTPClientTransport(new URL(`${server.url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${await as("ana", [long], MCP_RESOURCE)}` } } }));
+        const result = await client.callTool({ name: "create_link", arguments: { source: "sales", view: { rows: ["Region"] }, access: { level: "group", group: long } } });
+        assert.equal(result.isError, undefined, JSON.stringify(result.content));
+        // one character more is refused by the input check, not as someone else's group
+        const longer = await linkOf(server, `${long}x`, { groups: [long] });
+        assert.equal(longer.status, 400, longer.text);
+    } finally {
+        await client.close().catch(() => undefined);
+        await server.close();
         await issuer.close();
     }
 });
