@@ -530,7 +530,7 @@ export async function loadHttp(settings, values, how) {
             }
             throw e instanceof GuardedFetchError ? fetchFailure(e, { id, log: how.log, maxBytes, settings, started }) : e;
         }
-        if (answer.status === 401 && !retried && dropToken(settings.auth, how.caller, headers)) {
+        if (answer.status === 401 && !retried && dropToken(settings.auth, how.caller, headers, how.env)) {
             // the backend no longer takes the kept token: once more with a new one
             retried = true;
             how.log.debug(`the source ${id}: the backend answered 401; its token is asked for again`, { source: id, requestId: requestId() });

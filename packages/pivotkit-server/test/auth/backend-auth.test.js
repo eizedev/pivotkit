@@ -287,6 +287,33 @@ test("client credentials: a client secret as client_secret_basic, the token kept
     }
 });
 
+test("client credentials: two contexts in one process with the same options and another env keep their tokens apart", async () => {
+    // the token endpoint issues a token of the client secret it was given
+    routes.set("/token", (req, res) => {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ access_token: `for-${Buffer.from(String(req.headers.authorization).slice(6), "base64").toString().split(":")[1]}`, token_type: "Bearer", expires_in: 300 }));
+    });
+    routes.set("/v1/vms", json({ items: VMS }));
+    const options = optionsOf({ clientCredentials: { tokenUrl: tokenUrl(), clientId: "p", clientSecret: { env: "PIVOTKIT_TEST_API_KEY" }, intranet: true } });
+    const quiet = { write: () => true };
+    const first = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-first" }, stderr: quiet });
+    const second = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-second" }, stderr: quiet });
+    try {
+        await describe(first);
+        assert.equal(lastBearer(), "Bearer for-secret-of-the-first");
+        await describe(second);
+        assert.equal(lastBearer(), "Bearer for-secret-of-the-second", "the second context's own token, not the first's");
+        assert.equal(asked.filter((a) => a.path === "/token").length, 2);
+        // each keeps its own token
+        await describe(first);
+        assert.equal(lastBearer(), "Bearer for-secret-of-the-first");
+        assert.equal(asked.filter((a) => a.path === "/token").length, 2);
+    } finally {
+        await first.close();
+        await second.close();
+    }
+});
+
 test("client credentials: a client assertion (a service account token) read on every token request; a token endpoint on a private address needs intranet", async () => {
     routes.set("/token", tokenEndpoint({ expires_in: 1 }));
     routes.set("/v1/vms", json({ items: VMS }));

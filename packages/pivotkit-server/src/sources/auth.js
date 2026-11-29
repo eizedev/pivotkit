@@ -10,10 +10,11 @@
  *                      goes as subject_token to the token endpoint, through auth.js exchangeTokenFor,
  *                      and nowhere else; never to a backend, never to an address from an answer
  *
- * Tokens are kept in this process only (TOKEN_LIMITS.entries at most): client credentials by the
- * settings' hash, until 30 s before they expire; an exchanged token by the settings' hash and the
- * person with the client and its scopes (identityKey with client: true), so a token got through a
- * broad client never serves a restricted one, at most until 30 s before it expires, until the
+ * Tokens are kept in this process only (TOKEN_LIMITS.entries at most), apart for each environment
+ * the { env } secrets are read from: client credentials by the settings' hash, until 30 s before
+ * they expire; an exchanged token by the settings' hash and the person with the client and its
+ * scopes (identityKey with client: true), so a token got through a broad client never serves a
+ * restricted one, at most until 30 s before it expires, until the
  * person's own token expires and maxAgeSeconds. One request per key at a time, shared by everyone
  * waiting for it (with a time limit of its own: one caller going away does not fail the others); a
  * failure is kept 5 s. A backend's 401 drops the token it was sent (dropToken), once.
@@ -435,19 +436,38 @@ async function tokenExchange(auth, caller, how) {
     return { token: got.token, until: Math.min(...ends) };
 }
 
+/** @type {WeakMap<object, number>} a number per environment the { env } secrets are read from */
+const envIds = new WeakMap();
+let envCount = 0;
+
 /**
- * The cache key of a sign-in's token for a caller; null for a header (nothing kept) and for a token
- * exchange without a person.
+ * The number of the environment a sign-in reads its { env } secrets from (default process.env): two
+ * contexts with the same settings and another env have other secrets, so never one kept token.
+ * @param {Record<string, string | undefined> | undefined} env
+ */
+function envIdOf(env = process.env) {
+    let id = envIds.get(env);
+    if (id === undefined) {
+        id = ++envCount;
+        envIds.set(env, id);
+    }
+    return id;
+}
+
+/**
+ * The cache key of a sign-in's token for a caller, in the environment its secrets are read from;
+ * null for a header (nothing kept) and for a token exchange without a person.
  * @param {import("../options/http.js").BackendAuth} auth
  * @param {import("../registry.js").Caller} caller
+ * @param {Record<string, string | undefined> | undefined} env
  */
-function keyOf(auth, caller) {
+function keyOf(auth, caller, env) {
     if (auth.kind === "clientCredentials") {
-        return canonicalJson(["clientCredentials", auth.hash]);
+        return canonicalJson(["clientCredentials", auth.hash, envIdOf(env)]);
     }
     if (auth.kind === "tokenExchange") {
         const identity = identityKey(caller, { client: true });
-        return identity === null ? null : canonicalJson(["tokenExchange", auth.hash, identity]);
+        return identity === null ? null : canonicalJson(["tokenExchange", auth.hash, envIdOf(env), identity]);
     }
     return null;
 }
@@ -480,7 +500,7 @@ export async function backendHeaders(auth, caller, how) {
         }
         return { [auth.name]: value };
     }
-    const key = keyOf(auth, caller);
+    const key = keyOf(auth, caller, how.env);
     if (key === null) {
         throw new OperationError("NOT_ALLOWED", "this source needs a signed-in person (an OAuth token with a subject)");
     }
@@ -496,12 +516,13 @@ export async function backendHeaders(auth, caller, how) {
  * @param {import("../options/http.js").BackendAuth | null} auth
  * @param {import("../registry.js").Caller} caller
  * @param {Record<string, string>} headers  backendHeaders' for the refused request
+ * @param {Record<string, string | undefined> | undefined} env  backendHeaders' env
  */
-export function dropToken(auth, caller, headers) {
+export function dropToken(auth, caller, headers, env) {
     if (!auth || auth.kind === "header") {
         return false;
     }
-    const key = keyOf(auth, caller);
+    const key = keyOf(auth, caller, env);
     if (key === null) {
         return false;
     }
