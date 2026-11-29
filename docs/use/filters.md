@@ -101,7 +101,8 @@ counts from today's date instead of whole months: Aug 12 to Nov 12.
 Groupings that combine the years, such as month of the year or day of the week, have no date
 range. **Years combined** shows one switch per year instead. Switch 2023 off, and the table combines
 2024 and 2025. It shows for two to twelve years in the data; the last year that is on stays on. A rule
-of your own on the grouping ("is from Jun") stays when you switch a year.
+of your own on the grouping ("is from Jun") stays when you switch a year. In the first and last year
+a date can hold, it keeps only the days a date can hold.
 
 ![The Filter level of Date by month of year on the weather data: Years combined with 2024 and 2025 ticked and 2023 not, the summary saying 2024–2025 combined, Pick items folded with all 12 picked, and the rule the quick choice made](../assets/screenshots/filter-cyclic-light.png#only-light)
 ![The Filter level of Date by month of year on the weather data: Years combined with 2024 and 2025 ticked and 2023 not, the summary saying 2024–2025 combined, Pick items folded with all 12 picked, and the rule the quick choice made](../assets/screenshots/filter-cyclic-dark.png#only-dark)
@@ -135,6 +136,9 @@ Your browser cannot play this video. The caption below says what it shows.
 ??? info "Good to know"
     - **A date compares its day.** "is before Mar 1, 2022" keeps every row of 28 February, whatever its
       time.
+    - **Dates before year 1 or after 9999** get a text box instead of a date picker. Type the day with
+      a sign and a six-digit year: `-000001-01-01` or `+010000-01-01`. A saved rule with such a day,
+      or with a day in year 0000, keeps the text box. Its summary marks a year before 1 with "BC".
     - **Names ignore case and extra spaces.** "SERVER" matches "Server".
     - **A total names its value.** With several values in the report you pick one; with no value, the
       rule counts rows ("Count of rows"). A rule whose value has left the report keeps it.
@@ -231,7 +235,3 @@ Undo takes back every filter and sort step.
 - [The rows behind a number](drill-down.md): which rows a filtered cell holds
 - For developers: [Filters and sorting in a view](../concepts/filters.md), how a view stores what
   this page sets
-
-Dates outside years 1–9999 use a text rule input, accepting signed six-digit ISO years (such as `-000001-01-01` or `+010000-01-01`). Saved year-zero rules also stay editable without matching data. Years combined clamps its first and last year to the supported Date range.
-
-Expanded-year quick choices count the entire day. Timed BCE summaries include the era to distinguish them from CE dates. Source descriptions preserve complete signed days or minutes for layout suggestions.

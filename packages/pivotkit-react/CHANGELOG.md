@@ -8,7 +8,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
-- Count complete expanded-year days in relative quick choices.
+- Count complete expanded-year days in relative quick choices
+  ([#374](https://github.com/eizedev/pivotkit/pull/374), thanks @KirDE).
+- A comparison rule on dates before year 1 or after 9999 has a text field instead of a date picker.
+  It takes an ISO day with a signed six-digit year, such as `-000001-01-01` or `+010000-01-01`. A
+  saved rule with such a day, or with one in year 0000, keeps the text field
+  ([#374](https://github.com/eizedev/pivotkit/pull/374), thanks @KirDE).
 
 ## [0.12.0] - 2026-11-29
 
