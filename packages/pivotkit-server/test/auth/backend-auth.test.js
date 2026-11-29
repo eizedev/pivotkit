@@ -595,6 +595,30 @@ test("token exchange: the person's token goes as subject_token to the token endp
     }
 });
 
+test("token exchange: two contexts in one process with the same options and another env exchange the same person's token each with its own client secret", async () => {
+    routes.set("/xchg", tokenEndpoint());
+    routes.set("/v1/vms", json({ items: VMS }));
+    const options = optionsOf({ tokenExchange: { tokenUrl: tokenUrl("/xchg"), audience: "platform-api", clientId: "pivotkit-backend", clientSecret: { env: "PIVOTKIT_TEST_API_KEY" }, intranet: true } }, { auth: OAUTH });
+    const quiet = { write: () => true };
+    const first = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-first" }, stderr: quiet });
+    const second = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-second" }, stderr: quiet });
+    const basic = (secret) => `Basic ${Buffer.from(`pivotkit-backend:${secret}`).toString("base64")}`;
+    try {
+        await describe(first, person("ana"));
+        const firstToken = lastBearer();
+        await describe(second, person("ana"));
+        assert.deepEqual(asked.filter((a) => a.path === "/xchg").map((a) => a.headers.authorization), [basic("secret-of-the-first"), basic("secret-of-the-second")], "the second context exchanges with its own client");
+        assert.notEqual(lastBearer(), firstToken);
+        // each keeps its own exchanged token
+        await describe(first, person("ana"));
+        assert.equal(lastBearer(), firstToken);
+        assert.equal(asked.filter((a) => a.path === "/xchg").length, 2);
+    } finally {
+        await first.close();
+        await second.close();
+    }
+});
+
 test("token exchange: an exchanged token never outlives the person's own token or maxAgeSeconds; a backend's 401 asks again; its aud is compared", async (t) => {
     // the clock the person's token and maxAgeSeconds are counted on, moved by the test
     t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
