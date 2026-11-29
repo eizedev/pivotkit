@@ -179,8 +179,7 @@ through the host application's server:
 
 - The browser token is encrypted. It holds the person's issuer, subject, profile and scopes, and the
   claims the source's parameters are bound to. The page cannot read them.
-- Its log line names the token's ID, never its value or the person, unless `audit.subject` names the
-  person as on every line.
+- Its log line names the token's ID, never its value, and the person only with `audit.subject`.
 - A link's access level (`pk-access`) holds the maker or the group only as a keyed digest, different
   for each link. It travels in the query string like the [link's parameters](security.md#link-params).
 - Copy link keeps the parameters in the address. Its toast and the share note show their values, by
@@ -189,8 +188,9 @@ through the host application's server:
   the token nor the rows in the browser's storage.
 - The server's [viewer page](reference/records.md#records-viewer) signs the person in itself. A
   signed cookie holds the sign-in under way for up to 10 minutes: its random values and the link's
-  path and query, so a link's parameters too. The answer clears it, and no session follows. The tab's
-  `sessionStorage` keeps the link's address and view and the view shown, until the tab closes.
+  path and query, with its parameters. The answer clears it, and no session follows. The tab's
+  `sessionStorage` keeps the link's address and view until the tab closes, the view shown until
+  another link opens, and the address where a sign-in ended until the page starts again.
 
 ## Recipients { #recipients }
 

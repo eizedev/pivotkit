@@ -1,6 +1,7 @@
 // pivotkit-server's viewer page against what it repeats of other places: the element's texts it
 // writes its own words over (labels.server, merged by key, so a renamed key would drop the page's
-// words without an error), and the element's entry of the view shown in sessionStorage.
+// words without an error), the element's entry of the view shown in sessionStorage, and what
+// docs/privacy.md says the tab keeps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,6 +9,7 @@ import { TEXTS } from "../packages/pivotkit-server/src/viewer/pages.js";
 import { de, en, stateWords } from "../packages/pivotkit-react/src/server-labels.js";
 import { mergeLabels } from "../packages/pivotkit-react/src/labels.js";
 import { viewStorageName } from "../packages/pivotkit-react/src/share.js";
+import { assertStates } from "./docs-facts.js";
 
 const SCRIPT = readFileSync(new URL("../packages/pivotkit-server/viewer/viewer.js", import.meta.url), "utf8");
 const ELEMENT = Object.freeze({ en, de });
@@ -41,4 +43,13 @@ test("a sign-in that ended says the viewer page's words, with and without rows s
 
 test("the viewer page drops the element's entry of the view shown under the element's own name", () => {
     assert.ok(SCRIPT.includes(`const SHOWN = ${JSON.stringify(viewStorageName(undefined))};`), "viewer.js's SHOWN is not viewStorageName() of a report without storage-key");
+});
+
+test("docs/privacy.md names each entry the viewer page keeps in the tab, and how long", () => {
+    const privacy = readFileSync(new URL("../docs/privacy.md", import.meta.url), "utf8");
+    // what the sentence says of each entry the script keeps (session.set) and of the element's
+    const kept = { last: "the link's address", view: "and view until the tab closes", ended: "the address where a sign-in ended until the page starts again", shown: "the view shown until another link opens" };
+    const set = new Set([...SCRIPT.matchAll(/session\.set\([`"]([a-z]+)/g)].map((m) => m[1]));
+    assert.deepEqual([...set, "shown"].sort(), Object.keys(kept).sort(), "an entry of the viewer page's sessionStorage without its words in docs/privacy.md");
+    assertStates(privacy, "docs/privacy.md", "`sessionStorage`", ...Object.values(kept));
 });
