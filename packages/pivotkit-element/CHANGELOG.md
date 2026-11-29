@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- A rule's list of items, opened again right after the first rule was picked, stays open. See
+  pivotkit-react's changelog ([#964](https://github.com/eizedev/pivotkit/issues/964)).
+
 ## [0.12.0] - 2026-11-29
 
 ### Added

@@ -937,6 +937,20 @@ function RuleEditor({ ctx, rules, focusFirst, quickLine, results, blanks }) {
 const without = (view, field, types) => view.filters.filter((f) => !(typeof f.field === "string" && f.field.toLowerCase() === field.toLowerCase() && types.includes(f.type)));
 
 /**
+ * Whether the focus is on a control of the level that a person can still use: inside it, or in a
+ * popover opened from the level's menu (a rule's item picker, #964).
+ * @param {HTMLElement} box  the level
+ */
+function focusKept(box) {
+    const active = activeIn(box);
+    if (!active || !active.isConnected || (active instanceof HTMLButtonElement && active.disabled)) {
+        return false;
+    }
+    const menuId = box.closest(".pk-popover")?.id;
+    return box.contains(active) || (Boolean(menuId) && active.closest(".pk-popover")?.getAttribute("data-pk-parent") === menuId);
+}
+
+/**
  * The Filter level. `hint` "conditions": opened from the search on a rule, with the rules open and
  * the focus on the first one.
  */
@@ -982,8 +996,7 @@ export function FilterLevel({ view, field, encoded, types, labels, locale, commi
         if (!lost.current) {
             return;
         }
-        const active = box.current ? activeIn(box.current) : null;
-        if (!active || !active.isConnected || !box.current?.contains(active) || (active instanceof HTMLButtonElement && active.disabled)) {
+        if (!box.current || !focusKept(box.current)) {
             /** @type {HTMLElement | null | undefined} */ (box.current?.querySelector('[data-testid="section-rules"]'))?.focus();
         }
         lost.current = false;
