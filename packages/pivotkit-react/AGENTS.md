@@ -9,7 +9,7 @@ The root [AGENTS.md](../../AGENTS.md) applies too.
 npm run build -w pivotkit-react     # dist/index.js and dist/styles.css (esbuild)
 npm test -w pivotkit-react          # build, then node --test
 npm run coverage -w pivotkit-react  # the .js modules only
-npm run test:browser                # what needs a browser
+npm run test:browser -- tests/browser/<spec> --project=chromium   # the browser specs a change touches
 ```
 
 Check a UI change in the playground: light and dark theme, wide and narrow.
