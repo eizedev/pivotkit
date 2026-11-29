@@ -1,7 +1,7 @@
 // Runs the REST service as a program meets it: serve() on a free port, requests with fetch or raw
 // node:http (for what fetch will not send: two Authorization headers, a lying Content-Length), the
 // command as an operator runs it, and a certificate for TLS on loopback.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { request as httpRequest } from "node:http";
@@ -27,11 +27,44 @@ export const POSIX = process.platform !== "win32";
 export const binEnv = (env = {}) => ({ PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", SystemRoot: process.env.SystemRoot ?? "", ...env });
 
 /**
- * Runs the command as an operator does, in a fresh process with binEnv(env), and waits for it.
+ * The command as an operator runs it: Node (with `node`, its own flags before the command, such as a
+ * loader hook), the command's file and `args`, and the options of the process.
  * @param {string[]} args
- * @param {{ env?: Record<string, string>, cwd?: string, node?: string[] }} [options]  node: Node's own flags before the command, such as a loader hook
+ * @param {{ env?: Record<string, string>, cwd?: string, node?: string[] }} [options]
+ * @returns {[string, string[], { cwd?: string, env: Record<string, string>, timeout: number }]}
  */
-export const runBin = (args, { env = {}, cwd, node = [] } = {}) => spawnSync(process.execPath, [...node, BIN, ...args], { encoding: "utf8", cwd, env: binEnv(env), timeout: 30_000 });
+const binProcess = (args, { env = {}, cwd, node = [] } = {}) => [process.execPath, [...node, BIN, ...args], { cwd, env: binEnv(env), timeout: 30_000 }];
+
+/**
+ * Runs the command as an operator does, in a fresh process with binEnv(env), and waits for it. It
+ * blocks this process: a test that keeps a server of this process open takes runBinAsync.
+ * @param {string[]} args
+ * @param {{ env?: Record<string, string>, cwd?: string, node?: string[] }} [options]
+ */
+export const runBin = (args, options) => {
+    const [file, argv, opts] = binProcess(args, options);
+    return spawnSync(file, argv, { ...opts, encoding: "utf8" });
+};
+
+/**
+ * runBin without blocking this process: for runs at the same time, and for a test that keeps a
+ * server of this process open. runBin stops its event loop; when the command takes longer than the
+ * server's keep-alive time (a busy machine), the server's timer and the next request on the kept
+ * connection run at the same moment, and the request fails with ECONNRESET (#958).
+ * @param {string[]} args
+ * @param {{ env?: Record<string, string>, cwd?: string, node?: string[] }} [options]
+ * @returns {Promise<{ status: number | null, stdout: string, stderr: string }>}
+ */
+export const runBinAsync = (args, options) =>
+    new Promise((resolve, reject) => {
+        const child = spawn(...binProcess(args, options));
+        let stdout = "";
+        let stderr = "";
+        child.stdout.setEncoding("utf8").on("data", (c) => (stdout += c));
+        child.stderr.setEncoding("utf8").on("data", (c) => (stderr += c));
+        child.on("error", reject);
+        child.on("close", (status) => resolve({ status, stdout, stderr }));
+    });
 
 /** Orders of a made-up shop: a personal field (Customer), dates over two years, a one-letter field. */
 export const SALES_CSV = ["Region,Product,Customer,Sales,OrderDate,Q", "North,A,Alice Example,10,2025-11-05,1", "South,B,Bob Example,20,2026-09-01,2", "North,B,Carol Example,5,2026-10-01,3", "West,A,Dan Example,7,2026-10-20,1", ",A,Eve Example,3,2024-12-31,2"].join("\n") + "\n";

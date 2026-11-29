@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { SignJWT } from "jose";
 import { checkConfig, loadConfig, validateOptions } from "pivotkit-server";
 import { createSignedVerifier, SIGNED_TOKEN } from "../../src/signed-tokens.js";
-import { BY_REGION, OTHER_TOKEN, POSIX, TOKEN, call, factsOf, restServer, runBin, workspace, mcpToolWorks } from "../helpers.js";
+import { BY_REGION, OTHER_TOKEN, POSIX, TOKEN, call, factsOf, restServer, runBin, runBinAsync, workspace, mcpToolWorks } from "../helpers.js";
 
 /** A signed token as the server makes it: three base64url parts. */
 const JWT_TEXT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -135,7 +135,7 @@ test("token issue: a signed token works on REST and MCP at once, its value is in
     const { config, signed } = setup();
     const server = await serverOf(config);
     try {
-        const issued = runBin(["token", "issue", "--config", config, "--name", "ci", "--expires", "1h", "--json"]);
+        const issued = await runBinAsync(["token", "issue", "--config", config, "--name", "ci", "--expires", "1h", "--json"]);
         assert.equal(issued.status, 0, issued.stderr);
         const out = JSON.parse(issued.stdout);
         assert.match(out.token, JWT_TEXT);
@@ -157,12 +157,12 @@ test("token issue: a signed token works on REST and MCP at once, its value is in
             }
         }
         // the list: ID, name and expiry, never the value
-        const list = runBin(["token", "list", "--config", config]);
+        const list = await runBinAsync(["token", "list", "--config", config]);
         assert.equal(list.status, 0, list.stderr);
         assert.match(list.stdout, new RegExp(`${out.id}\\s+ci\\s+signed`));
         assert.match(list.stdout, /ops\s+ops\s+static/);
         assert.ok(!list.stdout.includes(token) && !list.stdout.includes(TOKEN));
-        const json = JSON.parse(runBin(["token", "list", "--config", config, "--json"]).stdout);
+        const json = JSON.parse((await runBinAsync(["token", "list", "--config", config, "--json"])).stdout);
         assert.deepEqual(json.tokens.map((t) => [t.id, t.kind, t.status]), [["ops", "static", "active"], [out.id, "signed", "active"]]);
         assert.ok(!JSON.stringify(json).includes(token) && !JSON.stringify(json).includes(TOKEN));
     } finally {
@@ -186,21 +186,21 @@ test("token revoke by name or ID: the next request with it is refused on REST an
     const { config } = setup();
     const server = await serverOf(config);
     try {
-        const a = JSON.parse(runBin(["token", "issue", "--config", config, "--name", "laptop", "--json"]).stdout);
-        const b = JSON.parse(runBin(["token", "issue", "--config", config, "--json"]).stdout);
+        const a = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--name", "laptop", "--json"])).stdout);
+        const b = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--json"])).stdout);
         assert.equal((await call(`${server.api}/sources`, { token: a.token })).status, 200);
-        assert.equal(runBin(["token", "revoke", "laptop", "--config", config]).status, 0);
+        assert.equal((await runBinAsync(["token", "revoke", "laptop", "--config", config])).status, 0);
         const refused = await call(`${server.api}/sources`, { token: a.token });
         assert.equal(refused.status, 401);
         assert.equal(await mcpToolWorks(server, a.token), false);
         // the other one still works; then revoked by its ID
         assert.equal((await call(`${server.api}/sources`, { token: b.token })).status, 200);
-        assert.equal(runBin(["token", "revoke", b.id, "--config", config]).status, 0);
+        assert.equal((await runBinAsync(["token", "revoke", b.id, "--config", config])).status, 0);
         assert.equal((await call(`${server.api}/sources`, { token: b.token })).status, 401);
-        const list = JSON.parse(runBin(["token", "list", "--config", config, "--json"]).stdout);
+        const list = JSON.parse((await runBinAsync(["token", "list", "--config", config, "--json"])).stdout);
         assert.equal(list.tokens.find((t) => t.id === a.id).status, "revoked");
         // an ID from the log that the register does not know is revoked too
-        assert.equal(runBin(["token", "revoke", "fedcba9876543210", "--config", config]).status, 0);
+        assert.equal((await runBinAsync(["token", "revoke", "fedcba9876543210", "--config", config])).status, 0);
     } finally {
         await server.close();
     }
@@ -210,17 +210,17 @@ test("token issue: the profile and scopes go into the token, and an unknown prof
     const { config } = setup({ policy: { profiles: { narrow: { default: "show", fields: { Customer: "hide" } } } } });
     const server = await serverOf(config);
     try {
-        const narrow = JSON.parse(runBin(["token", "issue", "--config", config, "--profile", "narrow", "--json"]).stdout).token;
+        const narrow = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--profile", "narrow", "--json"])).stdout).token;
         const described = await call(`${server.api}/sources/sales`, { token: narrow });
         assert.equal(described.status, 200);
         assert.ok(!JSON.stringify(described.data).includes("Customer"));
         // the source needs pivotkit:sales: a token with another scope does not see it, one with it does
-        const other = JSON.parse(runBin(["token", "issue", "--config", config, "--scope", "pivotkit:other", "--json"]).stdout).token;
-        const sales = JSON.parse(runBin(["token", "issue", "--config", config, "--scope", "pivotkit:sales", "--json"]).stdout).token;
+        const other = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--scope", "pivotkit:other", "--json"])).stdout).token;
+        const sales = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--scope", "pivotkit:sales", "--json"])).stdout).token;
         const ids = async (token) => (await call(`${server.api}/sources`, { token })).data.sources.map((s) => s.id);
         assert.deepEqual(await ids(other), []);
         assert.deepEqual(await ids(sales), ["sales"]);
-        const wrong = runBin(["token", "issue", "--config", config, "--profile", "narow"]);
+        const wrong = await runBinAsync(["token", "issue", "--config", config, "--profile", "narow"]);
         assert.equal(wrong.status, 2);
         assert.match(wrong.stderr, /did you mean "narrow"/);
     } finally {
@@ -249,28 +249,28 @@ test("key rotation: a second key signs new tokens, tokens of the first stay vali
     const { config, signed } = setup();
     const server = await serverOf(config);
     try {
-        const old = JSON.parse(runBin(["token", "issue", "--config", config, "--json"]).stdout);
-        const made = runBin(["key", "new", "--for", "signing", "--config", config, "--json"]);
+        const old = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--json"])).stdout);
+        const made = await runBinAsync(["key", "new", "--for", "signing", "--config", config, "--json"]);
         assert.equal(made.status, 0, made.stderr);
         const kid = JSON.parse(made.stdout).kid;
         assert.ok(!made.stdout.includes("PRIVATE") && JSON.parse(made.stdout).key === undefined, "a private key is never printed");
-        const fresh = JSON.parse(runBin(["token", "issue", "--config", config, "--json"]).stdout);
+        const fresh = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--json"])).stdout);
         const kidOf = (token) => JSON.parse(Buffer.from(token.split(".")[0], "base64url").toString()).kid;
         assert.equal(kidOf(fresh.token), kid);
         assert.notEqual(kidOf(old.token), kid);
         assert.equal((await call(`${server.api}/sources`, { token: old.token })).status, 200);
         assert.equal((await call(`${server.api}/sources`, { token: fresh.token })).status, 200);
         // the old key signs a live token: refused without --force
-        const busy = runBin(["key", "remove", kidOf(old.token), "--for", "signing", "--config", config]);
+        const busy = await runBinAsync(["key", "remove", kidOf(old.token), "--for", "signing", "--config", config]);
         assert.equal(busy.status, 1);
         assert.match(busy.stderr, /1 token/);
-        assert.equal(runBin(["key", "remove", kidOf(old.token), "--for", "signing", "--config", config, "--force"]).status, 0);
+        assert.equal((await runBinAsync(["key", "remove", kidOf(old.token), "--for", "signing", "--config", config, "--force"])).status, 0);
         assert.equal(readdirSync(join(signed, "keys")).length, 1);
         assert.equal((await call(`${server.api}/sources`, { token: old.token })).status, 401);
         assert.equal((await call(`${server.api}/sources`, { token: fresh.token })).status, 200);
         // key new --for signing never writes a file of yours or prints the key
-        assert.equal(runBin(["key", "new", "--for", "signing", "--config", config, "--print"]).status, 2);
-        assert.equal(runBin(["key", "new", "--for", "signing", "--config", config, "--file", "x.key"]).status, 2);
+        assert.equal((await runBinAsync(["key", "new", "--for", "signing", "--config", config, "--print"])).status, 2);
+        assert.equal((await runBinAsync(["key", "new", "--for", "signing", "--config", config, "--file", "x.key"])).status, 2);
     } finally {
         await server.close();
     }
@@ -281,7 +281,7 @@ test("a static token that looks like a JWT still works with signed tokens on", a
     const dotted = "abcDEF0123.ghiJKL4567mnop.qrsTUV89wxyz-_";
     const server = await restServer(await loadConfig(config), { env: { OPS_TOKEN: dotted }, enable: ["rest"] });
     try {
-        assert.equal(runBin(["token", "issue", "--config", config]).status, 0);
+        assert.equal((await runBinAsync(["token", "issue", "--config", config])).status, 0);
         assert.equal((await call(`${server.api}/sources`, { token: dotted })).status, 200);
     } finally {
         await server.close();
@@ -292,12 +292,12 @@ test("token remove: a signed token is revoked and leaves the list; token revoke 
     const { config } = setup();
     const server = await serverOf(config);
     try {
-        const t = JSON.parse(runBin(["token", "issue", "--config", config, "--name", "temp", "--json"]).stdout);
-        assert.equal(runBin(["token", "remove", "temp", "--config", config]).status, 0);
+        const t = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--name", "temp", "--json"])).stdout);
+        assert.equal((await runBinAsync(["token", "remove", "temp", "--config", config])).status, 0);
         assert.equal((await call(`${server.api}/sources`, { token: t.token })).status, 401);
-        const list = JSON.parse(runBin(["token", "list", "--config", config, "--json"]).stdout);
+        const list = JSON.parse((await runBinAsync(["token", "list", "--config", config, "--json"])).stdout);
         assert.ok(!list.tokens.some((x) => x.id === t.id));
-        const staticRevoke = runBin(["token", "revoke", "ops", "--config", config]);
+        const staticRevoke = await runBinAsync(["token", "revoke", "ops", "--config", config]);
         assert.equal(staticRevoke.status, 2);
         assert.match(staticRevoke.stderr, /token remove/);
     } finally {
@@ -409,16 +409,16 @@ test("with a state directory and no configuration of its own: token issue --stat
     const log = [];
     const server = await serve({ sources: { sales: { file: "data/sales.csv" } }, http: { host: "0.0.0.0", port: 0, enable: ["rest"] }, baseDir: dir }, { env: {}, stateDir: state, stderr: { write: (t) => log.push(String(t)) } });
     try {
-        const issued = runBin(["token", "issue", "--json"], { env: { PIVOTKIT_STATE_DIR: state } });
+        const issued = await runBinAsync(["token", "issue", "--json"], { env: { PIVOTKIT_STATE_DIR: state } });
         assert.equal(issued.status, 0, issued.stderr);
         const { token, id } = JSON.parse(issued.stdout);
         assert.equal(readdirSync(join(state, "secrets", "signed", "keys")).length, 1);
         assert.equal((await call(`http://127.0.0.1:${server.port}/api/v1/sources`, { token })).status, 200);
-        const list = runBin(["token", "list"], { env: { PIVOTKIT_STATE_DIR: state } });
+        const list = await runBinAsync(["token", "list"], { env: { PIVOTKIT_STATE_DIR: state } });
         assert.match(list.stdout, /admin\s+admin\s+static/);
         assert.match(list.stdout, new RegExp(`${id}\\s+-\\s+signed`));
         // the server's own token is not removed: it is given a new value instead
-        const admin = runBin(["token", "remove", "admin"], { env: { PIVOTKIT_STATE_DIR: state } });
+        const admin = await runBinAsync(["token", "remove", "admin"], { env: { PIVOTKIT_STATE_DIR: state } });
         assert.equal(admin.status, 2);
         assert.match(admin.stderr, /token new --file .*admin\.token --force/);
     } finally {
@@ -438,7 +438,7 @@ test("an expired signed token is refused on REST and MCP, and the log names a to
         assert.equal(refused.status, 401);
         assert.match(JSON.stringify(refused.data), /expired/);
         assert.equal(await mcpToolWorks(server, expired), false);
-        const named = JSON.parse(runBin(["token", "issue", "--config", config, "--name", "distinct-laptop-name", "--json"]).stdout);
+        const named = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--name", "distinct-laptop-name", "--json"])).stdout);
         assert.equal((await call(`${server.api}/sources`, { token: named.token })).status, 200);
         const text = JSON.stringify(server.log);
         assert.ok(text.includes(named.id));
@@ -468,8 +468,8 @@ test("rate limits count per signed token: one token over its limit does not slow
     const options = await loadConfig(config);
     const server = await restServer({ ...options, rest: { rateLimit: { perMinute: 1, burst: 1 } } }, { env: { OPS_TOKEN: TOKEN } });
     try {
-        const a = JSON.parse(runBin(["token", "issue", "--config", config, "--json"]).stdout).token;
-        const b = JSON.parse(runBin(["token", "issue", "--config", config, "--json"]).stdout).token;
+        const a = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--json"])).stdout).token;
+        const b = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--json"])).stdout).token;
         assert.equal((await call(`${server.api}/sources`, { token: a })).status, 200);
         assert.equal((await call(`${server.api}/sources`, { token: a })).status, 429);
         assert.equal((await call(`${server.api}/sources`, { token: b })).status, 200);
@@ -503,11 +503,11 @@ test("token issue: many scopes round-trip through the server; a token over the s
     const server = await serverOf(config);
     try {
         const many = Array.from({ length: 20 }, (_, i) => ["--scope", `pivotkit:scope-${i}`]).flat();
-        const ok = runBin(["token", "issue", "--config", config, ...many, "--json"]);
+        const ok = await runBinAsync(["token", "issue", "--config", config, ...many, "--json"]);
         assert.equal(ok.status, 0, ok.stderr);
         assert.equal((await call(`${server.api}/sources`, { token: JSON.parse(ok.stdout).token })).status, 200);
         const tooMany = Array.from({ length: 40 }, (_, i) => ["--scope", `pivotkit:a-rather-long-scope-name-${i}`]).flat();
-        const refused = runBin(["token", "issue", "--config", config, ...tooMany]);
+        const refused = await runBinAsync(["token", "issue", "--config", config, ...tooMany]);
         assert.equal(refused.status, 2);
         assert.equal(refused.stdout, "");
         assert.match(refused.stderr, /too many or too long scopes/);
@@ -578,8 +578,8 @@ test("a refused revoked token is logged at info, by its ID, at most once a minut
     const { config } = setup();
     const server = await serverOf(config);
     try {
-        const t = JSON.parse(runBin(["token", "issue", "--config", config, "--json"]).stdout);
-        assert.equal(runBin(["token", "revoke", t.id, "--config", config]).status, 0);
+        const t = JSON.parse((await runBinAsync(["token", "issue", "--config", config, "--json"])).stdout);
+        assert.equal((await runBinAsync(["token", "revoke", t.id, "--config", config])).status, 0);
         for (let i = 0; i < 3; i++) {
             assert.equal((await call(`${server.api}/sources`, { token: t.token })).status, 401);
         }

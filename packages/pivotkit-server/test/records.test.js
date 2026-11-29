@@ -17,7 +17,7 @@ import { createRestHandler } from "pivotkit-server/rest";
 import { answeredType, columnPieces } from "../src/records-writer.js";
 import { recordsBoundsOf } from "../src/options/records.js";
 import { createPlaces } from "../src/limits.js";
-import { call, factsOf, restServer, TOKEN, untilReady, workspace, runBin } from "./helpers.js";
+import { call, factsOf, restServer, TOKEN, untilReady, workspace, runBin, runBinAsync } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
 import { until } from "../../../tests/until.js";
 
@@ -215,7 +215,7 @@ test("NOT_ALLOWED without the right, and for every caller without a person", asy
         // a static token whose profile names the source: no person
         await refused(TOKEN, "a static token");
         // a signed token of the server, with that profile
-        const issued = runBin(["token", "issue", "--config", writeConfig(options), "--profile", "staff", "--json"]);
+        const issued = await runBinAsync(["token", "issue", "--config", writeConfig(options), "--profile", "staff", "--json"]);
         assert.equal(issued.status, 0, issued.stderr);
         await refused(JSON.parse(issued.stdout).token, "a signed token");
     } finally {

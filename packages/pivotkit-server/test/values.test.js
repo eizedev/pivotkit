@@ -287,12 +287,17 @@ test("suggest_view and a layout's draft hold no value of a field that is not sho
     const { server } = await ticketServer({ policy: { autoValues: true } });
     try {
         const values = /Open|Closed|Waiting|\bT\d+\b|\bR\d+\b|\bK\d\b|example\.com/;
+        // the request id is random letters and digits: "R25-ACkpbhs" would match \bR\d+\b by chance (#958)
+        const withoutId = ({ requestId, ...rest }) => {
+            assert.match(requestId, /^[A-Za-z0-9_-]{11}$/);
+            return JSON.stringify(rest);
+        };
         const draft = await call(`${server.api}/views/suggest`, { body: { source: "tickets" } });
         assert.equal(draft.status, 200, JSON.stringify(draft.data));
-        assert.doesNotMatch(JSON.stringify(draft.data), values);
+        assert.doesNotMatch(withoutId(draft.data), values);
         const layout = await call(`${server.api}/views/validate`, { body: { source: "tickets", layout: { rows: ["Status"], cols: ["Team"], values: [{ field: "Sales", agg: "sum" }] } } });
         assert.equal(layout.status, 200, JSON.stringify(layout.data));
-        assert.doesNotMatch(JSON.stringify(layout.data), values);
+        assert.doesNotMatch(withoutId(layout.data), values);
     } finally {
         await server.close();
     }
