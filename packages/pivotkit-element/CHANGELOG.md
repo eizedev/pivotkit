@@ -11,6 +11,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A rule's list of items, opened again right after the first rule was picked, stays open. See
   pivotkit-react's changelog ([#964](https://github.com/eizedev/pivotkit/issues/964)).
 
+### Changed
+
+- CI measures the sizes on one Node release, `SIZE_NODE` in `build.js`, not on the newest Node 24.
+  `npm run size` says when it runs on another release, whose zlib can give other sizes
+  ([#1010](https://github.com/eizedev/pivotkit/issues/1010)).
+
 ## [0.12.0] - 2026-11-29
 
 ### Added

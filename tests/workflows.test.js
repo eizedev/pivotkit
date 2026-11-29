@@ -76,16 +76,23 @@ test("CI's test job and the release build verify the registry signatures right a
     }
 });
 
-// the web component's size step runs on the Node major its size check names (zlibNote): that Node's
-// bundled zlib gives the numbers CI checks against the budgets
-test("CI measures the web component's size on the Node major pivotkit-element's build.js names", async () => {
+// the size steps run on the Node release its size check names (zlibNote): that release's bundled
+// zlib gives the numbers CI checks against the budgets. The job's Node of that line is the newest
+// one, so a setup-node step before the size steps installs the release (#1010)
+test("CI measures the web component's size on the Node release pivotkit-element's build.js names", async () => {
     const { SIZE_NODE } = await import("../packages/pivotkit-element/build.js");
+    const [major] = SIZE_NODE.split(".");
     const job = jobOf("ci.yml", "test");
-    const step = job.steps[stepRunning(job.steps, "npm run size -w pivotkit-element")];
-    assert.ok(step, "no step runs npm run size -w pivotkit-element");
+    const at = stepRunning(job.steps, "npm run size -w pivotkit-element");
+    assert.ok(at !== -1, "no step runs npm run size -w pivotkit-element");
+    const step = job.steps[at];
     assert.deepEqual(commandsOf(step), ["npm run size -w pivotkit-element"]);
-    assert.equal(step.if, `matrix.node == '${SIZE_NODE}'`);
-    assert.ok(job.strategy.matrix.node.includes(SIZE_NODE), `the test job's Node matrix has no ${SIZE_NODE}`);
+    assert.equal(step.if, `matrix.node == '${major}'`);
+    assert.ok(job.strategy.matrix.node.includes(major), `the test job's Node matrix has no ${major}`);
+    const setups = job.steps.slice(0, at).filter((s) => String(s.uses ?? "").startsWith("actions/setup-node@"));
+    const last = setups.at(-1);
+    assert.equal(String(last?.with?.["node-version"]), SIZE_NODE, "the last setup-node step before the size step installs SIZE_NODE");
+    assert.equal(last.if, step.if);
 });
 
 // a value that starts with "-" is read as an option: node -e ends the step with "bad option" (#660),

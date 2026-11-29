@@ -13,9 +13,11 @@ npm run types -w pivotkit-element
 npm run size -w pivotkit-element    # what a page loads, gzip; fails above SIZE_BUDGET_KIB
 ```
 
-The size check gives CI's numbers only on an official Node build of `SIZE_NODE`.
-A Node with the system's zlib, such as Homebrew's, measures other sizes. The check says so.
-A new zlib in a Node 24 release can move the numbers too, by up to about 0.6 KiB.
+The size check gives CI's numbers only on an official Node build of `SIZE_NODE`, one Node release.
+CI's size steps install that release. Another release can bundle another zlib, and a Node with the
+system's zlib, such as Homebrew's, compresses differently: both can measure other sizes. The check says so.
+Raise `SIZE_NODE` in `build.js` and in `.github/workflows/ci.yml` together (`tests/workflows.test.js`
+checks it), and measure the budgets again.
 
 ## Bundle
 
