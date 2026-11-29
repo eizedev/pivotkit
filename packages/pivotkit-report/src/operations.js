@@ -25,12 +25,12 @@ import { OPERATION_ERRORS, OperationError } from "./operations/errors.js";
 import { FINDING_TEXT, findingOf, findingText } from "./operations/findings.js";
 import { LAYOUT_NOTE_SEVERITY, checkViewOrLayout, describedFor, noteFinding, viewOfLayout, viewOrLayout } from "./operations/layout.js";
 import { inlineOf, localeOf } from "./operations/render-view.js";
-import { DESCRIBED_VIEW, FINDINGS, FORMATS, INLINE_INPUT, LAYOUT, LOCALE, NUMBERS, SOURCE, USES, VIEW, object } from "./operations/schemas.js";
+import { DESCRIBED_VIEW, FINDINGS, FORMATS, GROUP_MAX, INLINE_INPUT, LAYOUT, LOCALE, NUMBERS, SOURCE, USES, VIEW, object } from "./operations/schemas.js";
 import { unknownItems } from "./operations/unknown-items.js";
 import { VIEW_GUIDE, exampleViews } from "./operations/view-guide.js";
 import { fileNotes, isEncoded, readView, sourceData, unreadable, usesOf, viewLimits } from "./operations/view-input.js";
 
-export { FINDING_TEXT, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, OperationError, VIEW_GUIDE, checkInput, exampleViews, findingOf, findingText, viewOfLayout };
+export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, OperationError, VIEW_GUIDE, checkInput, exampleViews, findingOf, findingText, viewOfLayout };
 
 /** @typedef {import("./operations/errors.js").OperationErrorDetails} OperationErrorDetails */
 /** @typedef {import("./operations/findings.js").Finding} Finding */
@@ -391,7 +391,7 @@ export const OPERATIONS = Object.freeze({
                 view: VIEW,
                 layout: LAYOUT,
                 name: { type: "string", maxLength: 200, description: "The view's name, shown on the page." },
-                access: object({ level: { type: "string", enum: ["me", "signedIn", "group"], description: "Advisory, not a data boundary: me: only you; signedIn: every person who signs in; group: the members of one of your groups. Rows stay limited to what each reader may see." }, group: { type: "string", minLength: 1, maxLength: 200, description: "With level group: one of your own groups, as your sign-in carries it or by its title where the operator gives one." } }, ["level"])
+                access: object({ level: { type: "string", enum: ["me", "signedIn", "group"], description: "Advisory, not a data boundary: me: only you; signedIn: every person who signs in; group: the members of one of your groups. Rows stay limited to what each reader may see." }, group: { type: "string", minLength: 1, maxLength: GROUP_MAX, description: "With level group: one of your own groups, as your sign-in carries it or by its title where the operator gives one." } }, ["level"])
             },
             ["source"]
         ),

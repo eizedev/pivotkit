@@ -6,6 +6,16 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- `GROUP_MAX` in `pivotkit-report/operations`: the longest group `create_link` takes in
+  `access.group`, 256 characters ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
+
+### Fixed
+
+- `create_link` takes a group of up to 256 characters in `access.group`, as long as pivotkit-server
+  lets a sign-in's group be. It took 200 ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
+
 ## [0.8.0] - 2026-11-29
 
 ### Added

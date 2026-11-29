@@ -108,6 +108,59 @@ test("auth.issuers: an issuer that cannot be reached holds back its own tokens o
     }
 });
 
+test("auth.issuers: while only the first issuer is loading, REST's and MCP's resource metadata name it; the issuer's own metadata for older clients waits for it", async () => {
+    // a's metadata cannot be read yet: b's tokens pass, and a client discovers the server first
+    a.routes["/.well-known/openid-configuration"] = (_req, res) => {
+        res.writeHead(500);
+        res.end();
+    };
+    const server = await restServer({ sources: SOURCES, auth: authOf(), http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() }, { enable: ["rest", "mcp"] });
+    try {
+        await until(() => server.log.some((l) => l.message === "oauth: issuer metadata loaded" && l.issuer === b.url), { message: "b loaded" });
+        const waiting = [await call(`${server.url}/.well-known/oauth-protected-resource/api/v1`), await call(`${server.url}/.well-known/oauth-protected-resource/mcp`)];
+        for (const prm of waiting) {
+            assert.equal(prm.status, 200, JSON.stringify(prm.data));
+            assert.deepEqual(prm.data.authorization_servers, [a.url], "the first issuer, as configured");
+        }
+        for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/"]) {
+            assert.equal((await call(`${server.url}${path}`)).status, 404, `a's own metadata is not there yet: ${path}`);
+        }
+        delete a.routes["/.well-known/openid-configuration"];
+        await until(() => server.log.some((l) => l.message === "oauth: issuer metadata loaded" && l.issuer === a.url), { message: "a loaded", tries: 2000 });
+        const loaded = [await call(`${server.url}/.well-known/oauth-protected-resource/api/v1`), await call(`${server.url}/.well-known/oauth-protected-resource/mcp`)];
+        assert.deepEqual(loaded.map((r) => r.data), waiting.map((r) => r.data), "the same documents once the first issuer is loaded");
+        const metadata = await call(`${server.url}/.well-known/oauth-authorization-server`);
+        assert.equal(metadata.status, 200);
+        assert.equal(metadata.data.issuer, a.url);
+    } finally {
+        delete a.routes["/.well-known/openid-configuration"];
+        await server.close();
+    }
+});
+
+test("the OpenAPI document asked for before the first issuer is loaded gets that issuer's endpoints once it is", async () => {
+    a.routes["/.well-known/openid-configuration"] = (_req, res) => {
+        res.writeHead(500);
+        res.end();
+    };
+    a.asked = [];
+    const server = await restServer({ sources: SOURCES, auth: authOf(), rest: { openapi: "public" }, http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() }, { enable: ["rest"] });
+    try {
+        await until(() => a.asked.length > 0, { message: "a asked" });
+        const early = await call(`${server.url}/openapi.json`);
+        assert.equal(early.status, 200);
+        assert.equal(early.data.components.securitySchemes.oauth.type, "openIdConnect", "a's endpoints are not known yet");
+        delete a.routes["/.well-known/openid-configuration"];
+        await until(() => server.log.some((l) => l.message === "oauth: issuer metadata loaded" && l.issuer === a.url), { message: "a loaded", tries: 2000 });
+        const later = (await call(`${server.url}/openapi.json`)).data.components.securitySchemes.oauth;
+        assert.equal(later.type, "oauth2", JSON.stringify(later));
+        assert.match(later.flows.authorizationCode.tokenUrl, new RegExp(`^${a.url}`));
+    } finally {
+        delete a.routes["/.well-known/openid-configuration"];
+        await server.close();
+    }
+});
+
 test("auth.issuers: while no issuer is loaded, /readyz, REST and MCP answer 503", async () => {
     const dead = (_req, res) => {
         res.writeHead(500);

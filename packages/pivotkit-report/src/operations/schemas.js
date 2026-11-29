@@ -6,6 +6,12 @@
 import { CATALOG, LAYOUT_LIMITS, OUTSIDE_LIMITS } from "pivotkit-core";
 import { RENDER_FORMATS } from "../render.js";
 
+/**
+ * The longest group a sign-in's groups claim may carry: create_link's access.group takes one, and
+ * pivotkit-server reads a token's groups and the operator's group settings with the same limit.
+ */
+export const GROUP_MAX = 256;
+
 export const SOURCE = { type: "string", minLength: 1, maxLength: 1024, description: 'A source id from list_sources, or "file:" and a path inside the allowed directories.' };
 export const VIEW = {
     type: ["object", "string"],

@@ -58,7 +58,7 @@ export const BROWSER_TOKEN_OUTPUT = Object.freeze({
 });
 
 /** What a refused browser token is told: never which check failed beyond expiry. */
-const REFUSALS = Object.freeze({ EXPIRED: "this browser token expired; get a new one", NOT_YET_VALID: "this browser token is not valid yet; the clocks of the server and the browser differ" });
+const REFUSALS = Object.freeze({ EXPIRED: "this browser token expired; get a new one", NOT_YET_VALID: "this browser token is not valid yet; the clocks of the server and the browser differ", FOREIGN: "not a browser token, and the server cannot read it; if it is an encrypted access token, set the identity provider to sign it without encrypting" });
 
 /** The rows route's full path: the one route that reads a browser token. */
 const ROWS = `${REST_BASE}${RECORDS_PATH}`;
@@ -154,7 +154,8 @@ export function createBrowserPath(context) {
             if (!(e instanceof BrowserTokenError)) {
                 throw e;
             }
-            context.log.debug("rest: browser token refused", { reason: e.code });
+            // an identity provider's encrypted access token has a browser token's shape: the log says which it was
+            context.log.debug(e.code === "FOREIGN" ? "rest: encrypted token refused: not a browser token" : "rest: browser token refused", { reason: e.code });
             const refusal = new AuthRefusal(401, "invalid_token", REFUSALS[/** @type {keyof typeof REFUSALS} */ (e.code)] ?? "unknown token; get a new browser token");
             // a token this server made that ran out: the page gets a new one (getToken()), and the
             // address is not counted as one that guesses tokens

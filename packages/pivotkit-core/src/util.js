@@ -47,8 +47,9 @@ export function shown(value) {
     } catch {
         text = String(value);
     }
-    // the value goes into an issue a UI shows: no controls, invisible or direction characters
-    const clean = text.slice(0, 400).replace(SPACED, " ").replace(HIDDEN_ALL, "");
+    // the value goes into an issue a UI shows: no controls, invisible or direction characters; the
+    // invisible ones go first, so a run of controls around them is one space
+    const clean = text.slice(0, 400).replace(HIDDEN_ALL, "").replace(SPACED, " ");
     return clean.length > 100 ? `${clean.slice(0, 99)}…` : clean;
 }
 

@@ -287,6 +287,75 @@ test("client credentials: a client secret as client_secret_basic, the token kept
     }
 });
 
+test("client credentials: two contexts in one process with the same options and another env keep their tokens apart, and a backend's 401 drops the context's own", async () => {
+    // the token endpoint issues a new token of the client secret it was given
+    routes.set("/token", (req, res) => {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ access_token: `for-${Buffer.from(String(req.headers.authorization).slice(6), "base64").toString().split(":")[1]}-${++issued}`, token_type: "Bearer", expires_in: 300 }));
+    });
+    /** The tokens the backend refuses once each. */
+    const refuse = new Set();
+    routes.set("/v1/vms", (req, res) => {
+        if (refuse.delete(String(req.headers.authorization))) {
+            res.writeHead(401, { "content-type": "application/json" });
+            res.end("{}");
+            return;
+        }
+        json({ items: VMS })(req, res);
+    });
+    const options = optionsOf({ clientCredentials: { tokenUrl: tokenUrl(), clientId: "p", clientSecret: { env: "PIVOTKIT_TEST_API_KEY" }, intranet: true } });
+    const quiet = { write: () => true };
+    const first = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-first" }, stderr: quiet });
+    const second = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-second" }, stderr: quiet });
+    const tokenRequests = () => asked.filter((a) => a.path === "/token").length;
+    try {
+        await describe(first);
+        const firstToken = lastBearer();
+        assert.match(firstToken, /^Bearer for-secret-of-the-first-\d+$/);
+        await describe(second);
+        const secondToken = lastBearer();
+        assert.match(secondToken, /^Bearer for-secret-of-the-second-\d+$/, "the second context's own token, not the first's");
+        assert.equal(tokenRequests(), 2);
+        // each keeps its own token
+        await describe(first);
+        assert.equal(lastBearer(), firstToken);
+        assert.equal(tokenRequests(), 2);
+        // the backend no longer takes the second's token: that one is dropped, and asked for again once
+        refuse.add(secondToken);
+        await describe(second);
+        assert.match(lastBearer(), /^Bearer for-secret-of-the-second-\d+$/);
+        assert.notEqual(lastBearer(), secondToken);
+        assert.equal(tokenRequests(), 3);
+        await describe(first);
+        assert.equal(lastBearer(), firstToken, "the first's token stays");
+    } finally {
+        await first.close();
+        await second.close();
+    }
+});
+
+test("two contexts in one process with the same options and another env never share loaded rows: each loads with its own secret", async () => {
+    routes.set("/v1/vms", json({ items: VMS }));
+    // kept a minute: a second load within it would come from the cache
+    const options = optionsOf({ header: { name: "X-Api-Key", value: { env: "PIVOTKIT_TEST_API_KEY" } } }, { source: { ttl: 60 } });
+    const quiet = { write: () => true };
+    const first = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "key-of-the-first" }, stderr: quiet });
+    const second = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "key-of-the-second" }, stderr: quiet });
+    const keys = () => asked.filter((a) => a.path === "/v1/vms").map((a) => a.headers["x-api-key"]);
+    try {
+        await describe(first, person("ana"));
+        await describe(second, person("ana"));
+        assert.deepEqual(keys(), ["key-of-the-first", "key-of-the-second"], "the second context loads with its own key");
+        // each context's rows stay kept for it
+        await describe(first, person("ana"));
+        await describe(second, person("ana"));
+        assert.equal(keys().length, 2);
+    } finally {
+        await first.close();
+        await second.close();
+    }
+});
+
 test("client credentials: a client assertion (a service account token) read on every token request; a token endpoint on a private address needs intranet", async () => {
     routes.set("/token", tokenEndpoint({ expires_in: 1 }));
     routes.set("/v1/vms", json({ items: VMS }));
@@ -523,6 +592,30 @@ test("token exchange: the person's token goes as subject_token to the token endp
         clean("the log", JSON.stringify(context.lines));
     } finally {
         await context.close();
+    }
+});
+
+test("token exchange: two contexts in one process with the same options and another env exchange the same person's token each with its own client secret", async () => {
+    routes.set("/xchg", tokenEndpoint());
+    routes.set("/v1/vms", json({ items: VMS }));
+    const options = optionsOf({ tokenExchange: { tokenUrl: tokenUrl("/xchg"), audience: "platform-api", clientId: "pivotkit-backend", clientSecret: { env: "PIVOTKIT_TEST_API_KEY" }, intranet: true } }, { auth: OAUTH });
+    const quiet = { write: () => true };
+    const first = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-first" }, stderr: quiet });
+    const second = await createContext({ log: "info", ...options }, { env: { PIVOTKIT_TEST_API_KEY: "secret-of-the-second" }, stderr: quiet });
+    const basic = (secret) => `Basic ${Buffer.from(`pivotkit-backend:${secret}`).toString("base64")}`;
+    try {
+        await describe(first, person("ana"));
+        const firstToken = lastBearer();
+        await describe(second, person("ana"));
+        assert.deepEqual(asked.filter((a) => a.path === "/xchg").map((a) => a.headers.authorization), [basic("secret-of-the-first"), basic("secret-of-the-second")], "the second context exchanges with its own client");
+        assert.notEqual(lastBearer(), firstToken);
+        // each keeps its own exchanged token
+        await describe(first, person("ana"));
+        assert.equal(lastBearer(), firstToken);
+        assert.equal(asked.filter((a) => a.path === "/xchg").length, 2);
+    } finally {
+        await first.close();
+        await second.close();
     }
 });
 

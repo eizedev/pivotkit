@@ -45,7 +45,7 @@ import { asOfText } from "./as-of.js";
 import { backendHeaders, dropToken } from "./auth.js";
 import { guardedFetch, GuardedFetchError, upstreamCauseOf } from "./fetch.js";
 import { AnswerShapeError, INDEX, rowsReader } from "./json-rows.js";
-import { canonicalJson, configHashOf, privatePart, tableKeyOf } from "./keys.js";
+import { canonicalJson, configHashOf, envIdOf, privatePart, tableKeyOf } from "./keys.js";
 import { SourceError, loadRunner, ownError } from "./run.js";
 import { expandUrl, loggedPath } from "./template.js";
 
@@ -530,7 +530,7 @@ export async function loadHttp(settings, values, how) {
             }
             throw e instanceof GuardedFetchError ? fetchFailure(e, { id, log: how.log, maxBytes, settings, started }) : e;
         }
-        if (answer.status === 401 && !retried && dropToken(settings.auth, how.caller, headers)) {
+        if (answer.status === 401 && !retried && dropToken(settings.auth, how.caller, headers, how.env)) {
             // the backend no longer takes the kept token: once more with a new one
             retried = true;
             how.log.debug(`the source ${id}: the backend answered 401; its token is asked for again`, { source: id, requestId: requestId() });
@@ -749,7 +749,7 @@ function tableBytes(loaded) {
 
 /**
  * An HTTP source's data for a caller (or what is kept of it): sources/run.js with the source's
- * settings. The key holds the source, its settings' hash, the caller's values and identity (as a
+ * settings. The key holds the source, its settings' hash with the env its secrets are read from, the caller's values and identity (as a
  * keyed digest), the levels that decide the hidden columns, and the time zone and limits a CSV
  * answer is read with; without an identity nothing is kept or shared. What is kept never holds a
  * hidden column: a JSON answer's rows without them, a CSV answer read in a worker into a packed
@@ -776,7 +776,8 @@ export async function loadFor(computer, resolved, caller, log, signal = undefine
     }
     const person = identity ?? `client:${caller.client}`;
     const name = nameOf(source);
-    const configHash = configHashFor(source, settings);
+    // the settings hash a secret by its reference ({ env: NAME }); the env it is read from counts too
+    const configHash = canonicalJson([configHashFor(source, settings), envIdOf(env)]);
     // the values and the identity only as a keyed digest; the levels that decide which columns are
     // dropped before the answer is kept (a caller whose profile shows more gets its own copy)
     const key = identity === null ? null : canonicalJson(["http", name, configHash, privatePart([values ?? {}, identity]), { default: spec.levels.default, fields: spec.levels.fields }, spec.timeZone ?? null, spec.limits]);

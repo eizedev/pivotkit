@@ -8,15 +8,14 @@
  */
 
 import { closest } from "pivotkit-core";
+// the longest group an entry may name: the longest a token's group may be
+import { GROUP_MAX } from "pivotkit-report/operations";
 import { ConfigError, CREATABLE_SECRET_REF } from "./shared.js";
 
 export const NAME = "operator";
 
 /** How a log line names the person: not at all, as a keyed hash, or as the claim's own text. */
 export const AUDIT_SUBJECT = Object.freeze(/** @type {const} */ (["off", "hash", "plain"]));
-
-/** The longest group name an entry of auth.groupProfiles may name (the longest a token's group may be). */
-export const GROUP_TEXT = 256;
 
 /** @type {Readonly<Partial<Record<import("./shared.js").Slot, Record<string, any>>>>} */
 export const KEYS = Object.freeze({
@@ -53,8 +52,8 @@ export function validate(options) {
         throw new ConfigError("auth.groupsSeparator: a separator such as \",\" or \" \", not empty (leave it out to accept lists only)");
     }
     for (const [i, entry] of (auth.groupProfiles ?? []).entries()) {
-        if (!entry.group || entry.group.length > GROUP_TEXT) {
-            throw new ConfigError(`auth.groupProfiles[${i}].group: a group's name, 1 to ${GROUP_TEXT} characters`);
+        if (!entry.group || entry.group.length > GROUP_MAX) {
+            throw new ConfigError(`auth.groupProfiles[${i}].group: a group's name, 1 to ${GROUP_MAX} characters`);
         }
         if (entry.profile === undefined) {
             throw new ConfigError(`auth.groupProfiles[${i}]: needs a profile (one of policy.profiles)`);

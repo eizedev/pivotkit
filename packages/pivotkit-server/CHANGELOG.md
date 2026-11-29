@@ -6,7 +6,34 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
-- Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter.
+### Added
+
+- Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter
+  ([#1042](https://github.com/eizedev/pivotkit/issues/1042), [#1057](https://github.com/eizedev/pivotkit/pull/1057), thanks @Archanachaurasiya30).
+
+### Fixed
+
+- One limit for a group's length, `GROUP_MAX` of pivotkit-report: a token's groups,
+  `auth.groupProfiles`, `rest.browser.groupTitles` and `create_link`'s `access.group` all take
+  256 characters. `create_link` took 200, so a group of 201 to 256 characters could get a title but
+  no link by its ID ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
+- A backend's kept tokens and an HTTP source's kept rows are kept apart for each environment a
+  context reads its `{ env }` secrets from. Two contexts in one process with the same options and
+  another `env` shared the token of client credentials, a person's exchanged token and the rows
+  loaded for the same person ([#932](https://github.com/eizedev/pivotkit/issues/932)).
+- The rows route tells an identity provider's encrypted access token from a browser token by its
+  header's `typ`. A token of that shape without a browser token's `typ` is refused as not a browser
+  token the server can read, with a hint for an encrypted access token, not with "get a new browser
+  token". The debug line says it is not a browser token
+  ([#1017](https://github.com/eizedev/pivotkit/issues/1017)).
+- With `auth.issuers`, REST's resource metadata (`/.well-known/oauth-protected-resource/api/v1`)
+  answers once one issuer is loaded and names the first issuer as configured. It answered 503
+  `AUTH_NOT_READY` until the first issuer was loaded, so a client that discovers the server first
+  could not start, also when it signs in at another issuer
+  ([#1013](https://github.com/eizedev/pivotkit/issues/1013)).
+- With OAuth, `/openapi.json` asked for before the first issuer's metadata is loaded no longer keeps
+  its `openIdConnect` scheme for the life of the process. Once the issuer is loaded, the document
+  names its authorization and token endpoints ([#1013](https://github.com/eizedev/pivotkit/issues/1013)).
 
 ## [0.7.0] - 2026-11-29
 

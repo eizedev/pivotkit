@@ -21,7 +21,7 @@
  */
 
 import { CREATABLE_SECRET_REF, ConfigError, checkOrigins, throwRange } from "./shared.js";
-import { GROUP_TEXT } from "./operator.js";
+import { GROUP_MAX } from "pivotkit-report/operations";
 import { TITLE_MAX, isTitle } from "../text.js";
 
 export const NAME = "browser";
@@ -109,8 +109,8 @@ function groupTitlesProblems(entries) {
     }
     const seen = new Set();
     for (const [i, entry] of entries.entries()) {
-        if (typeof entry.group !== "string" || !entry.group || entry.group.length > GROUP_TEXT) {
-            throw new ConfigError(`rest.browser.groupTitles[${i}].group: a group as the groups claim carries it, 1 to ${GROUP_TEXT} characters`);
+        if (typeof entry.group !== "string" || !entry.group || entry.group.length > GROUP_MAX) {
+            throw new ConfigError(`rest.browser.groupTitles[${i}].group: a group as the groups claim carries it, 1 to ${GROUP_MAX} characters`);
         }
         if (!isTitle(entry.title)) {
             throw new ConfigError(`rest.browser.groupTitles[${i}].title: a name of 1 to ${TITLE_MAX} characters on one line`);

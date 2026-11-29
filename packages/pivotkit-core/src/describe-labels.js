@@ -143,19 +143,20 @@ const deRanges = (direction) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.
 
 /**
  * One whole unit counted from an anchor that is not today, in German: "am selben Tag", "am Tag davor",
- * "am Tag danach", from each unit's preposition, article and noun.
+ * "am Tag danach", from each unit's preposition, article and noun; before the unit before the
+ * anchor by the unit's own word for it ("vor dem Vortag", not "vor dem Tag davor").
  */
 const DE_UNIT_WORDS = Object.freeze({
-    hour: ["in der", "vor der", "Stunde", "in derselben", "vor derselben"],
-    day: ["am", "vor dem", "Tag", "am selben", "vor demselben"],
-    week: ["in der", "vor der", "Woche", "in derselben", "vor derselben"],
-    month: ["im", "vor dem", "Monat", "im selben", "vor demselben"],
-    quarter: ["im", "vor dem", "Quartal", "im selben", "vor demselben"],
-    year: ["im", "vor dem", "Jahr", "im selben", "vor demselben"]
+    hour: ["in der", "vor der vorigen Stunde", "Stunde", "in derselben", "vor derselben"],
+    day: ["am", "vor dem Vortag", "Tag", "am selben", "vor demselben"],
+    week: ["in der", "vor der Vorwoche", "Woche", "in derselben", "vor derselben"],
+    month: ["im", "vor dem Vormonat", "Monat", "im selben", "vor demselben"],
+    quarter: ["im", "vor dem Vorquartal", "Quartal", "im selben", "vor demselben"],
+    year: ["im", "vor dem Vorjahr", "Jahr", "im selben", "vor demselben"]
 });
 const deAnchored = (direction) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => {
-    const [at, before, noun, same, beforeSame] = DE_UNIT_WORDS[u];
-    const [current, adjacent] = direction === "before" ? [`${beforeSame} ${noun}`, `${before} ${noun} davor`] : [`${same} ${noun}`, `${at} ${noun} ${direction === "last" ? "davor" : "danach"}`];
+    const [at, beforePrevious, noun, same, beforeSame] = DE_UNIT_WORDS[u];
+    const [current, adjacent] = direction === "before" ? [`${beforeSame} ${noun}`, beforePrevious] : [`${same} ${noun}`, `${at} ${noun} ${direction === "last" ? "davor" : "danach"}`];
     return [u, Object.freeze({ current, adjacent })];
 })));
 

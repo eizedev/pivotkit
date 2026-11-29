@@ -4173,7 +4173,7 @@
               "group": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 200,
+                "maxLength": 256,
                 "description": "With level group: one of your own groups, as your sign-in carries it or by its title where the operator gives one."
               }
             },

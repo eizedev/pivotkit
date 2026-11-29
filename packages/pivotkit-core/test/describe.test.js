@@ -5,6 +5,7 @@ import { COMPARE_OPS, COMPARE_PRECISIONS, TEXT_OPS } from "../src/filters.js";
 import { RELATIVE_DIRECTIONS, RELATIVE_UNITS } from "../src/relative.js";
 import { CHART_TYPES } from "../src/view.js";
 import { FIELD_TYPES } from "../src/view-file.js";
+import { shown } from "../src/util.js";
 import { SALES } from "./fixtures.js";
 
 const data = encode(SALES);
@@ -461,4 +462,86 @@ test("expanded source description days and minutes remain usable for layout sugg
         assert.equal(field.max, dates[1]);
         assert.ok(!suggestLayout(description).notes.some((n) => n.code === "noSuggestion"));
     }
+});
+
+// #951
+test("describeView: a \"this\" range says nothing about rolling, as the engine ignores calendar there", () => {
+    const range = (calendar) => relativeDateRange("year", undefined, { direction: "this", now: "2026-11-13", calendar });
+    assert.deepEqual(range(false), range(true));
+    for (const labels of [DESCRIBE_LABELS.en, DESCRIBE_LABELS.de]) {
+        for (const anchor of ["today", "latest"]) {
+            const text = (calendar) => describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "this", unit: "year", calendar, anchor }] }, data, { labels }).filters[0].text;
+            assert.equal(text(false), text(true), `${labels.lang} ${anchor}`);
+            assert.doesNotMatch(text(false), /rolling|gleitend/);
+        }
+    }
+});
+
+// #951
+test("describeView in German: before the unit before an anchor reads \"vor dem Vortag\", as the engine keeps it", () => {
+    // the engine: before the day before the latest date, so the latest day and the day before it are out
+    assert.deepEqual(relativeDateRange("day", 1, { direction: "before", anchor: "latest", latest: "2025-06-30", includeCurrent: false }), { from: null, to: "2025-06-28" });
+    const text = (unit) => describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 1, unit, includeCurrent: false, anchor: "latest" }] }, data, { labels: DESCRIBE_LABELS.de }).filters[0].text;
+    assert.deepEqual(RELATIVE_UNITS.map(text), [
+        "Date ist vor der vorigen Stunde (gezählt ab dem letzten Datensatz), ohne leere Werte",
+        "Date ist vor dem Vortag (gezählt ab dem letzten Datensatz), ohne leere Werte",
+        "Date ist vor der Vorwoche (gezählt ab dem letzten Datensatz), ohne leere Werte",
+        "Date ist vor dem Vormonat (gezählt ab dem letzten Datensatz), ohne leere Werte",
+        "Date ist vor dem Vorquartal (gezählt ab dem letzten Datensatz), ohne leere Werte",
+        "Date ist vor dem Vorjahr (gezählt ab dem letzten Datensatz), ohne leere Werte"
+    ]);
+});
+
+// #1034
+test("describeView: field names in its words lose control, invisible and direction characters; the parts keep them", () => {
+    // a direction mark, a zero-width space before a bell, a line break: a control is one space
+    const [region, units, month] = ["Re\u202Egion", "Un\u200B\u0007its", "Mo\nnth"];
+    const odd = encode([{ [region]: "North", [units]: 1, Date: "2026-01-05", Kind: "A" }]);
+    const view = {
+        version: 2, rows: [region], cols: [month], derived: [{ name: month, field: "Date", by: "month" }],
+        values: [{ field: units, agg: "sum" }],
+        filters: [{ field: region, type: "top", count: 1, by: { field: units, agg: "sum" } }, { field: units, type: "compare", op: ">", value: 0, blanks: "include" }],
+        sort: [{ field: region, by: "value", value: { field: units, agg: "sum" }, order: "desc" }]
+    };
+    const d = describeView(view, odd);
+    assert.equal(d.valid, true, JSON.stringify(d.errors));
+    const hidden = (text) => [...text].some((c) => /** @type {number} */ (c.codePointAt(0)) < 0x20 || "\u007F\u200B\u202E".includes(c));
+    for (const text of [d.text, d.rows.text, d.cols.text, ...d.values.map((v) => v.text), ...d.filters.map((f) => f.text), ...d.derived.map((x) => x.text), ...d.sort.map((s) => s.text)]) {
+        assert.equal(hidden(text), false, JSON.stringify(text));
+    }
+    assert.equal(d.text, "sum of Un its by Region across Mo nth where top 1 Region by sum of Un its; and Un its is greater than 0 (blanks kept)");
+    assert.deepEqual([d.derived[0].text, d.sort[0].text], ["Mo nth: Date by month", "Region by sum of Un its, descending"]);
+    // the structured parts name the fields as the data does
+    assert.deepEqual([d.rows.fields, d.cols.fields, d.values.map((v) => v.field), d.filters.map((f) => f.field), d.derived[0].name, d.sort[0].field], [[region], [month], [units], [region, units], month, region]);
+});
+
+// #1034: a label comes from a view file as it is
+test("describeView: a value's label in its words loses direction and invisible characters; the part keeps it", () => {
+    const label = "Total\u202E\u200B sales";
+    const d = describeView({ version: 2, rows: ["Region"], values: [{ field: "Units", agg: "sum", label }] }, data);
+    assert.equal(d.values[0].label, label, "the structured label stays as the view has it");
+    assert.equal(d.values[0].text, "Total sales");
+    assert.equal(d.text, "Total sales by Region");
+});
+
+// #1036
+test("shown: invisible characters after a control leave one space, not two", () => {
+    assert.equal(shown("a\u0007\u00AD\nb"), "a b");
+    assert.equal(shown("a\u0007\u200B\u0007b"), "a b");
+    assert.equal(describeSource({ fields: [{ name: "a\u0007\u00AD\nb", type: "number" }] }).text, "1 field: a b (number)");
+});
+
+// #1027
+test("describeSource: a schema without a list of fields throws INVALID_ARGUMENT, not a TypeError", () => {
+    for (const input of [{ schema: {} }, { schema: { fields: "x" } }, { schema: "x" }, { fields: "x", schema: {} }]) {
+        assert.throws(
+            () => describeSource(input),
+            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message === "describeSource: schema has no list of fields; pass encoded data, { fields } or an array of { name, type }",
+            JSON.stringify(input)
+        );
+    }
+    // an empty list of fields is a data set without fields
+    assert.equal(describeSource({ fields: [] }).text, "0 fields: ");
+    assert.equal(describeSource({ schema: { fields: [] } }).text, "0 fields: ");
+    assert.equal(describeSource([]).text, "0 fields: ");
 });

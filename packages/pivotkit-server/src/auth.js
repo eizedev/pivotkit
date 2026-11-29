@@ -30,7 +30,7 @@
 
 import { CodedError } from "pivotkit-core/internal";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { OperationError } from "pivotkit-report/operations";
+import { GROUP_MAX, OperationError } from "pivotkit-report/operations";
 import { ConfigError, DEFAULT_ALGORITHMS, pathOf } from "./config.js";
 import { auditText, auditedText, noteAudit } from "./log.js";
 import { AUDIT_KEY_MIN, TOKEN_DISTINCT_MIN, TOKEN_MIN, TOKEN_SYNTAX, keyProblem, tokenFault } from "./secret-rules.js";
@@ -199,9 +199,6 @@ export const subjectOf = (value) => (typeof value === "string" && value.length >
 /** The most groups a token's list may hold; a longer one counts as cut (unknown). */
 export const GROUPS_MAX = 100;
 
-/** The longest group name taken; a longer one makes the list unknown. */
-export const GROUP_MAX = 256;
-
 /** Why a person's groups are unknown, for the debug line (never the groups themselves). */
 const UNKNOWN_GROUPS = Object.freeze({ missing: "the claim is missing", overage: "the token says the groups are elsewhere (an overage marker)", text: "a text, and auth.groupsSeparator is not set", shape: "not a list of texts", many: `more than ${GROUPS_MAX} groups`, long: `a group longer than ${GROUP_MAX} characters` });
 
@@ -210,7 +207,8 @@ const UNKNOWN_GROUPS = Object.freeze({ missing: "the claim is missing", overage:
  * text split by auth.groupsSeparator when one is set. Anything else leaves them unknown, never
  * empty: a missing claim, an overage marker instead of the list (`_claim_names` naming the claim, or
  * `hasgroups` for the claim "groups"), a text without a separator, a list with something other than texts, more than
- * GROUPS_MAX entries or one longer than GROUP_MAX characters. An empty list is known: no groups.
+ * GROUPS_MAX entries or one longer than GROUP_MAX characters (pivotkit-report's, the longest group
+ * create_link takes). An empty list is known: no groups.
  * @param {Record<string, unknown>} payload
  * @param {import("./config.js").AuthOptions} auth
  * @returns {{ groups: string[] } | { unknown: keyof typeof UNKNOWN_GROUPS }}
