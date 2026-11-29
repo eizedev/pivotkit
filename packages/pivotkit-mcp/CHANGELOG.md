@@ -24,6 +24,9 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - Depends on `pivotkit-report` `^0.8.0` and `pivotkit-server` `^0.7.0`. Install pivotkit-server and
   pivotkit-mcp 0.7.0 in one command
   ([update](https://pivotkit.eize.dev/getting-started/upgrading/#update-global)).
+- The skill says what `create_link`'s `access: { level, group }` does: who may open a live link
+  (`me`, `signedIn` or one of the user's groups), advisory, each reader still seeing only what their
+  own rights allow.
 - The README links the page on what reaches an AI model, and says that the server shows your name
   and icon instead of pivotkit's.
 

@@ -71,6 +71,7 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - The README says that a report can read its rows itself with a short-lived browser token, that an
   optional viewer page opens a live link, and that the server shows your name, icon and
   documentation links instead of pivotkit's.
+- The README says that the viewer page needs pivotkit-element installed beside pivotkit-server.
 - A token exchange sends a person's token only when their issuer is the exchange's issuer. A host
   that builds callers with `callerOf("oauth", ...)` passes the issuer exactly as `auth.issuer` writes
   it ([#587](https://github.com/eizedev/pivotkit/issues/587)).
