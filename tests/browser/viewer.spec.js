@@ -253,6 +253,38 @@ test("a later link in the same tab opens with its own view or the source's defau
     }
 });
 
+test("after a sign-in that ended, a refused sign-in and reloads keep the view the person had", async ({ page }) => {
+    const viewer = await viewerServer();
+    try {
+        await page.clock.install();
+        const link = (await viewer.linkOf("alice", { level: "me" })).replace(/^https?:\/\/[^/]+/, viewer.server.url);
+        await page.goto(link);
+        const report = page.locator("pivot-report");
+        await expect(report.getByTestId("pivot-table")).toContainText("37");
+        await report.getByTestId("swap").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
+        // the sign-in ends; another account signs in again and is refused
+        await page.clock.runFor("06:00");
+        await report.evaluate((el) => /** @type {any} */ (el).refresh());
+        await expect(report.getByTestId("server-banner")).toHaveAttribute("data-state", "expired");
+        viewer.who.sub = "bob";
+        await report.getByTestId("server-banner").getByRole("button", { name: "Sign in again" }).click();
+        const state = page.locator("pivot-report").getByTestId("server-state");
+        await expect(state).toHaveAttribute("data-state", "linkRefused");
+        // two reloads that are still refused, then the person who may read it
+        await page.reload();
+        await expect(state).toHaveAttribute("data-state", "linkRefused");
+        await page.reload();
+        await expect(state).toHaveAttribute("data-state", "linkRefused");
+        viewer.who.sub = "alice";
+        await page.reload();
+        await expect(page.locator("pivot-report").getByTestId("pivot-table")).toContainText("37");
+        await expect(page.locator("pivot-report").getByTestId("zones-sub")).toContainText("Columns: Region");
+    } finally {
+        await viewer.close();
+    }
+});
+
 test("a sign-in that ended before any rows came says so in place of the report, in German", async ({ browser }) => {
     const viewer = await viewerServer();
     const de = await browser.newContext({ locale: "de-DE" });

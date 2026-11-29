@@ -2,17 +2,18 @@
 // page's step into its data block (#pk-live), a JSON block no browser runs:
 //
 // - "start": the link was opened. The view in the fragment never reaches the server, so the tab
-//   keeps it (sessionStorage) for the sign-in, which comes back with the report's page. The same
-//   address where the report last showed rows (below), opened again by a reload or Sign in again,
-//   brings back the view the person had (persist-view), not the link's: the link's view is dropped.
-//   Before any rows came, the person had only the link's view, so it stays. Any other address is
-//   another link: it opens with its own view, or the source's default, and the view shown is dropped.
-// - "report": signed in. The browser token is in the block; it stays in memory only. The link's
-//   address and view go back into the address bar, so Copy link uses the link, and the tab no longer
-//   keeps them. The report reads its rows with the token; where it shows rows, the tab keeps that
-//   address. When the report asks for another token (it reads again after the token expired), the
-//   page does not leave: getToken() gives nothing, and the report says that the sign-in ended, in
-//   the page's words (the block's texts), with Sign in again. That button loads the page again.
+//   keeps the link with it (sessionStorage) for the sign-in, which comes back with the report's
+//   page. The same address where the report last showed rows (below), opened again by a reload or
+//   Sign in again, brings back the view the person had (persist-view), not the link's: the link's
+//   view is dropped. Before any rows came, the person had only the link's view, so it stays. Any
+//   other address is another link: it opens with its own view, or the source's default, and the tab
+//   drops the view shown and its address.
+// - "report": signed in. The browser token is in the block; it stays in memory only. The link and
+//   its view go back into the address bar, so Copy link uses the link, and the tab no longer keeps
+//   them. The report reads its rows with the token; where it shows rows, the tab keeps that address.
+//   When the report asks for another token (it reads again after the token expired), the page does
+//   not leave: getToken() gives nothing, and the report says that the sign-in ended, in the page's
+//   words (the block's texts), with Sign in again. That button loads the page again.
 // - any other: a sign-in that failed; its button signs in again with the link this tab opened.
 
 const STORE = "pivotkit-live:";
@@ -36,18 +37,32 @@ const session = {
             // a private window may refuse it: the link then opens without its view
         }
     },
-    /** Removes an entry: a key of this store, or `SHOWN` (the element's). */
     drop(key) {
-        try {
-            sessionStorage.removeItem(key === SHOWN ? SHOWN : STORE + key);
-        } catch {
-            // refused: nothing was kept
-        }
+        remove(STORE + key);
+    },
+    /** Drops the view shown (the element's entry), so the report opens with the link's view or the source's default. */
+    dropShown() {
+        remove(SHOWN);
     }
 };
 
+/** Removes an entry of the tab's sessionStorage, quietly where the browser refuses it. */
+function remove(name) {
+    try {
+        sessionStorage.removeItem(name);
+    } catch {
+        // refused: nothing was kept
+    }
+}
+
 /** The page's address as the report shows it: its link's path and query, and the view in the fragment. */
 const here = () => location.pathname + location.search + location.hash;
+
+/** Splits an address (here()) into its link, the path and query, and its view, the fragment. */
+const partsOf = (address) => {
+    const at = address.indexOf("#");
+    return at < 0 ? { link: address, view: "" } : { link: address.slice(0, at), view: address.slice(at) };
+};
 
 /** Goes to the sign-in of a link (its path and query). */
 const signIn = (to) => location.replace(`${SIGN_IN}?to=${encodeURIComponent(to)}`);
@@ -60,27 +75,31 @@ block?.remove();
 if (data.step === "start") {
     const link = location.pathname + location.search;
     // a reload, or the element's Sign in again, opens the address where the report showed rows: the
-    // view shown comes back. Any other address, also this link with another view or none, is another
-    // link: it opens with its own view or the source's default
+    // view shown comes back, also when this start's sign-in fails and the person reloads again. Any
+    // other address, also this link with another view or none, is another link: it opens with its
+    // own view or the source's default
     const again = session.get("shown") === here();
-    session.drop("shown");
-    if (!again) {
-        session.drop(SHOWN);
+    if (again) {
+        // the report's page opens at the link without its view: that is the address to come back to
+        session.set("shown", link);
+    } else {
+        session.drop("shown");
+        session.dropShown();
     }
-    session.set("view", again ? "" : location.hash);
-    session.set("last", link);
+    session.set("link", again ? link : here());
     signIn(link);
 } else if (data.step === "report") {
-    history.replaceState(null, "", data.to + (session.get("view") ?? ""));
+    // the link's view, where the link this tab signs in with is this page's
+    const kept = partsOf(session.get("link") ?? "");
+    history.replaceState(null, "", data.to + (kept.link === data.to ? kept.view : ""));
     // the sign-in is done: a new one starts from the address again
-    session.drop("view");
-    session.drop("last");
+    session.drop("link");
     await showReport(data);
 } else {
     const again = document.querySelector('[data-action="sign-in"]');
-    const last = session.get("last");
+    const last = session.get("link");
     if (again && last) {
-        again.addEventListener("click", () => signIn(last));
+        again.addEventListener("click", () => signIn(partsOf(last).link));
     } else {
         again?.closest("p")?.remove();
     }

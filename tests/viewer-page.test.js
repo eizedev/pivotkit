@@ -51,19 +51,18 @@ test("docs/privacy.md names each entry the viewer page keeps in the tab, and how
     const privacy = readFileSync(new URL("../docs/privacy.md", import.meta.url), "utf8");
     // the facts docs/privacy.md states of each entry the script keeps (session.set), and of the element's (SHOWN)
     const kept = {
-        last: ["While the person signs in", "`sessionStorage`", "the link's address"],
-        view: ["While the person signs in", "`sessionStorage`", "and its view"],
-        shown: ["the address where the report last showed rows", "a reload"],
-        SHOWN: ["the view shown until another link opens or the tab closes"]
+        link: ["While the person signs in", "`sessionStorage`", "the link's address with its view"],
+        shown: ["Until another link opens or the tab closes", "the address where the report last showed rows", "a reload"],
+        SHOWN: ["Until another link opens or the tab closes", "the view shown there"]
     };
     const set = new Set([...SCRIPT.matchAll(/session\.set\(\s*[`"']([A-Za-z][\w-]*)/g)].map((m) => m[1]));
     assert.deepEqual([...set, "SHOWN"].sort(), Object.keys(kept).sort(), "an entry of the viewer page's sessionStorage without its facts in docs/privacy.md");
     for (const parts of Object.values(kept)) {
         assertStates(privacy, "docs/privacy.md", ...parts);
     }
+    // every address kept is the link's path and query, so it holds the link's parameters and access level
+    assertStates(privacy, "docs/privacy.md", "Each of these addresses", "path and query", "parameters", "`pk-access`");
     // what the page holds while the person signs in, the report deletes
-    for (const key of ["last", "view"]) {
-        assert.match(SCRIPT, new RegExp(`session\\.drop\\(\\s*["'\`]${key}["'\`]`), `the report keeps ${key}`);
-    }
-    assertStates(privacy, "docs/privacy.md", "The report deletes both");
+    assert.match(SCRIPT, /session\.drop\(\s*["'`]link["'`]/, "the report keeps the link");
+    assertStates(privacy, "docs/privacy.md", "report deletes it when it opens", "or the next start replaces it");
 });

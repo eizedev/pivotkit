@@ -182,15 +182,15 @@ through the host application's server:
   for each link. It travels in the query string like the [link's parameters](security.md#link-params).
 - Copy link keeps the parameters in the address. Its toast and the share note show their values, by
   the operator's title, such as `Customer: acme`, to the person who copies the link.
-- The page holds the rows in the browser's memory, as with a host's backend. pivotkit keeps neither
-  the token nor the rows in the browser's storage.
+- The page holds the rows in memory. The browser's storage gets neither them nor the token.
 - The server's [viewer page](reference/records.md#records-viewer) signs the person in itself. A
   signed cookie holds the sign-in under way for up to 10 minutes: its random values and the link's
-  path and query, with its parameters. The answer deletes it, and no session follows.
-- While the person signs in, the tab's `sessionStorage` holds the link's address and its view. The
-  report deletes both when it opens.
-- The tab keeps the address where the report last showed rows, so that a reload shows the same
-  view. It keeps the view shown until another link opens or the tab closes.
+  address. The answer deletes it, and no session follows.
+- While the person signs in, the tab's `sessionStorage` holds the link's address with its view. The
+  report deletes it when it opens, or the next start replaces it.
+- Until another link opens or the tab closes, the tab keeps the address where the report last
+  showed rows and the view shown there, so that a reload shows that view again.
+- Each of these addresses is the link's path and query, with its parameters and `pk-access`.
 
 ## Recipients { #recipients }
 
