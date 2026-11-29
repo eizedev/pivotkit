@@ -10,9 +10,6 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter
   ([#1042](https://github.com/eizedev/pivotkit/issues/1042), [#1057](https://github.com/eizedev/pivotkit/pull/1057), thanks @Archanachaurasiya30).
-
-### Added
-
 - `check-config` warns when a configuration with `auth.mode` `"token"` sets `rest.requiredScopes`
   or `auth.requiredScopes`. Only an OAuth sign-in checks them, so no call needs them there. The warning
   names what limits a caller instead: the scopes and profile of a static token (`auth.tokens[]`) or
