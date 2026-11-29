@@ -158,7 +158,9 @@ The report fills in the `{name}` placeholders in a text. A count is an object wi
 plural category of the language. The counts are `rowsCount`, `rowsFiltered`, `drillCount`,
 `chartCategories` and `chartSeries`, and a busy server's seconds in `server.busy.textAfter`,
 `saidAuto` and `stoppedAfter`, which fill `{seconds}` instead of `{count}`. The report picks the
-text with `Intl.PluralRules` for the labels' `lang`:
+text with `Intl.PluralRules` for the labels' `lang`. A form the host leaves out keeps the
+language's: `{ other: "…" }` alone leaves its `one` in place. A single text instead of the object
+applies to every count:
 
 ```js
 { rowsCount: { one: "{count} row", other: "{count} rows" } }

@@ -92,7 +92,8 @@ export const en = {
 
 /**
  * The server texts a host gives (`labels.server`): any of them, as mergeLabels() takes them. A count
- * is one text for every count or its plural forms, with `other` (any category of Intl.PluralRules).
+ * is one text for every count, or plural forms with `other` (any category of Intl.PluralRules); a
+ * form left out keeps the language's, so `{ other }` alone leaves its `one` in place.
  * @typedef {{ [K in keyof ServerTexts]?: ServerTexts[K] extends string ? string : { [L in keyof ServerTexts[K]]?: ServerTexts[K][L] extends string ? string : string | ({ other: string } & Partial<Record<"zero" | "one" | "two" | "few" | "many", string>>) } }} ServerLabels
  */
 
