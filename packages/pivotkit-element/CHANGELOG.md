@@ -17,8 +17,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- The load group `server` grows to 6.8 KiB gzip with those texts in English and German (budget
-  was 6.6 KiB).
+- The load group `server` grows to 6.8 KiB gzip with those texts in English and German; its
+  budget rises from 6.6 to 6.9 KiB.
 
 ## [0.12.0] - 2026-11-29
 
