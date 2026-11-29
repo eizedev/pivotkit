@@ -5,10 +5,11 @@
  * move the focus, Enter or Space shows the tab, since the chart loads on demand. The result below
  * is their tab panel. In the narrow layout, and on a wider report whose row has no room for their
  * whole names (use-tabs-fit.js), the settings button says "Settings" only, Enlarge and Full screen
- * show their icon only; their whole names stay for assistive technology and as a tooltip. Where
- * even that has no room beside the tabs, the buttons move together to a line above them, at the
- * right; the Tab order stays tabs first (#706). Left and right do not mirror: the report has no
- * right-to-left layout. The settings load with the menus (menus.js).
+ * show their icon only; their whole names stay for assistive technology and as a tooltip. Where a
+ * narrow row has no room even for that, the tabs show their names without their icons, if that
+ * brings the row onto one line (#943). Where nothing does, the buttons move together to a line
+ * above the tabs, at the right; the Tab order stays tabs first (#706). Left and right do not
+ * mirror: the report has no right-to-left layout. The settings load with the menus (menus.js).
  */
 
 import React, { useRef } from "react";
@@ -17,7 +18,7 @@ import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { MenuButton } from "./popover.jsx";
 import { tabStep } from "./rove.js";
-import { useTabsFit } from "./use-tabs-fit.js";
+import { tabIcons, useTabsFit } from "./use-tabs-fit.js";
 
 /** The tabs, in order, by the view each shows; a tab's test id is `show-<view>`. */
 const TABS = Object.freeze(/** @type {const} */ (["table", "chart", "both"]));
@@ -52,8 +53,12 @@ export function ViewTabs(props) {
     };
     // the short form: always on a narrow report, else when the whole names have no room
     const texts = [labels.table, labels.chart, labels.both, labels.tableSettings, labels.chartSettings, labels.enlarge, labels.reduce, labels.fullScreen];
-    const fit = useTabsFit(row, !narrow, [shown, both, big.enlarged, big.fullOk, ...texts].join("\n"));
+    const contents = [shown, both, big.enlarged, big.fullOk, ...texts].join("\n");
+    const fit = useTabsFit(row, !narrow, contents);
     const short = narrow || fit;
+    // a narrow row without room for the tabs' icons drops them where that saves the line; each tab
+    // keeps its name, its text (#943)
+    const bare = useTabsFit(row, narrow, contents, tabIcons);
     // a name as a tooltip and for a screen reader where only the icon shows
     const iconOnly = (/** @type {string} */ name) => (short ? { "aria-label": name, title: name } : {});
     // with both shown, Enlarge says what it enlarges (#51)
@@ -75,7 +80,7 @@ export function ViewTabs(props) {
                         data-testid={`show-${d}`}
                     >
                         {/* an automatic chart's icon is the type it draws; Both its own */}
-                        <Icon name={/** @type {any} */ (d === "table" ? "table" : d === "both" ? "layout" : CHART_TYPES[plan.name].icon)} />
+                        {bare ? null : <Icon name={/** @type {any} */ (d === "table" ? "table" : d === "both" ? "layout" : CHART_TYPES[plan.name].icon)} />}
                         <span>{d === "table" ? labels.table : d === "both" ? labels.both : labels.chart}</span>
                     </button>
                 ))}

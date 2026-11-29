@@ -3,7 +3,8 @@
 // Real pointer clicks and keys; both sizes the design was made for.
 import { test as plain } from "@playwright/test";
 import { encodeViewLink } from "pivotkit-core/link";
-import { expect, test, toolbar, twoFrames, watchConsole } from "./fixtures.js";
+import { de } from "../../packages/pivotkit-react/src/labels-de.js";
+import { TEXTS, expect, test, toolbar, twoFrames, watchConsole } from "./fixtures.js";
 
 /** The test id of the element with the focus, through shadow roots. */
 const focused = (page) =>
@@ -244,31 +245,39 @@ const openRow = async (page, lang, width) => {
     await twoFrames(page);
 };
 
-// Reports too small for the tabs and every button on one line, even in the short form: a small phone
-// in German, and a medium report whose field list takes room beside the result (#706)
+/** How many tabs show their icon; a tab without its icon keeps its name. */
+const tabIcons = (page) => page.locator('[role="tab"] .pk-icon').evaluateAll((icons) => icons.filter((icon) => icon.getBoundingClientRect().width > 0).length);
+
+// Reports too small for the tabs and every button on one line, even in the short form: a small touch
+// phone in German, and a medium report whose field list takes room beside the result (#706). The tabs
+// keep their icons: without them the row would still not fit (#943)
 const SMALL = [
-    ["de", 320],
-    ["de", 700]
+    ["de", 320, true],
+    ["de", 700, false]
 ];
-for (const [lang, width] of SMALL) {
-    test(`a report too small for one line (${lang}, ${width} px): every tab and button whole, in the row and apart; the tab shown on the rule; Tab goes tabs, then the buttons (#706)`, async ({ page, browserName }) => {
-        await openRow(page, lang, width);
-        expect(await rowFaults(page)).toEqual([]);
-        // the buttons stand together on a line above the tabs, at the right
-        const row = page.getByTestId("view-tabs-row");
-        const [tab, edge, settings, last] = await Promise.all([page.getByTestId("show-table").boundingBox(), row.boundingBox(), page.getByTestId("view-settings").boundingBox(), page.getByTestId("full-screen").boundingBox()]);
-        expect(settings.y + settings.height).toBeLessThanOrEqual(tab.y + 1);
-        expect(Math.abs(last.x + last.width - (edge.x + edge.width))).toBeLessThanOrEqual(1);
-        // the Tab order stays the one of a single line; Safari's Tab skips buttons unless the user turns that on
-        if (browserName !== "webkit") {
-            await page.getByTestId("show-table").focus();
-            const order = [];
-            for (let i = 0; i < 3; i++) {
-                await page.keyboard.press("Tab");
-                order.push(await focused(page));
+for (const [lang, width, touch] of SMALL) {
+    test.describe(touch ? "a touch screen" : "a mouse", () => {
+        test.use({ hasTouch: touch });
+        test(`a report too small for one line (${lang}, ${width} px): every tab and button whole, in the row and apart; the tab shown on the rule; the tabs keep their icons; Tab goes tabs, then the buttons (#706, #943)`, async ({ page, browserName }) => {
+            await openRow(page, lang, width);
+            expect(await rowFaults(page)).toEqual([]);
+            expect(await tabIcons(page)).toBe(2);
+            // the buttons stand together on a line above the tabs, at the right
+            const row = page.getByTestId("view-tabs-row");
+            const [tab, edge, settings, last] = await Promise.all([page.getByTestId("show-table").boundingBox(), row.boundingBox(), page.getByTestId("view-settings").boundingBox(), page.getByTestId("full-screen").boundingBox()]);
+            expect(settings.y + settings.height).toBeLessThanOrEqual(tab.y + 1);
+            expect(Math.abs(last.x + last.width - (edge.x + edge.width))).toBeLessThanOrEqual(1);
+            // the Tab order stays the one of a single line; Safari's Tab skips buttons unless the user turns that on
+            if (browserName !== "webkit") {
+                await page.getByTestId("show-table").focus();
+                const order = [];
+                for (let i = 0; i < 3; i++) {
+                    await page.keyboard.press("Tab");
+                    order.push(await focused(page));
+                }
+                expect(order).toEqual(["view-settings", "enlarge", "full-screen"]);
             }
-            expect(order).toEqual(["view-settings", "enlarge", "full-screen"]);
-        }
+        });
     });
 }
 
@@ -325,6 +334,8 @@ const expectOneLine = async (page) => {
     expect(Math.abs(last.x + last.width - (edge.x + edge.width))).toBeLessThanOrEqual(1);
     // at the foot of the line: the buttons' margin (5 px) and the rule (1 px) below them
     expect(edge.y + edge.height - (settings.y + settings.height)).toBeLessThanOrEqual(6.5);
+    // and the row no higher than one line: its tallest tab or button with that margin and the rule
+    expect(edge.height).toBeLessThanOrEqual(Math.max(tab.height, settings.height + 5) + 1.5);
 };
 
 // The phones of #760, 390 to 430 px wide, in English and in German, the language with the longest tab names
@@ -332,18 +343,16 @@ const PHONES = ["en", "de"].flatMap((lang) => [390, 393, 412, 430].map((width) =
 
 test.describe("a touch screen, where every button takes 44 px", () => {
     test.use({ hasTouch: true });
-    // a smaller phone: in German the buttons move above the tabs (#943), in English they stay beside them; whole and apart either way
-    for (const [lang, width] of [["en", 360], ["de", 360]]) {
-        test(`${width} px, ${lang}: every tab and button whole, in the row and apart (#706)`, async ({ page }) => {
-            await openRow(page, lang, width);
-            expect(await rowFaults(page)).toEqual([]);
-        });
-    }
-    for (const [lang, width] of PHONES) {
-        test(`a phone (${lang}, ${width} px): the tabs and the buttons share one line, the buttons at the right, at its foot (#760)`, async ({ page }) => {
+    // the phones of #760 and smaller ones; in German at 360 and 375 px the tabs drop their icons, so
+    // the buttons keep their place beside them (#943). Wherever there is room, the icons stay
+    const SMALLER = [["en", 360, 2], ["de", 360, 0], ["de", 375, 0]];
+    for (const [lang, width, icons] of [...SMALLER, ...PHONES.map(([lang, width]) => [lang, width, 2])]) {
+        test(`a phone (${lang}, ${width} px): the tabs and the buttons share one line, the buttons at the right, at its foot; ${icons ? "the tabs keep their icons" : "the tabs without their icons, their names kept"} (#760, #943)`, async ({ page }) => {
             await openRow(page, lang, width);
             await expect(page.locator(".pk-root")).toHaveAttribute("data-pk-size", "narrow");
             await expectOneLine(page);
+            expect(await tabIcons(page)).toBe(icons);
+            await expect(page.getByTestId("show-table")).toHaveAccessibleName(lang === "de" ? de.table : TEXTS.table);
         });
     }
 });

@@ -80,8 +80,9 @@ The report adapts to its own width, not the window's.
       takes at most 82 % of the window's height and scrolls inside, so every entry is reachable.
     - **Icons**: next to the tabs, **Table settings** or **Chart settings**, **Enlarge**, **Full screen**
       and **Swap rows and columns** show their icon only. Each keeps its whole name as a tooltip and for
-      a screen reader. On the smallest phones the buttons have no room beside the tabs and move to a
-      line above them.
+      a screen reader. Where a phone has no room for that beside the tabs, the tabs show their names
+      without their icons. On the smallest phones the buttons still have no room and move to a line
+      above the tabs.
     - **Notes above the result**: on a narrow report one note shows at a time; a notice, such as the
       one about a top N, takes a tip's place.
     - **The table**: row labels wrap between words when the table is wider than the phone. A table

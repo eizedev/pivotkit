@@ -171,8 +171,9 @@ for the table on a phone. Give it more height there.
 ### Table and Chart { #table-and-chart }
 
 On top of the result stand the tabs Table and Chart, then the settings button, Enlarge and Full
-screen. Without room for their whole names the buttons take their short form, their icons only; without
-room for that, a line above the tabs. The Tab order stays tabs first.
+screen. Without room for their whole names the buttons take their short form, their icons only. In the
+narrow layout without room for that, the tabs drop their icons when that brings the row onto one
+line; else the buttons take a line above the tabs. The Tab order stays tabs first.
 
 - The tabs are ARIA tabs: `role="tablist"` named "View", two `role="tab"` with `aria-selected`. The
   result is their `tabpanel`, labelled by the tab shown. Test ids: `show-table`, `show-chart`.

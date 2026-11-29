@@ -19,6 +19,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1026](https://github.com/eizedev/pivotkit/issues/1026)).
 - On a phone, the sort mark of a field's name in the table's header stays inside the name's zone
   fill, as on a wide report ([#983](https://github.com/eizedev/pivotkit/issues/983)).
+- On a small touch phone in German, 360 or 375 px wide, the buttons beside the tabs Table and Chart
+  no longer take a second line above the tabs, which cost the table 48 px of height. Where only that
+  saves the line, the tabs show their names without their icons; wherever there is room, the icons
+  stay ([#943](https://github.com/eizedev/pivotkit/issues/943)).
 - A busy server's wait of one second says "1 second", not "1 seconds", in English and German:
   `labels.server.busy.textAfter`, `saidAuto` and `stoppedAfter` take plural forms, and a host's
   single text still applies to every count ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
