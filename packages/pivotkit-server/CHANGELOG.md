@@ -18,6 +18,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   from. Two contexts in one process with the same options and another `env` shared the token of
   client credentials, and a person's exchanged token
   ([#932](https://github.com/eizedev/pivotkit/issues/932)).
+- The rows route tells an identity provider's encrypted access token from a browser token by its
+  header's `typ`. It refuses it as an encrypted access token the server cannot read, not with the
+  browser token's "get a new browser token", and the debug line says it is not a browser token
+  ([#1017](https://github.com/eizedev/pivotkit/issues/1017)).
 
 ## [0.7.0] - 2026-11-29
 
