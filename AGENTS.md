@@ -68,7 +68,8 @@ One package, the UI and the browser tests. A package's `AGENTS.md` lists its siz
 npm test -w pivotkit-server        # any workspace name works
 npm run build -w pivotkit-react    # packages with a dist/ build first
 npm run playground                 # http://localhost:5173 with rebuilds
-npm run test:browser               # three browsers. React 19 and ports: tests/AGENTS.md
+npm run test:browser -- tests/browser/<spec> --project=chromium   # a UI change: the specs it touches
+npm run test:browser               # every spec, three browsers. React 19 and ports: tests/AGENTS.md
 ```
 
 Generated files. Run the generator after a change. A test fails until you do:

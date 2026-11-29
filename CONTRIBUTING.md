@@ -60,13 +60,22 @@ Then, depending on what you changed:
 | You changed | Also run |
 | --- | --- |
 | the engine | `npm run bench -w pivotkit-core`, compare with the baseline in `docs/reference/core.md` |
-| the UI | `npm run test:browser`, and look at `npm run playground` in light and dark, wide and narrow |
+| the UI | the browser specs it touches (below), and look at `npm run playground` in light and dark, wide and narrow |
 | the web component | `npm run size -w pivotkit-element` and the examples in `examples/` |
 | a reader | tests on real files, see `packages/pivotkit-core/test/import-fixtures/SOURCES.md` |
 | pivotkit-xlsx | `npm run size -w pivotkit-xlsx` and `npm run bench -w pivotkit-xlsx` |
 | the HTML report's look | `npx playwright test tests/browser/report-` |
 | the XLSX export | open an exported `.xlsx` in Excel or LibreOffice |
 | a package's files, exports or `package.json` | `npm run pack:check` |
+
+Locally, run the browser specs your change touches, in Chromium. CI runs every spec in Chromium,
+Firefox and WebKit after the push. Run them all locally only for a change that reaches many views
+(shared styles, the menus, the layout), or when CI fails in one browser:
+
+```bash
+npm run test:browser -- tests/browser/<spec> --project=chromium   # builds the playground, then the spec
+npm run test:browser                                              # every spec, three browsers
+```
 
 The package's `AGENTS.md` lists its commands and what its tests cover.
 
