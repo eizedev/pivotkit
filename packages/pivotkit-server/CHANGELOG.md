@@ -12,7 +12,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - `check-config` warns when a configuration with `auth.mode` `"token"` sets `rest.requiredScopes`
   or `auth.requiredScopes`. Only an OAuth sign-in checks them, so no call needs them there. The warning
-  names what limits a caller instead: the token's scopes and profile and the sources' scopes
+  names what limits a caller instead: the scopes and profile of a static token (`auth.tokens[]`) or
+  of an external issuer's token (`auth.externalIssuers[]`), and the sources' scopes
   ([#1059](https://github.com/eizedev/pivotkit/issues/1059)).
 
 ### Changed

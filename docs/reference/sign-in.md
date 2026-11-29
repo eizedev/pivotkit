@@ -75,7 +75,7 @@ missing one (404 `SOURCE_NOT_FOUND`).
 | --- | --- | --- |
 | `rest.resource` | origin of `auth.resource` + `/api/v1` | The REST service's resource (OAuth) |
 | `rest.audience` | `[rest.resource]` | The `aud` values a REST token may carry |
-| `rest.requiredScopes` | `auth.requiredScopes` | Scopes every REST call needs |
+| `rest.requiredScopes` | `auth.requiredScopes` | Scopes every REST call needs, with OAuth only. With `auth.mode` `"token"`, `check-config` warns |
 | `rest.signIn.clientId` | none | The public client `pivotkit login` signs in with, published in the metadata (OAuth only). Not `output.downloads.signIn.clientId` |
 
 ## More than one issuer { #issuers }
