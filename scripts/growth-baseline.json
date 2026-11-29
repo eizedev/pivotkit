@@ -63,7 +63,7 @@
             "packages/pivotkit-server/src/check/downloads.js Async function 'links'": [54],
             "packages/pivotkit-server/src/check/http.js Async function 'section'": [53],
             "packages/pivotkit-server/src/check/inline.js Async function 'section'": [32],
-            "packages/pivotkit-server/src/check/operator.js Async function 'signInItems'": [48],
+            "packages/pivotkit-server/src/check/operator.js Async function 'signInItems'": [38],
             "packages/pivotkit-server/src/check/output.js Async function 'section'": [46],
             "packages/pivotkit-server/src/check/records.js Async function 'section'": [45],
             "packages/pivotkit-server/src/check/sources.js Async function 'section'": [71],

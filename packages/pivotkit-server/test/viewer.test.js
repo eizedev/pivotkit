@@ -8,14 +8,15 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SignJWT } from "jose";
 import { checkConfig, validateOptions } from "pivotkit-server";
 import { ACCESS_PARAM } from "../src/link-access.js";
+import { DOCS_SITE } from "../src/options/branding.js";
 import { TEXTS, VIEWER_CSP } from "../src/viewer/pages.js";
-import { elementProblem, viewerAssets } from "../src/viewer/assets.js";
+import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../src/viewer/assets.js";
 import { cookieJar } from "../src/downloads/tokens.js";
 import { call, factsOf, restServer, tempDir, untilReady, workspace } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
@@ -395,6 +396,32 @@ test("viewer: a pivotkit-element outside the range pivotkit-server needs is name
     // the one of this repository is in the range
     assert.equal(elementProblem(fileURLToPath(new URL("../../pivotkit-element/package.json", import.meta.url))), null);
     assert.equal(elementProblem(null), null, "not installed: viewerAssets says so");
+});
+
+// #1060: the command names the range pivotkit-server takes (a plain install can be newer than an older
+// server takes) and --global, where pivotkit-server is often installed
+test("check-config: without pivotkit-element it names the install command with the range of the peer dependency, --global and the docs", async () => {
+    const range = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).peerDependencies["pivotkit-element"];
+    const command = `npm install pivotkit-element@"${range}" where pivotkit-server is installed, with --global when it is installed globally`;
+    assert.equal(ELEMENT_INSTALL, command);
+    // the element is a workspace package here; built only after npm run build (as one CI job does)
+    if (existsSync(new URL("../../pivotkit-element/dist/index.js", import.meta.url))) {
+        return;
+    }
+    const options = {
+        sources: { sales: { file: "data/sales.csv" } },
+        policy: { profiles: { staff: { records: ["sales"] } } },
+        auth: { mode: "oauth", issuer: "https://idp.example.com", resource: `${PUBLIC}/mcp`, defaultProfile: "staff" },
+        output: { dir: "out", downloads: { signIn: { clientId: "pivotkit-web", scopes: ["openid", "pivotkit"] } } },
+        rest: { browser: { viewer: true, key: { env: "BROWSER_KEY" } } },
+        http: { publicUrl: PUBLIC },
+        baseDir: workspace({ "sales.csv": CSV })
+    };
+    const said = factsOf((await checkConfig(options, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
+    const missing = `WARNING (Browser path): the viewer page needs pivotkit-element: ${command}; until then it answers 503`;
+    assert.ok(said.split("\n").includes(`${missing} (${DOCS_SITE}reference/records/#records-viewer)`), said);
+    const undocumented = factsOf((await checkConfig({ ...options, branding: { docsUrl: null } }, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
+    assert.ok(undocumented.split("\n").includes(missing), undocumented);
 });
 
 test("viewer: the page's own files and pivotkit-element's built ones, from where they are installed", async () => {

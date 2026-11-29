@@ -436,6 +436,25 @@ test("check-config: groups, the default profile, the scopes offered, unreachable
     assert.ok(at.indexOf("WARNING (Auth): the source hr needs the scope pivotkit:hr, which no static token holds: no caller can use it") < at.indexOf("Auth: token"), plainToken.text);
 });
 
+// #1059: the required scopes are an OAuth check; in token mode no call needs them, so an operator
+// who sets them there is told what limits a caller instead
+test("check-config: rest.requiredScopes or auth.requiredScopes in token mode warn that no call needs them", async () => {
+    const base = { sources: { sales: { file: "data/sales.csv" } }, auth: { mode: "token", tokens: [{ name: "bot", env: "BOT" }] }, baseDir: workspace() };
+    const run = async (options, runtime = {}) => factsOf((await checkConfig(options, { http: true, rest: true, env: { BOT: TOKEN }, name: "pivotkit-server", ...runtime })).text).split("\n");
+    const limits = "what a caller gets is limited by its token's scopes and profile (auth.tokens[], auth.externalIssuers[]) and the sources' scopes (sources.<id>.scopes)";
+    const rest = await run({ ...base, rest: { requiredScopes: ["pivotkit"] } });
+    assert.ok(rest.includes(`WARNING (Auth): rest.requiredScopes takes effect with auth.mode oauth only: in token mode no call needs pivotkit; ${limits}`), rest.join("\n"));
+    const both = await run({ ...base, auth: { ...base.auth, requiredScopes: ["pivotkit"] }, rest: { requiredScopes: ["pivotkit", "reports"] } });
+    assert.ok(both.includes(`WARNING (Auth): auth.requiredScopes and rest.requiredScopes take effect with auth.mode oauth only: in token mode no call needs pivotkit reports; ${limits}`), both.join("\n"));
+    // auth.requiredScopes is MCP's too: the same warning on a server without REST
+    const mcp = await run({ ...base, auth: { ...base.auth, requiredScopes: ["pivotkit"] } }, { rest: false });
+    assert.ok(mcp.includes(`WARNING (Auth): auth.requiredScopes takes effect with auth.mode oauth only: in token mode no call needs pivotkit; ${limits}`), mcp.join("\n"));
+    // an empty list asks for nothing; OAuth checks the scopes
+    for (const quiet of [await run({ ...base, rest: { requiredScopes: [] } }), await run({ ...base, auth: { mode: "oauth", issuer, resource: "https://pk.example.com/mcp", requiredScopes: ["pivotkit"] }, rest: { requiredScopes: ["pivotkit"] } })]) {
+        assert.ok(!quiet.some((l) => /requiredScopes takes? effect/.test(l)), quiet.join("\n"));
+    }
+});
+
 // a token of an external issuer names a person by its subject, also with auth.mode token: the log names
 // them, so the audit section neither says it cannot nor skips the start's key check (#639)
 test("audit with an external issuer and auth.mode token: no 'only with oauth' warning, and an unreadable key stops the start", async () => {
