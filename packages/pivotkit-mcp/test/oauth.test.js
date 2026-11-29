@@ -4,6 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { SignJWT } from "jose";
+import { oauthMetadataResponse } from "@modelcontextprotocol/server";
 import { BY_REGION, call, httpClient, httpServer, workspace } from "./helpers.js";
 import { localIssuer, signingKey } from "../../pivotkit-server/test/auth/local-issuer.js";
 import { until } from "../../../tests/until.js";
@@ -206,4 +207,13 @@ test("the issuer's keys are read through pivotkit-server's guarded requests: a k
         await server.close();
         await padded.close();
     }
+});
+
+test("the SDK builds RFC 9728's document from the issuer alone: what src/auth.js serves while the first issuer is loading", async () => {
+    // src/auth.js hands oauthMetadataResponse { issuer } until the first issuer's metadata is loaded
+    const resourceServerUrl = new URL("https://mcp.example.com/mcp");
+    const at = (path) => new Request(`https://mcp.example.com${path}`);
+    const answer = oauthMetadataResponse(at("/.well-known/oauth-protected-resource/mcp"), { oauthMetadata: /** @type {any} */ ({ issuer: "https://idp.example.com" }), resourceServerUrl, resourceName: "pivotkit" });
+    assert.equal(answer?.status, 200);
+    assert.deepEqual(await answer?.json(), { resource: resourceServerUrl.href, authorization_servers: ["https://idp.example.com"], resource_name: "pivotkit" });
 });

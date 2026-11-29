@@ -133,13 +133,16 @@ export async function createAuth(context, runtime) {
          */
         metadata(request) {
             const metadata = core.metadata();
-            // before the first issuer is loaded, RFC 9728's document alone, at its own path
-            if (!core.ready() || (!metadata && new URL(request.url).pathname.replace(/\/$/, "") !== new URL(resourceMetadataUrl).pathname)) {
+            // the SDK strips one trailing slash the same way before it matches a path
+            const asksResourceMetadata = new URL(request.url).pathname.replace(/\/$/, "") === new URL(resourceMetadataUrl).pathname;
+            const firstLoaded = Boolean(metadata);
+            // until one issuer is loaded nothing; until the first is, RFC 9728's document alone, at its own path
+            if (!core.ready() || !(firstLoaded || asksResourceMetadata)) {
                 return undefined;
             }
             const offered = offeredScopes(options, "mcp");
             return oauthMetadataResponse(request, {
-                // the SDK reads only the issuer for RFC 9728's document
+                // the SDK reads only the issuer for RFC 9728's document (test/oauth.test.js pins it)
                 oauthMetadata: metadata ?? /** @type {any} */ ({ issuer: core.issuer }),
                 resourceServerUrl: resource,
                 resourceName: branding.name,
