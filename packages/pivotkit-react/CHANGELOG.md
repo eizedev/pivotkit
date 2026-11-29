@@ -16,9 +16,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   fill, as on a wide report ([#983](https://github.com/eizedev/pivotkit/issues/983)).
 - A busy server's wait of one second says "1 second", not "1 seconds", in English and German. After
   the second busy answer, the report does not try on its own once more and asks the person to
-  choose Try again. A host with its own language adds the texts `labels.server.busy.stopped` and `stoppedAfter`; `textAfter`,
-  `saidAuto` and `stoppedAfter` take plural forms, and a host's single text still applies to every
-  count ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
+  choose Try again (`labels.server.busy.stopped` and `stoppedAfter`). A host with its own busy
+  texts keeps them there too: its `text` and `textAfter` stand in until it gives those two.
+  `textAfter`, `saidAuto` and `stoppedAfter` take plural forms, and a host's single text still
+  applies to every count ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
 
 ## [0.12.0] - 2026-11-29
 

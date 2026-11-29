@@ -227,6 +227,22 @@ test("a host's busy text written as one text, as before the plural forms, still 
     assert.equal(stateWords({ state: "busy", host: "h", retryAfter: 5 }, t, { locale: "en-US", lang: "en" }).text, "Wait 5 s, please.");
 });
 
+test("a host's own busy texts stand for those after the automatic try where it gave none of those (#1041)", () => {
+    const own = { lang: "fr", server: { busy: { title: "Serveur occupé", text: "Réessayez dans un instant.", textAfter: "Réessayez dans {seconds} s." } } };
+    const t = serverLabels(resolveLabels("fr-FR", own));
+    const stopped = { state: /** @type {const} */ ("busy"), host: "h", stopped: true };
+    assert.equal(stateWords(stopped, t, { locale: "fr-FR", lang: "fr" }).text, "Réessayez dans un instant.");
+    assert.equal(stateWords({ ...stopped, retryAfter: 1 }, t, { locale: "fr-FR", lang: "fr" }).text, "Réessayez dans 1 s.");
+    // the host's own texts for the stop win, and a host that changed neither text keeps the language's
+    const both = serverLabels(resolveLabels("fr-FR", { ...own, server: { busy: { ...own.server.busy, stopped: "Choisissez Réessayer." } } }));
+    assert.equal(stateWords(stopped, both, { locale: "fr-FR", lang: "fr" }).text, "Choisissez Réessayer.");
+    assert.equal(stateWords({ ...stopped, retryAfter: 1 }, both, { locale: "fr-FR", lang: "fr" }).text, "Réessayez dans 1 s.");
+    const title = serverLabels(resolveLabels("de-DE", { server: { busy: { title: "Ausgelastet" } } }));
+    assert.equal(stateWords(stopped, title, { locale: "de-DE", lang: "de" }).text, de.busy.stopped);
+    // the language's own texts stay as they are
+    assert.equal(en.busy.stopped, "Many reports are loading at the moment. Choose Try again in a moment. If it keeps happening, tell your IT support.");
+});
+
 test("the server's texts write IT-Support with a plain hyphen", () => {
     assert.doesNotMatch(JSON.stringify([en, de]), /\u2011/);
 });

@@ -175,7 +175,10 @@ export function serverLabels(labels) {
     }
     const base = Object.hasOwn(SERVER_TEXTS, labels.lang) ? SERVER_TEXTS[/** @type {"en" | "de"} */ (labels.lang)] : en;
     const own = /** @type {any} */ (labels)[MENU_TEXTS]?.server;
-    const out = /** @type {ServerTexts} */ (mergeLabels(base, own));
+    // a host's own busy texts also stand for those after the automatic try where it gave none of
+    // those, which came later: so a host's own language shows no English sentence there
+    const busy = own?.busy;
+    const out = /** @type {ServerTexts} */ (mergeLabels(base, { ...own, busy: { stopped: busy?.text, stoppedAfter: busy?.textAfter, ...busy } }));
     done.set(labels, out);
     return out;
 }
