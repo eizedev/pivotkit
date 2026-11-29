@@ -6,12 +6,18 @@ import { chipMenu, expect, test } from "./fixtures.js";
 /** The background colours of the table's smallest and largest value. */
 const ends = (page) =>
     page.locator(".pk-table tbody").evaluate(async (body) => {
-        // a cell's colour fades to the next: judge it where it ends
-        await Promise.all(document.getAnimations().filter((a) => a.playState === "running").map((a) => a.finished.catch(() => {})));
         const cells = [...body.querySelectorAll("td.pk-has-scale")].filter((td) => td.textContent.trim());
         const value = (td) => Number(td.textContent.replace(/[^\d.-]/g, ""));
         const sorted = cells.sort((a, b) => value(a) - value(b));
-        return [getComputedStyle(sorted[0]).backgroundColor, getComputedStyle(sorted[sorted.length - 1]).backgroundColor];
+        const colours = () => [getComputedStyle(sorted[0]).backgroundColor, getComputedStyle(sorted[sorted.length - 1]).backgroundColor];
+        // a cell's colour fades to the next: judge it where it ends. The colours are read first: an
+        // engine may start the fade only then (CI's WebKit read a colour halfway, #1025), and a fade
+        // that gives way to another ends early, so the wait goes on until none runs
+        colours();
+        for (let running = document.getAnimations(); running.some((a) => a.playState === "running"); running = document.getAnimations()) {
+            await Promise.all(running.filter((a) => a.playState === "running").map((a) => a.finished.catch(() => {})));
+        }
+        return colours();
     });
 
 for (const [lang, t] of [
