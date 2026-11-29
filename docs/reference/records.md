@@ -401,6 +401,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 
 - Opening the link, a link preview or a HEAD starts no sign-in. The page's script does, and keeps
   the view of the fragment in the tab's `sessionStorage` meanwhile.
+- A reload keeps the view shown. Any other link opened in the tab opens with its own view, and so
+  does the first link opened again after it ([what the tab keeps](../privacy.md#records)).
 - The callback checks the ID token as a sign-in link does. The access token of the same answer must
   name the same issuer and subject. The page gets only the browser token, never the person's tokens.
 - A short cookie, `__Host-pivotkit-live`, holds the sign-in under way. The answer clears it. No

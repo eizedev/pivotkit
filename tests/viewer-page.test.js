@@ -42,14 +42,28 @@ test("a sign-in that ended says the viewer page's words, with and without rows s
 });
 
 test("the viewer page drops the element's entry of the view shown under the element's own name", () => {
-    assert.ok(SCRIPT.includes(`const SHOWN = ${JSON.stringify(viewStorageName(undefined))};`), "viewer.js's SHOWN is not viewStorageName() of a report without storage-key");
+    const shown = /const SHOWN = (["'`])([^"'`]*)\1;/.exec(SCRIPT);
+    assert.ok(shown, "viewer.js names no SHOWN");
+    assert.equal(shown[2], viewStorageName(undefined), "viewer.js's SHOWN is not viewStorageName() of a report without storage-key");
 });
 
 test("docs/privacy.md names each entry the viewer page keeps in the tab, and how long", () => {
     const privacy = readFileSync(new URL("../docs/privacy.md", import.meta.url), "utf8");
-    // what the sentence says of each entry the script keeps (session.set) and of the element's
-    const kept = { last: "the link's address", view: "and view until the tab closes", ended: "the address where a sign-in ended until the page starts again", shown: "the view shown until another link opens" };
-    const set = new Set([...SCRIPT.matchAll(/session\.set\([`"]([a-z]+)/g)].map((m) => m[1]));
-    assert.deepEqual([...set, "shown"].sort(), Object.keys(kept).sort(), "an entry of the viewer page's sessionStorage without its words in docs/privacy.md");
-    assertStates(privacy, "docs/privacy.md", "`sessionStorage`", ...Object.values(kept));
+    // the facts docs/privacy.md states of each entry the script keeps (session.set), and of the element's (SHOWN)
+    const kept = {
+        last: ["While the person signs in", "`sessionStorage`", "the link's address"],
+        view: ["While the person signs in", "`sessionStorage`", "and its view"],
+        shown: ["the address where the report last showed rows", "a reload"],
+        SHOWN: ["the view shown until another link opens or the tab closes"]
+    };
+    const set = new Set([...SCRIPT.matchAll(/session\.set\(\s*[`"']([A-Za-z][\w-]*)/g)].map((m) => m[1]));
+    assert.deepEqual([...set, "SHOWN"].sort(), Object.keys(kept).sort(), "an entry of the viewer page's sessionStorage without its facts in docs/privacy.md");
+    for (const parts of Object.values(kept)) {
+        assertStates(privacy, "docs/privacy.md", ...parts);
+    }
+    // what the page holds while the person signs in, the report deletes
+    for (const key of ["last", "view"]) {
+        assert.match(SCRIPT, new RegExp(`session\\.drop\\(\\s*["'\`]${key}["'\`]`), `the report keeps ${key}`);
+    }
+    assertStates(privacy, "docs/privacy.md", "The report deletes both");
 });

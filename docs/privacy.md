@@ -158,12 +158,10 @@ names the source in `records`. It is off by default. Once you grant it, this lea
 | A field at `show` for the person's profile | leaves, every value | as above |
 | A field at `values` or `summary` | stays. Its name is in `withheld` | the person learns the name only |
 | A field at `hide` | stays, also its name | nobody |
-| A view's filters | do not limit the rows | every row leaves, whatever the view filters |
+| A view's filters | do not limit the rows. Limit them with a source parameter, or a backend that answers per person | every row leaves, whatever the view filters |
 | The person's subject | stays, unless `audit.subject` puts it in the log | the log's readers |
 | The answer, after it is sent | not kept. The loaded data stays in memory as for any report ([memory](#memory)) | the person it was loaded for |
 
-- A view's filters do not limit the rows. A view only says which fields the page needs. Filters are
-  no permission. Limit the rows with a source parameter, or with a backend that answers per person.
 - The rows pass through the host application. It holds the whole answer in its memory, and the page
   holds it in the browser. The browser is not access control: whoever opens the page can read the
   rows ([security](security.md#rest)).
@@ -188,9 +186,11 @@ through the host application's server:
   the token nor the rows in the browser's storage.
 - The server's [viewer page](reference/records.md#records-viewer) signs the person in itself. A
   signed cookie holds the sign-in under way for up to 10 minutes: its random values and the link's
-  path and query, with its parameters. The answer clears it, and no session follows. The tab's
-  `sessionStorage` keeps the link's address and view until the tab closes, the view shown until
-  another link opens, and the address where a sign-in ended until the page starts again.
+  path and query, with its parameters. The answer deletes it, and no session follows.
+- While the person signs in, the tab's `sessionStorage` holds the link's address and its view. The
+  report deletes both when it opens.
+- The tab keeps the address where the report last showed rows, so that a reload shows the same
+  view. It keeps the view shown until another link opens or the tab closes.
 
 ## Recipients { #recipients }
 
