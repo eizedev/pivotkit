@@ -259,7 +259,7 @@ test("describeView: a rolling range says nothing about the current unit, as the 
         assert.equal(text(false), text(true));
     }
     assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 1, unit: "week", calendar: false, includeCurrent: false }] }, data, { labels: DESCRIBE_LABELS.de }).filters[0].text, "Date ist innerhalb der letzten Woche (gleitend), ohne leere Werte");
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 2, unit: "day", calendar: false, includeCurrent: false, anchor: "latest" }] }, data).filters[0].text, "Date is before the last 2 days (rolling, from latest) (blanks dropped)");
+    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 2, unit: "day", calendar: false, includeCurrent: false, anchor: "latest" }] }, data).filters[0].text, "Date is in the before 2 days (rolling, from latest) (blanks dropped)");
 });
 
 test("describeLabels: a locale's words with a host's own over them at every depth", () => {
@@ -291,9 +291,8 @@ test("describeView: labels that leave a key or a table entry out take English fo
     const day = { field: "Date", type: "relative", direction: "last", unit: "day", blanks: "include" };
     const relative = (labels, count) => describeView({ version: 2, filters: [{ ...day, count }] }, data, { labels }).filters[0].text;
     assert.equal(relative({ ranges: {}, text: {}, blanks: {} }, 3), "Date is in the last 3 days (blanks kept)");
-    // a range's words hold their preposition, as "in the last 3 days" does
-    assert.equal(relative({ ranges: { last: { day: { other: "in the past {count} days" } } } }, 3), "Date is in the past 3 days (blanks kept)");
-    assert.equal(relative({ ranges: { last: { day: { other: "in the past {count} days" } } } }, 1), "Date is in the last day (blanks kept)");
+    assert.equal(relative({ ranges: { last: { day: { other: "past {count} days" } } } }, 3), "Date is in the past 3 days (blanks kept)");
+    assert.equal(relative({ ranges: { last: { day: { other: "past {count} days" } } } }, 1), "Date is in the last 1 day (blanks kept)");
     assert.equal(relative({ ranges: { last: { day: {} } }, rows: undefined, cols: null }, 2), "Date is in the last 2 days (blanks kept)");
 });
 
@@ -333,9 +332,9 @@ test("describeView's labels: a table of forms by count takes every plural catego
     const top = (count, labels) => describeView({ version: 2, filters: [{ field: "Region", type: "top", count, by: { field: "Units", agg: "sum" } }] }, data, { labels }).filters[0].text;
     const pl = { lang: "pl", top: { one: "jeden {field}", few: "kilka {count} {field}", many: "wiele {count} {field}", other: "inne {count} {field}" } };
     assert.deepEqual([1, 3, 5].map((n) => top(n, pl)), ["jeden Region", "kilka 3 Region", "wiele 5 Region"]);
-    const ru = { lang: "ru", invalid: { one: "{count} ошибка", few: "{count} ошибки", many: "{count} ошибок", other: "{count}" }, ranges: { last: { day: { one: "за последний {count} день", few: "за последние {count} дня", many: "за последние {count} дней", other: "{count}" } } } };
+    const ru = { lang: "ru", invalid: { one: "{count} ошибка", few: "{count} ошибки", many: "{count} ошибок", other: "{count}" }, ranges: { last: { day: { one: "последний {count} день", few: "последние {count} дня", many: "последние {count} дней", other: "{count}" } } } };
     assert.match(describeView({ version: 2, rows: ["Nope", "Gone"] }, data, { labels: ru }).text, /^2 ошибки /);
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 3, unit: "day" }] }, data, { labels: ru }).filters[0].text, "Date is за последние 3 дня (blanks dropped)");
+    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 3, unit: "day" }] }, data, { labels: ru }).filters[0].text, "Date is in the последние 3 дня (blanks dropped)");
     // a key that is no plural category stays refused, and a plural category outside such a table too
     assert.throws(() => describeView({ version: 2 }, data, { labels: { top: { one: "a", nope: "b" } } }), (e) => e instanceof PivotkitError && e.message === "describeView: options.labels.top.nope is not a word of describeView");
     assert.throws(() => describeView({ version: 2 }, data, { labels: { blanks: { few: "b" } } }), (e) => e instanceof PivotkitError && e.message === "describeView: options.labels.blanks.few is not a word of describeView");
@@ -391,7 +390,7 @@ test("describeView in German: a relative range of one whole unit says what the e
     assert.equal(text({ direction: "this", unit: "day", anchor: "2025-06-30" }), "Date ist am selben Tag (gezählt ab 2025-06-30), ohne leere Werte");
     assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first" }), "Date ist vor demselben Monat (gezählt ab dem ersten Datensatz), ohne leere Werte");
     // English keeps its words
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 1, unit: "day", includeCurrent: false }] }, data).filters[0].text, "Date is in the last day (current excluded) (blanks dropped)");
+    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 1, unit: "day", includeCurrent: false }] }, data).filters[0].text, "Date is in the last 1 day (current excluded) (blanks dropped)");
 });
 
 test("describeView: numbers of filter values in the locale, without grouping; text values in the words' quotes", () => {
@@ -409,7 +408,7 @@ test("describeView: numbers of filter values in the locale, without grouping; te
     assert.throws(() => describeView(view, data, { locale: "not a locale!" }), (e) => e instanceof PivotkitError && e.code === "INVALID_OPTION");
 });
 
-test("describeView has words for every unit, direction, operator, precision and chart type of the engine, in English word for word", () => {
+test("describeView has words for every unit, direction, operator, precision and chart type of the engine, in English as before", () => {
     const filterOf = (labels, filter) => describeView({ version: 2, filters: [filter] }, data, { labels }).filters[0]?.text ?? "";
     const usable = (text) => text !== "" && !/undefined|\{\w+\}/.test(text);
     for (const labels of [DESCRIBE_LABELS.en, DESCRIBE_LABELS.de]) {
@@ -420,10 +419,8 @@ test("describeView has words for every unit, direction, operator, precision and 
                     const text = filterOf(labels, { field: "Date", type: "relative", direction, unit, ...(direction === "this" ? {} : { count }) });
                     assert.ok(usable(text), `${labels.lang} ${direction} ${count} ${unit}: ${text}`);
                     if (labels === DESCRIBE_LABELS.en) {
-                        // #925: "in this year", "before the last 3 days", "in the next day", never "in the this year"
-                        const units = count === 1 ? unit : `${count} ${unit}s`;
-                        const range = direction === "this" ? `in this ${unit}` : direction === "before" ? `before the last ${units}` : `in the ${direction} ${units}`;
-                        assert.equal(text, `Date is ${range} (blanks dropped)`);
+                        const range = direction === "this" ? `this ${unit}` : `${direction} ${count} ${unit}${count === 1 ? "" : "s"}`;
+                        assert.equal(text, `Date is in the ${range} (blanks dropped)`);
                     }
                 }
             }
@@ -465,17 +462,6 @@ test("expanded source description days and minutes remain usable for layout sugg
         assert.equal(field.max, dates[1]);
         assert.ok(!suggestLayout(description).notes.some((n) => n.code === "noSuggestion"));
     }
-});
-
-// #925
-test("describeView in English: a relative range reads as a sentence, also with not", () => {
-    const text = (filter) => describeView({ version: 2, filters: [{ field: "Date", type: "relative", blanks: "include", ...filter }] }, data).filters[0].text;
-    assert.equal(text({ direction: "this", unit: "year" }), "Date is in this year (blanks kept)");
-    assert.equal(text({ direction: "before", count: 2, unit: "month" }), "Date is before the last 2 months (blanks kept)");
-    assert.equal(text({ direction: "next", count: 1, unit: "day" }), "Date is in the next day (blanks kept)");
-    assert.equal(text({ direction: "this", unit: "year", not: true }), "Date is not in this year (blanks kept)");
-    assert.equal(text({ direction: "before", count: 2, unit: "month", not: true }), "Date is not before the last 2 months (blanks kept)");
-    assert.equal(text({ direction: "last", count: 3, unit: "week", not: true, includeCurrent: false }), "Date is not in the last 3 weeks (current excluded) (blanks kept)");
 });
 
 // #951

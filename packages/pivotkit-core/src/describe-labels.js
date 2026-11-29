@@ -18,7 +18,7 @@ import { isPlainObject } from "./util.js";
  * count 1), `adjacent` the one before or after it (includeCurrent false: "yesterday", "tomorrow")
  */
 /**
- * @typedef {object} Ranges  the relative ranges with their preposition: "in the last 3 years", "in this year"
+ * @typedef {object} Ranges  the relative ranges: "last 3 years", "this year"
  * @property {Readonly<Record<string, RangeForms>>} last
  * @property {Readonly<Record<string, RangeForms>>} next
  * @property {Readonly<Record<string, RangeForms>>} before
@@ -60,7 +60,7 @@ import { isPlainObject } from "./util.js";
  * @property {Readonly<Record<string, string>>} ops  a comparison with {value} (and {value2})
  * @property {string} precision  "{text} (by {precision})"
  * @property {Readonly<Record<string, string>>} precisions
- * @property {Phrase} relative  "{field} is {range}"
+ * @property {Phrase} relative  "{field} is in the {range}"
  * @property {Ranges} ranges  a relative range by direction and unit
  * @property {AnchoredRanges | null} anchoredRanges  one whole unit counted from an anchor that is not today
  *   ("am Tag davor" instead of "gestern"); null: `ranges` as they are
@@ -102,8 +102,8 @@ import { isPlainObject } from "./util.js";
  */
 /** @typedef {DescribeLabelsPart<DescribeLabels>} DescribeLabelsInput */
 
-/** The English ranges with their preposition: "in the last 3 years", "before the last year". */
-const enRanges = (words) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, Object.freeze({ one: `${words} ${u}`, other: `${words} {count} ${u}s` })])));
+/** The English ranges: "last 3 years", "this year". */
+const enRanges = (word) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, Object.freeze({ one: `${word} {count} ${u}`, other: `${word} {count} ${u}s` })])));
 
 /**
  * The German ranges, whole phrases by unit. `one` is a rolling range of one unit (with whole units
@@ -200,12 +200,12 @@ export const DESCRIBE_LABELS = Object.freeze({
         ops: Object.freeze({ "=": "{value}", ">": "greater than {value}", ">=": "at least {value}", "<": "less than {value}", "<=": "at most {value}", between: "between {value} and {value2}" }),
         precision: "{text} (by {precision})",
         precisions: Object.freeze({ year: "year", quarter: "quarter", month: "month", day: "day", hour: "hour" }),
-        relative: phrase("{field} is {range}", "{field} is not {range}"),
+        relative: phrase("{field} is in the {range}", "{field} is not in the {range}"),
         ranges: Object.freeze({
-            last: enRanges("in the last"),
-            next: enRanges("in the next"),
-            before: enRanges("before the last"),
-            this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, `in this ${u}`])))
+            last: enRanges("last"),
+            next: enRanges("next"),
+            before: enRanges("before"),
+            this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, `this ${u}`])))
         }),
         anchoredRanges: null,
         how: "{text} ({how})",

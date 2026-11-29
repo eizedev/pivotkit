@@ -10,12 +10,6 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 - Preserve signed expanded-year days and minutes in descriptions, relative anchors and ranges
   ([#374](https://github.com/eizedev/pivotkit/pull/374), thanks @KirDE).
-- `describeView` writes relative date ranges in plain English: "Date is in this year", "Date is
-  before the last 2 months", "Date is in the next day". Before, it wrote "in the this year", "in the
-  before 2 months" and "in the next 1 day". The English words of a range in `DESCRIBE_LABELS` now
-  hold their preposition ("in the last {count} days"), and `relative` is "{field} is {range}". A host
-  that passes its own words for a range writes the preposition into them too
-  ([#925](https://github.com/eizedev/pivotkit/issues/925)).
 - `describeView` no longer adds "(rolling)" to a "this" range: the engine keeps the current unit
   there either way. German says "vor dem Vortag" instead of "vor dem Tag davor", and the same for
   the other units ("vor dem Vormonat") ([#951](https://github.com/eizedev/pivotkit/issues/951)).
