@@ -15,7 +15,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   the other units ("vor dem Vormonat") ([#951](https://github.com/eizedev/pivotkit/issues/951)).
 - `describeView` writes field names and value labels in its texts as `describeSource` writes names:
   without control, invisible and direction characters, cut at 80 characters. Its parts keep them as
-  the view has them ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
+  the view has them. Its `errors` and `warnings` quote names without invisible and direction
+  characters too ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
 - Names in messages no longer get a double space where an invisible character follows a control
   character ([#1036](https://github.com/eizedev/pivotkit/issues/1036)).
 - `describeSource` with a `schema` that holds no list of `fields` throws `INVALID_ARGUMENT` instead of
