@@ -14,13 +14,17 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1026](https://github.com/eizedev/pivotkit/issues/1026)).
 - On a phone, the sort mark of a field's name in the table's header stays inside the name's zone
   fill, as on a wide report ([#983](https://github.com/eizedev/pivotkit/issues/983)).
-- A busy server's wait of one second says "1 second", not "1 seconds", in English and German. After
-  the second busy answer, the report does not try on its own once more and asks the person to
-  choose Try again (`labels.server.busy.stopped` and `stoppedAfter`). A host with its own busy
-  texts keeps them there too: its `text` and `textAfter` stand in until it gives those two.
-  `textAfter`, `saidAuto` and `stoppedAfter` take plural forms, and a host's single text still
-  applies to every count. The type `PartialLabels` takes both, and each server text on its own
+- A busy server's wait of one second says "1 second", not "1 seconds", in English and German:
+  `labels.server.busy.textAfter`, `saidAuto` and `stoppedAfter` take plural forms, and a host's
+  single text still applies to every count ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
+- After the second busy answer, the report does not try on its own once more and asks the person to
+  choose Try again, by the button's name (`labels.server.busy.stopped` and `stoppedAfter`, with
+  `{action}`) ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
+- A host with its own busy texts keeps them after the automatic try too: its `busy.text` and
+  `textAfter` stand in until it gives `stopped` and `stoppedAfter`
   ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
+- The type `PartialLabels` takes each server text on its own, and a count as one text or as plural
+  forms ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
 
 ## [0.12.0] - 2026-11-29
 
