@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { ACCESS_PARAM, paramsText, withQuery } from "../src/share.js";
 import { keptQuery, serverBase, serverRequestOf } from "../src/server-request.js";
 import { AUTO_RETRY_MAX, failureOf, fetchRows, retryAtOf, tokenOf } from "../src/server-rows.js";
-import { de, en, stateWords } from "../src/server-labels.js";
+import { de, en, serverLabels, stateWords } from "../src/server-labels.js";
+import { resolveLabels } from "../src/labels.js";
 import { keys } from "./helpers.js";
 
 const getToken = () => "pkb.token";
@@ -194,6 +195,30 @@ test("busy with the automatic try: the seconds left are shown, the wait is said 
     assert.equal(stateWords(failure, de, { locale: "de-DE", left: 3 }).text, "Gerade laden viele Berichte. Neuer Versuch in 3 s.");
     // without the automatic try: the server's wait as before, nothing said apart
     assert.equal(stateWords({ ...failure, retryAt: undefined }, en, { locale: "en-US" }).said, undefined);
+});
+
+test("busy counts its seconds in the language's plural forms: one second, not 1 seconds (#1041)", () => {
+    const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 1 };
+    assert.equal(stateWords(failure, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Try again in 1 second. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords(failure, de, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte. In 1 Sekunde erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.");
+    const auto = { ...failure, retryAt: 1 };
+    assert.equal(stateWords(auto, en, { locale: "en-US", lang: "en", left: 1 }).said, "Many reports are loading at the moment. The report tries again in 1 second.");
+    assert.equal(stateWords(auto, de, { locale: "de-DE", lang: "de", left: 1 }).said, "Gerade laden viele Berichte. Der Bericht versucht es in 1 Sekunde erneut.");
+    assert.equal(stateWords({ ...failure, retryAfter: 2 }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment. Try again in 2 seconds. If it keeps happening, tell your IT support.");
+});
+
+test("busy after the report tried again on its own: it says it has stopped trying by itself, with the server's wait or without (#1041)", () => {
+    const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, stopped: true };
+    assert.equal(stateWords(failure, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in 10 seconds. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords({ ...failure, retryAfter: 1 }, de, { locale: "de-DE", lang: "de" }).text, "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In 1 Sekunde erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.");
+    assert.equal(stateWords({ ...failure, retryAfter: undefined }, en, { locale: "en-US", lang: "en" }).text, "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in a moment. If it keeps happening, tell your IT support.");
+    assert.equal(stateWords({ ...failure, retryAfter: undefined }, de, { locale: "de-DE", lang: "de" }).action, "retry");
+});
+
+test("a host's busy text written as one text, as before the plural forms, still applies to every count", () => {
+    const t = serverLabels(resolveLabels("en-US", { server: { busy: { textAfter: "Wait {seconds} s, please." } } }));
+    assert.equal(stateWords({ state: "busy", host: "h", retryAfter: 1 }, t, { locale: "en-US", lang: "en" }).text, "Wait 1 s, please.");
+    assert.equal(stateWords({ state: "busy", host: "h", retryAfter: 5 }, t, { locale: "en-US", lang: "en" }).text, "Wait 5 s, please.");
 });
 
 test("the server's texts write IT-Support with a plain hyphen", () => {

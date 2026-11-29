@@ -80,7 +80,7 @@ function useSecondsLeft(at) {
 function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact = false }) {
     const t = serverLabels(labels);
     const left = useSecondsLeft(failure.retryAt);
-    const w = stateWords(failure, t, { locale, shownAt, left });
+    const w = stateWords(failure, t, { locale, lang: labels.lang, shownAt, left });
     const look = LOOK[failure.state] ?? LOOK.unreachable;
     const button =
         w.action === "reload" ? (

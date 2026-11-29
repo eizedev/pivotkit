@@ -6,7 +6,7 @@
  * merged by serverLabels(), as the import UI's are. {name} placeholders are filled by fill().
  */
 
-import { MENU_TEXTS, fill, mergeLabels } from "./labels.js";
+import { MENU_TEXTS, fill, mergeLabels, plural } from "./labels.js";
 
 export const en = {
     loading: { title: "Loading the report…", text: "The report gets its data from the server. A large report takes a few seconds." },
@@ -62,12 +62,24 @@ export const en = {
     busy: {
         title: "The report server is busy",
         text: "Many reports are loading at the moment. Try again in a moment. If it keeps happening, tell your IT support.",
-        // the server said how long to wait (Retry-After)
-        textAfter: "Many reports are loading at the moment. Try again in {seconds} seconds. If it keeps happening, tell your IT support.",
+        // the server said how long to wait (Retry-After); a count: one text per plural category
+        textAfter: {
+            one: "Many reports are loading at the moment. Try again in {seconds} second. If it keeps happening, tell your IT support.",
+            other: "Many reports are loading at the moment. Try again in {seconds} seconds. If it keeps happening, tell your IT support."
+        },
         // the report tries again on its own once that wait has passed; {seconds} counts down
         textAuto: "Many reports are loading at the moment. Trying again in {seconds} s.",
         // what a screen reader hears of it, once: the count is not read out every second
-        saidAuto: "Many reports are loading at the moment. The report tries again in {seconds} seconds."
+        saidAuto: {
+            one: "Many reports are loading at the moment. The report tries again in {seconds} second.",
+            other: "Many reports are loading at the moment. The report tries again in {seconds} seconds."
+        },
+        // busy again after the report tried again on its own: it does not try once more by itself
+        stopped: "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in a moment. If it keeps happening, tell your IT support.",
+        stoppedAfter: {
+            one: "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in {seconds} second. If it keeps happening, tell your IT support.",
+            other: "Many reports are loading at the moment, and the report has stopped trying on its own. Try again in {seconds} seconds. If it keeps happening, tell your IT support."
+        }
     },
     support: "For IT support: {code}, request {id}",
     supportCode: "For IT support: {code}",
@@ -124,9 +136,20 @@ export const de = {
     busy: {
         title: "Der Berichtsserver ist ausgelastet",
         text: "Gerade laden viele Berichte. In einem Moment erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
-        textAfter: "Gerade laden viele Berichte. In {seconds} Sekunden erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
+        textAfter: {
+            one: "Gerade laden viele Berichte. In {seconds} Sekunde erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
+            other: "Gerade laden viele Berichte. In {seconds} Sekunden erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben."
+        },
         textAuto: "Gerade laden viele Berichte. Neuer Versuch in {seconds} s.",
-        saidAuto: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunden erneut."
+        saidAuto: {
+            one: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunde erneut.",
+            other: "Gerade laden viele Berichte. Der Bericht versucht es in {seconds} Sekunden erneut."
+        },
+        stopped: "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In einem Moment erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
+        stoppedAfter: {
+            one: "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In {seconds} Sekunde erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
+            other: "Gerade laden viele Berichte, und der Bericht versucht es nicht mehr von selbst. In {seconds} Sekunden erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben."
+        }
     },
     support: "Für den IT-Support: {code}, Anfrage {id}",
     supportCode: "Für den IT-Support: {code}",
@@ -161,7 +184,8 @@ export function serverLabels(labels) {
  * reader hears where it differs from the one shown (a count that changes every second).
  * @param {import("./server-rows.js").ServerFailure} failure
  * @param {ServerTexts} t
- * @param {{ locale: string, shownAt?: number | null, left?: number | null }} how  shownAt: when the rows shown were loaded (a banner); left: seconds until the automatic try (failure.retryAt)
+ * @param {{ locale: string, lang?: string, shownAt?: number | null, left?: number | null }} how  lang: the texts' language, for
+ *   their plural forms (labels.lang; default "en"); shownAt: when the rows shown were loaded (a banner); left: seconds until the automatic try (failure.retryAt)
  * @returns {{ title: string, text: string, said?: string, action: "reload" | "retry" | null, support: string | null }}
  */
 export function stateWords(failure, t, how) {
@@ -184,7 +208,7 @@ export function stateWords(failure, t, how) {
         case "large":
             return { title: t.large.title, text: failure.maxRows ? fill(t.large.text, { limit: count(failure.maxRows) }) : t.large.textValues, action: null, support };
         case "busy":
-            return busyWords(failure, t, count, how.left, support);
+            return busyWords(failure, t, { lang: how.lang ?? "en", locale: how.locale }, how.left, support);
         default:
             return { title: t.unreachable.title, text: time ? fill(t.unreachableData.text, { time }) : t.unreachable.text, action: "retry", support: time ? null : support };
     }
@@ -192,17 +216,22 @@ export function stateWords(failure, t, how) {
 
 /**
  * The words of "busy": with the automatic try, the seconds left (shown) and the wait (said once);
- * else the server's wait, or none.
+ * else the server's wait, or none, and whether the report has stopped trying on its own.
  * @param {import("./server-rows.js").ServerFailure} failure
  * @param {ServerTexts} t
- * @param {(n: number) => string} count
+ * @param {{ lang: string, locale: string }} lang
  * @param {number | null | undefined} left
  * @param {string | null} support
  */
-function busyWords(failure, t, count, left, support) {
+function busyWords(failure, t, lang, left, support) {
     const words = { title: t.busy.title, action: /** @type {const} */ ("retry"), support };
+    // a count of seconds in the plural form it takes, in {seconds} ("1 second", "2 seconds")
+    const seconds = (forms, n) => fill(plural(forms, n, lang), { seconds: n.toLocaleString(lang.locale) });
     if (failure.retryAt !== undefined && typeof left === "number") {
-        return { ...words, text: fill(t.busy.textAuto, { seconds: count(left) }), said: fill(t.busy.saidAuto, { seconds: count(Math.max(1, Math.ceil(failure.retryAfter ?? left))) }) };
+        return { ...words, text: fill(t.busy.textAuto, { seconds: left.toLocaleString(lang.locale) }), said: seconds(t.busy.saidAuto, Math.max(1, Math.ceil(failure.retryAfter ?? left))) };
     }
-    return { ...words, text: failure.retryAfter ? fill(t.busy.textAfter, { seconds: count(failure.retryAfter) }) : t.busy.text };
+    if (failure.retryAfter) {
+        return { ...words, text: seconds(failure.stopped ? t.busy.stoppedAfter : t.busy.textAfter, failure.retryAfter) };
+    }
+    return { ...words, text: failure.stopped ? t.busy.stopped : t.busy.text };
 }

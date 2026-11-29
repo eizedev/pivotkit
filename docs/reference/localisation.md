@@ -125,7 +125,8 @@ These texts are part of the first load:
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
 state, the buttons, and the lines for IT support. `{limit}`, `{seconds}`, `{time}`, `{code}`, `{id}`
 and `{host}` are filled in. A busy server's countdown has its own two texts: `busy.textAuto` on
-screen and `busy.saidAuto` for a screen reader. They load with the network code, English and German in one file. A host's own
+screen and `busy.saidAuto` for a screen reader. `busy.stopped` and `busy.stoppedAfter` say that the
+report has stopped trying on its own. They load with the network code, English and German in one file. A host's own
 language takes English there unless its `labels` give `server`.
 
 `labels.dataImport.formatNames` names the formats of the built-in readers and pivotkit-xlsx by the
@@ -152,8 +153,9 @@ report.labels = { zones: { values: "Kennzahlen" }, core: { grandTotal: "Summe" }
 
 The report fills in the `{name}` placeholders in a text. A count is an object with one text per
 plural category of the language. The counts are `rowsCount`, `rowsFiltered`, `drillCount`,
-`chartCategories` and `chartSeries`. The report picks the text with `Intl.PluralRules` for the
-labels' `lang`:
+`chartCategories` and `chartSeries`, and a busy server's seconds in `server.busy.textAfter`,
+`saidAuto` and `stoppedAfter`, which fill `{seconds}` instead of `{count}`. The report picks the
+text with `Intl.PluralRules` for the labels' `lang`:
 
 ```js
 { rowsCount: { one: "{count} row", other: "{count} rows" } }

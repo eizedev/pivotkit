@@ -14,6 +14,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1026](https://github.com/eizedev/pivotkit/issues/1026)).
 - On a phone, the sort mark of a field's name in the table's header stays inside the name's zone
   fill, as on a wide report ([#983](https://github.com/eizedev/pivotkit/issues/983)).
+- A busy server's wait of one second says "1 second", not "1 seconds", in English and German. After
+  the second busy answer, the report says that it has stopped trying on its own. A host with
+  its own language adds the texts `labels.server.busy.stopped` and `stoppedAfter`; `textAfter`,
+  `saidAuto` and `stoppedAfter` take plural forms, and a host's single text still applies to every
+  count ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
 
 ## [0.12.0] - 2026-11-29
 
