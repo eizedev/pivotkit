@@ -6,7 +6,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
-- Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter.
+### Added
+
+- Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter
+  ([#1042](https://github.com/eizedev/pivotkit/issues/1042), [#1057](https://github.com/eizedev/pivotkit/pull/1057), thanks @Archanachaurasiya30).
 
 ## [0.7.0] - 2026-11-29
 
