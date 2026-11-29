@@ -29,7 +29,9 @@ export function createDiscovery(context, { core, mode, resource, requiredScopes,
 
     /**
      * The Protected Resource Metadata: not found without OAuth for every method, read only (GET or HEAD,
-     * RFC 9728), AUTH_NOT_READY until the issuer is loaded.
+     * RFC 9728), AUTH_NOT_READY until one issuer is loaded. It names the first issuer as configured, so
+     * a client discovers the server while only that issuer is loading (issuer.js checks that its
+     * metadata names the same issuer).
      * @param {string} method  the request's method
      */
     function resourceMetadata(method) {
@@ -39,13 +41,12 @@ export function createDiscovery(context, { core, mode, resource, requiredScopes,
         if (method !== "GET" && method !== "HEAD") {
             return problem("METHOD_NOT_ALLOWED", "use GET or HEAD", { headers: { allow: "GET, HEAD" } });
         }
-        const metadata = core.metadata();
-        if (!metadata) {
+        if (!core.ready()) {
             return problem("AUTH_NOT_READY", "", { headers: { "retry-after": "10" } });
         }
         const offered = offeredScopes(options, "rest");
         const signInClient = options.rest?.signIn?.clientId;
-        return json({ resource: resource.href, authorization_servers: [metadata.issuer], ...(offered ? { scopes_supported: offered } : {}), resource_name: `${branding.name} REST`, ...(branding.docs !== null ? { resource_documentation: docsLink(branding.docs, "reference/rest/") } : {}), ...(signInClient ? { [SIGN_IN_CLIENT_FIELD]: signInClient } : {}) }, 200, { "cache-control": "max-age=300" });
+        return json({ resource: resource.href, authorization_servers: [core.issuer], ...(offered ? { scopes_supported: offered } : {}), resource_name: `${branding.name} REST`, ...(branding.docs !== null ? { resource_documentation: docsLink(branding.docs, "reference/rest/") } : {}), ...(signInClient ? { [SIGN_IN_CLIENT_FIELD]: signInClient } : {}) }, 200, { "cache-control": "max-age=300" });
     }
 
     return { openapi, resourceMetadata };

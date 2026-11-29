@@ -29,6 +29,9 @@ const refusedClients = new WeakMap();
  */
 export const refusedClientOf = (response) => refusedClients.get(response);
 
+/** Where the SDK serves the issuer's metadata for older clients (RFC 8414). */
+const AS_METADATA_PATH = "/.well-known/oauth-authorization-server";
+
 /** A JSON answer with a status and headers. */
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
@@ -125,15 +128,21 @@ export async function createAuth(context, runtime) {
             refusedClients.set(answer, String(/** @type {any} */ (authInfo).clientId));
             return answer;
         },
-        /** The discovery documents (RFC 9728, and the issuer's metadata for older clients), or undefined. */
+        /**
+         * The discovery documents (RFC 9728, and the issuer's metadata for older clients), or undefined
+         * until one issuer is loaded. RFC 9728's names the first issuer as configured, also while only
+         * that issuer is loading (issuer.js checks that its metadata names the same issuer); the
+         * issuer's own metadata waits for it.
+         */
         metadata(request) {
             const metadata = core.metadata();
-            if (!metadata) {
+            if (!core.ready() || (!metadata && new URL(request.url).pathname.replace(/\/$/, "") === AS_METADATA_PATH)) {
                 return undefined;
             }
             const offered = offeredScopes(options, "mcp");
             return oauthMetadataResponse(request, {
-                oauthMetadata: metadata,
+                // the SDK reads only the issuer for RFC 9728's document
+                oauthMetadata: metadata ?? /** @type {any} */ ({ issuer: core.issuer }),
                 resourceServerUrl: resource,
                 resourceName: branding.name,
                 ...(branding.docs !== null ? { serviceDocumentationUrl: new URL(/** @type {string} */ (docsLink(branding.docs, "reference/mcp/"))) } : {}),

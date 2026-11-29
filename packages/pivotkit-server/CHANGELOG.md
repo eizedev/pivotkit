@@ -22,6 +22,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   header's `typ`. It refuses it as an encrypted access token the server cannot read, not with the
   browser token's "get a new browser token", and the debug line says it is not a browser token
   ([#1017](https://github.com/eizedev/pivotkit/issues/1017)).
+- With `auth.issuers`, REST's resource metadata (`/.well-known/oauth-protected-resource/api/v1`)
+  answers once one issuer is loaded and names the first issuer as configured. It answered 503
+  `AUTH_NOT_READY` until the first issuer was loaded, so a client that discovers the server first
+  could not start, also when it signs in at another issuer
+  ([#1013](https://github.com/eizedev/pivotkit/issues/1013)).
 
 ## [0.7.0] - 2026-11-29
 
