@@ -20,7 +20,7 @@
 
 import { CodedError } from "pivotkit-core/internal";
 import { hkdfSync, randomBytes } from "node:crypto";
-import { EncryptJWT, jwtDecrypt } from "jose";
+import { EncryptJWT, decodeProtectedHeader, jwtDecrypt } from "jose";
 import { OperationError } from "pivotkit-report/operations";
 import { browserGrantOf } from "./auth.js";
 import { keySource } from "./key-source.js";
@@ -56,13 +56,29 @@ function browserSubkeysOf(key) {
 export const looksBrowser = (token) => token.length <= BROWSER_TOKEN.maxLength && /^[A-Za-z0-9_-]+\.\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
 
 /**
- * Why a browser token was refused: INVALID (shape, key, type, issuer, claims), EXPIRED or
- * NOT_YET_VALID. The message never holds the token.
+ * The type a compact JWE's protected header names (typ), unverified; null for a header that cannot be
+ * read or names none. A browser token names BROWSER_TOKEN.typ.
+ * @param {string} token  of looksBrowser's shape
  */
-/** @extends {CodedError<"INVALID" | "EXPIRED" | "NOT_YET_VALID", undefined>} */
+function typeOf(token) {
+    try {
+        const typ = decodeProtectedHeader(token).typ;
+        return typeof typ === "string" ? typ : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Why a browser token was refused: INVALID (shape, key, issuer, claims), EXPIRED, NOT_YET_VALID, or
+ * FOREIGN: a token of the same shape whose header does not name a browser token's type (another
+ * type, none, or a header that cannot be read), such as an identity provider's encrypted access
+ * token. The message never holds the token.
+ */
+/** @extends {CodedError<"INVALID" | "EXPIRED" | "NOT_YET_VALID" | "FOREIGN", undefined>} */
 export class BrowserTokenError extends CodedError {
     /**
-     * @param {"INVALID" | "EXPIRED" | "NOT_YET_VALID"} code
+     * @param {"INVALID" | "EXPIRED" | "NOT_YET_VALID" | "FOREIGN"} code
      * @param {string} message
      */
     constructor(code, message) {
@@ -167,6 +183,9 @@ export function createBrowserTokens(options, { env = process.env, now = Date.now
         async read(token) {
             if (!looksBrowser(token)) {
                 throw new BrowserTokenError("INVALID", "not a browser token");
+            }
+            if (typeOf(token) !== BROWSER_TOKEN.typ) {
+                throw new BrowserTokenError("FOREIGN", "an encrypted token of another type");
             }
             let payload;
             try {

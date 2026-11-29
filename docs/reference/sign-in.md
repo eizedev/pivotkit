@@ -123,7 +123,9 @@ download sign-in use, because the server names only the first one to clients:
 - Each issuer's metadata and keys load on their own. A token of an issuer that is not loaded yet
   gets 503, and the other issuers' tokens pass. `/readyz` answers 200 once one issuer is loaded and
   names the others' options in `waiting`, such as `auth.issuers[1].issuer`. The log warns about
-  them, as `check-config` does.
+  them, as `check-config` does. Once one issuer is loaded, the resource metadata of REST and MCP
+  name the first issuer, also while it is still loading. Only the first issuer's own metadata for
+  older MCP clients waits for it.
 - A [token exchange](sources.md#http-auth) serves the people of one issuer, named in
   `tokenExchange.issuer`. A person of another issuer does not see the source.
 - `check-config` lists each issuer with its own audience and scopes.

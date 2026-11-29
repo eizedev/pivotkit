@@ -68,3 +68,22 @@ export function tableKeyOf({ kind, id, configHash, params, identity, levels, lim
     }
     return canonicalJson([kind, id, configHash, privatePart([params ?? {}, identity]), levels, limits]);
 }
+
+/** @type {WeakMap<object, number>} a number per environment the { env } secrets are read from */
+const envIds = new WeakMap();
+let envCount = 0;
+
+/**
+ * The number of the environment a context reads its { env } secrets from (default process.env), for
+ * a cache key: two contexts with the same settings and another env have other secrets, so they never
+ * share a kept token or kept data.
+ * @param {Record<string, string | undefined> | undefined} env
+ */
+export function envIdOf(env = process.env) {
+    let id = envIds.get(env);
+    if (id === undefined) {
+        id = ++envCount;
+        envIds.set(env, id);
+    }
+    return id;
+}

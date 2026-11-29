@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SignJWT } from "jose";
+import { EncryptJWT, SignJWT } from "jose";
 import { callerOf, checkConfig, validateOptions } from "pivotkit-server";
 import { prepareHttpServe } from "pivotkit-server/internal";
 import { REST_ROUTES } from "../src/rest/routes.js";
@@ -172,6 +172,34 @@ test("every route but the rows route, /openapi.json and MCP refuse a browser tok
         // a download link's token is in its path and has its own syntax: a browser token opens nothing there
         assert.notEqual((await fetch(`${server.url}/downloads/${encodeURIComponent(token)}`)).status, 200);
         assert.ok(!JSON.stringify(server.log).includes(token));
+    } finally {
+        await server.close();
+    }
+});
+
+test("the rows route tells an identity provider's encrypted access token from a browser token by its header, and says which it is", async () => {
+    const { server, person } = await serverOf({ top: { log: "debug" } });
+    try {
+        // the browser token's shape (alg "dir": the key part empty), but another type: a provider's encrypted access token
+        const now = Math.floor(Date.now() / 1000);
+        const encrypted = await new EncryptJWT({ sub: "alice@example.com" }).setProtectedHeader({ alg: "dir", enc: "A256GCM", typ: "at+jwt" }).setIssuer("https://idp.example.com").setIssuedAt(now).setExpirationTime(now + 600).encrypt(new Uint8Array(32).fill(7));
+        assert.match(encrypted, /^[\w-]+\.\.[\w-]+\.[\w-]+\.[\w-]+$/, "the browser token's shape");
+        const refused = await rows(server, encrypted, { source: "sales" }, { origin: PAGE });
+        assert.equal(refused.status, 401);
+        assert.equal(refused.data.code, "INVALID_TOKEN");
+        assert.match(refused.data.detail, /^not a browser token, and the server cannot read it; if it is an encrypted access token/);
+        assert.doesNotMatch(refused.data.detail, /get a new/, "a new browser token would not help");
+        assert.equal(refused.data.expired, undefined);
+        assert.equal(refused.headers.get("access-control-allow-origin"), PAGE, "the page reads why");
+        const line = server.log.findLast((l) => /token refused/.test(String(l.message)));
+        assert.match(String(line?.message), /not a browser token/, JSON.stringify(line));
+        // a browser token whose key is gone is still refused as a browser token
+        const token = (await exchange(server, await person(), { source: "sales" })).data.token;
+        const parts = token.split(".");
+        const changed = [...parts.slice(0, 3), `${parts[3][0] === "A" ? "B" : "A"}${parts[3].slice(1)}`, parts[4]].join(".");
+        assert.match((await rows(server, changed, { source: "sales" })).data.detail, /browser token/);
+        // a header that is no JSON: refused, never a server error
+        assert.equal((await rows(server, `bm90LWpzb24..${parts.slice(2).join(".")}`, { source: "sales" })).status, 401);
     } finally {
         await server.close();
     }

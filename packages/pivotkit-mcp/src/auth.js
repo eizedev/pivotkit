@@ -125,15 +125,25 @@ export async function createAuth(context, runtime) {
             refusedClients.set(answer, String(/** @type {any} */ (authInfo).clientId));
             return answer;
         },
-        /** The discovery documents (RFC 9728, and the issuer's metadata for older clients), or undefined. */
+        /**
+         * The discovery documents (RFC 9728, and the issuer's metadata for older clients), or undefined
+         * until one issuer is loaded. RFC 9728's names the first issuer as configured, also while only
+         * that issuer is loading (issuer.js checks that its metadata names the same issuer); the
+         * issuer's own metadata waits for it.
+         */
         metadata(request) {
             const metadata = core.metadata();
-            if (!metadata) {
+            // the SDK strips one trailing slash the same way before it matches a path
+            const asksResourceMetadata = new URL(request.url).pathname.replace(/\/$/, "") === new URL(resourceMetadataUrl).pathname;
+            const firstLoaded = Boolean(metadata);
+            // until one issuer is loaded nothing; until the first is, RFC 9728's document alone, at its own path
+            if (!core.ready() || !(firstLoaded || asksResourceMetadata)) {
                 return undefined;
             }
             const offered = offeredScopes(options, "mcp");
             return oauthMetadataResponse(request, {
-                oauthMetadata: metadata,
+                // the SDK reads only the issuer for RFC 9728's document (test/oauth.test.js pins it)
+                oauthMetadata: metadata ?? /** @type {any} */ ({ issuer: core.issuer }),
                 resourceServerUrl: resource,
                 resourceName: branding.name,
                 ...(branding.docs !== null ? { serviceDocumentationUrl: new URL(/** @type {string} */ (docsLink(branding.docs, "reference/mcp/"))) } : {}),

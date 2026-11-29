@@ -6,6 +6,16 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Fixed
+
+- With `auth.issuers`, the resource metadata (`/.well-known/oauth-protected-resource/mcp`) answers
+  once one issuer is loaded and names the first issuer as configured. It answered 404 until the
+  first issuer was loaded. The issuer's own metadata for older clients
+  (`/.well-known/oauth-authorization-server`) still waits for it
+  ([#1013](https://github.com/eizedev/pivotkit/issues/1013)).
+- `create_link` takes a group of up to 256 characters in `access.group` (was 200). Connect a client
+  again so it sees the new input ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
+
 ## [0.7.0] - 2026-11-29
 
 ### Added
