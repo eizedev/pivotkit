@@ -24,8 +24,21 @@ export function createDiscovery(context, { core, mode, resource, requiredScopes,
     const authOptions = options.auth ?? {};
     let document = null;
 
-    /** The OpenAPI document, made once. */
-    const openapi = () => (document ??= openApiDocument({ branding, auth: authOptions, publicUrl: publicOriginOf(options) ?? undefined, issuer: core.metadata?.() ?? null, resource: resource.href, requiredScopes, offers: context.offers?.rest }));
+    /**
+     * The OpenAPI document, made once; with OAuth, kept only once the first issuer's metadata is
+     * loaded, so a document asked for earlier does not keep the scheme without its endpoints.
+     */
+    function openapi() {
+        if (document) {
+            return document;
+        }
+        const issuer = core.metadata?.() ?? null;
+        const made = openApiDocument({ branding, auth: authOptions, publicUrl: publicOriginOf(options) ?? undefined, issuer, resource: resource.href, requiredScopes, offers: context.offers?.rest });
+        if (mode !== "oauth" || issuer) {
+            document = made;
+        }
+        return made;
+    }
 
     /**
      * The Protected Resource Metadata: not found without OAuth for every method, read only (GET or HEAD,

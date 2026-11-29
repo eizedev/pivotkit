@@ -27,6 +27,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `AUTH_NOT_READY` until the first issuer was loaded, so a client that discovers the server first
   could not start, also when it signs in at another issuer
   ([#1013](https://github.com/eizedev/pivotkit/issues/1013)).
+- With OAuth, `/openapi.json` asked for before the first issuer's metadata is loaded no longer keeps
+  its `openIdConnect` scheme for the life of the process. Once the issuer is loaded, the document
+  names its authorization and token endpoints ([#1013](https://github.com/eizedev/pivotkit/issues/1013)).
 
 ## [0.7.0] - 2026-11-29
 
