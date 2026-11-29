@@ -1,6 +1,6 @@
 ---
 title: The viewer tab keeps the view shown until another link opens
-description: The viewer page drops the view shown when another link opens in the same tab, so each link opens with its own view or the source's default. A reload brings back the view shown. A unit test ties the page's words to the element's label keys. This amends 0023.
+description: The viewer page drops the view shown when another link opens in the same tab, so each link opens with its own view or the source's default. A reload brings back the view shown. This amends 0023.
 status: accepted
 date: 2026-11-29
 ---
@@ -12,9 +12,14 @@ Sources: [#1049](https://github.com/eizedev/pivotkit/issues/1049),
 [#1066](https://github.com/eizedev/pivotkit/pull/1066)
 
 This record amends [0023](0023-the-viewer-page-asks-before-it-signs-in-again.md) for what the tab
-keeps, and for one of its consequences. 0023 stays binding for everything else. 0023 is accepted and
-not edited, so it does not link here, as [0010](0010-signed-tokens-without-audience.md) does not
-link the record that amends it.
+keeps, and for one of its consequences. 0023 stays binding for everything else.
+
+[0001](0001-record-decisions.md) asks a record and the one that amends it to link each other. It also
+says an accepted record is not edited. 0023 is accepted, so it is not edited here and does not link
+this record. The records so far do both: [0012](0012-versioning-policy.md) links the record that
+amends it, while [0003](0003-no-database-or-file-store.md),
+[0010](0010-signed-tokens-without-audience.md), [0015](0015-live-rows-for-a-host-page.md) and
+[0021](0021-the-browser-path.md) do not.
 
 ## Context and Problem Statement
 
@@ -29,9 +34,6 @@ How long should the tab keep the view shown?
 The review of #1066 found two more points. A reload of a link with a view of its own opened with
 the link's view, since a link's view wins over the one kept. And the tab kept the address and view
 of every link it opened, until it closed.
-
-0023 also names as a consequence that the page's words repeat the element's label keys, and that
-only the browser test catches a rename. #1044 asked for a unit test or a shared constant.
 
 ## Considered Options
 
@@ -56,24 +58,21 @@ What the page does:
   fragment). In 0023 it kept the address only when the sign-in ended.
 - When the page starts at that address again, by a reload or Sign in again, the view shown comes
   back, also for a link with a view of its own. The page drops the link's view, as 0023 does after a
-  sign-in that ended.
+  sign-in that ended. A sign-in of that start that is refused or fails keeps both, so the next reload
+  still brings the view back.
 - Any other address drops the view shown. That holds also for the same link with another view, or
   with none. Before any rows came, the person had only the link's view, so it stays, as in 0023.
-- The tab keeps the link's address and view only while the person signs in. The report's page
-  deletes them when it opens.
-
-The label keys: a unit test (`tests/viewer-page.test.js`) checks that each of the page's words for
-the report is a text of the element's `labels.server`, with the same placeholders. A shared
-constant would need pivotkit-server to depend on pivotkit-react, which it does not.
+- The tab keeps the link's address with its view only while the person signs in. The report's
+  page deletes it when it opens, and uses its view only for that same link.
 
 ### Consequences
 
 - Good: a link opens with its own view or the source's default, whatever the tab showed before.
 - Good: a reload keeps the view shown, also of a link with a view of its own.
 - Good: the tab keeps less, and no entry for each link it opened.
-- Good: a rename of the element's label keys fails a unit test, not only the browser test. This
-  replaces 0023's consequence that only the browser test catches it.
-- Bad: the page names the element's entry, `pivotkit:view:`, a second time. The same unit test ties
-  it to the element's name.
+- Good: a rename of the element's label keys fails a unit test (#1044), not only the browser test,
+  which replaces 0023's consequence that only the browser test catches it.
+- Bad: the page names the element's entry, `pivotkit:view:`, a second time. A unit test ties it to
+  the element's name.
 - Bad: a person who opens another link and then the first one again gets the first link's view, not
   the one they shaped there.
