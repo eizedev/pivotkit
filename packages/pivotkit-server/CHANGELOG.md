@@ -28,8 +28,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 ### Fixed
 
 - The viewer page opens a later link in the same tab with that link's view, or the source's
-  default where the link has none. It opened with the view shown for the link before. The view
-  shown still comes back after a reload of the same address and after **Sign in again**
+  default where the link has none. It opened with the view shown for the link before. A reload
+  and **Sign in again** bring back the view shown, also for a link with a view of its own, which a
+  reload used to open with the link's view. The tab keeps the link's address and view only while
+  the person signs in, not one entry for every link opened
   ([#1049](https://github.com/eizedev/pivotkit/issues/1049)).
 - One limit for a group's length, `GROUP_MAX` of pivotkit-report: a token's groups,
   `auth.groupProfiles`, `rest.browser.groupTitles` and `create_link`'s `access.group` all take

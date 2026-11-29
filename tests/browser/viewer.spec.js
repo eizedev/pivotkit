@@ -222,11 +222,18 @@ test("a later link in the same tab opens with its own view or the source's defau
             await page.goto(`${viewer.server.url}${address}`);
             await expect(report.getByRole("button", { name: textOf("dragHandle", { field: "Region" }) })).toBeVisible();
         };
-        // a link with a view, which the person changes
+        // a link with a view, which the person changes; a reload keeps the view shown, not the link's
         await open(`/live/sales${FRAGMENT}`);
         await report.getByTestId("swap").click();
         await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
-        // the same link without its view is another link: the source's default
+        await page.reload();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
+        expect(page.url()).toBe(`${viewer.server.url}/live/sales`);
+        // the same link with its view opened anew after another address: the link's view; without its
+        // view it is another link again: the source's default
+        await open("/live/sales?other=1");
+        await open(`/live/sales${FRAGMENT}`);
+        await expect(report.getByTestId("zones-sub")).toContainText("Rows: Region");
         await open("/live/sales");
         await expect(empty).toBeVisible();
         await expect(report.getByTestId("pivot-table")).toHaveCount(0);
