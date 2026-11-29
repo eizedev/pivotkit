@@ -17,9 +17,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
-- Without pivotkit-element, the viewer page's `check-config` warning and log line name the command
-  with the range pivotkit-server takes, `npm install pivotkit-element@"^0.12.0"`, and `--global`
-  for a global install. The `check-config` warning links the viewer page's docs. A plain
+- The viewer page's `check-config` warning and log line for a missing pivotkit-element, and the
+  message for one outside the range, name the command with the range pivotkit-server takes as an
+  optional peer dependency, `npm install pivotkit-element@"<range>"`, and `--global` for a global
+  install. The `check-config` warning links the viewer page's docs. A plain
   `npm install pivotkit-element` could install a release the page refuses
   ([#1060](https://github.com/eizedev/pivotkit/issues/1060)).
 

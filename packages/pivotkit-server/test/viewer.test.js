@@ -393,6 +393,7 @@ test("viewer: a pivotkit-element outside the range pivotkit-server needs is name
     const dir = tempDir("old-element");
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "pivotkit-element", version: "0.1.0" }));
     assert.match(String(elementProblem(join(dir, "package.json"))), /^pivotkit-element 0\.1\.0 is installed, but the viewer page needs \^\d+\.\d+\.\d+: its report cannot read rows/);
+    assert.ok(String(elementProblem(join(dir, "package.json"))).endsWith(`; ${ELEMENT_INSTALL}`), "it names the command");
     // the one of this repository is in the range
     assert.equal(elementProblem(fileURLToPath(new URL("../../pivotkit-element/package.json", import.meta.url))), null);
     assert.equal(elementProblem(null), null, "not installed: viewerAssets says so");
@@ -449,7 +450,7 @@ test("viewer: off by default; without pivotkit-element the page says it is not a
         const r = await fetch(`${viewer.server.url}/live/sales`);
         assert.equal(r.status, 503);
         assert.match(await r.text(), /This server cannot show reports in the browser yet/);
-        assert.ok(viewer.server.log.some((l) => l.level === "warn" && /pivotkit-element is not installed/.test(l.message)));
+        assert.ok(viewer.server.log.some((l) => l.level === "warn" && /pivotkit-element is not installed/.test(l.message) && l.message.endsWith(ELEMENT_INSTALL)));
     } finally {
         await viewer.server.close();
     }
