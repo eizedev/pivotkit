@@ -28,6 +28,13 @@ export function run(args, { cwd, input, env = {}, timeout = 30_000 } = {}) {
             const bytes = Buffer.concat(out);
             resolve({ code, stdout: bytes.toString("utf8"), stderr: Buffer.concat(err).toString("utf8"), bytes });
         });
+        // EPIPE: the child ended before it read all of its stdin; its outcome still comes with "close"
+        child.stdin.on("error", (e) => {
+            if (/** @type {NodeJS.ErrnoException} */ (e).code !== "EPIPE") {
+                child.kill("SIGKILL");
+                reject(e);
+            }
+        });
         child.stdin.end(input ?? "");
     });
 }
