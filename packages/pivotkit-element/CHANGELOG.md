@@ -19,13 +19,21 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
 - A rule's list of items, opened again right after the first rule was added, stays open. See
   pivotkit-react's changelog ([#964](https://github.com/eizedev/pivotkit/issues/964)).
+- Relative quick choices count complete days on dates with a signed six-digit year, and a comparison
+  rule on dates before year 1 or after 9999 has a text field for such a day. See pivotkit-react's
+  and pivotkit-core's changelogs ([#374](https://github.com/eizedev/pivotkit/pull/374), thanks @KirDE).
+- The HTML report's filters and summary say no "(rolling)" for a "this" range, and German says
+  "vor dem Vortag". They write field names and value labels without control, invisible and direction
+  characters, and with no double space where such characters met. See pivotkit-core's changelog
+  ([#951](https://github.com/eizedev/pivotkit/issues/951), [#1034](https://github.com/eizedev/pivotkit/issues/1034),
+  [#1036](https://github.com/eizedev/pivotkit/issues/1036)).
 
 ### Changed
 
 - The load group `server` grows to 6.8 KiB gzip with those texts in English and German; its
   budget rises from 6.6 to 6.9 KiB.
-- The load group `report` rises from 29.8 to 29.9 KiB gzip: `describeView`'s messages lose
-  invisible and direction characters ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
+- The load group `report` grows by about 30 bytes gzip with those names, past its budget of 29.8 KiB;
+  the budget rises to 29.9 KiB ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
 - CI measures the sizes on one Node release, `SIZE_NODE` in `build.js`, not on the newest Node 24.
   `npm run size` says when it runs on another release, whose zlib can give other sizes
   ([#1010](https://github.com/eizedev/pivotkit/issues/1010)).

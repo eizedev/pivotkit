@@ -291,9 +291,8 @@ whose pages reach `maxPages` and still name a next page answers `LIMIT_EXCEEDED`
 | 429, 502, 503, 504, a timeout, a network error | `SOURCE_UNAVAILABLE` "the source is not available right now; ...", `Retry-After` passed on | true |
 | anything else | `SOURCE_UNAVAILABLE` | false |
 
-The texts are pivotkit's, the same on REST and MCP. MCP adds the source's id and whether trying
-again may work. Every error names the request id. A backend's body never reaches a caller or the
-log.
+The texts are pivotkit's, the same on REST and MCP. MCP adds the source's id and whether trying again
+may work. Every error names the request id. A backend's body never reaches a caller or the log.
 
 The log has:
 
@@ -476,8 +475,7 @@ So a wrong secret looks like an empty answer to the caller: look at the log's wa
 header sign-in, the warning names the secret behind it.
 
 The log names only the token endpoint's status and its RFC 6749 `error` code, and drops
-`error_description`. It names a missing secret by its reference. It never names a secret or a
-token.
+`error_description`. It names a missing secret by its reference, never a secret or a token.
 
 #### Parameters bound to a claim { #http-claims }
 
@@ -706,8 +704,10 @@ The sources that use it answer `SOURCE_UNAVAILABLE` until it is there.
   without scopes
 - a backend's `auth` that no source uses, because each source has its own `http.auth`
 
-In the `Sources` and profile lines, an HTTP source's fields are known only after a load
-([reading check-config](rest.md#check-config)).
+Under `Sources`, each parameter with a `title` gets a line below its source, such as
+`parameter region: Sales region`: the name a live report shows. A `title` on a parameter bound to a
+[claim](#http-claims) is a warning instead, as a report never names that parameter. In the `Sources`
+and profile lines, an HTTP source's fields are known only after a load ([reading check-config](rest.md#check-config)).
 
 `pivotkit-server check-source <id> [--param name=value ...] [--config file]` loads a source once as
 the server would, without an AI client. The id and the options go in any order. It prints:
