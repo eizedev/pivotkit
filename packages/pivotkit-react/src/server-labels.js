@@ -240,7 +240,7 @@ function busyWords(failure, t, lang, left, support) {
     const action = t.unreachable.action;
     const seconds = (forms, n) => fill(plural(forms, n, lang), { seconds: n.toLocaleString(lang.locale), action });
     if (failure.retryAt !== undefined && typeof left === "number") {
-        return { ...words, text: fill(t.busy.textAuto, { seconds: left.toLocaleString(lang.locale) }), said: seconds(t.busy.saidAuto, Math.max(1, Math.ceil(failure.retryAfter ?? left))) };
+        return { ...words, text: fill(t.busy.textAuto, { seconds: left.toLocaleString(lang.locale) }), said: seconds(t.busy.saidAuto, Math.max(1, failure.retryIn ?? left)) };
     }
     if (failure.retryAfter) {
         return { ...words, text: seconds(failure.stopped ? t.busy.stoppedAfter : t.busy.textAfter, failure.retryAfter) };
