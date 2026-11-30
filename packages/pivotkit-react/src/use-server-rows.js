@@ -160,11 +160,13 @@ export function useServerRows(props, told = false) {
             }
             // this request's automatic try is used up: a busy answer to it asks for Try again (busy.stopped)
             const used = autoFor.current === asked.key;
-            const retryAt = used ? null : retryAtOf(got.failure);
+            const now = Date.now();
+            const retryAt = used ? null : retryAtOf(got.failure, now);
             if (retryAt !== null) {
                 autoFor.current = asked.key;
             }
-            const f = retryAt !== null ? { ...got.failure, retryAt } : used && got.failure.state === "busy" ? { ...got.failure, stopped: true } : got.failure;
+            // retryIn: the wait with its random share, so the seconds said match the seconds counted
+            const f = retryAt !== null ? { ...got.failure, retryAt, retryIn: Math.ceil((retryAt - now) / 1000) } : used && got.failure.state === "busy" ? { ...got.failure, stopped: true } : got.failure;
             setState((s) => ({ ...s, failure: f, done: readId }));
             tell({ state: f.state, ...(f.code ? { code: f.code } : {}), ...(f.status ? { status: f.status } : {}), ...(f.requestId ? { requestId: f.requestId } : {}) });
         })()
