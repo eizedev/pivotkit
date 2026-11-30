@@ -64,7 +64,7 @@ import { isPlainObject } from "./util.js";
  * @property {Phrase} relative  "{field} is {range}"; each range brings its own preposition ("in the last 3 days", "today")
  * @property {Ranges} ranges  a relative range by direction and unit
  * @property {AnchoredRanges | null} anchoredRanges  one whole unit counted from an anchor that is not today
- *   ("on the day before" instead of "yesterday"); null: `ranges` as they are
+ *   ("on the day before" instead of "yesterday"); a host's null keeps the base's table, as for every word
  * @property {string} how  "{text} ({how})": how a relative range is counted
  * @property {string} rolling
  * @property {string} currentExcluded
