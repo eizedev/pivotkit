@@ -896,15 +896,7 @@ provider's documentation and in a decoded access token of your own. Examples:
 
 === "Authentik"
 
-    ```json
-    { "auth": { "mode": "oauth",
-        "issuer": "https://auth.example.com/application/o/pivotkit/",
-        "resource": "https://reports.example.com/mcp",
-        "audience": ["<the provider's client id>"],
-        "requiredScopes": ["pivotkit"] } }
-    ```
-
-    The provider's settings in Authentik (signing key, scope mapping, client type):
+    The `auth` settings, and the provider's in Authentik (signing key, scope mapping, client type):
     [Sign-in with Authentik](sign-in.md#authentik).
 
 === "Keycloak"

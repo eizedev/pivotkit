@@ -112,26 +112,7 @@ to `Report.jsx`.
 
 ## 2. Render the first report { #the-first-report }
 
-```jsx
-import { PivotReport } from "pivotkit-react";
-import "pivotkit-react/styles.css";
-
-const rows = [
-    { Region: "North", Product: "A", Sales: 120, Date: "2026-01-05" },
-    { Region: "South", Product: "B", Sales: 340, Date: "2026-02-14" }
-    // ...
-];
-
-export function SalesReport() {
-    return (
-        <PivotReport
-            data={rows}
-            defaultView={{ rows: ["Region"], cols: ["Product"], values: [{ field: "Sales", agg: "sum" }] }}
-            height={640}
-        />
-    );
-}
-```
+`Report.jsx` of the [app above](#a-complete-app) renders the first report:
 
 - `data` is an array of plain objects. Every key is a field. The report recognises numbers, text,
   booleans and dates by itself. Dates can be `Date` objects or ISO strings such as `"2026-01-05"`.

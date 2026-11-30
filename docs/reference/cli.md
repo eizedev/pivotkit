@@ -41,19 +41,7 @@ each file is and what to run next.
 It never writes over a file. When one of its files is there, it writes nothing (exit 2, `EXISTS`).
 Each file is linked into place, so a file that appears while it writes is not replaced either.
 
-```text
-$ pivotkit example
-Wrote 3 files into this directory:
-  sales.csv                  the data: 2,000 rows of generated sales, as the report's Export → Source data writes it
-  sales.pivotkit.json        a view: Revenue by region and category (a table)
-  sales-chart.pivotkit.json  a view: Monthly revenue trend (a line chart)
-Next:
-  pivotkit render sales.pivotkit.json --data sales.csv -o sales.html    (an HTML report: open it in a browser)
-  pivotkit validate sales-chart.pivotkit.json --data sales.csv --strict
-  pivotkit describe sales.csv
-Other examples: pivotkit example weather, pivotkit example templates
-```
-
+[Getting started](../getting-started/cli.md#try-it) shows what it prints.
 
 | Example | Files | What |
 | --- | --- | --- |
@@ -254,15 +242,7 @@ pivotkit render sales.xlsx --rows Region --cols "Order date" --group "Order date
   --values sum:Revenue -o by-quarter.html --save-view by-quarter.pivotkit.json
 ```
 
-```text
-$ pivotkit describe sales.csv --suggest -o draft.pivotkit.json
-draft: rows Region; columns Month by month; values Sum of Units
-  other text fields: Country, Product, Category, Channel
-  other numbers: Revenue, Discount
-  to change a part: pivotkit describe sales.csv --suggest --values sum:Revenue (or --rows, --cols, --group <field>:<unit>)
-wrote draft.pivotkit.json: a draft view of sales.csv
-next: pivotkit render draft.pivotkit.json --data sales.csv -o draft.html
-```
+[Getting started](../getting-started/cli.md#from-your-file) shows a draft and how to change it.
 
 ### What --suggest picks { #suggest }
 
