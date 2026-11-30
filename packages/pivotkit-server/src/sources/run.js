@@ -188,6 +188,31 @@ export function sourceFailure(error) {
 /** How a log line names a failure, never with the source's words. */
 const kindOf = (error) => (read(error, WAIT_SETTING) ? `time limit ${read(error, WAIT_SETTING)}` : read(error, TIMED_OUT) ? "time limit" : error instanceof SourceError ? `SourceError ${error.code}${error.status !== undefined ? ` (status ${error.status})` : ""}` : hasNetworkCode(error) ? "network error" : String(read(error, "name") ?? "error").slice(0, 60));
 
+/**
+ * Runs `run` with the caller's signal and one that fires after `wait.ms`; when that one ends it (not
+ * the caller), `onLimit` answers with the wait's error, marked as the time limit's with its setting.
+ * @template T
+ * @param {{ ms: number, setting: string }} wait
+ * @param {AbortSignal | undefined} callerSignal
+ * @param {(signal: AbortSignal) => Promise<T>} run
+ * @param {(error: Error) => T} onLimit
+ * @returns {Promise<T>}
+ */
+async function within(wait, callerSignal, run, onLimit) {
+    const limit = new AbortController();
+    const timer = setTimeout(() => limit.abort(Object.assign(new Error(`the caller waited ${wait.ms} ms for the load (${wait.setting})`), { [TIMED_OUT]: true, [WAIT_SETTING]: wait.setting })), wait.ms);
+    try {
+        return await run(callerSignal ? AbortSignal.any([callerSignal, limit.signal]) : limit.signal);
+    } catch (e) {
+        if (e === limit.signal.reason && !callerSignal?.aborted) {
+            return onLimit(/** @type {Error} */ (e));
+        }
+        throw e;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 /** A log line's fields for a caller's own wait that ended: the cause and the setting. */
 const waitFields = (error) => (read(error, WAIT_SETTING) ? { cause: "timeout", setting: read(error, WAIT_SETTING) } : {});
 
@@ -320,7 +345,8 @@ export function createLoadRunner(parts = {}) {
      */
     async function runLoad(key, load, how) {
         try {
-            return await attempt(key, load, how);
+            // a caller's own wait leaves the load as a caller that went away, and answers as its time limit
+            return await (how.wait ? within(how.wait, how.signal, (signal) => attempt(key, load, { ...how, signal }), (e) => failed(key, e, how)) : attempt(key, load, how));
         } catch (e) {
             // made here, in the caller's own request, so its id is the caller's even for a shared load
             throw e instanceof LoadFailure ? sourceFailure(e.error) : e;
@@ -365,26 +391,9 @@ export function createLoadRunner(parts = {}) {
                 own.work.finally(() => inflight.get(key) === own && inflight.delete(key)).catch(() => undefined);
             }
         }
-        if (!how.wait) {
-            const joined = join(shared, key, how.signal);
-            emit({ type: "join", key, source: how.source });
-            return joined;
-        }
-        const { ms, setting } = how.wait;
-        const limit = new AbortController();
-        const timer = setTimeout(() => limit.abort(Object.assign(new Error(`the caller waited ${ms} ms for the load (${setting})`), { [TIMED_OUT]: true, [WAIT_SETTING]: setting })), ms);
-        const joined = join(shared, key, how.signal ? AbortSignal.any([how.signal, limit.signal]) : limit.signal);
+        const joined = join(shared, key, how.signal);
         emit({ type: "join", key, source: how.source });
-        try {
-            return await joined;
-        } catch (e) {
-            if (limit.signal.aborted && e === limit.signal.reason && !how.signal?.aborted) {
-                return failed(key, e, how);
-            }
-            throw e;
-        } finally {
-            clearTimeout(timer);
-        }
+        return joined;
     }
 
     /**

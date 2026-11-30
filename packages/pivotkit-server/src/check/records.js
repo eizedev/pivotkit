@@ -30,10 +30,16 @@ import { heading, plain, problem, warning } from "./format.js";
 import { nameText } from "./sources.js";
 
 /**
- * How long a code or HTTP source's own load may take (its timeMs), or null for a file source.
+ * The line for a code or HTTP source whose own load may take longer (its timeMs) than the rows route
+ * waits for it (rest.records.loadMs); none for a file source or one within it.
+ * @param {string} id
  * @param {any} source  options.sources[id], checked
+ * @param {number} loadMs
  */
-const loadTimeOf = (source) => (source.load ? (source.timeMs ?? CODE_DEFAULTS.timeMs) : source.http ? httpSettingsOf(source).timeMs : null);
+function loadNotes(id, source, loadMs) {
+    const loadTime = source.load ? (source.timeMs ?? CODE_DEFAULTS.timeMs) : source.http ? httpSettingsOf(source).timeMs : 0;
+    return loadTime > loadMs ? [plain(`${id}: loads for up to ${loadTime / 1000} s (timeMs), here for ${loadMs / 1000} s (rest.records.loadMs); then its last good data or SOURCE_UNAVAILABLE`, 2)] : [];
+}
 
 /** What a token that is no person gets, as a PROBLEM's effect says it. */
 const NO_PERSON = "the server starts; it gets NOT_ALLOWED from POST /api/v1/sources/records";
@@ -73,10 +79,7 @@ export async function section(options, _registry, runtime) {
             if (ownMax !== undefined) {
                 items.push(plain(`${id}: at most ${ownMax.toLocaleString("en-US")} rows (sources.${id}.records.maxRows)`, 2));
             }
-            const loadTime = loadTimeOf(source);
-            if (loadTime !== null && loadTime > bounds.loadMs) {
-                items.push(plain(`${id}: loads for up to ${loadTime / 1000} s (timeMs), here for ${bounds.loadMs / 1000} s (rest.records.loadMs); then its last good data or SOURCE_UNAVAILABLE`, 2));
-            }
+            items.push(...loadNotes(id, source, bounds.loadMs));
             if (columns) {
                 const levels = columns.names.map((n) => /** @type {const} */ ([n, levelOf(policy, n)]));
                 const leave = levels.filter(([, l]) => l === "show").map(([n]) => nameText(n));
