@@ -35,7 +35,7 @@ const PROBLEMS = Object.freeze({
     415: "The body is not JSON (or multipart/form-data with data, where allowed), or the file's format is not read.",
     422: "The file cannot be read, or (file route) the view has errors.",
     429: "Too many requests: wait as Retry-After says.",
-    502: "The source failed, or the server cannot read its print template, or (render, draft) the report could not be stored: give the operator the request id; retryable says whether to try again.",
+    502: "The source failed, or (html) the server cannot read its print template (SOURCE_UNAVAILABLE); or (render, draft) the report could not be stored (UPLOAD_FAILED). Give the operator the request id. retryable says whether to try again, Retry-After when, where known.",
     503: "Busy or not ready: try again as Retry-After says.",
     504: "The report took longer than the server allows."
 });
