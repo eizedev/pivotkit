@@ -1,6 +1,7 @@
 // Runs the REST service as a program meets it: serve() on a free port, requests with fetch or raw
 // node:http (for what fetch will not send: two Authorization headers, a lying Content-Length), the
 // command as an operator runs it, and a certificate for TLS on loopback.
+import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -294,3 +295,23 @@ export const ALL_SHOWN = Object.freeze({ default: "show" });
 export const token = (name) => callerOf("token", { token: "", clientId: name, scopes: [], expiresAt: 0, extra: { allScopes: true } });
 /** An OAuth caller without a usable subject: no identity. */
 export const nobody = () => callerOf("oauth", { token: "jwt", clientId: "bot", scopes: [], expiresAt: 0, extra: { subject: null, issuer: "https://issuer.example" } });
+
+/**
+ * Checks a sign-in cookie's Set-Cookie header: its name, its attributes, and a Max-Age of the sign-in
+ * window counted in whole seconds from when the server wrote it. The server counts from its own
+ * second, so a second that ends during the request takes one off: the bounds come from the seconds
+ * before and after the request, not from a fixed number.
+ * @param {string | null} header  the Set-Cookie header
+ * @param {string} name  the cookie's name
+ * @param {number} seconds  the sign-in window
+ * @param {number} before  `Date.now()` before the request
+ * @param {number} after  `Date.now()` after it
+ */
+export function assertSignInCookie(header, name, seconds, before, after) {
+    const match = new RegExp(`^${literal(name)}=.+; Max-Age=(\\d+); Path=/; HttpOnly; SameSite=Lax; Secure$`).exec(header ?? "");
+    assert.ok(match, `a ${name} cookie with its attributes: ${header}`);
+    const maxAge = Number(match[1]);
+    const lag = Math.floor(after / 1000) - Math.floor(before / 1000);
+    assert.ok(maxAge <= seconds && maxAge >= seconds - lag, `Max-Age ${maxAge} for a window of ${seconds} s, with ${lag} s passed during the request`);
+}
+

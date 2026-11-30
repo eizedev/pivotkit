@@ -17,7 +17,7 @@ import { dispositionOf, filenameOf } from "../src/downloads/files.js";
 import { sizeText } from "../src/downloads/pages.js";
 import { SIGN_IN_CALLBACKS } from "../src/downloads/sign-in.js";
 import { NO_LINK_NOTE, deliver, linkFor, resourceLinkOf } from "../src/delivery.js";
-import { BY_REGION, call, factsOf, raw, restServer, SALES_CSV, tempDir, TOKEN, untilReady, workspace } from "./helpers.js";
+import { assertSignInCookie, BY_REGION, call, factsOf, raw, restServer, SALES_CSV, tempDir, TOKEN, untilReady, workspace } from "./helpers.js";
 import { localIssuer, signingKey } from "./auth/local-issuer.js";
 import { createContext } from "../src/context.js";
 import { until } from "../../../tests/until.js";
@@ -732,10 +732,11 @@ test("signIn: the person who asked opens the report after signing in; PKCE, stat
         assert.ok(output.url.startsWith(`${PUBLIC}/downloads/`));
         // the subject is not readable from the link
         assert.doesNotMatch(Buffer.from(output.url.split("/downloads/")[1].split(".")[0], "base64url").toString(), /alice/);
+        const before = Date.now();
         const redirect = await open(output.url);
         assert.equal(redirect.status, 302);
         assertBaseHeaders(redirect.headers);
-        assert.match(redirect.headers.get("set-cookie") ?? "", /^__Host-pivotkit-dl=.+; Max-Age=600; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
+        assertSignInCookie(redirect.headers.get("set-cookie"), "__Host-pivotkit-dl", 600, before, Date.now());
         const cookie = cookieOf(redirect);
         const { code, state } = signInAt(/** @type {string} */ (redirect.headers.get("location")), "alice");
         const got = await callback(code, state, cookie);

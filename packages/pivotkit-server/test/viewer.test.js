@@ -18,7 +18,7 @@ import { DOCS_SITE } from "../src/options/branding.js";
 import { TEXTS, VIEWER_CSP } from "../src/viewer/pages.js";
 import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../src/viewer/assets.js";
 import { cookieJar } from "../src/downloads/tokens.js";
-import { call, factsOf, restServer, tempDir, untilReady, workspace } from "./helpers.js";
+import { assertSignInCookie, call, factsOf, restServer, tempDir, untilReady, workspace } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
 import { until } from "../../../tests/until.js";
 
@@ -161,8 +161,9 @@ test("viewer: the link's page signs nobody in; the sign-in's callback answers th
             }
         }
 
+        const before = Date.now();
         const { redirect, page, html, data, code, state } = await signedIn(viewer, "/live/team?team=north", "alice");
-        assert.match(redirect.headers.get("set-cookie") ?? "", /^__Host-pivotkit-live=.+; Max-Age=600; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
+        assertSignInCookie(redirect.headers.get("set-cookie"), "__Host-pivotkit-live", 600, before, Date.now());
         assert.equal(page.status, 200);
         assert.equal(page.headers.get("content-security-policy"), VIEWER_CSP);
         assert.equal(page.headers.get("cache-control"), "no-store");
