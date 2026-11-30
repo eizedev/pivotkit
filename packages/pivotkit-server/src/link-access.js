@@ -30,6 +30,8 @@ import { OperationError } from "pivotkit-report/operations";
 import { browserGrantOf, isExternalCaller } from "./auth.js";
 import { mac, sameText } from "./downloads/tokens.js";
 import { browserPathUsed, browserSettingsOf } from "./options/browser.js";
+import { signedInForDelivery } from "./delivery.js";
+import { isViewerLink } from "./viewer/pages.js";
 
 /** The name of the query parameter that carries the level. */
 export const ACCESS_PARAM = "pk-access";
@@ -83,11 +85,19 @@ function groupOf(options, caller, given) {
 }
 
 /**
+ * Why a link only for its maker is refused when it opens on the viewer page and the maker signed in
+ * through another of auth.issuers than the first. PROVISIONAL wording: the maintainer picks the
+ * final text (#441).
+ */
+export const ME_LINK_OTHER_ISSUER = "a link only for you would not open for you here: this report's page signs people in through another identity provider than yours; choose signedIn or a group";
+
+/**
  * The pk-access value of a level for a link a caller makes, and the level as create_link shows it
  * (`shown`: a group by its title where the operator gives one, else as the sign-in carries it).
  * NOT_ALLOWED on a server without the browser path (no profile reads rows), for a level the
- * instance does not offer, a group the caller is not in, and "me" or a group for a person of an
- * external issuer (record 0014: no links bound to a sign-in).
+ * instance does not offer, a group the caller is not in, "me" or a group for a person of an
+ * external issuer (record 0014: no links bound to a sign-in), and "me" on the viewer page for a
+ * person of another than the first of auth.issuers (ME_LINK_OTHER_ISSUER).
  * @param {() => Promise<{ access: Buffer }>} keys
  * @param {import("./config.js").ServerOptions} options
  * @param {import("./registry.js").Caller} caller
@@ -115,6 +125,11 @@ export async function linkAccessOf(keys, options, caller, source, { level, group
         const grant = browserGrantOf(caller);
         if (!grant) {
             throw new OperationError("NOT_ALLOWED", "only a person who signed in can make a link for themselves");
+        }
+        // the viewer page signs in at the server's first issuer only (viewer.js): a person of another
+        // of auth.issuers could never open a link bound to them there (#441)
+        if (isViewerLink(/** @type {any} */ (options.sources?.[source])?.link) && !signedInForDelivery(caller, options)) {
+            throw new OperationError("NOT_ALLOWED", ME_LINK_OTHER_ISSUER);
         }
         body.d = digestOf(key, ["me", source, body.t, body.n, ...grant.basis]);
     } else if (named) {

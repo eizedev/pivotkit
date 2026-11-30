@@ -319,6 +319,9 @@ the sign-in carries it (`group`).
   `signedIn` where that is offered, and is refused otherwise. So `me` and `group` beside `signedIn`
   hold only while the link keeps its `pk-access`. `check-config` warns about this mix.
 - A person of an [external issuer](tokens.md#external-issuers) gets `signedIn` links only.
+- The [viewer page](#records-viewer) signs people in at the first entry of `auth.issuers`. A `me`
+  link to it from a person of another issuer would never open for them, so `create_link` refuses it
+  with `NOT_ALLOWED`. A `me` link to a host page is made as before.
 
 ### Group titles of a live link { #records-group-titles }
 
