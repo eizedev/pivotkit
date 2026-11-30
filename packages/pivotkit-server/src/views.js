@@ -479,7 +479,12 @@ const holdsUnseenValues = (named, policy) => valueFields(named.view).some((f) =>
  * @returns {Promise<{ name: string, title: string, description?: string, view: Record<string, any> }>}
  */
 export async function viewOf(context, id, name, caller) {
-    const policy = context.registry.usablePolicyOf(id, caller, { surface: "rest" });
+    // the sources GET /sources lists for the caller; any other id answers as resolve does
+    if (!(await context.registry.list(caller, { files: false })).some((s) => s.id === id)) {
+        await context.registry.resolve(id, caller, { files: false, surface: "rest" });
+        throw new OperationError("SOURCE_NOT_FOUND", `no source "${String(id).slice(0, 80)}"; GET /sources lists them`);
+    }
+    const policy = context.registry.policyOf(id, caller);
     if (!isViewName(name)) {
         throw new OperationError("INVALID_INPUT", "a view's name has letters, digits, - and _, at most 80; GET /sources lists the views");
     }

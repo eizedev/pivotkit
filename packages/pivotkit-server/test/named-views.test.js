@@ -182,7 +182,8 @@ test("GET /sources/{id}/views/{name} gives a view a caller may know of itself, u
 
         // a source the caller may not use answers as one that is not there; a name that is no name says what one is
         assert.equal((await get(TOKEN, "nothing", "by-region")).data.code, "SOURCE_NOT_FOUND");
-        assert.equal((await get(TOKEN, "file:data/sales.csv", "by-region")).status, 404);
+        // a file path is refused as GET /sources/{id} refuses it
+        assert.equal((await get(TOKEN, "file:data/sales.csv", "by-region")).data.code, "FILES_NOT_ALLOWED");
         const bad = await get(TOKEN, "sales", "by region");
         assert.equal(bad.status, 400);
         assert.match(bad.data.detail, /letters, digits, - and _/);

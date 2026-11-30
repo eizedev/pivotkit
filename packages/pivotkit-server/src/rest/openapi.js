@@ -88,8 +88,20 @@ const NAMED_VIEW_INPUT = {
     anyOf: [...VIEW_INPUT.anyOf.slice(0, 2), { type: "string", description: "A view or a view file as JSON text, or a named view's name." }]
 };
 
-/** The path parameter of a named view (GET /sources/{id}/views/{name}). */
-const VIEW_NAME_PARAMETER = Object.freeze({ name: "name", in: "path", required: true, description: "A view's name, as GET /sources lists it for the source.", schema: { type: "string", pattern: VIEW_NAME.source } });
+/** The path parameters of the routes: a source's id, a named view's name (GET /sources/{id}/views/{name}). */
+const PATH_PARAMETERS = Object.freeze({
+    id: { name: "id", in: "path", required: true, description: "A source id from GET /sources.", schema: { type: "string", minLength: 1, maxLength: 1024 } },
+    name: { name: "name", in: "path", required: true, description: "A view's name, as GET /sources lists it for the source.", schema: { type: "string", pattern: VIEW_NAME.source } }
+});
+
+/** A route's path parameters, in the path's order, as an operation's `parameters` (none: nothing). */
+function pathParametersOf(route) {
+    const names = [...route.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+    return names.length ? { parameters: names.map((n) => PATH_PARAMETERS[/** @type {keyof typeof PATH_PARAMETERS} */ (n)]) } : {};
+}
+
+/** The output schema's name of a JSON route: a named view's own (views.js), else its operation's. */
+const outputSchemaOf = (route) => (route.answer === "view" ? `${pascal(route.id)}Output` : `${pascal(route.operation)}Output`);
 
 /** The rows route's name for withViewRef: it takes a view by name, as the operations in NAMED_VIEW_OPERATIONS do. */
 const RECORDS_ROUTE = "records";
@@ -234,7 +246,7 @@ export function openApiDocument(options = {}) {
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
-                : { "application/json": { schema: { $ref: `#/components/schemas/${route.answer === "view" ? pascal(route.id) : pascal(route.operation)}Output` }, example: route.example.output } };
+                : { "application/json": { schema: { $ref: `#/components/schemas/${outputSchemaOf(route)}` }, example: route.example.output } };
         paths[`${REST_BASE}${route.path}`] ??= {};
         paths[`${REST_BASE}${route.path}`][route.method.toLowerCase()] = {
             operationId: route.id,
@@ -243,7 +255,7 @@ export function openApiDocument(options = {}) {
             tags: [route.path.split("/")[1]],
             ...(schemeName ? { security: security(route) } : {}),
             ...(auth.toolScopes?.[route.operation]?.length ? { "x-pivotkit-scopes": auth.toolScopes[route.operation] } : {}),
-            ...(route.path.includes("{id}") ? { parameters: [{ name: "id", in: "path", required: true, description: "A source id from GET /sources.", schema: { type: "string", minLength: 1, maxLength: 1024 } }, ...(route.path.includes("{name}") ? [VIEW_NAME_PARAMETER] : [])] } : {}),
+            ...pathParametersOf(route),
             ...(route.method === "POST"
                 ? {
                       requestBody: {

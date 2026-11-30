@@ -59,12 +59,11 @@ whole view. A view a person saved in the browser (Views, Download view) works as
 
 Where views appear:
 
-- `list_sources` and `describe_source` list each view's `name`, `title` and `description`.
-- REST's `GET /sources/{id}/views/{name}` gives the view itself, so a host page can open it as its
-  start layout: `{ name, title, description, view }`.
-- `render_view`, `create_link` and `draft_schedule` take a name as `view`, such as
-  `"view": "by-region"`. A view's JSON text still works as before.
-- The [rows route](records.md#records-fields) takes a name as `view` too. The fields the view uses leave.
+- `list_sources` and `describe_source` list each view's `name`, `title` and `description`. REST's
+  `GET /sources/{id}/views/{name}` gives the view itself, for a host page's start layout.
+- `render_view`, `create_link`, `draft_schedule` and the [rows route](records.md#records-fields)
+  take a name as `view`, such as `"view": "by-region"`, or the view's JSON text. On the rows route,
+  the fields the view uses leave.
 - `validate_view` and `describe_view` take the view itself, not a name.
 - A view file's `source` is ignored. A link and a draft name the source the caller asked for.
 
@@ -77,7 +76,7 @@ Where views appear:
       without the data. A column the file really calls `Column 3` needs a rule to list its views.
     - A link, a draft and `GET /sources/{id}/views/{name}` carry the view itself. A view that holds
       values of a field the caller sees at `summary` gets none of them (`NOT_ALLOWED`). A field at
-      `show` or `values` is fine. The `GET` reads no data, so a field at `values` only by the
+      `show` or `values` is fine; the `GET` reads no data, so `values` by the
       [automatic rule](mcp.md#auto-values) counts as `summary` there.
     - Values are a filter's items or values, a relative range's own anchor date, a custom sort order,
       the column a sort by a value goes by, collapsed groups, and hidden series or series colours of
