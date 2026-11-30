@@ -77,9 +77,11 @@ does the report say that the sign-in ended.
 
 ### Busy { #busy }
 
-When the server answers busy with a `Retry-After` of at most 60 seconds, the report counts that wait
-down and then reads again on its own, once. **Try again** is there all the time. The report does not
-try on its own when:
+When the server answers busy with a `Retry-After` of at most 60 seconds, the report waits that long
+plus 0 to 20 % at random, counts the whole wait down and then reads again on its own, once. The
+random share keeps reports that got the same answer from asking again in the same second, so a
+wait of 60 seconds can take up to 72. **Try again** is there all the time. The report does not try
+on its own when:
 
 - the next answer is busy again: then the report's own text asks the person to choose **Try again**;
 - the wait is longer than 60 seconds;
