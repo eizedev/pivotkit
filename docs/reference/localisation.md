@@ -123,8 +123,9 @@ These texts are part of the first load:
 - the empty report's lines and button: `emptyLoad`, `emptyNoData`, `emptyDrop`, `loadData`
 
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
-state, the buttons, and the lines for IT support. `{limit}`, `{seconds}`, `{time}`, `{code}`, `{id}`
-and `{host}` are filled in, and in the busy texts `{action}`, the name of the button
+state, the buttons, and the lines for IT support
+([what the operator does with them](operations.md#support-codes)). `{limit}`, `{seconds}`, `{time}`,
+`{code}`, `{id}` and `{host}` are filled in, and in the busy texts `{action}`, the name of the button
 (`unreachable.action`). A busy server has six texts besides its heading: `busy.text`, and
 `busy.textAfter` with the server's wait; `busy.textAuto` on screen and `busy.saidAuto` for a screen
 reader while the report counts down; `busy.stopped` and `busy.stoppedAfter`, which ask for

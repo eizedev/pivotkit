@@ -1,6 +1,6 @@
 ---
 title: Operations and logs
-description: Running pivotkit-server and pivotkit-mcp in production - the log's settings, levels, events and fields, request ids and trace ids, correlation with a reverse proxy, error codes in the log, shipping the log with Docker's gelf and syslog drivers or a Kubernetes log agent, and sizing the memory for the compute workers.
+description: Running pivotkit-server and pivotkit-mcp in production - the log's settings, levels, events and fields, request ids and trace ids, correlation with a reverse proxy, error codes in the log, what to do with a code and request id a reader sends, shipping the log with Docker's gelf and syslog drivers or a Kubernetes log agent, and sizing the memory for the compute workers.
 ---
 
 # Operations and logs
@@ -216,15 +216,72 @@ time=2026-11-15T11:12:45.066Z level=warn event=request msg="describe_source fail
 | --- | --- |
 | `SOURCE_UNAVAILABLE` | A backend or a source's code failed, or the print template cannot be read. The `warning` line of the same `requestId` has the `cause` |
 | `DATA_NOT_AVAILABLE` | The backend refused or did not know the data (401, 403, 404 of a parameterised source) |
-| `TIMEOUT`, `BUSY` | The compute workers or the queue are at their limit (`compute.*`) |
+| `TIMEOUT` | A report, or the rows of the rows route, took longer than `compute.timeMs` |
+| `BUSY` | The server was full. On the rows route mostly its places (`rest.records.*`, with a `refused` line `reason: busy`). Elsewhere no compute worker was free within `compute.queueMs`, two [large bodies](rest.md#data) were read already (never on a live report's routes), or a parameter's pattern was not checked in time. [Below](#support-codes) tells them apart |
 | `INTERNAL` | An unexpected error. The `error` line of the same `requestId` has its class, and `--log debug` its message |
 | `INVALID_TOKEN`, `RATE_LIMITED` | On `refused` lines with `reason`. Many from one `address` are someone guessing tokens. Behind a proxy, that holds only with `http.trustProxy`, else `address` is the proxy for every client. An `address` of `invalid` is a forwarded header the proxy should not have passed |
+
+## A reader sends you a code { #support-codes }
+
+A live report that gets no rows tells the reader what happened and adds a line for IT support:
+`For IT support: BUSY, request q3Zr8mT0aXw` (German: `Für den IT-Support: BUSY, Anfrage …`). The
+code is the server's [problem code](rest.md#errors), the request the `requestId` of its log lines.
+Without an answer from the server, the line names no code: `no answer from <host>`, or
+`the answer from <host> broke off`.
+
+**1. Find the request's lines.** Search for the id. Keep the `--`: an id can start with `-`.
+
+```bash
+docker logs <container> 2>&1 | grep -F -- '<id>'
+journalctl -u <unit> -o cat | grep -F -- '<id>'
+kubectl logs <pod> | grep -F -- '<id>'
+grep -F -- '<id>' <log file>
+# JSON lines: the request's lines as objects, other lines skipped
+docker logs <container> 2>&1 | jq -cR 'fromjson? | objects | select(.requestId == "<id>")'
+```
+
+- The lines of a 4xx and of a 503 `BUSY` are `warn`, other 5xx are `error`. At `log.level` `error`, only
+  the `error` lines are written.
+- The log never holds the answer's `detail`. The reader's text says some of it, such as a row limit.
+- The [viewer page](records.md#records-viewer) writes a `viewer` line with the `code`.
+
+**2. Read the code.** The reader's heading is in quotes.
+
+| Code | The reader sees | The cause, and where the log shows it | What to change |
+| --- | --- | --- | --- |
+| `BUSY` with a `refused` line `reason: busy` and `limit` | "The report server is busy" | All places of the rows route were taken (`limit`: `rest.records.concurrency`, 1 by default) for `rest.records.waitMs`, the same person had a request running, or 32 waited already | [`rest.records.concurrency`](records.md#records-limits) and `compute.workers` together, or `waitMs` for short peaks |
+| `BUSY` with a `refused` line `reason: busy` without `limit` | Not from a live report | Two [large bodies](rest.md#data) were read already. Only callers that send data have them; the rows and token routes take none | Nothing for live reports. For the callers that send data, fewer at once |
+| `BUSY`, only a `request` line, its `ms` about `compute.queueMs` | "The report server is busy" | No compute worker was free. Rows, reports and MCP calls share them | [`compute.workers`](#sizing), with the memory it needs, or `compute.queueMs` |
+| `BUSY`, only a `request` line with a short `ms` | "The report server is busy" | A parameter's `pattern` could not check the value in time (150 ms per request): the host's CPU was busy | The host's load, or a simpler pattern ([parameters](sources.md)) |
+| `RATE_LIMITED` | "The report server is busy" | A `refused` line `reason: rate_limited`. `limit` says which: `rate`, `clientRate`, `concurrency`, `clientShare` | [`rest.rateLimit`, `rest.concurrency`](rest.md#limits). Behind a proxy, `http.trustProxy` |
+| `NOT_READY` | "The report server is busy" | Only the `request` line: the server is stopping | Nothing, once it runs again |
+| `AUTH_NOT_READY` | "The report server is busy" | A `refused` line `reason: not_ready`: the server has not loaded its OAuth issuer (`/readyz` names it) | Whether the server reaches the issuer |
+| `LIMIT_EXCEEDED` | "Too much data for one report" | Over `rest.records.maxRows`, `sources.<id>.records.maxRows` or `rest.records.maxCells`, over `compute.memoryMb`, or a source's own limit. The line does not say which; the reader's text names the row limit | A parameter in the link for less data, or a [limit](records.md#records-limits) |
+| `LIMIT_EXCEEDED` | "Your sign-in carries too much for this report" | The person's groups and claims do not fit a browser token | Fewer groups in the token, at the identity provider |
+| `NOT_ALLOWED` | "No access to this data", or a link "not shared with this account" or that "no longer works" | The profile does not name the source in `records`, or the fields asked for are not at `show`. A `refused` line `reason: not_allowed` is a person in none of `auth.groupProfiles`. A link's level adds `linkAccess` | [Who gets rows](records.md#records-who), [which fields leave](records.md#records-fields), [access levels](records.md#records-access) |
+| `INSUFFICIENT_SCOPE` | "No access to this data" | A `refused` line `reason: insufficient_scope` | The scopes of `rest.requiredScopes` in the person's token |
+| `SOURCE_NOT_FOUND` | "No access to this data" | The person's token lacks the source's `sources.<id>.scopes`, or the source serves another issuer's people (an `info` line says so) | The source's scopes in the person's token |
+| `DATA_NOT_AVAILABLE` | "No access to this data" | A `warning` line of the source with the backend's `upstreamStatus` | The backend's rights for these values ([HTTP sources](sources.md#http-errors)) |
+| `INVALID_INPUT` | "The link does not fit this report" | Only the `request` line | A new link: a value of it is not one the source takes |
+| `INVALID_TOKEN` | "Your sign-in has ended" | A `refused` line `reason: bad_token`, or `no_token` when a host's backend asked the token route without the person's token. Why only with `--log debug` | Replicas without one shared [`rest.browser.key`](records.md#records-browser-settings), the clocks, an encrypted access token ([browser path](records.md#records-browser)) |
+| `SOURCE_UNAVAILABLE` | "The report server cannot be reached" | A `warning` line of the source with `cause`, `backend` and `upstreamStatus` | The backend or the source's settings ([HTTP sources](sources.md#http-errors)) |
+| `TIMEOUT` | "The report server cannot be reached" | Only the `request` line | The load took longer than `compute.timeMs` |
+| `INTERNAL` | "The report server cannot be reached" | An `error` line with the class, its message with `--log debug` | An [issue](https://github.com/eizedev/pivotkit/issues) with the class and the `route`, without addresses |
+| no code, `no answer from <host>` | "The report server cannot be reached" | No line, or a `refused` line `reason: origin` | The network, the proxy, TLS, [`rest.browser.origins`](records.md#records-browser-origins), the page's `connect-src` |
+| no code, `the answer from <host> broke off` | "The report server cannot be reached" | A `records` line with `outcome: error` and its `reason` ([the log](records.md#records-log)) | `idle`, `slow`: `rest.records.idleMs`, `writeMs`. `timeout`: `compute.timeMs` |
+
+With rows on screen already, a report that cannot read them again shows a banner. For "Your sign-in
+has ended" and "cannot be reached" it adds no line for IT support, so the reader may send no code.
+
+The viewer page's own pages "The page failed", "Report page not available" and "Sign-in not ready"
+show a request id without a code. Its lines say why: an `error` line, pivotkit-element missing
+(`check-config`), or the sign-in's issuer not loaded.
 
 ## Correlation with a reverse proxy { #correlation }
 
 Every answer carries `X-Request-Id` with the request's own id. A person who quotes the id of an
-error finds every line of that request. The id is the server's own: an `X-Request-Id` the request
-came with is logged as `upstreamRequestId` and never replaces it.
+error finds every line of that request ([how](#support-codes)). The id is the server's own: an
+`X-Request-Id` the request came with is logged as `upstreamRequestId` and never replaces it.
 
 To find a proxy's access log line next to pivotkit's:
 

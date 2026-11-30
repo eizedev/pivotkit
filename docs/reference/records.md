@@ -156,7 +156,8 @@ limit wins.
 - The server checks the fields and the limits before it writes the first byte.
 - Beyond `concurrency`, a request waits up to `waitMs` for a place, first come first served. After
   that, and at once for a second request of the same person or beyond 32 waiting requests, the
-  answer is 503 `BUSY` with `Retry-After` and `retryable: true`.
+  answer is 503 `BUSY` with `Retry-After` and `retryable: true`. The log tells it from the other
+  causes of `BUSY` ([a reader sends you a code](operations.md#support-codes)).
 - With the default of 1, the route serves one person at a time. A slow reader holds the place for up
   to `writeMs`. A source that loads slowly holds it while it loads, up to its own time limit and
   `compute.timeMs`, and a request that waits longer than `waitMs` gets 503 `BUSY`. The place is
