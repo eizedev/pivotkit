@@ -128,9 +128,9 @@ warns about such a profile.
 !!! warning "One rows request at a time by default"
 
     `rest.records.concurrency` is 1 by default, for the whole server. One person's rows request
-    holds the route from before its source loads until its answer is read, so the route holds at
-    most `concurrency` loads. Every other person waits up to `rest.records.waitMs` (5 s), then gets
-    503 `BUSY`. A slow load (up to `loadMs`, 10 s) or a slow reader (up to `writeMs`, 10 s) outlasts
+    holds the route from before its source loads until its answer is read, so the route starts at
+    most `concurrency` loads at a time. Every other person waits up to `rest.records.waitMs` (5 s),
+    then gets 503 `BUSY`. A slow load (up to `loadMs`, 10 s) or a slow reader (up to `writeMs`, 10 s) outlasts
     that wait. Raise `waitMs` for short peaks, or `rest.records.concurrency` and `compute.workers`
     together when several people open live reports at once.
 
@@ -165,8 +165,8 @@ limit wins.
   free then, and a `warn` line names `setting: rest.records.loadMs`. The load stops unless a report
   or another caller waits for the same data; a code source's `load()` that ignores its `signal`
   keeps its load slot until it ends. Reports and MCP calls get the source's whole `timeMs`.
-- A source that needs longer gives rows only from data kept for it ([`ttl`](sources.md)): raise
-  `loadMs`, up to its `timeMs`. `check-config` names each source whose `timeMs` is longer. A file
+- A source that needs longer gives rows only from data a report or MCP call kept for it
+  ([`ttl`](sources.md)): raise `loadMs`, up to its `timeMs`. `check-config` names each source whose `timeMs` is longer. A file
   source has no load of its own: the worker reads it within `compute.timeMs`.
 - `auth.toolScopes` cannot name this route, since it is no operation. `rest.requiredScopes` and the
   source's `scopes` apply.

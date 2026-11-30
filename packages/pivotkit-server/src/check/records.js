@@ -4,7 +4,8 @@
  * that would leave (show) and those that stay (values, summary). A hidden field is not listed.
  *
  *   Rows (REST): POST /api/v1/sources/records
- *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, a source loaded within 10 s, …
+ *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, a source loaded within 10 s,
+ *         idle after 30 s, written within 10 s; a request waits up to 5 s for a place
  *     profile staff: sales, vms
  *       sales: Region, Sales leave; Customer stay
  *       vms: loads for up to 15 s (timeMs), here for 10 s (rest.records.loadMs); then its last
