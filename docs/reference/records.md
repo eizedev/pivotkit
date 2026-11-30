@@ -160,16 +160,20 @@ limit wins.
   answer is 503 `BUSY` with `Retry-After` and `retryable: true`. The log tells it from the other
   causes of `BUSY` ([a reader sends you a code](operations.md#support-codes)).
 - With the default of 1, the route serves one person at a time. The place is taken before the
-  load, so at most `concurrency` loads hold data at once. A slow reader holds the place for up to
+  load, so the route holds at most `concurrency` loads. A slow reader holds the place for up to
   `writeMs`, and a code or HTTP source that loads slowly for up to `loadMs`. A request that waits
   longer than `waitMs` gets 503 `BUSY`. Raise `concurrency` and `compute.workers` together for
   more people at once.
-- A load over `loadMs` answers 502 `SOURCE_UNAVAILABLE` with `retryable: true`, as a source
-  that does not answer in time does elsewhere, and frees the place. A `warn` line names
-  `rest.records.loadMs`. The load stops unless a report or another caller waits for the same data.
-  Reports and MCP calls of the same source still get its whole `timeMs`. A source that always needs
-  longer answers rows only from kept data ([`ttl`](sources.md)); raise `loadMs` for it, up to its
-  `timeMs`. A file source has no load of its own: the worker reads it within `compute.timeMs`.
+- A load over `loadMs` answers as a source that does not answer in time: with its last good data
+  where it keeps some (`maxStale`), else 502 `SOURCE_UNAVAILABLE` with `retryable: true`. Either way
+  the place is free. A `warn` line with `setting: rest.records.loadMs` says so.
+- The load itself stops then, unless a report or another caller waits for the same data. A code
+  source's `load()` that ignores its `signal` runs on until it ends and keeps its load slot; the log
+  warns about such a source. Reports and MCP calls of the same source get its whole `timeMs`.
+- A source that always needs longer than `loadMs` gives rows only from data kept for it
+  ([`ttl`](sources.md)). Raise `loadMs` for it, up to its `timeMs`. `check-config` names each
+  source whose `timeMs` is longer than `loadMs`.
+- A file source has no load of its own: the worker reads it within `compute.timeMs`.
 - `writeMs` cuts an honest reader on a slow link too. The default answer of 50,000 rows is about
   4 MiB ([sizing](#records-sizing)), which needs about 3.5 Mbit/s within 10 s.
 - `auth.toolScopes` cannot name this route, since it is no operation. `rest.requiredScopes` and the

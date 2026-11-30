@@ -527,8 +527,15 @@ test("rest.records.loadMs: from 1000 to 600000, 10000 by default; check-config s
     validateOptions({ rest: { records: { loadMs: 600_000 } } });
     assert.equal(recordsBoundsOf({}).loadMs, 10_000);
     const { options } = setup();
-    const { text } = await checkConfig({ ...options, rest: { records: { loadMs: 3000 } } }, { http: true, rest: true, env: { OPS: TOKEN }, name: "pivotkit-server" });
-    assert.match(factsOf(text), /1 at once, a source loaded within 3 s, idle after 30 s/);
+    const load = () => [{ Region: "North" }];
+    const sources = { ...options.sources, quick: { load, timeMs: 2000, policy: { default: "show" } }, slow: { load, policy: { default: "show" } } };
+    const profiles = { ...options.policy.profiles, staff: { ...PROFILES.staff, records: ["sales", "quick", "slow"] } };
+    const { text } = await checkConfig({ ...options, sources, policy: { ...options.policy, profiles }, rest: { records: { loadMs: 3000 } } }, { http: true, rest: true, env: { OPS: TOKEN }, name: "pivotkit-server" });
+    const facts = factsOf(text);
+    assert.match(facts, /1 at once, a source loaded within 3 s, idle after 30 s/);
+    // a code source whose own timeMs is longer is named; one within loadMs and a file source are not
+    assert.match(facts, /slow: loads for up to 30 s \(timeMs\), here for 3 s \(rest\.records\.loadMs\); then its last good data or SOURCE_UNAVAILABLE/);
+    assert.doesNotMatch(facts, /(quick|sales): loads for up to/);
 });
 
 test("a load over rest.records.loadMs answers SOURCE_UNAVAILABLE, stops the load, frees the place for the person who waits and names the setting on the log (#926)", async () => {
@@ -554,7 +561,33 @@ test("a load over rest.records.loadMs answers SOURCE_UNAVAILABLE, stops the load
         const next = await second;
         assert.equal(next.status, 200, "the person who waited gets the place, not 503 BUSY");
         await next.text();
-        assert.ok(h.lines.some((l) => l.level === "warn" && l.source === "slow" && l.limit === "rest.records.loadMs"), JSON.stringify(h.lines));
+        const line = h.lines.find((l) => l.level === "warn" && l.source === "slow" && l.setting === "rest.records.loadMs");
+        assert.ok(line, JSON.stringify(h.lines));
+        assert.equal(line.cause, "timeout");
+        assert.equal(line.requestId, problem.requestId, "the warn line is the reader's request");
+    } finally {
+        slow.open();
+        await h.close();
+    }
+});
+
+test("a load over rest.records.loadMs gives the source's last good data, as its own time limit does (#926)", async () => {
+    const slow = gated();
+    let calls = 0;
+    // the first load answers at once, every later one waits; ttl 0: the next request loads again
+    const load = () => (++calls === 1 ? [{ Region: "North", Sales: 1 }] : slow.load());
+    const h = await handlerOf({ sources: { slow: { load, ttl: 0, policy: { default: "show" } } }, profiles: { staff: { ...PROFILES.staff, records: ["sales", "slow"] } }, rest: { records: { loadMs: 1000 } } });
+    try {
+        const ana = await h.person({ sub: "ana" });
+        const fresh = await h.ask(ana, { source: "slow" });
+        assert.equal(fresh.status, 200);
+        assert.equal(JSON.parse(await fresh.text()).stale, undefined);
+        const kept = await h.ask(ana, { source: "slow" });
+        assert.equal(kept.status, 200, await kept.clone().text());
+        const answer = JSON.parse(await kept.text());
+        assert.deepEqual(answer.data, [["North"], [1]]);
+        assert.match(answer.stale?.since ?? "", /^\d{4}-\d\d-\d\dT/);
+        assert.ok(h.lines.some((l) => l.level === "warn" && l.setting === "rest.records.loadMs" && /last good data/.test(l.msg)), JSON.stringify(h.lines));
     } finally {
         slow.open();
         await h.close();

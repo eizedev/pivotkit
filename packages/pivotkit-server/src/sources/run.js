@@ -6,6 +6,9 @@
  * - Time limit: the load's signal is aborted at `timeMs`; the call answers SOURCE_UNAVAILABLE
  *   (retryable) or last good data. A load that ignores the abort runs on and keeps its slot until it
  *   ends; its result is kept under its key, unless a refusal was recorded for that key meanwhile.
+ * - A caller's own wait (`wait`, the rows route's rest.records.loadMs): the caller stops waiting
+ *   then, as one that went away (the load is aborted once nobody waits for it), and its call answers
+ *   as for the time limit: last good data, else SOURCE_UNAVAILABLE (retryable).
  * - Coalescing: one load in flight per key; callers with the same key share it.
  * - Load limits: at most LOAD_LIMITS.perSource loads in flight per source, LOAD_LIMITS.perIdentity of
  *   them for one identity, so one person trying many values cannot take every slot.
@@ -92,6 +95,9 @@ export class SourceError extends CodedError {
 
 /** Marks the error of this module's time limit. */
 const TIMED_OUT = Symbol("pivotkit.timedOut");
+
+/** Marks the error of a caller's own wait (runLoad's `wait`): the setting that ended it. */
+const WAIT_SETTING = Symbol("pivotkit.waitSetting");
 
 /** Marks an error pivotkit made itself while it prepared loaded data (a run limit), which passes as it is. */
 const OWN = Symbol("pivotkit.ownError");
@@ -180,7 +186,10 @@ export function sourceFailure(error) {
 }
 
 /** How a log line names a failure, never with the source's words. */
-const kindOf = (error) => (read(error, TIMED_OUT) ? "time limit" : error instanceof SourceError ? `SourceError ${error.code}${error.status !== undefined ? ` (status ${error.status})` : ""}` : hasNetworkCode(error) ? "network error" : String(read(error, "name") ?? "error").slice(0, 60));
+const kindOf = (error) => (read(error, WAIT_SETTING) ? `time limit ${read(error, WAIT_SETTING)}` : read(error, TIMED_OUT) ? "time limit" : error instanceof SourceError ? `SourceError ${error.code}${error.status !== undefined ? ` (status ${error.status})` : ""}` : hasNetworkCode(error) ? "network error" : String(read(error, "name") ?? "error").slice(0, 60));
+
+/** A log line's fields for a caller's own wait that ended: the cause and the setting. */
+const waitFields = (error) => (read(error, WAIT_SETTING) ? { cause: "timeout", setting: read(error, WAIT_SETTING) } : {});
 
 /** A time in ms as a dataAsOf-like text, for stale.since. */
 const isoOf = (ms) => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace(".000Z", "Z");
@@ -306,6 +315,7 @@ export function createLoadRunner(parts = {}) {
      * @param {(value: V) => number} how.sizeOf  the bytes a value takes in the cache
      * @param {any} how.log  the server's log
      * @param {AbortSignal} [how.signal]  the caller's own (a request that went away): a shared load is aborted only when every caller waiting for it went away
+     * @param {{ ms: number, setting: string }} [how.wait]  the most this caller waits for a load, below timeMs (setting: its name, for the log); then it leaves the load as one that went away, and the call answers as for the time limit
      * @returns {Promise<{ value: V, stale: { since: string } | null }>}
      */
     async function runLoad(key, load, how) {
@@ -355,9 +365,26 @@ export function createLoadRunner(parts = {}) {
                 own.work.finally(() => inflight.get(key) === own && inflight.delete(key)).catch(() => undefined);
             }
         }
-        const joined = join(shared, key, how.signal);
+        if (!how.wait) {
+            const joined = join(shared, key, how.signal);
+            emit({ type: "join", key, source: how.source });
+            return joined;
+        }
+        const { ms, setting } = how.wait;
+        const limit = new AbortController();
+        const timer = setTimeout(() => limit.abort(Object.assign(new Error(`the caller waited ${ms} ms for the load (${setting})`), { [TIMED_OUT]: true, [WAIT_SETTING]: setting })), ms);
+        const joined = join(shared, key, how.signal ? AbortSignal.any([how.signal, limit.signal]) : limit.signal);
         emit({ type: "join", key, source: how.source });
-        return joined;
+        try {
+            return await joined;
+        } catch (e) {
+            if (limit.signal.aborted && e === limit.signal.reason && !how.signal?.aborted) {
+                return failed(key, e, how);
+            }
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     /**
@@ -552,10 +579,10 @@ export function createLoadRunner(parts = {}) {
         }
         const kept = key !== null && how.maxStale > 0 ? cache.get(key) : undefined;
         if (kept && Date.now() - kept.loadedAt <= how.maxStale * 1000) {
-            how.log.warn(`the source ${how.label} could not be loaded (${kindOf(error)}); its last good data from ${isoOf(kept.loadedAt)} stands in`, { source: how.label });
+            how.log.warn(`the source ${how.label} could not be loaded (${kindOf(error)}); its last good data from ${isoOf(kept.loadedAt)} stands in`, { source: how.label, ...waitFields(error) });
             return { value: kept.value, stale: { since: isoOf(kept.loadedAt) } };
         }
-        how.log.warn(`the source ${how.label} could not be loaded (${kindOf(error)})`, { source: how.label });
+        how.log.warn(`the source ${how.label} could not be loaded (${kindOf(error)})`, { source: how.label, ...waitFields(error) });
         throw answer;
     }
 

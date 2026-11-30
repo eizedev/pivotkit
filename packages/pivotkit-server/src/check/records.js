@@ -4,9 +4,11 @@
  * that would leave (show) and those that stay (values, summary). A hidden field is not listed.
  *
  *   Rows (REST): POST /api/v1/sources/records
- *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, idle after 30 s
+ *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, a source loaded within 10 s, …
  *     profile staff: sales, vms
  *       sales: Region, Sales leave; Customer stay
+ *       vms: loads for up to 15 s (timeMs), here for 10 s (rest.records.loadMs); then its last
+ *           good data or SOURCE_UNAVAILABLE
  *       vms: fields known only after a load; leave by rule: name, cpu; summary by default
  *
  * A PROBLEM for a source id no source has, and for a static or signed token whose profile reads
@@ -19,11 +21,19 @@
 
 import { closest } from "pivotkit-core";
 import { COMPUTE_DEFAULTS, pathOf } from "../config.js";
+import { CODE_DEFAULTS } from "../options/code.js";
+import { httpSettingsOf } from "../options/http.js";
 import { recordsBoundsOf } from "../options/records.js";
 import { fieldKey, levelOf, resolvePolicy } from "../policy.js";
 import { signedStore } from "../signed-tokens.js";
 import { heading, plain, problem, warning } from "./format.js";
 import { nameText } from "./sources.js";
+
+/**
+ * How long a code or HTTP source's own load may take (its timeMs), or null for a file source.
+ * @param {any} source  options.sources[id], checked
+ */
+const loadTimeOf = (source) => (source.load ? (source.timeMs ?? CODE_DEFAULTS.timeMs) : source.http ? httpSettingsOf(source).timeMs : null);
 
 /** What a token that is no person gets, as a PROBLEM's effect says it. */
 const NO_PERSON = "the server starts; it gets NOT_ALLOWED from POST /api/v1/sources/records";
@@ -62,6 +72,10 @@ export async function section(options, _registry, runtime) {
             const ownMax = source.records?.maxRows;
             if (ownMax !== undefined) {
                 items.push(plain(`${id}: at most ${ownMax.toLocaleString("en-US")} rows (sources.${id}.records.maxRows)`, 2));
+            }
+            const loadTime = loadTimeOf(source);
+            if (loadTime !== null && loadTime > bounds.loadMs) {
+                items.push(plain(`${id}: loads for up to ${loadTime / 1000} s (timeMs), here for ${bounds.loadMs / 1000} s (rest.records.loadMs); then its last good data or SOURCE_UNAVAILABLE`, 2));
             }
             if (columns) {
                 const levels = columns.names.map((n) => /** @type {const} */ ([n, levelOf(policy, n)]));

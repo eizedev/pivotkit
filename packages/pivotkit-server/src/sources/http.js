@@ -762,8 +762,9 @@ function tableBytes(loaded) {
  * @param {any} log
  * @param {AbortSignal} [signal]
  * @param {Record<string, string | undefined>} [env]  where the sign-in reads its { env } secrets (default process.env)
+ * @param {{ ms: number, setting: string }} [wait]  the most the caller waits for the load (run.js runLoad)
  */
-export async function loadFor(computer, resolved, caller, log, signal = undefined, env = undefined) {
+export async function loadFor(computer, resolved, caller, log, signal = undefined, env = undefined, wait = undefined) {
     const source = resolved.source;
     const settings = httpSettingsOf(source);
     const spec = resolved.spec;
@@ -808,7 +809,8 @@ export async function loadFor(computer, resolved, caller, log, signal = undefine
         version: null,
         sizeOf: tableBytes,
         log,
-        ...(signal ? { signal } : {})
+        ...(signal ? { signal } : {}),
+        ...(wait ? { wait } : {})
     });
     return { value: ran.value, stale: ran.stale, tableKey: tableKeyFor(ran.value.serial) };
 }
@@ -827,10 +829,10 @@ export const httpKind = Object.freeze({
      * @param {any} base
      * @param {import("../registry.js").Caller} caller
      * @param {any} log
-     * @param {{ signal?: AbortSignal, env?: Record<string, string | undefined> }} [how]  env: where the sign-in reads its { env } secrets (the context's)
+     * @param {{ signal?: AbortSignal, env?: Record<string, string | undefined>, wait?: { ms: number, setting: string } }} [how]  env: where the sign-in reads its { env } secrets (the context's); wait: the most the caller waits for the load
      */
     async run(computer, op, input, resolved, base, caller, log, how = {}) {
-        const { value, stale, tableKey } = await loadFor(computer, resolved, caller, log, how.signal, how.env);
+        const { value, stale, tableKey } = await loadFor(computer, resolved, caller, log, how.signal, how.env, how.wait);
         const job = { ...base, spec: resolved.spec, tableKey, asOf: value.asOf, ...(value.upload ? { upload: value.upload } : { table: value.table }), ...(value.notes.length ? { notes: value.notes } : {}) };
         const ran = await computer.run(op, input, job);
         return { ...ran, asOf: ran.asOf ?? value.asOf, stale };
