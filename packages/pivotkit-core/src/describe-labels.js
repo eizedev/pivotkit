@@ -15,7 +15,8 @@ import { isPlainObject } from "./util.js";
  * @typedef {Readonly<{ one: string, other: string, current?: string, adjacent?: string }>} RangeForms
  * a relative range of one unit, by the plural category of {count}; a language that has them names
  * the single whole unit in words of its own: `current` the current one ("today", the default of
- * count 1), `adjacent` the one before or after it (includeCurrent false: "yesterday", "tomorrow")
+ * count 1), `adjacent` the one before or after it (includeCurrent false: "yesterday", "tomorrow").
+ * A language whose `one` covers other counts too (21 in Russian) writes {count} into it.
  */
 /**
  * @typedef {object} Ranges  the relative ranges: "in the last 3 years", "in this year"
@@ -109,32 +110,16 @@ import { isPlainObject } from "./util.js";
  * (as "this" is), `adjacent` the unit before it ("last") or after it ("next"); for "before" the
  * dates before those.
  */
-const EN_RANGES = Object.freeze({
-    last: {
-        hour: ["within the last hour", "in the last {count} hours", "in this hour", "in the previous hour"],
-        day: ["within the last day", "in the last {count} days", "today", "yesterday"],
-        week: ["within the last week", "in the last {count} weeks", "in this week", "in last week"],
-        month: ["within the last month", "in the last {count} months", "in this month", "in last month"],
-        quarter: ["within the last quarter", "in the last {count} quarters", "in this quarter", "in last quarter"],
-        year: ["within the last year", "in the last {count} years", "in this year", "in last year"]
-    },
-    next: {
-        hour: ["within the next hour", "in the next {count} hours", "in this hour", "in the next hour"],
-        day: ["within the next day", "in the next {count} days", "today", "tomorrow"],
-        week: ["within the next week", "in the next {count} weeks", "in this week", "in next week"],
-        month: ["within the next month", "in the next {count} months", "in this month", "in next month"],
-        quarter: ["within the next quarter", "in the next {count} quarters", "in this quarter", "in next quarter"],
-        year: ["within the next year", "in the next {count} years", "in this year", "in next year"]
-    },
-    before: {
-        hour: ["more than an hour ago", "before the last {count} hours", "before this hour", "before the previous hour"],
-        day: ["more than a day ago", "before the last {count} days", "before today", "before yesterday"],
-        week: ["more than a week ago", "before the last {count} weeks", "before this week", "before last week"],
-        month: ["more than a month ago", "before the last {count} months", "before this month", "before last month"],
-        quarter: ["more than a quarter ago", "before the last {count} quarters", "before this quarter", "before last quarter"],
-        year: ["more than a year ago", "before the last {count} years", "before this year", "before last year"]
+const EN_RANGES = Object.freeze(Object.fromEntries(["last", "next", "before"].map((direction) => [direction, Object.fromEntries(RELATIVE_UNITS.map((u) => {
+    // the unit before or after the current one: "yesterday", "in last week"; an hour's "last hour" would read as rolling
+    const adjacent = u === "day" ? (direction === "next" ? "tomorrow" : "yesterday") : u === "hour" ? `the ${direction === "next" ? "next" : "previous"} hour` : `${direction === "next" ? "next" : "last"} ${u}`;
+    const current = u === "day" ? "today" : `this ${u}`;
+    if (direction === "before") {
+        return [u, [`more than ${u === "hour" ? "an" : "a"} ${u} ago`, `before the last {count} ${u}s`, `before ${current}`, `before ${adjacent}`]];
     }
-});
+    const at = (words) => (u === "day" ? words : `in ${words}`);
+    return [u, [`within the ${direction} ${u}`, `in the ${direction} {count} ${u}s`, at(current), at(adjacent)]];
+}))])));
 const DE_RANGES = Object.freeze({
     last: {
         hour: ["innerhalb der letzten Stunde", "in den letzten {count} Stunden", "in dieser Stunde", "in der vorigen Stunde"],

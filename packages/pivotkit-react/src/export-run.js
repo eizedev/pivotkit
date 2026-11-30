@@ -25,7 +25,8 @@ export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsh
  * The words of the HTML report's filters and summary in the UI's language, as its table's words are
  * (labels.core), not the locale's: German for a German UI under "en-US". pivotkit-report writes
  * English for a language it has no such words for. A host's `lang` that is no language tag ("de_DE")
- * leaves the locale's words, as pivotkit-report would refuse it. (DESCRIBE_LABELS is not imported
+ * leaves the locale's words, as pivotkit-report would refuse it (the check of `isLanguage` in
+ * pivotkit-core's describe-labels.js). (DESCRIBE_LABELS is not imported
  * here: pivotkit-element keeps pivotkit-core's describe words in the report's chunk.)
  * @param {string} lang  the UI's language (labels.lang)
  * @returns {{ lang: string } | undefined}

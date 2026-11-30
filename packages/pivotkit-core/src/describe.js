@@ -110,8 +110,7 @@ export function describeSource(data, options) {
             checkFieldList(nestedFields, "schema.fields", false);
         } else {
             // "0 fields" of anything else would read as a data set without fields
-            const what = get(data, "schema") ? "schema has no list of fields" : schemaFields !== undefined ? "fields is not a list" : isPlainObject(data) ? "no fields given" : `${data === null ? "null" : typeof data} is no data`;
-            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${what}; pass encoded data, { fields } or an array of { name, type }`);
+            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${get(data, "schema") ? "schema has" : "the data has"} no list of fields; pass encoded data, { fields } or an array of { name, type }`);
         }
     }
     const fields = encoded ? encoded.schema.fields : viewFields(/** @type {any} */ ({ derived: [] }), data);

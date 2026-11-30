@@ -10,7 +10,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table, instead of the locale's: a German UI under `locale="en-US"` gets German
-  words ([#950](https://github.com/eizedev/pivotkit/issues/950)).
+  words, and English labels under `locale="de-DE"` get English ones ([#950](https://github.com/eizedev/pivotkit/issues/950)).
 - The `PartialLabels` type takes what `labels` takes at run time: a count as one text or in any of
   its language's plural forms (`few`, `many`), and nested groups such as `dataImport` in part
   ([#1073](https://github.com/eizedev/pivotkit/issues/1073)).

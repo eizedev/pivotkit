@@ -15,7 +15,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   "tomorrow", "in last year", "in next year", and from an anchor "on the day before". The shape of
   `DESCRIBE_LABELS.en` changes with it: `relative` no longer holds "in the", the ranges have `current`
   and `adjacent`, and `anchoredRanges` is a table instead of `null`. Hosts that pass their own
-  `relative` or `ranges` write the preposition into each range
+  `relative` or `ranges` write the preposition into each range, and words in another language give
+  `current`, `adjacent` and `anchoredRanges` too, or one whole unit reads "today" in English
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#925](https://github.com/eizedev/pivotkit/issues/925)).
 
 ### Fixed

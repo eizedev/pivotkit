@@ -467,6 +467,29 @@ const EN_RANGE_TEXTS = {
     this: { hour: ["in this hour"], day: ["today"], week: ["in this week"], month: ["in this month"], quarter: ["in this quarter"], year: ["in this year"] }
 };
 
+// one whole unit in English without the current one, and counted from an anchor, for every unit (#925)
+test("describeView in English: the unit before or after the current one, and from an anchor, for every unit", () => {
+    const text = (filter) => describeView({ version: 2, filters: [{ field: "Date", type: "relative", count: 1, ...filter }] }, data).filters[0].text.replace(" (blanks dropped)", "");
+    const expected = {
+        hour: ["in the previous hour", "in the next hour", "before the previous hour", "in the hour before", "in the hour after", "before the previous hour"],
+        day: ["yesterday", "tomorrow", "before yesterday", "on the day before", "on the day after", "before the previous day"],
+        week: ["in last week", "in next week", "before last week", "in the week before", "in the week after", "before the previous week"],
+        month: ["in last month", "in next month", "before last month", "in the month before", "in the month after", "before the previous month"],
+        quarter: ["in last quarter", "in next quarter", "before last quarter", "in the quarter before", "in the quarter after", "before the previous quarter"],
+        year: ["in last year", "in next year", "before last year", "in the year before", "in the year after", "before the previous year"]
+    };
+    for (const unit of RELATIVE_UNITS) {
+        const got = [];
+        for (const anchor of [undefined, "latest"]) {
+            for (const direction of ["last", "next", "before"]) {
+                const words = text({ unit, direction, includeCurrent: false, ...(anchor ? { anchor } : {}) });
+                got.push(anchor ? words.replace(" (from latest)", "") : words);
+            }
+        }
+        assert.deepEqual(got.map((w) => w.replace(/^Date is /, "")), expected[unit], unit);
+    }
+});
+
 test("describeView has words for every unit, direction, operator, precision and chart type of the engine, in English as before", () => {
     const filterOf = (labels, filter) => describeView({ version: 2, filters: [filter] }, data, { labels }).filters[0]?.text ?? "";
     const usable = (text) => text !== "" && !/undefined|\{\w+\}/.test(text);
@@ -667,19 +690,10 @@ test("describeSource: a schema without a list of fields throws INVALID_ARGUMENT,
 
 // #1027: no list of fields at all is no data set without fields
 test("describeSource: input with no list of fields throws INVALID_ARGUMENT, not \"0 fields\"", () => {
-    const cases = [
-        [{ fields: "x" }, "fields is not a list"],
-        [{ fields: null }, "fields is not a list"],
-        [{}, "no fields given"],
-        [null, "null is no data"],
-        [undefined, "undefined is no data"],
-        ["x", "string is no data"],
-        [5, "number is no data"]
-    ];
-    for (const [input, what] of cases) {
+    for (const input of [{ fields: "x" }, { fields: null }, {}, null, undefined, "x", 5]) {
         assert.throws(
             () => describeSource(input),
-            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message === `describeSource: ${what}; pass encoded data, { fields } or an array of { name, type }`,
+            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message === "describeSource: the data has no list of fields; pass encoded data, { fields } or an array of { name, type }",
             String(JSON.stringify(input))
         );
     }

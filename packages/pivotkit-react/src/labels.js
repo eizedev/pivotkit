@@ -498,7 +498,8 @@ export function requestLabels(locale, loaders, { again = false } = {}) {
 /**
  * A host's texts for a group of labels, as mergeLabels() takes them, at every depth: a text, a list
  * of texts, a nested group in part; a count (plural forms) as one text for every count, or the forms
- * of the host's language, any of them (a form left out keeps the language's).
+ * of the host's language, any of them: a form left out keeps the language's, so `other` is not
+ * required here (ServerLabels, typed earlier, asks for it).
  * @template T
  * @typedef {T extends string ? string : T extends readonly string[] ? T : T extends { one: string, other: string } ? string | Partial<Record<"zero" | "one" | "two" | "few" | "many" | "other", string>> : { [K in keyof T]?: LabelsPart<T[K]> }} LabelsPart
  */
