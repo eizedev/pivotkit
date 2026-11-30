@@ -204,7 +204,7 @@ into the query string of the source's page ([link parameters](../concepts/sharin
 | `.http.paging` | none | How further pages are found (see [Paging](#http-paging)) |
 | `.http.maxPages` | 10 | 1 to 100; a source with more pages answers `LIMIT_EXCEEDED` |
 | `.http.maxBytes` | 20 MiB | All pages together, after decompression; over it `LIMIT_EXCEEDED`. A load reads at most `limits.fileBytes` (50 MiB unless set): a larger value is refused when `limits.fileBytes` is set, and a `check-config` warning otherwise |
-| `sources.<id>.params` | none | The values a caller passes: `type` (`string`, `integer`, `number`, `boolean`), `required`, `title` (the name a live report shows for it: one line, at most 80 characters, [live rows](live-rows.md)), `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: default 64, at most 256), `minimum`, `maximum`, `format: "date"`, `default`, `claim` (filled from the sign-in, [claims](#http-claims)) |
+| `sources.<id>.params` | none | The values a caller passes: `type` (`string`, `integer`, `number`, `boolean`), `required`, `title` (the name a live report shows for it: one line, at most 80 characters, [live rows](live-rows.md); `check-config` prints it below the source under `Sources`, as `parameter region: Sales region`), `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: default 64, at most 256), `minimum`, `maximum`, `format: "date"`, `default`, `claim` (filled from the sign-in, [claims](#http-claims)) |
 | `sources.<id>.linkParams` | none | The parameters a link from `create_link` may carry, in the page's query string ([link parameters](../concepts/sharing.md#link-params)) |
 | `sources.<id>.timeMs` | 15000 ms | All pages of one load, at most 600000 |
 | `sources.<id>.ttl` | 60 s | Seconds a load is reused for the same caller and values; `0` only shares loads that run at the same time |
@@ -291,8 +291,9 @@ whose pages reach `maxPages` and still name a next page answers `LIMIT_EXCEEDED`
 | 429, 502, 503, 504, a timeout, a network error | `SOURCE_UNAVAILABLE` "the source is not available right now; ...", `Retry-After` passed on | true |
 | anything else | `SOURCE_UNAVAILABLE` | false |
 
-The texts are pivotkit's, the same on REST and MCP. MCP adds the source's id and whether trying again
-may work. Every error names the request id. A backend's body never reaches a caller or the log.
+The texts are pivotkit's, the same on REST and MCP. MCP adds the source's id and whether trying
+again may work. Every error names the request id. A backend's body never reaches a caller or the
+log.
 
 The log has:
 
@@ -494,7 +495,8 @@ works for HTTP and code sources and needs `auth.mode: "oauth"`.
   `/`, `\`, `..`, `%`, `?`, a line break or one outside the pattern (`NOT_ALLOWED`) before it sends
   anything.
 - `claim: "email"` takes the email only when the token's `email_verified` is `true`.
-- `list_sources` does not offer the parameter.
+- `list_sources` does not offer the parameter, and a live report never names it. `check-config`
+  warns about a `title` on it: remove the title.
 - A caller that sends it gets `INVALID_INPUT` ("params.customer
   is set by the server from your sign-in; leave it out").
 - A token without the claim gets `NOT_ALLOWED` ("your sign-in has no customer claim, which the source vms needs; ask the
@@ -704,10 +706,8 @@ The sources that use it answer `SOURCE_UNAVAILABLE` until it is there.
   without scopes
 - a backend's `auth` that no source uses, because each source has its own `http.auth`
 
-Under `Sources`, each parameter with a `title` gets a line below its source, such as
-`parameter region: Sales region`: the name a live report shows. A `title` on a parameter bound to a
-[claim](#http-claims) is a warning instead, as a report never names that parameter. In the `Sources`
-and profile lines, an HTTP source's fields are known only after a load ([reading check-config](rest.md#check-config)).
+In the `Sources` and profile lines, an HTTP source's fields are known only after a load
+([reading check-config](rest.md#check-config)).
 
 `pivotkit-server check-source <id> [--param name=value ...] [--config file]` loads a source once as
 the server would, without an AI client. The id and the options go in any order. It prints:
