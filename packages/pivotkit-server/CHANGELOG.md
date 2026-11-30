@@ -21,9 +21,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 ### Changed
 
 - Depends on `pivotkit-core` `^0.12.1` and `pivotkit-report` `^0.8.1`, whose `GROUP_MAX` it imports.
-- Takes `pivotkit-element` `^0.12.1` as an optional peer dependency (was `^0.12.0`). The viewer page
-  refuses an installed pivotkit-element 0.12.0, and `check-config` prints the command that installs
-  0.12.1 ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-12-0)).
+- Takes `pivotkit-element` `^0.12.1` as an optional peer dependency (was `^0.12.0`). With
+  pivotkit-element 0.12.0 installed, the viewer page still serves it, and the start's log line and
+  `check-config` warn and print the command that installs 0.12.1
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-12-0)).
 - The viewer page's `check-config` warning and log line for a missing pivotkit-element, and the
   message for one outside the range, name the command with the range pivotkit-server takes as an
   optional peer dependency, `npm install pivotkit-element@"<range>"`, and `--global` for a global
