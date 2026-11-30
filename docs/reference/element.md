@@ -402,29 +402,11 @@ Names and notes come from the file. Show them as text, never as HTML.
 
 ## Styles
 
-The report's stylesheet lives in the shadow root. No CSS of the page reaches into the report, and
-none of the report's reaches out. What crosses is what crosses every shadow root:
-
-- inherited properties: the font family and size the report inherits through the element, and
-  `color-scheme`
-- the `--pk-*` custom properties set **on the element**
-
-Every token is declared on the element's `:host`. So a `--pk-*` set higher up the page, such as on
-`body`, does not reach the report. A rule of the page on the element wins over the defaults:
-
-```css
-pivot-report {
-    --pk-accent: #0a7d5a;
-    --pk-radius: 4px;
-    --pk-font: "Inter", sans-serif;
-}
-pivot-report[data-pk-theme="dark"] {
-    --pk-surface: #101418;
-}
-```
-
-The [theming page](theming.md) lists the tokens and their defaults. There are no `::part()` names.
-The tokens are the styling interface.
+The report's stylesheet lives in the shadow root. What crosses it is what crosses every shadow root:
+inherited properties (the font family and size, and `color-scheme`) and the `--pk-*` tokens set
+**on the element**, as [theming on the web component](theming.md#on-the-web-component) shows. The
+[theming page](theming.md) lists the tokens and their defaults. There are no `::part()` names. The
+tokens are the styling interface.
 
 The styles reach the shadow root as one constructed stylesheet that every element of the document
 shares (`adoptedStyleSheets`). Where a browser has none, or refuses one, the element adds a `<style>`
@@ -455,18 +437,10 @@ ancestor, and this is not tested. It does not correct a scaled ancestor (`scale(
 
 ## Escape and the host page
 
-While a popover, the drill-down or the narrow field drawer of the report is open, the report listens
-for Escape on the whole `document`. It closes only its newest layer, also when the focus is outside
-the element, for example on the host page. It calls `preventDefault()` on that Escape. It leaves an
-Escape alone that is `defaultPrevented` already.
-
-If your page opens a dialog of its own while a report layer is open, do one of these:
-
-- Handle Escape in the dialog's own `keydown` listener, which runs before the document's, and call
-  `preventDefault()`.
-- Close the report's layer first.
-
-[Keyboard and screen readers](../use/keyboard.md) lists the keys of the report itself.
+While a layer of the report is open, an Escape anywhere on the page closes its newest layer. If your
+page opens a dialog of its own then, handle Escape in the dialog's own `keydown` listener and call
+`preventDefault()`, or close the report's layer first. [Escape and the host
+page](react-layout.md#escape-and-the-host-page) says why.
 
 ## React on the page
 

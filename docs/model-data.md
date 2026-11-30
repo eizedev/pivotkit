@@ -231,19 +231,12 @@ The model's own input goes to the server, and from there:
 - **Parameters** of an [HTTP source](reference/sources.md#http) go into the backend's address that
   the operator wrote, and so into the backend's access log. A code source's `load` receives them.
   pivotkit first checks each value against the parameter's type, pattern or list.
-- **Data in the request** (`source` `inline:`): a table the model sends. See
-  [details](reference/mcp.md#data).
-    - On MCP it has a fixed cap. On REST, with `data: true`, the body may be up to
-      `rest.data.maxBytes`, 10 MiB by default.
-    - The table is the model's, so no exposure policy applies: every field is `show` to the caller
-      who sent it.
-    - The server never caches it. It writes a report over it to the output directory. Over HTTP,
-      that report gets a link only the person who asked can open, a one-time link where you chose
-      that, or no link.
-    - The table may still be about people, such as a pasted list. The provider of the model had it
-      before pivotkit did.
-    - `"mcp": { "data": false }` switches it off on MCP, and a profile with `"data": false` switches
-      it off for that profile's callers. On REST it is off until a profile has `"data": true`.
+- **Data in the request** (`source` `inline:`): a table the model sends
+  ([details](reference/mcp.md#data)). The table is the model's, so no exposure policy applies: every
+  field is `show` to the caller who sent it. It may still be about people, such as a pasted list,
+  and the provider of the model had it before pivotkit did. [Data sent in a
+  request](privacy.md#inline) says what the server keeps of it, which link its report gets and how
+  to switch it off.
 
 ## Links and downloads { #links }
 
@@ -259,22 +252,10 @@ A report is a file in the server's output directory. Who can open it:
 | Your [upload store](reference/delivery.md#upload) (`output.upload`) | as the store's links allow (`bind`, `none` by default) | an open source; another only where you declare the store's links bound (`once`, or `signIn` for a signed-in person; on REST with `results: true`) |
 | The REST file route | a program whose policy has `results: true` | REST |
 
-A source is open when both of these hold:
-
-- it is hidden by default with every field it names at `show` or `hide`, or every field is `show`
-  and nothing is hidden, the same under the server's policy and under every profile
-- the automatic values rule is off for it
-
-So nothing new can become visible through a link: the server drops a hidden field when it reads
-the data, and a column the data gains later is hidden by default. "Show everything except one
-field" stays closed, since a new column would be shown. Data that belongs to one person is never
-open:
-
-- data sent in the request
-- a source with a parameter bound to a claim or a token exchange
-- a code source with `perPerson: true`
-
-`check-config` lists the closed sources and why under `Delivery:`.
+A source is open only where nothing new can become visible through a link, under the server's
+policy and every profile. "Show everything except one field" stays closed, since a new column would
+be shown, and so does data that belongs to one person. [Download links](reference/delivery.md) has
+the rule. `check-config` lists the closed sources and why under `Delivery:`.
 
 A report over an open source comes with a link. The model reads that link, and so does its
 provider. The link is shortened here:
@@ -536,14 +517,8 @@ message, which may quote a value or a request's body. A log line names the perso
 | `log.address` | on | The client's IP address on a request's log lines |
 | `audit.subject` | off | The person on the log lines |
 
-A field asked for `values` is `summary` where a list would not be complete and exact. That is the
-case for:
-
-- a date or number field
-- more distinct values than `valuesMax`
-- a value over 80 characters
-- a source with `counts` or `rows` false
-
+A field asked for `values` is `summary` where a list would not be complete and exact: a number or
+date field, too many or too long values ([the rule](reference/mcp.md#policy)).
 `pivotkit-server check-config` (or `pivotkit-mcp --check-config`) prints each field's level per
 source and per profile, who may send data, and which reports get links.
 
