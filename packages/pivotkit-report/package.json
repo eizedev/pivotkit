@@ -71,7 +71,7 @@
   },
   "devDependencies": {
     "echarts": "6.1.0",
-    "pivotkit-xlsx": "0.9.0"
+    "pivotkit-xlsx": "0.9.1"
   },
   "types": "./types/index.d.ts",
   "publishConfig": {

@@ -118,15 +118,16 @@ claude plugin update pivotkit-mcp@pivotkit
 ### From 0.12.0 to 0.12.1 { #from-0-12-0 }
 
 A patch release: pivotkit-core, pivotkit-react and pivotkit-element move from 0.12.0 to 0.12.1,
-pivotkit-report from 0.8.0 to 0.8.1, pivotkit-server and pivotkit-mcp from 0.7.0 to 0.7.1.
-pivotkit-xlsx, pivotkit-node and pivotkit-cli stay. Coming from 0.11, read
+pivotkit-report from 0.8.0 to 0.8.1, pivotkit-server and pivotkit-mcp from 0.7.0 to 0.7.1,
+pivotkit-xlsx from 0.9.0 to 0.9.1, pivotkit-node from 0.3.0 to 0.3.1 and pivotkit-cli from 0.8.0 to
+0.8.1. Coming from 0.11, read
 [From 0.11 to 0.12](#from-0-11) too.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | pivotkit-mcp 0.7.1 needs pivotkit-server 0.7.1 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
 | pivotkit-server 0.7.1 takes pivotkit-element 0.12.1 for the [viewer page](../reference/records.md#records-viewer). With 0.12.0, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
-| [Versions move together](#update) | you list pivotkit-core or pivotkit-report yourself | update them to the release of pivotkit-react 0.12.1: core 0.12.1, report 0.8.1 |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.12.1: core 0.12.1, report 0.8.1, xlsx 0.9.1 |
 | `create_link` takes a group of up to 256 characters in `access.group`, as long as a sign-in's group may be (was 200) | an MCP client keeps the tool list of an earlier connection | connect the client again, so it sees the new input |
 | The [viewer page](../reference/records.md#records-viewer) opens each link with its own view, or the source's default, and no longer with the view shown for the link before. A reload keeps the view shown, also for a link with a view of its own | people use the viewer page (`rest.browser.viewer`) | tell them: a reload, or the same link again in the tab, keeps their view. Any other link resets it ([what the tab keeps](../privacy.md#records)) |
 | `check-config` warns about a `title` on a parameter bound to a claim: a report never names that parameter | a source's parameter has both `claim` and `title` | remove the `title` ([claims](../reference/sources.md#http-claims)) |
@@ -148,7 +149,7 @@ layout, and new options.
 | With a state directory, the server makes `secrets/browser.key` where a profile reads rows (`records`) | you back up or mount `secrets/` file by file | keep `browser.key` with the other files, or set `rest.browser.key`. Without it, browser tokens and link levels end on a restart |
 | A treemap writes its labels in white at each tile's top left and draws a tile too light for them darker, just enough for 4.6:1 | your treemap must show its own tile colours exactly | set `--pk-chart-tile-contrast: 0` to keep every tile's colour, or `--pk-chart-tile-text` for another text colour. See [theming](../reference/theming.md#chart-colours). Code that calls pivotkit-core's `decorateOption` itself passes `parseColor` (ECharts' `color.parse`), so tiles in a colour name or `hsl()` are darkened too ([`decorateOption`](../reference/core.md)) |
 | A token exchange sends a person's token only when their issuer is the exchange's issuer | your code builds callers with `callerOf("oauth", authInfo, ...)` from pivotkit-server's exports and the sources use a token exchange | pass `authInfo.extra.issuer` exactly as `auth.issuer` or the entry of `auth.issuers` writes it. Otherwise the caller does not see a source with a token exchange (`SOURCE_NOT_FOUND`). See [JavaScript exports](../reference/service-exports.md) |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of the pivotkit-react you install: for 0.12.1, core 0.12.1, report 0.8.1, xlsx 0.9.0 |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of the pivotkit-react you install: for 0.12.1, core 0.12.1, report 0.8.1, xlsx 0.9.1 |
 
 ## Older releases { #older }
 

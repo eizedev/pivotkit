@@ -20,7 +20,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
-- Depends on `pivotkit-core` `^0.12.1` and `pivotkit-report` `^0.8.1`, whose `GROUP_MAX` it imports.
+- Depends on `pivotkit-core` `^0.12.1`, `pivotkit-node` `^0.3.1`, `pivotkit-report` `^0.8.1`, whose
+  `GROUP_MAX` it imports, and `pivotkit-xlsx` `^0.9.1`.
 - Takes `pivotkit-element` `^0.12.1` as an optional peer dependency (was `^0.12.0`). With
   pivotkit-element 0.12.0 installed, the viewer page still serves it, and the start's log line and
   `check-config` warn and print the command that installs 0.12.1
