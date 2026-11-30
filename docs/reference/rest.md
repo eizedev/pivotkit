@@ -756,6 +756,8 @@ breaking change of the operations' contracts, which is a breaking change for MCP
 
 ### Reading check-config { #check-config }
 
+See also [a reader sends you a code](operations.md#support-codes), for a code from a live report.
+
 `check-config`'s first line says whether the server starts:
 
 - "the server does not start with this configuration"
@@ -763,8 +765,7 @@ breaking change of the operations' contracts, which is a breaking change for MCP
 - "the configuration is valid"
 
 The second line counts problems and warnings. Then come every `PROBLEM` line, every `WARNING` line
-named by the section it belongs to, and the sections. The issuer's warnings go under `Auth`, where the
-sign-in is. A reader's code from a live report: [a reader sends you a code](operations.md#support-codes).
+named by the section it belongs to, and the sections. The issuer's warnings go under `Auth`, where the sign-in is.
 
 A `PROBLEM` ends with what it does:
 
@@ -815,9 +816,8 @@ pivotkit-server: 2 problems in the configuration:
   rest.records.concurrency: from 1 to 64
 ```
 
-Each line holds one fact. A fact under another is two spaces further in, a wrapped line four. Lines
-are wrapped at 78 columns at spaces. A path stands on a line of its own and is never cut, so a long
-one makes its line longer.
+Each line holds one fact. A fact under another is two spaces further in, a wrapped line four. Lines are
+wrapped at 78 columns at spaces. A path stands on a line of its own and is never cut, so a long one makes its line longer.
 
 The output prints the limits and defaults that matter with their values: the exposure limits, the
 output directory's size, CORS, where the OpenAPI document is and who may read it. A field's level

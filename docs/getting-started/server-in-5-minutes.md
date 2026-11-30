@@ -7,6 +7,7 @@ description: Start the pivotkit container with one command, read the token it ma
 
 One `docker run` starts the REST service and the MCP server with example data. At its first start
 the server makes a token of its own. It keeps the token in a volume. You read it with one command.
+A reader of a live report sends you a code and a request id: [what to do with it](#reader-code).
 
 You need only two things:
 

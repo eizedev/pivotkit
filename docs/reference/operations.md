@@ -241,7 +241,7 @@ docker logs <container> 2>&1 | jq -cR 'fromjson? | objects | select(.requestId =
 ```
 
 - The lines of a 4xx and of a 503 `BUSY` are `warn`, other 5xx are `error`. At `log.level` `error`, only
-  those are written.
+  the `error` lines are written.
 - The log never holds the answer's `detail`. The reader's text says some of it, such as a row limit.
 - The [viewer page](records.md#records-viewer) writes a `viewer` line with the `code`.
 
