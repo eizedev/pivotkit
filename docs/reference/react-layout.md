@@ -61,8 +61,9 @@ layout that fits:
 Under the cap:
 
 - Each row label column is at least 5.5em wide, so a common word such as "Central" never breaks.
-- A longer word breaks at a hyphen of its own. A word longer than the column breaks as a last
-  resort.
+- A word with a hyphen of its own can break there. A word longer than the column breaks between two
+  letters, without a hyphen (`overflow-wrap: break-word`, `hyphens: manual`). Labels are data, not
+  text in the report's language, so no language's hyphenation applies to them.
 
 In every layout:
 
@@ -171,24 +172,26 @@ for the table on a phone. Give it more height there.
 ### Table and Chart { #table-and-chart }
 
 On top of the result stand the tabs Table and Chart, then the settings button, Enlarge and Full
-screen. Without room for their whole names the buttons take their short form, their icons only. In the
-narrow layout without room for that, the tabs drop their icons when that brings the row onto one
-line; else the buttons take a line above the tabs. The Tab order stays tabs first.
+screen. In the narrow layout, and wherever the row has no room for their whole names, the buttons
+show their icons only, with each whole name in `aria-label` and `title`. In the narrow layout without
+room for that, the tabs drop their icons when that brings the row onto one line; else they keep
+them, and the buttons take a line above the tabs. The row is measured as drawn, with the texts of
+the report's language, so a host's padding counts: a report on a 360 px phone in German, inside a
+page with 24 px of padding on each side, takes two lines.
 
 - The tabs are ARIA tabs: `role="tablist"` named "View", two `role="tab"` with `aria-selected`. The
   result is their `tabpanel`, labelled by the tab shown. Test ids: `show-table`, `show-chart`.
 - Activation is manual. The tab list is one Tab stop. Left and Right (Home, End) move the focus.
-  Enter or Space shows the tab, since the chart loads on demand.
+  Enter or Space shows the tab, since the chart loads on demand. Left and Right do not mirror: the
+  report has no right-to-left layout.
 - The settings button reads "Table settings" (`tableSettings`) or "Chart settings"
   (`chartSettings`). Its test id is `view-settings`. Table settings holds the totals, Expand all and
   Collapse all. Chart settings holds the chart types and the Display topics.
-- In the narrow layout Settings, Enlarge and Full screen show their icon only. Each keeps its whole name in `aria-label` and `title`. Left and Right
-  do not mirror: the report has no right-to-left layout.
-- A tab changes the view's `display`, so showing the other tab is one step for Undo, as the switch
-  Table | Chart was before. The tab shown, clicked again, adds no step.
+- A tab changes the view's `display`, so showing the other tab is one step for Undo. The tab shown,
+  clicked again, adds no step.
 
 The Tab order is the toolbar, the zones, the tips, the tabs, the settings button, Enlarge, Full
-screen and the result.
+screen and the result, also when the buttons stand above the tabs.
 
 **Enlarge** and **Full screen** stand at the top right of the result. Neither is part of the view.
 

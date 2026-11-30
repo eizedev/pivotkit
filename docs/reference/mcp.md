@@ -287,22 +287,9 @@ file. It never saves a file instead. The errors:
 The call's log line has `saved: false`. Without `save` (or with `save: true`), a render is saved as
 above, also when its csv or json comes back inline.
 
-An inline result is ready to read or paste:
-
-- Numbers are rounded to the decimals the view shows (`numbers: "shown"`, the default for the
-  inline text). A sum of 0.1 and 0.2 values is `9.6`, not `9.59999999999999`. Where that writes a
-  value as 0 that is not 0, the `message` says so. `numbers: "full"` keeps 15 significant digits.
-- `locale`, such as `de-DE`, gives the labels and the number format of that language for a view or
-  layout that names none. A csv in `de-DE` uses `;` and the decimal comma. Labels come in the
-  [built-in languages](localisation.md#built-in-languages), else in English. Numbers are always in
-  Latin digits, and a locale that chooses a numbering system (`-u-nu-`) is refused.
-- `flatHeader: true` gives a csv with one header row. Each column says its labels joined with ` / `,
-  without the value's name when the view has one value.
-- The json is on one line. Every row and column has `total`: 0 data, 1 subtotal, 2 grand total, so
-  a sum over the rows takes only those with `total: 0`.
-
-The saved file keeps full precision unless the call passes `numbers`. xlsx, html and svg ignore
-`numbers` and `flatHeader`, and the `message` says so. [REST](rest.md#routes) describes the shapes.
+An inline result is ready to read or paste: its numbers are rounded to the decimals the view shows,
+unless the call passes `numbers: "full"`. `locale` and `flatHeader` shape a csv. These inputs, and
+the shapes of csv and json, work as on [REST](rest.md#routes).
 
 `suggest_view` reads what `describe_source` shows. Its draft and `picks` name fields, never values
 (not those of a `values` field either) or counts. The one thing they tell about a shown field's
@@ -397,13 +384,10 @@ one probably meant.
 | - | `--config file` | `$PIVOTKIT_MCP_CONFIG` | The configuration file |
 | - | `--check-config` | - | Print whether the server would start and what it would expose, then exit. It shows the sources, each field's level and why, the fields the automatic values rule gives or would give `values`, files, output and auth. Exit 1 when it finds a problem ([reading it](rest.md#check-config)). A policy rule that names no column of the data is a warning (exit 0) |
 
-Waiting schedule drafts have a cap of their own, and the server never deletes them to make room:
-see [reports and drafts in the output directory](delivery.md#output-directory).
-
-When the server is killed during a write, the write leaves its temporary file
-(`.<name>.pivotkit-out.<format>.<pid>-<random>.tmp`). It is not a report. It is neither counted
-toward `output.maxFiles` and `output.maxMb` nor deleted to make room. With `output.maxAgeDays: 0`, it
-stays until you remove it.
+Waiting schedule drafts have a cap of their own, and the server never deletes them to make room. Nor
+does it count the temporary file a killed write leaves, or delete it to make room
+([the output directory](rest.md#output-limits)). `output.maxAgeDays` removes such a file once it is
+an hour old ([retention](../privacy.md#retention)).
 
 The same file configures [pivotkit-server](rest.md#running), which reads `rest.*` and `http.enable`
 too. pivotkit-mcp ignores them.
@@ -444,27 +428,9 @@ starts the workers.
 - `loadConfig(file)` reads a configuration file into options.
 
 A library host may give a source a function instead of a file, a [code source](code-sources.md#code):
-
-- `load(params, { caller, signal })` returns rows, `{ rows, asOf }` or columnar data.
-- `version(params, { caller })` says when the data changed.
-- `caller` is a frozen copy of who calls: `client`, `profile`, `scopes`, `groups`, and `subject` and
-  `issuer`, which are null without OAuth. It never holds a token.
-- `signal` is aborted after the source's `timeMs` (30 s by default).
-- `load` runs in the host's thread. The report over its data is computed in a worker under
-  `compute.timeMs` and `compute.memoryMb`, as for a file ([where it runs](code-sources.md#code-thread)).
-- pivotkit keeps one copy of the data for each combination of caller, parameter values and policy
-  levels. The caller counts with its client, scopes, groups and claims.
-    - With `cacheShared: true`, one copy serves all callers.
-    - A caller without an identity (an OAuth token without a usable subject) gets nothing kept.
-    - A kept copy is reused while `version(params, { caller })` gives the same value, or for `ttl`
-      seconds.
-- With `cacheShared: true`, `load` and `version` get `caller` as null.
-- Calls that need the same data while it loads share one load.
-- After a transient failure, the last good data stands in for up to `maxStale` seconds (3600 by
-  default), with `stale` in the result.
-- A `SourceError` (exported by pivotkit-server) says what went wrong in words a caller may read.
-  Anything else a load throws is `SOURCE_UNAVAILABLE` with a fixed text
-  ([errors](code-sources.md#code-errors)).
+`load(params, { caller, signal })` returns the data, and `version(params, { caller })` says when it
+changed. [Code sources](code-sources.md) has what `load` gets and returns, its errors, how pivotkit
+keeps and shares loaded data, and where it runs.
 
 An operator configures an [HTTP source](sources.md#http) in the configuration file. pivotkit requests
 the operator's backend at an address with `{name}` for a parameter, never at an address a caller
@@ -508,22 +474,19 @@ Their names are letters, digits and `_`.
   pattern checks. On a server without sign-in, every caller who reaches it can cause this.
 - A string without `pattern` or `enum` takes letters, digits and `. _ ~ -` only. No string value may
   hold `..` or a control character.
-- `list_sources` lists a source's parameters. The tools that take a source take `params` only when a
+- `list_sources` lists a source's parameters with their type, description, example, list of values,
+  pattern, format, lengths and range. The tools that take a source take `params` only when a
   configured source declares any.
 - A missing required value, an unknown name or a value of the wrong form is `INVALID_INPUT` naming
   the parameter, with its description, example and (when short) pattern.
 - A value must have the parameter's type: a number for a `string` parameter is refused. A text with
   lone surrogates is refused.
-- `list_sources` gives each parameter's type, description, example, list of values, pattern, format,
-  lengths and range.
 
 `createHttpHandler(context, { env })` reads static tokens from `env` (default `process.env`).
 Its `notFound` option, a function that returns a `Response`, answers a path nobody serves. Without
 it, such a path gets a plain "not found". pivotkit-server passes its own 404 problem.
-`pivotkit-mcp/policy` exports the exposure policy (`resolvePolicy`, `withStats`, `levelOf`,
-`levelInfo`, `autoLevel`, `deniedWord`, `listsAll`, `stricter`, `exposeSource`, `exposeFindings`,
-`touchesClosed`) for another front end over the same sources. It is `pivotkit-server/policy` under
-another name.
+`pivotkit-mcp/policy` exports the exposure policy for another front end over the same sources. It is
+[`pivotkit-server/policy`](service-exports.md#policy) under another name.
 
 ## Limits and errors { #errors }
 
@@ -694,30 +657,20 @@ every request gets a fresh server from the shared context.
 
 Behind a reverse proxy:
 
-- Keep the server on 127.0.0.1 when the proxy runs on the same machine.
-- Terminate TLS at the proxy.
 - Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`. With
   `branding.icon`, also `/icon.png`.
 - Keep the `Host` header, or add the proxy's name with `--allow-host`.
-- Set `--public-url` to the origin people open, such as `https://reports.example.com`. It takes no
-  path: the server serves at the root of its host. On a shared host, give pivotkit a host name of
-  its own, such as a subdomain, or route the paths above at the root. A prefix such as `/reports`
-  in front of them does not work.
+- Set `--public-url` to the origin people open. It takes no path, so a prefix such as `/reports`
+  does not work.
+- Keep the server on 127.0.0.1 when the proxy runs on the same machine, and terminate TLS at the
+  proxy.
 - Turn response buffering off for `/mcp`.
+- The server reads no `X-Forwarded-Proto` or `X-Forwarded-Host`: its own origin is `--public-url`.
+  Without `http.trustProxy`, client addresses are in the proxy's log only.
+- For IIS with ARR, see [PowerShell Universal](../getting-started/powershell-universal.md#psu-iis).
 
-The server reads no `X-Forwarded-Proto` or `X-Forwarded-Host`: its own origin is `--public-url`. It
-reads `X-Forwarded-For` only with `http.trustProxy`, for the client's address in its limits and the
-log ([REST service](rest.md#running)). Without it, client addresses are in the proxy's log. For IIS
-with ARR, see [PowerShell Universal](../getting-started/powershell-universal.md#psu-iis). For nginx:
-
-```nginx
-location ~ ^/(mcp|\.well-known/|downloads/|healthz$|$) {
-    proxy_pass http://127.0.0.1:3333;
-    proxy_set_header Host $host;
-    proxy_buffering off;
-    proxy_read_timeout 60s;
-}
-```
+The [REST service's list](rest.md#running) has the rest: a host name of its own on a shared host,
+`http.trustProxy`, the body size, and an nginx example that also serves `/mcp`.
 
 ## Authentication { #auth }
 
@@ -951,15 +904,7 @@ provider's documentation and in a decoded access token of your own. Examples:
 
 === "Authentik"
 
-    ```json
-    { "auth": { "mode": "oauth",
-        "issuer": "https://auth.example.com/application/o/pivotkit/",
-        "resource": "https://reports.example.com/mcp",
-        "audience": ["<the provider's client id>"],
-        "requiredScopes": ["pivotkit"] } }
-    ```
-
-    The provider's settings in Authentik (signing key, scope mapping, client type):
+    The `auth` settings, and the provider's in Authentik (signing key, scope mapping, client type):
     [Sign-in with Authentik](sign-in.md#authentik).
 
 === "Keycloak"
