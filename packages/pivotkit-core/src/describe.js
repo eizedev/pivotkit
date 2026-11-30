@@ -89,7 +89,8 @@ function checkFieldList(list, prefix, rawArray) {
  * The fields of a data set: type, and with encoded data the number of rows, distinct items, blanks,
  * the first items and the smallest and largest value; the aggregators and filter types each works
  * with. `options.items` caps the items listed per field (default DESCRIBE_LIMITS.items).
- * Rows that are not encoded throw INVALID_ARGUMENT: encode() them first.
+ * Rows that are not encoded throw INVALID_ARGUMENT: encode() them first; so does anything that is
+ * none of the three.
  * @param {unknown} data  encoded data, a schema { fields } or an array of { name, type }
  * @param {{ items?: number }} [options]
  * @returns {{ rows: number | null, fields: FieldSummary[], text: string }}
@@ -107,9 +108,10 @@ export function describeSource(data, options) {
             checkFieldList(schemaFields, "fields", false);
         } else if (Array.isArray(nestedFields)) {
             checkFieldList(nestedFields, "schema.fields", false);
-        } else if (get(data, "schema")) {
-            // a TypeError in schemaFields otherwise
-            throw new PivotkitError("INVALID_ARGUMENT", "describeSource: schema has no list of fields; pass encoded data, { fields } or an array of { name, type }");
+        } else {
+            // "0 fields" of anything else would read as a data set without fields
+            const what = get(data, "schema") ? "schema has no list of fields" : schemaFields !== undefined ? "fields is not a list" : isPlainObject(data) ? "no fields given" : `${data === null ? "null" : typeof data} is no data`;
+            throw new PivotkitError("INVALID_ARGUMENT", `describeSource: ${what}; pass encoded data, { fields } or an array of { name, type }`);
         }
     }
     const fields = encoded ? encoded.schema.fields : viewFields(/** @type {any} */ ({ derived: [] }), data);
@@ -166,7 +168,8 @@ const refText = (ref, words) => {
 
 /**
  * How a description writes a value of a filter: a text in the words' quotes ("North", German
- * „North“), JSON's escapes kept; a number as `locale` writes it, without grouping (1,5 and 2025 for
+ * „North“), cleaned and cut as a name is (nameText: values from the data are data, and a direction
+ * character would turn the sentence around it), with JSON's escapes of quotes and backslashes; a number as `locale` writes it, without grouping (1,5 and 2025 for
  * de-DE), or as JSON does without a locale; true and false in the words' words (German "Ja");
  * anything else as it is. Dates are ISO days (texts).
  * @param {import("./describe-labels.js").DescribeLabels} words
@@ -177,7 +180,7 @@ function valueWriter(words, locale) {
     const number = locale ? numberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }) : null;
     return (value) => {
         if (typeof value === "string") {
-            return fill(words.quote, { value: JSON.stringify(value).slice(1, -1) });
+            return fill(words.quote, { value: JSON.stringify(nameText(value)).slice(1, -1) });
         }
         if (typeof value === "boolean") {
             return value ? words.true : words.false;
@@ -188,7 +191,7 @@ function valueWriter(words, locale) {
 
 /** A list of items in words, capped, with the words' separator: German "; ", as its numbers have a decimal comma. */
 const itemsText = (items, say) => {
-    const shown = items.slice(0, 10).map((v) => say.value(typeof v === "string" ? valueText(v, "string") : v)).join(say.words.list);
+    const shown = items.slice(0, 10).map(say.value).join(say.words.list);
     return items.length > 10 ? fill(say.words.more, { items: shown, count: items.length - 10 }) : shown;
 };
 
@@ -307,12 +310,15 @@ export function describeView(input, schema, options) {
     // as a name (id): inner spaces stay, so a quoted name reads as the data writes it
     const clean = (list) => list.map((i) => ({ ...i, message: plainText(i.message, ITEM_LENGTH, { id: true }) ?? i.message }));
     const view = normalize(input, schema, options).view;
-    const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: v.label ? nameText(v.label) : refText(v, words) }));
+    // a label of invisible characters alone says nothing: the value's own words instead
+    const valueLabel = (v) => (v.label ? nameText(v.label).trim() : "");
+    const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: valueLabel(v) || refText(v, words) }));
     const filters = view.filters.map((f) => ({ ...f, text: filterText(f, say) }));
     const derived = view.derived.map((d) => ({ ...d, text: fill(d.by === "bin" ? words.bins : words.derived, { name: nameText(d.name), field: nameText(d.field), by: wordOf(words.units, d.by), size: say.value(d.size) }) }));
-    // a sort's column holds one key per column field: a date's key is milliseconds, written as its day
+    // a sort's column holds one key per column field: a date's key is milliseconds, written as its day;
+    // another is a value of the data, cleaned as a name is
     const types = new Map(viewFields(view, schema).map((f) => [f.name, f.type]));
-    const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : String(key));
+    const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : nameText(String(key)));
     const sortPhrase = (s) => (s.by === "value" ? (s.column ? words.sortColumn : words.sortValue) : s.by === "custom" ? words.sortCustom : words.sortLabel);
     const sort = view.sort.map((s) => ({ ...s, text: fill(sortPhrase(s), { field: nameText(s.field), by: s.by === "value" ? refText(s.value, words) : "", column: s.column ? s.column.map(keyText).join(" › ") : "", order: s.order === "desc" ? words.orders.desc : words.orders.asc }) }));
     const chart = wordOf(words.chartTypes, view.chart.type);

@@ -18,7 +18,7 @@ import { isPlainObject } from "./util.js";
  * count 1), `adjacent` the one before or after it (includeCurrent false: "yesterday", "tomorrow")
  */
 /**
- * @typedef {object} Ranges  the relative ranges: "last 3 years", "this year"
+ * @typedef {object} Ranges  the relative ranges: "in the last 3 years", "in this year"
  * @property {Readonly<Record<string, RangeForms>>} last
  * @property {Readonly<Record<string, RangeForms>>} next
  * @property {Readonly<Record<string, RangeForms>>} before
@@ -60,10 +60,10 @@ import { isPlainObject } from "./util.js";
  * @property {Readonly<Record<string, string>>} ops  a comparison with {value} (and {value2})
  * @property {string} precision  "{text} (by {precision})"
  * @property {Readonly<Record<string, string>>} precisions
- * @property {Phrase} relative  "{field} is in the {range}"
+ * @property {Phrase} relative  "{field} is {range}"; each range brings its own preposition ("in the last 3 days", "today")
  * @property {Ranges} ranges  a relative range by direction and unit
  * @property {AnchoredRanges | null} anchoredRanges  one whole unit counted from an anchor that is not today
- *   ("am Tag davor" instead of "gestern"); null: `ranges` as they are
+ *   ("on the day before" instead of "yesterday"); null: `ranges` as they are
  * @property {string} how  "{text} ({how})": how a relative range is counted
  * @property {string} rolling
  * @property {string} currentExcluded
@@ -102,14 +102,39 @@ import { isPlainObject } from "./util.js";
  */
 /** @typedef {DescribeLabelsPart<DescribeLabels>} DescribeLabelsInput */
 
-/** The English ranges: "last 3 years", "this year". */
-const enRanges = (word) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, Object.freeze({ one: `${word} {count} ${u}`, other: `${word} {count} ${u}s` })])));
-
 /**
- * The German ranges, whole phrases by unit. `one` is a rolling range of one unit (with whole units
- * the count of 1 is `current` or `adjacent`), `other` the plural in the dative.
- * `current` of "last" and "next" is the current unit, as "this" is.
+ * The ranges of a language, whole phrases by direction and unit that bring their own preposition
+ * ("in the last 3 days", "in den letzten 3 Tagen"): `one` a rolling range of one unit (with whole
+ * units the count of 1 is `current` or `adjacent`), `other` the plural, `current` the current unit
+ * (as "this" is), `adjacent` the unit before it ("last") or after it ("next"); for "before" the
+ * dates before those.
  */
+const EN_RANGES = Object.freeze({
+    last: {
+        hour: ["within the last hour", "in the last {count} hours", "in this hour", "in the previous hour"],
+        day: ["within the last day", "in the last {count} days", "today", "yesterday"],
+        week: ["within the last week", "in the last {count} weeks", "in this week", "in last week"],
+        month: ["within the last month", "in the last {count} months", "in this month", "in last month"],
+        quarter: ["within the last quarter", "in the last {count} quarters", "in this quarter", "in last quarter"],
+        year: ["within the last year", "in the last {count} years", "in this year", "in last year"]
+    },
+    next: {
+        hour: ["within the next hour", "in the next {count} hours", "in this hour", "in the next hour"],
+        day: ["within the next day", "in the next {count} days", "today", "tomorrow"],
+        week: ["within the next week", "in the next {count} weeks", "in this week", "in next week"],
+        month: ["within the next month", "in the next {count} months", "in this month", "in next month"],
+        quarter: ["within the next quarter", "in the next {count} quarters", "in this quarter", "in next quarter"],
+        year: ["within the next year", "in the next {count} years", "in this year", "in next year"]
+    },
+    before: {
+        hour: ["more than an hour ago", "before the last {count} hours", "before this hour", "before the previous hour"],
+        day: ["more than a day ago", "before the last {count} days", "before today", "before yesterday"],
+        week: ["more than a week ago", "before the last {count} weeks", "before this week", "before last week"],
+        month: ["more than a month ago", "before the last {count} months", "before this month", "before last month"],
+        quarter: ["more than a quarter ago", "before the last {count} quarters", "before this quarter", "before last quarter"],
+        year: ["more than a year ago", "before the last {count} years", "before this year", "before last year"]
+    }
+});
 const DE_RANGES = Object.freeze({
     last: {
         hour: ["innerhalb der letzten Stunde", "in den letzten {count} Stunden", "in dieser Stunde", "in der vorigen Stunde"],
@@ -136,16 +161,43 @@ const DE_RANGES = Object.freeze({
         year: ["früher als vor einem Jahr", "vor den letzten {count} Jahren", "vor diesem Jahr", "vor dem Vorjahr"]
     }
 });
-const deRanges = (direction) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => {
-    const [one, other, current, adjacent] = DE_RANGES[direction][u];
-    return [u, Object.freeze({ one, other, current, adjacent })];
-})));
 
 /**
- * One whole unit counted from an anchor that is not today, in German: "am selben Tag", "am Tag davor",
- * "am Tag danach", from each unit's preposition, article and noun; before the unit before the
- * anchor by the unit's own word for it ("vor dem Vortag", not "vor dem Tag davor").
+ * A language's `ranges` from its table of phrases: RangeForms by direction and unit, "this" the current unit.
+ * @returns {Ranges}
  */
+const rangesOf = (table) =>
+    /** @type {Ranges} */ (Object.freeze({
+        ...Object.fromEntries(["last", "next", "before"].map((direction) => [direction, Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => {
+            const [one, other, current, adjacent] = table[direction][u];
+            return [u, Object.freeze({ one, other, current, adjacent })];
+        })))])),
+        this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, table.last[u][2]])))
+    }));
+
+/**
+ * One whole unit counted from an anchor that is not today (the data's latest date, a date of its
+ * own): the same unit, the one before or after it, and the dates before them. English: "on the same
+ * day", "in the week before", "before the previous month"; German "am selben Tag", "am Tag davor",
+ * "vor dem Vortag", from each unit's words.
+ * @param {(unit: string) => { same: string, before: string, after: string, beforeSame: string, beforePrevious: string }} wordsOf
+ * @returns {AnchoredRanges}
+ */
+const anchoredOf = (wordsOf) => {
+    const of = (direction) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => {
+        const w = wordsOf(u);
+        const [current, adjacent] = direction === "before" ? [w.beforeSame, w.beforePrevious] : [w.same, direction === "last" ? w.before : w.after];
+        return [u, Object.freeze({ current, adjacent })];
+    })));
+    return Object.freeze({ last: of("last"), next: of("next"), before: of("before"), this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, wordsOf(u).same]))) });
+};
+
+const enAnchored = (u) => {
+    const at = u === "day" ? "on" : "in";
+    return { same: `${at} the same ${u}`, before: `${at} the ${u} before`, after: `${at} the ${u} after`, beforeSame: `before the same ${u}`, beforePrevious: `before the previous ${u}` };
+};
+
+/** German: each unit's preposition and article, its word for the unit before, its noun, "the same" and "before the same". */
 const DE_UNIT_WORDS = Object.freeze({
     hour: ["in der", "vor der vorigen Stunde", "Stunde", "in derselben", "vor derselben"],
     day: ["am", "vor dem Vortag", "Tag", "am selben", "vor demselben"],
@@ -154,18 +206,18 @@ const DE_UNIT_WORDS = Object.freeze({
     quarter: ["im", "vor dem Vorquartal", "Quartal", "im selben", "vor demselben"],
     year: ["im", "vor dem Vorjahr", "Jahr", "im selben", "vor demselben"]
 });
-const deAnchored = (direction) => Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => {
+const deAnchored = (u) => {
     const [at, beforePrevious, noun, same, beforeSame] = DE_UNIT_WORDS[u];
-    const [current, adjacent] = direction === "before" ? [`${beforeSame} ${noun}`, beforePrevious] : [`${same} ${noun}`, `${at} ${noun} ${direction === "last" ? "davor" : "danach"}`];
-    return [u, Object.freeze({ current, adjacent })];
-})));
+    return { same: `${same} ${noun}`, before: `${at} ${noun} davor`, after: `${at} ${noun} danach`, beforeSame: `${beforeSame} ${noun}`, beforePrevious };
+};
 
 const phrase = (yes, not) => Object.freeze({ yes, not });
 
 /**
  * The words of describeView, English and German. English names aggregators, units, precisions and
  * chart types by their keys, as a view does; German takes the aggregators' names from
- * REPORT_LABELS and the grouping units from GROUPING_NAMES.
+ * REPORT_LABELS and the grouping units from GROUPING_NAMES. Both name one whole unit of a relative
+ * range as the engine keeps it ("today", "in last year", "heute", "im Vorjahr").
  * @type {Readonly<Record<"en" | "de", Readonly<DescribeLabels>>>}
  */
 export const DESCRIBE_LABELS = Object.freeze({
@@ -200,14 +252,9 @@ export const DESCRIBE_LABELS = Object.freeze({
         ops: Object.freeze({ "=": "{value}", ">": "greater than {value}", ">=": "at least {value}", "<": "less than {value}", "<=": "at most {value}", between: "between {value} and {value2}" }),
         precision: "{text} (by {precision})",
         precisions: Object.freeze({ year: "year", quarter: "quarter", month: "month", day: "day", hour: "hour" }),
-        relative: phrase("{field} is in the {range}", "{field} is not in the {range}"),
-        ranges: Object.freeze({
-            last: enRanges("last"),
-            next: enRanges("next"),
-            before: enRanges("before"),
-            this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, `this ${u}`])))
-        }),
-        anchoredRanges: null,
+        relative: phrase("{field} is {range}", "{field} is not {range}"),
+        ranges: rangesOf(EN_RANGES),
+        anchoredRanges: anchoredOf(enAnchored),
         how: "{text} ({how})",
         rolling: "rolling",
         currentExcluded: "current excluded",
@@ -268,18 +315,8 @@ export const DESCRIBE_LABELS = Object.freeze({
         precision: "{text} (nach {precision})",
         precisions: Object.freeze({ year: "Jahr", quarter: "Quartal", month: "Monat", day: "Tag", hour: "Stunde" }),
         relative: phrase("{field} ist {range}", "{field} ist nicht {range}"),
-        ranges: Object.freeze({
-            last: deRanges("last"),
-            next: deRanges("next"),
-            before: deRanges("before"),
-            this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, DE_RANGES.last[u][2]])))
-        }),
-        anchoredRanges: Object.freeze({
-            last: deAnchored("last"),
-            next: deAnchored("next"),
-            before: deAnchored("before"),
-            this: Object.freeze(Object.fromEntries(RELATIVE_UNITS.map((u) => [u, deAnchored("last")[u].current])))
-        }),
+        ranges: rangesOf(DE_RANGES),
+        anchoredRanges: anchoredOf(deAnchored),
         how: "{text} ({how})",
         rolling: "gleitend",
         currentExcluded: "ohne den laufenden Zeitraum",

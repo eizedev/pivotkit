@@ -115,6 +115,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| **Breaking:** `describeView` writes relative date ranges as `{field} is {range}`, and each range brings its own preposition: "in the last 3 days", "before the last 2 months". One whole unit has words of its own: `current` ("today", "in this year"), `adjacent` ("yesterday", "in last year") and, from an anchor, `anchoredRanges` ("on the day before") | you pass your own `relative`, `ranges` or `anchoredRanges` to `describeView`'s `labels`, `describeLabels` or pivotkit-report's `describeLabels`, or you match the English texts of `describe_view` or the HTML report's filters | take "in the" out of your `relative` and write the preposition into each range of your `ranges`. Give a range of yours its `current` and `adjacent`, and your `anchoredRanges`, or count 1 uses the English words ([`DESCRIBE_LABELS`](../reference/core.md#helpers)) |
+
 ### From 0.12.0 to 0.12.1 { #from-0-12-0 }
 
 A patch release: pivotkit-core, pivotkit-react and pivotkit-element move from 0.12.0 to 0.12.1,
