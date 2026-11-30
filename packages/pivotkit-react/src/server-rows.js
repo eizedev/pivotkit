@@ -39,6 +39,7 @@ const EARLY_SECONDS = 15;
  * @property {number} [maxCells]  LIMIT_EXCEEDED: the server's limit of values
  * @property {number} [retryAfter]  BUSY: seconds the server asks to wait
  * @property {number} [retryAt]  busy: when the report reads again on its own (retryAtOf), ms since the epoch
+ * @property {number} [retryIn]  busy: the whole seconds from the answer to retryAt, as the report says them once (set with retryAt)
  * @property {boolean} [stopped]  busy again after the report read again on its own: it does not once more (use-server-rows.js)
  */
 
@@ -150,17 +151,29 @@ export function failureOf(status, problem, host) {
 export const AUTO_RETRY_MAX = 60;
 
 /**
+ * The most the report adds at random to a busy server's wait before it reads again on its own, as a
+ * share of the wait: reports that got the same Retry-After do not all ask again in the same second.
+ */
+export const AUTO_RETRY_JITTER = 0.2;
+
+/**
  * When the report reads again on its own after a busy answer, in ms since the epoch, or null. Only
  * when the server said how long to wait (Retry-After in seconds) and that wait is at most
  * AUTO_RETRY_MAX: a longer wait, or none given, is left to Try again. A wait of 0 is one second, so a
- * server that answers busy at once is not asked again at once.
+ * server that answers busy at once is not asked again at once. Up to AUTO_RETRY_JITTER of the wait is
+ * added at random, never less than the server asked for.
  * @param {ServerFailure} failure
  * @param {number} [now]
+ * @param {() => number} [random]  a number from 0 to below 1 (Math.random; tests pass their own)
  * @returns {number | null}
  */
-export function retryAtOf(failure, now = Date.now()) {
+export function retryAtOf(failure, now = Date.now(), random = Math.random) {
     const after = failure.retryAfter;
-    return failure.state === "busy" && after !== undefined && after <= AUTO_RETRY_MAX ? now + Math.max(after, 1) * 1000 : null;
+    if (failure.state !== "busy" || after === undefined || after > AUTO_RETRY_MAX) {
+        return null;
+    }
+    const wait = Math.max(after, 1) * 1000;
+    return now + Math.round(wait * (1 + AUTO_RETRY_JITTER * random()));
 }
 
 /**

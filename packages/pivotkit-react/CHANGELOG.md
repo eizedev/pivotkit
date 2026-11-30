@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- A live report that tries again on its own after a busy server's `Retry-After` adds 0 to 20 % of
+  the wait at random, so reports that got the same answer do not all ask again in the same second.
+  The seconds it shows and says include that share
+  ([#1040](https://github.com/eizedev/pivotkit/issues/1040)).
+
 ### Fixed
 
 - Export's HTML report and the page to print write their filters and summary in the labels'
