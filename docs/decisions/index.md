@@ -47,3 +47,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0023](0023-the-viewer-page-asks-before-it-signs-in-again.md) | The viewer page asks before it signs in again | accepted | 2026-11-28 |
 | [0024](0024-titles-for-groups-in-live-links.md) | Titles for groups in live links come from the server's configuration | accepted | 2026-11-28 |
 | [0025](0025-the-viewer-tab-keeps-the-view-until-another-link-opens.md) | The viewer tab keeps the view shown until another link opens | accepted | 2026-11-29 |
+| [0026](0026-patch-releases-keep-the-minor-on-the-upgrading-page.md) | A patch release keeps its minor release on the upgrading page | accepted | 2026-11-30 |
