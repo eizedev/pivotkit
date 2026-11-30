@@ -47,9 +47,8 @@ console which key holds that text now.
 
 The report's `lang` attribute follows the labels, so screen readers use the right voice.
 
-The HTML report and the page to print from Export write their filters and summary in the labels'
-language too, as their table, with the locale's numbers. A language without such words of its own
-writes them in English ([`describeLabels`](report.md#options)).
+Export's HTML report and print page write filters and summary in the labels' language, with the
+locale's numbers; a language without such words writes English ([`describeLabels`](report.md#options)).
 
 The web component loads the German texts of the first render as a file of its own:
 

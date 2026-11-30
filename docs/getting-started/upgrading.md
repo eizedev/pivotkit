@@ -121,10 +121,8 @@ These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| **Breaking:** `describeView` writes relative date ranges as `{field} is {range}`: "Date is in the this year" is "Date is this year", "Date is in the before 2 months" is "Date is before the last 2 months" | you pass your own `relative` to `describeView`'s `labels`, `describeLabels` or pivotkit-report's `describeLabels` | take "in the" out: `"{field} is {range}"` |
-| **Breaking:** each range brings its own preposition | you pass your own `ranges` | write it into each range: `"in the last {count} days"` |
+| **Breaking:** `describeView` writes relative date ranges as `{field} is {range}`, and each range brings its own preposition: "Date is in the this year" is "Date is this year", "Date is in the before 2 months" is "Date is before the last 2 months". `describe_view`, `pivotkit describe` and the HTML report's filters read the same | you pass your own `relative` or `ranges` to `describeView`'s `labels`, `describeLabels` or pivotkit-report's `describeLabels`, or your code or prompts match the English texts | take "in the" out of `relative` (`"{field} is {range}"`) and write it into each range (`"in the last {count} days"`); match the new texts |
 | **Breaking:** one whole unit has words of its own: a range's `current` ("today"), `adjacent` ("yesterday", "last year") and, from an anchor, `anchoredRanges` ("on the day before") | your words are in another language | give each range its `current` and `adjacent`, and give `anchoredRanges`, or one whole unit reads in English ([`DESCRIBE_LABELS`](../reference/core.md#helpers)) |
-| The English texts of `describe_view`, `pivotkit describe` and the HTML report's filters read as above | your code or prompts match those texts | match the new texts |
 
 ### From 0.12.0 to 0.12.1 { #from-0-12-0 }
 
