@@ -175,7 +175,15 @@ test("a link that no longer works, a request that does not fit, and a sign-in st
 /** A busy answer with the server's wait in seconds. */
 const busy = (seconds) => ({ ...json(503, { code: "BUSY", requestId: "q3Zr8mT0aXw" }), headers: { "retry-after": String(seconds) } });
 
+/**
+ * Makes the page's Math.random give `value`, before the page loads: the automatic try adds a random
+ * share to the server's wait (#1040), and a spec that counts the wait needs to know it. Every other
+ * use gets the same value too, such as useFormName's ids: fine on these pages of one report.
+ */
+const randomOf = (page, value) => page.addInitScript((v) => (Math.random = () => v), value);
+
 test("busy: the report counts down the server's wait and reads again on its own, once; Try again allows one more", async ({ page }) => {
+    await randomOf(page, 0);
     await page.clock.install();
     const answers = [busy(10), busy(10), busy(10), json(200, ROWS)];
     let calls = 0;
@@ -207,7 +215,26 @@ test("busy: the report counts down the server's wait and reads again on its own,
     expect(await states(page)).toEqual(["loading", "busy", "loading", "busy", "loading", "busy", "loading", "ready"]);
 });
 
+test("busy: the wait shown, said and kept is the server's plus its random share (#1040)", async ({ page }) => {
+    await randomOf(page, 0.5);
+    await page.clock.install();
+    const answers = [busy(10), json(200, ROWS)];
+    let calls = 0;
+    await page.route(ROUTE, (route) => route.fulfill(answers[calls++]));
+    await page.goto("pages/element-server.html");
+    const countdown = state(page).getByTestId("server-countdown");
+    await expect(countdown).toHaveText("Many reports are loading at the moment. Trying again in 11 s.");
+    await expect(state(page).locator(".pk-sr")).toHaveText("Many reports are loading at the moment. The report tries again in 11 seconds.");
+    await page.clock.runFor(10_000);
+    await expect(countdown).toHaveText(/Trying again in 1 s\.$/);
+    expect(calls).toBe(1);
+    await page.clock.runFor(1000);
+    await expect(live(page).getByTestId("pivot-table")).toContainText("North");
+    expect(calls).toBe(2);
+});
+
 test("busy over rows already shown: the banner counts down and the report reads again on its own", async ({ page }) => {
+    await randomOf(page, 0);
     await page.clock.install();
     const answers = [json(200, ROWS), busy(5), json(200, { ...ROWS, data: [["North", "South", "West"], [11, 20, 7]] })];
     let calls = 0;
@@ -225,6 +252,7 @@ test("busy over rows already shown: the banner counts down and the report reads 
 });
 
 test("busy for one second: one second, not 1 seconds, shown, said and after the report stopped trying on its own (#1041)", async ({ page }) => {
+    await randomOf(page, 0);
     await page.clock.install();
     let calls = 0;
     await page.route(ROUTE, (route) => (calls++, route.fulfill(busy(1))));
@@ -238,6 +266,7 @@ test("busy for one second: one second, not 1 seconds, shown, said and after the 
 });
 
 test("busy over rows already shown, again after the automatic try and with no wait given: the banner asks for Try again, in German (#1041)", async ({ page }) => {
+    await randomOf(page, 0);
     await page.clock.install();
     const answers = [json(200, ROWS), busy(5), json(503, { code: "BUSY" })];
     let calls = 0;

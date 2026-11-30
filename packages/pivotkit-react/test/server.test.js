@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACCESS_PARAM, paramsText, withQuery } from "../src/share.js";
 import { keptQuery, serverBase, serverRequestOf } from "../src/server-request.js";
-import { AUTO_RETRY_MAX, failureOf, fetchRows, retryAtOf, tokenOf } from "../src/server-rows.js";
+import { AUTO_RETRY_JITTER, AUTO_RETRY_MAX, failureOf, fetchRows, retryAtOf, tokenOf } from "../src/server-rows.js";
 import { de, en, serverLabels, stateWords } from "../src/server-labels.js";
 import { resolveLabels } from "../src/labels.js";
 import { keys } from "./helpers.js";
@@ -174,27 +174,43 @@ test("the states' words: the limit and the time in the report's locale, the supp
 
 test("a busy server is asked again on its own only when it said how long to wait, and only for a wait up to AUTO_RETRY_MAX", () => {
     const now = 1_000_000;
-    assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: 10 }, now), now + 10_000);
-    assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: AUTO_RETRY_MAX }, now), now + AUTO_RETRY_MAX * 1000);
+    const none = () => 0;
+    assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: 10 }, now, none), now + 10_000);
+    assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: AUTO_RETRY_MAX }, now, none), now + AUTO_RETRY_MAX * 1000);
     // a longer wait, none given (or a date, which failureOf does not read): Try again only
     assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: AUTO_RETRY_MAX + 1 }, now), null);
     assert.equal(retryAtOf({ state: "busy", host: "h" }, now), null);
     assert.equal(failureOf(503, { code: "BUSY", retryAfter: "Fri, 27 Nov 2026 10:00:00 GMT" }, "h").retryAfter, undefined);
     // 0: one second, not at once
-    assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: 0 }, now), now + 1000);
+    assert.equal(retryAtOf({ state: "busy", host: "h", retryAfter: 0 }, now, none), now + 1000);
     // only busy waits for the server
     assert.equal(retryAtOf({ state: "unreachable", host: "h", retryAfter: 5 }, now), null);
 });
 
+test("the automatic try adds 0 to 20 % of the server's wait at random, so reports with the same Retry-After do not all ask again at once (#1040)", () => {
+    const now = 1_000_000;
+    const busy = { state: /** @type {const} */ ("busy"), host: "h", retryAfter: 10 };
+    assert.equal(AUTO_RETRY_JITTER, 0.2);
+    assert.equal(retryAtOf(busy, now, () => 0.5), now + 11_000);
+    assert.equal(retryAtOf(busy, now, () => 0.999999), now + 12_000);
+    assert.equal(retryAtOf({ ...busy, retryAfter: 0 }, now, () => 0.5), now + 1100, "a wait of 0 is one second, plus its share");
+    // with the default random: never before the server's wait, never after its 20 %
+    const at = Array.from({ length: 200 }, () => /** @type {number} */ (retryAtOf(busy, now)) - now);
+    assert.ok(at.every((ms) => ms >= 10_000 && ms <= 12_000), String(at.find((ms) => ms < 10_000 || ms > 12_000)));
+    assert.ok(new Set(at).size > 1, "the waits differ");
+});
+
 test("busy with the automatic try: the seconds left are shown, the wait is said once", () => {
-    const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, retryAt: 1 };
+    const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, retryAt: 1, retryIn: 10 };
     const w = stateWords(failure, en, { locale: "en-US", left: 7 });
     assert.equal(w.text, "Many reports are loading at the moment. Trying again in 7 s.");
     assert.equal(w.said, "Many reports are loading at the moment. The report tries again in 10 seconds.");
     assert.equal(w.action, "retry");
     assert.equal(stateWords(failure, de, { locale: "de-DE", left: 3 }).text, "Gerade laden viele Berichte. Neuer Versuch in 3 s.");
     // without the automatic try: the server's wait as before, nothing said apart
-    assert.equal(stateWords({ ...failure, retryAt: undefined }, en, { locale: "en-US" }).said, undefined);
+    assert.equal(stateWords({ ...failure, retryAt: undefined, retryIn: undefined }, en, { locale: "en-US" }).said, undefined);
+    // the wait with its random share is said, the one the count starts from (#1040)
+    assert.equal(stateWords({ ...failure, retryIn: 12 }, en, { locale: "en-US", left: 12 }).said, "Many reports are loading at the moment. The report tries again in 12 seconds.");
 });
 
 test("busy counts its seconds in the language's plural forms: one second, not 1 seconds (#1041)", () => {

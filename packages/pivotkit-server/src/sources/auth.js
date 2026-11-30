@@ -30,9 +30,9 @@ import { readSecret, SecretError } from "../secrets.js";
 import { requestId } from "../request-id.js";
 import { GuardedFetchError, guardedFetch, upstreamCauseOf } from "./fetch.js";
 import { canonicalJson, envIdOf } from "./keys.js";
-import { firstIssuerOf } from "../issuer.js";
 import { SourceError } from "./run.js";
 import { headerValueOf } from "../options/headers.js";
+import { httpSettingsOf } from "../options/http.js";
 
 /** The limits of the sign-in's requests and of the token cache. */
 export const TOKEN_LIMITS = Object.freeze({
@@ -552,15 +552,23 @@ function exchangeOf(options, source) {
 }
 
 /**
- * The issuer whose people a source's token exchange serves (tokenExchange.issuer, else the server's
- * first issuer, the only one where it may be left out), or null for a source without one.
+ * The issuer whose people a source's token exchange serves. It is the value the options check
+ * settled (options/http.js exchangeIssuerOf, compiled into the source's HttpSettings.auth), so the
+ * default and the check live in one place. A source the check did not compile throws: a wrong
+ * answer here would show the source to another issuer's people.
  * @param {import("../config.js").ServerOptions} options
- * @param {any} source  options.sources[id]
- * @returns {string | null}
+ * @param {any} source  options.sources[id], checked by validateOptions
+ * @returns {string | null}  null: the source has no token exchange, so a person of any issuer fits (personFits)
  */
 export function exchangeIssuerOfSource(options, source) {
-    const exchange = exchangeOf(options, source);
-    return exchange ? (exchange.issuer ?? firstIssuerOf(options)) : null;
+    if (!exchangesToken(options, source)) {
+        return null;
+    }
+    const auth = httpSettingsOf(source).auth;
+    if (auth?.kind !== "tokenExchange") {
+        throw new Error("a source's written token exchange is not in its checked options (validateOptions)");
+    }
+    return auth.issuer;
 }
 
 /**
