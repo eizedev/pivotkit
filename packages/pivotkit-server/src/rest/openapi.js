@@ -16,7 +16,7 @@ import { presentedInput, presentedOutput } from "../present.js";
 import { PROBLEM_CODES } from "./problem.js";
 import { multipartInputSchema } from "./multipart.js";
 import { REST_ROUTES } from "./routes.js";
-import { NAMED_VIEW_OPERATIONS } from "../views.js";
+import { NAMED_VIEW_OPERATIONS, NAMED_VIEW_OUTPUT, VIEW_NAME } from "../views.js";
 import { RECORDS_INPUT, RECORDS_OUTPUT } from "../records.js";
 import { BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT } from "../browser.js";
 import { DEFAULT_NAME, DOCS_SITE, docsLink, withDocs } from "../branding.js";
@@ -87,6 +87,9 @@ const NAMED_VIEW_INPUT = {
     description: `${VIEW_INPUT.description} Or the name of a view the operator published for the source (GET /sources lists them).`,
     anyOf: [...VIEW_INPUT.anyOf.slice(0, 2), { type: "string", description: "A view or a view file as JSON text, or a named view's name." }]
 };
+
+/** The path parameter of a named view (GET /sources/{id}/views/{name}). */
+const VIEW_NAME_PARAMETER = Object.freeze({ name: "name", in: "path", required: true, description: "A view's name, as GET /sources lists it for the source.", schema: { type: "string", pattern: VIEW_NAME.source } });
 
 /** The rows route's name for withViewRef: it takes a view by name, as the operations in NAMED_VIEW_OPERATIONS do. */
 const RECORDS_ROUTE = "records";
@@ -220,6 +223,8 @@ export function openApiDocument(options = {}) {
     // the exchange route (browser.js): no operation of the table either
     schemas.IssueBrowserTokenInput = structuredClone(BROWSER_TOKEN_INPUT);
     schemas.IssueBrowserTokenOutput = structuredClone(BROWSER_TOKEN_OUTPUT);
+    // a named view by its name (views.js viewOf): a GET of describe_source's scopes, its own output
+    schemas.GetSourceViewOutput = structuredClone(NAMED_VIEW_OUTPUT);
     for (const route of REST_ROUTES.filter((r) => Object.hasOwn(OWN_ROUTES, r.answer))) {
         paths[`${REST_BASE}${route.path}`] = { post: ownOperation(route, schemeName ? security(route) : null) };
     }
@@ -229,7 +234,7 @@ export function openApiDocument(options = {}) {
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
-                : { "application/json": { schema: { $ref: `#/components/schemas/${pascal(route.operation)}Output` }, example: route.example.output } };
+                : { "application/json": { schema: { $ref: `#/components/schemas/${route.answer === "view" ? pascal(route.id) : pascal(route.operation)}Output` }, example: route.example.output } };
         paths[`${REST_BASE}${route.path}`] ??= {};
         paths[`${REST_BASE}${route.path}`][route.method.toLowerCase()] = {
             operationId: route.id,
@@ -238,7 +243,7 @@ export function openApiDocument(options = {}) {
             tags: [route.path.split("/")[1]],
             ...(schemeName ? { security: security(route) } : {}),
             ...(auth.toolScopes?.[route.operation]?.length ? { "x-pivotkit-scopes": auth.toolScopes[route.operation] } : {}),
-            ...(route.path.includes("{id}") ? { parameters: [{ name: "id", in: "path", required: true, description: "A source id from GET /sources.", schema: { type: "string", minLength: 1, maxLength: 1024 } }] } : {}),
+            ...(route.path.includes("{id}") ? { parameters: [{ name: "id", in: "path", required: true, description: "A source id from GET /sources.", schema: { type: "string", minLength: 1, maxLength: 1024 } }, ...(route.path.includes("{name}") ? [VIEW_NAME_PARAMETER] : [])] } : {}),
             ...(route.method === "POST"
                 ? {
                       requestBody: {

@@ -30,6 +30,7 @@ import { matchRoute, methodsOf } from "./match.js";
 import { answerFile } from "./answer-file.js";
 import { PRM_PATH } from "./discovery.js";
 import { json } from "./problem.js";
+import { viewOf } from "../views.js";
 
 /**
  * What the stages share: made once per handler (handler.js createRestHandler).
@@ -297,6 +298,11 @@ async function runOperation(service, match, request, caller, entry) {
     if (route.answer === "browserToken") {
         // no operation of the table either: a person's token for a browser token (browser.js)
         return service.browser.exchange(input, caller, { entry });
+    }
+    if (route.answer === "view") {
+        // a named view itself (views.js viewOf), under describe_source's scopes
+        const id = requestId();
+        return json({ ...(await viewOf(context, input.source, input.view, caller)), ...(id ? { requestId: id } : {}) });
     }
     // the file route takes no save (its input refuses it): its line never says saved
     Object.assign(entry, inlineLogFields(input, upload), route.answer === "file" ? {} : saveLogFields(route.operation, input));

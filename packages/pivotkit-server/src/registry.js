@@ -366,6 +366,18 @@ export async function createRegistry(options, { log = null } = {}) {
          */
         policyOf: (id, caller) => resolvePolicy(options.policy, sources.get(id)?.policy, profileOf(caller)),
 
+        /**
+         * A configured source's policy for a caller who may use it, without its params or a read; for
+         * any other id SOURCE_NOT_FOUND, as resolve answers (GET /sources/{id}/views/{name}, views.js).
+         * @param {string} id
+         * @param {Caller} caller
+         * @param {{ surface?: "mcp" | "rest" }} [how]
+         */
+        usablePolicyOf(id, caller, how = {}) {
+            sourceOf(id, caller, how);
+            return resolvePolicy(options.policy, sources.get(id)?.policy, profileOf(caller));
+        },
+
         /** The ids of every source (the quick-start page, --check-config). */
         ids: () => [...sources.keys()],
 
