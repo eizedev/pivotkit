@@ -35,7 +35,7 @@ const PROBLEMS = Object.freeze({
     415: "The body is not JSON (or multipart/form-data with data, where allowed), or the file's format is not read.",
     422: "The file cannot be read, or (file route) the view has errors.",
     429: "Too many requests: wait as Retry-After says.",
-    502: "The source failed, or (html) the server cannot read its print template (SOURCE_UNAVAILABLE); or (render, draft) the report could not be stored (UPLOAD_FAILED). Give the operator the request id. retryable says whether to try again, Retry-After when, where known.",
+    502: "A source failed or took too long, or an html report's print template cannot be read: SOURCE_UNAVAILABLE. A report could not be stored (render and draft only): UPLOAD_FAILED. retryable says whether to try again; Retry-After says when, if known. Give the operator the request id.",
     503: "Busy or not ready: try again as Retry-After says.",
     504: "The report took longer than the server allows."
 });
@@ -226,6 +226,7 @@ export function openApiDocument(options = {}) {
     }
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
+        // 502 on every route that reads a source; test/openapi.test.js checks it against the answers
         const errors = route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504];
         const okContent =
             route.answer === "file"

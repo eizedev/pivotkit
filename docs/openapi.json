@@ -5166,7 +5166,7 @@
         }
       },
       "Problem502": {
-        "description": "The source failed, or (html) the server cannot read its print template (SOURCE_UNAVAILABLE); or (render, draft) the report could not be stored (UPLOAD_FAILED). Give the operator the request id. retryable says whether to try again, Retry-After when, where known.",
+        "description": "A source failed or took too long, or an html report's print template cannot be read: SOURCE_UNAVAILABLE. A report could not be stored (render and draft only): UPLOAD_FAILED. retryable says whether to try again; Retry-After says when, if known. Give the operator the request id.",
         "content": {
           "application/problem+json": {
             "schema": {
