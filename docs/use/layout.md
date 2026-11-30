@@ -78,15 +78,18 @@ The report adapts to its own width, not the window's.
         - when a drag starts
     - **Sheets**: on a phone, **More** and every menu are a sheet at the bottom of the window. A sheet
       takes at most 82 % of the window's height and scrolls inside, so every entry is reachable.
-    - **Icons**: next to the tabs, **Table settings** or **Chart settings**, **Enlarge**, **Full screen**
-      and **Swap rows and columns** show their icon only. Each keeps its whole name as a tooltip and for
-      a screen reader. Where a phone has no room for that beside the tabs, the tabs show their names
-      without their icons. On the smallest phones the buttons still have no room and move to a line
-      above the tabs.
+    - **Icons**: **Swap rows and columns**, and next to the tabs **Table settings** or **Chart
+      settings**, **Enlarge** and **Full screen**, show their icon only. Each keeps its whole name as
+      a tooltip and for a screen reader. Where these buttons still do not fit beside the tabs, the
+      tabs show their names without their icons, if that brings the row onto one line. Where it still
+      does not fit, the tabs keep their icons and the buttons move to a line above them. What counts
+      is the report's own width and its language. A report on a 360 px phone in German, in a page
+      with a margin around it, takes two lines.
     - **Notes above the result**: on a narrow report one note shows at a time; a notice, such as the
       one about a top N, takes a tip's place.
-    - **The table**: row labels wrap between words when the table is wider than the phone. A table
-      that is still too wide scrolls sideways.
+    - **The table**: row labels wrap between words when the table is wider than the phone. A word
+      longer than its column, such as "Applications" on a phone, breaks between two letters, without
+      a hyphen. A table that is still too wide scrolls sideways.
 
 ??? info "What moves into More"
     **More** is always at the end of the toolbar. Its first entry, **Help and keyboard shortcuts**,
