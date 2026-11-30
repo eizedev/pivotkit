@@ -17,7 +17,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 - A screen reader reads the second line of a menu option, such as what Reset does or why Export as
   PNG is off, as the option's description, not as part of its name. The field name under the chart
-  point menu's "Only North" stays in the name, since it tells two such entries apart
+  point menu's "Only North" stays in the name, since it tells the menu's entries apart
   ([#966](https://github.com/eizedev/pivotkit/issues/966)).
 
 ## [0.12.1] - 2026-11-30

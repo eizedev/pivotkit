@@ -28,9 +28,6 @@ test.describe("the menu at a clicked point of the chart", () => {
         // the point's names on top; each filter entry with its field's name under it
         await expect(menu(page)).toContainText("North, Software");
         await expect(menu(page).getByRole("menuitem")).toHaveText(["Show the rows", "Only NorthRegion", "Without NorthRegion", "Only SoftwareCategory", "Without SoftwareCategory"]);
-        // the field's name tells the two "Only North" apart: a screen reader reads it with the name (#966)
-        await expect(menu(page).getByTestId("point-only-row")).toHaveAccessibleName("Only North Region");
-        await expect(menu(page).getByTestId("point-only-row")).toHaveAccessibleDescription("");
         // at the bar: the menu's corner within a few pixels of the click
         const box = await menu(page).boundingBox();
         expect(Math.min(Math.abs(box.x - at.x), Math.abs(box.x + box.width - at.x))).toBeLessThan(40);
@@ -40,6 +37,15 @@ test.describe("the menu at a clicked point of the chart", () => {
         await page.keyboard.press("Escape");
         await expect(menu(page)).toHaveCount(0);
         await expect(page.getByTestId("drill-panel")).toHaveCount(0);
+    });
+
+    test("an entry's field name is part of its name, as it tells the entries apart (#966)", async ({ page }) => {
+        const chartEl = await mount(page, { type: "bar" });
+        const at = await pointOf(chartEl, barMiddle, { series: SOFTWARE, index: NORTH });
+        await page.mouse.click(at.x, at.y);
+        const only = menu(page).getByTestId("point-only-row");
+        await expect(only).toHaveAccessibleName("Only North Region");
+        await expect(only).toHaveAccessibleDescription("");
     });
 
     test("while a point's menu is open no tooltip shows over it, also when the pointer moves on to another bar", async ({ page }) => {
