@@ -23,7 +23,8 @@ async function withLock(settings, work) {
 // Each wait below that a test does not measure is long (lockWaitMs, lockStaleMs of 60 s): a busy
 // machine (a CI runner, parallel browser runs) can hold this process for hundreds of milliseconds,
 // and a short one would end the test's wait before the lock's own (#958, #1047). A run that must be
-// inside before the next one starts says so through a gate, not a sleep.
+// inside before the next one starts says so through a gate, not a sleep. A short lockWaitMs is the
+// wait a test measures: a stall there only ends the wait sooner, with the same LOCKED.
 
 /** A promise and the function that ends it. */
 function gate() {
@@ -46,7 +47,7 @@ test("two token runs at once: the lock lets one refresh at a time, so neither sp
     }
 });
 
-test("the lock: a slow holder keeps the next run waiting until it is out, and a run that waits too long says why", async () => {
+test("the lock: a holder keeps the next run waiting until it is out, and a run that waits too long says why", async () => {
     await withLock({ lockBeatMs: 60_000, lockStaleMs: 60_000, lockWaitMs: 60_000 }, async () => {
         const store = credentialStore(envOf(tempDir()));
         const resource = "https://reports.example/api/v1";

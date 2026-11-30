@@ -16,13 +16,16 @@ export function run(args, { cwd, input, env = {}, timeout = 30_000 } = {}) {
         const child = spawn(process.execPath, [BIN, ...args], { cwd, env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env }, stdio: ["pipe", "pipe", "pipe"] });
         const out = [];
         const err = [];
-        const timer = setTimeout(() => {
+        /** Stops the child and fails the run. */
+        const fail = (e) => {
+            clearTimeout(timer);
             child.kill("SIGKILL");
-            reject(new Error(`pivotkit ${args.join(" ")} did not end within ${timeout} ms`));
-        }, timeout);
+            reject(e);
+        };
+        const timer = setTimeout(() => fail(new Error(`pivotkit ${args.join(" ")} did not end within ${timeout} ms`)), timeout);
         child.stdout.on("data", (c) => out.push(c));
         child.stderr.on("data", (c) => err.push(c));
-        child.on("error", reject);
+        child.on("error", fail);
         child.on("close", (code) => {
             clearTimeout(timer);
             const bytes = Buffer.concat(out);
@@ -31,8 +34,7 @@ export function run(args, { cwd, input, env = {}, timeout = 30_000 } = {}) {
         // EPIPE: the child ended before it read all of its stdin; its outcome still comes with "close"
         child.stdin.on("error", (e) => {
             if (/** @type {NodeJS.ErrnoException} */ (e).code !== "EPIPE") {
-                child.kill("SIGKILL");
-                reject(e);
+                fail(e);
             }
         });
         child.stdin.end(input ?? "");
