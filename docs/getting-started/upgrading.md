@@ -115,6 +115,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| **Breaking:** the rows route gives a code or HTTP source's load `rest.records.loadMs` (default 10 s), then answers `SOURCE_UNAVAILABLE` | a profile reads rows (`records`) of a source that loads for longer than 10 s | raise [`rest.records.loadMs`](../reference/records.md#records-limits), at most to the source's `timeMs` |
+
 ### From 0.12.0 to 0.12.1 { #from-0-12-0 }
 
 A patch release: pivotkit-core, pivotkit-react and pivotkit-element move from 0.12.0 to 0.12.1,

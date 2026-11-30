@@ -12,7 +12,9 @@
  * 3. a place: at most rest.records.concurrency rows requests at once, one per person. A person without
  *    one waits for it up to rest.records.waitMs, first come first, else 503 BUSY;
  * 4. the source for the caller (its scopes, its parameters) and its data, read in a compute worker,
- *    which posts the head: the columns, their types, the row count and a view's fields;
+ *    which posts the head: the columns, their types, the row count and a view's fields. The load of
+ *    a code or HTTP source is bounded by rest.records.loadMs as well as its own timeMs, so a slow
+ *    source holds the place for that long at most (loadWithin);
  * 5. what leaves, decided here, never in the worker: only fields at `show` for the caller. A hidden
  *    field answers as an unknown one; a field at values or summary is NOT_ALLOWED with `notShown`.
  *    A view's filters are no permission: every row leaves;
@@ -45,6 +47,7 @@ import { asOfMembers } from "./sources/as-of.js";
 import { isPerson } from "./sources/auth.js";
 import { normalizeParams } from "./sources/params.js";
 import { runResolved } from "./sources/index.js";
+import { SourceError, sourceFailure } from "./sources/run.js";
 import { PARAMS_INPUT } from "./sources/input.js";
 import { checkViewText, findNamedView, isViewName } from "./views.js";
 
@@ -190,6 +193,34 @@ export function createRecords(context) {
     }
 
     /**
+     * Runs a source's load for a rows request within rest.records.loadMs, which is shorter than the
+     * source's own timeMs: the request holds a place while its source loads, and the others wait for
+     * that place only up to waitMs. A load that takes longer stops waiting (the load itself is aborted
+     * once no other caller waits for it, sources/run.js) and answers as a source that is not available,
+     * retryable; a warn line names the setting. A file source has no load: its read is the worker's,
+     * within compute.timeMs.
+     * @param {number} loadMs
+     * @param {string} id  the source, for the log
+     * @param {AbortSignal | undefined} callerSignal  the caller's request
+     * @param {(signal: AbortSignal) => Promise<any>} run
+     */
+    async function loadWithin(loadMs, id, callerSignal, run) {
+        const limit = new AbortController();
+        const timer = setTimeout(() => limit.abort(new DOMException(`the source took longer than rest.records.loadMs (${loadMs} ms)`, "TimeoutError")), loadMs);
+        try {
+            return await run(callerSignal ? AbortSignal.any([callerSignal, limit.signal]) : limit.signal);
+        } catch (e) {
+            if (limit.signal.aborted && e === limit.signal.reason && !callerSignal?.aborted) {
+                context.log.warn(`the source ${id} took longer than rest.records.loadMs (${loadMs} ms) to load for a rows request; it answered SOURCE_UNAVAILABLE`, { source: id, cause: "timeout", limit: "rest.records.loadMs" });
+                throw sourceFailure(new SourceError("SOURCE_UNAVAILABLE", { transient: true }));
+            }
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
      * The answer to a rows request (the body read and parsed; the caller signed in).
      * @param {Record<string, any>} input
      * @param {import("./registry.js").Caller} caller
@@ -223,7 +254,7 @@ export function createRecords(context) {
                 release();
                 return view;
             }
-            const ran = /** @type {any} */ (await runResolved(context, RECORDS_JOB, view !== undefined ? { view } : {}, resolved, caller, { signal: how.signal }));
+            const ran = await loadWithin(bounds.loadMs, input.source, how.signal, (signal) => runResolved(context, RECORDS_JOB, view !== undefined ? { view } : {}, resolved, caller, { signal }));
             writer = ran.writer;
             /** @type {import("./compute.js").RecordsHead} */
             const head = ran.outcome.head;

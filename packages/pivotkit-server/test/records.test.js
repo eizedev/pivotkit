@@ -518,7 +518,47 @@ test("rest.records.waitMs: from 0 to 60000, 5000 by default; check-config says i
     assert.equal(recordsBoundsOf({}).waitMs, 5000);
     const { options } = setup();
     const { text } = await checkConfig({ ...options, rest: { records: { waitMs: 2000 } } }, { http: true, rest: true, env: { OPS: TOKEN }, name: "pivotkit-server" });
-    assert.match(text, /written within 10 s; a request waits up to 2 s for a place/);
+    assert.match(factsOf(text), /written within 10 s; a request waits up to 2 s for a place/);
+});
+
+test("rest.records.loadMs: from 1000 to 600000, 10000 by default; check-config says it", async () => {
+    assert.throws(() => validateOptions({ rest: { records: { loadMs: 999 } } }), /rest\.records\.loadMs: from 1000 to 600000/);
+    assert.throws(() => validateOptions({ rest: { records: { loadMs: 600_001 } } }), /rest\.records\.loadMs: from 1000 to 600000/);
+    validateOptions({ rest: { records: { loadMs: 600_000 } } });
+    assert.equal(recordsBoundsOf({}).loadMs, 10_000);
+    const { options } = setup();
+    const { text } = await checkConfig({ ...options, rest: { records: { loadMs: 3000 } } }, { http: true, rest: true, env: { OPS: TOKEN }, name: "pivotkit-server" });
+    assert.match(factsOf(text), /1 at once, a source loaded within 3 s, idle after 30 s/);
+});
+
+test("a load over rest.records.loadMs answers SOURCE_UNAVAILABLE, stops the load, frees the place for the person who waits and names the setting on the log (#926)", async () => {
+    const slow = gated();
+    /** @type {AbortSignal[]} */
+    const signals = [];
+    const load = (_params, how) => {
+        signals.push(how.signal);
+        return slow.load();
+    };
+    // the source's own timeMs (30 s by default) is far above loadMs: only loadMs can end this load
+    const h = await handlerOf({ sources: { slow: { load, policy: { default: "show" } } }, profiles: { staff: { ...PROFILES.staff, records: ["sales", "slow"] } }, rest: { records: { concurrency: 1, loadMs: 1000, waitMs: 20_000 } } });
+    try {
+        const first = h.ask(await h.person({ sub: "ana" }), { source: "slow" });
+        await until(() => slow.started() > 0);
+        const second = h.ask(await h.person({ sub: "ben" }), { source: "sales" });
+        const late = await first;
+        assert.equal(late.status, 502, await late.clone().text());
+        const problem = JSON.parse(await late.text());
+        assert.equal(problem.code, "SOURCE_UNAVAILABLE");
+        assert.equal(problem.retryable, true);
+        assert.ok(signals[0]?.aborted, "the load's signal is aborted: nobody else waits for it");
+        const next = await second;
+        assert.equal(next.status, 200, "the person who waited gets the place, not 503 BUSY");
+        await next.text();
+        assert.ok(h.lines.some((l) => l.level === "warn" && l.source === "slow" && l.limit === "rest.records.loadMs"), JSON.stringify(h.lines));
+    } finally {
+        slow.open();
+        await h.close();
+    }
 });
 
 test("a second person waits for the place (rest.records.waitMs) and reads once the first is done, not 503 BUSY (#636)", async () => {
@@ -964,7 +1004,7 @@ test("check-config lists per profile the sources it may read rows of and the fie
     const out = await checkConfig(options, { http: true, env: { OPS: TOKEN }, rest: true });
     const text = factsOf(out.text);
     const section = text.split("Rows (REST): POST /api/v1/sources/records")[1]?.split("\n\n")[0] ?? "";
-    assert.match(section, /at most 50,000 rows and 1,000,000 cells per answer, 1 at once, idle after 30 s, written within 10 s/);
+    assert.match(section, /at most 50,000 rows and 1,000,000 cells per answer, 1 at once, a source loaded within 10 s, idle after 30 s, written within 10 s/);
     assert.match(section, /profile staff: sales\n\s+sales: Region, Sales, OrderDate leave; Product, Team stay/);
     assert.match(section, /profile narrow: sales\n\s+sales: Region leave; Product, Team, Sales, OrderDate stay/);
     assert.doesNotMatch(section, /plain|Customer/, "a profile without the right, and a hidden field, are not listed");

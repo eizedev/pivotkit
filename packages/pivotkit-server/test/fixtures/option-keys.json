@@ -635,6 +635,7 @@
           "maxCells": "integer",
           "concurrency": "integer",
           "waitMs": "integer",
+          "loadMs": "integer",
           "idleMs": "integer",
           "writeMs": "integer"
         }
