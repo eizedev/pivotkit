@@ -325,8 +325,7 @@ A request has its own connection and uses no proxy of the environment.
 A backend whose certificate comes from an internal certificate authority needs that authority's
 certificate in `NODE_EXTRA_CA_CERTS`. That is a file of PEM certificates, which the server reads when
 it starts. The container image takes it as an environment variable too. On a certificate error,
-`check-source` says so. When the variable is set, it says that its file holds no authority that
-signed the backend's certificate.
+[`check-source`](#check-source) says what to check.
 
 ### Memory while a source loads { #http-memory }
 
@@ -398,10 +397,8 @@ restart.
         "maxAgeSeconds": 300 } }
     ```
 
-    Microsoft Entra ID does not offer this exchange. Its per-person tokens need the On-Behalf-Of
-    flow, which pivotkit does not speak
-    ([#484](https://github.com/eizedev/pivotkit/issues/484), open for help). Use a service account
-    with client credentials.
+    Microsoft Entra ID does not offer this exchange. What to use instead is in
+    [what works with pivotkit](../compatibility.md#backend-sign-in).
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -445,7 +442,7 @@ tokens", Authorization, Token Handling; Security Best Practices, Token Passthrou
     - the person's own token expires
     - `maxAgeSeconds`
 - pivotkit sends one token request per key at a time. Everyone who waits for it shares it.
-- pivotkit keeps a failed request for 5 s.
+- A failed request is kept too ([when the sign-in fails](#http-auth-errors)).
 - A process keeps at most 1000 tokens, and the oldest goes out first. Tokens stay in memory only.
 - When a backend answers 401, pivotkit drops the token it sent and asks once more with a new one.
 - The token endpoint's answer must hold an `access_token` of `token_type` Bearer. For a token
