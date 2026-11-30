@@ -475,7 +475,7 @@ So a wrong secret looks like an empty answer to the caller: look at the log's wa
 header sign-in, the warning names the secret behind it.
 
 The log names only the token endpoint's status and its RFC 6749 `error` code, and drops
-`error_description`. It names a missing secret by its reference, never a secret or a token.
+`error_description`. It names a missing secret by its reference. It never names a secret or a token.
 
 #### Parameters bound to a claim { #http-claims }
 
