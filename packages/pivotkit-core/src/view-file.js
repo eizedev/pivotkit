@@ -102,7 +102,7 @@ export const textOrEmpty = (value, max) => plainText(value, max, { id: true }) ?
  *   only read (a view that is no JSON, a cycle or a BigInt, is read without a throw)
  * @returns {unknown} the copy with what `set` wrote, or the view
  */
-export function mapFieldRefs(view, visit, copy = false) {
+function mapFieldRefs(view, visit, copy = false) {
     if (!isPlainObject(view)) {
         return view;
     }

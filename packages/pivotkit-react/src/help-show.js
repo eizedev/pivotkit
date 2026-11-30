@@ -33,8 +33,8 @@ import { filterZoneFields } from "./view-ops.js";
  * @property {string} [field]  the field the steps are about
  */
 
-/** A field name inside a selector's quoted attribute value. */
-const quoted = (/** @type {string} */ text) => text.replace(/["\\]/g, "\\$&");
+/** A field name inside a selector's quoted attribute value: quotes, backslashes and line breaks escaped as CSS writes them. */
+const quoted = (/** @type {string} */ text) => text.replace(/["\\]/g, "\\$&").replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 
 /** The menu button ("⋯") of a field in the field list. */
 const fieldMenu = (/** @type {string} */ field) => `[data-testid="field-menu-${quoted(field)}"]`;

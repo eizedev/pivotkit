@@ -6,9 +6,15 @@ test("narrow: every toolbar button keeps its text; the rest is in a labelled Mor
     for (const width of [640, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("?data=sales");
-        const buttons = page.locator(".pk-toolbar button");
+        // the help's "?" is the one icon alone (#919): its whole text is its name and its tooltip
+        const buttons = page.locator('.pk-toolbar button:not([data-testid="help"])');
         const texts = await buttons.evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
         expect(texts.every((t) => t.length > 0), `${width}: ${JSON.stringify(texts)}`).toBe(true);
+        const help = page.getByTestId("help");
+        if (!(await help.textContent()).trim()) {
+            await expect(help).toHaveAccessibleName("How do I…?");
+            await expect(help).toHaveAttribute("title", "How do I…?");
+        }
         // Redo stays next to Undo
         for (const name of ["Undo", "Redo", "Export", "More"]) {
             expect(texts.some((t) => t.startsWith(name)), `${width}: ${name}`).toBe(true);
@@ -17,7 +23,7 @@ test("narrow: every toolbar button keeps its text; the rest is in a labelled Mor
         await expect(page.getByRole("tab", { name: "Table" })).toHaveText("Table");
         await expect(page.getByRole("tab", { name: "Chart" })).toHaveText("Chart");
         await page.getByTestId("more").click();
-        await expect(page.getByRole("menuitem", { name: "Help" })).toBeVisible();
+        await expect(page.getByRole("menuitem", { name: "How do I…?" })).toBeVisible();
         await page.keyboard.press("Escape");
     }
 });

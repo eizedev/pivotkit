@@ -79,7 +79,15 @@ export async function startGuide(plan, text, { root, setGuide }) {
     if (!plan.open) {
         return;
     }
-    const opener = /** @type {HTMLElement | null} */ (await whenThere(() => root.querySelectorAll(/** @type {string} */ (plan.open))[plan.at ?? 0]));
+    // a selector the page cannot read (a field name it cannot hold) finds nothing: no card points into the void
+    const find = () => {
+        try {
+            return root.querySelectorAll(/** @type {string} */ (plan.open))[plan.at ?? 0];
+        } catch {
+            return null;
+        }
+    };
+    const opener = /** @type {HTMLElement | null} */ (await whenThere(find));
     if (!opener) {
         setGuide(null);
         return;

@@ -166,6 +166,17 @@ for (const [size, viewport] of [["1280 px", { width: 1280, height: 900 }], ["390
     }
 }
 
+test("a question about what the page does not offer is not listed: your own file without allowImport", async ({ page }) => {
+    await open(page, "&import=off");
+    await page.getByTestId("help").click();
+    await expect(page.getByTestId("help-export")).toBeVisible();
+    await expect(page.getByTestId("help-load-data")).toHaveCount(0);
+    // the up arrow on the first question goes back to the search
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByTestId("help-search")).toBeFocused();
+});
+
 test("where there is nothing to show, one sentence says so instead of Show me", async ({ page }) => {
     await open(page, "&start=empty");
     await page.getByTestId("help").click();

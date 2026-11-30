@@ -30,7 +30,6 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - `dist/menus.js` holds its code in a chunk it shares with the help; a host that copies `dist/` as
   a whole changes nothing ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 
-
 ## [0.12.1] - 2026-11-30
 
 ### Changed

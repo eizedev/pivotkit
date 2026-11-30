@@ -20,7 +20,6 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - `chartThemeFrom` and pivotkit-core's chart defaults leave the first load: only a drawn chart, the
   menus and an export read them ([#928](https://github.com/eizedev/pivotkit/issues/928)).
 
-
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

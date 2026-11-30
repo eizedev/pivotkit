@@ -271,6 +271,10 @@ export class PivotReportElement extends Base {
      */
     attributeChangedCallback(name, _old, value) {
         const def = BY_ATTR.get(name);
+        // an address set as the attribute takes the place of a function set as the property
+        if (name === "docs-url" && value !== null) {
+            this.#values.docsUrl = undefined;
+        }
         if (def?.kind === "json") {
             const parsed = fromAttribute(def, value);
             if (parsed === undefined && value !== null && value.trim() !== "") {

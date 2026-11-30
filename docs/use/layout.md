@@ -111,7 +111,6 @@ The report adapts to its own width, not the window's.
     ![More on a phone: Tips and help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-light.png#only-light)
     ![More on a phone: Tips and help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-dark.png#only-dark)
 
-
 ### A low report
 
 A low report, such as one in a small card or on a phone, starts with its zones folded. The heading

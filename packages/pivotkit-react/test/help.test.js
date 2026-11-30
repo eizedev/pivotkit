@@ -80,6 +80,8 @@ test("Show me opens a field's menu and marks its entry, or says in one sentence 
     assert.equal(showPlan("add-field", state(empty, { fields: [] })).none, "noField");
     // a selector names a field as a quoted value, whatever it holds
     assert.equal(showPlan("add-field", state(empty, { fields: ['Say "hi"'] })).open, '[data-testid="field-menu-Say \\"hi\\""]');
+    // a line break, which a CSV header can hold, as CSS escapes it
+    assert.equal(showPlan("add-field", state(empty, { fields: ["Two\nlines"] })).open, '[data-testid="field-menu-Two\\a lines"]');
 });
 
 test("Show me of the toolbar and the result: what is in More now, what the result shows", () => {

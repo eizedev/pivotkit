@@ -55,8 +55,17 @@ export function helpReport({ props, bar, hidden, mod }) {
  * @param {{ text: string, onOpen: () => void, testId: string }} props
  */
 function Row({ text, onOpen, testId }) {
+    // the up arrow on the first question goes back to the search
+    const up = (/** @type {React.KeyboardEvent} */ e) => {
+        const first = e.currentTarget.closest('[role="listbox"]')?.querySelector('[role="option"]');
+        if (e.key === "ArrowUp" && first === e.currentTarget) {
+            e.preventDefault();
+            e.stopPropagation();
+            /** @type {HTMLElement | null | undefined} */ (e.currentTarget.closest(".pk-help")?.querySelector("input"))?.focus();
+        }
+    };
     return (
-        <button type="button" role="option" aria-selected={false} tabIndex={-1} className="pk-option pk-help-row" data-pk-option="" onClick={onOpen} data-testid={testId}>
+        <button type="button" role="option" aria-selected={false} tabIndex={-1} className="pk-option pk-help-row" data-pk-option="" onClick={onOpen} onKeyDown={up} data-testid={testId}>
             <span className="pk-option-text">{text}</span>
             <Icon name="chevronRight" size={16} className="pk-topic-chevron" />
         </button>
