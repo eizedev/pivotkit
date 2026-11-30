@@ -552,19 +552,23 @@ function exchangeOf(options, source) {
 }
 
 /**
- * The issuer whose people a source's token exchange serves, or null for a source without one. It is
- * the value the options check settled (options/http.js exchangeIssuerOf, compiled into the source's
- * HttpSettings.auth), so the default and the check live in one place.
+ * The issuer whose people a source's token exchange serves. It is the value the options check
+ * settled (options/http.js exchangeIssuerOf, compiled into the source's HttpSettings.auth), so the
+ * default and the check live in one place. A source the check did not compile throws: a wrong
+ * answer here would show the source to another issuer's people.
  * @param {import("../config.js").ServerOptions} options
  * @param {any} source  options.sources[id], checked by validateOptions
- * @returns {string | null}
+ * @returns {string | null}  null: the source has no token exchange, so a person of any issuer fits (personFits)
  */
 export function exchangeIssuerOfSource(options, source) {
     if (!exchangesToken(options, source)) {
         return null;
     }
     const auth = httpSettingsOf(source).auth;
-    return auth?.kind === "tokenExchange" ? auth.issuer : null;
+    if (auth?.kind !== "tokenExchange") {
+        throw new Error("a source's written token exchange is not in its checked options (validateOptions)");
+    }
+    return auth.issuer;
 }
 
 /**
