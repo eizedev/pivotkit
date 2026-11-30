@@ -16,13 +16,16 @@ export const VIEWER_PATH = "/live";
 export const OWN_PATH = `${VIEWER_PATH}/_`;
 
 /**
- * Whether a source's link is an address of the viewer page (http.publicUrl + /live/<source>), by
- * its path: create_link's check of a link only for its maker (link-access.js) and check-config's.
+ * Whether a source's link is an address of the viewer page (http.publicUrl + /live/<source>): its
+ * path, and its origin where the server knows its own (null: the path alone). create_link's check
+ * of a link only for its maker (link-access.js) and check-config's.
  * @param {unknown} link  sources.<id>.link
+ * @param {string | null} origin  http.publicUrl's origin (config.js publicOriginOf)
  */
-export function isViewerLink(link) {
+export function isViewerLink(link, origin) {
     try {
-        return typeof link === "string" && new URL(link).pathname.startsWith(`${VIEWER_PATH}/`);
+        const url = typeof link === "string" ? new URL(link) : null;
+        return Boolean(url && url.pathname.startsWith(`${VIEWER_PATH}/`) && (origin === null || url.origin === origin));
     } catch {
         return false;
     }

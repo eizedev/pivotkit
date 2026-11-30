@@ -49,7 +49,7 @@ import { countText } from "../text.js";
  */
 function viewerLinks(options) {
     return Object.entries(options.sources ?? {})
-        .filter(([, s]) => isViewerLink(s.link))
+        .filter(([, s]) => isViewerLink(s.link, publicOriginOf(options)))
         .map(([id]) => id);
 }
 

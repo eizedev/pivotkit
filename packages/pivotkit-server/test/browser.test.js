@@ -421,8 +421,8 @@ test("access levels: a link only for its maker on the viewer page is refused for
     const [first, second] = await Promise.all([localIssuer(), localIssuer()]);
     const dir = workspace({ "sales.csv": CSV });
     const server = await restServer({
-        sources: { sales: { file: "data/sales.csv", link: "https://pk.example.com/live/sales", policy: { fields: { Customer: "hide" } } }, team: { load: async () => [{ Region: "North", Sales: 1 }], link: `${PAGE}/team`, policy: { default: "show" } } },
-        policy: { profiles: PROFILES },
+        sources: { sales: { file: "data/sales.csv", link: "https://pk.example.com/live/sales", policy: { fields: { Customer: "hide" } } }, team: { load: async () => [{ Region: "North", Sales: 1 }], link: `${PAGE}/team`, policy: { default: "show" } }, elsewhere: { file: "data/sales.csv", link: `${PAGE}/live/sales`, policy: { fields: { Customer: "hide" } } } },
+        policy: { profiles: { ...PROFILES, staff: { ...PROFILES.staff, records: [...PROFILES.staff.records, "elsewhere"] } } },
         auth: { mode: "oauth", issuers: [{ issuer: first.url }, { issuer: second.url }], resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], defaultProfile: "staff" },
         rest: { browser: { levels: ["me", "signedIn"] } },
         http: { publicUrl: "https://pk.example.com/" },
@@ -441,6 +441,8 @@ test("access levels: a link only for its maker on the viewer page is refused for
         // another level, or a host page with a sign-in of its own, is not refused
         assert.equal((await link(second, "sales", "signedIn")).status, 200);
         assert.equal((await link(second, "team", "me")).status, 200);
+        // a host page of another origin whose path starts as the viewer page's is no viewer page
+        assert.equal((await link(second, "elsewhere", "me")).status, 200);
     } finally {
         await server.close();
         await Promise.all([first.close(), second.close()]);
