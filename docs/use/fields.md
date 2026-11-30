@@ -232,8 +232,7 @@ The menu of a value is on [Values and formats](values.md#the-menu-of-a-value).
     - With one value, its name stands once over all of its columns. With two or more, each value's
       name repeats under each column with its icon and without the tint.
     - The table is as wide as its columns and scrolls sideways when it is wider than the report.
-    - Long row labels wrap between words when the table is wider than the report, so on a phone
-      numbers stay in view next to them.
+    - Long row labels wrap, so on a phone numbers stay in view next to them. See [small screens](layout.md#small-screens).
     - A long table draws only the rows in view, so it stays fast. A row label is then cut to one
       line. The status line under the table shows the whole label of the row the focus is on, or of
       a label you tap. The cut label's tooltip shows it too.
