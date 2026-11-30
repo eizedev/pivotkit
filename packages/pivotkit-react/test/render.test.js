@@ -98,8 +98,18 @@ test("a report takes its own region name; yes/no fields read Yes and No", () => 
 
 test("the built package names its own version as the generator of the view files it writes", async () => {
     const { readFile } = await import("node:fs/promises");
-    // the view files are written by the Views menu (share-actions.js), which loads with the menus
-    const menus = await readFile(new URL("../dist/menus.js", import.meta.url), "utf8");
+    // the view files are written by the Views menu (share-actions.js), which loads with the menus:
+    // dist/menus.js and the chunks it imports (the help, which loads after the menus, shares them)
+    const read = async (/** @type {URL} */ url, seen = new Set()) => {
+        if (seen.has(url.href)) {
+            return "";
+        }
+        seen.add(url.href);
+        const code = await readFile(url, "utf8");
+        const parts = await Promise.all([...code.matchAll(/from\s*"(\.[^"]+)"/g)].map((m) => read(new URL(m[1], url), seen)));
+        return code + parts.join("");
+    };
+    const menus = await read(new URL("../dist/menus.js", import.meta.url));
     const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
     assert.ok(menus.includes(JSON.stringify(pkg.version)), "the version of package.json");
     assert.ok(!menus.includes("__PIVOTKIT_REACT_VERSION__"), "build.js replaced the placeholder");

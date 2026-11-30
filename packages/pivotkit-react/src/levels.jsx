@@ -16,7 +16,7 @@ import { activeIn, rootOf, stopAfter } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { ClearInput } from "./clear-input.jsx";
-import { HelpContext } from "./help.js";
+import { HelpContext, guided } from "./help.js";
 import { Group, menuItemRole } from "./popover.jsx";
 import { SettingInfo } from "./section.jsx";
 import { rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, typeAheadIndex } from "./menu-topics.js";
@@ -209,6 +209,8 @@ export function MenuList({ label, labelledBy, describedBy, className, close, chi
  */
 export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, danger, testId, start, plain, label, className, disabled, reason, haspopup, level, description, current, note, children }) {
     const role = menuItemRole(checked, checkbox);
+    const { guide } = useContext(HelpContext);
+    const key = testId ?? id;
     const reasonId = useId();
     // the line under the text: why it is off, or what choosing it does
     const sub = disabled ? reason : note;
@@ -230,7 +232,8 @@ export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, da
             data-pk-text={plain ?? (typeof text === "string" ? text : undefined)}
             data-pk-start={start ? "" : undefined}
             data-pk-level={level}
-            data-testid={testId ?? id}
+            data-testid={key}
+            {...guided(guide, key)}
             onClick={disabled ? undefined : onSelect}
         >
             <span className="pk-option-icon">{checked || current ? <Icon name="check" /> : icon ? <Icon name={/** @type {any} */ (icon)} /> : null}</span>
@@ -238,7 +241,7 @@ export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, da
                 {text}
                 {sub ? (
                     // out of the name (aria-hidden): a screen reader reads it once, as the description (aria-describedby)
-                    <span id={reasonId} className="pk-option-hint" aria-hidden="true" data-testid={`${testId ?? id}-${disabled ? "reason" : "note"}`}>
+                    <span id={reasonId} className="pk-option-hint" aria-hidden="true" data-testid={`${key}-${disabled ? "reason" : "note"}`}>
                         {sub}
                     </span>
                 ) : null}
@@ -405,6 +408,7 @@ function TopicNote({ topic }) {
  * between it and what comes before, as every menu's groups).
  */
 function TopicFirst({ topic, labels, onPick, onOpen }) {
+    const { guide } = useContext(HelpContext);
     if (topic.hidden) {
         return null;
     }
@@ -449,7 +453,7 @@ function TopicFirst({ topic, labels, onPick, onOpen }) {
         </Group>
     ) : (
         <>
-            <div role="group" aria-label={topic.title} data-testid={`topic-${topic.id}`}>
+            <div role="group" aria-label={topic.title} data-testid={`topic-${topic.id}`} {...guided(guide, `topic-${topic.id}`, false)}>
                 {items}
             </div>
             <TopicNote topic={topic} />

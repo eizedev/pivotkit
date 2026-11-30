@@ -103,6 +103,15 @@
     /* the frame of a button (the toolbar's, Table settings, Enlarge), at rest and on hover */
     --pk-button-border: var(--pk-border);
     --pk-button-border-hover: var(--pk-border-strong);
+    /* the help's "How do I…?" button after More: its text, frame and fill */
+    --pk-help-button-text: var(--pk-accent);
+    --pk-help-button-border: var(--pk-accent);
+    --pk-help-button-bg: var(--pk-surface);
+    /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
+       its width, the card with the step beside it (fill, frame, text) */
+    --pk-guide-width: 3px;
+    --pk-guide-card-bg: var(--pk-surface-raised);
+    --pk-guide-card-text: var(--pk-text);
     /* the main action of a dialog (Apply, Save, Load): its fill and frame, text, fill on hover */
     --pk-primary-bg: var(--pk-accent);
     --pk-primary-text: var(--pk-accent-text);
@@ -148,6 +157,8 @@
     --pk-danger-soft: #fdecea;
     --pk-warn: #8a5a00;
     --pk-focus: #2b5fd9;
+    --pk-guide-ring: #b54a00;
+    --pk-guide-card-border: #b54a00;
     --pk-shadow-sm: 0 1px 1px rgb(16 24 40 / 0.04);
     --pk-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
     --pk-shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08);
@@ -223,6 +234,8 @@
     --pk-danger-soft: #3a1f1d;
     --pk-warn: #f3c56b;
     --pk-focus: #84a3ff;
+    --pk-guide-ring: #ffa65c;
+    --pk-guide-card-border: #ffa65c;
     --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3);
     --pk-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
     --pk-scrim: rgb(0 0 0 / 0.5);
@@ -3958,6 +3971,83 @@
     border-radius: var(--pk-radius-xs);
     background: var(--pk-surface-2);
     font: inherit;
+}
+
+/* ---- the help: "How do I…?" (help-button.jsx, help-panel.jsx), "Show me" (help-guide.jsx) ---- */
+
+.pk-toolbar .pk-help-btn {
+    border-color: var(--pk-help-button-border);
+    background: var(--pk-help-button-bg);
+    color: var(--pk-help-button-text);
+}
+
+/* the control "Show me" marks: its own ring, inside its box (a menu clips what is outside) */
+.pk-root [data-pk-guided] {
+    box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
+}
+
+.pk-guide-card {
+    position: fixed;
+    z-index: 61;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 12px;
+    border: var(--pk-guide-width) solid var(--pk-guide-card-border);
+    border-radius: var(--pk-radius);
+    background: var(--pk-guide-card-bg);
+    color: var(--pk-guide-card-text);
+    box-shadow: var(--pk-shadow-lg);
+    pointer-events: none;
+}
+
+.pk-guide-card:empty {
+    visibility: hidden;
+}
+
+.pk-help {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+}
+
+.pk-help-heading {
+    padding: 2px 8px 0;
+}
+
+.pk-help-row .pk-option-text {
+    flex: 1;
+}
+
+.pk-help-body {
+    padding: 4px 8px;
+}
+
+.pk-help-steps {
+    display: grid;
+    gap: 6px;
+    padding-left: 1.4em;
+}
+
+.pk-help-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-top: 10px;
+}
+
+.pk-help-show {
+    border-color: var(--pk-primary-bg);
+    background: var(--pk-primary-bg);
+    color: var(--pk-primary-text);
+}
+
+.pk-help-show:hover:not(:disabled) {
+    background: var(--pk-primary-hover-bg);
+}
+
+.pk-help-moved p {
+    padding: 4px 6px;
 }
 
 .pk-note {

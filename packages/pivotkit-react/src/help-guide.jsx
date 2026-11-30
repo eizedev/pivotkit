@@ -1,0 +1,195 @@
+/*
+ * "Show me" of a help topic in the report (help-show.js has the plan): it opens what is folded away
+ * (the zones, the field list), then opens the menu with a click on its button as a reader would (a
+ * chip, Export, Views), and marks the control of the step there (HelpContext's `guide`: the control
+ * draws its ring, [data-pk-guided]). A small card beside it says the step until the reader acts: a
+ * press or a key that runs it, or the menu closing - one Escape closes the menu and ends it with it.
+ * The card is in the browser's top layer, shown after the menu (a bottom sheet too), so it is above
+ * it; it takes no focus, the marked control has it. Loaded with the help (help-module.js).
+ */
+
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { hasTopLayer, LayerContext, useTopLayer } from "./popover.jsx";
+import { fromOrigin, viewportOf } from "./place.js";
+import { placeBeside } from "./help-show.js";
+
+/** How long "Show me" waits for what it opens (a menu loads on demand), in ms. */
+const WAIT_MS = 4000;
+
+/**
+ * Waits a frame at a time until `find` gives an element, at most WAIT_MS.
+ * @param {() => Element | null | undefined} find
+ * @returns {Promise<Element | null>}
+ */
+function whenThere(find) {
+    const start = performance.now();
+    return new Promise((done) => {
+        const look = () => {
+            const el = find();
+            if (el || performance.now() - start > WAIT_MS) {
+                done(el ?? null);
+            } else {
+                requestAnimationFrame(look);
+            }
+        };
+        look();
+    });
+}
+
+/**
+ * Opens what the plan's control is in: the zones while they are folded, the field list (its drawer
+ * on a narrow report, else from its rail). Each by its own button, as a reader opens it.
+ * @param {HTMLElement} root  the report
+ * @param {"zones" | "fields" | null | undefined} first
+ */
+function openFirst(root, first) {
+    /** @param {string} selector */
+    const click = (selector) => /** @type {HTMLElement | null} */ (root.querySelector(selector))?.click();
+    if (first === "zones" && !root.querySelector('[data-testid="zone-section"][data-pk-open]')) {
+        click('[data-testid="layout-summary"]');
+    } else if (first === "fields" && root.dataset.pkSize === "narrow") {
+        click('[data-pk-opener="fields"]');
+    } else if (first === "fields" && root.dataset.pkFields === "collapsed") {
+        click('[data-testid="expand-fields"]');
+    }
+}
+
+/**
+ * The key a control is marked by: the plan's, and for "value-cell" the number of the table the arrow
+ * keys start from (its tab stop), by its row and column (table.jsx).
+ * @param {HTMLElement} root
+ * @param {string} mark
+ */
+function markKey(root, mark) {
+    const cell = mark === "value-cell" ? /** @type {HTMLElement | null} */ (root.querySelector('[data-testid="pivot-table"] td[tabindex="0"]')) : null;
+    return cell ? `cell-${cell.dataset.r}-${cell.dataset.c}` : mark;
+}
+
+/**
+ * Runs "Show me": what is folded away opens, the control is marked (`mark`), and the menu it is in
+ * opens with a click on its button.
+ * @param {import("./help-show.js").ShowPlan} plan  one with a `mark`
+ * @param {string} text  the step the card says
+ * @param {{ root: HTMLElement, setGuide: (guide: { key: string, text: string } | null) => void }} report
+ */
+export async function startGuide(plan, text, { root, setGuide }) {
+    openFirst(root, plan.first);
+    setGuide({ key: markKey(root, /** @type {string} */ (plan.mark)), text });
+    if (!plan.open) {
+        return;
+    }
+    const opener = /** @type {HTMLElement | null} */ (await whenThere(() => root.querySelectorAll(/** @type {string} */ (plan.open))[plan.at ?? 0]));
+    if (!opener) {
+        setGuide(null);
+        return;
+    }
+    opener.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (opener.getAttribute("aria-expanded") !== "true") {
+        opener.click();
+    }
+}
+
+/**
+ * The card of "Show me" beside the marked control, while it is there and until the reader acts.
+ * @param {{ guide: { key: string, text: string }, root: HTMLElement | null, onEnd: () => void }} props
+ */
+export function GuideCard({ guide, root, onEnd }) {
+    const { layer } = useContext(LayerContext);
+    const [marked, setMarked] = useState(/** @type {HTMLElement | null} */ (null));
+    const [said, setSaid] = useState("");
+    const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+    const [pos, setPos] = useState(/** @type {{ top: number, left: number } | null} */ (null));
+    const end = useRef(onEnd);
+    useEffect(() => {
+        end.current = onEnd;
+    });
+    // the marked control: found once the menu shows it, and gone when the menu closes
+    useEffect(() => {
+        if (!root) {
+            return undefined;
+        }
+        const find = () => /** @type {HTMLElement | null} */ (layer?.querySelector("[data-pk-guided]") ?? root.querySelector("[data-pk-guided]"));
+        let found = /** @type {HTMLElement | null} */ (null);
+        const check = () => {
+            const el = find();
+            if (found && (!el || !el.isConnected)) {
+                end.current();
+            } else if (el && el !== found) {
+                found = el;
+                setMarked(el);
+            }
+        };
+        const mo = new MutationObserver(check);
+        mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-pk-guided"] });
+        if (layer && !root.contains(layer)) {
+            mo.observe(layer, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-pk-guided"] });
+        }
+        check();
+        // nothing came (the menus did not load): no card that points nowhere
+        const timer = setTimeout(() => found || end.current(), WAIT_MS);
+        return () => {
+            mo.disconnect();
+            clearTimeout(timer);
+        };
+    }, [root, layer, guide.key]);
+    // the reader acts: a press anywhere, Enter or Space, Escape
+    useEffect(() => {
+        if (!marked) {
+            return undefined;
+        }
+        const doc = marked.ownerDocument;
+        // a control in no menu (a tab, a number of the table) takes the focus here; a menu gives it
+        // to the marked entry itself (data-autofocus)
+        if (!marked.closest(".pk-popover")) {
+            marked.focus({ preventScroll: true });
+        }
+        marked.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        const onKey = (/** @type {KeyboardEvent} */ e) => {
+            if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+                end.current();
+            }
+        };
+        const onDown = () => end.current();
+        doc.addEventListener("keydown", onKey, true);
+        doc.addEventListener("pointerdown", onDown, true);
+        // said a moment after it shows, so a screen reader announces it (a live region filled later)
+        const t = setTimeout(() => setSaid(guide.text), 50);
+        return () => {
+            doc.removeEventListener("keydown", onKey, true);
+            doc.removeEventListener("pointerdown", onDown, true);
+            clearTimeout(t);
+        };
+    }, [marked, guide.text]);
+    // beside the menu the control is in (or the control), placed again while it moves
+    useEffect(() => {
+        const el = ref.current;
+        if (!marked || !el) {
+            return undefined;
+        }
+        let frame = 0;
+        const place = () => {
+            const box = (marked.closest(".pk-popover") ?? marked).getBoundingClientRect();
+            const next = placeBeside(box, { width: el.offsetWidth, height: el.offsetHeight }, viewportOf(el.ownerDocument));
+            const probe = el.hasAttribute("popover") ? null : layer?.querySelector(".pk-origin");
+            const at = probe ? fromOrigin(next, probe.getBoundingClientRect()) : next;
+            setPos((p) => (p && p.top === at.top && p.left === at.left ? p : at));
+            frame = requestAnimationFrame(place);
+        };
+        place();
+        return () => cancelAnimationFrame(frame);
+    }, [marked, layer]);
+    const [top] = useState(() => hasTopLayer());
+    // after the menu: drawn above it, a bottom sheet too
+    useTopLayer(Boolean(marked), [ref], marked, layer);
+    if (!marked || !layer) {
+        return null;
+    }
+    const style = pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: /** @type {const} */ ("hidden") };
+    return createPortal(
+        <div ref={ref} {...(top ? { popover: "manual" } : {})} className="pk-guide-card" role="status" style={style} data-testid="help-card">
+            {said}
+        </div>,
+        layer
+    );
+}

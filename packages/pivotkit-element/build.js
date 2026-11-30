@@ -30,16 +30,46 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const pkg = JSON.parse(await readFile(join(here, "package.json"), "utf8"));
 
 /**
- * The code pivotkit-react's menus load and nothing else does, and the rest of its code, as texts: the
- * classes each writes decide which rules load with the menus (src/css-split.js). From pivotkit-react's
- * own build, the dist/ the element bundles; the rest includes every other group loaded on demand, so a
- * rule that the import UI or the HTML report shares with the menus stays first.
- * @returns {Promise<{ first: string, menus: string }>}
+ * The groups loaded later whose style rules load with them (src/css-split.js), each with the file of
+ * pivotkit-react's dist/ that starts it: the menus' panels, a live report's states (server-url) and
+ * the help ("How do I…?"). The rules only that file and what it alone imports write load with it.
+ * `after`: a group that loads only once another one is there (the help shows the menus' texts): what
+ * that one loads counts as its, not as this group's.
+ * @type {Readonly<Record<string, { file: RegExp, after?: string }>>}
  */
-async function reactCode() {
+const STYLE_GROUPS = Object.freeze({
+    menus: { file: /(?:^|[\\/])menus\.js$/ },
+    server: { file: /chunks[\\/]server-module-[^\\/]+\.js$/ },
+    help: { file: /chunks[\\/]help-module-[^\\/]+\.js$/, after: "menus" }
+});
+
+/**
+ * pivotkit-react's code as texts: the code each group of STYLE_GROUPS loads and nothing before it
+ * does, and the rest. The classes each writes decide which rules load with which group
+ * (src/css-split.js). From pivotkit-react's own build, the dist/ the element bundles; the rest
+ * includes every other part loaded on demand, so a rule that the import UI or the HTML report shares
+ * with a group stays first. `firstFiles`: the files of pivotkit-react's dist/ the first load holds
+ * ("dist/index.js", "dist/chunks/…"), for barrelOff. Built once per process.
+ * @returns {Promise<{ first: string, groups: Record<string, { code: string, after?: string }>, firstFiles: Set<string> }>}
+ */
+function reactCode() {
+    return (reactParts ??= reactBuild());
+}
+
+/** @type {ReturnType<typeof reactCode> | undefined} */
+let reactParts;
+
+/** reactCode's build, once per process. */
+async function reactBuild() {
     const react = await esbuild.build({ ...reactOptions, write: false, metafile: true, logLevel: "silent" });
     const out = react.metafile.outputs;
-    const key = (name) => Object.keys(out).find((k) => k.endsWith(`dist/${name}`));
+    const key = (/** @type {RegExp} */ file) => {
+        const found = Object.keys(out).find((k) => file.test(k));
+        if (!found) {
+            throw new Error(`pivotkit-element build: pivotkit-react's dist/ has no file ${file}`);
+        }
+        return found;
+    };
     const closure = (start) => {
         const seen = new Set();
         const walk = (f) => {
@@ -48,52 +78,66 @@ async function reactCode() {
                 out[f].imports.filter((i) => i.kind === "import-statement" && out[i.path]).forEach((i) => walk(i.path));
             }
         };
-        start.forEach((name) => walk(key(name)));
+        start.forEach((file) => walk(key(file)));
         return seen;
     };
-    const before = closure(["index.js", "deferred-late.js"]);
-    const menus = new Set([...closure(["menus.js"])].filter((f) => !before.has(f)));
+    const before = closure([/dist[\\/]index\.js$/, /dist[\\/]deferred-late\.js$/]);
     const text = (f) => react.outputFiles.find((o) => o.path.endsWith(f))?.text ?? "";
+    /** @type {Record<string, { code: string, after?: string }>} */
+    const groups = {};
+    const inGroups = new Set();
+    for (const [name, { file, after }] of Object.entries(STYLE_GROUPS)) {
+        const earlier = after ? closure([STYLE_GROUPS[after].file]) : new Set();
+        const own = [...closure([file])].filter((f) => !before.has(f) && !earlier.has(f));
+        own.forEach((f) => inGroups.add(f));
+        groups[name] = { code: own.map(text).join("\n"), after };
+    }
     const js = Object.keys(out).filter((f) => f.endsWith(".js"));
-    return { first: js.filter((f) => !menus.has(f)).map(text).join("\n"), menus: [...menus].map(text).join("\n") };
+    return { first: js.filter((f) => !inGroups.has(f)).map(text).join("\n"), groups, firstFiles: new Set([...before].map((f) => f.replace(/^.*?(dist\/)/, "$1"))) };
 }
 
-/** The virtual module of the menus' rules (menuStyles). */
-const MENU_STYLES = "pivotkit-element:menu-styles";
+/** The virtual modules of each group's rules (shadowStyles). */
+const GROUP_STYLES = "pivotkit-element:styles/";
 
-/** @type {Promise<{ first: string[], menus: string[] }> | undefined} */
+/** @type {Promise<{ first: string[], slots: string[], groups: Record<string, string[]> }> | undefined} */
 let styleRuns;
 
 /**
  * pivotkit-react/styles.css for the shadow root: its tokens moved to :host (src/host-css.js), minified,
- * in the runs of the first load and of the menus (src/css-split.js). Read from pivotkit-react's dist/,
- * once per process.
+ * in the runs of the first load and of each group of STYLE_GROUPS (src/css-split.js). Read from
+ * pivotkit-react's dist/, once per process.
  */
 export function shadowStyleRuns() {
     return (styleRuns ??= (async () => {
         const css = hostStyles(await readFile(join(here, "..", "pivotkit-react", "dist", "styles.css"), "utf8"));
         const { code } = await esbuild.transform(css, { loader: "css", minify: true });
-        const { first, menus } = await reactCode();
-        return splitStyles(code, first, menus);
+        const { first, groups } = await reactCode();
+        return splitStyles(code, first, groups);
     })());
 }
 
 /**
- * The stylesheet's modules: the first load's runs are pivotkit-react/styles.css; the menus' runs are a
- * module that pivotkit-react's dist/menus.js imports, so they arrive with the menus and never after them
- * (src/styles.js puts them in their place).
+ * The stylesheet's modules: the first load's runs (and where each group's go) are
+ * pivotkit-react/styles.css; each group's runs are a module that the group's file in pivotkit-react's
+ * dist/ imports, so they arrive with it and never after it (src/styles.js puts them in their place).
  */
 const shadowStyles = {
     name: "shadow-styles",
     setup(build) {
-        build.onLoad({ filter: /pivotkit-react[\\/]dist[\\/]styles\.css$/ }, async () => ({ contents: `export const first = ${JSON.stringify((await shadowStyleRuns()).first)};`, loader: "js" }));
-        build.onResolve({ filter: new RegExp(`^${MENU_STYLES}$`) }, () => ({ path: MENU_STYLES, namespace: "menu-styles" }));
-        build.onLoad({ filter: /.*/, namespace: "menu-styles" }, async () => ({ contents: `export const menus = ${JSON.stringify((await shadowStyleRuns()).menus)};`, loader: "js" }));
-        build.onLoad({ filter: /pivotkit-react[\\/]dist[\\/]menus\.js$/ }, async (args) => ({
-            contents: `${await readFile(args.path, "utf8")}\nimport { addMenuStyles } from ${JSON.stringify(join(here, "src", "styles.js"))};\nimport { menus as menuRuns } from "${MENU_STYLES}";\naddMenuStyles(menuRuns);\n`,
-            loader: "js",
-            resolveDir: dirname(args.path)
-        }));
+        build.onLoad({ filter: /pivotkit-react[\\/]dist[\\/]styles\.css$/ }, async () => {
+            const { first, slots } = await shadowStyleRuns();
+            return { contents: `export const first = ${JSON.stringify(first)};\nexport const slots = ${JSON.stringify(slots)};`, loader: "js" };
+        });
+        build.onResolve({ filter: new RegExp(`^${GROUP_STYLES}`) }, (args) => ({ path: args.path, namespace: "group-styles" }));
+        build.onLoad({ filter: /.*/, namespace: "group-styles" }, async (args) => ({ contents: `export const runs = ${JSON.stringify((await shadowStyleRuns()).groups[args.path.slice(GROUP_STYLES.length)])};`, loader: "js" }));
+        build.onLoad({ filter: /pivotkit-react[\\/]dist[\\/].*\.js$/ }, async (args) => {
+            const group = Object.keys(STYLE_GROUPS).find((name) => STYLE_GROUPS[name].file.test(args.path));
+            if (!group) {
+                return undefined;
+            }
+            const add = `import { addStyles } from ${JSON.stringify(join(here, "src", "styles.js"))};\nimport { runs } from "${GROUP_STYLES}${group}";\naddStyles(${JSON.stringify(group)}, runs);\n`;
+            return { contents: `${await readFile(args.path, "utf8")}\n${add}`, loader: "js", resolveDir: dirname(args.path) };
+        });
     }
 };
 
@@ -110,17 +154,27 @@ const shadowStyles = {
  * - describe.js (describeView and the rest) and describe-labels.js (its English and German words):
  *   only pivotkit-report uses them. Its imports of "pivotkit-core" get the barrel with these lines
  *   (REPORT_CORE), which only the report's chunk reaches.
+ * - chart-theme.js (chartThemeFrom) and defaults.js (COLOR_SCALES, DEFAULT_THEME): only a drawn chart,
+ *   the menus and an export read them. The imports of "pivotkit-core" in pivotkit-react's files that
+ *   read one, which the first load does not hold, get the barrel with these lines (LATE_CORE);
+ *   pivotkit-report's REPORT_CORE has them too (#928).
  * A bundled named or namespace import of these names from "pivotkit-core" anywhere else fails the
  * build (logOverride below); so does a change of the lines below. A dynamic import("pivotkit-core")
  * would not: none exists, keep it so.
  */
 const BARREL_OFF = Object.freeze({
     chart: 'export { toEChartsOption } from "./chart.js";\n',
-    report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n'
+    report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n',
+    late: 'export { chartThemeFrom } from "./chart-theme.js";\n',
+    defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n'
 });
 const CORE_SRC = join(here, "..", "pivotkit-core", "src");
-/** The virtual module pivotkit-report's imports of "pivotkit-core" resolve to: the barrel with BARREL_OFF.report. */
+/** The virtual module pivotkit-report's imports of "pivotkit-core" resolve to: the barrel with BARREL_OFF.report, .late and .defaults. */
 const REPORT_CORE = "pivotkit-element:report-core";
+/** The virtual module the imports of "pivotkit-core" in pivotkit-react's parts loaded on demand resolve to: the barrel with BARREL_OFF.late and .defaults. */
+const LATE_CORE = "pivotkit-element:late-core";
+/** The names of those lines: a file of pivotkit-react that reads one gets LATE_CORE. */
+const LATE_NAMES = /\b(?:chartThemeFrom|COLOR_SCALES|DEFAULT_THEME)\b/;
 const barrelOff = {
     name: "barrel-off",
     setup(build) {
@@ -134,9 +188,18 @@ const barrelOff = {
             }
             return { contents: code, loader: "js" };
         });
-        build.onResolve({ filter: /^pivotkit-core$/ }, (args) => (/pivotkit-report[\\/]src[\\/]/.test(args.importer) ? { path: REPORT_CORE, namespace: "report-core" } : undefined));
+        build.onResolve({ filter: /^pivotkit-core$/ }, async (args) => {
+            if (/pivotkit-report[\\/]src[\\/]/.test(args.importer)) {
+                return { path: REPORT_CORE, namespace: "report-core" };
+            }
+            // a file of pivotkit-react loaded on demand that reads chartThemeFrom
+            const react = args.importer.match(/pivotkit-react[\\/](dist[\\/].*)$/);
+            const late = react && !(await reactCode()).firstFiles.has(react[1].replaceAll("\\", "/")) && LATE_NAMES.test(await readFile(args.importer, "utf8"));
+            return late ? { path: LATE_CORE, namespace: "late-core" } : undefined;
+        });
         // resolved from pivotkit-core's src/, as index.js resolves its own lines
-        build.onLoad({ filter: /.*/, namespace: "report-core" }, () => ({ contents: `export * from "pivotkit-core";\n${BARREL_OFF.report}`, loader: "js", resolveDir: CORE_SRC }));
+        build.onLoad({ filter: /.*/, namespace: "report-core" }, () => ({ contents: `export * from "pivotkit-core";\n${BARREL_OFF.report}${BARREL_OFF.late}${BARREL_OFF.defaults}`, loader: "js", resolveDir: CORE_SRC }));
+        build.onLoad({ filter: /.*/, namespace: "late-core" }, () => ({ contents: `export * from "pivotkit-core";\n${BARREL_OFF.late}${BARREL_OFF.defaults}`, loader: "js", resolveDir: CORE_SRC }));
     }
 };
 
@@ -208,7 +271,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 182.5, chart: 262.8, export: 13.7, link: 7.5, menus: 61.0, texts: 8.9, unused: 6.5, import: 23.9, report: 29.9, template: 3, lang: 6.2, tips: 1.8, server: 6.9 };
+export const SIZE_BUDGET_KIB = { initial: 182.5, chart: 262.8, export: 13.7, link: 7.5, menus: 61.0, texts: 8.9, unused: 6.5, import: 23.9, report: 29.9, template: 3, lang: 6.2, tips: 1.8, server: 6.9, help: 99 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),
@@ -227,7 +290,8 @@ export const CHUNK_GROUPS = Object.freeze([
     ["template", /^template-style-/],
     ["lang", /^labels-[a-z]+-/],
     ["tips", /^tips-/],
-    ["server", /^server-module-/]
+    ["server", /^server-module-/],
+    ["help", /^help-module-/]
 ]);
 
 /**
@@ -294,6 +358,12 @@ export function loadGroups(metafile) {
     const report = groups.find((g) => g.group === "report");
     if (report) {
         report.files = report.files.filter((f) => !chart.has(f));
+    }
+    // the help loads after the menus (it shows their texts): it counts what it adds to them
+    const menus = new Set(groups.find((g) => g.group === "menus")?.files);
+    const help = groups.find((g) => g.group === "help");
+    if (help) {
+        help.files = help.files.filter((f) => !menus.has(f));
     }
     // a print template's CSS is read after the report has loaded: it counts what it adds to both
     const template = groups.find((g) => g.group === "template");

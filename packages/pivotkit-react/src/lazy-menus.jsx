@@ -16,6 +16,16 @@ import { MENU_TEXTS_OF } from "./menu-texts.js";
 /** The menus' panels (menus.js), imported once (lazy.js). */
 const panels = lazy(() => import("./menus.js"));
 
+/** The help's parts (help-module.js), imported on first use, after the menus, whose texts they show. */
+const help = lazy(() => import("./help-module.js"));
+export const helpNow = help.now;
+
+/**
+ * The help's parts with the menus and their texts of `lang`: once, as loadMenus().
+ * @param {string} [lang]
+ */
+export const loadHelp = (lang) => Promise.all([loadMenus(lang), help.load()]).then(([, m]) => m);
+
 /** @type {Map<string, Promise<void>>} */
 const textsPending = new Map();
 /** Languages whose texts did not load (a partial copy of dist/, offline): English stands in for now. */
@@ -99,8 +109,8 @@ function focusFirst(el) {
 }
 
 /**
- * One panel of menus.js with its props.
- * @param {{ name: "AxisMenu" | "FilterMenu" | "ValueMenu" | "AddMenu" | "ChartSettingsPanel" | "TableSettingsPanel" | "MorePanel" | "ViewsPanel" | "ExportPanel" | "LoadCheck" | "FilterPopover" | "DrillPanel" | "DataMenu" | "PointMenu", loadingText?: string, props: Record<string, any> }} props
+ * One panel of menus.js with its props, or the help's list (HelpPanel, help-module.js: loaded with the menus).
+ * @param {{ name: "AxisMenu" | "FilterMenu" | "ValueMenu" | "AddMenu" | "ChartSettingsPanel" | "TableSettingsPanel" | "MorePanel" | "ViewsPanel" | "ExportPanel" | "LoadCheck" | "FilterPopover" | "DrillPanel" | "DataMenu" | "PointMenu" | "HelpPanel", loadingText?: string, props: Record<string, any> }} props
  *   `loadingText`: shown while loading; without it nothing is (a popover or panel of its own).
  *   `props.labels` gives the texts of a failed load
  */
@@ -110,7 +120,8 @@ export function MenuPanel({ name, loadingText, props }) {
     // a language's texts arrived or failed (here or for another panel): render again
     const [, setLoads] = useState(0);
     useEffect(() => onMenuTexts(() => setLoads((n) => n + 1)), []);
-    const mod = menusNow(lang);
+    const fromHelp = name === "HelpPanel";
+    const mod = !fromHelp || help.now() ? menusNow(lang) : null;
     // the labels the panel shows; when the language changes while it is open, it stays with the last
     // ones (mounted, its state and focus kept) until the new language's texts are here
     const current = mod && labels ? mod.menuLabels(labels) : null;
@@ -132,7 +143,7 @@ export function MenuPanel({ name, loadingText, props }) {
         tried.current = lang;
         late.current = !mod;
         let live = true;
-        loadMenus(lang).then(
+        (fromHelp ? loadHelp(lang) : loadMenus(lang)).then(
             () => {
                 if (live) {
                     setFailed(false);
@@ -148,7 +159,7 @@ export function MenuPanel({ name, loadingText, props }) {
         return () => {
             live = false;
         };
-    }, [mod, attempt, lang]);
+    }, [mod, attempt, lang, fromHelp]);
     useEffect(() => {
         // loaded after the popover opened, or failed: the focus goes into the panel, as on an open
         if (box.current && ((mod && late.current) || failed)) {
@@ -156,7 +167,7 @@ export function MenuPanel({ name, loadingText, props }) {
         }
     }, [mod, failed]);
     const shown = mod ?? (kept ? menusNow() : null);
-    const Panel = shown ? /** @type {any} */ (shown[name]) : null;
+    const Panel = shown ? /** @type {any} */ (fromHelp ? help.now()?.[name] : shown[name]) : null;
     return (
         <div className="pk-menu-panel" ref={box}>
             {Panel ? (

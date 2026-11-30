@@ -116,7 +116,7 @@ function FieldItem({ field, labels, zones, onAdd, onNote, onFilter, name, source
                                         onAdd(field.name, zone);
                                     }
                                 }}
-                                testId={zone === "filters" ? `field-filter-${field.name}` : undefined}
+                                testId={`field-${zone === "filters" ? "filter" : zone}-${field.name}`}
                             >
                                 {/* a second value of a field in Values is asked for here, never by a click */}
                                 {fill(zone === "values" && zones.includes("values") ? labels.addAgain : labels.addTo, { zone: labels.zones[zone] })}

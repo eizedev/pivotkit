@@ -17,12 +17,15 @@
  * - "on-off": "on" or "off" (any case, trimmed); anything else, or no attribute, leaves the report's
  *   default.
  * - "session": "session" (any case, trimmed) keeps the view for the tab; anything else is off.
+ * - "on-unless-false-or-more": absent is the report's default (on), "false" off, "more" (any case,
+ *   trimmed) that word, any other value on (help).
+ * - "url-or-false": a URL, "false" for none, absent or empty the report's default (docs-url).
  * - "json": the attribute is parsed into the property (a view); setting the property does not write
  *   the attribute back, since a view is an object.
  */
 
 /**
- * @typedef {"string" | "number" | "theme" | "height" | "flag" | "on-unless-false" | "flag-or-url" | "flag-or-json" | "session" | "on-off" | "json"} AttributeKind
+ * @typedef {"string" | "number" | "theme" | "height" | "flag" | "on-unless-false" | "flag-or-url" | "flag-or-json" | "session" | "on-off" | "on-unless-false-or-more" | "url-or-false" | "json"} AttributeKind
  * @typedef {{ attr: string, prop: string, kind: AttributeKind }} AttributeDef
  */
 
@@ -49,6 +52,8 @@ export const ATTRIBUTES = Object.freeze([
     { attr: "field-info", prop: "fieldInfo", kind: "on-off" },
     { attr: "zone-info", prop: "zoneInfo", kind: "on-off" },
     { attr: "setting-info", prop: "settingInfo", kind: "on-off" },
+    { attr: "help", prop: "help", kind: "on-unless-false-or-more" },
+    { attr: "docs-url", prop: "docsUrl", kind: "url-or-false" },
     { attr: "source-id", prop: "sourceId", kind: "string" },
     { attr: "source-name", prop: "sourceName", kind: "string" },
     { attr: "schema-url", prop: "schemaUrl", kind: "string" },
@@ -85,12 +90,32 @@ function warnOnce(text) {
 const isFalse = (value) => value.trim().toLowerCase() === "false";
 
 /**
+ * The kinds read by a function of their own, the others by fromAttribute's switch.
+ * @type {Readonly<Record<string, (value: string | null) => unknown>>}
+ */
+const READERS = Object.freeze({
+    "on-off": (value) => {
+        const v = value?.trim().toLowerCase();
+        return v === "on" || v === "off" ? v : undefined;
+    },
+    session: (value) => (value?.trim().toLowerCase() === "session" ? "session" : undefined),
+    "on-unless-false-or-more": (value) => (value === null ? undefined : isFalse(value) ? false : value.trim().toLowerCase() === "more" ? "more" : true),
+    "url-or-false": (value) => {
+        const text = value?.trim();
+        return !text ? undefined : isFalse(text) ? false : text;
+    }
+});
+
+/**
  * The property value of an attribute value.
  * @param {AttributeDef} def
  * @param {string | null} value  the attribute, null when absent
  * @returns {unknown}
  */
 export function fromAttribute(def, value) {
+    if (Object.hasOwn(READERS, def.kind)) {
+        return READERS[def.kind](value);
+    }
     switch (def.kind) {
         case "flag":
             return value !== null && !isFalse(value);
@@ -117,12 +142,6 @@ export function fromAttribute(def, value) {
             }
             return text === "" || text.toLowerCase() === "true" ? true : text;
         }
-        case "on-off": {
-            const v = value?.trim().toLowerCase();
-            return v === "on" || v === "off" ? v : undefined;
-        }
-        case "session":
-            return value?.trim().toLowerCase() === "session" ? "session" : undefined;
         case "theme": {
             const theme = value?.trim().toLowerCase();
             return theme && THEMES.has(theme) ? theme : "auto";
@@ -147,17 +166,29 @@ export function fromAttribute(def, value) {
 }
 
 /**
+ * The kinds whose attribute a function of their own writes, the others toAttribute's switch: on by
+ * default, so false writes "false".
+ * @type {Readonly<Record<string, (value: unknown) => string | null>>}
+ */
+const WRITERS = Object.freeze({
+    "on-unless-false": (value) => (value === false ? "false" : null),
+    "on-unless-false-or-more": (value) => (value === false ? "false" : value === "more" ? "more" : null),
+    "url-or-false": (value) => (value === false ? "false" : typeof value === "string" && value.trim() ? value.trim() : null)
+});
+
+/**
  * The attribute value a property value writes, or null to remove the attribute. Not used for "json".
  * @param {AttributeDef} def
  * @param {unknown} value
  * @returns {string | null}
  */
 export function toAttribute(def, value) {
+    if (Object.hasOwn(WRITERS, def.kind)) {
+        return WRITERS[def.kind](value);
+    }
     switch (def.kind) {
         case "flag":
             return value ? "" : null;
-        case "on-unless-false":
-            return value === false ? "false" : null;
         case "flag-or-url":
             return value === true ? "" : typeof value === "string" && value.trim() ? value.trim() : null;
         case "flag-or-json":

@@ -91,14 +91,14 @@ export default [
         languageOptions: { globals: { ...globals.browser } }
     },
     {
-        // the package's version, replaced by build.js (esbuild define)
+        // the package's version and the docs site's address, replaced by build.js (esbuild define)
         files: ["packages/pivotkit-element/src/**"],
         languageOptions: { globals: { __PIVOTKIT_ELEMENT_VERSION__: "readonly", __PIVOTKIT_IMPORT_WORKER__: "readonly" } }
     },
     {
-        // the package's version, replaced by build.js (esbuild define)
+        // the package's version and the docs site's address, replaced by build.js (esbuild define)
         files: ["packages/pivotkit-react/src/**"],
-        languageOptions: { globals: { __PIVOTKIT_REACT_VERSION__: "readonly" } }
+        languageOptions: { globals: { __PIVOTKIT_REACT_VERSION__: "readonly", __PIVOTKIT_DOCS__: "readonly" } }
     },
     {
         files: ["packages/pivotkit-react/src/**", "examples/*/src/**", "tests/browser/pages/**", "bench/browser/**"],

@@ -358,20 +358,30 @@ test("the German first-load texts and the tips' table are no part of the first l
     assert.ok(!Object.keys(built.metafile.inputs).some((i) => i.endsWith("pivotkit-react/dist/deferred.js")), "pivotkit-react's deferred.js is bundled");
 });
 
-test("the rules only the menus match load with the menus, in their place: first load and menus together are the whole stylesheet", async () => {
+test("the rules only a group matches load with it, in their place: first load and the groups together are the whole stylesheet", async () => {
     const { joinStyles } = await import("../src/css-split.js");
     const groups = Object.fromEntries(loadGroups(built.metafile).map((g) => [g.group, g.files]));
     const text = (files) => files.map((f) => built.outputFiles.find((o) => o.path.endsWith(f))?.text ?? "").join("");
     const runs = await shadowStyleRuns();
+    const firstOnly = joinStyles(runs.first, runs.slots, {});
     // a rule of the Filter level (.pk-summary-card) waits for the menus, the toolbar's buttons (.pk-btn) do not
     const has = (css, cls) => new RegExp(`\\.${cls}[{,.:>\\[ ]`).test(css);
-    assert.ok(has(joinStyles(runs.first, null), "pk-btn"), "the buttons' rules are not in the first load's runs");
-    assert.ok(!has(joinStyles(runs.first, null), "pk-summary-card"), "the Filter level's rules are in the first load's runs");
+    assert.ok(has(firstOnly, "pk-btn"), "the buttons' rules are not in the first load's runs");
+    assert.ok(!has(firstOnly, "pk-summary-card"), "the Filter level's rules are in the first load's runs");
     assert.ok(has(text(groups.initial), "pk-btn"), "the buttons' rules are not in the first load");
     assert.ok(!has(text(groups.initial), "pk-summary-card"), "the Filter level's rules are in the first load");
     assert.ok(has(text(groups.menus), "pk-summary-card"), "the Filter level's rules are not in the menus");
+    // the live report's states load with the server group (#1021): its rules outside an at-rule (an
+    // at-rule stays first); the rules a report without its code shows (a failed load of it:
+    // pk-server-full, pk-server-text) stay first
+    const topRule = (css, cls) => new RegExp(`(^|\\})\\.${cls}\\{`).test(css);
+    assert.ok(!topRule(firstOnly, "pk-server-mark") && has(text(groups.server), "pk-server-mark"), "the live report's rules are not in the server group alone");
+    assert.ok(has(firstOnly, "pk-server-full") && has(firstOnly, "pk-server-text"), "the rules of a failed load of the server's code are not in the first load");
+    // the help's card loads with the help; the levels it shares with the menus stay the menus' (it loads after them)
+    assert.ok(!has(firstOnly, "pk-guide-card") && has(text(groups.help), "pk-guide-card"), "the card of Show me is not in the help group alone");
+    assert.ok(!topRule(firstOnly, "pk-level-head") && runs.groups.menus.some((r) => has(r, "pk-level-head")), "the levels' rules are not the menus'");
     // put together they are pivotkit-react's stylesheet as the shadow root had it in one piece
     const { code } = await esbuild.transform(hostStyles(reactCss), { loader: "css", minify: true });
-    assert.equal(runs.menus.length, runs.first.length - 1);
-    assert.ok(joinStyles(runs.first, runs.menus) === code, "the runs put together are not the stylesheet");
+    assert.equal(runs.slots.length, runs.first.length - 1);
+    assert.ok(joinStyles(runs.first, runs.slots, runs.groups) === code, "the runs put together are not the stylesheet");
 });

@@ -1,7 +1,7 @@
 /*
  * What the report needs of the tips before their table is here: the ids a host and the storage may
- * name, the switches kept in the same list (all tips, explanations, the field list's rail), reading
- * and writing that list, and the keyboard shortcuts of Help. The table and its conditions are in
+ * name, the switches kept in the same list (all tips, explanations, the field list's rail, the help
+ * button), reading and writing that list, and the keyboard shortcuts of Help. The table and its conditions are in
  * tips.js, which pivotkit-element loads after the first render (deferred-late.js).
  */
 
@@ -22,15 +22,17 @@ export const NOTICE_IDS = Object.freeze(["filterEmpty", "top", "chartCapped"]);
 export const ALL_TIPS = "*";
 
 /**
- * The other switch of Options → Help, "Show explanations", kept in the same list (and storage) as the
- * tips: off, it hides every "i" - of the settings, of the zones and of the field descriptions -
+ * The other switch of More → Tips and help, "Show explanations", kept in the same list (and storage)
+ * as the tips: off, it hides every "i" - of the settings, of the zones and of the field descriptions -
  * except those a host forces on (the props settingInfo, zoneInfo and fieldInfo).
  */
 export const NO_EXPLANATIONS = "-explanations";
 /** The field list collapsed to a rail by the user (a wide or medium report), kept in the same list. */
 export const FIELDS_COLLAPSED = "-fields";
+/** The "How do I…?" button taken out of the toolbar by the user (its switch in More), kept in the same list. */
+export const NO_HELP_BUTTON = "-help";
 /** Entries of the list that are switches, not dismissed tips: "Show dismissed tips again" keeps them. */
-export const SWITCHES = Object.freeze([ALL_TIPS, NO_EXPLANATIONS, FIELDS_COLLAPSED]);
+export const SWITCHES = Object.freeze([ALL_TIPS, NO_EXPLANATIONS, FIELDS_COLLAPSED, NO_HELP_BUTTON]);
 
 /**
  * Whether the field list is collapsed: the user's choice in this session, else the host's
@@ -62,8 +64,8 @@ export function helpSwitch(forced, dismissed, off = NO_EXPLANATIONS) {
 }
 
 /**
- * The keyboard shortcuts of the help section in Options: the keys (with "Mod" for Ctrl or ⌘) and
- * the key of their text in labels.shortcuts.
+ * The keyboard shortcuts of the help: the keys (with "Mod" for Ctrl or ⌘) and the key of their text
+ * in labels.shortcuts.
  */
 export const SHORTCUTS = Object.freeze([
     { keys: ["Mod", "Z"], text: "undo" },

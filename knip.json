@@ -13,7 +13,7 @@
       "entry": ["src/{index,echarts,menus,menu-labels-de,all-labels,import-module,import-worker,deferred,deferred-late}.js", "test/types/*.tsx"]
     },
     "packages/pivotkit-element": {
-      "entry": ["src/{index,element}.js", "test/types/*.tsx"]
+      "entry": ["src/{index,element}.js", "src/styles.js", "test/types/*.tsx"]
     },
     "packages/pivotkit-server": {
       "entry": ["viewer/viewer.js"]

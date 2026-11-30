@@ -26,7 +26,7 @@
  *   commit() with Undo, Redo and Reset
  * - use-unused-notes.js, use-view-loading.js, use-share-link.js: views loaded from outside and what
  *   they left out
- * - use-dismissed.js, use-menus.js, use-saved-views.js, use-drill.js, use-placing.js,
+ * - use-dismissed.js, use-help.js, use-menus.js, use-saved-views.js, use-drill.js, use-placing.js,
  *   use-chart-state.js, use-export.js: the rest of what the toolbar, the zones and the result need
  *
  * useLabelsOf and useTipsTable stay in this file: they read deferred.js, which only this file may
@@ -56,6 +56,7 @@ import { useChartState } from "./use-chart-state.js";
 import { useDismissed } from "./use-dismissed.js";
 import { useDrawer } from "./use-drawer.js";
 import { useDrill } from "./use-drill.js";
+import { useHelp } from "./use-help.js";
 import { useExport } from "./use-export.js";
 import { useFields } from "./use-fields.js";
 import { useHostProps } from "./use-host-props.js";
@@ -347,7 +348,8 @@ function Report(props) {
     const notes = useUnusedNotes(props, { imported, encoded, limits, keyOf: history.keyOf, view, result: pivot.result, empty, locale });
     const loads = useViewLoading(props, { history, encoded, limits, labels, locale, announce, sourceId: data.sourceId, empty, commit, undoAction: steps.undoAction, remember: data.remember, noteLoad: notes.noteLoad, viaSheet: imp.viaSheet, runAfterSheet: imp.runAfterSheet });
     const dismissed = useDismissed(props, { size, describedFields: fields.described });
-    const { menus, help } = useMenus(labels, dismissed.explainSettings);
+    const helpParts = useHelp(props, dismissed);
+    const { menus, help } = useMenus(labels, dismissed.explainSettings, helpParts.guideKey);
     const saved = useSavedViews(props, { menus, shown: data, history, view, empty, locale, announce, latest: loads.latest, noteSaved: activity.noteSaved });
     // sharing: a link (when the host allows it), the view as a view file (JSON, a file), loading one
     const link = useShareLink(props, { latest: loads.latest, kept: Boolean(data.kept), history, view, viewName: saved.name, data, encoded, limits, root, announce, fileName, viaSheet: loads.fileViaSheet, applyLoaded: loads.applyLoaded });
@@ -403,7 +405,7 @@ function Report(props) {
                     <div className={`pk-layout${drawer.open ? " pk-drawer-open" : ""}`}>
                         <FieldSlot slotRef={panelRef} root={root} labels={labels} fields={fields} placing={placing} drawer={drawer} dismissed={dismissed} announce={announce} />
                         <div className="pk-main" ref={mainRef}>
-                            <ReportToolbar view={view} labels={labels} size={size} shown={shown} empty={empty} exportData={exportData} history={history} data={data} steps={steps} loads={loads} saved={saved} share={link.context} exporting={exporting} chartReady={pivot.chartShown && chart.ready} drawer={drawer} dismissed={dismissed} dataMenu={allowImport ? { api } : null} />
+                            <ReportToolbar view={view} labels={labels} size={size} shown={shown} empty={empty} exportData={exportData} history={history} data={data} steps={steps} loads={loads} saved={saved} share={link.context} exporting={exporting} chartReady={pivot.chartShown && chart.ready} drawer={drawer} dismissed={dismissed} dataMenu={allowImport ? { api } : null} help={helpParts} fields={fields} />
                             <Zones view={view} types={fields.types} labels={labels} commit={commit} encoded={encoded} locale={fields.dateLocale} onSwap={results.onSwap} id={zonesId} folded={fold.folded} onFold={() => fold.setFolded(!fold.folded)} defaultsOf={fields.defaultsOf} infoOf={fields.infoOf} titleOf={fields.titleOf} earlier={history.earlier} explain={dismissed.explainZones} showInfo={dismissed.showFieldInfo} adding={placing.adding} />
                             <AboveResult labels={labels} view={view} types={fields.types} context={pivot.context} narrow={drawer.narrow} enlarged={big.enlarged} hint={pivot.tableOnScreen && view.values.length ? hintId : null} link={link} notes={notes} tips={tips} onTipDismiss={dismissed.dismiss} focusReport={focusReport} />
                             <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} />

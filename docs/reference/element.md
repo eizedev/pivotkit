@@ -63,12 +63,14 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 | `exportData` | `export-data` | `boolean \| { columns?: string[] }` | `false` | Export → Source data: every row and column of the data as a CSV or JSON file (`pivot-data.csv`), for the user's own analysis or the command line. It also gives the drill-down its copy and download. Set it as a boolean attribute (`<pivot-report export-data>`), or a JSON object for some columns only, which the drill-down's exports keep to as well (`export-data='{"columns":["Region","Revenue"]}'`, or the property). Text it cannot read is off and said once in the console. As the React prop [`exportData`](react.md#prop-exportdata). It holds columns no view places and rows the filters leave out: [Security](../security.md#source-data). |
 | `drillDownExport` | `drill-down-export` | `boolean` | `false` | The drill-down's copy and download while `export-data` is off, with every column (`<pivot-report drill-down-export>`). As the React prop [`drillDownExport`](react.md#prop-drilldownexport). |
 | `drillDownLimit` | `drill-down-limit` | `number` | `1000` | Rows passed to the panel and to `pivot-cell-click`. The panel's exports hold these rows and say when there are more ("1,000 of 4,212 rows"). |
-| `tips` | `tips` | `string` | `"on"` | The tips above the result: `"on"`, `"off"` (none, and no switch in More, Help) or the tip ids allowed, comma-separated (`tips="top,cells"`). The ids are in the [React reference](react.md#tips). |
+| `tips` | `tips` | `string` | `"on"` | The tips above the result: `"on"`, `"off"` (none, and no switch in More) or the tip ids allowed, comma-separated (`tips="top,cells"`). The ids are in the [React reference](react.md#tips). |
 | `storageKey` | `storage-key` | `string` |  | Remembers dismissed tips and the help switches in `localStorage` under `pivotkit:tips:<key>`. Give each element on a page its own. [More](#prop-storagekey) |
-| `dismissedTips` |  | `string[]` |  | Dismissed tip ids from the page's own storage (from `pivot-tip-dismiss`). `"*"`: all tips off. `"-explanations"`: "Show explanations" off. `"-fields"`: the field list collapsed to the rail. The report drops entries of other shapes. |
-| `fieldInfo` | `field-info` | `"on"` or `"off"` |  | `"on"` or `"off"` decides the "i" of the field descriptions. Unset, the user's "Show explanations" in More, Help decides. Screen readers keep the descriptions. |
+| `dismissedTips` |  | `string[]` |  | Dismissed tip ids from the page's own storage (from `pivot-tip-dismiss`). `"*"`: all tips off. `"-explanations"`: "Show explanations" off. `"-fields"`: the field list collapsed to the rail. `"-help"`: the help's button out of the toolbar. The report drops entries of other shapes. |
+| `fieldInfo` | `field-info` | `"on"` or `"off"` |  | `"on"` or `"off"` decides the "i" of the field descriptions. Unset, the user's "Show explanations" in More decides. Screen readers keep the descriptions. |
 | `zoneInfo` | `zone-info` | `"on"` or `"off"` |  | The same for the "i" next to the zone titles. |
 | `settingInfo` | `setting-info` | `"on"` or `"off"` |  | The same for the "i" next to the settings that need explaining ("Show explanations"). |
+| `help` | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More. `"more"`: the entry in More only. `"false"`: none, and More keeps Help with the tips' switches and the keyboard shortcuts. As the React prop [`help`](react.md#prop-help). |
+| `docsUrl` | `docs-url` | `string`, `false` or a function | the pivotkit docs | Where the help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), `"false"` for none, or as a property a function of the topic's id that returns the URL. |
 | `sourceId` | `source-id` | `string` |  | The id of the data shown ("sales"): it goes into the [view files](view-file.md) and links the report shares, and a view made for another source asks before it loads ([Sharing](../concepts/sharing.md#the-source-of-a-view-for-developers)). [More](#prop-sourceid) |
 | `sourceName` | `source-name` | `string` |  | The name of the data for people ("Sales 2026"), with `source-id`. |
 | `schemaUrl` | `schema-url` | `string` |  | The `$schema` of the view files the report writes: a URL (a self-hosted copy of the schema), `""` for none. Unset: pivotkit's published schema. |
@@ -94,18 +96,16 @@ Properties with an attribute reflect it, as native elements do. `report.theme = 
 `theme="dark"`, and `null` removes it.
 
 A boolean attribute is on when it is present. The value `"false"`, in any case, turns it off:
-`<pivot-report allow-import="false">` offers no file loading. `export-data` also takes a JSON
-object, and `share-link` a URL (see their rows).
-
-Setting a boolean property to `false` removes its attribute. `drill-down` is on by default, so its
-attribute becomes `"false"` instead.
+`<pivot-report allow-import="false">` offers no file loading. Setting a boolean property to `false`
+removes its attribute; `drill-down` and `help`, on by default, write `"false"` instead. `export-data`
+also takes a JSON object, `share-link` a URL and `help` the word `"more"` (see their rows).
 
 The element parses `view` and `default-view` as JSON objects. It ignores a text that is not one and
 writes a console warning. Setting the property does not write the attribute.
 
 These are properties only: `data`, `dataKey`, `templates`, `sources`, `labels`, `fieldDefaults`,
-`limits`, `importLimits`, `plugins`, `dismissedTips`, `chartOptions`, `colorMap`, `importWorkerUrl`
-and `getToken`. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
+`limits`, `importLimits`, `plugins`, `dismissedTips`, `chartOptions`, `colorMap`, `importWorkerUrl`,
+`getToken`, and `docsUrl` as a function. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
 
 A view is user input either way. pivotkit-core normalizes it against the data, and it cannot run code.
 

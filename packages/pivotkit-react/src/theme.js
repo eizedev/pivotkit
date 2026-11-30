@@ -20,6 +20,3 @@ export function resolveTheme(wanted, htmlTheme, prefersDark) {
     }
     return prefersDark ? "dark" : "light";
 }
-
-/** The chart's colours from the --pk-* tokens: pivotkit-core's, the same for an SVG and a printed report. */
-export { CHART_COLORS, chartThemeFrom } from "pivotkit-core";

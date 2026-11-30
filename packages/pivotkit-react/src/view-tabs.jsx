@@ -12,11 +12,12 @@
  * mirror: the report has no right-to-left layout. The settings load with the menus (menus.js).
  */
 
-import React, { useRef } from "react";
+import React, { useContext, useRef } from "react";
 import { CHART_TYPES } from "./chart-types.js";
 import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { MenuButton } from "./popover.jsx";
+import { HelpContext, guided } from "./help.js";
 import { tabStep } from "./rove.js";
 import { tabIcons, useTabsFit } from "./use-tabs-fit.js";
 
@@ -41,6 +42,7 @@ export function ViewTabs(props) {
     const list = useRef(/** @type {HTMLDivElement | null} */ (null));
     const row = useRef(/** @type {HTMLDivElement | null} */ (null));
     const tabs = TABS.filter((d) => d !== "both" || both);
+    const { guide } = useContext(HelpContext);
     // the arrow keys move the focus between the tabs; showing one is the tab's own click
     const onKeyDown = (/** @type {React.KeyboardEvent} */ e) => {
         const buttons = /** @type {HTMLElement[]} */ ([...(list.current?.querySelectorAll('[role="tab"]') ?? [])]);
@@ -78,6 +80,7 @@ export function ViewTabs(props) {
                         className="pk-tab"
                         onClick={() => (shown === d ? undefined : onDisplay(d))}
                         data-testid={`show-${d}`}
+                        {...guided(guide, `show-${d}`)}
                     >
                         {/* an automatic chart's icon is the type it draws; Both its own */}
                         {bare ? null : <Icon name={/** @type {any} */ (d === "table" ? "table" : d === "both" ? "layout" : CHART_TYPES[plan.name].icon)} />}

@@ -339,6 +339,8 @@ export const de = {
     drillCopiedJson: "{rows} als JSON kopiert",
     drillExported: "{file} exportiert ({rows})",
     drillExportNote: "Enthält die ersten {shown} von {count} Zeilen, wie hier gezeigt.",
+    tipsAndHelp: "Tipps und Hilfe",
+    helpInToolbar: "Hilfeknopf in der Werkzeugleiste",
     showTips: "Tipps zeigen",
     showSettingInfo: "Erklärungen zeigen",
     resetTips: "Ausgeblendete Tipps wieder zeigen",

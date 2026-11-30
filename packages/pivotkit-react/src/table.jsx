@@ -10,7 +10,7 @@
  * value's name is a button that sorts (view-ops.js: headerSortTarget); the cell's edges stay free.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useDragSource } from "./dnd.jsx";
 import { useIsoLayoutEffect } from "./iso.js";
 import { Icon, ZONE_ICON } from "./icons.jsx";
@@ -21,6 +21,7 @@ import { refLabel, sortGlyph, sortText } from "./names.js";
 import { headerSortState, headerSortTarget, nextHeaderSort, sortOf } from "./view-ops.js";
 import { VIRTUAL_FROM, longestLabels, rowLabelOf, sliceRows, windowOf } from "./virtual.js";
 import { commonCap } from "./label-room.js";
+import { HelpContext, guided } from "./help.js";
 
 const totalClass = (t) => (t === 2 ? " pk-grand" : t === 1 ? " pk-sub" : "");
 
@@ -230,6 +231,32 @@ function Toggle({ toggle, text, labels, onToggle }) {
 }
 
 /**
+ * Web fonts that finished loading (document.fonts), counted: the table's labels are measured again.
+ * @param {React.RefObject<HTMLTableElement | null>} table
+ */
+function useFontsLoaded(table) {
+    const [fontsLoaded, setFontsLoaded] = useState(0);
+    useEffect(() => {
+        const fonts = table.current?.ownerDocument.fonts;
+        if (!fonts) {
+            return undefined;
+        }
+        let live = true;
+        const loaded = () => live && setFontsLoaded((n) => n + 1);
+        fonts.addEventListener?.("loadingdone", loaded);
+        // a font still loading when the table was first measured
+        if (fonts.status === "loading") {
+            fonts.ready.then(loaded, () => undefined);
+        }
+        return () => {
+            live = false;
+            fonts.removeEventListener?.("loadingdone", loaded);
+        };
+    }, [table]);
+    return fontsLoaded;
+}
+
+/**
  * @param {{ grid: import("pivotkit-core").Grid, view: any, labels: import("./labels.js").UiLabels,
  *   onToggle: (axis: string, path: any[]) => void, onCell: (cell: object) => void, version: unknown, hintId?: string,
  *   onRowLabel?: (label: string | null) => void, infoOf?: (field: string) => { description?: string } | undefined, showInfo?: boolean,
@@ -255,8 +282,8 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
     const [active, setActive] = useState(/** @type {{ r: number, c: number } | null} */ (null));
     // a virtual table's row label columns: one width each, measured once per grid (labelWidths)
     const [labelsWide, setLabelsWide] = useState(/** @type {{ grid: unknown, font: string, fonts: number, widths: number[] } | null} */ (null));
-    // web fonts that finished loading (document.fonts): the labels are measured again
-    const [fontsLoaded, setFontsLoaded] = useState(0);
+    const fontsLoaded = useFontsLoaded(table);
+    const { guide } = useContext(HelpContext);
     // the table's font (fontOf), read when it resizes; and what fitLabels last measured for
     const [font, setFont] = useState("");
     const fitted = useRef(/** @type {unknown[]} */ ([]));
@@ -292,23 +319,6 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
             }
         }
     });
-    useEffect(() => {
-        const fonts = table.current?.ownerDocument.fonts;
-        if (!fonts) {
-            return undefined;
-        }
-        let live = true;
-        const loaded = () => live && setFontsLoaded((n) => n + 1);
-        fonts.addEventListener?.("loadingdone", loaded);
-        // a font still loading when the table was first measured
-        if (fonts.status === "loading") {
-            fonts.ready.then(loaded, () => undefined);
-        }
-        return () => {
-            live = false;
-            fonts.removeEventListener?.("loadingdone", loaded);
-        };
-    }, []);
 
     // the measured height of a body row and the widths of the row label columns (sticky offsets)
     useIsoLayoutEffect(() => {
@@ -604,6 +614,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
                 data-r={r}
                 data-c={col}
                 tabIndex={isValue ? (focus ? 0 : -1) : undefined}
+                {...guided(guide, `cell-${r}-${col}`)}
                 onClick={clickable ? () => { setActive({ r, c: col }); onCell(cell); } : undefined}
                 onFocus={showRowLabel ? () => showRowLabel(r) : undefined}
             >

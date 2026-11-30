@@ -72,6 +72,7 @@ export const de = {
     zonesHint: "Felder in Filter, Spalten, Zeilen und Werte ziehen oder in jedem Bereich Hinzufügen nutzen.",
     layoutEmpty: "Noch keine Felder angeordnet",
     more: "Mehr",
+    helpButton: "Wie geht …?",
     views: "Ansichten",
     data: "Daten",
     dataLoaded: "Daten aus einer Datei",

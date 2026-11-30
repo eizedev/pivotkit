@@ -1,0 +1,66 @@
+/*
+ * The report's "How do I…?" help (`help`, `docsUrl`): where it is (its button after More, or only in
+ * More), whether the reader took the button out of the toolbar (kept with the tips, tip-state.js),
+ * the request of More's "How do I…?", the note on More after the button left, and the control "Show
+ * me" marks with the step its card says. The help's list, its topics and "Show me" load on first use
+ * (help-module.js); this hook is the part of the first load.
+ */
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Where the help is: "on" its button in the toolbar (the default), "more" only in More, "off" none
+ * (More → Help as without it).
+ * @param {unknown} value  the host's `help`
+ * @returns {"on" | "more" | "off"}
+ */
+const helpMode = (value) => (value === false || value === "false" ? "off" : value === "more" ? "more" : "on");
+
+/**
+ * @typedef {object} HelpState
+ * @property {{ key: string, text: string } | null} guide  the control "Show me" marks and the step its card says (help-guide.jsx)
+ * @property {boolean} hint  the note on More once the reader took the button out of the toolbar, until the next press or key
+ * @property {number} request  More's "How do I…?" with the button in the toolbar: a click on it
+ * @property {boolean} atMore  More's "How do I…?" without the button: the help at More
+ */
+
+/**
+ * @param {import("./index.js").PivotReportProps} props
+ * @param {ReturnType<typeof import("./use-dismissed.js").useDismissed>} dismissed
+ */
+export function useHelp(props, dismissed) {
+    const mode = helpMode(props.help);
+    const inToolbar = mode === "on" && dismissed.toolbar.helpButton.on;
+    const [state, setState] = useState(/** @type {HelpState} */ ({ guide: null, hint: false, request: 0, atMore: false }));
+    // the latest switch and place, for the callbacks made once below
+    const latest = useRef({ set: dismissed.toolbar.helpButton.set, inToolbar });
+    useEffect(() => {
+        latest.current = { set: dismissed.toolbar.helpButton.set, inToolbar };
+    });
+    // made once: the parts that take them (the note's listeners, the card) keep them
+    const [act] = useState(() => {
+        const set = (/** @type {Partial<HelpState>} */ patch) => setState((s) => ({ ...s, ...patch }));
+        return {
+            setGuide: (/** @type {HelpState["guide"]} */ guide) => set({ guide }),
+            endGuide: () => set({ guide: null }),
+            endHint: () => set({ hint: false }),
+            closeAtMore: () => set({ atMore: false }),
+            open: () => (latest.current.inToolbar ? setState((s) => ({ ...s, request: s.request + 1 })) : set({ atMore: true })),
+            setInToolbar: (/** @type {boolean} */ on) => {
+                latest.current.set(on);
+                set({ hint: !on });
+            }
+        };
+    });
+    return {
+        ...state,
+        ...act,
+        mode,
+        inToolbar,
+        docsUrl: props.docsUrl,
+        drillDown: props.drillDown !== false,
+        guideKey: state.guide ? state.guide.key : null,
+        // what More shows of the help: its "How do I…?", and the button's switch where it can be in the toolbar
+        more: mode === "off" ? null : { inToolbar: mode === "on" ? inToolbar : null, open: act.open, setInToolbar: act.setInToolbar }
+    };
+}

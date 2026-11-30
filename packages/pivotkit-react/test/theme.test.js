@@ -1,7 +1,8 @@
 // The report's theme (theme.js): which theme applies, and the chart's theme from the --pk-* tokens.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartThemeFrom, resolveTheme } from "../src/theme.js";
+import { chartThemeFrom } from "pivotkit-core";
+import { resolveTheme } from "../src/theme.js";
 
 test("theme: an explicit theme wins, then <html data-theme>, then the system", () => {
     assert.equal(resolveTheme("dark", "light", false), "dark");

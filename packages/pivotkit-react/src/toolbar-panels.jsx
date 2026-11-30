@@ -1,12 +1,12 @@
 /*
  * The panels of the toolbar's menus and of the settings beside the tabs: Chart settings (the chart
- * type with how the chart is drawn), Table settings (totals, expand and collapse), More (Help, and the
- * toolbar's buttons that do not fit), Views (the saved views, sharing, loading a view) and Export (the
+ * type with how the chart is drawn), Table settings (totals, expand and collapse), More (tips and
+ * help, and the toolbar's buttons that do not fit), Views (the saved views, sharing, loading a view) and Export (the
  * files, and the table on the clipboard). They load with the chip menus on demand (menus.js), so the
  * first load of a page stays small.
  */
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { VIEW_FILE_LIMITS, referenceLineRules, swapAxes } from "pivotkit-core";
 import { CHART_TYPES, CHART_TYPE_NAMES, ITEM_TYPES, chartTypeOf } from "./chart-types.js";
 import { ClearInput } from "./clear-input.jsx";
@@ -18,9 +18,10 @@ import { Icon } from "./icons.jsx";
 import { fill, hostFailure } from "./labels.js";
 import { Option } from "./popover.jsx";
 import { Section, SettingInfo } from "./section.jsx";
+import { HelpContext, guided } from "./help.js";
 import { paramsText } from "./share.js";
 import { shareActions } from "./share-actions.js";
-import { SHORTCUTS } from "./tip-state.js";
+import { Shortcuts } from "./shortcuts.jsx";
 import { LevelMenu } from "./levels.jsx";
 import { afterDelete, chartTopics, entryIds, moreTopics, tableTopics } from "./menu-topics.js";
 import { canSaveAs, isLoadedEntry, saveAsTarget, saveTarget } from "./view-save.js";
@@ -222,11 +223,12 @@ export function ChartSettingsPanel({ view, plan, encoded, lineChecks, labels, lo
         instance.on("finished", read);
         return () => instance.off("finished", read);
     }, [colors?.chart]);
+    const { guide } = useContext(HelpContext);
     const topics = chartTopics({ view, drawn, labels, names, act: { display: onDisplay, expand: () => onExpand(labels), collapse: () => onCollapse(labels) }, lines: { rules, targetText: numberText(lines?.target, locale) }, drawnColors, folding });
     const head = (
         <Section title={labels.chartType}>
             {/* named with the type chosen ("Chart type: Automatic"), as the tab's icon shows the one drawn */}
-            <div className="pk-choice-grid" role="group" aria-label={fill(labels.chartTypeIs, { type: labels.chartTypes[plan?.auto ? "auto" : drawn] })} data-testid="chart-types">
+            <div className="pk-choice-grid" role="group" aria-label={fill(labels.chartTypeIs, { type: labels.chartTypes[plan?.auto ? "auto" : drawn] })} data-testid="chart-types" {...guided(guide, "chart-types", false)}>
                 <ChartTypeOptions view={view} plan={plan} labels={labels} onChart={onChart} close={close} />
             </div>
         </Section>
@@ -250,28 +252,6 @@ export function ChartSettingsPanel({ view, plan, encoded, lineChecks, labels, lo
     );
 }
 
-/** The keyboard shortcuts, in words: "Ctrl + Z" (⌘ on a Mac). */
-function Shortcuts({ labels, mod }) {
-    const key = (k) => (k === "Mod" ? (mod === "⌘" ? "⌘" : labels.keys.Mod) : Object.hasOwn(labels.keys, k) ? labels.keys[k] : k);
-    return (
-        <dl className="pk-shortcuts" data-testid="shortcuts">
-            {SHORTCUTS.map((s) => (
-                <div key={s.text} className="pk-shortcut">
-                    <dt>
-                        {s.keys.map((k, i) => (
-                            <React.Fragment key={k}>
-                                {i ? " + " : null}
-                                <kbd>{key(k)}</kbd>
-                            </React.Fragment>
-                        ))}
-                    </dt>
-                    <dd>{labels.shortcuts[s.text]}</dd>
-                </div>
-            ))}
-        </dl>
-    );
-}
-
 /**
  * Table settings (topics in menu-topics.js): the totals, then Expand all and Collapse all. A switch
  * applies at once and the menu stays open (the table behind it shows the change); Expand all and
@@ -283,16 +263,19 @@ export function TableSettingsPanel({ view, labels, onTotal, onExpand, onCollapse
 }
 
 /**
- * More (topics in menu-topics.js): Help first, a level with the tips' switches and the keyboard
- * shortcuts, then the toolbar's buttons that do not fit (`foot`, drawn by the toolbar in the groups of
- * MORE_GROUPS). A switch keeps Help open.
+ * More (topics in menu-topics.js): with the report's help (`help`, use-help.js) its group "Tips and
+ * help", else Help first, a level with the tips' switches and the keyboard shortcuts; then the
+ * toolbar's buttons that do not fit (`foot`, drawn by the toolbar in the groups of MORE_GROUPS). A
+ * switch keeps More open; taking the help's button out of the toolbar closes it, so the note on More
+ * shows (help-button.jsx).
  */
-export function MorePanel({ labels, tips, mod, help, close, foot }) {
+export function MorePanel({ labels, tips, mod, explain, help, close, foot }) {
     const topics = moreTopics({
         labels,
         tips,
-        explanations: help?.explanations ?? null,
-        act: { tipsOn: (on) => tips.onOn(on), resetTips: () => tips.onReset(), explain: (on) => help?.explanations?.set(on) }
+        explanations: explain?.explanations ?? null,
+        help: help ? { inToolbar: help.inToolbar } : null,
+        act: { tipsOn: (on) => tips.onOn(on), resetTips: () => tips.onReset(), explain: (on) => explain?.explanations?.set(on), openHelp: help?.open, helpInToolbar: help?.setInToolbar }
     });
     return <LevelMenu name={labels.more} labels={labels} topics={topics} close={close} onPick={runChoice(close)} foot={foot?.(close)} panel={(id) => (id === "shortcuts" ? <Shortcuts labels={labels} mod={mod} /> : null)} />;
 }

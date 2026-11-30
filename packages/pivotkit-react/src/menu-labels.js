@@ -390,6 +390,9 @@ export const en = {
     drillCopiedJson: "Copied {rows} as JSON",
     drillExported: "Exported {file} ({rows})",
     drillExportNote: "Holds the first {shown} of {count} rows, as shown here.",
+    // More's group of the tips' and the help's switches, while the report has its help (`help`)
+    tipsAndHelp: "Tips and help",
+    helpInToolbar: "Help button in the toolbar",
     showTips: "Show tips",
     // the "i" of the settings, the zones and the field descriptions
     showSettingInfo: "Show explanations",
@@ -397,7 +400,7 @@ export const en = {
     // read after the state of a menu row when it is not the default (its dot)
     sectionChanged: ", changed",
     help: "Help",
-    // More's first entry: it opens Help
+    // More's first entry without the report's help (`help={false}`): it opens Help
     helpAndShortcuts: "Help and keyboard shortcuts",
     shortcutsTitle: "Keyboard shortcuts",
     // the keys of the shortcuts; "Mod" is Ctrl, or ⌘ on a Mac

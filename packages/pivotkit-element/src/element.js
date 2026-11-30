@@ -480,6 +480,28 @@ export class PivotReportElement extends Base {
         this.#write("setting-info", value);
     }
 
+    /** The help "How do I…?": its button and More's entry (default), "more" (More's entry only), or false (none; attribute help). */
+    get help() {
+        return /** @type {boolean | "more" | undefined} */ (this.#read("help"));
+    }
+    set help(value) {
+        this.#write("help", value);
+    }
+
+    /**
+     * Where the help's "Read more in the docs" links go: a base URL, false for none (attribute docs-url,
+     * "false" for none), or as a property a function of a topic's id (default: the pivotkit docs site).
+     */
+    get docsUrl() {
+        return /** @type {string | false | ((topic: string) => string | null | false | undefined) | undefined} */ (this.#values.docsUrl ?? this.#read("docs-url"));
+    }
+    set docsUrl(value) {
+        // a function is no attribute: it is kept as the property
+        this.#values.docsUrl = typeof value === "function" ? value : undefined;
+        this.#write("docs-url", typeof value === "function" ? null : value);
+        this.#update();
+    }
+
     /** The id of the data shown ("sales"): it goes into the view files and links, a view for another source asks first. */
     get sourceId() {
         return /** @type {string | undefined} */ (this.#read("source-id"));
@@ -871,6 +893,8 @@ export class PivotReportElement extends Base {
             fieldInfo: this.fieldInfo,
             zoneInfo: this.zoneInfo,
             settingInfo: this.settingInfo,
+            help: this.help,
+            docsUrl: this.docsUrl,
             source: this.sourceId ? { id: this.sourceId, name: this.sourceName } : undefined,
             sources: Array.isArray(v.sources) ? v.sources : undefined,
             schemaUrl: this.schemaUrl,

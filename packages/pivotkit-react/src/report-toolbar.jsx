@@ -1,6 +1,7 @@
 /*
  * The report's toolbar (toolbar.jsx) wired to the report's parts: the history's steps, the saved
- * views, sharing, the exports, the tips' and explanations' switches and the Data menu.
+ * views, sharing, the exports, the tips' and explanations' switches, the Data menu and the help
+ * (use-help.js), which reads the view and its fields.
  */
 
 import React from "react";
@@ -13,10 +14,10 @@ import { Toolbar } from "./toolbar.jsx";
  *   loads: ReturnType<typeof import("./use-view-loading.js").useViewLoading>, saved: ReturnType<typeof import("./use-saved-views.js").useSavedViews>,
  *   share: import("./share-actions.js").ShareContext, exporting: ReturnType<typeof import("./use-export.js").useExport>, chartReady: boolean,
  *   drawer: ReturnType<typeof import("./use-drawer.js").useDrawer>, dismissed: ReturnType<typeof import("./use-dismissed.js").useDismissed>,
- *   dataMenu: object | null }} props  shown: what the result shows; chartReady: a chart is shown and drawn; dataMenu: the Data
- *   menu's props (allowImport), else null
+ *   dataMenu: object | null, help: ReturnType<typeof import("./use-help.js").useHelp>, fields: ReturnType<typeof import("./use-fields.js").useFields> }} props
+ *   shown: what the result shows; chartReady: a chart is shown and drawn; dataMenu: the Data menu's props (allowImport), else null
  */
-export function ReportToolbar({ view, labels, size, shown, empty, exportData, history, data, steps, loads, saved, share, exporting, chartReady, drawer, dismissed, dataMenu }) {
+export function ReportToolbar({ view, labels, size, shown, empty, exportData, history, data, steps, loads, saved, share, exporting, chartReady, drawer, dismissed, dataMenu, help, fields }) {
     return (
         <Toolbar
             view={view}
@@ -45,6 +46,9 @@ export function ReportToolbar({ view, labels, size, shown, empty, exportData, hi
             onShowFields={drawer.show}
             {...dismissed.toolbar}
             viewsRequest={saved.request}
+            canSave={saved.canSave}
+            help={help}
+            fields={fields}
             data={dataMenu ? { loaded: Boolean(data.imported), panel: (/** @type {() => void} */ close) => <MenuPanel name="DataMenu" loadingText={labels.loadingMenu} props={{ ...dataMenu, close, labels }} /> } : null}
         />
     );

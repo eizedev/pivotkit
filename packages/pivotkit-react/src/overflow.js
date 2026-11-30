@@ -4,8 +4,9 @@
  * the toolbar's font, plus what a button has around its text) and the toolbar's width. A button moves
  * only when the room left cannot hold it: no reserve for a longer language, and a button that fits
  * stays even when one before it in the order had to go. TOOLBAR_ROOM is the estimate where nothing
- * can be measured. More is always there: Help first, then what moved, in its groups (MORE_GROUPS).
- * Pure, tested without a DOM.
+ * can be measured. More is always there: its help first, then what moved, in its groups (MORE_GROUPS).
+ * The "How do I…?" button (help) stands after More: short of room, it shows its "?" alone first
+ * (helpShort), before any button moves into More. Pure, tested without a DOM.
  */
 
 /**
@@ -14,7 +15,8 @@
  * first. Start over and Views go last: Start over holds New, which must be as easy to find as Reset,
  * and Views is where a user saves the report. "data" is the place of a Data button (loading data):
  * a toolbar without one leaves it out and pays nothing for it. Redo is not in the list: it stays next
- * to Undo, which always stays, as do Export and More itself (Help is its first entry).
+ * to Undo, which always stays, as do Export, More itself (its help is its first entry) and the
+ * "How do I…?" button, which shows its "?" alone instead.
  */
 export const OVERFLOW_ORDER = Object.freeze(["data", "startOver", "views"]);
 
@@ -28,7 +30,8 @@ export const MORE_GROUPS = Object.freeze([Object.freeze(["startOver"]), Object.f
 /**
  * The room (em of the toolbar's font) each part of the toolbar takes, the gap after it included: the
  * estimate where the browser cannot measure (a server render, no canvas), with the longer of the
- * built-in languages' texts. The browser measures (toolbarRoom).
+ * built-in languages' texts. The browser measures (toolbarRoom). `helpShort`: the help button with its
+ * "?" alone.
  */
 export const TOOLBAR_ROOM = Object.freeze({
     fields: 6.4,
@@ -38,11 +41,13 @@ export const TOOLBAR_ROOM = Object.freeze({
     data: 7.4,
     views: 9.1,
     export: 7.5,
-    more: 7.2
+    more: 7.2,
+    help: 9.2,
+    helpShort: 2.9
 });
 
 /** The parts of the toolbar that are buttons with a text, and those that open a menu (with a caret). */
-const TEXT_BUTTONS = Object.freeze(["fields", "undo", "redo"]);
+const TEXT_BUTTONS = Object.freeze(["fields", "undo", "redo", "help"]);
 const MENU_BUTTONS = Object.freeze(["startOver", "data", "views", "export", "more"]);
 
 /**
@@ -60,7 +65,8 @@ export function toolbarTexts(labels) {
         views: [text(labels.views)],
         data: [text(labels.data)],
         export: [text(labels.exportLabel)],
-        more: [text(labels.more)]
+        more: [text(labels.more)],
+        help: [text(labels.helpButton)]
     });
 }
 
@@ -82,7 +88,22 @@ export function toolbarRoom(texts, measure, chrome) {
     for (const id of MENU_BUTTONS) {
         room[id] = chrome.menu + widest(texts[id]) + chrome.gap;
     }
+    // the help button's "?" alone: what a text button has around its text
+    room.helpShort = chrome.text + chrome.gap;
     return room;
+}
+
+/**
+ * Whether the "How do I…?" button shows its "?" alone in a toolbar `width` wide: when it does not
+ * fit with its text beside every other button. It goes short before any button moves into More.
+ * @param {number} width  in the unit of `room`
+ * @param {boolean} narrow  the report is narrow: the Fields button is there too
+ * @param {ReadonlyArray<string>} present  the entries of OVERFLOW_ORDER this toolbar has
+ * @param {Readonly<Record<string, number>>} [room]
+ */
+export function helpShort(width, narrow, present, room = TOOLBAR_ROOM) {
+    const all = OVERFLOW_ORDER.filter((id) => present.includes(id)).reduce((sum, id) => sum + (room[id] ?? 0), 0);
+    return (narrow ? room.fields : 0) + room.undo + room.redo + room.export + room.more + all + room.help > width;
 }
 
 /**
@@ -94,10 +115,11 @@ export function toolbarRoom(texts, measure, chrome) {
  * @param {boolean} narrow  the report is narrow: the Fields button is there too
  * @param {ReadonlyArray<string>} present  the entries of OVERFLOW_ORDER this toolbar has
  * @param {Readonly<Record<string, number>>} [room]
+ * @param {number} [help]  the room the help button takes (its "?" alone where helpShort says so; 0 without it)
  * @returns {string[]}  in the order of OVERFLOW_ORDER
  */
-export function overflowHidden(width, narrow, present, room = TOOLBAR_ROOM) {
-    const fixed = (narrow ? room.fields : 0) + room.undo + room.redo + room.export + room.more;
+export function overflowHidden(width, narrow, present, room = TOOLBAR_ROOM, help = 0) {
+    const fixed = (narrow ? room.fields : 0) + room.undo + room.redo + room.export + room.more + help;
     const order = OVERFLOW_ORDER.filter((id) => present.includes(id));
     const need = (/** @type {string[]} */ shown) => fixed + shown.reduce((sum, id) => sum + (room[id] ?? 0), 0);
     let shown = order;

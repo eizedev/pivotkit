@@ -18,6 +18,7 @@ import { FOCUSABLE, activeIn, eventWithin, tabWithin, trapTab, useEscapeLayer } 
 import { useIsoLayoutEffect } from "./iso.js";
 import { Icon } from "./icons.jsx";
 import { fromOrigin, keepPlace, placePopover, viewportOf } from "./place.js";
+import { HelpContext, guided } from "./help.js";
 
 /**
  * How long after a press on a popover's button (its pointerdown, or its release) the focus moving to
@@ -499,6 +500,7 @@ export const menuItemRole = (checked, checkbox) => (checked === undefined ? "men
 export function Option({ onSelect, icon, checked, checkbox = false, children, hint, reason, inMenu = false, disabled, danger, tone, testId, current }) {
     const second = disabled && reason ? reason : hint;
     const role = inMenu ? menuItemRole(checked, checkbox) : undefined;
+    const { guide } = useContext(HelpContext);
     // an item of a menu that does nothing now stays in the arrow keys' way (aria-disabled), so its
     // reason is heard (WAI-ARIA Authoring Practices: disabled menu items are focusable)
     const off = inMenu && disabled;
@@ -513,6 +515,7 @@ export function Option({ onSelect, icon, checked, checkbox = false, children, hi
             className={`pk-option${checked ? " pk-checked" : ""}${danger ? " pk-danger" : ""}${tone === "accent" ? " pk-accent" : ""}${off ? " pk-disabled" : ""}`}
             data-pk-option=""
             data-testid={testId}
+            {...guided(guide, testId)}
             disabled={off ? undefined : disabled}
             onClick={off ? undefined : onSelect}
         >

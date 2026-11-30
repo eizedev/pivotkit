@@ -7,6 +7,7 @@
 //   node build.js --watch    rebuild on change
 import * as esbuild from "esbuild";
 import { isMain } from "../../scripts/is-main.js";
+import { siteUrl } from "../../scripts/site-url.js";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -59,8 +60,9 @@ export const options = {
     jsxFactory: "React.createElement",
     jsxFragment: "React.Fragment",
     legalComments: "none",
-    // the version for the view files' `generator` (src/version.js), from package.json
-    define: { __PIVOTKIT_REACT_VERSION__: JSON.stringify(pkg.version) },
+    // the version for the view files' `generator` (src/version.js), from package.json; the docs site
+    // the help links to by default (help-panel.jsx), from zensical.toml
+    define: { __PIVOTKIT_REACT_VERSION__: JSON.stringify(pkg.version), __PIVOTKIT_DOCS__: JSON.stringify(siteUrl()) },
     plugins: [echartsFile, deferredFile],
     logLevel: "warning"
 };

@@ -173,8 +173,8 @@
  *   report on a page); without it they are remembered until the page is loaded again. The browser
  *   store of `templateStore` keeps the user's views under it too
  * @property {string[]} [dismissedTips]  dismissed tip ids from the host's own storage ("*": all tips off,
- *   "-explanations": "Show explanations" of Options → Help off;
- *   "open:<section>" and "closed:<section>": a menu section the user opened or folded)
+ *   "-explanations": "Show explanations" of More off, "-help": the help's button taken out of the
+ *   toolbar, "-fields": the field list folded to its rail)
  * @property {(change: TipDismiss) => void} [onTipDismiss]  every dismissal, "Show tips" and
  *   "Show dismissed tips again", with the whole list, for a host that stores it itself
  * @property {Record<string, unknown>} [chartOptions]  plain JSON merged over the ECharts option the
@@ -192,12 +192,18 @@
  * @property {"session"} [persistView]  "session": the view is kept in sessionStorage for this tab
  *   (per `storageKey`) and comes back when the page is loaded again
  * @property {"on" | "off"} [fieldInfo]  the "i" of the field descriptions: "on" or "off" decides it,
- *   whatever the user's "Show explanations" in Options → Help (on by default, remembered like the
+ *   whatever the user's "Show explanations" in More (on by default, remembered like the
  *   tips) says; without it that switch decides. Screen readers keep the descriptions either way
  * @property {"on" | "off"} [zoneInfo]  the "i" next to the zone titles that explains each zone, as `fieldInfo`
  * @property {"on" | "off"} [settingInfo]  the "i" next to the settings that need explaining (totals,
  *   "Show as", "Along", the export formats, chart labels), as `fieldInfo`. Options shows "Show
  *   explanations" while one of the three is left to the user
+ * @property {boolean | "more"} [help]  the help "How do I…?": its button after More and its entry in
+ *   More (true, default), only its entry in More ("more"), or none (false: More → Help with the tips'
+ *   switches and the keyboard shortcuts)
+ * @property {string | ((topic: string) => string | null | false | undefined) | false} [docsUrl]  where the
+ *   help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), a
+ *   function of the topic's id, or false for no link (default: the pivotkit docs site)
  * @property {ViewSource} [source]  the data the report shows: its id and name go into the view files
  *   and links it shares, and a view made for another source asks before it is loaded
  * @property {ViewSource[]} [sources]  the other data the host can show: a view made for one of them

@@ -11,10 +11,11 @@ import { loadMenus, menusNow, onMenuTexts } from "./lazy-menus.jsx";
 /**
  * @param {any} labels  the report's labels; `labels.lang` the language whose menu texts load
  * @param {boolean} explain  the settings' "i" are shown
- * @returns {{ menus: typeof import("./menus.js") | null, help: { explain: boolean, labels: any } }}  help:
+ * @param {string | null} guide  the control "Show me" marks (use-help.js)
+ * @returns {{ menus: typeof import("./menus.js") | null, help: import("./help.js").Help }}  help:
  *   HelpContext's value
  */
-export function useMenus(labels, explain) {
+export function useMenus(labels, explain, guide) {
     const [menus, setMenus] = useState(/** @type {typeof import("./menus.js") | null} */ (null));
     // a language's menu texts arrived or failed: the help's labels follow (counted, to render again)
     const [, setTexts] = useState(0);
@@ -41,6 +42,6 @@ export function useMenus(labels, explain) {
         setKeptTexts(withTexts);
     }
     const helpLabels = withTexts ?? keptTexts ?? labels;
-    const help = useMemo(() => ({ explain, labels: helpLabels }), [explain, helpLabels]);
+    const help = useMemo(() => ({ explain, labels: helpLabels, guide }), [explain, helpLabels, guide]);
     return { menus, help };
 }

@@ -168,7 +168,7 @@ test('every boolean attribute reads "false" as off, in any case and with spaces 
     // a boolean attribute: present without a value is on. Found from the table: a new one fails the
     // list below until it is added, and is then checked like the others
     const booleans = ATTRIBUTES.filter((d) => d.kind !== "json" && fromAttribute(d, "") === true);
-    assert.deepEqual(booleans.map((d) => d.attr).sort(), ["allow-import", "can-publish", "drill-down", "drill-down-export", "export-data", "loading", "save-templates", "share-link"]);
+    assert.deepEqual(booleans.map((d) => d.attr).sort(), ["allow-import", "can-publish", "drill-down", "drill-down-export", "export-data", "help", "loading", "save-templates", "share-link"]);
     for (const d of booleans) {
         for (const off of ["false", "FALSE", " False ", "\tfalse\n"]) {
             assert.ok(!fromAttribute(d, off), `${d.attr}=${JSON.stringify(off)} must be off`);
@@ -178,6 +178,19 @@ test('every boolean attribute reads "false" as off, in any case and with spaces 
         // export-data as JSON: their own tests above)
         if (!["flag-or-url", "flag-or-json"].includes(d.kind)) assert.equal(fromAttribute(d, d.attr), true, `${d.attr}="${d.attr}"`);
         // the property false removes the attribute, or writes "false" where on is the default
-        assert.equal(toAttribute(d, false), d.kind === "on-unless-false" ? "false" : null, d.attr);
+        assert.equal(toAttribute(d, false), d.kind === "on-unless-false" || d.kind === "on-unless-false-or-more" ? "false" : null, d.attr);
     }
+});
+
+test("help: on unless false, or the word more; docs-url: a URL or false (#919)", () => {
+    const help = /** @type {any} */ (ATTRIBUTES.find((d) => d.attr === "help"));
+    const docs = /** @type {any} */ (ATTRIBUTES.find((d) => d.attr === "docs-url"));
+    assert.deepEqual([help.prop, docs.prop], ["help", "docsUrl"]);
+    // absent: the report's default (on, the pivotkit docs)
+    assert.deepEqual([fromAttribute(help, null), fromAttribute(docs, null), fromAttribute(docs, " ")], [undefined, undefined, undefined]);
+    assert.deepEqual(["", "true", "yes", " MORE ", "false"].map((v) => fromAttribute(help, v)), [true, true, true, "more", false]);
+    assert.deepEqual([" https://docs.example.com/pivot/ ", "False"].map((v) => fromAttribute(docs, v)), ["https://docs.example.com/pivot/", false]);
+    // the property writes the attribute back: on is the default, so true removes it
+    assert.deepEqual([true, false, "more", undefined].map((v) => toAttribute(help, v)), [null, "false", "more", null]);
+    assert.deepEqual(["https://docs.example.com/", false, "", null].map((v) => toAttribute(docs, v)), ["https://docs.example.com/", "false", null, null]);
 });

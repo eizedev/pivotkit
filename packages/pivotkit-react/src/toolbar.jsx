@@ -3,13 +3,14 @@
  * New, an empty report), the name of the view loaded (with a mark while it has unsaved changes, next
  * to Views), Data (with allowImport: where the data comes from and loading a file, with a dot while a
  * file's data is shown), Views (Save and Save as; the saved views and sharing: link, JSON, file),
- * Export and More. (Table and Chart are tabs on the result with their settings, view-tabs.jsx; Swap
- * rows and columns sits with the zones.) Every button keeps its text. More is always at the end: Help
- * is its first entry (a level with the tips' switches and the keyboard shortcuts). When the report is
- * too narrow for every button, the less used ones move into More below Help (OVERFLOW_ORDER), only
- * those the room left cannot hold, measured with the texts shown; More holds them in groups
- * (MORE_GROUPS), Start over's two actions as entries of their own. Undo with Redo, Export and More
- * always stay, with their text.
+ * Export, More and the help's "How do I…?" (help-button.jsx). (Table and Chart are tabs on the result
+ * with their settings, view-tabs.jsx; Swap rows and columns sits with the zones.) Every button keeps
+ * its text. More is always there: its first entry is the help (with the report's help, its group of
+ * tips and help; else Help, a level with the tips' switches and the keyboard shortcuts). When the
+ * report is too narrow for every button, the help's button shows its "?" alone first, then the less
+ * used ones move into More below its help (OVERFLOW_ORDER), only those the room left cannot hold,
+ * measured with the texts shown; More holds them in groups (MORE_GROUPS), Start over's two actions as
+ * entries of their own. Undo with Redo, Export and More always stay, with their text.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,8 @@ import { useIsoLayoutEffect } from "./iso.js";
 import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { Group, MenuButton, Option, Popover } from "./popover.jsx";
-import { MORE_GROUPS, OVERFLOW_ORDER, overflowHidden, toolbarRoom, toolbarTexts } from "./overflow.js";
+import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, helpShort, overflowHidden, toolbarRoom, toolbarTexts } from "./overflow.js";
+import { HelpButton, HelpLater } from "./help-button.jsx";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string }} props */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut }) {
@@ -79,32 +81,35 @@ function measuredRoom(el, texts) {
 }
 
 /**
- * Which entries of OVERFLOW_ORDER are in "More": overflowHidden() of the toolbar's width and the
- * room of its parts with the texts shown (measuredRoom); more of them, in the order, only while the
- * buttons still do not fit (a font that came later, the name of a loaded view). Measured again when
- * the width or the texts change.
+ * Which entries of OVERFLOW_ORDER are in "More", and whether the help's button shows its "?" alone:
+ * helpShort() and overflowHidden() of the toolbar's width and the room of its parts with the texts
+ * shown (measuredRoom); the help's button short first, then more of the entries, in the order, only
+ * while the buttons still do not fit (a font that came later, the name of a loaded view). Measured
+ * again when the width or the texts change.
  * @param {React.RefObject<HTMLElement | null>} ref
  * @param {string} key  changes when the buttons change (another language, another size)
  * @param {boolean} narrow  the report is narrow (the Fields button is in the toolbar)
  * @param {string[]} present  the entries of OVERFLOW_ORDER this toolbar has
  * @param {ReturnType<typeof toolbarTexts>} texts
+ * @param {boolean} help  the help's button is in the toolbar
  * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
  * the texts (another language) waits until it closes, so an open menu keeps its button, its place
  * and its focus. (A panel opened from "More" is not held: it closes when its button fits again.)
- * @returns {string[]}
+ * @returns {{ hidden: string[], short: boolean }}
  */
-function useOverflow(ref, key, narrow, present, texts) {
-    const [decided, setDecided] = useState(/** @type {string[]} */ ([]));
-    // how many more of those shown go, in the order, because the toolbar still does not fit
+function useOverflow(ref, key, narrow, present, texts, help) {
+    const [decided, setDecided] = useState(/** @type {{ hidden: string[], short: boolean }} */ ({ hidden: [], short: false }));
+    // how many more steps than decided, because the toolbar still does not fit: the help's button
+    // short first, then those shown, in the order
     const [extra, setExtra] = useState(0);
     const [measure, setMeasure] = useState(0);
     const [lastKey, setLastKey] = useState(key);
-    const latest = useRef({ texts, present });
+    const latest = useRef({ texts, present, help });
     // a decision that waits for an open menu to close
     const waiting = useRef(false);
     // before the effect below, which reads it
     useIsoLayoutEffect(() => {
-        latest.current = { texts, present };
+        latest.current = { texts, present, help };
     });
     const isOpen = (/** @type {HTMLElement} */ el) => Boolean(el.querySelector('[aria-expanded="true"]'));
     if (key !== lastKey) {
@@ -124,9 +129,11 @@ function useOverflow(ref, key, narrow, present, texts) {
             }
             waiting.current = false;
             const em = parseFloat(getComputedStyle(el).fontSize) || 14;
-            const room = measuredRoom(el, latest.current.texts);
-            const own = latest.current.present;
-            setDecided(room ? overflowHidden(width, narrow, own, room) : overflowHidden(width / em, narrow, own));
+            const { texts: now, present: own, help: withHelp } = latest.current;
+            const room = measuredRoom(el, now) ?? TOOLBAR_ROOM;
+            const w = room === TOOLBAR_ROOM ? width / em : width;
+            const short = withHelp && helpShort(w, narrow, own, room);
+            setDecided({ hidden: overflowHidden(w, narrow, own, room, withHelp ? (short ? room.helpShort : room.help) : 0), short });
             setExtra(0);
             setMeasure((m) => m + 1);
         };
@@ -155,15 +162,32 @@ function useOverflow(ref, key, narrow, present, texts) {
         };
     }, [ref, narrow, key]);
     const order = OVERFLOW_ORDER.filter((id) => present.includes(id));
-    const shown = order.filter((id) => !decided.includes(id));
-    const more = shown.slice(0, extra);
+    const shown = order.filter((id) => !decided.hidden.includes(id));
+    // the first extra step makes the help's button short, where it is there and has its text
+    const shortStep = help && !decided.short ? 1 : 0;
+    const more = shown.slice(0, Math.max(0, extra - shortStep));
     useIsoLayoutEffect(() => {
         const el = ref.current;
-        if (el && !isOpen(el) && el.scrollWidth > el.clientWidth + 1 && extra < shown.length) {
+        if (el && !isOpen(el) && el.scrollWidth > el.clientWidth + 1 && extra < shown.length + shortStep) {
             setExtra(extra + 1);
         }
-    }, [ref, extra, measure, key, shown.length]);
-    return order.filter((id) => decided.includes(id) || more.includes(id));
+    }, [ref, extra, measure, key, shown.length, shortStep]);
+    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0) };
+}
+
+/**
+ * The name of the view loaded, next to Views (before Export while Views is in "More"); it takes the
+ * room left and is cut with "…"; a click opens Views (Save is one click more, also on a phone, where
+ * Views is in "More"). With a mark while the view has unsaved changes.
+ * @param {{ view: { name: string, changed: boolean }, labels: any, mark: (testId: string) => React.ReactNode, onOpen: () => void }} props
+ */
+function ViewName({ view, labels, mark, onOpen }) {
+    return (
+        <button type="button" className="pk-view-name" aria-haspopup="dialog" title={view.changed ? `${view.name} (${labels.unsavedChanges})` : view.name} onClick={onOpen} data-testid="view-name">
+            <span className="pk-view-name-text">{view.name}</span>
+            {view.changed ? mark("view-changed") : null}
+        </button>
+    );
 }
 
 /**
@@ -242,8 +266,10 @@ export function Toolbar(props) {
     const ORDER = Object.keys(actions);
     // the entries of OVERFLOW_ORDER this toolbar has (no Data button without allowImport: its place costs nothing)
     const present = OVERFLOW_ORDER.filter((id) => ORDER.includes(id));
-    const hiddenList = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${size}:${present.join()}`, size === "narrow", present, texts);
-    const hidden = new Set(hiddenList);
+    const help = props.help;
+    const fit = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${labels.helpButton}:${size}:${present.join()}:${help.inToolbar}`, size === "narrow", present, texts, help.inToolbar);
+    const hidden = new Set(fit.hidden);
+    const helpCtx = { props, bar, more, hidden, mod };
     // a panel opened from "More" closes when its own button is back in the toolbar
     if (panel && !hidden.has(panel)) {
         setPanel(null);
@@ -277,23 +303,7 @@ export function Toolbar(props) {
         </span>
     );
     const changedMark = (testId) => dot(testId, labels.unsavedChanges);
-    // the name of the view loaded, next to Views (before Export while Views is in "More"); it takes the
-    // room left and is cut with "…"; a click opens Views (Save is one click more, also on a phone,
-    // where Views is in "More")
-    const name = loadedView ? (
-        <button
-            key="name"
-            type="button"
-            className="pk-view-name"
-            aria-haspopup="dialog"
-            title={loadedView.changed ? `${loadedView.name} (${labels.unsavedChanges})` : loadedView.name}
-            onClick={() => (hidden.has("views") ? setPanel("views") : viewsButton.current?.click())}
-            data-testid="view-name"
-        >
-            <span className="pk-view-name-text">{loadedView.name}</span>
-            {loadedView.changed ? changedMark("view-changed") : null}
-        </button>
-    ) : null;
+    const name = loadedView ? <ViewName key="name" view={loadedView} labels={labels} mark={changedMark} onOpen={() => (hidden.has("views") ? setPanel("views") : viewsButton.current?.click())} /> : null;
     const end = buttons("end");
     const at = hidden.has("views") ? end.length : end.length - 1;
     const wrap = hidden.size > 0 && hidden.size >= present.length;
@@ -336,8 +346,10 @@ export function Toolbar(props) {
             </MenuButton>
             {/* always here: Help first (a level), then what moved; it loads with the menus */}
             <MenuButton label={labels.more} icon="more" text={labels.more} role="dialog" align="end" testId="more" buttonRef={more} arrowOpens mark={hidden.has("views") && loadedView?.changed ? changedMark("more-changed") : hidden.has("data") ? loadedMark("more-loaded") : null}>
-                {(close) => <MenuPanel name="MorePanel" loadingText={labels.loadingMenu} props={{ labels, tips, mod, help: props.help, close, foot: hidden.size > 0 ? moreGroups : undefined }} />}
+                {(close) => <MenuPanel name="MorePanel" loadingText={labels.loadingMenu} props={{ labels, tips, mod, explain: props.explain, help: help.more, close, foot: hidden.size > 0 ? moreGroups : undefined }} />}
             </MenuButton>
+            {help.inToolbar ? <HelpButton labels={labels} short={fit.short} ctx={helpCtx} /> : null}
+            <HelpLater ctx={helpCtx} />
             {/* a toolbar in two lines (a phone): the name last, in the room left on its line */}
             {wrap ? name : null}
             {panel ? (
