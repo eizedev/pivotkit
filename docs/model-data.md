@@ -517,8 +517,9 @@ message, which may quote a value or a request's body. A log line names the perso
 | `log.address` | on | The client's IP address on a request's log lines |
 | `audit.subject` | off | The person on the log lines |
 
-A field asked for `values` is `summary` where a list would not be complete and exact
-([when](reference/mcp.md#policy)). `pivotkit-server check-config` (or `pivotkit-mcp --check-config`) prints each field's level per
+A field asked for `values` is `summary` where a list would not be complete and exact: a number or
+date field, too many or too long values ([the rule](reference/mcp.md#policy)).
+`pivotkit-server check-config` (or `pivotkit-mcp --check-config`) prints each field's level per
 source and per profile, who may send data, and which reports get links.
 
 ## Before you connect a cloud model { #checklist }

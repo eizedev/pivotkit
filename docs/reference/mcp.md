@@ -385,8 +385,9 @@ one probably meant.
 | - | `--check-config` | - | Print whether the server would start and what it would expose, then exit. It shows the sources, each field's level and why, the fields the automatic values rule gives or would give `values`, files, output and auth. Exit 1 when it finds a problem ([reading it](rest.md#check-config)). A policy rule that names no column of the data is a warning (exit 0) |
 
 Waiting schedule drafts have a cap of their own, and the server never deletes them to make room. Nor
-does it count or delete the temporary file a killed write leaves. See
-[the output directory](rest.md#output-limits).
+does it count the temporary file a killed write leaves, or delete it to make room
+([the output directory](rest.md#output-limits)). `output.maxAgeDays` removes such a file once it is
+an hour old ([retention](../privacy.md#retention)).
 
 The same file configures [pivotkit-server](rest.md#running), which reads `rest.*` and `http.enable`
 too. pivotkit-mcp ignores them.
@@ -654,15 +655,22 @@ The server listens on 127.0.0.1 unless `--host` says otherwise. It refuses anoth
 authentication unless `--allow-unauthenticated` says the network is trusted. There are no sessions:
 every request gets a fresh server from the shared context.
 
-Behind a reverse proxy, follow the [REST service's list](rest.md#running): it names the paths of
-`/mcp` too, `http.publicUrl` (`--public-url`), `http.trustProxy` and an nginx example. For MCP also:
+Behind a reverse proxy:
 
+- Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`. With
+  `branding.icon`, also `/icon.png`.
+- Keep the `Host` header, or add the proxy's name with `--allow-host`.
+- Set `--public-url` to the origin people open. It takes no path, so a prefix such as `/reports`
+  does not work.
 - Keep the server on 127.0.0.1 when the proxy runs on the same machine, and terminate TLS at the
   proxy.
 - Turn response buffering off for `/mcp`.
 - The server reads no `X-Forwarded-Proto` or `X-Forwarded-Host`: its own origin is `--public-url`.
   Without `http.trustProxy`, client addresses are in the proxy's log only.
 - For IIS with ARR, see [PowerShell Universal](../getting-started/powershell-universal.md#psu-iis).
+
+The [REST service's list](rest.md#running) has the rest: a host name of its own on a shared host,
+`http.trustProxy`, the body size, and an nginx example that also serves `/mcp`.
 
 ## Authentication { #auth }
 

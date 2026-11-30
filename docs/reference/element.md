@@ -437,9 +437,10 @@ ancestor, and this is not tested. It does not correct a scaled ancestor (`scale(
 
 ## Escape and the host page
 
-The element handles Escape as pivotkit-react does: while a layer of the report is open, an Escape
-anywhere on the page closes its newest layer. A dialog of your own handles that as
-[Escape and the host page](react-layout.md#escape-and-the-host-page) says.
+While a layer of the report is open, an Escape anywhere on the page closes its newest layer. If your
+page opens a dialog of its own then, handle Escape in the dialog's own `keydown` listener and call
+`preventDefault()`, or close the report's layer first. [Escape and the host
+page](react-layout.md#escape-and-the-host-page) says why.
 
 ## React on the page
 

@@ -145,7 +145,8 @@ pivotkit handles it as such:
 - The report file stays in the output directory like any other (see [retention](#retention)).
 - The log names it `inline:` with its number of rows and columns, never a value.
 
-Switch it off with `mcp.data: false` (MCP) and by not giving any profile `data: true` (REST).
+Switch it off with `mcp.data: false` (MCP), for one profile's callers with its `data: false`, and
+by not giving any profile `data: true` (REST).
 
 ## Rows of a source { #records }
 
@@ -491,7 +492,8 @@ the caller is not listed ([what a caller learns of a view](reference/sources.md#
 
 The policy limits what pivotkit hands the model, not what the client reaches by other means. Over
 stdio, a client with file or shell tools can read the report and source files, and a client with a
-browser tool can open a sign-in or one-time link. [What the policy does not
+browser tool can open a sign-in or one-time link. The model then reads values the policy keeps back,
+and its provider receives them. [What the policy does not
 cover](model-data.md#beyond-policy) says what to do.
 
 ## What to tell your users { #tell-users }

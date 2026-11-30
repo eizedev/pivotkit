@@ -103,8 +103,8 @@ A page of your own that reads [live rows](reference/live-rows.md) from another o
 in a browser. CI tests the components' network code against a real pivotkit-server, and the CORS
 preflight from Node.
 
-The settings are in [OAuth 2.1](reference/mcp.md#oauth), with an example for Authentik, Keycloak and
-Microsoft Entra ID, in [REST sign-in](reference/sign-in.md#auth) and, for a static token, in
+The settings are in [OAuth 2.1](reference/mcp.md#oauth), with an example for Keycloak and Microsoft
+Entra ID, in [REST sign-in](reference/sign-in.md#auth) and, for a static token, in
 [tokens and keys](reference/tokens.md#credentials). Authentik needs a signing key, a scope mapping
 and a public client: [Sign-in with Authentik](reference/sign-in.md#authentik).
 
@@ -146,7 +146,8 @@ This is how pivotkit signs in to the backend an HTTP source reads.
 | Per person with Keycloak | Documented, not tested | [Keycloak](reference/sources.md#http-auth-provider) |
 | Per person with Microsoft Entra ID | Not supported | [#484](https://github.com/eizedev/pivotkit/issues/484) is open for it. Use a service account with a parameter bound to a claim, or a code source |
 
-The settings of each kind, with an example, are in [Backend sign-in](reference/sources.md#http-auth).
+The settings of each kind are in [Backend sign-in](reference/sources.md#http-auth). Basic sign-in is
+its header kind, as the table says.
 A per-person token needs OAuth sign-in to the services, and the provider must allow the token
 exchange ([what the provider must allow](reference/sources.md#http-auth-provider)).
 
