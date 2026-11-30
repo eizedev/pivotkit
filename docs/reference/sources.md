@@ -59,8 +59,8 @@ whole view. A view a person saved in the browser (Views, Download view) works as
 
 Where views appear:
 
-- `list_sources` and `describe_source` list each view's `name`, `title` and `description`. REST's
-  `GET /sources/{id}/views/{name}` gives the view itself, for a host page's start layout.
+- `list_sources` and `describe_source` list each view's `name`, `title` and `description`.
+- REST's `GET /sources/{id}/views/{name}` gives the view itself, for a host page's start layout.
 - `render_view`, `create_link`, `draft_schedule` and the [rows route](records.md#records-fields)
   take a name as `view`, such as `"view": "by-region"`, or the view's JSON text. On the rows route,
   the fields the view uses leave.
@@ -325,7 +325,7 @@ A request has its own connection and uses no proxy of the environment.
 A backend whose certificate comes from an internal certificate authority needs that authority's
 certificate in `NODE_EXTRA_CA_CERTS`. That is a file of PEM certificates, which the server reads when
 it starts. The container image takes it as an environment variable too. On a certificate error,
-[`check-source`](#check-source) says what to check.
+[`check-source`](#check-source) says whether to set the variable or what its file lacks.
 
 ### Memory while a source loads { #http-memory }
 
@@ -397,7 +397,7 @@ restart.
         "maxAgeSeconds": 300 } }
     ```
 
-    Microsoft Entra ID does not offer this exchange. What to use instead is in
+    For Microsoft Entra ID, why it does not work and what to use instead are in
     [what works with pivotkit](../compatibility.md#backend-sign-in).
 
 | Key | Default | Meaning |
@@ -442,7 +442,7 @@ tokens", Authorization, Token Handling; Security Best Practices, Token Passthrou
     - the person's own token expires
     - `maxAgeSeconds`
 - pivotkit sends one token request per key at a time. Everyone who waits for it shares it.
-- A failed request is kept too ([when the sign-in fails](#http-auth-errors)).
+- A failed token request is kept for 5 s ([when the sign-in fails](#http-auth-errors)).
 - A process keeps at most 1000 tokens, and the oldest goes out first. Tokens stay in memory only.
 - When a backend answers 401, pivotkit drops the token it sent and asks once more with a new one.
 - The token endpoint's answer must hold an `access_token` of `token_type` Bearer. For a token
