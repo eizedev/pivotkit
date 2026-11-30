@@ -201,26 +201,8 @@ Without a token, `createRestHandler` throws a `ConfigError` that says how to mak
 
 A configured source may be an operator's backend, an [HTTP source](sources.md#http)
 (`sources.<id>.http`, with typed `params`), or, for a library host, a function instead of a file, a
-[code source](code-sources.md#code):
-
-- `load(params, { caller, signal })` returns an array of row objects, `{ rows, asOf }`, or columnar
-  data `{ columns, types, data }` with one array per column. It does not return `encode()`'s result,
-  so hidden fields can be dropped.
-- `load` runs in the host's thread. Its `signal` is aborted after `timeMs` (30 s by default).
-- The report over its data is computed in a worker under `compute.timeMs` and `compute.memoryMb`
-  ([where it runs](code-sources.md#code-thread)).
-- pivotkit keeps one copy of the data for each combination of caller, parameter values and policy
-  levels. The caller counts with its client, scopes, groups and claims.
-    - With `cacheShared: true`, one copy serves all callers.
-    - A caller without an identity (an OAuth token without a usable subject) gets nothing kept.
-    - A kept copy is reused while `version(params, { caller })` gives the same value, or for `ttl`
-      seconds.
-- Parallel calls share one load.
-- After a transient failure, the last good data stands in for up to `maxStale` seconds, with `stale`
-  in the result.
-- A `SourceError` answers its code with its `publicMessage`. Anything else `load` throws answers 502
-  `SOURCE_UNAVAILABLE` with a fixed text. Its class goes into the log, its message with
-  `log: "debug"`.
+[code source](code-sources.md#code). [Code sources](code-sources.md) has what its `load` gets and
+returns, its errors, how pivotkit keeps and shares loaded data, and where it runs.
 
 More about the handler:
 

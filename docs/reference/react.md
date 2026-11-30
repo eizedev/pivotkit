@@ -514,20 +514,9 @@ The report compares it by value. See [Charts](../concepts/charts.md#chartoptions
 Type: `object`.
 
 A fixed colour per series or slice name, so a category has the same colour in every chart:
-
-```jsx
-<PivotReport colorMap={{ Failed: "#e3000f", Success: ["#287233", "#4caf50"] }} />
-```
-
-- A value is one colour, or a list of two: the first for the light theme, the second for the dark.
-- A colour is hex of 3, 4, 6 or 8 digits, `rgb()`, `rgba()`, `hsl()`, `hsla()` or a CSS name the
-  browser reads. Any other value is left out.
-- Names match series of bars, lines and areas, and slices of a pie or a donut, without regard to case.
-- A name the chart does not have does nothing. Other series keep the palette's colours.
-- The view's own colours win: Chart settings › Entries, the colour beside each series (`chart.colors`).
-- The chart image, the SVG and the HTML report take the light colours.
-
-The report compares it by value. See [Charts](../concepts/charts.md#fixed-colours).
+`{ Failed: "#e3000f", Success: ["#287233", "#4caf50"] }`, a list of two for the light and the dark
+theme. The view's own colours win. [Fixed colours](../concepts/charts.md#fixed-colours) has which
+colours and names count and what files take. The report compares it by value.
 
 ### `shareLink` { #prop-sharelink }
 
