@@ -55,7 +55,8 @@ does the report say that the sign-in ended.
 - While it loads, its skeleton. After 3 seconds, one line over it says that a large report takes a
   few seconds.
 - No rows yet and a refusal: a message in place of the report. It says what happened, what the
-  person can do, and a line for IT support with the server's code and request id.
+  person can do, and a line for IT support with the server's code and request id
+  ([what the operator does with it](operations.md#support-codes)).
 - Rows already, and reading them again failed: a banner above the report says from when the rows
   are.
 
@@ -71,7 +72,7 @@ does the report say that the sign-in ended.
 | `signIn` | `getToken` failed without a `problem`: the page's sign-in step, not the report server. |
 | `signInLarge` | The sign-in carries more groups or claims than a browser token holds. |
 | `large` | More rows or values than the server's limit (413 `LIMIT_EXCEEDED`). |
-| `busy` | The server is busy (503, 429). See [busy](#busy). |
+| `busy` | The server is busy (503, 429). See [busy](#busy), and for the operator [which limit](operations.md#support-codes). |
 | `unreachable` | No answer, an answer that broke off, or a server error. |
 
 ### Busy { #busy }

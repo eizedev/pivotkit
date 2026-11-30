@@ -198,4 +198,6 @@ docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/
 - A cluster: [Kubernetes](kubernetes.md).
 - A report in the browser that reads its rows from the server, and a link that opens it. Both are off
   by default: [live rows](../reference/live-rows.md).
+- A reader of a live report sends you a code and a request id:
+  [a reader sends you a code](../reference/operations.md#support-codes).
 - Your own name, icon and documentation links: [your own name and links](../reference/branding.md).
