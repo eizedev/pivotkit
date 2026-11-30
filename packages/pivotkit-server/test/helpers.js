@@ -314,4 +314,3 @@ export function assertSignInCookie(header, name, seconds, before, after) {
     const lag = Math.floor(after / 1000) - Math.floor(before / 1000);
     assert.ok(maxAge <= seconds && maxAge >= seconds - lag, `Max-Age ${maxAge} for a window of ${seconds} s, with ${lag} s passed during the request`);
 }
-
