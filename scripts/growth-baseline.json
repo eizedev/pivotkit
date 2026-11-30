@@ -37,7 +37,7 @@
             "packages/pivotkit-mcp/src/http.js Async function 'route'": [27],
             "packages/pivotkit-react/src/PivotReport.jsx Function 'Report'": [34],
             "packages/pivotkit-react/src/chart-tooltip.js Function 'tooltipContent'": [51],
-            "packages/pivotkit-react/src/export-run.js Async function 'runExport'": [64],
+            "packages/pivotkit-react/src/export-run.js Async function 'runExport'": [56],
             "packages/pivotkit-react/src/fields.jsx Function 'FieldPanel'": [29],
             "packages/pivotkit-react/src/filter-level.jsx Function 'FilterLevel'": [56],
             "packages/pivotkit-react/src/import-ui.jsx Function 'ImportDialog'": [39],

@@ -17,6 +17,14 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   For a source that needs longer, raise `rest.records.loadMs`
   ([#926](https://github.com/eizedev/pivotkit/issues/926)).
 
+### Fixed
+
+- The OpenAPI document lists 502 for every route that reads a source: the rows route,
+  `GET /sources/{id}`, `POST /sources/describe` and the POST routes of views and schedules. They
+  answer 502 `SOURCE_UNAVAILABLE` when the source fails or an html report's print template cannot be
+  read. Render and draft also answer 502 `UPLOAD_FAILED` when the operator's store does not take the
+  report ([#1106](https://github.com/eizedev/pivotkit/issues/1106)).
+
 ## [0.7.1] - 2026-11-30
 
 ### Added

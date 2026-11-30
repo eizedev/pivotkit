@@ -290,6 +290,30 @@ test("the HTML report, the chart as SVG and the report to print go through onExp
     assert.deepEqual(said, [], "a host that takes the file says itself what became of it");
 });
 
+// #950
+test("the HTML report's filters and summary take the UI's language, as its table does, not the locale's", async () => {
+    const files = [];
+    const filtered = computePivot(encoded, { rows: ["Region"], values: [{ field: "Units", agg: "sum" }], filters: [{ field: "Region", type: "in", items: ["Central"], blanks: "exclude" }] });
+    const exportWith = async (locale, labels) => {
+        files.length = 0;
+        const context = { fileName: "sales", result: filtered, locale, labels, limits: undefined, root: { current: null }, chartRef: { current: null }, announce: () => undefined, onExport: (f) => (files.push(f), false), loadECharts: () => import("../src/echarts.js") };
+        await runExport("html", context);
+        return files[0].blob.text();
+    };
+    // a German UI under an English locale: German words, as the table's
+    const german = await exportWith("en-US", LABELS.de);
+    assert.ok(german.includes("Region ist einer der Werte „Central“, ohne leere Werte"), "German filter words");
+    assert.ok(!german.includes("blanks dropped"));
+    // an English UI under a German locale: English words
+    const english = await exportWith("de-DE", LABELS.en);
+    assert.ok(english.includes("Region is one of &quot;Central&quot; (blanks dropped)"), "English filter words");
+    // a UI language pivotkit-core has no such words for: English; a tag no language has: the locale's words, no error
+    assert.match(await exportWith("de-DE", { ...LABELS.en, lang: "fr" }), /blanks dropped/);
+    for (const lang of ["de_DE", ""]) {
+        assert.match(await exportWith("de-DE", { ...LABELS.en, lang }), /ohne leere Werte/, lang);
+    }
+});
+
 test("the new export texts exist in English and German", () => {
     for (const labels of [en, de]) {
         for (const key of ["exportHtml", "exportSvg", "exportPrintGroup", "exportPrint", "toastPrintBlocked"]) {
