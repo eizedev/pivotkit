@@ -47,7 +47,7 @@ The routes are RPC-style (`POST /views/validate`), one per operation of the
 | --- | --- | --- |
 | `GET /sources` | `list_sources` | The sources the caller may use: id, title, whether a link or a schedule works, the parameters a source takes, its [named views](sources.md#views), and where known its row count and data date ([below](#source-list)) |
 | `GET /sources/{id}`, `POST /sources/describe` | `describe_source` | A source's fields with their type, level and counts, the aggregators and filters each works with, example views, its named views. The POST takes `{ "source": "<id>" }` |
-| `GET /sources/{id}/views/{name}` | `describe_source` | A [named view](sources.md#views) itself, for a page's start layout. Under the scopes of `describe_source` |
+| `GET /sources/{id}/views/{name}` | none (REST only) | A [named view](sources.md#views) itself, `{ name, title, description, view }`, for a page's start layout. Under the scopes of `describe_source` |
 | `POST /views/suggest` | `suggest_view` | A draft view from the source's fields, with the fields it picked (`picks`). A `layout` replaces the parts it gives |
 | `GET /views/guide` | `get_view_guide` | How to write a view: its keys, the vocabulary, example views |
 | `POST /views/validate` | `validate_view` | Errors and warnings of a view against a source, each with its place and, for a misspelt name, the name meant (`suggestion`) |

@@ -490,7 +490,7 @@ export async function viewOf(context, id, name, caller) {
     }
     const named = await findNamedView(context, id, name, policy, { surface: "rest" });
     if (holdsUnseenValues(named, policy)) {
-        throw new OperationError("NOT_ALLOWED", `the view ${named.name} holds values of a field whose values you may not see; render_view and create_link take it by name`);
+        throw new OperationError("NOT_ALLOWED", `the view ${named.name} holds values of a field whose values you may not see; render_view makes its report as a file`);
     }
     const description = cleanText(named.description).slice(0, DESCRIPTION_TEXT);
     return { name: named.name, title: findingText(named.title), ...(description ? { description } : {}), view: named.view };

@@ -100,6 +100,9 @@ function pathParametersOf(route) {
     return names.length ? { parameters: names.map((n) => PATH_PARAMETERS[/** @type {keyof typeof PATH_PARAMETERS} */ (n)]) } : {};
 }
 
+/** The words of a JSON route's 200: a named view's own summary, else its operation's title. */
+const okTextOf = (route) => (route.answer === "view" ? route.summary : OPERATIONS[route.operation].title);
+
 /** The output schema's name of a JSON route: a named view's own (views.js), else its operation's. */
 const outputSchemaOf = (route) => (route.answer === "view" ? `${pascal(route.id)}Output` : `${pascal(route.operation)}Output`);
 
@@ -269,7 +272,7 @@ export function openApiDocument(options = {}) {
                   }
                 : {}),
             responses: {
-                200: route.answer === "file" ? { description: `The file (${Object.keys(RENDER_FORMATS).join(", ")}), as an attachment.`, headers: { "Content-Disposition": { schema: { type: "string" } } }, content: okContent } : { description: op.title, content: okContent },
+                200: route.answer === "file" ? { description: `The file (${Object.keys(RENDER_FORMATS).join(", ")}), as an attachment.`, headers: { "Content-Disposition": { schema: { type: "string" } } }, content: okContent } : { description: okTextOf(route), content: okContent },
                 ...Object.fromEntries(errors.map((s) => [s, { $ref: `#/components/responses/Problem${s}` }]))
             }
         };

@@ -117,7 +117,7 @@ export const REST_ROUTES = Object.freeze([
         summary: "Read a named view of a source",
         description: "A view the operator published for the source, by its name (GET /sources lists them), as a page takes it for its start layout. The same views as GET /sources lists: one that uses a field hidden from you answers as one that is not there. One that holds values of a field whose values you may not see (a filter's items, a sort order) is NOT_ALLOWED. The scopes of describe_source apply.",
         answer: /** @type {const} */ ("view"),
-        example: { input: {}, output: { name: "by-region", title: "Sales by region", description: "Sum of Sales by Region", view: { version: 2, ...VIEW }, requestId: "Ab3_xY9-k2Q" } }
+        example: { input: {}, output: { name: "by-region", title: "Sales by region", description: "Sum of Sales by Region", view: VIEW, requestId: "Ab3_xY9-k2Q" } }
     },
     {
         id: "renderViewFile",

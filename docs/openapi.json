@@ -1260,7 +1260,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Describe a data source",
+            "description": "Read a named view of a source",
             "content": {
               "application/json": {
                 "schema": {
@@ -1271,7 +1271,6 @@
                   "title": "Sales by region",
                   "description": "Sum of Sales by Region",
                   "view": {
-                    "version": 2,
                     "rows": [
                       "Region"
                     ],
