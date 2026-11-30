@@ -1,12 +1,12 @@
 ---
 title: What works with pivotkit
-description: The products pivotkit works with, by area - Node and browsers, host applications, sign-in providers, MCP clients, data sources and backend sign-in, report stores, log targets and platforms - with the status of each one and the settings it needs.
+description: The products pivotkit works with, by area - Node and browsers, host applications, sign-in providers, MCP clients, data sources and backend sign-in, report stores, log targets and platforms - with the status of each one and where its settings are.
 ---
 
 # What works with pivotkit
 
-This page lists the products pivotkit works with, area by area. Each entry gives its status and the
-settings it needs. The linked reference pages have the rest.
+This page lists the products pivotkit works with, area by area. Each entry gives its status and
+links to the page with its settings.
 
 ## What the status means { #status }
 
@@ -74,40 +74,10 @@ A host is the application the report runs in.
 | A Node program, engine only | Tested in CI | pivotkit-core's tests |
 | Your own Node server with pivotkit-server inside | Tested in CI | The REST handler with requests as a framework passes them |
 
-The settings each host needs:
-
-=== "React"
-
-    ```bash
-    npm install pivotkit-react echarts react react-dom
-    ```
-
-    See [Getting started: React](getting-started/react.md).
-
-=== "Plain HTML"
-
-    Serve the whole `dist/` directory of pivotkit-element and load its entry:
-
-    ```html
-    <script type="module" src="/assets/pivotkit-element/dist/index.js"></script>
-    <pivot-report></pivot-report>
-    ```
-
-    See [Getting started: web component](getting-started/web-component.md).
-
-=== "Angular"
-
-    Add `CUSTOM_ELEMENTS_SCHEMA` to the component that uses `<pivot-report>`. See
-    [Angular](getting-started/web-component.md#angular).
-
-=== "PowerShell Universal"
-
-    In an app, use the separate module
-    [PowerShellUniversal.Component.Pivot](https://powershell-universal-components.eize.dev/pivot/)
-    or a component of your own: [PowerShell Universal](getting-started/react.md#powershell-universal).
-
-    For scripts, run `pivotkit-server serve` on the PowerShell Universal server. Its scripts call the
-    REST service: [PowerShell Universal](getting-started/powershell-universal.md#psu).
+The settings each host needs are on its getting-started page: [React](getting-started/react.md),
+[plain HTML](getting-started/web-component.md), [Angular](getting-started/web-component.md#angular),
+a [PowerShell Universal app](getting-started/react.md#powershell-universal) and
+[PowerShell Universal scripts](getting-started/powershell-universal.md#psu).
 
 ## Sign-in to the services { #sign-in }
 
@@ -133,53 +103,10 @@ A page of your own that reads [live rows](reference/live-rows.md) from another o
 in a browser. CI tests the components' network code against a real pivotkit-server, and the CORS
 preflight from Node.
 
-The settings each provider needs:
-
-=== "Static token"
-
-    ```bash
-    PIVOTKIT_TOKEN=... pivotkit-server serve --config pivotkit.json --auth token
-    ```
-
-    `pivotkit-server token new` makes a token. See [tokens and keys](reference/tokens.md#credentials).
-
-=== "Authentik"
-
-    ```json
-    { "auth": { "mode": "oauth",
-        "issuer": "https://auth.example.com/application/o/pivotkit/",
-        "resource": "https://reports.example.com/mcp",
-        "audience": ["<the provider's client id>"],
-        "requiredScopes": ["pivotkit"] } }
-    ```
-
-    Authentik needs a signing key, a scope mapping and a public client. See
-    [Sign-in with Authentik](reference/sign-in.md#authentik).
-
-=== "Keycloak"
-
-    ```json
-    { "auth": { "mode": "oauth",
-        "issuer": "https://login.example.com/realms/example",
-        "resource": "https://reports.example.com/mcp",
-        "requiredScopes": ["pivotkit"] } }
-    ```
-
-    An audience mapper on the client scope puts the `resource` into `aud`.
-
-=== "Microsoft Entra ID"
-
-    ```json
-    { "auth": { "mode": "oauth",
-        "issuer": "https://login.microsoftonline.com/<tenant id>/v2.0",
-        "resource": "https://reports.example.com/mcp",
-        "audience": ["api://<application id>", "<application id>"],
-        "requiredScopes": ["Reports.Read"] } }
-    ```
-
-    The issuer names your tenant, not `/common`.
-
-The full list of settings is in [OAuth](reference/mcp.md#oauth) and [REST sign-in](reference/sign-in.md#auth).
+The settings are in [OAuth 2.1](reference/mcp.md#oauth), with an example for Keycloak and Microsoft
+Entra ID, in [REST sign-in](reference/sign-in.md#auth) and, for a static token, in
+[tokens and keys](reference/tokens.md#credentials). Authentik needs a signing key, a scope mapping
+and a public client: [Sign-in with Authentik](reference/sign-in.md#authentik).
 
 ## MCP clients { #mcp-clients }
 
@@ -213,52 +140,16 @@ This is how pivotkit signs in to the backend an HTTP source reads.
 | Sign-in | Status | How |
 | --- | --- | --- |
 | A static header, such as an API key or a bearer token | Tested in CI | A stand-in backend |
-| Basic sign-in with user and password | Documented, not tested | A static header with the prefix Basic |
+| Basic sign-in with user and password | Documented, not tested | A static header with the prefix `Basic `, whose secret holds the base64 of `user:password` |
 | A service account: OAuth client credentials, with a client secret or a JWT | Tested in CI | A stand-in token endpoint |
 | Per person: the signed-in person's own backend token | Tested in CI and by hand | CI: a stand-in token endpoint. By hand: Authentik to a stand-in backend, [#448](https://github.com/eizedev/pivotkit/issues/448), tested at commit f3cde815 |
 | Per person with Keycloak | Documented, not tested | [Keycloak](reference/sources.md#http-auth-provider) |
 | Per person with Microsoft Entra ID | Not supported | [#484](https://github.com/eizedev/pivotkit/issues/484) is open for it. Use a service account with a parameter bound to a claim, or a code source |
 
-The settings each kind needs:
-
-=== "Header"
-
-    ```json
-    { "header": { "name": "authorization", "prefix": "Bearer ", "value": { "env": "PLATFORM_TOKEN" } } }
-    ```
-
-=== "Basic"
-
-    ```json
-    { "header": { "prefix": "Basic ", "value": { "env": "PLATFORM_BASIC" } } }
-    ```
-
-    The secret holds the base64 of `user:password`.
-
-=== "Service account"
-
-    ```json
-    { "clientCredentials": {
-        "tokenUrl": "https://auth.example.com/application/o/token/",
-        "clientId": "pivotkit-backend",
-        "clientSecret": { "file": "secrets/backend-secret" },
-        "scope": "platform:read" } }
-    ```
-
-=== "Per person"
-
-    ```json
-    { "tokenExchange": {
-        "audience": "platform-api",
-        "scope": "platform:read",
-        "clientId": "pivotkit-backend",
-        "clientSecret": { "file": "secrets/backend-secret" } } }
-    ```
-
-    A per-person token needs OAuth sign-in to the services. The provider must allow the token
-    exchange: see [what the provider must allow](reference/sources.md#http-auth-provider).
-
-The full list of settings is in [Backend sign-in](reference/sources.md#http-auth).
+The settings of each kind are in [Backend sign-in](reference/sources.md#http-auth). Basic sign-in is
+its header kind, as the table says.
+A per-person token needs OAuth sign-in to the services, and the provider must allow the token
+exchange ([what the provider must allow](reference/sources.md#http-auth-provider)).
 
 ## Report stores { #stores }
 
@@ -271,29 +162,7 @@ A report can go to a store you run. You give pivotkit an upload address or a pre
 | Amazon S3 | Not tested | [Upload to your store](reference/delivery.md#upload) names it. The docs give no settings for it by name |
 | Azure Blob Storage | Not tested | [Upload to your store](reference/delivery.md#upload) names it. The docs give no settings for it by name |
 
-The settings each kind needs:
-
-=== "Presign service"
-
-    ```json
-    { "output": { "dir": "reports", "upload": { "presign": {
-        "url": "https://store.example.com/presign",
-        "headers": { "authorization": { "prefix": "Bearer ", "value": { "env": "STORE_TOKEN" } } },
-        "uploadUrl": "/uploadUrl",
-        "link": "/downloadUrl" } } } }
-    ```
-
-    Your presign service answers with the address to upload to and the link.
-
-=== "PUT address"
-
-    ```json
-    { "output": { "dir": "reports", "upload": {
-        "url": "https://store.example.com/reports/{id}/{name}.{format}",
-        "headers": { "authorization": { "prefix": "Bearer ", "value": { "file": "secrets/store-token" } } } } } }
-    ```
-
-The full list of settings is in [Upload to your store](reference/delivery.md#upload).
+The settings of both kinds, with an example, are in [Upload to your store](reference/delivery.md#upload).
 
 ## Logs { #logs }
 
@@ -308,30 +177,8 @@ The services write JSON lines to stderr. CI tests the log's format.
 | A Kubernetes log agent, such as Fluent Bit or Vector | Documented, not tested | [Kubernetes](reference/operations.md#kubernetes) |
 | Grafana Loki | Not tested | The docs give no settings for it |
 
-The settings each Docker driver needs, in `compose.yml`:
-
-=== "Graylog (gelf)"
-
-    ```yaml
-    logging:
-      driver: gelf
-      options:
-        gelf-address: "udp://graylog.example.com:12201"
-        tag: "pivotkit"
-    ```
-
-=== "syslog"
-
-    ```yaml
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "tcp+tls://logs.example.com:6514"
-        syslog-format: "rfc5424"
-        tag: "pivotkit"
-    ```
-
-Both drivers give every line the same level. Let the log server parse the JSON and use its `level`.
+The settings each Docker driver needs, and how a log server reads the level of each line, are in
+[Docker log drivers](reference/operations.md#docker).
 
 ## Platforms { #platforms }
 

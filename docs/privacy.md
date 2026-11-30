@@ -145,7 +145,8 @@ pivotkit handles it as such:
 - The report file stays in the output directory like any other (see [retention](#retention)).
 - The log names it `inline:` with its number of rows and columns, never a value.
 
-Switch it off with `mcp.data: false` (MCP) and by not giving any profile `data: true` (REST).
+Switch it off with `mcp.data: false` (MCP), for one profile's callers with its `data: false`, and
+by not giving any profile `data: true` (REST).
 
 ## Rows of a source { #records }
 
@@ -437,14 +438,16 @@ Reports and drafts stay in the output directory until one of these deletes them:
 - **Count and size.** The limits are `output.maxFiles` files (1000 by default) or `output.maxMb`
   MiB (1024 by default) of pivotkit's. When the directory holds that much, a new report
   deletes the oldest reports, whoever asked for them. This rule does not delete drafts. Drafts may
-  take at most half of `output.maxFiles` and half of `output.maxMb`. The server refuses a draft
-  over that.
+  take at most half of `output.maxFiles` and half of `output.maxMb` (500 files and 512 MiB by
+  default). The server refuses a new draft over that until a person approves or removes drafts.
+  Renders keep working, unless drafts written under larger limits fill the directory alone.
 - **You**, on a schedule of your own.
 
 A schedule draft waits for approval while its file's `status` is `"draft"`, as `draft_schedule`
-writes it. A draft the server cannot read, or one over 1 MiB, counts as waiting too. By default no
-rule of the server deletes a waiting draft. A host that approves or rejects a draft should change
-its `status`. The draft then goes by age like a report. Drafts carry a view and recipients by name.
+writes it. A draft the server cannot read or parse, one over 1 MiB, or one without a `status` that is
+a string counts as waiting too. By default no rule of the server deletes a waiting draft. A host that
+approves or rejects a draft should change its `status`, or delete or move the file. A draft whose
+`status` changed goes by age like a report. Drafts carry a view and recipients by name.
 Remove the drafts nobody approved, on a schedule of your own. Or set `output.draftMaxAgeDays`: the
 server then deletes waiting drafts older than that many days.
 
@@ -466,17 +469,9 @@ as long as the file is there, with no expiry and no sign-in. pivotkit gives such
 reports over open sources, but the web server serves whatever is in the directory. The server's own
 [download links](reference/delivery.md) expire (60 minutes by default).
 
-Some reports are over closed sources or over data that belongs to one person:
-
-- data sent in the request
-- a source bound to the person
-- a code source with `perPerson`
-
-These reports never get an `output.baseUrl` address. They get one of these:
-
-- a link bound to the person who asked
-- a one-time link, where you chose `bind: "once"`
-- no link
+Reports over closed sources, and over data that belongs to one person, never get an
+`output.baseUrl` address. They get a link bound to the person who asked, a one-time link where you
+chose `bind: "once"`, or no link ([which report gets which link](reference/delivery.md)).
 
 pivotkit cannot see whether a code source answers differently per caller. If yours does, set
 `perPerson: true`. Otherwise reports over it get plain links and, with `output.baseUrl`, a permanent
@@ -495,16 +490,11 @@ the caller is not listed ([what a caller learns of a view](reference/sources.md#
 [What reaches an AI model](model-data.md) shows it per level and per client. See also
 [Security: the MCP server](security.md#mcp).
 
-The policy limits what pivotkit hands the model. It does not limit what the client reaches by other
-means:
-
-- **Over stdio**, a result names the report file by its absolute path. A client with file or shell
-  tools, such as Claude Code or VS Code, can read that file and the source files. The model then
-  reads values the policy keeps back, and its provider receives them. Over stdio, the policy is no
-  access control against such a client. Run the server as another user or on another machine, and
-  connect over HTTP, where a result names no path.
-- **A sign-in link or a one-time link** (`bind: "once"`) is in the result the model reads. A client
-  with a browser tool in the person's signed-in session can open it.
+The policy limits what pivotkit hands the model, not what the client reaches by other means. Over
+stdio, a client with file or shell tools can read the report and source files, and a client with a
+browser tool can open a sign-in or one-time link. The model then reads values the policy keeps back,
+and its provider receives them. [What the policy does not
+cover](model-data.md#beyond-policy) says what to do.
 
 ## What to tell your users { #tell-users }
 
