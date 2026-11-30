@@ -487,17 +487,29 @@ export function Group({ title, label, menu = false, head, after, children, testI
 export const menuItemRole = (checked, checkbox) => (checked === undefined ? "menuitem" : checkbox ? "menuitemcheckbox" : "menuitemradio");
 
 /**
+ * The line under an option's text: why it is off (`reason`, while it is), else its hint; and whether a
+ * screen reader reads it as the option's description rather than with its name.
+ * @param {React.ReactNode} hint
+ * @param {boolean} hintInName
+ * @param {React.ReactNode} [reason]
+ */
+const secondLine = (hint, hintInName, reason) => (reason ? { second: reason, describes: true } : { second: hint, describes: Boolean(hint) && !hintInName });
+
+/**
  * One option of a menu or of a chip's settings: one line. `hint` is a short second line that belongs
- * to the option (a date unit's example); `reason` says why a disabled option does nothing and shows
- * only while it is disabled (it is state, not an explanation: those go into an "i").
- * @param {{ onSelect: () => void, icon?: string, checked?: boolean, checkbox?: boolean, children: React.ReactNode, hint?: React.ReactNode,
+ * to the option (what choosing it does); `reason` says why a disabled option does nothing and shows
+ * only while it is disabled (it is state, not an explanation: those go into an "i"). A screen reader
+ * reads the second line as the option's description, not as part of its name; `hintInName` keeps the
+ * hint in the name where it tells options apart (the field of the point menu's "Only North").
+ * @param {{ onSelect: () => void, icon?: string, checked?: boolean, checkbox?: boolean, children: React.ReactNode, hint?: React.ReactNode, hintInName?: boolean,
  *   reason?: React.ReactNode, inMenu?: boolean, disabled?: boolean, danger?: boolean, tone?: "accent", testId?: string, current?: boolean }} props
  *   `checkbox`: a toggle of its own in a menu (menuitemcheckbox), not one of a set of choices;
  *   `tone`: "accent" for an option that says what is set (a filter); `current`: the entry shown now
  *   (the view loaded), with a check and aria-current
  */
-export function Option({ onSelect, icon, checked, checkbox = false, children, hint, reason, inMenu = false, disabled, danger, tone, testId, current }) {
-    const second = disabled && reason ? reason : hint;
+export function Option({ onSelect, icon, checked, checkbox = false, children, hint, hintInName = false, reason, inMenu = false, disabled, danger, tone, testId, current }) {
+    const { second, describes } = secondLine(hint, hintInName, disabled ? reason : undefined);
+    const secondId = useId();
     const role = inMenu ? menuItemRole(checked, checkbox) : undefined;
     // an item of a menu that does nothing now stays in the arrow keys' way (aria-disabled), so its
     // reason is heard (WAI-ARIA Authoring Practices: disabled menu items are focusable)
@@ -510,6 +522,7 @@ export function Option({ onSelect, icon, checked, checkbox = false, children, hi
             aria-pressed={!inMenu && checked !== undefined ? checked : undefined}
             aria-current={current ? "true" : undefined}
             aria-disabled={off || undefined}
+            aria-describedby={describes ? secondId : undefined}
             className={`pk-option${checked ? " pk-checked" : ""}${danger ? " pk-danger" : ""}${tone === "accent" ? " pk-accent" : ""}${off ? " pk-disabled" : ""}`}
             data-pk-option=""
             data-testid={testId}
@@ -519,7 +532,12 @@ export function Option({ onSelect, icon, checked, checkbox = false, children, hi
             <span className="pk-option-icon">{checked || current ? <Icon name="check" /> : icon ? <Icon name={/** @type {any} */ (icon)} /> : null}</span>
             <span className="pk-option-text">
                 {children}
-                {second ? <span className="pk-option-hint">{second}</span> : null}
+                {/* a description stays out of the name (aria-hidden): a screen reader reads it once (aria-describedby) */}
+                {second ? (
+                    <span id={secondId} className="pk-option-hint" aria-hidden={describes || undefined}>
+                        {second}
+                    </span>
+                ) : null}
             </span>
         </button>
     );

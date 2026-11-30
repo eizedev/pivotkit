@@ -41,7 +41,7 @@ export function PointMenu({ target, onClose, onRows, view, encoded, locale, labe
             {/* the point's names on top: on a phone the sheet covers the bar */}
             <Group title={name} menu>
                 {actions.map((a) => (
-                    <Option key={a.id} inMenu icon={a.id === "rows" ? "table" : a.id.startsWith("only") ? "filter" : "x"} hint={a.field} onSelect={() => pick(a)} testId={`point-${a.id}`}>
+                    <Option key={a.id} inMenu icon={a.id === "rows" ? "table" : a.id.startsWith("only") ? "filter" : "x"} hint={a.field} hintInName onSelect={() => pick(a)} testId={`point-${a.id}`}>
                         {a.text}
                     </Option>
                 ))}

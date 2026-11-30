@@ -28,6 +28,9 @@ test.describe("the menu at a clicked point of the chart", () => {
         // the point's names on top; each filter entry with its field's name under it
         await expect(menu(page)).toContainText("North, Software");
         await expect(menu(page).getByRole("menuitem")).toHaveText(["Show the rows", "Only NorthRegion", "Without NorthRegion", "Only SoftwareCategory", "Without SoftwareCategory"]);
+        // the field's name tells the two "Only North" apart: a screen reader reads it with the name (#966)
+        await expect(menu(page).getByTestId("point-only-row")).toHaveAccessibleName("Only North Region");
+        await expect(menu(page).getByTestId("point-only-row")).toHaveAccessibleDescription("");
         // at the bar: the menu's corner within a few pixels of the click
         const box = await menu(page).boundingBox();
         expect(Math.min(Math.abs(box.x - at.x), Math.abs(box.x + box.width - at.x))).toBeLessThan(40);
