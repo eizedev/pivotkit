@@ -6,6 +6,9 @@ import { tempDir as sharedTempDir } from "../../../tests/temp-dir.js";
 
 export const BIN = fileURLToPath(new URL("../bin/pivotkit.js", import.meta.url));
 
+/** A write's error codes when the reading end of the pipe has closed: EPIPE, and EOF on Windows. */
+const CLOSED_PIPE = new Set(["EPIPE", "EOF"]);
+
 /**
  * @param {string[]} args
  * @param {{ cwd?: string, input?: string | Uint8Array, env?: Record<string, string>, timeout?: number }} [options]
@@ -31,9 +34,10 @@ export function run(args, { cwd, input, env = {}, timeout = 30_000 } = {}) {
             const bytes = Buffer.concat(out);
             resolve({ code, stdout: bytes.toString("utf8"), stderr: Buffer.concat(err).toString("utf8"), bytes });
         });
-        // EPIPE: the child ended before it read all of its stdin; its outcome still comes with "close"
+        // the child ended before it read all of its stdin (EPIPE; EOF on Windows): its outcome still
+        // comes with "close"
         child.stdin.on("error", (e) => {
-            if (/** @type {NodeJS.ErrnoException} */ (e).code !== "EPIPE") {
+            if (!CLOSED_PIPE.has(/** @type {NodeJS.ErrnoException} */ (e).code ?? "")) {
                 fail(e);
             }
         });
