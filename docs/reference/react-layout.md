@@ -61,8 +61,9 @@ layout that fits:
 Under the cap:
 
 - Each row label column is at least 5.5em wide, so a common word such as "Central" never breaks.
-- A longer word breaks at a hyphen of its own. A word longer than the column breaks as a last
-  resort.
+- A word with a hyphen of its own can break there. A word longer than the column breaks between two
+  letters, without a hyphen (`overflow-wrap: break-word`, `hyphens: manual`). Labels are data, not
+  text in the report's language, so no language's hyphenation applies to them.
 
 In every layout:
 
@@ -173,7 +174,10 @@ for the table on a phone. Give it more height there.
 On top of the result stand the tabs Table and Chart, then the settings button, Enlarge and Full
 screen. Without room for their whole names the buttons take their short form, their icons only. In the
 narrow layout without room for that, the tabs drop their icons when that brings the row onto one
-line; else the buttons take a line above the tabs. The Tab order stays tabs first.
+line; else they keep them, and the buttons take a line above the tabs. The Tab order stays tabs
+first. The row is measured as drawn, with the texts of the report's language, so a host's padding
+counts: a report on a 360 px phone in German, inside a page with 24 px of padding on each side,
+takes two lines.
 
 - The tabs are ARIA tabs: `role="tablist"` named "View", two `role="tab"` with `aria-selected`. The
   result is their `tabpanel`, labelled by the tab shown. Test ids: `show-table`, `show-chart`.
