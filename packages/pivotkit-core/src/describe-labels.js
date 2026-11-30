@@ -68,8 +68,8 @@ import { isPlainObject } from "./util.js";
  * @property {string} how  "{text} ({how})": how a relative range is counted
  * @property {string} rolling
  * @property {string} currentExcluded
- * @property {string} fromAnchor  "from {anchor}"
- * @property {Readonly<Record<string, string>>} anchors  "latest" and "first"; a date anchor stays as it is
+ * @property {string} fromAnchor  "counted from {anchor}"
+ * @property {Readonly<Record<string, string>>} anchors  "latest" and "first": "the latest date"; a date anchor stays as it is
  * @property {string | Counted} top  "top {count} {field} by {by}"
  * @property {string | Counted} bottom
  * @property {string} tiesKept  "{text}, ties kept"
@@ -111,14 +111,13 @@ import { isPlainObject } from "./util.js";
  * dates before those.
  */
 const EN_RANGES = Object.freeze(Object.fromEntries(["last", "next", "before"].map((direction) => [direction, Object.fromEntries(RELATIVE_UNITS.map((u) => {
-    // the unit before or after the current one: "yesterday", "in last week"; an hour's "last hour" would read as rolling
+    // the unit before or after the current one: "yesterday", "last week"; an hour's "last hour" would read as rolling
     const adjacent = u === "day" ? (direction === "next" ? "tomorrow" : "yesterday") : u === "hour" ? `the ${direction === "next" ? "next" : "previous"} hour` : `${direction === "next" ? "next" : "last"} ${u}`;
     const current = u === "day" ? "today" : `this ${u}`;
     if (direction === "before") {
         return [u, [`more than ${u === "hour" ? "an" : "a"} ${u} ago`, `before the last {count} ${u}s`, `before ${current}`, `before ${adjacent}`]];
     }
-    const at = (words) => (u === "day" ? words : `in ${words}`);
-    return [u, [`within the ${direction} ${u}`, `in the ${direction} {count} ${u}s`, at(current), at(adjacent)]];
+    return [u, [`within the ${direction} ${u}`, `in the ${direction} {count} ${u}s`, current, u === "hour" ? `in ${adjacent}` : adjacent]];
 }))])));
 const DE_RANGES = Object.freeze({
     last: {
@@ -243,8 +242,8 @@ export const DESCRIBE_LABELS = Object.freeze({
         how: "{text} ({how})",
         rolling: "rolling",
         currentExcluded: "current excluded",
-        fromAnchor: "from {anchor}",
-        anchors: Object.freeze({ latest: "latest", first: "first" }),
+        fromAnchor: "counted from {anchor}",
+        anchors: Object.freeze({ latest: "the latest date", first: "the first date" }),
         top: "top {count} {field} by {by}",
         bottom: "bottom {count} {field} by {by}",
         tiesKept: "{text}, ties kept",

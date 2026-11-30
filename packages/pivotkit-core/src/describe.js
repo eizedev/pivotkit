@@ -212,7 +212,23 @@ function rangeText(f, words) {
     const forms = words.ranges[f.direction]?.[f.unit];
     const own = singles[f.direction]?.[f.unit];
     const single = f.count === 1 && f.calendar !== false && own ? (f.includeCurrent === false ? own.adjacent : own.current) : undefined;
-    return typeof single === "string" ? { range: single, saysCurrent: true } : { range: pluralForm(forms, f.count, words.lang), saysCurrent: false };
+    // English words for one whole unit keep their `one` form for a rolling unit, "within the last
+    // day", which says "rolling" itself (German keeps "(gleitend)" after "innerhalb")
+    const saysRolling = words.lang === "en" && f.calendar === false && f.count === 1 && typeof forms?.current === "string";
+    return typeof single === "string" ? { range: single, saysCurrent: true } : { range: pluralForm(forms, f.count, words.lang), saysCurrent: false, saysRolling };
+}
+
+/**
+ * A relative filter's phrase: its range, and how it is counted where the range's words do not say
+ * it themselves ("rolling", "current excluded", "counted from the latest date").
+ */
+function relativePhrase(f, words, yesNot) {
+    const { range, saysCurrent, saysRolling } = rangeText(f, words);
+    const phrase = fill(yesNot(words.relative), { range });
+    // a rolling range counts back from the moment itself: the engine ignores includeCurrent there;
+    // "this" is the current unit alone: the engine ignores calendar there
+    const how = [f.calendar === false && f.direction !== "this" && !saysRolling ? words.rolling : null, f.includeCurrent === false && f.calendar !== false && !saysCurrent ? words.currentExcluded : null, f.anchor && f.anchor !== "today" ? fill(words.fromAnchor, { anchor: Object.hasOwn(words.anchors, f.anchor) ? words.anchors[f.anchor] : "{anchor}" }) : null].filter(Boolean);
+    return how.length ? fill(words.how, { text: phrase, how: how.join(", ") }) : phrase;
 }
 
 /** A filter's phrase and the values it is filled with: the phrase is built from words first, then filled once, so a name or value that holds "{field}" stays as it is. */
@@ -234,14 +250,8 @@ function filterPhrase(f, say) {
             const phrase = fill(yesNot(words.compare), { op: words.ops[f.op] });
             return { phrase: f.precision && f.precision !== "day" ? fill(words.precision, { text: phrase, precision: wordOf(words.precisions, f.precision) }) : phrase, values: compared };
         }
-        case "relative": {
-            const { range, saysCurrent } = rangeText(f, words);
-            const phrase = fill(yesNot(words.relative), { range });
-            // a rolling range counts back from the moment itself: the engine ignores includeCurrent there;
-            // "this" is the current unit alone: the engine ignores calendar there
-            const how = [f.calendar === false && f.direction !== "this" ? words.rolling : null, f.includeCurrent === false && f.calendar !== false && !saysCurrent ? words.currentExcluded : null, f.anchor && f.anchor !== "today" ? fill(words.fromAnchor, { anchor: Object.hasOwn(words.anchors, f.anchor) ? words.anchors[f.anchor] : "{anchor}" }) : null].filter(Boolean);
-            return { phrase: how.length ? fill(words.how, { text: phrase, how: how.join(", ") }) : phrase, values: { count: f.count, anchor: f.anchor } };
-        }
+        case "relative":
+            return { phrase: relativePhrase(f, words, yesNot), values: { count: f.count, anchor: f.anchor } };
         case "top": {
             const phrase = countedForm(f.bottom ? words.bottom : words.top, f.count, words.lang);
             return { phrase: f.ties === "all" ? fill(words.tiesKept, { text: phrase }) : phrase, values: { count: f.count, by: refText(f.by, words) }, blanks: false };

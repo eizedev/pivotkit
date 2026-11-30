@@ -259,7 +259,7 @@ test("describeView: a rolling range says nothing about the current unit, as the 
         assert.equal(text(false), text(true));
     }
     assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 1, unit: "week", calendar: false, includeCurrent: false }] }, data, { labels: DESCRIBE_LABELS.de }).filters[0].text, "Date ist innerhalb der letzten Woche (gleitend), ohne leere Werte");
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 2, unit: "day", calendar: false, includeCurrent: false, anchor: "latest" }] }, data).filters[0].text, "Date is before the last 2 days (rolling, from latest) (blanks dropped)");
+    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 2, unit: "day", calendar: false, includeCurrent: false, anchor: "latest" }] }, data).filters[0].text, "Date is before the last 2 days (rolling, counted from the latest date) (blanks dropped)");
 });
 
 test("describeLabels: a locale's words with a host's own over them at every depth", () => {
@@ -404,23 +404,23 @@ test("describeView in English: a relative range of one whole unit says what the 
     assert.deepEqual(days({ direction: "next", includeCurrent: false }), { from: "2026-11-14", to: "2026-11-14" });
     assert.equal(text({ direction: "next", count: 1, unit: "day", includeCurrent: false }), "Date is tomorrow (blanks dropped)");
     assert.deepEqual(years({}), { from: "2026-01-01", to: "2026-12-31" });
-    assert.equal(text({ direction: "this", unit: "year" }), "Date is in this year (blanks dropped)");
+    assert.equal(text({ direction: "this", unit: "year" }), "Date is this year (blanks dropped)");
     assert.deepEqual(years({ includeCurrent: false }), { from: "2025-01-01", to: "2025-12-31" });
-    assert.equal(text({ direction: "last", count: 1, unit: "year", includeCurrent: false }), "Date is in last year (blanks dropped)");
-    assert.equal(text({ direction: "next", count: 1, unit: "year", includeCurrent: false }), "Date is in next year (blanks dropped)");
+    assert.equal(text({ direction: "last", count: 1, unit: "year", includeCurrent: false }), "Date is last year (blanks dropped)");
+    assert.equal(text({ direction: "next", count: 1, unit: "year", includeCurrent: false }), "Date is next year (blanks dropped)");
     assert.equal(text({ direction: "before", count: 1, unit: "day" }), "Date is before today (blanks dropped)");
     assert.equal(text({ direction: "before", count: 1, unit: "month", includeCurrent: false }), "Date is before last month (blanks dropped)");
     assert.equal(text({ direction: "last", count: 2, unit: "month", includeCurrent: false }), "Date is in the last 2 months (current excluded) (blanks dropped)");
     // rolling: the unit up to now, not a calendar day or year
-    assert.equal(text({ direction: "last", count: 1, unit: "day", calendar: false }), "Date is within the last day (rolling) (blanks dropped)");
-    assert.equal(text({ direction: "before", count: 1, unit: "year", calendar: false }), "Date is more than a year ago (rolling) (blanks dropped)");
+    assert.equal(text({ direction: "last", count: 1, unit: "day", calendar: false }), "Date is within the last day (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "year", calendar: false }), "Date is more than a year ago (blanks dropped)");
     // counted from an anchor that is not today: the same unit, the one before or after it, not "today"
-    assert.equal(text({ direction: "last", count: 1, unit: "day", anchor: "latest" }), "Date is on the same day (from latest) (blanks dropped)");
-    assert.equal(text({ direction: "last", count: 1, unit: "day", anchor: "latest", includeCurrent: false }), "Date is on the day before (from latest) (blanks dropped)");
-    assert.equal(text({ direction: "next", count: 1, unit: "week", anchor: "2025-06-30", includeCurrent: false }), "Date is in the week after (from 2025-06-30) (blanks dropped)");
-    assert.equal(text({ direction: "this", unit: "day", anchor: "2025-06-30" }), "Date is on the same day (from 2025-06-30) (blanks dropped)");
-    assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first" }), "Date is before the same month (from first) (blanks dropped)");
-    assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first", includeCurrent: false }), "Date is before the previous month (from first) (blanks dropped)");
+    assert.equal(text({ direction: "last", count: 1, unit: "day", anchor: "latest" }), "Date is on the same day (counted from the latest date) (blanks dropped)");
+    assert.equal(text({ direction: "last", count: 1, unit: "day", anchor: "latest", includeCurrent: false }), "Date is on the day before (counted from the latest date) (blanks dropped)");
+    assert.equal(text({ direction: "next", count: 1, unit: "week", anchor: "2025-06-30", includeCurrent: false }), "Date is in the week after (counted from 2025-06-30) (blanks dropped)");
+    assert.equal(text({ direction: "this", unit: "day", anchor: "2025-06-30" }), "Date is on the same day (counted from 2025-06-30) (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first" }), "Date is before the same month (counted from the first date) (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first", includeCurrent: false }), "Date is before the previous month (counted from the first date) (blanks dropped)");
 });
 
 test("describeView: numbers of filter values in the locale, without grouping; text values in the words' quotes", () => {
@@ -441,20 +441,20 @@ test("describeView: numbers of filter values in the locale, without grouping; te
 // each range in English: count 1 (one whole unit) and 3 by direction and unit (#925)
 const EN_RANGE_TEXTS = {
     last: {
-        hour: ["in this hour", "in the last 3 hours"],
+        hour: ["this hour", "in the last 3 hours"],
         day: ["today", "in the last 3 days"],
-        week: ["in this week", "in the last 3 weeks"],
-        month: ["in this month", "in the last 3 months"],
-        quarter: ["in this quarter", "in the last 3 quarters"],
-        year: ["in this year", "in the last 3 years"]
+        week: ["this week", "in the last 3 weeks"],
+        month: ["this month", "in the last 3 months"],
+        quarter: ["this quarter", "in the last 3 quarters"],
+        year: ["this year", "in the last 3 years"]
     },
     next: {
-        hour: ["in this hour", "in the next 3 hours"],
+        hour: ["this hour", "in the next 3 hours"],
         day: ["today", "in the next 3 days"],
-        week: ["in this week", "in the next 3 weeks"],
-        month: ["in this month", "in the next 3 months"],
-        quarter: ["in this quarter", "in the next 3 quarters"],
-        year: ["in this year", "in the next 3 years"]
+        week: ["this week", "in the next 3 weeks"],
+        month: ["this month", "in the next 3 months"],
+        quarter: ["this quarter", "in the next 3 quarters"],
+        year: ["this year", "in the next 3 years"]
     },
     before: {
         hour: ["before this hour", "before the last 3 hours"],
@@ -464,7 +464,7 @@ const EN_RANGE_TEXTS = {
         quarter: ["before this quarter", "before the last 3 quarters"],
         year: ["before this year", "before the last 3 years"]
     },
-    this: { hour: ["in this hour"], day: ["today"], week: ["in this week"], month: ["in this month"], quarter: ["in this quarter"], year: ["in this year"] }
+    this: { hour: ["this hour"], day: ["today"], week: ["this week"], month: ["this month"], quarter: ["this quarter"], year: ["this year"] }
 };
 
 // one whole unit in English without the current one, and counted from an anchor, for every unit (#925)
@@ -473,17 +473,17 @@ test("describeView in English: the unit before or after the current one, and fro
     const expected = {
         hour: ["in the previous hour", "in the next hour", "before the previous hour", "in the hour before", "in the hour after", "before the previous hour"],
         day: ["yesterday", "tomorrow", "before yesterday", "on the day before", "on the day after", "before the previous day"],
-        week: ["in last week", "in next week", "before last week", "in the week before", "in the week after", "before the previous week"],
-        month: ["in last month", "in next month", "before last month", "in the month before", "in the month after", "before the previous month"],
-        quarter: ["in last quarter", "in next quarter", "before last quarter", "in the quarter before", "in the quarter after", "before the previous quarter"],
-        year: ["in last year", "in next year", "before last year", "in the year before", "in the year after", "before the previous year"]
+        week: ["last week", "next week", "before last week", "in the week before", "in the week after", "before the previous week"],
+        month: ["last month", "next month", "before last month", "in the month before", "in the month after", "before the previous month"],
+        quarter: ["last quarter", "next quarter", "before last quarter", "in the quarter before", "in the quarter after", "before the previous quarter"],
+        year: ["last year", "next year", "before last year", "in the year before", "in the year after", "before the previous year"]
     };
     for (const unit of RELATIVE_UNITS) {
         const got = [];
         for (const anchor of [undefined, "latest"]) {
             for (const direction of ["last", "next", "before"]) {
                 const words = text({ unit, direction, includeCurrent: false, ...(anchor ? { anchor } : {}) });
-                got.push(anchor ? words.replace(" (from latest)", "") : words);
+                got.push(anchor ? words.replace(" (counted from the latest date)", "") : words);
             }
         }
         assert.deepEqual(got.map((w) => w.replace(/^Date is /, "")), expected[unit], unit);

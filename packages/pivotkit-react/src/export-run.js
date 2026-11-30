@@ -33,10 +33,13 @@ export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsh
  */
 function describeLabelsOf(lang) {
     try {
-        return Intl.getCanonicalLocales(lang).length === 1 ? { lang } : undefined;
+        if (Intl.getCanonicalLocales(lang).length === 1) {
+            return { lang };
+        }
     } catch {
-        return undefined;
+        // no language tag: the locale's words
     }
+    return undefined;
 }
 
 /** @typedef {import("./index.js").ExportFile} ExportFile */
@@ -239,7 +242,8 @@ const MIXED_TOKENS = Object.freeze(["--pk-heat-low", "--pk-heat-high", "--pk-sca
  * @param {"xlsx" | "csv" | "png" | "html" | "svg" | "print" | "copy-table" | "copy-json" | "copy-chart" | "data-csv" | "data-json"} kind
  * @param {ExportContext} context
  */
-export async function runExport(kind, { fileName, result, encoded, exportData, locale, labels, limits, root, chartRef, announce, onExport, title, source, loadECharts, colorMap }) {
+export async function runExport(kind, context) {
+    let { fileName, result, encoded, exportData, locale, labels, limits, root, chartRef, announce, onExport, loadECharts } = context;
     // the menus' texts (the copies' notes) over the report's
     labels = menuLabels(labels);
     const base = safeFileName(fileName);
@@ -313,7 +317,7 @@ export async function runExport(kind, { fileName, result, encoded, exportData, l
             let printing = false;
             try {
                 const [report, echarts] = reportModules ?? (await loadReport(/** @type {() => Promise<any>} */ (loadECharts)));
-                const rendered = await report.render(result.view, result.encoded, reportOptions(kind, { result, locale, labels, limits, root, chartRef, title, source, colorMap }, report, echarts));
+                const rendered = await report.render(result.view, result.encoded, reportOptions(kind, { ...context, result, labels }, report, echarts));
                 const file = `${base}.${kind === "svg" ? "svg" : "html"}`;
                 const blob = new Blob([/** @type {BlobPart} */ (rendered.body)], { type: rendered.mediaType });
                 if (kind !== "print") {
@@ -373,14 +377,13 @@ function reportOptions(kind, { result, locale, labels, limits, root, chartRef, t
     const size = chart ? { width: clampSize(chart.getWidth()), height: clampSize(chart.getHeight()) } : undefined;
     // the host's fixed colours, as the light chart draws them (a file is light)
     const colors = echarts.colorMapFor(colorMap, "light");
-    const describeLabels = describeLabelsOf(labels.lang);
     return {
         format: /** @type {"svg" | "html"} */ (kind === "svg" ? "svg" : "html"),
         echarts,
         locale,
         trusted: true,
         labels: labels.core,
-        ...(describeLabels ? { describeLabels } : {}),
+        describeLabels: describeLabelsOf(labels.lang),
         ...(limits ? { limits } : {}),
         timeZone: result.timeZone,
         ...(title ? { title } : {}),

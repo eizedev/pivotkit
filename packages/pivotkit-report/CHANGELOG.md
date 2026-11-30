@@ -9,7 +9,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 ### Changed
 
 - The HTML report's filters and summary write relative date ranges in plain English: "Date is
-  in this year", "Date is yesterday", "Date is before the last 2 months". See pivotkit-core's
+  this year", "Date is yesterday", "Date is before the last 2 months". See pivotkit-core's
   changelog ([#925](https://github.com/eizedev/pivotkit/issues/925)).
 
 ## [0.8.1] - 2026-11-30

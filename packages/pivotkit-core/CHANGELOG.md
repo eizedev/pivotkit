@@ -10,9 +10,10 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 - **Breaking:** `describeView` writes relative date ranges in English as it does in German: the
   phrase is `{field} is {range}`, and each range brings its own preposition. "Date is in the this
-  year" is "Date is in this year", "Date is in the before 2 months" is "Date is before the last 2
+  year" is "Date is this year", "Date is in the before 2 months" is "Date is before the last 2
   months". One whole unit has its own words, as the engine keeps it: "today", "yesterday",
-  "tomorrow", "in last year", "in next year", and from an anchor "on the day before". The shape of
+  "tomorrow", "last year", "next year", and from an anchor "on the day before (counted from
+  the latest date)". A rolling unit says "within the last day" without "(rolling)". The shape of
   `DESCRIBE_LABELS.en` changes with it: `relative` no longer holds "in the", the ranges have `current`
   and `adjacent`, and `anchoredRanges` is a table instead of `null`. Hosts that pass their own
   `relative` or `ranges` write the preposition into each range, and words in another language give
