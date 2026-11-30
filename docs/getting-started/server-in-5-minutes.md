@@ -159,6 +159,12 @@ and [pivotkit.example.json](https://github.com/eizedev/pivotkit/blob/pivotkit-se
 - With `--read-only` and no volume, the server does not start.
 - Back the volume up like any other. See [Operations](../reference/operations.md#state).
 
+### A reader sends you a code { #reader-code }
+
+A live report shows readers a line such as `For IT support: BUSY, request q3Zr8mT0aXw`. Find the
+request's log lines with `docker logs pivotkit 2>&1 | grep -F -- '<id>'`.
+[A reader sends you a code](../reference/operations.md#support-codes) says what each code means.
+
 ### A new token { #new-token }
 
 ```bash
@@ -198,6 +204,4 @@ docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/
 - A cluster: [Kubernetes](kubernetes.md).
 - A report in the browser that reads its rows from the server, and a link that opens it. Both are off
   by default: [live rows](../reference/live-rows.md).
-- A reader of a live report sends you a code and a request id:
-  [a reader sends you a code](../reference/operations.md#support-codes).
 - Your own name, icon and documentation links: [your own name and links](../reference/branding.md).

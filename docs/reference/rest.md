@@ -687,7 +687,7 @@ Rows go by status, then by code. The answers of the download links come last.
 | 500 | <a id="error-internal"></a>`INTERNAL` | Anything else. The details are only in the log, with `--log debug` |
 | 502 | <a id="error-source-unavailable"></a>`SOURCE_UNAVAILABLE` | A code or HTTP source's load failed, took longer than its `timeMs` or has too many loads running. An html render whose print template the server cannot read. `detail` is one of pivotkit's fixed texts: not available right now, the source's backend refused this server's access, the source is not set up correctly, or the server's print template is not available now. `retryable` says whether trying again may work ([HTTP sources](sources.md#http-errors)) |
 | 502 | <a id="error-upload-failed"></a>`UPLOAD_FAILED` | The report was made but could not be stored in the [operator's store](delivery.md#upload) (`retryable` says whether trying again may help); the report stays in the output directory |
-| 503 | <a id="error-busy"></a>`BUSY`, <a id="error-not-ready"></a>`NOT_READY`, <a id="error-auth-not-ready"></a>`AUTH_NOT_READY` | No worker free, two [large bodies](#data) read already, a parameter's pattern not checked in time, or too many [rows requests](records.md#records-limits) ([which one](operations.md#support-codes)); starting or stopping; no OAuth issuer loaded yet, or not the one that issued the token |
+| 503 | <a id="error-busy"></a>`BUSY`, <a id="error-not-ready"></a>`NOT_READY`, <a id="error-auth-not-ready"></a>`AUTH_NOT_READY` | No worker free, two [large bodies](#data) read already (not on the rows and token routes), a parameter's pattern not checked in time, or too many [rows requests](records.md#records-limits) ([which one](operations.md#support-codes)); starting or stopping; no OAuth issuer loaded yet, or not the one that issued the token |
 | 504 | <a id="error-timeout"></a>`TIMEOUT` | A report over `compute.timeMs` |
 | 400, 403, 409, 410, 503 | <a id="error-link-expired"></a>`LINK_EXPIRED`, <a id="error-link-used"></a>`LINK_USED`, <a id="error-link-not-yours"></a>`LINK_NOT_YOURS`, <a id="error-sign-in-failed"></a>`SIGN_IN_FAILED`, <a id="error-sign-in-not-ready"></a>`SIGN_IN_NOT_READY` | Answers of the server's own [download links](delivery.md#answers) (`/downloads/`), not of `/api/v1` |
 
@@ -763,8 +763,8 @@ breaking change of the operations' contracts, which is a breaking change for MCP
 - "the configuration is valid"
 
 The second line counts problems and warnings. Then come every `PROBLEM` line, every `WARNING` line
-named by the section it belongs to, and the sections. The issuer's warnings go under `Auth`, where
-the sign-in is.
+named by the section it belongs to, and the sections. The issuer's warnings go under `Auth`, where the
+sign-in is. A reader's code from a live report: [a reader sends you a code](operations.md#support-codes).
 
 A `PROBLEM` ends with what it does:
 
