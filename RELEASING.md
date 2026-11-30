@@ -48,6 +48,7 @@ Release packages in this order. It follows their run-time dependencies.
 - Move the `[Unreleased]` entries of `packages/<package>/CHANGELOG.md` under the new version and date.
 - On the upgrading page, rename "In the next release" to "From 0.x to 0.y" and remove the section of
   the release before; its breaks stay in the changelogs.
+  For a patch release, name it "From 0.y.z to 0.y.(z+1)" and keep the previous minor's section.
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.
 - Update the caret range or devDependency of every package that uses it.

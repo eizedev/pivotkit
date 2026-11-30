@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-30
+
 ### Added
 
 - Show source parameter titles in check-config and warn when a title is set on a claim-bound parameter
@@ -18,6 +20,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.12.1` and `pivotkit-report` `^0.8.1`, whose `GROUP_MAX` it imports.
+- Takes `pivotkit-element` `^0.12.1` as an optional peer dependency (was `^0.12.0`). The viewer page
+  refuses an installed pivotkit-element 0.12.0, and `check-config` prints the command that installs
+  0.12.1 ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-12-0)).
 - The viewer page's `check-config` warning and log line for a missing pivotkit-element, and the
   message for one outside the range, name the command with the range pivotkit-server takes as an
   optional peer dependency, `npm install pivotkit-element@"<range>"`, and `--global` for a global
@@ -1309,7 +1315,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.1...HEAD
+[0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.0...pivotkit-server@0.7.1
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.6.0...pivotkit-server@0.7.0
 [0.6.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.5.0...pivotkit-server@0.6.0
 [0.5.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.4.0...pivotkit-server@0.5.0

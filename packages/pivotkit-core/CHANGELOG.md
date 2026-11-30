@@ -6,6 +6,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-30
+
 ### Fixed
 
 - Preserve signed expanded-year days and minutes in descriptions, relative anchors and ranges
@@ -859,7 +861,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...HEAD
+[0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.0...pivotkit-core@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.11.0...pivotkit-core@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.10.0...pivotkit-core@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.9.0...pivotkit-core@0.10.0

@@ -7,7 +7,8 @@ description: How to update pivotkit's packages, the image and the plugin, and wh
 
 For everyone who updates an installation of pivotkit. The first part says how to update, for each
 way of installing. The second part lists the changes of the newest release that need your action,
-and those of the next release once `main` has any. Every other change is in the package's
+with those of its minor release when the newest is a patch, and those of the next release once
+`main` has any. Every other change is in the package's
 `CHANGELOG.md`. [Versioning](../versioning.md) says which releases may break things.
 
 ## Update an installation { #update }
@@ -114,12 +115,18 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.12.0 to 0.12.1 { #from-0-12-0 }
 
-These changes are on `main` and come with the next release.
+A patch release: pivotkit-core, pivotkit-react and pivotkit-element move from 0.12.0 to 0.12.1,
+pivotkit-report from 0.8.0 to 0.8.1, pivotkit-server and pivotkit-mcp from 0.7.0 to 0.7.1.
+pivotkit-xlsx, pivotkit-node and pivotkit-cli stay. Coming from 0.11, read
+[From 0.11 to 0.12](#from-0-11) too.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
+| pivotkit-mcp 0.7.1 needs pivotkit-server 0.7.1 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
+| The [viewer page](../reference/records.md#records-viewer) of pivotkit-server 0.7.1 needs pivotkit-element 0.12.1 | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` warns about 0.12.0 and prints the command |
+| [Versions move together](#update) | you list pivotkit-core or pivotkit-report yourself | update them to the release of pivotkit-react 0.12.1: core 0.12.1, report 0.8.1 |
 | `create_link` takes a group of up to 256 characters in `access.group`, as long as a sign-in's group may be (was 200) | an MCP client keeps the tool list of an earlier connection | connect the client again, so it sees the new input |
 | The [viewer page](../reference/records.md#records-viewer) opens each link with its own view, or the source's default, and no longer with the view shown for the link before. A reload keeps the view shown, also for a link with a view of its own | people use the viewer page (`rest.browser.viewer`) | tell them: a reload, or the same link again in the tab, keeps their view. Any other link resets it ([what the tab keeps](../privacy.md#records)) |
 | `check-config` warns about a `title` on a parameter bound to a claim: a report never names that parameter | a source's parameter has both `claim` and `title` | remove the `title` ([claims](../reference/sources.md#http-claims)) |

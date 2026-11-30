@@ -6,10 +6,16 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-11-30
+
 ### Added
 
 - `GROUP_MAX` in `pivotkit-report/operations`: the longest group `create_link` takes in
   `access.group`, 256 characters ([#1050](https://github.com/eizedev/pivotkit/issues/1050)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.12.1` (was `^0.12.0`).
 
 ### Fixed
 
@@ -331,7 +337,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.8.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.8.1...HEAD
+[0.8.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.8.0...pivotkit-report@0.8.1
 [0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.7.0...pivotkit-report@0.8.0
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.6.0...pivotkit-report@0.7.0
 [0.6.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.5.0...pivotkit-report@0.6.0

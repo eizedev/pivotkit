@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-30
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.12.1` (was `^0.12.0`) and `pivotkit-report` `^0.8.1` (was
+  `^0.8.0`).
+
 ### Fixed
 
 - A rule's list of items, opened again right after the first rule was added, no longer closes at
@@ -1645,7 +1652,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...HEAD
+[0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.0...pivotkit-react@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.11.0...pivotkit-react@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.10.0...pivotkit-react@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.9.0...pivotkit-react@0.10.0

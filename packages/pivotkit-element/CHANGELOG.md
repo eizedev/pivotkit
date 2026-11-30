@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-30
+
 ### Fixed
 
 - A menu search's long hits no longer overlap their path, and on a phone the table header's sort
@@ -30,10 +32,13 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- The load group `server` grows to 6.8 KiB gzip with those texts in English and German; its
-  budget rises from 6.6 to 6.9 KiB.
-- The load group `report` grows by about 30 bytes gzip with those names, past its budget of 29.8 KiB;
-  the budget rises to 29.9 KiB ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
+- Bundles pivotkit-core 0.12.1, pivotkit-react 0.12.1 and pivotkit-report 0.8.1.
+- With all changes in this release, the first load is 182.0 KiB gzip on Node 24.22.3, in 16 files
+  (was 181.8 KiB), within its budget of 182.5 KiB. The menus load 60.9 KiB (was 60.6). The group
+  `server` grows to 6.8 KiB with the busy server's texts in English and German; its budget rises
+  from 6.6 to 6.9 KiB. The group `report` grows by about 30 bytes with the cleaned names, to
+  29.8 KiB; its budget rises from 29.8 to 29.9 KiB
+  ([#1041](https://github.com/eizedev/pivotkit/issues/1041), [#1034](https://github.com/eizedev/pivotkit/issues/1034)).
 - CI measures the sizes on one Node release, `SIZE_NODE` in `build.js`, not on the newest Node 24.
   `npm run size` says when it runs on another release, whose zlib can give other sizes
   ([#1010](https://github.com/eizedev/pivotkit/issues/1010)).
@@ -743,7 +748,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...HEAD
+[0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.0...pivotkit-element@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.11.0...pivotkit-element@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.10.0...pivotkit-element@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.9.0...pivotkit-element@0.10.0

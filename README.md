@@ -253,7 +253,7 @@ its first start. Step by step:
 
 ```bash
 docker run -d --name pivotkit -p 127.0.0.1:3333:3333 \
-  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.7.0
+  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.7.1
 curl -H "Authorization: Bearer $(docker exec pivotkit pivotkit-server token show admin)" \
   http://127.0.0.1:3333/api/v1/sources
 ```
