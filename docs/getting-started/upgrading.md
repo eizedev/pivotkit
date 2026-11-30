@@ -115,6 +115,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### From 0.12 to 0.13 { #from-0-12-1 }
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| The report has a help, **How do I…?**: a button after More, and More starts with its group "Tips and help" in place of Help ([Help](../use/help.md)) | your page, its tests or your own docs name More → Help, or your toolbar has no room to spare | nothing: short of room the button shows a "?" alone. `help="more"` keeps it in More only, `help={false}` keeps More → Help as before ([`help`](../reference/react-layout.md#help)) |
+| The list of dismissed tips has a new switch, `"-help"`: the help's button out of the toolbar | you store `dismissedTips` yourself (`onTipDismiss`, `pivot-tip-dismiss`) | store and pass it back as the other entries. A list without it shows the button |
+| The help's "Read more in the docs" links go to the pivotkit docs | your users read docs of your own | set `docsUrl` (`docs-url`), or `false` for no links |
+
 ### From 0.12.0 to 0.12.1 { #from-0-12-0 }
 
 A patch release: pivotkit-core, pivotkit-react and pivotkit-element move from 0.12.0 to 0.12.1,

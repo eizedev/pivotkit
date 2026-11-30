@@ -90,10 +90,10 @@ test("Chart settings: Chart type, then a row per Display topic that opens its le
     await expect(menu.getByRole("menu", { name: "Chart settings" })).toBeVisible();
 });
 
-test("More: Help first, then Start over's two actions, then Views - rules, no titles", async ({ page }) => {
+test("More: Help first, then Start over's two actions, then Views - rules, no titles (help={false})", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // a report without the Data button (the next test has it)
-    await page.goto("?data=sales&import=off");
+    await page.goto("?data=sales&import=off&help=off");
     await toolbar(page, "more");
     const menu = page.getByRole("menu", { name: "More" });
     const groups = await groupsOf(menu);
@@ -108,14 +108,30 @@ test("More: Help first, then Start over's two actions, then Views - rules, no ti
     await expect(menu.getByRole("group", { name: "Start over" })).toBeVisible();
 });
 
+test("More with the report's help: Tips and help under its bold title first, then Start over's two actions, then Views (#919)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("?data=sales&import=off");
+    await toolbar(page, "more");
+    const menu = page.getByRole("menu", { name: "More" });
+    const groups = await groupsOf(menu);
+    expect(groups.map((g) => g.title)).toEqual(["Tips and help", null, null]);
+    expect(groups[0].bold).toBe(true);
+    // the separator before the buttons that moved is their rule: one line, not two (styles.css)
+    expect(ruled(groups)).toEqual([false, false, true]);
+    expect(groups.map((g) => g.items)).toEqual([["more-help", "help-in-toolbar", "show-tips", "show-explanations", "reset-tips"], ["more-reset", "more-new-report"], ["more-views"]]);
+    await expect(menu.locator('[role="separator"]')).toHaveCount(1);
+    await expect(menu.getByRole("group", { name: "Tips and help" })).toBeVisible();
+    await expect(menu.getByRole("group", { name: "Start over" })).toBeVisible();
+});
+
 test("More with the Data button (allowImport): Data in a group of its own between Start over's and Views", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=sales&import");
     await toolbar(page, "more");
     const menu = page.getByRole("menu", { name: "More" });
     const groups = await groupsOf(menu);
-    expect(ruled(groups)).toEqual([false, true, true]);
-    expect(groups.map((g) => g.items)).toEqual([["more-reset", "more-new-report"], ["more-data"], ["more-views"]]);
+    expect(ruled(groups)).toEqual([false, false, true, true]);
+    expect(groups.slice(1).map((g) => g.items)).toEqual([["more-reset", "more-new-report"], ["more-data"], ["more-views"]]);
     // its entry opens the Data menu in More's place
     await page.getByTestId("more-data").click();
     await expect(page.getByRole("dialog", { name: "Data" }).getByTestId("data-menu")).toBeVisible();

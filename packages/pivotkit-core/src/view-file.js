@@ -7,6 +7,9 @@
  *   const file = toViewFile(view, { name: "Revenue by region", source: { id: "sales" }, data });
  *   const text = viewFileText(file);                  // canonical JSON, 2-space indent, trailing newline
  *   const read = fromViewFile(text, { data, sourceId: "sales" });
+ *
+ * Writing is view-file-write.js's (toViewFile and the rest), a file of its own: a report's first
+ * load reads links and files, and writes none (pivotkit-element's build, #928).
  *   // read.view: the view (not normalized), read.failed: why nothing can be used, read.compatible: ...
  *
  * Reading follows these rules:
@@ -20,9 +23,9 @@
  * The view in the result is still user input: normalize() it against the data before it is shown.
  */
 
-import { LIMITS, resolveLimits } from "./limits.js";
+import { resolveLimits } from "./limits.js";
 import { VIEW_VERSION, emptyView } from "./view.js";
-import { PivotkitError, expect } from "./errors.js";
+import { PivotkitError } from "./errors.js";
 import { get, isPlainObject, plainText } from "./util.js";
 
 /** The value of `format` that marks an envelope. */
@@ -84,7 +87,7 @@ export const FIELD_TYPES = Object.freeze(["string", "number", "date", "boolean",
  * A text of a view file (a name, a description, an id) as plain text: its inner spaces as written,
  * cut without an ellipsis, so an id or a field's name keeps matching the data's; "" when there is none.
  */
-const textOrEmpty = (value, max) => plainText(value, max, { id: true }) ?? "";
+export const textOrEmpty = (value, max) => plainText(value, max, { id: true }) ?? "";
 
 /**
  * Every place a view names a field, in the order a reader meets them: rows, columns, values, filters
@@ -99,7 +102,7 @@ const textOrEmpty = (value, max) => plainText(value, max, { id: true }) ?? "";
  *   only read (a view that is no JSON, a cycle or a BigInt, is read without a throw)
  * @returns {unknown} the copy with what `set` wrote, or the view
  */
-function mapFieldRefs(view, visit, copy = false) {
+export function mapFieldRefs(view, visit, copy = false) {
     if (!isPlainObject(view)) {
         return view;
     }
@@ -187,6 +190,12 @@ export function viewFileFields(view) {
     return out;
 }
 
+/** The schema fields of an Encoded (or of anything with schema.fields), by lower-case name. */
+export function fieldsOf(data) {
+    const fields = data && data.schema && Array.isArray(data.schema.fields) ? data.schema.fields : [];
+    return new Map(fields.filter((f) => f && typeof f.name === "string").map((f) => [f.name.toLowerCase(), f]));
+}
+
 /**
  * A view with fields renamed: `map` names a field of the view (key, matched case-insensitively) and
  * its new name (value), for data whose columns were renamed since the view was made. Every place the
@@ -248,12 +257,6 @@ export function renameFields(view, map) {
     return { view: out, unused: Object.keys(map).filter((k) => !hit.has(k.toLowerCase())) };
 }
 
-/** The schema fields of an Encoded (or of anything with schema.fields), by lower-case name. */
-function fieldsOf(data) {
-    const fields = data && data.schema && Array.isArray(data.schema.fields) ? data.schema.fields : [];
-    return new Map(fields.filter((f) => f && typeof f.name === "string").map((f) => [f.name.toLowerCase(), f]));
-}
-
 /**
  * The chart keys newer than the view files of pivotkit 0.7. A file leaves each one out while it holds
  * its default, so a reader of 0.7 takes the file without an `unknownKey` warning unless the view sets
@@ -267,7 +270,7 @@ const NEWER_LINE_KEYS = Object.freeze(["extremes"]);
  * A view with the newer chart keys at their defaults left out (`back` false), or put back where a file
  * left them out (`back` true). The view given stays as it is.
  */
-function newerChartKeys(view, back) {
+export function newerChartKeys(view, back) {
     const chart = view.chart;
     if (!isPlainObject(chart)) {
         return view;
@@ -285,87 +288,6 @@ function newerChartKeys(view, back) {
         next.referenceLines = Object.fromEntries([...keep, ...put]);
     }
     return { ...view, chart: next };
-}
-
-/**
- * A view as a view file (an object; viewFileText() writes it). Keys in their canonical order:
- * $schema (unless `meta.schemaUrl` is null), format, formatVersion, name, description (only when not empty), createdAt (only when
- * given), generator (when given), source, extensions, view. `options.link` gives the profile a link
- * carries: format, formatVersion, source.id and source.params, name (when not empty) and view; nothing
- * that grows with the data (fields) or changes on every export (createdAt). source.params are written
- * with a source id only, as text, within LIMITS.srcParams and srcParamLength (the rest left out).
- * @param {object} view  the view (normalized: it is written as it is)
- * @param {ViewFileMeta} [meta]
- * @param {{ link?: boolean }} [options]
- * @returns {Record<string, unknown>}
- */
-export function toViewFile(view, meta = {}, options = {}) {
-    expect(isPlainObject(view), "toViewFile(view): view must be an object");
-    view = newerChartKeys(view, false);
-    const name = textOrEmpty(meta.name, VIEW_FILE_LIMITS.name);
-    const sourceId = textOrEmpty(meta.source?.id, VIEW_FILE_LIMITS.name);
-    const params = sourceId ? paramsOf(meta.source?.params, LIMITS, () => {}) : null;
-    const withParams = params && Object.keys(params).length ? { params } : {};
-    if (options.link) {
-        return {
-            format: VIEW_FILE_FORMAT,
-            formatVersion: VIEW_FILE_VERSION,
-            ...(sourceId ? { source: { id: sourceId, ...withParams } } : {}),
-            ...(name ? { name } : {}),
-            view
-        };
-    }
-    const description = textOrEmpty(meta.description, VIEW_FILE_LIMITS.description);
-    const when = meta.createdAt instanceof Date ? meta.createdAt : typeof meta.createdAt === "string" && meta.createdAt ? new Date(meta.createdAt) : null;
-    const created = when && !Number.isNaN(when.getTime()) ? when.toISOString() : null;
-    const generator = meta.generator && typeof meta.generator.name === "string" ? { name: textOrEmpty(meta.generator.name, VIEW_FILE_LIMITS.name), version: textOrEmpty(meta.generator.version, VIEW_FILE_LIMITS.name) } : null;
-    const sourceName = textOrEmpty(meta.source?.name, VIEW_FILE_LIMITS.name);
-    const schema = meta.schemaUrl === undefined ? VIEW_FILE_SCHEMA : typeof meta.schemaUrl === "string" ? meta.schemaUrl.trim() : "";
-    const known = fieldsOf(meta.data);
-    const fields = meta.data
-        ? viewFileFields(view)
-              .map((f) => known.get(f.toLowerCase()))
-              .filter(Boolean)
-              .map((f) => ({ name: f.name, type: typeof f.type === "string" ? f.type : "string" }))
-        : null;
-    return {
-        ...(schema ? { $schema: schema } : {}),
-        format: VIEW_FILE_FORMAT,
-        formatVersion: VIEW_FILE_VERSION,
-        name,
-        ...(description ? { description } : {}),
-        ...(created ? { createdAt: created } : {}),
-        ...(generator ? { generator } : {}),
-        ...(sourceId || sourceName || fields ? { source: { ...(sourceId ? { id: sourceId } : {}), ...(sourceName ? { name: sourceName } : {}), ...(fields ? { fields } : {}), ...withParams } } : {}),
-        extensions: {},
-        view
-    };
-}
-
-/**
- * The text of a view file: JSON with a 2-space indent and a trailing newline, in the key order
- * toViewFile() gives (so two exports of the same view without createdAt are the same bytes).
- * @param {Record<string, unknown>} file
- */
-export function viewFileText(file) {
-    return `${JSON.stringify(file, null, 2)}\n`;
-}
-
-/**
- * The suggested file name of a view file: "<slug>.pivotkit.json" ("Revenue by region" ->
- * "revenue-by-region.pivotkit.json"), "view.pivotkit.json" when no letter or digit is left.
- * @param {unknown} name
- */
-export function viewFileName(name) {
-    const slug = (typeof name === "string" ? name : "")
-        .toLowerCase()
-        .normalize("NFKD")
-        .replace(/[̀-ͯ]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 80)
-        .replace(/-+$/, "");
-    return `${slug || "view"}.pivotkit.json`;
 }
 
 /**
@@ -461,7 +383,7 @@ export function fromViewFile(input, options = {}) {
  * @param {(path: string, message: string) => void} issue
  * @returns {Record<string, string> | null}
  */
-function paramsOf(raw, limits, issue) {
+export function paramsOf(raw, limits, issue) {
     if (raw === undefined || raw === null) {
         return null;
     }

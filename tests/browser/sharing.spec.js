@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { test as plain } from "@playwright/test";
 import { toViewFile } from "pivotkit-core";
 import { encodeViewLink } from "pivotkit-core/link";
-import { captureClipboard, chips, expect, openZones, test, toolbar, watchConsole } from "./fixtures.js";
+import { captureClipboard, chips, expect, openZones, test, textOf, toolbar, watchConsole } from "./fixtures.js";
 
 /** A switch of a menu (its checkbox is drawn as a track): by keyboard, as a person reaches it. */
 async function flip(locator) {
@@ -299,8 +299,9 @@ test.describe("help switches", () => {
         await expect(page.locator(".pk-info-pop")).toContainText("Example: Region in Rows");
         await page.keyboard.press("Escape");
         await toolbar(page, "help");
-        // two switches only in Help: tips and explanations
-        await expect(page.locator('.pk-popover [role="menuitemcheckbox"]')).toHaveCount(2);
+        // the switches in More: the help's button, tips and explanations - one for every kind of "i"
+        await expect(page.locator('.pk-popover [role="menuitemcheckbox"]')).toHaveCount(3);
+        await expect(page.locator('.pk-popover [role="menuitemcheckbox"]')).toHaveText([textOf("helpInToolbar"), textOf("showTips"), textOf("showSettingInfo")]);
         await expect(page.getByTestId("show-zone-info")).toHaveCount(0);
         await expect(page.getByTestId("show-field-info")).toHaveCount(0);
         await flip(page.getByTestId("show-explanations"));

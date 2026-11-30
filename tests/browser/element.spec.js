@@ -25,25 +25,25 @@ test("the menus' German texts load only for a German report, also when the langu
     const host = page.locator("#views");
     await expect(host.locator(".pk-root")).toBeVisible();
     await toolbar(host, "more");
-    await expect(host.getByTestId("more-help")).toHaveText("Help and keyboard shortcuts");
+    await expect(host.getByTestId("topic-title-tipsHelp")).toHaveText("Tips and help");
     await page.keyboard.press("Escape");
     expect(loaded.filter((p) => /menu-texts-de-/.test(p))).toEqual([]);
-    // every text More's Help row shows from now on
+    // every text the title of More's group Tips and help shows from now on
     await page.evaluate(() => {
         const root = document.getElementById("views").shadowRoot;
         window.__seen = [];
         new MutationObserver(() => {
-            const title = root.querySelector('[data-testid="more-help"]');
+            const title = root.querySelector('[data-testid="topic-title-tipsHelp"]');
             if (title) window.__seen.push(title.textContent);
         }).observe(root, { subtree: true, childList: true, characterData: true });
         document.getElementById("views").locale = "de-DE";
     });
     await expect(host.locator(".pk-root")).toHaveAttribute("lang", "de");
     await toolbar(host, "more");
-    await expect(host.getByTestId("more-help")).toHaveText("Hilfe und Tastenkürzel");
+    await expect(host.getByTestId("topic-title-tipsHelp")).toHaveText("Tipps und Hilfe");
     expect(loaded.filter((p) => /menu-texts-de-/.test(p))).toHaveLength(1);
     // the menu waited for the German texts: no English title in between
-    expect(await page.evaluate(() => window.__seen.filter((t) => t !== "Hilfe und Tastenkürzel"))).toEqual([]);
+    expect(await page.evaluate(() => window.__seen.filter((t) => t !== "Tipps und Hilfe"))).toEqual([]);
 });
 
 test("a host's text for a menu text wins over the German one", async ({ page }) => {
@@ -55,13 +55,13 @@ test("a host's text for a menu text wins over the German one", async ({ page }) 
     });
     await expect(host.locator(".pk-root")).toHaveAttribute("lang", "de");
     await toolbar(host, "more");
-    await expect(host.getByTestId("more-help")).toHaveText("Hilfe und Tastenkürzel");
+    await expect(host.getByTestId("topic-title-tipsHelp")).toHaveText("Tipps und Hilfe");
     await page.keyboard.press("Escape");
     await page.evaluate(() => {
-        document.getElementById("views").labels = { helpAndShortcuts: "Hilfe und Tipps" };
+        document.getElementById("views").labels = { tipsAndHelp: "Hilfe und Tipps" };
     });
     await toolbar(host, "more");
-    await expect(host.getByTestId("more-help")).toHaveText("Hilfe und Tipps");
+    await expect(host.getByTestId("topic-title-tipsHelp")).toHaveText("Hilfe und Tipps");
 });
 
 test("a language change while a menu is open keeps the menu and its focus, and changes its texts", async ({ page }) => {
@@ -69,12 +69,12 @@ test("a language change while a menu is open keeps the menu and its focus, and c
     const host = page.locator("#views");
     await expect(host.locator(".pk-root")).toBeVisible();
     await toolbar(host, "more");
-    await host.getByTestId("more-help").click();
     await host.getByTestId("show-tips").focus();
     await page.evaluate(() => {
         document.getElementById("views").locale = "de-DE";
     });
-    await expect(host.getByTestId("level-title")).toHaveText("Mehr › Hilfe");
+    await expect(host.getByTestId("topic-title-tipsHelp")).toHaveText("Tipps und Hilfe");
+    await expect(host.getByTestId("show-tips")).toHaveText("Tipps zeigen");
     await expect(host.getByTestId("show-tips")).toBeFocused();
 });
 
@@ -84,21 +84,21 @@ test("two reports on one page, English and German: each menu in its language, an
     const tickets = page.locator("#tickets");
     await expect(tickets.locator(".pk-root")).toHaveAttribute("lang", "de");
     await toolbar(sales, "more");
-    await expect(sales.getByTestId("more-help")).toHaveText("Help and keyboard shortcuts");
+    await expect(sales.getByTestId("topic-title-tipsHelp")).toHaveText("Tips and help");
     await page.keyboard.press("Escape");
     await toolbar(tickets, "more");
-    await expect(tickets.getByTestId("more-help")).toHaveText("Hilfe und Tastenkürzel");
+    await expect(tickets.getByTestId("topic-title-tipsHelp")).toHaveText("Tipps und Hilfe");
     await page.keyboard.press("Escape");
     // the English report stays English after the German texts loaded
     await toolbar(sales, "more");
-    await expect(sales.getByTestId("more-help")).toHaveText("Help and keyboard shortcuts");
+    await expect(sales.getByTestId("topic-title-tipsHelp")).toHaveText("Tips and help");
     await page.keyboard.press("Escape");
     await page.evaluate(() => {
         document.getElementById("tickets").locale = "en-US";
     });
     await expect(tickets.locator(".pk-root")).toHaveAttribute("lang", "en");
     await toolbar(tickets, "more");
-    await expect(tickets.getByTestId("more-help")).toHaveText("Help and keyboard shortcuts");
+    await expect(tickets.getByTestId("topic-title-tipsHelp")).toHaveText("Tips and help");
 });
 
 // a partial copy of dist/, a Content-Security-Policy or a dropped connection: the German texts do not
@@ -111,20 +111,19 @@ plain("when the German menu texts cannot load, the menus open in English, work, 
     const tickets = page.locator("#tickets");
     await expect(tickets.locator(".pk-root")).toHaveAttribute("lang", "de");
     await toolbar(tickets, "more");
-    await expect(tickets.getByTestId("more-help")).toHaveText("Help and keyboard shortcuts");
-    // it works: Help opens its level, a switch turns off and on
-    await tickets.getByTestId("more-help").click();
+    await expect(tickets.getByTestId("topic-title-tipsHelp")).toHaveText("Tips and help");
+    // it works: a switch turns off and on
     const tips = tickets.getByTestId("show-tips");
     await tips.click();
     await expect(tips).toHaveAttribute("aria-checked", "false");
     await tips.click();
     await expect(tips).toHaveAttribute("aria-checked", "true");
-    // Escape goes back from the level, then closes More
+    // Escape closes More
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    await expect(tickets.locator(".pk-popover")).toHaveCount(0);
     blocked = false;
     await toolbar(tickets, "more");
-    await expect(tickets.getByTestId("more-help")).toHaveText("Hilfe und Tastenkürzel");
+    await expect(tickets.getByTestId("topic-title-tipsHelp")).toHaveText("Tipps und Hilfe");
 });
 
 test.describe("two elements on one page", () => {

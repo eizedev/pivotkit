@@ -38,7 +38,8 @@ The texts of the tabs and the zones' section are `table`, `chart`, `tableSetting
 menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' status line says
 `steps.added` ("{field} added to {zone}") or `movedFrom` ("{field} moved from {from} to {zone}").
 `steps.added` is a key inside `steps`, the texts of "Undone: …": set it as
-`labels: { steps: { added: "…" } }`. The menus' texts include `helpAndShortcuts`, `help`,
+`labels: { steps: { added: "…" } }`. The help's button is `helpButton`; its questions and answers
+are English and German only. The menus' texts include `tipsAndHelp`, `helpInToolbar`, `helpAndShortcuts`, `help`,
 `chartShowEach`, `chartShowOnly`, `chartShowDetails`, `chartShowTotals`, `chartFoldEach`,
 `chartFoldOnly` and `chartFoldSome`. `LABELS.en` lists them all.
 
@@ -192,7 +193,7 @@ More groups of texts:
   keys are `topNote`, `bottomNote`, `noValuesHint`, `cellHint`, `emptyHint`, `chartManySeries`,
   `chartDatesOnColumns` and `chartCapped`.
 - `labels.tipActions` holds the tips' buttons.
-- `labels.shortcuts` and `labels.keys` hold the keyboard shortcuts of the help section.
+- `labels.shortcuts` and `labels.keys` hold the keyboard shortcuts of the help.
 
 Field names are not labels. A field's display name in any language comes from `fieldDefaults`
 (`label`), see [Field descriptions and names](../concepts/fields.md). A host that shows German names

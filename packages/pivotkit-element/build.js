@@ -154,8 +154,8 @@ const shadowStyles = {
  * - describe.js (describeView and the rest) and describe-labels.js (its English and German words):
  *   only pivotkit-report uses them. Its imports of "pivotkit-core" get the barrel with these lines
  *   (REPORT_CORE), which only the report's chunk reaches.
- * - chart-theme.js (chartThemeFrom) and defaults.js (COLOR_SCALES, DEFAULT_THEME): only a drawn chart,
- *   the menus and an export read them. The imports of "pivotkit-core" in pivotkit-react's files that
+ * - chart-theme.js (chartThemeFrom), defaults.js (COLOR_SCALES, DEFAULT_THEME) and view-file-write.js
+ *   (toViewFile and the rest): only a drawn chart, the menus and an export read them. The imports of "pivotkit-core" in pivotkit-react's files that
  *   read one, which the first load does not hold, get the barrel with these lines (LATE_CORE);
  *   pivotkit-report's REPORT_CORE has them too (#928).
  * A bundled named or namespace import of these names from "pivotkit-core" anywhere else fails the
@@ -166,15 +166,18 @@ const BARREL_OFF = Object.freeze({
     chart: 'export { toEChartsOption } from "./chart.js";\n',
     report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n',
     late: 'export { chartThemeFrom } from "./chart-theme.js";\n',
-    defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n'
+    defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n',
+    write: 'export { toViewFile, viewFileText, viewFileName } from "./view-file-write.js";\n'
 });
+/** The lines only parts loaded on demand use: LATE_CORE and REPORT_CORE give them back. */
+const LATE_LINES = BARREL_OFF.late + BARREL_OFF.defaults + BARREL_OFF.write;
 const CORE_SRC = join(here, "..", "pivotkit-core", "src");
-/** The virtual module pivotkit-report's imports of "pivotkit-core" resolve to: the barrel with BARREL_OFF.report, .late and .defaults. */
+/** The virtual module pivotkit-report's imports of "pivotkit-core" resolve to: the barrel with BARREL_OFF.report and LATE_LINES. */
 const REPORT_CORE = "pivotkit-element:report-core";
-/** The virtual module the imports of "pivotkit-core" in pivotkit-react's parts loaded on demand resolve to: the barrel with BARREL_OFF.late and .defaults. */
+/** The virtual module the imports of "pivotkit-core" in pivotkit-react's parts loaded on demand resolve to: the barrel with LATE_LINES. */
 const LATE_CORE = "pivotkit-element:late-core";
-/** The names of those lines: a file of pivotkit-react that reads one gets LATE_CORE. */
-const LATE_NAMES = /\b(?:chartThemeFrom|COLOR_SCALES|DEFAULT_THEME)\b/;
+/** The names of LATE_LINES: a file of pivotkit-react that reads one gets LATE_CORE. */
+const LATE_NAMES = new RegExp(`\\b(?:${[...LATE_LINES.matchAll(/\{([^}]*)\}/g)].flatMap((m) => m[1].split(",").map((n) => n.trim())).join("|")})\\b`);
 const barrelOff = {
     name: "barrel-off",
     setup(build) {
@@ -198,8 +201,8 @@ const barrelOff = {
             return late ? { path: LATE_CORE, namespace: "late-core" } : undefined;
         });
         // resolved from pivotkit-core's src/, as index.js resolves its own lines
-        build.onLoad({ filter: /.*/, namespace: "report-core" }, () => ({ contents: `export * from "pivotkit-core";\n${BARREL_OFF.report}${BARREL_OFF.late}${BARREL_OFF.defaults}`, loader: "js", resolveDir: CORE_SRC }));
-        build.onLoad({ filter: /.*/, namespace: "late-core" }, () => ({ contents: `export * from "pivotkit-core";\n${BARREL_OFF.late}${BARREL_OFF.defaults}`, loader: "js", resolveDir: CORE_SRC }));
+        build.onLoad({ filter: /.*/, namespace: "report-core" }, () => ({ contents: `export * from "pivotkit-core";\n${BARREL_OFF.report}${LATE_LINES}`, loader: "js", resolveDir: CORE_SRC }));
+        build.onLoad({ filter: /.*/, namespace: "late-core" }, () => ({ contents: `export * from "pivotkit-core";\n${LATE_LINES}`, loader: "js", resolveDir: CORE_SRC }));
     }
 };
 
@@ -271,7 +274,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 182.5, chart: 262.8, export: 13.7, link: 7.5, menus: 61.0, texts: 8.9, unused: 6.5, import: 23.9, report: 29.9, template: 3, lang: 6.2, tips: 1.8, server: 6.9, help: 99 };
+export const SIZE_BUDGET_KIB = { initial: 182.5, chart: 264.9, export: 13.7, link: 7.5, menus: 63.6, texts: 8.9, unused: 6.5, import: 23.9, report: 29.9, template: 3, lang: 6.2, tips: 1.8, server: 7.9, help: 8.1 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),
@@ -305,7 +308,8 @@ export const CHUNK_GROUPS = Object.freeze([
  * "template": pivotkit-report's reading of a print template's own CSS, which the element never loads;
  * "lang": the first load's texts of a language besides English, before a report in it renders;
  * "tips": the tips' table, right after the first render; "server": a report's rows from pivotkit-server
- * (server-url), the network code with its states' texts and parts).
+ * (server-url), the network code with its states' texts and parts; "help": the help's list, topics and
+ * Show me, on its first use, beyond the menus).
  * @param {import("esbuild").Metafile} metafile
  * @returns {{ group: string, files: string[] }[]}
  */

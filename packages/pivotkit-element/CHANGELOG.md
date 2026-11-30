@@ -6,6 +6,21 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The help **How do I…?** of pivotkit-react, in the shadow root too, with the attributes `help`
+  (`"false"`, `"more"`) and `docs-url` (a URL or `"false"`); `docsUrl` also takes a function as a
+  property. Its list and Show me are a load group of their own after the menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+
+### Changed
+
+- The style rules of the groups loaded later load with them: the live report's with the `server`
+  group ([#1021](https://github.com/eizedev/pivotkit/issues/1021)), the help's with the help. Their places in the stylesheet stay those of
+  one sheet.
+- `chartThemeFrom` and pivotkit-core's chart defaults leave the first load: only a drawn chart, the
+  menus and an export read them ([#928](https://github.com/eizedev/pivotkit/issues/928)).
+
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

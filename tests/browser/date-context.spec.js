@@ -144,9 +144,8 @@ test("computed date info alone keeps the user explanation switch available #109"
         el.fieldInfo = undefined;
     });
     await expect(host.locator('.pk-field[data-field="Date"] .pk-info')).toHaveCount(1);
-    // Show explanations sits in More › Help
+    // Show explanations sits in More's Tips and help
     await host.getByTestId("more").click();
-    await host.getByTestId("more-help").click();
     await expect(host.getByTestId("show-explanations")).toBeVisible();
     await host.getByTestId("show-explanations").click();
     await page.keyboard.press("Escape");

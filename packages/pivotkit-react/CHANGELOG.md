@@ -6,6 +6,31 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- **How do I…?**, the report's own help: a button after More, a list of the questions people ask
+  most in four groups with a search, and an answer per question with its steps, **Show me** and a
+  link to the docs page of the topic. Show me opens the menu of the step as a reader would and marks
+  its entry with a ring of its own and the focus; a card beside it says the step until the reader
+  acts, and one Escape closes the menu and the card. Short of room, the button shows its "?" alone
+  before any other button moves into More. The list, the topics (English and German) and Show me
+  load on first use, after the menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- Props `help` (`true`, `"more"` for More only, `false` for none) and `docsUrl` (a base URL, a
+  function of the topic's id, or `false`) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- Theme tokens `--pk-help-button-text`, `--pk-help-button-border`, `--pk-help-button-bg`,
+  `--pk-guide-ring`, `--pk-guide-width`, `--pk-guide-card-bg`, `--pk-guide-card-border` and
+  `--pk-guide-card-text` ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+
+### Changed
+
+- More starts with the group "Tips and help": How do I…?, the switch "Help button in the toolbar"
+  and the tips' switches. The keyboard shortcuts are the help's last row. With `help={false}` More
+  keeps Help as before. The switch is a new entry of the dismissed tips, `"-help"`: a host that
+  stores `dismissedTips` itself keeps it like the others ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- `dist/menus.js` holds its code in a chunk it shares with the help; a host that copies `dist/` as
+  a whole changes nothing ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+
+
 ## [0.12.1] - 2026-11-30
 
 ### Changed

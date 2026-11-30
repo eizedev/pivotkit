@@ -22,14 +22,15 @@ import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind
  * does what it does; `closes`: the menu closes after it (the chip it belongs to is replaced, or moves
  * away). `checkbox`: a switch (`checked` on or off) instead of one of several; `disabled` with the
  * `reason`; `info`: the id of its explanation (labels.settingInfo). `open`: the id of a topic whose
- * level it opens (after `run`; Back puts the focus on `backTo`, else on the choice), instead of applying; `actions`: an entry's own actions next to it
+ * level it opens (after `run`; Back puts the focus on `backTo`, else on the choice), instead of applying; `dialog`: it
+ * opens a dialog of its own (the help); `actions`: an entry's own actions next to it
  * (choices themselves, drawn as icon buttons with `label`); `color`: a colour field beside it, a menu
  * item that opens the browser's colour picker (`pick` gets #rrggbb), its dot in `shown` where the chart draws
  * another colour than `value`; `current`: the entry shown now. A switch
  * (`checkbox`) keeps its level open after it, so people flip several in a row.
  * @typedef {{ id: string, text: string, change?: () => { view: any, note: any } | null, run?: () => void, checked?: boolean,
  *   hint?: string, icon?: string, closes?: boolean, checkbox?: boolean, disabled?: boolean, reason?: string, info?: string,
- *   keywords?: string, open?: string, backTo?: string, actions?: Array<Choice & { label: string }>, current?: boolean, testId?: string, label?: string,
+ *   keywords?: string, open?: string, dialog?: boolean, backTo?: string, actions?: Array<Choice & { label: string }>, current?: boolean, testId?: string, label?: string,
  *   color?: { id: string, value: string, shown?: string, label: string, pick: (color: string) => void },
  *   tags?: Array<{ icon: string, text: string }>, className?: string, note?: string, scale?: string[] }} Choice
  * `tags`: small marks after the text (the zones a field is in), hidden from assistive technology;
@@ -635,7 +636,7 @@ export function moreTopics({ labels, tips, explanations, help = null, act }) {
     }
     if (help) {
         /** @type {Choice[]} */
-        const own = [{ id: "open-help", testId: "more-help", text: labels.helpButton, icon: "info", closes: true, run: act.openHelp }];
+        const own = [{ id: "open-help", testId: "more-help", text: labels.helpButton, icon: "help", closes: true, dialog: true, run: act.openHelp }];
         if (help.inToolbar !== null) {
             // switched off, More closes: the note on More says where the help went (help-extras.jsx)
             own.push({ id: "help-in-toolbar", text: labels.helpInToolbar, checkbox: true, checked: help.inToolbar, closes: help.inToolbar, run: () => act.helpInToolbar?.(!help.inToolbar) });

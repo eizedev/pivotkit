@@ -238,7 +238,8 @@ applies.
 | A value | Summarize by, Show as, Number format, Highlight (side by side), Name, Move to, Remove field | Summarize by, Show as, Number format, Name, Move to |
 | Table settings | Totals, Rows (Expand all, Collapse all with what it keeps: "Show Region only") | |
 | Chart settings | the chart types, then Value labels, Legend, Title, Axis, Tooltip, Reference lines, Entries, Layout | each Display topic. Layout ends with "Show each Country" and "Show Region only" |
-| More | Help, then the toolbar's buttons that do not fit | Help (Show tips, Show explanations, Show dismissed tips again, Keyboard shortcuts), Keyboard shortcuts |
+| More | Tips and help (How do I…?, Help button in the toolbar, Show tips, Show explanations, Show dismissed tips again), then the toolbar's buttons that do not fit. With `help={false}`: Help, then the buttons | With `help={false}`: Help (the switches, Keyboard shortcuts), Keyboard shortcuts |
+| How do I…? | the questions in their groups and Keyboard shortcuts, a list box with a search ([Help](../use/help.md)) | each question's answer, Keyboard shortcuts |
 | Views | This view (Save "…", Save as…), Shared views, My views (each entry with its Publish and Delete as items next to it), Share this view (Copy link, Copy view as JSON, Download view, Open view file…) | Save as, Open view file, the question before a delete, a publish or a Save over a shared view |
 
 The chip menus have a search above their first level, and `/` focuses it.
@@ -287,7 +288,7 @@ as, Excel and CSV in the export menu, and Labels and Group labels of the chart.
 - It is the same button as a field's "i". Its name is "About <setting>".
 - A menu row stays one line. Next to an item of a menu in levels (the totals), the "i" is for the
   pointer. The item carries its text as its description, so the arrow keys stay on the items.
-- More, Help, "Show explanations" (or `settingInfo`) hides them all.
+- More, "Show explanations" (or `settingInfo`) hides them all.
 - The export menu is a dialog, so Tab reaches each format's "i".
 
 The report disables an entry that would change nothing. In a menu in levels it uses
@@ -302,6 +303,22 @@ says why:
 - Expand all and Collapse all.
 - The chart image: "Switch to Chart first."
 - A pie's Labels, while value labels are off.
+
+### The help { #help }
+
+The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
+Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
+
+| Prop | Values |
+| --- | --- |
+| `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
+| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. |
+
+- The reader's switch "Help button in the toolbar" is `-help` in [`dismissedTips`](react.md#prop-dismissedtips).
+- **Show me** clicks the button of the step's menu (a chip, a field's "⋯", Export, Views, Data) and
+  marks the entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
+  (`role="status"`) in the top layer says the step until a press, Enter, Space or Escape, or the menu closing.
+- The questions are English and German; a report in another language shows them in English.
 
 ## Form fields
 
@@ -333,7 +350,8 @@ the layout:
 | `chart-types` | the group of chart types in Chart settings; each type is `chart-<type>` |
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
-| `more`, `more-help` | More, and its Help entry |
+| `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
+| `help`, `help-<topic>`, `help-show`, `help-card` | the help's button, a question of its list, Show me, the card beside what Show me marks (`[data-pk-guided]`) |
 
 ## Popovers and the host page
 

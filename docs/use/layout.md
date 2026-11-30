@@ -89,8 +89,8 @@ The report adapts to its own width, not the window's.
       that is still too wide scrolls sideways.
 
 ??? info "What moves into More"
-    **More** is always at the end of the toolbar. Its first entry, **Help and keyboard shortcuts**,
-    opens the level **Help**. Toolbar buttons that do not fit move into **More**, below it.
+    **More** is always at the end of the toolbar, before **How do I…?** ([Help](help.md)). Its first
+    group is **Tips and help**. Toolbar buttons that do not fit move into **More**, below it.
 
     - They move in a fixed order: Data first, then Start over and Views last. Start over holds New,
       and Views is where you save.
@@ -101,14 +101,16 @@ The report adapts to its own width, not the window's.
     - While a menu of the toolbar is open, nothing moves, even when the window gets narrower or the
       language changes. The buttons settle when the menu closes.
     - A menu opened from **More** closes when its own button fits in the toolbar again.
-    - Undo with Redo next to it, Export and More always stay.
-    - Below Help the entries come in groups with a line between them. The first group holds Start
-      over's **Reset** and **New, empty report** as entries of their own. Then come Data and Views.
+    - Undo with Redo next to it, Export, More and **How do I…?** always stay. Short of room, **How do
+      I…?** shows its **?** alone first, before any button moves.
+    - Below Tips and help the entries come in groups with a line between them. The first group holds
+      Start over's **Reset** and **New, empty report** as entries of their own. Then come Data and Views.
     - The name of the view you loaded takes the room that is left on its line. The report shortens it
       with "…", never to less than a few letters. A tap on it opens Views.
 
-    ![More on a phone: Help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-light.png#only-light)
-    ![More on a phone: Help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-dark.png#only-dark)
+    ![More on a phone: Tips and help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-light.png#only-light)
+    ![More on a phone: Tips and help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-dark.png#only-dark)
+
 
 ### A low report
 
@@ -252,13 +254,8 @@ never over the table.
 - The notes that say the result is cut or empty always stay. They have no x. Such notes are about a
   top 5, the first 50 categories of a chart, or a filter that leaves nothing.
 
-??? info "Switch tips and explanations off"
-    - **More**, **Help** has three switches. The report remembers them like the tips.
-        - **Show tips** switches all tips off and on.
-        - **Show explanations** switches every **i**: of the fields, the zones and the settings of the
-          menus.
-        - **Show dismissed tips again** is greyed out until you dismiss a tip.
-    - **More**, **Help**, **Keyboard shortcuts** lists the keys. See [keyboard](keyboard.md).
+- **More**, **Tips and help** switches all tips or every **i** off, and shows dismissed tips again
+  ([Help in More](help.md#help-in-more)).
 
 ![Above the table: the notice that the top 3 cover these items only, and a tip with its x](../assets/screenshots/tips-light.png#only-light)
 ![Above the table: the notice that the top 3 cover these items only, and a tip with its x](../assets/screenshots/tips-dark.png#only-dark)

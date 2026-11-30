@@ -6,6 +6,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- `chartThemeFrom` is a file of its own (`chart-theme.js`), so a report's first load in
+  pivotkit-element does without it. The export is the same ([#928](https://github.com/eizedev/pivotkit/issues/928)).
+
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

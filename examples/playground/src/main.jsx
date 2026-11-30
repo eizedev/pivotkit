@@ -21,14 +21,20 @@ import "./playground.css";
 import { DATASETS, REAL } from "./data.js";
 import { withDescriptions } from "./descriptions.js";
 import { sharedViews } from "./shared-views.js";
-import { Help } from "./help.jsx";
+
+/* global PIVOTKIT_SITE_URL */
 
 const SIZES = [2000, 4000, 100000];
+// where the report's help links: on the docs site the playground is its folder playground/, so the
+// links stay on that copy of the site (a preview too); served on its own, the published site
+const DOCS_URL = /\/playground\/$/.test(location.pathname) ? new URL("../", location.href).href : PIVOTKIT_SITE_URL;
 // every data set as a source the report can switch to (a view made for one names it)
 const SOURCES = Object.keys(DATASETS).filter((k) => k !== "markup").map((k) => ({ id: k, name: DATASETS[k].label }));
 const params = new URLSearchParams(location.search);
 // the report's storageKey; its view is in the fragment under "pivot-<storageKey>" (pivotkit-react's rule)
 const STORAGE_KEY = "playground";
+// the report's help: its button and More's entry, unless ?help=off (none, More → Help) or ?help=more
+const HELP = params.get("help") === "off" ? false : params.get("help") === "more" ? "more" : undefined;
 // loading data (allowImport), on unless ?import=off: Excel workbooks with pivotkit-xlsx, CSV and JSON
 // read in a module worker, nothing uploaded; ?import=off shows the report as a host without it does
 const IMPORT = params.get("import") !== "off"
@@ -227,11 +233,11 @@ function App() {
                         ) : source ? (
                             <p data-testid="pg-source">
                                 Data: <a href={source.href} target="_blank" rel="noopener">{source.text}</a>, <a href={source.licenceHref} target="_blank" rel="noopener">{source.licence}</a>
-                                {fetched ? <span data-testid="pg-as-of">, as of {fetched}</span> : null}. Pick a question under Start, then change it. The ? button shows each step in the report.
+                                {fetched ? <span data-testid="pg-as-of">, as of {fetched}</span> : null}. Pick a question under Start, then change it. How do I…? in the report shows each step.
                                 {source.credit ? <small className="pg-credit" data-testid="pg-credit">{source.credit}</small> : null}
                             </p>
                         ) : (
-                            <p>Generated data with a fixed seed. Drag fields, click values, export. The ? button shows each step in the report.</p>
+                            <p>Generated data with a fixed seed. Drag fields, click values, export. How do I…? in the report shows each step.</p>
                         )}
                     </div>
                 </div>
@@ -278,7 +284,6 @@ function App() {
                             <option value="dark">Dark</option>
                         </select>
                     </label>
-                    <Help lang={lang} features={{ import: Boolean(IMPORT.allowImport) }} />
                 </div>
             </header>
             {/* while a real data set's snapshot loads, the report shows its skeleton (loading) */}
@@ -305,6 +310,8 @@ function App() {
                 fieldDefaults={withDescriptions(DATASETS[dataset].fieldDefaults, dataset)}
                 storageKey={STORAGE_KEY}
                 shareLink={shareUrl}
+                help={HELP}
+                docsUrl={DOCS_URL}
                 onCellClick={(c) => setLastClick({ row: c.row, col: c.col, count: c.count })}
                 locale={lang === "de" ? "de-DE" : "en-US"}
                 height={fixedHeight ?? "calc(100vh - var(--pg-head-h))"}

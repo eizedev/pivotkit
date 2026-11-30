@@ -62,8 +62,8 @@ test("on a phone one note shows above the result: a notice takes the tip's place
     await expect(page.locator('[data-testid="tips"] [data-kind="tip"]')).toHaveCount(1);
 });
 
-test("More, Help: Show tips off hides every tip, Show dismissed tips again brings them back", async ({ page }) => {
-    await page.goto("?data=sales");
+test("More, Help (help={false}): Show tips off hides every tip, Show dismissed tips again brings them back", async ({ page }) => {
+    await page.goto("?data=sales&help=off");
     await page.getByTestId("tip-cells").getByRole("button", { name: "Dismiss tip" }).click();
     await expect(page.getByTestId("tips")).toHaveCount(0);
     await toolbar(page, "help");
@@ -163,4 +163,23 @@ test("web component: tips attribute, its own storage key per element, pivot-tip-
     await page.reload();
     await expect(page.locator("#a").getByTestId("tip-cells")).toHaveCount(0);
     await expect(page.locator("#b").getByTestId("tip-cells")).toBeVisible();
+});
+
+test("More, Tips and help (the report's help): Show tips off hides every tip, Show dismissed tips again brings them back (#919)", async ({ page }) => {
+    await page.goto("?data=sales");
+    await page.getByTestId("tip-cells").getByRole("button", { name: "Dismiss tip" }).click();
+    await expect(page.getByTestId("tips")).toHaveCount(0);
+    await toolbar(page, "help");
+    await page.getByTestId("reset-tips").click();
+    await expect(page.getByTestId("tip-cells")).toBeVisible();
+    // an action at More's first level: More stays open, the focus on it
+    await expect(page.getByTestId("reset-tips")).toBeFocused();
+    const sw = page.getByTestId("show-tips");
+    await sw.focus();
+    await page.keyboard.press("Space");
+    await expect(sw).not.toBeChecked();
+    await expect(page.getByTestId("tips")).toHaveCount(0);
+    await page.keyboard.press("Space");
+    await expect(sw).toBeChecked();
+    await expect(page.getByTestId("tip-cells")).toBeVisible();
 });

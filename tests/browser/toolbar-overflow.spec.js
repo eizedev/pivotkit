@@ -2,7 +2,8 @@
 // widths of issue #88 with the field list open and folded, without and with the Data button
 // (allowImport, on in the playground unless ?import=off): a button moves into More only when the
 // room left in the toolbar cannot hold it (measured with the texts shown), More is always there, and
-// the toolbar stays on one line. Table, Chart and their settings are on the result, not here (#580).
+// the toolbar stays on one line. Before any button moves, the help's "How do I…?" shows its "?" alone,
+// and only when its text does not fit (#919). Table, Chart and their settings are on the result, not here (#580).
 import { expect, test } from "./fixtures.js";
 
 const WIDTHS = [1000, 1280, 1440, 1920];
@@ -29,7 +30,7 @@ async function buttonSizes(page, lang, query = "") {
         const width = (id) => bar.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().width;
         return {
             gap: parseFloat(getComputedStyle(bar).columnGap),
-            widths: Object.fromEntries(["start-over", "views", "data"].filter((id) => bar.querySelector(`[data-testid="${id}"]`)).map((id) => [id, width(id)]))
+            widths: Object.fromEntries(["start-over", "views", "data", "help"].filter((id) => bar.querySelector(`[data-testid="${id}"]`)).map((id) => [id, width(id)]))
         };
     });
 }
@@ -43,8 +44,11 @@ async function toolbarState(page, MOVABLE = BUTTONS) {
             const r = e.getBoundingClientRect();
             return r.top + r.height / 2;
         });
+        const help = bar.querySelector('[data-testid="help"]');
         return {
             shown,
+            // the help's button with its text, or its "?" alone (then its width)
+            helpShort: help.querySelector(".pk-btn-text") ? null : help.getBoundingClientRect().width,
             free: bar.querySelector(".pk-grow").getBoundingClientRect().width,
             more: bar.querySelector('[data-testid="more"]')?.getBoundingClientRect().width ?? 0,
             oneLine: Math.max(...middles) - Math.min(...middles) < 4 && bar.scrollWidth <= bar.clientWidth + 1
@@ -64,6 +68,7 @@ for (const [lang, query, MOVABLE] of [["en", "&import=off", BUTTONS], ["de", "&i
         test.slow();
         const sizes = await buttonSizes(page, lang, query);
         const seen = {};
+        const seenShort = {};
         for (const width of WIDTHS) {
             for (const fields of ["open", "folded"]) {
                 await page.setViewportSize({ width, height: 900 });
@@ -83,6 +88,12 @@ for (const [lang, query, MOVABLE] of [["en", "&import=off", BUTTONS], ["de", "&i
                 expect(s.oneLine || s.shown.length === 0, `${at}: one line`).toBe(true);
                 // every button is either in the toolbar or in More
                 for (const id of hidden) expect(s.inMore, `${at}: ${id} in More`).toContain(MOVABLE[id]);
+                // a button moved only after the help showed its "?" alone, which it does only when its
+                // text does not fit beside every button
+                if (hidden.length) expect(s.helpShort, `${at}: the help short first`).not.toBeNull();
+                const back = hidden.reduce((n, id) => n + sizes.widths[id] + sizes.gap, 0);
+                if (s.helpShort !== null) expect(s.free + s.helpShort - back, `${at}: the help's text would fit`).toBeLessThan(sizes.widths.help + 12);
+                seenShort[at] = s.helpShort !== null;
                 // the room left: the free room (More stays either way)
                 const room = s.free;
                 for (const id of hidden) {
@@ -98,11 +109,17 @@ for (const [lang, query, MOVABLE] of [["en", "&import=off", BUTTONS], ["de", "&i
         for (const width of [1280, 1440, 1920]) {
             for (const fields of ["open", "folded"]) expect(seen[`${width} px, field list ${fields}`], `${width} px, ${fields}`).toEqual(Object.keys(MOVABLE));
         }
+        // German with the Data button at 1280 px and the field list open: the help shows its "?" alone,
+        // and that is all that gives way (#919); at 1920 px it has its text
+        if (lang === "de" && MOVABLE === WITH_DATA) expect(seenShort["1280 px, field list open"]).toBe(true);
+        expect(seenShort["1920 px, field list open"]).toBe(false);
         // Views is the last to go: wherever any button besides it shows, Views does too; Data goes
-        // before Start over (OVERFLOW_ORDER)
+        // before Start over (OVERFLOW_ORDER). A button earlier in the order stays without a later one
+        // only where it is the narrower one: the room left holds it, not the later one (overflow.js:
+        // a button that fits stays; at 1000 px, beside the help's "?", #919)
         for (const [at, shown] of Object.entries(seen)) {
-            if (shown.length) expect(shown, at).toContain("views");
-            if (MOVABLE === WITH_DATA && shown.includes("data")) expect(shown, at).toContain("start-over");
+            if (!shown.includes("views")) for (const id of shown) expect(sizes.widths[id], `${at}: ${id} without Views`).toBeLessThan(sizes.widths.views);
+            if (MOVABLE === WITH_DATA && shown.includes("data") && !shown.includes("start-over")) expect(sizes.widths.data, `${at}: Data without Start over`).toBeLessThan(sizes.widths["start-over"]);
         }
     });
 }

@@ -31,6 +31,7 @@ every application that uses pivotkit. You can follow along in the [live demo](..
 | Load a CSV, JSON or Excel file of my own into the report | [Load your own data](load-data.md) |
 | Download Excel, CSV or a chart image, copy the table into a spreadsheet | [Export and copy](export.md) |
 | Use the report with a keyboard or a screen reader | [Keyboard and screen readers](keyboard.md) |
+| Find out how to do something, with the report showing me where | [How do I…? Help in the report](help.md) |
 | Give the result more room, use the report on a phone, find my way in long menus, tips | [Small screens, menus and tips](layout.md) |
 | Know why a button is greyed out, what a message means, why the report shows nothing | [Behaviour reference](behaviour.md) |
 

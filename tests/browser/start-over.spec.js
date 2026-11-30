@@ -140,8 +140,8 @@ test("in More: Help first, then a letter jumps to the next entry that starts wit
         // longer than the menu takes letters for one word (600 ms, levels.jsx)
         await page.clock.fastForward(700);
     }
-    // Help opens its level, as a row of a menu in levels does
-    await expect(page.getByTestId("more-help")).toHaveAttribute("aria-haspopup", "menu");
+    // the help opens its own dialog (#919)
+    await expect(page.getByTestId("more-help")).toHaveAttribute("aria-haspopup", "dialog");
     // the groups without a title are no unnamed groups for a screen reader
     expect(await page.locator('.pk-popover [role="group"]:not([aria-label]):not([aria-labelledby])').count()).toBe(0);
 });

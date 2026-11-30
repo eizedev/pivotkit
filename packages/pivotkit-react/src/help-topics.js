@@ -250,7 +250,7 @@ export function docsHref(topic, docsUrl, site) {
         return null;
     }
     const [page, anchor] = topic.docs.split("#");
-    const path = `${page.replace(/\.md$/, "/")}#${anchor}`;
+    const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
     const href = typeof docsUrl === "function" ? docsUrl(topic.id) : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
     if (typeof href !== "string") {
         return null;

@@ -268,7 +268,7 @@ function ChoiceItem({ choice: c, onPick, start }) {
     const text = c.info && explain && labels?.settingInfo && Object.hasOwn(labels.settingInfo, c.info) ? labels.settingInfo[c.info] : null;
     const className = [c.open ? "pk-topic-row" : null, c.className].filter(Boolean).join(" ") || undefined;
     const item = (
-        <MenuItem id={c.id} testId={c.testId} text={c.text} label={c.label} hint={c.hint} icon={c.icon} checked={c.checked} checkbox={c.checkbox} current={c.current} disabled={c.disabled} reason={c.reason} description={text} note={c.note} start={start} haspopup={c.open ? "dialog" : undefined} className={className} onSelect={() => onPick(c)}>
+        <MenuItem id={c.id} testId={c.testId} text={c.text} label={c.label} hint={c.hint} icon={c.icon} checked={c.checked} checkbox={c.checkbox} current={c.current} disabled={c.disabled} reason={c.reason} description={text} note={c.note} start={start} haspopup={c.open || c.dialog ? "dialog" : undefined} className={className} onSelect={() => onPick(c)}>
             {(c.tags ?? []).map((t) => (
                 <span key={t.text} className="pk-tag" aria-hidden="true">
                     <Icon name={/** @type {any} */ (t.icon)} size={12} />

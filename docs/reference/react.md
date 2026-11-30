@@ -48,7 +48,9 @@ Installation and a first example are in [Getting started with React](../getting-
 | `className` | `string` |  | Added to the root element `.pk-root`. |
 | `fileName` | `string` | `"pivot"` | Name of exported files, without the extension; path separators and characters a file system refuses are replaced. |
 | `onExport` | `({ kind, fileName, blob, text, rows }) => unknown` |  | Every exported file before it is downloaded, and every copy before it goes on the clipboard; returning `false` skips it. [More](#prop-onexport) |
-| `tips` | `"on"` or `"off"` or `string` or `string[]` | `"on"` | The [tips](#tips) above the result: `"on"`, `"off"` (none, and no switch in More, Help), or the ids of the tips allowed, as an array or a comma-separated text. |
+| `tips` | `"on"` or `"off"` or `string` or `string[]` | `"on"` | The [tips](#tips) above the result: `"on"`, `"off"` (none, and no switch in More), or the ids of the tips allowed, as an array or a comma-separated text. |
+| `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More, only the entry (`"more"`), or none (`false`). [More](react-layout.md#help) |
+| `docsUrl` | `string`, `(topic) => string` or `false` | the pivotkit docs | Where the help's links go. [More](react-layout.md#help) |
 | `storageKey` | `string` |  | Remembers the dismissed tips and the help switches in the browser's `localStorage` under `pivotkit:tips:<storageKey>`. [More](#prop-storagekey) |
 | `dismissedTips` | `string[]` |  | Dismissed tip ids from the host's own storage. [More](#prop-dismissedtips) |
 | `onTipDismiss` | `({ id, dismissed }) => void` |  | Every change of the dismissed tips, with the whole list to store and pass back as `dismissedTips`. [More](#prop-ontipdismiss) |
@@ -418,12 +420,11 @@ Remembers the dismissed tips and the help switches in the browser's `localStorag
 
 Type: `string[]`.
 
-Dismissed tip ids from the host's own storage. Three entries are switches:
+Dismissed tip ids from the host's own storage. Four entries are switches:
 
-- `"*"`: the user switched all tips off.
-- `"-explanations"`: the user switched off "Show explanations" (More, Help).
-- `"-fields"`: the user collapsed the field list to the rail. Without [`fieldList`](#prop-fieldlist)
-  this entry stores that choice.
+- `"*"`: the user switched all tips off. `"-explanations"`: "Show explanations" off.
+- `"-fields"`: the field list collapsed to the rail, without [`fieldList`](#prop-fieldlist).
+- `"-help"`: the help's button out of the toolbar ([`help`](react-layout.md#help)).
 
 The report drops entries of other shapes: `"open:<section>"` and `"closed:<section>"`, of the menu
 sections that folded before. A new list replaces the report's. The report compares lists by value.
@@ -435,11 +436,9 @@ Type: `({ id, dismissed }) => void`.
 The report calls it on every change of the dismissed tips, with the whole list in `dismissed`.
 Store the list and pass it back as `dismissedTips`. The changes and their `id`:
 
-- a dismissal: the tip's id
-- "Show tips" off: `"*"`
-- "Show explanations" off: `"-explanations"`
-- the field list collapsed to the rail, or opened again, without `fieldList`: `null`, with
-  `"-fields"` added to or removed from `dismissed`
+- a dismissal: the tip's id. "Show tips" off: `"*"`. "Show explanations" off: `"-explanations"`.
+- the field list folded or opened (without `fieldList`), the help's button switched: `null`, with
+  `"-fields"` or `"-help"` added to or removed from `dismissed`
 - a switch on, or "Show dismissed tips again": `null`. "Show dismissed tips again" keeps the switches.
 
 ### `fieldInfo` { #prop-fieldinfo }
@@ -449,7 +448,7 @@ Type: `"on"` or `"off"`.
 The "i" of the field descriptions in the field list and on chips, and the tooltip of the table
 headers. `"on"` or `"off"` decides it, whatever the user's switch says.
 
-Without it, the user's "Show explanations" in More, Help decides. The switch is on by default,
+Without it, the user's "Show explanations" in More decides. The switch is on by default,
 and the report remembers it like the tips. It is one switch for the "i" of the settings, the zones
 and the fields. Screen readers keep the descriptions (`aria-describedby`).
 
@@ -458,7 +457,7 @@ and the fields. Screen readers keep the descriptions (`aria-describedby`).
 Type: `"on"` or `"off"`.
 
 The "i" next to the settings that need explaining: the totals, Show as, Along, the export formats,
-and the chart's Labels and Group labels. It works as `fieldInfo` does. More, Help shows "Show
+and the chart's Labels and Group labels. It works as `fieldInfo` does. More shows "Show
 explanations" while one of the three props is left to the user. A disabled entry's reason stays
 either way.
 
@@ -741,8 +740,8 @@ result, the most important first.
   waits until the user follows or dismisses the one shown. Each tip has an x that dismisses it. Tab
   reaches the x, and the focus then goes to the next tip.
 
-More, Help has "Show tips", "Show explanations", "Show dismissed tips again" and the keyboard
-shortcuts. A screen reader hears new notes through a polite live region.
+More has "Show tips", "Show explanations" and "Show dismissed tips again". A screen reader hears
+new notes through a polite live region.
 
 The notes, in the order the report shows them, and when:
 
@@ -811,6 +810,7 @@ loaded view ([parts of a view that were not used](../use/behaviour.md#parts-of-a
   when the locale changes to German.
 - `dist/import-ui.js` with `allowImport`: loading data, on its first use, with `pivotkit-core/import`
 - `dist/chunks/server-module-*.js` with `server`: the network code and the states, on the first read
+- `dist/chunks/help-module-*.js`, the help's list and Show me, with the menus, on the help's first use
 
 `dist/index.js` also imports `dist/deferred.js` at once: the German texts of the first render and the
 tips' table. It is a file of its own, so pivotkit-element can load these parts later: its build
@@ -854,11 +854,8 @@ Web Worker would add copying the columns and the grid between threads, for no vi
 
 Above 100,000 rows, the first table takes longer, and the page is frozen while the report builds it.
 At 1,000,000 rows ([measured in three browsers](../concepts/limits.md#measured-in-the-browser) with
-`npm run bench:browser`):
-
-- the first table: 1 to 2.5 s
-- a filter or a field then: about 0.1 s
-- the chart: up to 0.15 s
+`npm run bench:browser`) the first table takes 1 to 2.5 s, a filter or a field then about 0.1 s,
+and the chart up to 0.15 s.
 
 The timings are in the browser's performance timeline as `pivotkit:encode`, `pivotkit:computePivot`
 and `pivotkit:toGrid`.

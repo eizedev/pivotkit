@@ -18,7 +18,7 @@ import { useIsoLayoutEffect } from "./iso.js";
 import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { Group, MenuButton, Option, Popover } from "./popover.jsx";
-import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, helpShort, overflowHidden, toolbarRoom, toolbarTexts } from "./overflow.js";
+import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, toolbarTexts } from "./overflow.js";
 import { HelpButton, HelpLater } from "./help-button.jsx";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string }} props */
@@ -43,8 +43,9 @@ const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSi
  * the browser cannot measure (then overflowHidden's estimate in em applies).
  * @param {HTMLElement} el  the toolbar
  * @param {ReturnType<typeof toolbarTexts>} texts
+ * @param {{ current: number | undefined }} alone  the help's button with its "?" alone as last drawn
  */
-function measuredRoom(el, texts) {
+function measuredRoom(el, texts, alone) {
     const doc = el.ownerDocument;
     if (measuring === undefined) {
         try {
@@ -71,9 +72,19 @@ function measuredRoom(el, texts) {
     };
     const w = (node) => node.getBoundingClientRect().width;
     const tw = (node) => (node ? node.getBoundingClientRect().width : 0);
+    const own = view.getComputedStyle(undo);
+    // the help's button showing its "?" alone: measured as it is, and kept for when it shows its text
+    const help = el.querySelector("[data-testid='help']");
+    if (help && !textOf(help)) {
+        alone.current = help.getBoundingClientRect().width;
+    }
     const chrome = {
         text: w(undo) - tw(textOf(undo)),
         menu: w(menu) - tw(textOf(menu)),
+        // a button with its icon alone: without the room between icon and text; at least its least width
+        icon: w(undo) - tw(textOf(undo)) - (parseFloat(own.columnGap) || 0),
+        least: parseFloat(own.minWidth) || 0,
+        alone: alone.current,
         // one more px per part: text widths are fractional, the buttons round them
         gap: (parseFloat(view.getComputedStyle(el).columnGap) || 0) + 1
     };
@@ -82,9 +93,9 @@ function measuredRoom(el, texts) {
 
 /**
  * Which entries of OVERFLOW_ORDER are in "More", and whether the help's button shows its "?" alone:
- * helpShort() and overflowHidden() of the toolbar's width and the room of its parts with the texts
- * shown (measuredRoom); the help's button short first, then more of the entries, in the order, only
- * while the buttons still do not fit (a font that came later, the name of a loaded view). Measured
+ * toolbarFit() of the toolbar's width and the room of its parts with the texts shown (measuredRoom);
+ * the help's button short first, then more of the entries, in the order, only while the buttons
+ * still do not fit (a font that came later, the name of a loaded view). Measured
  * again when the width or the texts change.
  * @param {React.RefObject<HTMLElement | null>} ref
  * @param {string} key  changes when the buttons change (another language, another size)
@@ -107,6 +118,8 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     const latest = useRef({ texts, present, help });
     // a decision that waits for an open menu to close
     const waiting = useRef(false);
+    // the help's button with its "?" alone, once drawn so (px): till then its room is an estimate
+    const alone = useRef(/** @type {number | undefined} */ (undefined));
     // before the effect below, which reads it
     useIsoLayoutEffect(() => {
         latest.current = { texts, present, help };
@@ -130,10 +143,8 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             waiting.current = false;
             const em = parseFloat(getComputedStyle(el).fontSize) || 14;
             const { texts: now, present: own, help: withHelp } = latest.current;
-            const room = measuredRoom(el, now) ?? TOOLBAR_ROOM;
-            const w = room === TOOLBAR_ROOM ? width / em : width;
-            const short = withHelp && helpShort(w, narrow, own, room);
-            setDecided({ hidden: overflowHidden(w, narrow, own, room, withHelp ? (short ? room.helpShort : room.help) : 0), short });
+            const room = measuredRoom(el, now, alone) ?? TOOLBAR_ROOM;
+            setDecided(toolbarFit(room === TOOLBAR_ROOM ? width / em : width, narrow, own, room, withHelp));
             setExtra(0);
             setMeasure((m) => m + 1);
         };
@@ -160,7 +171,8 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             ro.disconnect();
             mo?.disconnect();
         };
-    }, [ref, narrow, key]);
+        // the help's button going short or back: decided again, with the "?" measured as it is drawn
+    }, [ref, narrow, key, decided.short]);
     const order = OVERFLOW_ORDER.filter((id) => present.includes(id));
     const shown = order.filter((id) => !decided.hidden.includes(id));
     // the first extra step makes the help's button short, where it is there and has its text

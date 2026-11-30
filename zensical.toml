@@ -29,6 +29,7 @@ nav = [
     { "Open a shared live report" = "use/open-a-shared-report.md" },
     { "Export and copy" = "use/export.md" },
     { "Keyboard and screen readers" = "use/keyboard.md" },
+    { "How do I…? Help in the report" = "use/help.md" },
     { "Small screens, menus and tips" = "use/layout.md" },
     { "Behaviour reference" = "use/behaviour.md" },
   ] },

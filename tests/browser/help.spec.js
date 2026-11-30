@@ -1,0 +1,300 @@
+// The report's "How do I…?" help (#919, pivotkit-react's help-*.js): it never opens by itself; its
+// list has a search and the questions in their groups; every question's Show me ends with its control
+// marked by a ring of its own and visible, with the step on a card beside it, at desktop and phone
+// width, light and dark, English and German; Escape goes back and gives the focus back; More holds
+// the help and its button's switch; help={false} and help="more"; a host's docsUrl in every link;
+// the web component's shadow root. tests/playground-help.test.js checks that the docs anchors exist,
+// pivotkit-react's test/help.test.js what Show me plans for each question.
+import { expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
+import { HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
+
+const PHONE = { width: 390, height: 844 };
+/** The ring's colour in each theme (styles.css: --pk-guide-ring). */
+const RING = { light: "rgb(181, 74, 0)", dark: "rgb(255, 166, 92)" };
+
+/** The playground as the docs site embeds it (a date in Columns), with its data and toolbar settled. */
+async function open(page, query = "") {
+    await page.goto(`?data=weather${query}`);
+    await expect(page.locator('[data-testid="pivot-table"], [data-testid="empty-state"]').first()).toBeVisible();
+    await expect(page.getByTestId("skeleton")).toHaveCount(0);
+    await twoFrames(page);
+}
+
+/** Opens the help from its button, or from More where the button is not in the toolbar. */
+async function openHelp(page) {
+    const button = page.getByTestId("help");
+    if (await button.count()) {
+        await button.click();
+    } else {
+        await page.getByTestId("more").click();
+        await page.getByTestId("more-help").click();
+    }
+    await expect(page.getByTestId("help-list")).toBeVisible();
+}
+
+/**
+ * Whether the marked control is in the window, not under anything else of the page (the card takes
+ * no pointer, so a point under it finds the control), and not under the card's box.
+ */
+function markedInView(page) {
+    return page.evaluate(() => {
+        const marked = document.querySelector("[data-pk-guided]");
+        const card = document.querySelector('[data-testid="help-card"]');
+        if (!marked || !card) return "nothing marked";
+        const r = marked.getBoundingClientRect();
+        const x = r.left + Math.min(r.width / 2, 40);
+        const y = r.top + r.height / 2;
+        if (r.width === 0 || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) return `out of the window: ${JSON.stringify(r)}`;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(marked.contains(hit) || hit.contains(marked))) return `covered by ${hit?.className}`;
+        const c = card.getBoundingClientRect();
+        if (c.width === 0 || c.top < 0 || c.bottom > innerHeight + 1) return "the card is not in the window";
+        if (x >= c.left && x <= c.right && y >= c.top && y <= c.bottom) return "the card covers it";
+        return "ok";
+    });
+}
+
+test("the help never opens by itself; its button names it, its list has a search and the questions in groups", async ({ page }) => {
+    await open(page);
+    await expect(page.getByTestId("help")).toHaveAccessibleName(textOf("helpButton"));
+    await expect(page.getByTestId("help")).toHaveAttribute("aria-haspopup", "dialog");
+    // a moment with nothing done: still closed
+    await page.waitForTimeout(300); // a fixed sleep: checks that nothing opens for a while
+    await expect(page.getByTestId("help-panel")).toHaveCount(0);
+    await page.getByTestId("help").click();
+    const dialog = page.getByRole("dialog", { name: textOf("helpButton") });
+    await expect(dialog).toBeVisible();
+    // the search takes the focus; the list is a list box, not a menu
+    await expect(page.getByTestId("help-search")).toBeFocused();
+    await expect(dialog.getByRole("menu")).toHaveCount(0);
+    const list = dialog.getByRole("listbox");
+    await expect(list.getByRole("group")).toHaveText([/^Fields/, /^Filter and sort/, /^Calculate/, /^Chart, details, export/, /Keyboard shortcuts/]);
+    // the playground offers drill-down, saving, links and files: every question, then the shortcuts
+    await expect(list.getByRole("option")).toHaveText([...HELP_TOPICS.map((t) => t.question.en), textOf("shortcutsTitle")]);
+    // the down arrow goes from the search into the list; a search narrows it
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByTestId(`help-${HELP_TOPICS[0].id}`)).toBeFocused();
+    await page.getByTestId("help-search").fill("excel");
+    await expect(list.getByRole("option")).toHaveText(["How do I export to Excel?"]);
+    await page.getByTestId("help-search").fill("nothing like it");
+    await expect(page.getByTestId("help-nothing")).toHaveText(HELP_TEXTS.en.nothing);
+});
+
+test("a question opens its answer as a level with Back: steps, Show me, the docs; Escape goes back, then closes", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-top-n").click();
+    await expect(page.getByTestId("help-title")).toHaveText("How do I show only the top 10?");
+    await expect(page.getByTestId("help-title")).toBeFocused();
+    await expect(page.getByTestId("help-steps").getByRole("listitem")).toHaveText(["Click a field in Rows: its menu opens.", "Choose “Top items”, then “Top 10” or a count of your own."]);
+    await expect(page.getByTestId("help-show")).toHaveText(HELP_TEXTS.en.showMe);
+    const docs = page.getByTestId("help-docs");
+    await expect(docs).toHaveAttribute("href", /\/use\/filters\/#top-n$/);
+    await expect(docs).toHaveAttribute("target", "_blank");
+    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ↗ ${HELP_TEXTS.en.newTab}`);
+    // Escape: back to the list, the focus on the question; again: closed, the focus on the button
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-top-n")).toBeFocused();
+    await page.getByTestId("help-top-n").click();
+    await page.getByTestId("help-back").click();
+    await expect(page.getByTestId("help-top-n")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-panel")).toHaveCount(0);
+    await expect(page.getByTestId("help")).toBeFocused();
+    // the keyboard shortcuts are the list's last row
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-shortcuts").click();
+    await expect(page.getByTestId("help-title")).toHaveText(textOf("shortcutsTitle"));
+    await expect(page.getByTestId("shortcuts")).toContainText("Undo");
+});
+
+test("Show me opens the field's menu, marks the entry, and one Escape closes menu and card, the focus on the chip", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-filter").click();
+    await page.getByTestId("help-show").click();
+    const marked = page.locator(".pk-chip-menu [data-pk-guided]");
+    await expect(marked).toHaveAttribute("data-testid", "topic-filter");
+    // the marked entry takes the focus, so Enter runs the step; the card says the step
+    await expect(marked).toBeFocused();
+    await expect(page.getByTestId("help-card")).toHaveText("Choose “Filter”.");
+    await expect(page.getByTestId("help-card")).toHaveAttribute("role", "status");
+    expect(await markedInView(page)).toBe("ok");
+    // its own ring, not the focus ring
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".pk-popover")).toHaveCount(0);
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+    await expect(page.locator("[data-pk-guided]")).toHaveCount(0);
+    await expect(page.getByTestId("chip-menu-City")).toBeFocused();
+    // the reader acts: Enter on the marked entry opens its level, and the card goes
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-filter").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.locator("[data-pk-guided]")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".pk-chip-menu").getByTestId("level-filter")).toBeVisible();
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+});
+
+for (const [size, viewport] of [["1280 px", { width: 1280, height: 900 }], ["390 px", PHONE]]) {
+    for (const lang of ["en", "de"]) {
+        for (const theme of ["light", "dark"]) {
+            test(`every question's Show me ends with its control marked and visible: ${size}, ${lang}, ${theme}`, async ({ page }) => {
+                test.slow();
+                await page.setViewportSize(viewport);
+                for (const topic of HELP_TOPICS) {
+                    await open(page, `&lang=${lang}&theme=${theme}`);
+                    // a phone report first draws its field list, then folds it behind the Fields button
+                    // once it has measured its width: pick only after that, as a reader's tap comes
+                    if (viewport === PHONE) await expect(page.getByTestId("field-list")).toBeHidden();
+                    await openHelp(page);
+                    await page.getByTestId(`help-${topic.id}`).click();
+                    await expect(page.getByTestId("help-title")).toHaveText(topic.question[lang]);
+                    await expect(page.getByTestId("help-none"), topic.id).toHaveCount(0);
+                    await page.getByTestId("help-show").click();
+                    await expect(page.getByTestId("help-card"), topic.id).toBeVisible();
+                    await expect(page.locator("[data-pk-guided]"), topic.id).toHaveCount(1);
+                    // the card and the menu settle (the menu fades in): then judged
+                    await expect.poll(() => markedInView(page), { message: topic.id }).toBe("ok");
+                    // its own ring, once it has drawn (a cell's ring fades in)
+                    await expect.poll(() => page.locator("[data-pk-guided]").evaluate((el) => getComputedStyle(el).boxShadow), { message: topic.id }).toContain(RING[theme]);
+                    await expect(page.getByTestId("help-card"), topic.id).not.toHaveText("");
+                }
+            });
+        }
+    }
+}
+
+test("where there is nothing to show, one sentence says so instead of Show me", async ({ page }) => {
+    await open(page, "&start=empty");
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-filter").click();
+    await expect(page.getByTestId("help-show")).toHaveCount(0);
+    await expect(page.getByTestId("help-none")).toHaveText("There is no field in Rows or Columns yet. Add one first.");
+    // the link to the docs is still there
+    await expect(page.getByTestId("help-docs")).toBeVisible();
+});
+
+test("the field list folded to its rail opens for Show me of adding a field", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("collapse-fields").click();
+    await expect(page.getByTestId("field-rail")).toBeVisible();
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-add-field").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveText(textOf("addTo", { zone: TEXTS.zones.rows }));
+    await expect(page.getByTestId("field-rail")).toHaveCount(0);
+});
+
+test("More: the group Tips and help; the button's switch moves the help into More, with a note, kept in the browser", async ({ page }) => {
+    await page.goto("?data=sales");
+    await expect(page.getByTestId("pivot-table")).toBeVisible();
+    await twoFrames(page);
+    // a tip dismissed, so Show dismissed tips again has one to bring back
+    await page.getByTestId("tip-cells").getByRole("button", { name: "Dismiss tip" }).click();
+    await page.getByTestId("more").click();
+    await expect(page.getByTestId("topic-title-tipsHelp")).toHaveText(textOf("tipsAndHelp"));
+    await expect(page.getByTestId("topic-tipsHelp").locator("[data-testid]")).toHaveText([textOf("helpButton"), textOf("helpInToolbar"), textOf("showTips"), textOf("showSettingInfo"), textOf("resetTips")]);
+    await expect(page.getByTestId("more-help")).toHaveAttribute("aria-haspopup", "dialog");
+    // the keyboard shortcuts are the help's now, not More's
+    await expect(page.getByTestId("more").locator("..").getByTestId("shortcuts")).toHaveCount(0);
+    const sw = page.getByTestId("help-in-toolbar");
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await sw.click();
+    // off: More closes, the button is gone, the note on More says where the help went
+    await expect(page.locator(".pk-popover:not(.pk-help-moved)")).toHaveCount(0);
+    await expect(page.getByTestId("help")).toHaveCount(0);
+    await expect(page.getByTestId("help-moved")).toHaveText("Help is now under More.");
+    // once: the next key ends it
+    await page.keyboard.press("Shift");
+    await expect(page.getByTestId("help-moved")).toHaveCount(0);
+    // More's "How do I…?" opens the help at More
+    await page.getByTestId("more").click();
+    await page.getByTestId("more-help").click();
+    await expect(page.getByTestId("help-list")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("more")).toBeFocused();
+    // kept with the tips: a reload, and Show dismissed tips again, keep it out
+    await page.reload();
+    await expect(page.getByTestId("pivot-table")).toBeVisible();
+    await twoFrames(page);
+    await expect(page.getByTestId("help")).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pivotkit:tips:playground") ?? "[]"))).toContain("-help");
+    await toolbar(page, "help");
+    await page.getByTestId("reset-tips").click();
+    await expect(page.getByTestId("tip-cells")).toBeVisible();
+    await expect(page.getByTestId("help-in-toolbar")).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByTestId("help")).toHaveCount(0);
+    // back on: the button is there again, More stays open
+    await page.getByTestId("help-in-toolbar").click();
+    await expect(page.getByTestId("help")).toBeVisible();
+    await expect(page.getByTestId("help-in-toolbar")).toHaveAttribute("aria-checked", "true");
+});
+
+test("More's How do I…? with the button in the toolbar opens the help at its button", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("more").click();
+    await page.getByTestId("more-help").click();
+    await expect(page.getByTestId("help-list")).toBeVisible();
+    await expect(page.getByTestId("help")).toHaveAttribute("aria-expanded", "true");
+});
+
+test("help={false}: no button, no group; More → Help with the tips' switches and the shortcuts, as before", async ({ page }) => {
+    await open(page, "&help=off");
+    await expect(page.getByTestId("help")).toHaveCount(0);
+    await page.getByTestId("more").click();
+    await expect(page.getByTestId("more-help")).toHaveText(textOf("helpAndShortcuts"));
+    await expect(page.getByTestId("more-help")).toHaveAttribute("aria-haspopup", "menu");
+    await expect(page.getByTestId("topic-tipsHelp")).toHaveCount(0);
+    await page.getByTestId("more-help").click();
+    await expect(page.getByTestId("level-help").locator("[data-testid]")).toHaveText([textOf("showTips"), textOf("showSettingInfo"), textOf("resetTips"), textOf("shortcutsTitle")]);
+    await expect(page.locator("[data-pk-guided]")).toHaveCount(0);
+});
+
+test('help="more": no button and no switch; More opens the help', async ({ page }) => {
+    await open(page, "&help=more");
+    await expect(page.getByTestId("help")).toHaveCount(0);
+    await page.getByTestId("more").click();
+    await expect(page.getByTestId("help-in-toolbar")).toHaveCount(0);
+    await page.getByTestId("more-help").click();
+    await page.getByTestId("help-export").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "export-xlsx");
+});
+
+test("the web component: a host's docs-url in every link, a function as the property, Show me in its shadow root", async ({ page }) => {
+    await page.goto("pages/element-views.html");
+    const host = page.locator("#views");
+    await expect(host.locator(".pk-root")).toBeVisible();
+    await page.evaluate(() => document.getElementById("views").setAttribute("docs-url", "https://docs.example.com/pivot/"));
+    await toolbar(host, "more");
+    await page.keyboard.press("Escape");
+    await host.getByTestId("help").click();
+    const ids = await host.getByTestId("help-list").locator('[role="option"]').evaluateAll((els) => els.map((e) => e.dataset.testid.slice(5)).filter((id) => id !== "shortcuts"));
+    expect(ids.length).toBeGreaterThan(8);
+    for (const id of ids) {
+        await host.getByTestId(`help-${id}`).click();
+        const topic = HELP_TOPICS.find((t) => t.id === id);
+        const [page_, anchor] = topic.docs.split("#");
+        await expect(host.getByTestId("help-docs")).toHaveAttribute("href", `https://docs.example.com/pivot/${page_.replace(/\.md$/, "/")}#${anchor}`);
+        await host.getByTestId("help-back").click();
+    }
+    // a function of the topic, or none
+    await page.evaluate(() => {
+        document.getElementById("views").docsUrl = (topic) => (topic === "export" ? `https://wiki.example/${topic}` : null);
+    });
+    await host.getByTestId("help-export").click();
+    await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://wiki.example/export");
+    await host.getByTestId("help-back").click();
+    await host.getByTestId("help-filter").click();
+    await expect(host.getByTestId("help-docs")).toHaveCount(0);
+    await host.getByTestId("help-back").click();
+    await host.getByTestId("help-export").click();
+    await host.getByTestId("help-show").click();
+    await expect(host.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "export-xlsx");
+    await expect(host.getByTestId("help-card")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(host.getByTestId("help-card")).toHaveCount(0);
+    await expect(host.getByTestId("export")).toBeFocused();
+});

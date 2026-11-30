@@ -209,7 +209,8 @@ export const twoFrames = (page) => page.evaluate(() => new Promise((done) => req
  * Clicks a toolbar action: its own button, or its entry in "More" when the report is too narrow for
  * all buttons. `scope` is the page or one report of several (a locator, also a web component's host).
  * `testId` is the button's ("redo", "views", "more", "export"), an action of Start over
- * ("reset", "new-report": its menu, then the action), "help" (More, then its Help level), or a menu
+ * ("reset", "new-report": its menu, then the action), "help" (More with the tips' switches: its group
+ * Tips and help, or with help={false} its level Help), or a menu
  * beside the tabs ("view-settings"; "table-settings", "chart-settings": its tab is shown first, with a
  * click, when it is not). A menu that is open already (Views stays open after a save) stays open: a
  * click on its button would close it.
@@ -228,9 +229,16 @@ export async function toolbar(scope, testId) {
         const settings = scope.getByTestId("view-settings");
         if ((await settings.getAttribute("aria-expanded")) !== "true") await settings.click();
     } else if (testId === "help") {
+        // the tips' switches: More's group Tips and help, or with help={false} its level Help
         await scope.getByTestId("more").click();
-        await scope.getByTestId("more-help").click();
-        await expect(scope.getByTestId("level-help")).toBeVisible();
+        const help = scope.getByTestId("more-help");
+        await expect(help).toBeVisible();
+        if ((await help.getAttribute("aria-haspopup")) === "menu") {
+            await help.click();
+            await expect(scope.getByTestId("level-help")).toBeVisible();
+        } else {
+            await expect(scope.getByTestId("topic-tipsHelp")).toBeVisible();
+        }
     } else if (await own.count()) {
         if ((await own.getAttribute("aria-expanded")) !== "true") await own.click();
         if (button !== testId) await scope.getByTestId(testId).click();

@@ -1,6 +1,6 @@
 // A phone (390 px, touch): every control of the report takes a tap 44 px across (WCAG 2.5.5), in the
 // states a person reaches: the report, the zones open, a field's menu and its Filter level, More,
-// Export, Data, the field list and the chart. A control is big enough when a tap 21 px from its
+// Export, Data, the help, the field list and the chart. A control is big enough when a tap 21 px from its
 // middle, up, down, left and right, still lands on it: its own box, or a hit area over it. Each
 // control is scrolled into view first, so one below the fold counts too; one the report cuts off or a
 // panel covers is out of reach and not judged. A row's fold arrow takes
@@ -106,7 +106,8 @@ test("every control of the report takes a 44 px tap on a phone", async ({ page, 
     await expect(page.locator(".pk-chip-menu").getByTestId("value-filter-op")).toBeVisible();
     expect(await missed(page), "the Filter level").toEqual([]);
     await closeAll(page);
-    for (const menu of ["more", "export", "data"]) {
+    // the help's list too (#919): its button is its "?" alone on a phone, with a finger's target
+    for (const menu of ["more", "export", "data", "help"]) {
         // a narrow toolbar keeps Data in More
         if (await page.getByTestId(menu).isVisible()) {
             await page.getByTestId(menu).click();

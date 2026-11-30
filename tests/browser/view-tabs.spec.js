@@ -4,7 +4,7 @@
 import { test as plain } from "@playwright/test";
 import { encodeViewLink } from "pivotkit-core/link";
 import { de } from "../../packages/pivotkit-react/src/labels-de.js";
-import { TEXTS, expect, test, toolbar, twoFrames, watchConsole } from "./fixtures.js";
+import { TEXTS, expect, test, textOf, toolbar, twoFrames, watchConsole } from "./fixtures.js";
 
 /** The test id of the element with the focus, through shadow roots. */
 const focused = (page) =>
@@ -128,30 +128,32 @@ test("one field in Rows: both fold choices are off with the reason, in the chart
 });
 
 for (const lang of ["en", "de"]) {
-    test(`1440 px, ${lang}: every toolbar button in one line, More at the end with Help first`, async ({ page }) => {
+    test(`1440 px, ${lang}: every toolbar button in one line, More and the help at the end, the help first in More`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`?data=sales&lang=${lang}`);
         await page.locator('[data-testid="pivot-table"]').waitFor();
         const bar = page.locator(".pk-toolbar");
         await expect(bar).toHaveAttribute("data-overflow", "0");
-        for (const id of ["undo", "redo", "start-over", "views", "export", "more"]) {
+        for (const id of ["undo", "redo", "start-over", "views", "export", "more", "help"]) {
             await expect(bar.getByTestId(id)).toBeVisible();
         }
-        // More is the toolbar's last button
-        expect(await bar.locator("button").last().getAttribute("data-testid")).toBe("more");
+        // More and the help's button end the toolbar, the help with its text (#919)
+        expect(await bar.locator(":scope > button").evaluateAll((els) => els.slice(-2).map((e) => e.dataset.testid))).toEqual(["more", "help"]);
+        await expect(bar.getByTestId("help")).toHaveText(lang === "de" ? de.helpButton : textOf("helpButton"));
         await expect(bar.getByTestId("chart-type")).toHaveCount(0);
         await page.getByTestId("more").click();
         const help = page.getByTestId("more-help");
         await expect(help).toBeFocused();
-        await expect(help).toHaveText(new RegExp(lang === "de" ? "Hilfe" : "Help"));
-        // nothing moved into More: Help is all it holds
-        await expect(page.locator(".pk-popover [data-pk-option]")).toHaveCount(1);
+        await expect(help).toHaveText(lang === "de" ? de.helpButton : textOf("helpButton"));
+        // nothing moved into More: the group Tips and help is all it holds
+        await expect(page.locator(".pk-popover [data-pk-option]")).toHaveCount(5);
+        await expect(page.locator(".pk-popover [data-pk-option]:not(.pk-popover [data-testid='topic-tipsHelp'] *)")).toHaveCount(0);
     });
 }
 
-test("Help: a level with the tips' switches and the keyboard shortcuts; keys in and out", async ({ page }) => {
+test("Help (help={false}): a level with the tips' switches and the keyboard shortcuts; keys in and out", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("?data=sales&lang=en");
+    await page.goto("?data=sales&lang=en&help=off");
     await page.locator('[data-testid="pivot-table"]').waitFor();
     const more = page.getByTestId("more");
     await more.focus();

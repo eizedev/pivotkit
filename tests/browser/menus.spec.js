@@ -711,7 +711,7 @@ test.describe("menus in levels", () => {
 
     test("Show explanations off hides every i and keeps the reasons; back on, the export formats explain themselves again", async ({ page }) => {
         await page.goto("?data=tickets");
-        // Show explanations (More, Help) off: no i anywhere, the reason stays (it is state)
+        // Show explanations (More) off: no i anywhere, the reason stays (it is state)
         await toolbar(page, "help");
         const show = page.getByTestId("show-explanations");
         await show.focus();
@@ -734,7 +734,7 @@ test.describe("menus in levels", () => {
         await page.getByTestId("show-explanations").focus();
         await page.getByTestId("show-explanations").press("Space");
         await expect(page.getByTestId("show-explanations")).toBeChecked();
-        // Escape goes back from Help, then closes More
+        // Escape closes More (its switches are on its first level); a second one finds nothing open
         await page.keyboard.press("Escape");
         await page.keyboard.press("Escape");
         await expect(page.locator(".pk-popover")).toHaveCount(0);

@@ -7,7 +7,7 @@ description: Use a pivotkit report with the keyboard alone and with a screen rea
 
 Every action in the report has a button or a menu entry, so drag and drop is never the only way.
 With the keyboard you reach every field, menu and value. A screen reader hears what each control is
-and what changed. In the report itself, **More**, **Help**, **Keyboard shortcuts** lists the keys.
+and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts** lists the keys ([Help](help.md)).
 
 ## Keys
 

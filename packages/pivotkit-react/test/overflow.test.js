@@ -2,7 +2,7 @@
 // takes in the report's language, and never more than needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, overflowHidden, toolbarRoom, toolbarTexts } from "../src/overflow.js";
+import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, overflowHidden, toolbarFit, toolbarRoom, toolbarTexts } from "../src/overflow.js";
 import { LABELS } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
@@ -73,4 +73,40 @@ test("toolbar room: the texts of the report's language, plus what a button has a
     assert.deepEqual([en.display, en.chartType, en.layout, en.options], [undefined, undefined, undefined, undefined]);
     // a host's own texts are measured as they are
     assert.equal(toolbarRoom(toolbarTexts({ ...LABELS.en, views: "Saved reports" }), (t) => t.length, chrome).views, 40 + "Saved reports".length + 6);
+});
+
+test("toolbar: the help's button shows its ? alone before any button moves into More (#919)", () => {
+    const present = ["data", "startOver", "views"];
+    const room = { undo: 18, redo: 18, export: 59, data: 30, startOver: 5, views: 10, more: 5, help: 25, helpShort: 8, fields: 12 };
+    const fixed = 100;
+    const all = fixed + 45;
+    // room for everything: the help keeps its text, nothing moves; without the help nothing of it counts
+    assert.deepEqual(toolbarFit(all + 25, false, present, room, true), { hidden: [], short: false });
+    assert.deepEqual(toolbarFit(all, false, present, room, false), { hidden: [], short: false });
+    // a little less: the "?" alone, and nothing moves
+    assert.deepEqual(toolbarFit(all + 24, false, present, room, true), { hidden: [], short: true });
+    assert.deepEqual(toolbarFit(all + 8, false, present, room, true), { hidden: [], short: true });
+    // less than that: the buttons go in their order, beside the "?"
+    assert.deepEqual(toolbarFit(all + 7, false, present, room, true), { hidden: ["data"], short: true });
+    // a narrow report has the Fields button too
+    assert.equal(toolbarFit(all + 25, true, present, room, true).short, true);
+    // for every width: the "?" alone only while the help's text does not fit beside every button, and
+    // a button gone only where it does not fit beside the "?"
+    for (let w = 0; w <= all + 40; w += 1) {
+        const { hidden, short } = toolbarFit(w, false, present, room, true);
+        const shown = present.filter((id) => !hidden.includes(id));
+        const need = (help, ids) => fixed + help + ids.reduce((n, id) => n + room[id], 0);
+        assert.equal(short, need(room.help, present) > w, `${w}: short`);
+        assert.ok(need(short ? room.helpShort : room.help, shown) <= w || shown.length === 0, `${w}: what shows fits`);
+        if (hidden.length) assert.equal(short, true, `${w}: a button moved before the help went short`);
+        for (const id of hidden) assert.ok(need(room.helpShort, shown) + room[id] > w, `${w}: ${id} would fit beside the "?"`);
+    }
+    // the estimate and the measured room both know the "?" alone: as drawn, else a button with its
+    // icon alone, at least a button's least width (a finger's on a touch screen)
+    assert.ok(TOOLBAR_ROOM.helpShort < TOOLBAR_ROOM.help);
+    const chrome = { text: 30, menu: 40, gap: 6, icon: 25 };
+    const measured = toolbarRoom(toolbarTexts(LABELS.de), (t) => t.length, chrome);
+    assert.deepEqual([measured.help, measured.helpShort], [30 + "Wie geht …?".length + 6, 31]);
+    assert.equal(toolbarRoom(toolbarTexts(LABELS.de), (t) => t.length, { ...chrome, least: 44 }).helpShort, 50);
+    assert.equal(toolbarRoom(toolbarTexts(LABELS.de), (t) => t.length, { ...chrome, alone: 20 }).helpShort, 26);
 });

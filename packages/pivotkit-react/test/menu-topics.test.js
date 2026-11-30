@@ -213,6 +213,30 @@ test("Table settings: totals as switches (off with the reason where they change 
     assert.equal(choice(byId(tableTopics({ view: two, labels: MENU.de, folding: { canExpand: true, canCollapse: true, why: {} }, act }), "rows"), "collapse-all").hint, "Nur Region zeigen");
 });
 
+test("More with the report's help: the group Tips and help, the help first, its button's switch, the tips' switches (#919)", () => {
+    const calls = [];
+    const act = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]) });
+    const topics = moreTopics({ labels: MENU.en, tips: { controls: true, on: true, canReset: true }, explanations: { on: true }, help: { inToolbar: true }, act });
+    assert.deepEqual(topics.map((t) => [t.id, t.kind, t.titled, t.title]), [["tipsHelp", "inline", true, "Tips and help"]]);
+    const group = topics[0];
+    assert.deepEqual(group.groups[0].choices.map((c) => c.id), ["open-help", "help-in-toolbar", "show-tips", "show-explanations", "reset-tips"]);
+    // the help keeps More's test id of its first entry, opens a dialog (the help) and closes More
+    assert.deepEqual([choice(group, "open-help").testId, choice(group, "open-help").text, choice(group, "open-help").closes], ["more-help", "How do I…?", true]);
+    // the keyboard shortcuts are the help's (its list's last row), not More's
+    assert.equal(byId(topics, "shortcuts"), undefined);
+    // the switch: taking the button out closes More, so the note on More shows; putting it back keeps More open
+    assert.deepEqual([choice(group, "help-in-toolbar").checkbox, choice(group, "help-in-toolbar").checked, choice(group, "help-in-toolbar").closes], [true, true, true]);
+    choice(group, "help-in-toolbar").run();
+    choice(group, "open-help").run();
+    assert.deepEqual(calls, [["helpInToolbar", false], ["openHelp"]]);
+    const off = moreTopics({ labels: MENU.en, tips: { controls: true, on: true, canReset: true }, explanations: null, help: { inToolbar: false }, act });
+    assert.deepEqual([choice(off[0], "help-in-toolbar").checked, choice(off[0], "help-in-toolbar").closes], [false, false]);
+    // help="more": no button, no switch; in German
+    const more = moreTopics({ labels: MENU.de, tips: { controls: false, on: true, canReset: false }, explanations: null, help: { inToolbar: null }, act });
+    assert.deepEqual(more[0].groups[0].choices.map((c) => [c.id, c.text]), [["open-help", "Wie geht …?"]]);
+    assert.equal(more[0].title, "Tipps und Hilfe");
+});
+
 test("More: Help first, a level with the tips' switches and the keyboard shortcuts as a level of its own (#580)", () => {
     const calls = [];
     const act = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]) });
