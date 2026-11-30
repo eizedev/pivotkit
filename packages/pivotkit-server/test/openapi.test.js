@@ -10,7 +10,8 @@ import { openApiDocument, REST_ROUTES } from "pivotkit-server/rest";
 import { presentedInput, presentedOutput } from "pivotkit-server/internal";
 import { RECORDS_INPUT, RECORDS_OUTPUT } from "../src/records.js";
 import { BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT } from "../src/browser.js";
-import { TOKEN, call, restServer, workspace } from "./helpers.js";
+import { TOKEN, call, restServer, untilReady, workspace } from "./helpers.js";
+import { localIssuer } from "./auth/local-issuer.js";
 
 const META = JSON.parse(readFileSync(new URL("./fixtures/openapi-3.1-schema.json", import.meta.url), "utf8"));
 
@@ -124,6 +125,48 @@ test("every route of the document is answered by the server (no 404 or 405), a m
         }
     } finally {
         await server.close();
+    }
+});
+
+// #1106: the rows route answered 502 SOURCE_UNAVAILABLE when its source failed, and the document named no 502
+test("a route lists 502 exactly when it answers 502 for a source that fails", async () => {
+    const local = await localIssuer();
+    const sources = {
+        broken: {
+            load: async () => {
+                throw new TypeError("database down");
+            },
+            link: "https://reports.example.com/"
+        }
+    };
+    const auth = { mode: "oauth", issuer: local.url, resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], defaultProfile: "staff" };
+    // a person whose profile reads the rows of the source, so the rows route reaches its load too
+    const server = await restServer({ sources, policy: { results: true, profiles: { staff: { records: ["broken"] } } }, output: { dir: "out" }, auth, http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() });
+    try {
+        await untilReady(server, 100);
+        const token = await local.token({ aud: "https://pk.example.com/api/v1", sub: "ana" });
+        const doc = openApiDocument();
+        const answered = [];
+        const listed = [];
+        for (const [path, methods] of Object.entries(doc.paths)) {
+            for (const [method, op] of Object.entries(methods)) {
+                const example = op.requestBody?.content["application/json"].example;
+                const body = example && Object.hasOwn(example, "source") ? { ...example, source: "broken" } : example;
+                const res = await call(`${server.url}${path.replace("{id}", "broken")}`, { method: method.toUpperCase(), body, token });
+                if (res.status === 502) {
+                    assert.equal(res.data.code, "SOURCE_UNAVAILABLE", `${method} ${path}`);
+                    answered.push(`${method} ${path}`);
+                }
+                if (Object.hasOwn(op.responses, "502")) {
+                    listed.push(`${method} ${path}`);
+                }
+            }
+        }
+        assert.ok(answered.includes("post /api/v1/sources/records"), answered.join(", "));
+        assert.deepEqual(listed, answered);
+    } finally {
+        await server.close();
+        await local.close();
     }
 });
 

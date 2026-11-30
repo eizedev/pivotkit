@@ -121,6 +121,9 @@
           "429": {
             "$ref": "#/components/responses/Problem429"
           },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           },
@@ -383,6 +386,9 @@
           "429": {
             "$ref": "#/components/responses/Problem429"
           },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           },
@@ -500,6 +506,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
@@ -660,6 +669,9 @@
           "429": {
             "$ref": "#/components/responses/Problem429"
           },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           },
@@ -762,6 +774,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
@@ -872,6 +887,9 @@
           "429": {
             "$ref": "#/components/responses/Problem429"
           },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           },
@@ -965,6 +983,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
@@ -1083,6 +1104,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
@@ -1213,6 +1237,9 @@
           "429": {
             "$ref": "#/components/responses/Problem429"
           },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           },
@@ -1304,6 +1331,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
@@ -5127,6 +5157,16 @@
       },
       "Problem429": {
         "description": "Too many requests: wait as Retry-After says.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Problem502": {
+        "description": "The source failed, or the server cannot read its print template, or (render, draft) the report could not be stored: give the operator the request id; retryable says whether to try again.",
         "content": {
           "application/problem+json": {
             "schema": {
