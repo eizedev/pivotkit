@@ -39,7 +39,7 @@ const EARLY_SECONDS = 15;
  * @property {number} [maxCells]  LIMIT_EXCEEDED: the server's limit of values
  * @property {number} [retryAfter]  BUSY: seconds the server asks to wait
  * @property {number} [retryAt]  busy: when the report reads again on its own (retryAtOf), ms since the epoch
- * @property {number} [retryIn]  busy: the whole seconds from the answer to retryAt, as the report says them once
+ * @property {number} [retryIn]  busy: the whole seconds from the answer to retryAt, as the report says them once (set with retryAt)
  * @property {boolean} [stopped]  busy again after the report read again on its own: it does not once more (use-server-rows.js)
  */
 

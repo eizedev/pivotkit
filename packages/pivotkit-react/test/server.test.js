@@ -201,14 +201,14 @@ test("the automatic try adds 0 to 20 % of the server's wait at random, so report
 });
 
 test("busy with the automatic try: the seconds left are shown, the wait is said once", () => {
-    const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, retryAt: 1 };
+    const failure = { state: /** @type {const} */ ("busy"), code: "BUSY", host: "h", retryAfter: 10, retryAt: 1, retryIn: 10 };
     const w = stateWords(failure, en, { locale: "en-US", left: 7 });
     assert.equal(w.text, "Many reports are loading at the moment. Trying again in 7 s.");
     assert.equal(w.said, "Many reports are loading at the moment. The report tries again in 10 seconds.");
     assert.equal(w.action, "retry");
     assert.equal(stateWords(failure, de, { locale: "de-DE", left: 3 }).text, "Gerade laden viele Berichte. Neuer Versuch in 3 s.");
     // without the automatic try: the server's wait as before, nothing said apart
-    assert.equal(stateWords({ ...failure, retryAt: undefined }, en, { locale: "en-US" }).said, undefined);
+    assert.equal(stateWords({ ...failure, retryAt: undefined, retryIn: undefined }, en, { locale: "en-US" }).said, undefined);
     // the wait with its random share is said, the one the count starts from (#1040)
     assert.equal(stateWords({ ...failure, retryIn: 12 }, en, { locale: "en-US", left: 12 }).said, "Many reports are loading at the moment. The report tries again in 12 seconds.");
 });

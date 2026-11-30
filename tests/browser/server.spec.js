@@ -177,7 +177,8 @@ const busy = (seconds) => ({ ...json(503, { code: "BUSY", requestId: "q3Zr8mT0aX
 
 /**
  * Makes the page's Math.random give `value`, before the page loads: the automatic try adds a random
- * share to the server's wait (#1040), and a spec that counts the wait needs to know it.
+ * share to the server's wait (#1040), and a spec that counts the wait needs to know it. Every other
+ * use gets the same value too, such as useFormName's ids: fine on these pages of one report.
  */
 const randomOf = (page, value) => page.addInitScript((v) => (Math.random = () => v), value);
 
