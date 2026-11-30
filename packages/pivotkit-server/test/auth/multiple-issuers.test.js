@@ -8,6 +8,7 @@ import { callerOf, checkConfig, createContext, present, validateOptions } from "
 import { exchangeTokenFor } from "../../src/auth.js";
 import { signedInForDelivery } from "../../src/delivery.js";
 import { everyIssuerScoped } from "../../src/issuer.js";
+import { exchangeIssuerOfSource } from "../../src/sources/auth.js";
 import { call, factsOf, mcpInitialize, mcpToolWorks, restServer, untilReady, workspace } from "../helpers.js";
 import { localIssuer, signingKey } from "./local-issuer.js";
 import { until } from "../../../../tests/until.js";
@@ -297,6 +298,31 @@ test("check-config: each issuer on a line of its own with its audience and scope
     const facts = factsOf((await checkConfig({ sources: SOURCES, auth, baseDir: workspace() })).text);
     assert.match(facts, /\n {2}issuer https:\/\/a\.example\.test\/ \(named to clients\)\n {2}issuer https:\/\/b\.example\.test\/ \(audience pivotkit-b, required scopes pivotkit:b\)\n/);
     await assert.rejects(checkConfig({ sources: SOURCES, auth: { ...auth, issuer: "https://a.example.test/" }, baseDir: workspace() }), /auth\.issuer: set it in the entries of auth\.issuers, or leave auth\.issuers out; not both/);
+});
+
+test("the issuer a source's token exchange serves is the one the options check settled, on the source or its backend", () => {
+    const one = "https://a.example.test/";
+    const two = [{ issuer: one }, { issuer: "https://b.example.test/" }];
+    const tokenExchange = (issuer) => ({ clientId: "p", clientSecret: { env: "X" }, audience: "api", ...(issuer ? { issuer } : {}) });
+    const backends = (issuer) => ({ backends: { platform: { url: "https://api.example.test/", auth: { tokenExchange: tokenExchange(issuer) } } } });
+    const sources = () => ({ own: { http: { url: "https://api.example.test/vms", auth: { tokenExchange: tokenExchange() } }, policy: { default: "hide" } }, viaBackend: { http: { backend: "platform", path: "/vms" }, policy: { default: "hide" } }, plain: { http: { url: "https://api.example.test/hosts" }, policy: { default: "hide" } } });
+    // one issuer: left out, it is that issuer, on the source and through its backend
+    const single = { auth: { mode: "oauth", issuer: one, resource: MCP_RESOURCE }, httpSources: backends(), sources: sources() };
+    validateOptions(single);
+    assert.equal(exchangeIssuerOfSource(single, single.sources.own), one);
+    assert.equal(exchangeIssuerOfSource(single, single.sources.viaBackend), one);
+    assert.equal(exchangeIssuerOfSource(single, single.sources.plain), null);
+    // two issuers: the one the backend names
+    const both = { auth: authOf(two, { allowInsecureIssuer: undefined }), httpSources: backends(two[1].issuer), sources: { viaBackend: sources().viaBackend } };
+    validateOptions(both);
+    assert.equal(exchangeIssuerOfSource(both, both.sources.viaBackend), two[1].issuer);
+    // the written options are not read a second time: what the check settled is the answer
+    both.httpSources.backends.platform.auth.tokenExchange.issuer = "https://elsewhere.example.test/";
+    single.sources.own.http.auth.tokenExchange.issuer = "https://elsewhere.example.test/";
+    assert.equal(exchangeIssuerOfSource(both, both.sources.viaBackend), two[1].issuer);
+    assert.equal(exchangeIssuerOfSource(single, single.sources.own), one);
+    // a source the options check never saw is a programmer error, not a guess
+    assert.throws(() => exchangeIssuerOfSource(single, sources().own), /checked \(validateOptions\) before it is used/);
 });
 
 test("a token exchange serves the people of its issuer only: another issuer's person finds no such source, and exchangeTokenFor sends no other issuer's token", async () => {
