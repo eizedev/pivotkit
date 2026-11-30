@@ -231,19 +231,12 @@ The model's own input goes to the server, and from there:
 - **Parameters** of an [HTTP source](reference/sources.md#http) go into the backend's address that
   the operator wrote, and so into the backend's access log. A code source's `load` receives them.
   pivotkit first checks each value against the parameter's type, pattern or list.
-- **Data in the request** (`source` `inline:`): a table the model sends. See
-  [details](reference/mcp.md#data).
-    - On MCP it has a fixed cap. On REST, with `data: true`, the body may be up to
-      `rest.data.maxBytes`, 10 MiB by default.
-    - The table is the model's, so no exposure policy applies: every field is `show` to the caller
-      who sent it.
-    - The server never caches it. It writes a report over it to the output directory. Over HTTP,
-      that report gets a link only the person who asked can open, a one-time link where you chose
-      that, or no link.
-    - The table may still be about people, such as a pasted list. The provider of the model had it
-      before pivotkit did.
-    - `"mcp": { "data": false }` switches it off on MCP, and a profile with `"data": false` switches
-      it off for that profile's callers. On REST it is off until a profile has `"data": true`.
+- **Data in the request** (`source` `inline:`): a table the model sends
+  ([details](reference/mcp.md#data)). The table is the model's, so no exposure policy applies: every
+  field is `show` to the caller who sent it. It may still be about people, such as a pasted list,
+  and the provider of the model had it before pivotkit did. [Data sent in a
+  request](privacy.md#inline) says what the server keeps of it, which link its report gets and how
+  to switch it off.
 
 ## Links and downloads { #links }
 
