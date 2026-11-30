@@ -39,7 +39,7 @@ test.describe("the menu at a clicked point of the chart", () => {
         await expect(page.getByTestId("drill-panel")).toHaveCount(0);
     });
 
-    test("an entry's field name is part of its name, as it tells the entries apart (#966)", async ({ page }) => {
+    test("an entry's field name is part of its name: it says which field the entry filters (#966)", async ({ page }) => {
         const chartEl = await mount(page, { type: "bar" });
         const at = await pointOf(chartEl, barMiddle, { series: SOFTWARE, index: NORTH });
         await page.mouse.click(at.x, at.y);

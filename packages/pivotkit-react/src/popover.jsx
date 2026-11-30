@@ -489,7 +489,7 @@ export const menuItemRole = (checked, checkbox) => (checked === undefined ? "men
 /**
  * The line under an option's text that a screen reader reads as the option's description: hidden
  * from its name (aria-hidden), the option points to it with aria-describedby and this `id`. Option and
- * levels.jsx's MenuItem share it; without `describes` the line stays part of the name.
+ * levels.jsx's MenuItem share it; `describes={false}` keeps the line in the name.
  * @param {{ id: string, describes?: boolean, testId?: string, children: React.ReactNode }} props
  */
 export function OptionLine({ id, describes = true, testId, children }) {
@@ -517,8 +517,8 @@ function secondLineOf({ hint, hintInName, reason, disabled }) {
  * that goes with the option (what it does, what it is now); `reason` says why a disabled option does
  * nothing and takes the hint's place while it is disabled (it is state, not an explanation: those go
  * into an "i"). A screen reader reads the second line as the option's description, not as part of its
- * name; `hintInName` keeps the hint in the name where it tells options apart (the field of the point
- * menu's "Only North").
+ * name; `hintInName` keeps the hint in the name where it says what the option acts on (the field
+ * that the point menu's "Only North" filters).
  * @param {{ onSelect: () => void, icon?: string, checked?: boolean, checkbox?: boolean, children: React.ReactNode, hint?: React.ReactNode, hintInName?: boolean,
  *   reason?: React.ReactNode, inMenu?: boolean, disabled?: boolean, danger?: boolean, tone?: "accent", testId?: string, current?: boolean }} props
  *   `checkbox`: a toggle of its own in a menu (menuitemcheckbox), not one of a set of choices;

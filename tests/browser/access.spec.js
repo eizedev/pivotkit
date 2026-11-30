@@ -177,6 +177,13 @@ test.describe("names, roles and sizes", () => {
         await expect(fresh).toHaveAccessibleName(TEXTS.newEmpty);
         await expect(fresh).toHaveAccessibleDescription(TEXTS.newHint);
         await page.keyboard.press("Escape");
+        // after a change Reset is on: what it does
+        await page.getByRole("button", { name: "Remove Region" }).click();
+        const resetOn = await startOver(page, "reset");
+        await expect(resetOn).not.toHaveAttribute("aria-disabled", "true");
+        await expect(resetOn).toHaveAccessibleName(TEXTS.reset);
+        await expect(resetOn).toHaveAccessibleDescription(TEXTS.resetHint);
+        await page.keyboard.press("Escape");
         // Export, an option outside a menu: PNG needs the chart
         await toolbar(page, "export");
         const png = page.getByTestId("export-png");
