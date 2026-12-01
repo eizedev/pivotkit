@@ -1,13 +1,14 @@
 // The report's "How do I…?" help (#919): its topics name the report's controls by their labels in
 // English and German, "Show me" plans what to open and mark for the report as it is, the card goes
 // beside what it marks, the docs links follow the host's docsUrl, and the host's `helpTopics` picks
-// the built-in questions and adds its own, checked, with the list's first HELP_LIST shown.
+// the built-in questions and adds its own, checked, with the list's first HELP_LIST shown; an own
+// question's Show me finds the page's element by its id only, in the report's tree and outwards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
 import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "../src/help-topics.js";
-import { offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
+import { hostElement, offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
 import { MENU } from "./helpers.js";
 
 const data = encode([
@@ -188,6 +189,15 @@ test("helpTopics: a wrong entry is left out with a warning that names it and why
         [own({ id: "a4", answer: { en: "Yes", de: 1 } }), /own\[0\] "a4".*answer/],
         [own({ id: "a5", group: "x".repeat(OWN_LIMITS.group + 1) }), /own\[0\] "a5".*group/],
         [own({ id: "a6", docs: 3 }), /own\[0\] "a6".*docs/],
+        // show: only an id, never a selector; its text as short as a question
+        [own({ id: "s1", show: "vpn-box" }), /own\[0\] "s1".*show must be/],
+        [own({ id: "s2", show: {} }), /own\[0\] "s2".*show must be/],
+        [own({ id: "s3", show: { target: "#vpn-box" } }), /own\[0\] "s3".*show must be/],
+        [own({ id: "s4", show: { target: "nav a" } }), /own\[0\] "s4".*show must be/],
+        [own({ id: "s5", show: { target: "x".repeat(OWN_LIMITS.id + 1) } }), new RegExp(`own\\[0\\] "s5".*target.*1 to ${OWN_LIMITS.id}`)],
+        [own({ id: "s6", show: { target: "vpn-box", text: "x".repeat(OWN_LIMITS.question + 1) } }), new RegExp(`own\\[0\\] "s6".*text 1 to ${OWN_LIMITS.question}`)],
+        [own({ id: "s7", show: { target: "vpn-box", text: "<i>Here</i>" } }), /own\[0\] "s7".*markup/],
+        [own({ id: "s8", show: { target: "vpn-box", text: "" } }), /own\[0\] "s8".*show must be/],
         ["text", /own\[0\]/]
     ];
     for (const [entry, why] of bad) {
@@ -266,4 +276,49 @@ test("an own question's link: its own address, else the host's function, never t
     assert.equal(docsHref(script, undefined, site), null);
     const [relative] = helpTopicsOf({ builtIn: false, own: [own({ docs: "/wiki/vpn" })] });
     assert.equal(docsHref(relative, undefined, site), "/wiki/vpn");
+});
+
+test("an own question's Show me: an element's id, its card text or none; without show, no Show me", () => {
+    const [plain, bare, said] = helpTopicsOf({
+        builtIn: false,
+        own: [own(), own({ id: "b", show: { target: "vpn-box" } }), own({ id: "c", show: { target: "vpn_box-2", text: { en: "Here it is.", de: "Hier ist es." } } })]
+    });
+    assert.equal(plain.show, undefined);
+    assert.deepEqual(bare.show, { target: "vpn-box", text: null });
+    assert.deepEqual(said.show, { target: "vpn_box-2", text: { en: "Here it is.", de: "Hier ist es." } });
+    assert.deepEqual(helpTopicsOf({ builtIn: false, own: [own({ show: { target: "x", text: "One text" } })] })[0].show.text, { en: "One text", de: "One text" });
+    // the sentence where the page has no such element, in both languages
+    assert.ok(HELP_TEXTS.en.noTarget && HELP_TEXTS.de.noTarget);
+});
+
+test("an own question's element: by its id in the report's tree, then outwards through each shadow host, never the report's own or a hidden one", () => {
+    /** A tree (a document or a shadow root) holding elements by id; a shadow root has its host. */
+    const tree = (ids, host = null) => ({ host, getElementById: (id) => ids[id] ?? null });
+    const el = (name, root, shown = true) => ({ name, getRootNode: () => root, getClientRects: () => (shown ? [{}] : []) });
+    const report = { contains: (n) => n?.name === "inside", getRootNode: () => null };
+    // the report in the document (pivotkit-react on a page)
+    const doc = tree({});
+    doc.getElementById = (id) => ({ box: el("box", doc), mine: { name: "inside" }, folded: el("folded", doc, false) })[id] ?? null;
+    report.getRootNode = () => doc;
+    assert.equal(hostElement(report, "box")?.name, "box");
+    assert.equal(hostElement(report, "nope"), null);
+    // one the page does not show (display: none) has nothing to ring
+    assert.equal(hostElement(report, "folded"), null);
+    // one of the report's own is never marked
+    assert.equal(hostElement(report, "mine"), null);
+    // the report in a shadow root (pivotkit-element, or a React host's): the shadow root first, then the
+    // page around its host; an element of the report's own there is passed over for the page's
+    const page = tree({ box: el("page-box", null), shared: el("page-shared", null) });
+    const host = el("host", page);
+    const shadow = tree({ shared: { name: "inside" }, near: el("near", null) }, host);
+    report.getRootNode = () => shadow;
+    assert.equal(hostElement(report, "near")?.name, "near");
+    assert.equal(hostElement(report, "box")?.name, "page-box");
+    assert.equal(hostElement(report, "shared")?.name, "page-shared");
+    // nested: a shadow root inside another one, out to the document
+    const outer = tree({ mid: el("mid", null) }, el("outer-host", page));
+    const inner = tree({}, el("inner-host", outer));
+    report.getRootNode = () => inner;
+    assert.equal(hostElement(report, "mid")?.name, "mid");
+    assert.equal(hostElement(report, "box")?.name, "page-box");
 });

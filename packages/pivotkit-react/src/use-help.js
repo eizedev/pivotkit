@@ -17,8 +17,10 @@ import { useEffect, useRef, useState } from "react";
 const helpMode = (value) => (value === false || value === "false" ? "off" : value === "more" ? "more" : "on");
 
 /**
+ * @typedef {{ key: string, text: string, target?: string }} Guide  what "Show me" marks: the report's
+ *   control by its key, or the page's element by its id (`target`, an own question's), and the step its card says
  * @typedef {object} HelpState
- * @property {{ key: string, text: string } | null} guide  the control "Show me" marks and the step its card says (help-guide.jsx)
+ * @property {Guide | null} guide  what "Show me" marks and the step its card says (help-guide.jsx)
  * @property {boolean} hint  the note on More once the reader took the button out of the toolbar, until the next press or key
  * @property {number} request  More's "How do I…?" with the button in the toolbar: a click on it
  * @property {boolean} atMore  More's "How do I…?" without the button: the help at More
@@ -41,7 +43,7 @@ export function useHelp(props, dismissed) {
     const [act] = useState(() => {
         const set = (/** @type {Partial<HelpState>} */ patch) => setState((s) => ({ ...s, ...patch }));
         return {
-            setGuide: (/** @type {HelpState["guide"]} */ guide) => set({ guide }),
+            setGuide: (/** @type {Guide | null} */ guide) => set({ guide }),
             endGuide: () => set({ guide: null }),
             endHint: () => set({ hint: false }),
             closeAtMore: () => set({ atMore: false }),

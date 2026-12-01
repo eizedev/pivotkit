@@ -173,6 +173,7 @@ export { EVENTS };
  * @property {HelpText} answer  shown as text; a line break starts a paragraph
  * @property {HelpText} [group]  a heading of its own, or a built-in group's id; without it "General"
  * @property {string | false} [docs]  the address "Read more" opens, or false for none
+ * @property {{ target: string, text?: HelpText }} [show]  "Show me" rings the page's element with the id `target` (like `id`) and its card says `text`, else the answer's first paragraph
  * @typedef {object} HelpTopicsInput  the help's questions (helpTopics)
  * @property {boolean | string[]} [builtIn]  true (default) every built-in question, false none, a list of ids only those
  * @property {HelpTopicInput[]} [own]  the page's own questions, listed first

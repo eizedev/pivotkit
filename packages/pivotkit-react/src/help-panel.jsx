@@ -3,7 +3,8 @@
  * box of them in their groups, the keyboard shortcuts as its last row. A question opens its answer
  * as a level in place, as a menu's topic does, with Back: its steps, "Show me" (help-guide.jsx) and
  * the docs page that owns the topic. Where the report has nothing to show for it, one sentence says
- * so instead of "Show me". A question of the host's own (`helpTopics`) shows its answer and its link.
+ * so instead of "Show me". A question of the host's own (`helpTopics`) shows its answer and its link,
+ * and "Show me" where it names an element of the page that is there.
  * The list shows the first HELP_LIST questions and says that the search finds more (helpList).
  * Escape in a level goes back to the list; on the list it closes the help. Loaded with the help
  * (help-module.js).
@@ -15,7 +16,7 @@ import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Shortcuts } from "./shortcuts.jsx";
 import { HELP_LIST, HELP_TEXTS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "./help-topics.js";
-import { offered, offeredSteps, showPlan } from "./help-show.js";
+import { hostElement, offered, offeredSteps, showPlan } from "./help-show.js";
 import { startGuide } from "./help-guide.jsx";
 
 /** The level of the keyboard shortcuts, beside the topics' ids. */
@@ -25,7 +26,7 @@ const SHORTCUTS = "shortcuts";
  * @typedef {object} HelpReport  what the help reads of the report and does in it (helpReport)
  * @property {() => import("./help-show.js").ShowState} state
  * @property {() => HTMLElement | null} root
- * @property {(guide: { key: string, text: string } | null) => void} setGuide
+ * @property {(guide: import("./use-help.js").Guide | null) => void} setGuide
  * @property {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @property {string} mod  "⌘" on a Mac, else "Ctrl+"
  */
@@ -104,21 +105,52 @@ const Section = ({ section, titleId, t, lang, open }) => (
 );
 
 /**
- * A host's question: its answer as text, a paragraph per line, and its link.
- * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport }} props
+ * A host's question: its answer as text, a paragraph per line, and its link. Where it names an
+ * element of the page (`show`), "Show me" rings it and its card says the question's `text`, else the
+ * answer's first paragraph; where the element is not there, one sentence says so instead.
+ * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
  */
-const OwnAnswer = ({ topic, t, lang, report }) => (
-    <>
-        <div className="pk-help-answer" data-testid="help-answer">
-            {topic.answer[lang].split(/\n+/).filter((line) => line.trim()).map((line, i) => (
-                <p key={i}>{line}</p>
-            ))}
-        </div>
-        <div className="pk-help-actions">
-            <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} />
-        </div>
-    </>
-);
+function OwnAnswer({ topic, t, lang, report, close }) {
+    const paragraphs = topic.answer[lang].split(/\n+/).filter((line) => line.trim());
+    const [gone, setGone] = useState(false);
+    const { show: own } = topic;
+    const there = () => {
+        const root = report.root();
+        return own && root ? hostElement(root, own.target) : null;
+    };
+    const none = Boolean(own) && (gone || !there());
+    const show = () => {
+        // looked up again: the page may have taken it away while the answer showed
+        if (!own || !there()) {
+            setGone(true);
+            return;
+        }
+        close();
+        report.setGuide({ key: `own:${topic.id}`, text: own.text ? own.text[lang] : paragraphs[0], target: own.target });
+    };
+    return (
+        <>
+            <div className="pk-help-answer" data-testid="help-answer">
+                {paragraphs.map((line, i) => (
+                    <p key={i}>{line}</p>
+                ))}
+            </div>
+            {none ? (
+                <p className="pk-hint" data-testid="help-none">
+                    {t.noTarget}
+                </p>
+            ) : null}
+            <div className="pk-help-actions">
+                {own && !none ? (
+                    <button type="button" className="pk-btn pk-help-show" onClick={show} data-testid="help-show">
+                        {t.showMe}
+                    </button>
+                ) : null}
+                <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} />
+            </div>
+        </>
+    );
+}
 
 /**
  * A topic's answer: its steps, "Show me" or why there is nothing to show, and its docs.
@@ -225,7 +257,7 @@ export function HelpPanel({ labels, ctx, close }) {
                     </h3>
                 </div>
                 <div className="pk-level-body pk-help-body" role="group" aria-labelledby={`${id}-t`}>
-                    {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer topic={topic} t={t} lang={lang} report={report} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
+                    {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
                 </div>
             </div>
         );

@@ -62,6 +62,7 @@ test("the docs state the help's limits as the code has them", () => {
     assertStates(layout, "docs/reference/react-layout.md", `1 to ${OWN_LIMITS.id} letters`);
     assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.question} characters`, `at most ${OWN_LIMITS.answer.toLocaleString("en-US")}`);
     assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.group} characters`);
+    assertStates(layout, "docs/reference/react-layout.md", "`target` is an id like `id`", `\`text\` has at most ${OWN_LIMITS.question}`);
     assertStates(layout, "docs/reference/react-layout.md", `At most ${OWN_LIMITS.count} own questions`);
     // every built-in id and every reserved one is listed
     assertStates(layout, "docs/reference/react-layout.md", "help's own parts", ...HELP_RESERVED.map((id) => `\`${id}\``));

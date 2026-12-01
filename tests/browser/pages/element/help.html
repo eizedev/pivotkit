@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>pivot-report with own help questions that point at the page</title>
+<style>
+    .below { height: 1400px; }
+    #access-form { padding: 16px; border: 1px solid #888; border-radius: 6px; box-shadow: 0 1px 2px #0003; }
+    #folded { display: none; }
+</style>
+<script type="module" src="../packages/pivotkit-element/dist/index.js"></script>
+<script type="module" src="./element-help.js"></script>
+</head>
+<body>
+<pivot-report id="report" storage-key="help-page" height="560"></pivot-report>
+<div class="below"></div>
+<section id="access-form" data-own="kept">
+    <h2>Request access</h2>
+    <button type="button" id="request">Request</button>
+</section>
+<p id="folded">Folded away</p>
+<div id="frame"></div>
+</body>
+</html>

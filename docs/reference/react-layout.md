@@ -326,7 +326,7 @@ others. An own question is an object:
 
 - `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
   help's own parts: `shortcuts`, `search`, `list`, `more`, `nothing`, `panel`, `title`, `back`,
-  `steps`, `answer`, `none`, `show`, `card`, `moved`, `in-toolbar` and `docs`.
+  `steps`, `answer`, `none`, `show`, `card`, `moved`, `in-toolbar`, `ring` and `docs`.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
   `{ en, de }`. Without `de`, a German report shows `en`. A line break in the answer starts a paragraph.
 - `group`: a built-in group's id (`fields`, `filter`, `calculate`, `output`) or a heading of its own
@@ -335,18 +335,28 @@ others. An own question is an object:
 - `docs`: the address of "Read more in the docs", or `false` for none. Without it, a `docsUrl`
   function gives the address for the question's id. A base URL or `false` in `docsUrl` does not
   apply to own questions.
+- `show`: `{ target, text }`, optional. With it, the answer has **Show me**: it scrolls the page's
+  element with the id `target` into view, rings it and says `text` on the card, else the answer's
+  first paragraph. `target` is an id like `id` above, never a selector; `text` has at most 200
+  characters, like `question`. Where the element is not there, the answer says so instead.
+
+**Show me** of an own question looks the id up with `getElementById` in the document or shadow root
+the report is in, then in the tree of each shadow host around it, out to the document. So the web
+component finds an element of the page around `<pivot-report>`. An element inside another shadow
+root, one of the report's own, or one the page does not show (`display: none`) is not found.
 
 The help shows these texts as text. A text with `<` before a letter, `/`, `!` or `?` reads as
-markup and is refused. An own question has no **Show me**. At most 50 own questions count. A wrong
-entry is left out, and the console says once which one and why, when the help first opens. A wrong
-`builtIn` lists every built-in question, a wrong `own` none of its own.
+markup and is refused. At most 50 own questions count. A wrong entry is left out, and the console
+says once which one and why, when the help first opens. A wrong `builtIn` lists every built-in
+question, a wrong `own` none of its own.
 
 ```jsx
 <PivotReport
   data={rows}
   helpTopics={{
     builtIn: ["filter", "top-n", "chart", "export"],
-    own: [{ id: "access", question: { en: "Who may see this data?", de: "Wer darf diese Daten sehen?" }, answer: "Your team lead grants access.", docs: "https://intranet.example/pivot-access" }]
+    own: [{ id: "access", question: { en: "Who may see this data?", de: "Wer darf diese Daten sehen?" }, answer: "Your team lead grants access.", docs: "https://intranet.example/pivot-access" },
+          { id: "request", question: "Where do I ask for access?", answer: "Use the form Request access next to the report.", show: { target: "access-form" } }]
   }}
 />
 ```
@@ -355,6 +365,8 @@ entry is left out, and the console says once which one and why, when the help fi
 - **Show me** clicks the button of the step's menu (a chip, a field's "⋯", Export, Views, Data) and
   marks the entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
   (`role="status"`) in the top layer says the step until a press, Enter, Space or Escape, or the menu closing.
+  An element of the page is not marked: the report draws the same ring over it (`help-ring`), and
+  the card ends when the element leaves the page too.
 - The built-in questions are English and German; a report in another language shows them in English.
 
 ## Form fields
@@ -388,7 +400,7 @@ the layout:
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
 | `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
-| `help`, `help-<topic>`, `help-show`, `help-card` | the help's button, a question of its list, Show me, the card beside what Show me marks (`[data-pk-guided]`) |
+| `help`, `help-<topic>`, `help-show`, `help-card`, `help-ring` | the help's button, a question of its list, Show me, the card beside what Show me marks (`[data-pk-guided]`), the ring over a page's element |
 
 ## Popovers and the host page
 

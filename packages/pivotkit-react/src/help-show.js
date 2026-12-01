@@ -4,7 +4,8 @@
  * marks there once the menu shows it (its key: HelpContext's `guide`, help.js), the step the card
  * beside it says, and what has to open first (the zones folded away, the field list folded to its
  * rail or in its drawer). Where the report has nothing to show (no field in Rows), the sentence that
- * says so instead. Pure, tested without a DOM; help-guide.jsx runs it.
+ * says so instead. Pure, tested without a DOM; help-guide.jsx runs it. An own question of the host's
+ * rings an element of the page instead (hostElement).
  *
  * Controls are found as the browser tests find them, by their test ids and zones (`open`, a selector
  * inside the report); `at` picks one of several matches (the second chip of Rows).
@@ -140,6 +141,26 @@ export function offered(topic, features) {
  * @param {ShowState["features"]} features
  */
 export const offeredSteps = (topic, features) => topic.steps.filter((s) => !s.needs || features[s.needs]);
+
+/**
+ * The page's element of an own question's "Show me" (its `show.target`, an id): looked up with
+ * getElementById in the report's tree (the document, or the shadow root a React host mounts the report
+ * in), then in the tree of each shadow host outwards to the document. So pivotkit-element finds it in
+ * the page around `<pivot-report>`. An element inside another shadow root is not found, nor one of the
+ * report's own, nor one the page does not show (no box: display none, or not in a slot).
+ * @param {HTMLElement} root  the report
+ * @param {string} id
+ * @returns {HTMLElement | null}
+ */
+export function hostElement(root, id) {
+    for (let tree = /** @type {any} */ (root.getRootNode()); tree; tree = tree.host?.getRootNode() ?? null) {
+        const el = tree.getElementById?.(id);
+        if (el && !root.contains(el) && el.getClientRects().length) {
+            return el;
+        }
+    }
+    return null;
+}
 
 /** The room kept between the card and what it stands beside, and to the window's edge. */
 const CARD_GAP = 8;

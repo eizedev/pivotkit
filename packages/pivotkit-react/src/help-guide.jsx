@@ -5,14 +5,17 @@
  * draws its ring, [data-pk-guided]). A small card beside it says the step until the reader acts: a
  * press or a key that runs it, or the menu closing - one Escape closes the menu and ends it with it.
  * The card is in the browser's top layer, shown after the menu (a bottom sheet too), so it is above
- * it; it takes no focus, the marked control has it. Loaded with the help (help-module.js).
+ * it; it takes no focus, the marked control has it. An own question's "Show me" marks an element of
+ * the page instead (`target`, help-show.js: hostElement): the report's styles do not reach it, so a
+ * ring of the same look is drawn over it in the report's layer, below the card. Loaded with the help
+ * (help-module.js).
  */
 
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hasTopLayer, LayerContext, useTopLayer } from "./popover.jsx";
 import { fromOrigin, viewportOf } from "./place.js";
-import { placeBeside } from "./help-show.js";
+import { hostElement, placeBeside } from "./help-show.js";
 
 /** How long "Show me" waits for what it opens (a menu loads on demand), in ms. */
 const WAIT_MS = 4000;
@@ -71,7 +74,7 @@ function markKey(root, mark) {
  * opens with a click on its button.
  * @param {import("./help-show.js").ShowPlan} plan  one with a `mark`
  * @param {string} text  the step the card says
- * @param {{ root: HTMLElement, setGuide: (guide: { key: string, text: string } | null) => void }} report
+ * @param {{ root: HTMLElement, setGuide: (guide: import("./use-help.js").Guide | null) => void }} report
  */
 export async function startGuide(plan, text, { root, setGuide }) {
     openFirst(root, plan.first);
@@ -99,15 +102,19 @@ export async function startGuide(plan, text, { root, setGuide }) {
 }
 
 /**
- * The card of "Show me" beside the marked control, while it is there and until the reader acts.
- * @param {{ guide: { key: string, text: string }, root: HTMLElement | null, onEnd: () => void }} props
+ * The card of "Show me" beside the marked control, while it is there and until the reader acts, and
+ * the ring over a marked element of the page.
+ * @param {{ guide: import("./use-help.js").Guide, root: HTMLElement | null, onEnd: () => void }} props
  */
 export function GuideCard({ guide, root, onEnd }) {
     const { layer } = useContext(LayerContext);
     const [marked, setMarked] = useState(/** @type {HTMLElement | null} */ (null));
     const [said, setSaid] = useState("");
     const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+    const ring = useRef(/** @type {HTMLDivElement | null} */ (null));
     const [pos, setPos] = useState(/** @type {{ top: number, left: number } | null} */ (null));
+    const [box, setBox] = useState(/** @type {{ top: number, left: number, width: number, height: number } | null} */ (null));
+    const { target } = guide;
     const end = useRef(onEnd);
     useEffect(() => {
         end.current = onEnd;
@@ -117,7 +124,7 @@ export function GuideCard({ guide, root, onEnd }) {
         if (!root) {
             return undefined;
         }
-        const find = () => /** @type {HTMLElement | null} */ (layer?.querySelector("[data-pk-guided]") ?? root.querySelector("[data-pk-guided]"));
+        const find = () => (target ? hostElement(root, target) : /** @type {HTMLElement | null} */ (layer?.querySelector("[data-pk-guided]") ?? root.querySelector("[data-pk-guided]")));
         let found = /** @type {HTMLElement | null} */ (null);
         const check = () => {
             const el = find();
@@ -140,7 +147,7 @@ export function GuideCard({ guide, root, onEnd }) {
             mo.disconnect();
             clearTimeout(timer);
         };
-    }, [root, layer, guide.key]);
+    }, [root, layer, guide.key, target]);
     // the reader acts: a press anywhere, Enter or Space, Escape
     useEffect(() => {
         if (!marked) {
@@ -177,27 +184,41 @@ export function GuideCard({ guide, root, onEnd }) {
         }
         let frame = 0;
         const place = () => {
-            const box = (marked.closest(".pk-popover") ?? marked).getBoundingClientRect();
-            const next = placeBeside(box, { width: el.offsetWidth, height: el.offsetHeight }, viewportOf(el.ownerDocument));
+            // a page's element taken away: nothing left to point at
+            if (!marked.isConnected) {
+                end.current();
+                return;
+            }
+            const beside = (marked.closest(".pk-popover") ?? marked).getBoundingClientRect();
+            const next = placeBeside(beside, { width: el.offsetWidth, height: el.offsetHeight }, viewportOf(el.ownerDocument));
             const probe = el.hasAttribute("popover") ? null : layer?.querySelector(".pk-origin");
-            const at = probe ? fromOrigin(next, probe.getBoundingClientRect()) : next;
+            const origin = probe ? probe.getBoundingClientRect() : { top: 0, left: 0 };
+            const at = fromOrigin(next, origin);
             setPos((p) => (p && p.top === at.top && p.left === at.left ? p : at));
+            if (target) {
+                const r = fromOrigin({ top: beside.top, left: beside.left, width: beside.width, height: beside.height }, origin);
+                setBox((b) => (b && b.top === r.top && b.left === r.left && b.width === r.width && b.height === r.height ? b : r));
+            }
             frame = requestAnimationFrame(place);
         };
         place();
         return () => cancelAnimationFrame(frame);
-    }, [marked, layer]);
+    }, [marked, layer, target]);
     const [top] = useState(() => hasTopLayer());
-    // after the menu: drawn above it, a bottom sheet too
-    useTopLayer(Boolean(marked), [ref], marked, layer);
+    // after the menu: drawn above it, a bottom sheet too; the ring before the card, so the card is above it
+    useTopLayer(Boolean(marked), [ring, ref], marked, layer);
     if (!marked || !layer) {
         return null;
     }
-    const style = pos ? { top: pos.top, left: pos.left } : { top: 0, left: 0, visibility: /** @type {const} */ ("hidden") };
+    const hidden = { top: 0, left: 0, visibility: /** @type {const} */ ("hidden") };
+    const inTopLayer = top ? { popover: "manual" } : {};
     return createPortal(
-        <div ref={ref} {...(top ? { popover: "manual" } : {})} className="pk-guide-card" role="status" style={style} data-testid="help-card">
-            {said}
-        </div>,
+        <>
+            {target ? <div ref={ring} {...inTopLayer} className="pk-guide-ring" style={box ?? hidden} data-testid="help-ring" /> : null}
+            <div ref={ref} {...inTopLayer} className="pk-guide-card" role="status" style={pos ?? hidden} data-testid="help-card">
+                {said}
+            </div>
+        </>,
         layer
     );
 }

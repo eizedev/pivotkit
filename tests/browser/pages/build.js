@@ -16,7 +16,8 @@
 //   pivotkit-element, which loads from dist/packages/pivotkit-element/dist/ as it ships (npm run
 //   build -w pivotkit-element first). Among them: two elements, properties set before the
 //   definition, the package loaded twice, a strict CSP,
-//   listener and observer counts, the <style> fallback, a page with its own React, the element next to
+//   listener and observer counts, the <style> fallback, a page with its own React, own help questions
+//   that point at elements of the page (element-help.html), the element next to
 //   a fixed navigation (element-nav.html, nav-shell.js). The element example
 //   (examples/element/) is copied to dist/examples/element/ next to it, at the same relative path as
 //   in the repository.

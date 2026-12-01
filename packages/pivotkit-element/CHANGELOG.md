@@ -12,7 +12,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   (`"false"`, `"more"`) and `docs-url` (a URL or `"false"`); `docsUrl` also takes a function as a
   property. Its list and Show me are a load group of their own after the menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - The property `helpTopics`, as pivotkit-react's prop: the built-in questions to list and the page's
-  own questions ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+  own questions, with Show me on an element of the page by its id ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 
 ### Changed
 

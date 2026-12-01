@@ -3992,6 +3992,18 @@
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
+/* the same ring over an element of the host page that an own question's "Show me" marks
+   (help-guide.jsx): the report's styles do not reach the page, so it is drawn in the report's layer */
+.pk-guide-ring {
+    position: fixed;
+    z-index: 61;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
+    pointer-events: none;
+}
+
 .pk-guide-card {
     position: fixed;
     z-index: 61;

@@ -26,7 +26,8 @@ itself: about fields, filtering and sorting, calculating, charts, the rows behin
       own docs instead, or leave the link out. Saving, sharing and your own files show where the
       application offers them.
     - An application may add questions of its own, which come first, and leave some of these out.
-      Its own questions have an answer but no **Show me**.
+      Its own questions have an answer, and **Show me** where they are about a place on the
+      application's page: it rings that place.
     - The last row, **Keyboard shortcuts**, lists the keys ([Keyboard](keyboard.md)).
 
 ## Help in More { #help-in-more }

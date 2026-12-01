@@ -10,8 +10,9 @@
  * A step with `needs` shows only where the host offers that feature.
  *
  * The host's `helpTopics` picks the built-in questions and adds its own (helpTopicsOf): an own
- * question has its answer as text and no "Show me". The list shows the first HELP_LIST questions;
- * the search finds the rest (helpList).
+ * question has its answer as text, and "Show me" only where it names an element of the page by its
+ * id (`show`, help-show.js: hostElement). The list shows the first HELP_LIST questions; the search
+ * finds the rest (helpList).
  */
 
 import { fill } from "./labels.js";
@@ -48,6 +49,7 @@ export const HELP_TEXTS = Object.freeze({
         noDate: "This data has no date field.",
         noDateAxis: "There is no date field in {rows} or {columns} yet. Add one first.",
         noField: "This report has no fields.",
+        noTarget: "There is nothing to show on this page.",
         moved: "Help is now under {more}."
     },
     de: {
@@ -64,6 +66,7 @@ export const HELP_TEXTS = Object.freeze({
         noDate: "Diese Daten haben kein Datumsfeld.",
         noDateAxis: "In {rows} oder {columns} steht noch kein Datumsfeld. Füge zuerst eines hinzu.",
         noField: "Dieser Bericht hat keine Felder.",
+        noTarget: "Auf dieser Seite gibt es dazu nichts zu zeigen.",
         moved: "Die Hilfe ist jetzt unter {more}."
     }
 });
@@ -260,12 +263,14 @@ export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answ
  * @property {HelpText} answer  shown as text; a line break starts a paragraph
  * @property {HelpText} [group]  a heading of its own, or a built-in group's id; without it "General"
  * @property {string | false} [docs]  the address "Read more" opens, or false for none
+ * @property {{ target: string, text?: HelpText }} [show]  "Show me" rings the page's element with the id `target` (like `id`) and its card says `text`, else the answer's first paragraph
  * @typedef {{ builtIn?: boolean | string[], own?: HelpTopicInput[] }} HelpTopicsInput
- * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false }} OwnTopic
+ * @typedef {{ target: string, text: Text | null }} OwnShow
+ * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false, show?: OwnShow }} OwnTopic
  */
 
 /** The help's own test ids after "help-" (help-*.jsx), which no question may take. */
-export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "show", "card", "moved", "in-toolbar", "docs"]);
+export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "show", "card", "moved", "in-toolbar", "ring", "docs"]);
 
 /** Markup in a host's text ("<" and a letter, "/", "!" or "?"): the help shows text as it is, so a tag would show as written. */
 const MARKUP = /<[a-z!/?]/i;
@@ -282,6 +287,23 @@ function hostText(value, max) {
     return [text.en, text.de].every((t) => typeof t === "string" && t.trim() && t.length <= max && !MARKUP.test(t)) ? text : null;
 }
 
+/** One id: what an own question's `id` and its `show.target` may be. */
+const ID = /^[\w-]+$/;
+
+/** Whether a value is an id of 1 to OWN_LIMITS.id letters, digits, "-" or "_". @param {unknown} value */
+const isId = (value) => typeof value === "string" && ID.test(value) && value.length <= OWN_LIMITS.id;
+
+/**
+ * An own question's `show` checked: { target, text } (text null: the answer's), or null where it is
+ * wrong. Only an id, never a selector: the report looks it up with getElementById.
+ * @param {any} show
+ * @returns {OwnShow | null}
+ */
+function ownShow(show) {
+    const text = show?.text === undefined ? null : hostText(show.text, OWN_LIMITS.question);
+    return isId(show?.target) && (show.text === undefined || text) ? { target: show.target, text } : null;
+}
+
 /**
  * An own question checked, or what is wrong with it.
  * @param {any} entry
@@ -289,8 +311,8 @@ function hostText(value, max) {
  * @returns {OwnTopic | string}
  */
 function ownTopic(entry, taken) {
-    const { id, group = "general", docs } = entry ?? {};
-    if (typeof id !== "string" || !/^[\w-]+$/.test(id) || id.length > OWN_LIMITS.id) {
+    const { id, group = "general", docs, show } = entry ?? {};
+    if (!isId(id)) {
         return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_"`;
     }
     if (taken.has(id)) {
@@ -308,7 +330,14 @@ function ownTopic(entry, taken) {
     if (wrong) {
         return `${wrong} must be 1 to ${OWN_LIMITS[wrong]} characters of text or { en, de }, without markup${wrong === "group" ? ", or a built-in group's id" : ""}`;
     }
-    return docs === undefined || docs === false || typeof docs === "string" ? /** @type {OwnTopic} */ (topic) : "docs must be an address or false";
+    if (docs !== undefined && docs !== false && typeof docs !== "string") {
+        return "docs must be an address or false";
+    }
+    if (show === undefined) {
+        return /** @type {OwnTopic} */ (topic);
+    }
+    const checked = ownShow(show);
+    return checked ? /** @type {OwnTopic} */ ({ ...topic, show: checked }) : `show must be { target, text? }: target an element's id of 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_", text 1 to ${OWN_LIMITS.question} characters of text or { en, de }, without markup`;
 }
 
 /**

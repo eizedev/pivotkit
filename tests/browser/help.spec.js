@@ -4,8 +4,8 @@
 // width, light and dark, English and German; Escape goes back and gives the focus back; More holds
 // the help and its button's switch; help={false} and help="more"; a host's docsUrl in every link;
 // the web component's shadow root; a host's own questions (helpTopics): listed first, a built-in one
-// left out, past HELP_LIST only by the search, their own links.
-// tests/help-docs.test.js checks that the docs anchors exist, pivotkit-react's
+// left out, past HELP_LIST only by the search, their own links, and Show me on an element of the page
+// (pages/element/help.html). tests/help-docs.test.js checks that the docs anchors exist, pivotkit-react's
 // test/help.test.js what Show me plans for each question and how helpTopics is checked.
 import { expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
 import { HELP_LIST, HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
@@ -380,5 +380,119 @@ test.describe("a page's own questions", () => {
         await host.getByTestId("help-q2").click();
         await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://wiki.example/q2");
         expect(warnings.filter((w) => w.startsWith("pivotkit: helpTopics"))).toEqual([expect.stringMatching(/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/)]);
+    });
+});
+
+test.describe("an own question's Show me on an element of the page", () => {
+    /** The element page with own questions that point at the page (pages/element/help.html), settled. */
+    async function openOwn(page, id) {
+        await page.goto("pages/element-help.html");
+        const host = page.locator("#report");
+        await expect(host.locator(".pk-root")).toBeVisible();
+        await toolbar(host, "more");
+        await page.keyboard.press("Escape");
+        await host.getByTestId("help").click();
+        await host.getByTestId(`help-${id}`).click();
+        return host;
+    }
+
+    /** The target's and the ring's boxes, whether the target is in the window, and the ring's shadow. */
+    const boxes = (page) =>
+        page.evaluate(() => {
+            const target = document.getElementById("access-form").getBoundingClientRect();
+            const ring = document.getElementById("report").shadowRoot.querySelector('[data-testid="help-ring"]');
+            const r = ring?.getBoundingClientRect();
+            const near = (a, b) => Math.abs(a - b) <= 1;
+            return {
+                inView: target.top >= 0 && target.bottom <= innerHeight,
+                ringOnTarget: Boolean(r && near(r.top, target.top) && near(r.left, target.left) && near(r.width, target.width) && near(r.height, target.height)),
+                shadow: ring ? getComputedStyle(ring).boxShadow : ""
+            };
+        });
+
+    test("Show me scrolls the page's element into view, rings it and says the answer's first paragraph; Escape ends both, the element untouched", async ({ page }) => {
+        const host = await openOwn(page, "request");
+        const form = page.locator("#access-form");
+        const before = await form.evaluate((el) => el.outerHTML);
+        expect((await boxes(page)).inView).toBe(false);
+        await expect(host.getByTestId("help-none")).toHaveCount(0);
+        await host.getByTestId("help-show").click();
+        await expect(host.getByTestId("help-panel")).toHaveCount(0);
+        await expect(host.getByTestId("help-card")).toHaveText("Use the form Request access below the report.");
+        await expect(host.getByTestId("help-card")).toHaveAttribute("role", "status");
+        // in the window, the ring over it in the ring's colour, the card beside it
+        await expect.poll(() => boxes(page)).toEqual({ inView: true, ringOnTarget: true, shadow: expect.stringContaining(RING.light) });
+        // the report marks nothing of its own, and writes nothing into the page's element
+        await expect(host.locator("[data-pk-guided]")).toHaveCount(0);
+        expect(await form.evaluate((el) => el.outerHTML)).toBe(before);
+        await page.keyboard.press("Escape");
+        await expect(host.getByTestId("help-card")).toHaveCount(0);
+        await expect(host.getByTestId("help-ring")).toHaveCount(0);
+        // a press anywhere ends it too; a question's own card text, in German as well
+        await host.getByTestId("help").click();
+        await host.getByTestId("help-request-text").click();
+        await host.getByTestId("help-show").click();
+        await expect(host.getByTestId("help-card")).toHaveText("The form is here.");
+        await expect(host.getByTestId("help-ring")).toBeVisible();
+        await page.mouse.click(5, 5);
+        await expect(host.getByTestId("help-card")).toHaveCount(0);
+        await expect(host.getByTestId("help-ring")).toHaveCount(0);
+        await page.evaluate(() => document.getElementById("report").setAttribute("lang", "de-DE"));
+        await host.getByTestId("help").click();
+        await host.getByTestId("help-request-text").click();
+        await host.getByTestId("help-show").click();
+        await expect(host.getByTestId("help-card")).toHaveText("Hier ist das Formular.");
+    });
+
+    test("where the page has no such element, hides it or takes it away, one sentence says so instead of Show me", async ({ page }) => {
+        const host = await openOwn(page, "missing");
+        await expect(host.getByTestId("help-show")).toHaveCount(0);
+        await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
+        await host.getByTestId("help-back").click();
+        await host.getByTestId("help-folded").click();
+        await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
+        // without show: no Show me and no sentence
+        await host.getByTestId("help-back").click();
+        await host.getByTestId("help-plain").click();
+        await expect(host.getByTestId("help-answer")).toHaveText("Your team lead.");
+        await expect(host.getByTestId("help-show")).toHaveCount(0);
+        await expect(host.getByTestId("help-none")).toHaveCount(0);
+        // taken away while the answer shows: Show me says so instead of pointing at nothing
+        await host.getByTestId("help-back").click();
+        await host.getByTestId("help-request").click();
+        await page.evaluate(() => document.getElementById("access-form").remove());
+        await host.getByTestId("help-show").click();
+        await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
+        await expect(host.getByTestId("help-card")).toHaveCount(0);
+    });
+
+    test("the element leaving the page ends ring and card", async ({ page }) => {
+        const host = await openOwn(page, "request");
+        await host.getByTestId("help-show").click();
+        await expect(host.getByTestId("help-ring")).toBeVisible();
+        await page.evaluate(() => document.getElementById("access-form").remove());
+        await expect(host.getByTestId("help-card")).toHaveCount(0);
+        await expect(host.getByTestId("help-ring")).toHaveCount(0);
+    });
+
+    test("an element inside a shadow root of the page: found from a pivot-report in that root, outwards from its own", async ({ page }) => {
+        await page.goto("pages/element-help.html");
+        const inner = page.locator("#inner");
+        await expect(inner.locator(".pk-root")).toBeVisible();
+        await toolbar(inner, "more");
+        await page.keyboard.press("Escape");
+        await inner.getByTestId("help").click();
+        await inner.getByTestId("help-inner").click();
+        await expect(inner.getByTestId("help-none")).toHaveCount(0);
+        await inner.getByTestId("help-show").click();
+        await expect(inner.getByTestId("help-card")).toHaveText("Next to the report.");
+        const onNote = () =>
+            page.evaluate(() => {
+                const frame = document.getElementById("frame").shadowRoot;
+                const note = frame.getElementById("inner-target").getBoundingClientRect();
+                const ring = frame.getElementById("inner").shadowRoot.querySelector('[data-testid="help-ring"]')?.getBoundingClientRect();
+                return Boolean(ring && Math.abs(ring.top - note.top) <= 1 && Math.abs(ring.width - note.width) <= 1);
+            });
+        await expect.poll(onNote).toBe(true);
     });
 });
