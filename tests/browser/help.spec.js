@@ -377,6 +377,40 @@ test("a question that needs a date in Rows or Columns: the answer names the data
     await expect(page.locator('[data-zone="rows"] [data-chip^="Created"]')).toHaveCount(1);
 });
 
+// a window too short for the whole Group level: Show me's last step marks the units, and the level
+// stays at its top, so the line "Data before filters" stays whole under the head (#1163)
+// (German at 1280 x 900: the range line takes two lines there)
+for (const [size, viewport, lang, range] of [["1280 px, de", { width: 1280, height: 900 }, "de", "Daten vor den Filtern:"], ["a phone", { width: 390, height: 640 }, "en", "Data before filters:"]]) {
+    test(`Show me's units of a date's Group level keep the level's range line in view, ${size} (#1163)`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await open(page, `&lang=${lang}`, "tickets");
+        await openHelp(page);
+        await page.getByTestId("help-group-dates").click();
+        await page.getByTestId("help-show").click();
+        // Do it for me up to the last step, the units marked
+        for (let n = 1; !(await page.getByTestId("help-done").isVisible()); n++) {
+            expect(n, "the steps of group-dates").toBeLessThan(10);
+            await page.getByTestId("help-do").click();
+            await expect(page.getByTestId("help-card-count")).toHaveText(new RegExp(`^\\D*${n + 1}\\D`));
+        }
+        const level = page.locator('.pk-popover [data-testid="level-group"]');
+        await expect(page.locator(".pk-popover [data-pk-guided]")).toHaveCount(1);
+        await expect.poll(() => judge(page)).toBe("ok");
+        await animationsSettled(page);
+        await twoFrames(page);
+        const box = await level.evaluate((el) => {
+            const intro = el.querySelector(":scope > .pk-menu-hint").getBoundingClientRect();
+            const view = el.getBoundingClientRect();
+            return { scrolls: el.scrollHeight > el.clientHeight + 1, scrollTop: el.scrollTop, introTop: intro.top, viewTop: view.top };
+        });
+        // the level is taller than its room here, or the test shows nothing
+        expect(box.scrolls, "the level fits; make the window shorter").toBe(true);
+        expect(box.scrollTop).toBe(0);
+        expect(box.introTop).toBeGreaterThanOrEqual(box.viewTop);
+        await expect(level.locator(":scope > .pk-menu-hint")).toContainText(range);
+    });
+}
+
 test("a question about a type of field the data does not have is not listed, nor under All questions", async ({ page }) => {
     await open(page, "", "countries");
     await page.getByTestId("help").click();

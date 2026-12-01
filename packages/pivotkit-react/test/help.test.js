@@ -81,7 +81,7 @@ test("a step names each control by the label it shows, in the report's language:
 const short = (plan) => plan.steps.map((s) => [s.key ?? `${s.select}${s.nth ? `#${s.nth}` : ""}`, ...["origin", "prep", "keep"].filter((f) => s[f])]);
 const CHIP = (zone) => `[data-zone="${zone}"] [data-testid^="chip-menu-"]`;
 const VALUES = '.pk-popover [data-testid="level-filter"] .pk-values';
-const UNITS = '.pk-popover [data-testid="level-group"] .pk-level-menu';
+const UNITS = '.pk-popover [data-testid="level-group"]';
 
 test("Show me's steps: a field's chip, the entry of its menu, to the last one the answer names; the zones and the field list opened first", () => {
     const view = { rows: ["Region", "Date"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }] };

@@ -224,7 +224,7 @@ const PLANS = Object.freeze({
     "filter-rule": (state) => onChip(state, onAxis(state.view, () => true), "noAxis", [{ key: "topic-filter", say: 2 }]),
     "top-n": (state) => onChip(state, onAxis(state.view, () => true, ["rows"]), "noRows", [{ key: "topic-top", say: 2 }]),
     "sort-value": sortValue,
-    "group-dates": (state) => typedPlan(state, "date", [{ key: "topic-group", say: 2 }, { select: `.pk-popover ${testId("level-group")} .pk-level-menu`, say: 3, keep: true }]),
+    "group-dates": (state) => typedPlan(state, "date", [{ key: "topic-group", say: 2 }, { select: `.pk-popover ${testId("level-group")}`, say: 3, keep: true }]),
     "number-ranges": (state) => typedPlan(state, "number", [{ key: "topic-bins", say: 2 }]),
     "date-range": dateRange,
     percent: (state) => onValue(state, "topic-showAs"),
