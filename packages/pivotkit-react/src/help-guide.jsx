@@ -21,7 +21,7 @@ import { createPortal } from "react-dom";
 import { hasTopLayer, LayerContext, useTopLayer } from "./popover.jsx";
 import { fromOrigin, viewportOf } from "./place.js";
 import { hostElement, shows, testId } from "./help-show.js";
-import { dimHoles, dimPath, placeCard } from "./help-place.js";
+import { dimHoles, dimPath, overlap, placeCard } from "./help-place.js";
 import { HELP_TEXTS } from "./help-topics.js";
 import { useIsoLayoutEffect } from "./iso.js";
 import { fill } from "./labels.js";
@@ -225,7 +225,7 @@ function originBox(marked, origin, zones) {
     const box = origin.el.getBoundingClientRect();
     const m = menu?.getBoundingClientRect();
     // the menu covers it (a bottom sheet, a menu over the chip in a short window): the ring goes to the menu's head
-    const covered = Boolean(menu && m && !menu.contains(origin.el) && (menu.classList.contains("pk-sheet") || (m.left < box.right && box.left < m.right && m.top < box.bottom && box.top < m.bottom)));
+    const covered = Boolean(menu && m && !menu.contains(origin.el) && (menu.classList.contains("pk-sheet") || overlap(m, box)));
     if (!menu || !covered) {
         return { box, from: null };
     }
@@ -338,26 +338,29 @@ function keepInView(el) {
 /**
  * Where the card goes for a marked control: beside its menu, not over it; a bottom sheet's full width
  * leaves room only above it, over the dimmed report, so the card covers none of its entries; else at
- * the control. With the control's box and what the card stands beside.
+ * the control. Never over the origin nor its ring (on the menu's head, Back and title, where the menu
+ * covers the origin): beside them, else at the window's top or bottom edge without an arrow (placeCard).
+ * With the control's box and what the card stands beside.
  * @param {HTMLElement} marked
  * @param {HTMLElement} card
+ * @param {DOMRect[]} avoid  the origin and its ring
  */
-function cardSpot(marked, card) {
+function cardSpot(marked, card, avoid) {
     const menu = marked.closest(".pk-popover");
     const box = marked.getBoundingClientRect();
     const sheet = Boolean(menu?.classList.contains("pk-sheet"));
     const size = { width: card.offsetWidth, height: card.offsetHeight };
     const viewport = viewportOf(card.ownerDocument);
     if (menu) {
-        const at = placeCard(box, menu.getBoundingClientRect(), size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"]);
-        return sheet && !at.side ? { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above"]) } : { box, beside: menu.getBoundingClientRect(), sheet, at };
+        const beside = menu.getBoundingClientRect();
+        return { box, beside, sheet, at: placeCard(box, beside, size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"], avoid) };
     }
     // outside a menu, beside the group of controls it is one of, not over its neighbours: the field
     // list (right of it), the zones, the toolbar, the tabs (below them); else at the control
     const group = /** @type {HTMLElement | null} */ (marked.closest(GROUPS));
-    const list = Boolean(group?.matches('[data-testid="field-list"]'));
-    const at = group ? placeCard(box, group.getBoundingClientRect(), size, viewport, list ? ["right", "left"] : ["below", "above"]) : null;
-    return at?.side && group ? { box, beside: group.getBoundingClientRect(), sheet, at } : { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above", "right", "left"]) };
+    const beside = group?.getBoundingClientRect();
+    const at = beside && placeCard(box, beside, size, viewport, group?.matches('[data-testid="field-list"]') ? ["right", "left"] : ["below", "above"], avoid);
+    return at?.side && beside ? { box, beside, sheet, at } : { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above", "right", "left"], avoid) };
 }
 
 /** The groups of controls the card stands beside, not over: the field list, the zones, the toolbar, the tabs. */
@@ -401,11 +404,11 @@ function usePlace(marked, root, layer, card, origin, zones, hostTarget, act) {
             if (!marked.closest(".pk-popover") && performance.now() < settled) {
                 keepInView(marked);
             }
-            const { box, beside, sheet, at } = cardSpot(marked, el);
+            const from = originBox(marked, origin.current, zones);
+            const { box, beside, sheet, at } = cardSpot(marked, el, from && origin.current ? [origin.current.el.getBoundingClientRect(), from.box] : []);
             const probe = el.hasAttribute("popover") ? null : layer?.querySelector(".pk-origin");
             const zero = probe ? probe.getBoundingClientRect() : { top: 0, left: 0 };
             const report = root.getBoundingClientRect();
-            const from = originBox(marked, origin.current, zones);
             // the card is drawn above the dimming: no hole for it
             const kept = [beside, ...(from && !sheet ? [from.box] : [])];
             // a bottom sheet has its scrim, forced colours no transparency: no dimming

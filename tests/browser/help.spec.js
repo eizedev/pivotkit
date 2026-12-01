@@ -38,7 +38,8 @@ async function openHelp(page) {
 /**
  * Whether the marked control is in the window and not under anything else of the page, and the card
  * is in the window, covering neither the control nor the origin, nor the menu the control is in (a
- * bottom sheet's full width leaves room above it only: there, when the window has it).
+ * bottom sheet's full width leaves room above it only: there, when the window has it), nor ever that
+ * menu's head (Back, the title, the field's name).
  */
 function judge(page) {
     return page.evaluate(() => {
@@ -60,6 +61,8 @@ function judge(page) {
         const sheet = marked.closest(".pk-sheet");
         if (origin && !(sheet && !sheet.contains(origin)) && over(origin.getBoundingClientRect())) return "the card covers the origin";
         const menu = marked.closest(".pk-popover");
+        const head = menu ? [...menu.querySelectorAll('[data-testid="level-back"], [data-testid="level-title"], [data-testid="menu-head"]')].filter((h) => h.getClientRects().length) : [];
+        if (head.some((h) => over(h.getBoundingClientRect()))) return "the card covers the menu's head";
         if (menu && over(menu.getBoundingClientRect()) && !(menu.classList.contains("pk-sheet") && menu.getBoundingClientRect().top < c.height + 24)) return "the card covers the menu";
         // outside a menu, not over its neighbours: the field list, the zones, the toolbar, the tabs
         // (in a drawer too narrow to stand beside, at the control)
@@ -377,6 +380,32 @@ test("a question that needs a date in Rows or Columns: the answer names the data
     await expect(page.locator('[data-zone="rows"] [data-chip^="Created"]')).toHaveCount(1);
 });
 
+/** Show me of group-dates with Do it for me up to its last step, the units of the date's Group level marked. */
+async function toUnits(page) {
+    await page.getByTestId("help-group-dates").click();
+    await page.getByTestId("help-show").click();
+    for (let n = 1; !(await page.getByTestId("help-done").isVisible()); n++) {
+        expect(n, "the steps of group-dates").toBeLessThan(10);
+        await page.getByTestId("help-do").click();
+        await expect(page.getByTestId("help-card-count")).toHaveText(new RegExp(`^\\D*${n + 1}\\D`));
+    }
+}
+
+// a short window, the units' level as tall as the window: the card beside the menu slides clear of the
+// chip the menu opened from (#1166); above a bottom sheet with too little room for card and arrow, the
+// card goes over the page's top edge without its arrow, never over the sheet's Back and title (#1167)
+for (const viewport of [{ width: 1280, height: 500 }, { width: 390, height: 640 }]) {
+    test(`Show me's card at a date's units covers neither the origin nor the menu's head, ${viewport.width} x ${viewport.height} (#1166, #1167)`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await open(page, "", "tickets");
+        await openHelp(page);
+        await toUnits(page);
+        await expect(page.locator('.pk-popover [data-testid="level-group"][data-pk-guided]')).toHaveCount(1);
+        await animationsSettled(page);
+        await expect.poll(() => judge(page)).toBe("ok");
+    });
+}
+
 // a window too short for the whole Group level: Show me's last step marks the level for its units,
 // and the level stays at its top, so the line "Data before filters" stays whole under the head (#1163)
 // (German at 1280 x 900: the range line takes two lines there)
@@ -385,14 +414,7 @@ for (const [size, viewport, lang, range] of [["1280 px, de", { width: 1280, heig
         await page.setViewportSize(viewport);
         await open(page, `&lang=${lang}`, "tickets");
         await openHelp(page);
-        await page.getByTestId("help-group-dates").click();
-        await page.getByTestId("help-show").click();
-        // Do it for me up to the last step, the units' level marked
-        for (let n = 1; !(await page.getByTestId("help-done").isVisible()); n++) {
-            expect(n, "the steps of group-dates").toBeLessThan(10);
-            await page.getByTestId("help-do").click();
-            await expect(page.getByTestId("help-card-count")).toHaveText(new RegExp(`^\\D*${n + 1}\\D`));
-        }
+        await toUnits(page);
         const level = page.locator('.pk-popover [data-testid="level-group"]');
         await expect(page.locator(".pk-popover [data-pk-guided]")).toHaveCount(1);
         await expect.poll(() => judge(page)).toBe("ok");

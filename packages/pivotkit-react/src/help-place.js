@@ -1,8 +1,9 @@
 /*
  * Where "Show me"'s card goes and what the guide leaves undimmed (help-guide.jsx draws them): the card
  * beside the box it must not cover (the open menu with the marked control, else the control), with its
- * arrow at the control; the holes of the dimmed report around the control, its menu, the origin and
- * the card. Pure, in the window's coordinates, tested without a DOM.
+ * arrow at the control, clear of what it must never cover (the origin and its ring); the holes of
+ * the dimmed report around the control, its menu, the origin and the card. Pure, in the window's
+ * coordinates, tested without a DOM.
  */
 
 /** The room between the card's edge and what it stands beside (its arrow is in it), and to the window's edge. */
@@ -16,36 +17,48 @@ const CORNER = 16;
  * @typedef {"right" | "left" | "below" | "above"} Side  where the card is, seen from what it stands beside
  */
 
+/** Whether two boxes overlap. @param {Box} a @param {Box} b */
+export const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
 /**
  * The card's place beside `beside`: the first side of `order` with room, its middle at the control's
- * where the window lets it, the arrow at the control's middle along the card's edge (`arrow`, from the
- * card's top or left); without room on any side, at the window's top edge without an arrow.
+ * where the window lets it, else moved along that side just before or after a box of `avoid`, the
+ * first spot that covers none of them; the arrow at the control's middle along the card's edge
+ * (`arrow`, from the card's top or left). Without such a spot on any side, without an arrow: at the
+ * window's top edge, or at its bottom edge where the top covers a box of `avoid` (above a bottom sheet
+ * too short for the card: over the end of the sheet's list, which scrolls, not over its head).
  * @param {Box} control  the marked control
  * @param {Box} beside  what the card must not cover: the menu the control is in, else the control
  * @param {{ width: number, height: number }} size  the card's
  * @param {{ width: number, height: number }} viewport
  * @param {Side[]} order  the sides to try: beside a menu first right and left, beside a control first below and above
+ * @param {Box[]} [avoid]  what the card must never cover: the origin, its ring (on a menu's head where the menu covers it)
  * @returns {{ top: number, left: number, side: Side | null, arrow: number }}
  */
-export function placeCard(control, beside, size, viewport, order) {
+export function placeCard(control, beside, size, viewport, order, avoid = []) {
     const inside = (/** @type {number} */ v, /** @type {number} */ room, /** @type {number} */ own) => Math.max(EDGE, Math.min(v, room - own - EDGE));
     const along = (/** @type {number} */ at, /** @type {number} */ start, /** @type {number} */ own) => Math.max(CORNER, Math.min(at - start, own - CORNER));
-    const midY = (control.top + control.bottom) / 2;
-    const midX = (control.left + control.right) / 2;
+    // the card at a spot covers nothing of `avoid`
+    const clear = (/** @type {{ top: number, left: number }} */ { top, left }) => !avoid.some((a) => overlap({ top, left, right: left + size.width, bottom: top + size.height }, a));
     const room = { right: viewport.width - beside.right - GAP - EDGE, left: beside.left - GAP - EDGE, below: viewport.height - beside.bottom - GAP - EDGE, above: beside.top - GAP - EDGE };
     for (const side of order) {
         const across = side === "right" || side === "left";
         if (room[side] < (across ? size.width : size.height)) {
             continue;
         }
-        if (across) {
-            const top = inside(midY - size.height / 2, viewport.height, size.height);
-            return { top, left: side === "right" ? beside.right + GAP : beside.left - GAP - size.width, side, arrow: along(midY, top, size.height) };
+        // along the side: the control's start and end, the card's own length, the window's
+        const [start, end, own, extent] = across ? (/** @type {const} */ (["top", "bottom", size.height, viewport.height])) : (/** @type {const} */ (["left", "right", size.width, viewport.width]));
+        const spot = (/** @type {number} */ v) => (across ? { top: v, left: side === "right" ? beside.right + GAP : beside.left - GAP - size.width } : { top: side === "below" ? beside.bottom + GAP : beside.top - GAP - size.height, left: v });
+        const mid = (control[start] + control[end]) / 2;
+        // the first spot that covers nothing of `avoid`: the middle, else before or after a box of it
+        const at = [mid - own / 2, ...avoid.flatMap((a) => [a[start] - GAP - own, a[end] + GAP])].map((v) => inside(v, extent, own)).find((v) => clear(spot(v)));
+        if (at !== undefined) {
+            return { ...spot(at), side, arrow: along(mid, at, own) };
         }
-        const left = inside(midX - size.width / 2, viewport.width, size.width);
-        return { top: side === "below" ? beside.bottom + GAP : beside.top - GAP - size.height, left, side, arrow: along(midX, left, size.width) };
     }
-    return { top: EDGE, left: inside(midX - size.width / 2, viewport.width, size.width), side: null, arrow: 0 };
+    const left = inside((control.left + control.right) / 2 - size.width / 2, viewport.width, size.width);
+    const bottom = viewport.height - EDGE - size.height;
+    return { top: clear({ top: EDGE, left }) ? EDGE : bottom, left, side: null, arrow: 0 };
 }
 
 /**
@@ -56,7 +69,7 @@ export function placeCard(control, beside, size, viewport, order) {
  * @returns {Box[]}
  */
 function minus(b, a) {
-    if (a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom) {
+    if (!overlap(a, b)) {
         return [b];
     }
     const top = Math.max(a.top, b.top);

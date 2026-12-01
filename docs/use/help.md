@@ -27,8 +27,9 @@ fields, filtering and sorting, the table, charts, values, export and more.
       that changes the report, such as **Add to Rows**, says so on its card. **Undo** takes it back.
     - The control a menu opens from, such as the field's chip, keeps its ring to the end. The rest
       of the report is dimmed. Where the menu covers the chip, on a phone or in a short window, the
-      menu's head carries the ring and names the zone, such as "Team · Rows". On a phone the card
-      stands above the menu.
+      menu's head carries the ring and names the zone, such as "Team · Rows". The card never covers
+      that ring or the chip. On a phone it stands above the menu, or, where the window is too short
+      for that, over the end of the menu's list.
     - What has to open first is a step of its own: on a phone the zones or the field list, the tab
       **Chart** for a question about the chart, or **More** for a button that is in it.
     - Where a question needs a field that is in the data but not in the report, such as a date to

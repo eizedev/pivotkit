@@ -288,6 +288,29 @@ test("the card goes beside the menu, not over it, its arrow at the control; besi
     assert.equal(placeCard({ top: 500, left: 0, right: 390, bottom: 540 }, { top: 400, left: 0, right: 390, bottom: 844 }, size, phone, ["above"]).side, "above");
 });
 
+test("the card never covers the origin or its ring: beside the menu it moves clear of them, above a short sheet it takes the window's top or bottom edge (#1166, #1167)", () => {
+    // 1280 x 500, a date's units: the level as tall as the window, left of the menu its middle is on the chip the menu opened from
+    const level = { top: 48, left: 590, right: 996, bottom: 485 };
+    const menu = { top: 8, left: 583, right: 1003, bottom: 492 };
+    const card = { width: 303, height: 109 };
+    const chip = { top: 283, left: 526, right: 790, bottom: 316 };
+    const ring = { top: 17, left: 658, right: 845, bottom: 35 };
+    const BESIDE = ["right", "left", "below", "above"];
+    assert.deepEqual(placeCard(level, menu, card, { width: 1280, height: 500 }, BESIDE), { top: 212, left: 268, side: "left", arrow: 54.5 });
+    // just above the chip, the arrow still at the level
+    assert.deepEqual(placeCard(level, menu, card, { width: 1280, height: 500 }, BESIDE, [chip, ring]), { top: 162, left: 268, side: "left", arrow: 93 });
+    // no room above a taller box: below it, the arrow kept from the card's corner
+    assert.deepEqual(placeCard(level, menu, card, { width: 1280, height: 500 }, BESIDE, [{ ...chip, top: 100, bottom: 240 }]), { top: 252, left: 268, side: "left", arrow: 16 });
+    // 390 x 640: the sheet leaves 115 px above it, too few for card and arrow; its head's ring at 128
+    const phone = { width: 390, height: 640 };
+    const units = { top: 159, left: 11, right: 379, bottom: 629 };
+    const sheet = { top: 115, left: 0, right: 390, bottom: 640 };
+    const head = { top: 128, left: 79, right: 266, bottom: 146 };
+    assert.deepEqual(placeCard(units, sheet, card, phone, ["above"], [head]), { top: 8, left: 43.5, side: null, arrow: 0 });
+    // a taller card (German) would cover the head at the top: at the bottom, over the end of the list
+    assert.deepEqual(placeCard(units, sheet, { width: 320, height: 131 }, phone, ["above"], [head]), { top: 501, left: 35, side: null, arrow: 0 });
+});
+
 test("the dimmed report: holes around the menu and the origin, grown a little, cut to the report, never over each other", () => {
     const report = { top: 0, left: 0, right: 1000, bottom: 600 };
     // the chip inside its own hole is that hole; a menu that overlaps it: the parts of the menu beside it
