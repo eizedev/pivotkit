@@ -9,8 +9,8 @@ description: The report's own help - the questions people ask most, all question
 fields, filtering and sorting, the table, charts, values, export and more.
 
 1. Click **How do I…?**. Where the toolbar is short of room, it shows a **?** alone.
-2. Pick a question and read its steps. The list shows up to twelve questions people ask most, and
-   last **Keyboard shortcuts**, which lists the keys ([Keyboard](keyboard.md)).
+2. Pick a question and read its steps. The list shows up to twelve questions people ask most, then
+   **Keyboard shortcuts**, which lists the keys ([Keyboard](keyboard.md)).
    **All questions**, below them, lists every question in its group. The search finds every
    question, also by other words such as "pdf", "undo" or "csv".
 3. Click **Show me**. The report walks you through the steps. It rings the control to click, and a

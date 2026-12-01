@@ -153,7 +153,8 @@ These features are off by default, so a host decides:
 | `server` | The report reads its rows from pivotkit-server with a short-lived token. | [Live rows](../reference/live-rows.md) |
 
 These are on by default, and a prop switches them off: `drillDown`, the rows behind a value, the
-tips (`tips`), the help (`help`) and its links to the pivotkit docs (`docsUrl`, `docs-url`). Every file and copy passes `onExport` first. See
+tips (`tips`), the help (`help`) and its links to the pivotkit docs (`docsUrl`,
+`docs-url`). Every file and copy passes `onExport` first. See
 [React props](../reference/react.md#props).
 
 People can see and export every row and column you pass. Filters and templates are no permissions.

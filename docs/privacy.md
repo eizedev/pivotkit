@@ -264,7 +264,7 @@ What reaches other services, in short:
 - **The model's provider** receives what the model sees (see [the AI client](#ai-client)).
 
 Nothing goes to the pivotkit project. [Network requests](security.md#network) lists every request
-pivotkit can make, and the help's links to the pivotkit docs, which a person opens by a click.
+pivotkit can make. The help's links to the pivotkit docs open only when a person clicks one.
 
 ## Memory { #memory }
 
