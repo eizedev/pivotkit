@@ -37,6 +37,7 @@ import { heading, idsText, plain, problem, secretText, warning } from "./format.
 import { publicOriginOf } from "../config.js";
 import { settingsOf } from "../options/downloads.js";
 import { VIEWER_PATH, VIEWER_CALLBACK_PATH } from "../viewer.js";
+import { isViewerLink } from "../viewer/pages.js";
 import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../viewer/assets.js";
 import { docsLink, docsOf } from "../options/branding.js";
 import { requiredScopesOf } from "../scopes.js";
@@ -48,13 +49,7 @@ import { countText } from "../text.js";
  */
 function viewerLinks(options) {
     return Object.entries(options.sources ?? {})
-        .filter(([, s]) => {
-            try {
-                return typeof s.link === "string" && new URL(s.link).pathname.startsWith(`${VIEWER_PATH}/`);
-            } catch {
-                return false;
-            }
-        })
+        .filter(([, s]) => isViewerLink(s.link, publicOriginOf(options)))
         .map(([id]) => id);
 }
 

@@ -30,6 +30,9 @@ import { OperationError } from "pivotkit-report/operations";
 import { browserGrantOf, isExternalCaller } from "./auth.js";
 import { mac, sameText } from "./downloads/tokens.js";
 import { browserPathUsed, browserSettingsOf } from "./options/browser.js";
+import { signedInForDelivery } from "./delivery.js";
+import { isViewerLink } from "./viewer/pages.js";
+import { publicOriginOf } from "./config.js";
 
 /** The name of the query parameter that carries the level. */
 export const ACCESS_PARAM = "pk-access";
@@ -83,11 +86,19 @@ function groupOf(options, caller, given) {
 }
 
 /**
+ * Why a link only for its maker is refused when it opens on the viewer page and the maker signed in
+ * through another of auth.issuers than the first. PROVISIONAL wording: the maintainer picks the
+ * final text (#441).
+ */
+export const ME_LINK_OTHER_ISSUER = "You signed in through another identity provider than this report page uses, so a link only for you would not open there and was not made. Make a link for signed-in people or for a group instead, or sign in through the provider this page uses and make the link again.";
+
+/**
  * The pk-access value of a level for a link a caller makes, and the level as create_link shows it
  * (`shown`: a group by its title where the operator gives one, else as the sign-in carries it).
  * NOT_ALLOWED on a server without the browser path (no profile reads rows), for a level the
- * instance does not offer, a group the caller is not in, and "me" or a group for a person of an
- * external issuer (record 0014: no links bound to a sign-in).
+ * instance does not offer, a group the caller is not in, "me" or a group for a person of an
+ * external issuer (record 0014: no links bound to a sign-in), and "me" on the viewer page for a
+ * person of another than the first of auth.issuers (ME_LINK_OTHER_ISSUER).
  * @param {() => Promise<{ access: Buffer }>} keys
  * @param {import("./config.js").ServerOptions} options
  * @param {import("./registry.js").Caller} caller
@@ -106,7 +117,12 @@ export async function linkAccessOf(keys, options, caller, source, { level, group
     if (level !== "signedIn" && isExternalCaller(caller)) {
         throw new OperationError("NOT_ALLOWED", "a sign-in of a host application gets no link bound to a person or a group; use the level signedIn");
     }
-    // the group before the key: a refused group costs no key read
+    // the viewer page signs in at the server's first issuer only (viewer.js): a person of another
+    // of auth.issuers could never open a link bound to them there (#441)
+    if (level === "me" && isViewerLink(/** @type {any} */ (options.sources?.[source])?.link, publicOriginOf(options)) && !signedInForDelivery(caller, options)) {
+        throw new OperationError("NOT_ALLOWED", ME_LINK_OTHER_ISSUER);
+    }
+    // the group before the key: a refused group or level costs no key read
     const named = level === "group" ? groupOf(options, caller, group) : null;
     const key = (await keys()).access;
     /** @type {Record<string, unknown>} */
