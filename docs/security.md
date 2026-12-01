@@ -515,7 +515,7 @@ gets at each level, and how to set them per client.
   browser before you drop it into the folder.
 - **Connections**: at most 256 at once, 16 of them kept for loopback clients, and 32 per address
   where clients reach the port directly. A client has 5 seconds for its headers
-  ([the bounds](reference/mcp.md#http)). Behind a proxy, the proxy must guard the connections, and
+  ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)). Behind a proxy, the proxy must guard the connections, and
   only the proxy may reach the port.
 - **Resources**: worker threads compute the reports under a memory and a time limit, and a run over
   it is stopped. At most a few run at once. pivotkit-core's [limits](concepts/limits.md) apply, with
@@ -575,13 +575,14 @@ and the sign-in above hold for it too. What differs:
     ([profiles](reference/rest.md#profiles)).
 
 - **Downloads** (`POST /api/v1/views/render/file`) need a policy with `results: true`, whatever
-  fields the view uses. The file comes as an attachment with `Content-Security-Policy: sandbox;
-  default-src 'none'`, so an HTML or SVG report runs nothing when a browser opens it
-  ([downloads](reference/rest.md#downloads)).
+  fields the view uses. The file comes as an attachment with
+  `Content-Security-Policy: sandbox; default-src 'none'`, so an HTML or SVG report runs nothing
+  when a browser opens it ([downloads](reference/rest.md#downloads)).
 - **Data in the request** ([details](reference/rest.md#data)) is off unless a profile has
   `data: true`.
     - No exposure policy applies to it, and it is never cached.
-    - Only such a caller may send a larger body, and only once its token is checked.
+    - Only such a caller may send a body over the 2 MiB everyone else keeps, up to
+      `rest.data.maxBytes`, and only once its token is checked.
     - The server reads at most two such bodies at once, over all callers.
 - **What runs in the main thread.** These run in the server's main thread, outside `compute.timeMs`
   and `compute.memoryMb`:
@@ -616,9 +617,9 @@ and the sign-in above hold for it too. What differs:
   endpoint does not reach it, and the other way round.
 - **CORS** is off. A browser request is refused unless its origin is listed exactly
   (`rest.cors.origins`, never `*`).
-- **Limits** per caller and per address slow down scripts, on the REST service and the MCP endpoint
-  alike ([limits](reference/rest.md#limits)). The counts live in one process's memory, so each
-  instance behind a load balancer counts on its own. The limit on refused tokens does not slow down
+- **Limits** slow down scripts: requests per minute and at once per caller, refused tokens per
+  address ([limits](reference/rest.md#limits)). The REST service and the MCP endpoint each count on
+  their own, in one process's memory, so each instance behind a load balancer counts on its own. The limit on refused tokens does not slow down
   guessing: beyond it, a wrong token gets 429 instead of 401, but a right token still works. What
   stops guessing is a token nobody can guess. Make every token with `pivotkit-server token new`: 32
   random bytes. The server refuses a static token with fewer than 32 characters or 8 different
@@ -638,8 +639,8 @@ and the sign-in above hold for it too. What differs:
 - **Tokens from another system** ([external issuers](reference/tokens.md#external-issuers)): the
   server checks them like signed tokens, with that issuer's public keys, name and type only. The
   server holds no key that could make them.
-    - The issuer is a sign-in provider, not an operator. Its tokens get only the entry's scopes and
-      profiles, never the sources' own policy.
+    - The issuer is a sign-in provider, not an operator. Its tokens get only the entry's scopes, and
+      always a profile the operator chose, never the sources' own policy.
     - A leaked token works until it expires, at most `maxMinutes`: there is no deny list. Every
       server that trusts the key accepts it. A stolen private key of the issuer makes tokens for any
       person, within those scopes and profiles. Keep `maxMinutes` low
