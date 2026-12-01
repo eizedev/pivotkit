@@ -224,13 +224,13 @@ test("More with the report's help: the group Tips and help, the help first, its 
     assert.deepEqual([choice(group, "open-help").testId, choice(group, "open-help").text, choice(group, "open-help").closes], ["more-help", "How do I…?", true]);
     // the keyboard shortcuts are the help's (its list's last row), not More's
     assert.equal(byId(topics, "shortcuts"), undefined);
-    // the switch: taking the button out closes More, so the note on More shows; putting it back keeps More open
+    // the switch closes More both ways: taking the button out, so the note on More shows the first time, and putting it back
     assert.deepEqual([choice(group, "help-in-toolbar").checkbox, choice(group, "help-in-toolbar").checked, choice(group, "help-in-toolbar").closes], [true, true, true]);
     choice(group, "help-in-toolbar").run();
     choice(group, "open-help").run();
     assert.deepEqual(calls, [["helpInToolbar", false], ["openHelp"]]);
     const off = moreTopics({ labels: MENU.en, tips: { controls: true, on: true, canReset: true }, explanations: null, help: { inToolbar: false }, act });
-    assert.deepEqual([choice(off[0], "help-in-toolbar").checked, choice(off[0], "help-in-toolbar").closes], [false, false]);
+    assert.deepEqual([choice(off[0], "help-in-toolbar").checked, choice(off[0], "help-in-toolbar").closes], [false, true]);
     // help="more": no button, no switch; in German
     const more = moreTopics({ labels: MENU.de, tips: { controls: false, on: true, canReset: false }, explanations: null, help: { inToolbar: null }, act });
     assert.deepEqual(more[0].groups[0].choices.map((c) => [c.id, c.text]), [["open-help", "Wie geht …?"]]);

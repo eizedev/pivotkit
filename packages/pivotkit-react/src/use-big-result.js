@@ -16,7 +16,7 @@ import { rootOf } from "./dom.js";
 import { useIsoLayoutEffect } from "./iso.js";
 
 /** Whether the browser can put an element of the page on the full screen. */
-function fullScreenSupported() {
+export function fullScreenSupported() {
     return typeof document !== "undefined" && Boolean(document.fullscreenEnabled) && typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.requestFullscreen === "function";
 }
 

@@ -11,7 +11,7 @@
  * (help-module.js).
  */
 
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hasTopLayer, LayerContext, useTopLayer } from "./popover.jsx";
 import { fromOrigin, viewportOf } from "./place.js";
@@ -70,15 +70,16 @@ function markKey(root, mark) {
 }
 
 /**
- * Runs "Show me": what is folded away opens, the control is marked (`mark`), and the menu it is in
- * opens with a click on its button.
- * @param {import("./help-show.js").ShowPlan} plan  one with a `mark`
+ * Runs "Show me": what is folded away opens, the control is marked (`mark` or `select`), and the
+ * menu it is in opens with a click on its button.
+ * @param {import("./help-show.js").ShowPlan} plan  one with a `mark` or a `select`
  * @param {string} text  the step the card says
  * @param {{ root: HTMLElement, setGuide: (guide: import("./use-help.js").Guide | null) => void }} report
  */
 export async function startGuide(plan, text, { root, setGuide }) {
     openFirst(root, plan.first);
-    setGuide({ key: markKey(root, /** @type {string} */ (plan.mark)), text });
+    // a control that draws no mark of its own is marked by its selector (GuideCard)
+    setGuide(plan.select ? { key: `select:${plan.select}`, text, select: plan.select } : { key: markKey(root, /** @type {string} */ (plan.mark)), text });
     if (!plan.open) {
         return;
     }
@@ -102,35 +103,33 @@ export async function startGuide(plan, text, { root, setGuide }) {
 }
 
 /**
- * The card of "Show me" beside the marked control, while it is there and until the reader acts, and
- * the ring over a marked element of the page.
- * @param {{ guide: import("./use-help.js").Guide, root: HTMLElement | null, onEnd: () => void }} props
+ * The control "Show me" marks: found once the menu shows it (`[data-pk-guided]`, or the plan's
+ * `select`, which gets that mark here), the page's element of an own question (`target`); the end
+ * when it goes (the menu closes), or when nothing came within WAIT_MS (the menus did not load).
+ * @param {HTMLElement | null} root
+ * @param {HTMLElement | null} layer
+ * @param {import("./use-help.js").Guide} guide
+ * @param {React.RefObject<() => void>} end
  */
-export function GuideCard({ guide, root, onEnd }) {
-    const { layer } = useContext(LayerContext);
+function useMarked(root, layer, { key, target, select }, end) {
     const [marked, setMarked] = useState(/** @type {HTMLElement | null} */ (null));
-    const [said, setSaid] = useState("");
-    const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
-    const ring = useRef(/** @type {HTMLDivElement | null} */ (null));
-    const [pos, setPos] = useState(/** @type {{ top: number, left: number } | null} */ (null));
-    const [box, setBox] = useState(/** @type {{ top: number, left: number, width: number, height: number } | null} */ (null));
-    const { target } = guide;
-    const end = useRef(onEnd);
-    useEffect(() => {
-        end.current = onEnd;
-    });
-    // the marked control: found once the menu shows it, and gone when the menu closes
     useEffect(() => {
         if (!root) {
             return undefined;
         }
-        const find = () => (target ? hostElement(root, target) : /** @type {HTMLElement | null} */ (layer?.querySelector("[data-pk-guided]") ?? root.querySelector("[data-pk-guided]")));
+        const mark = select ?? "[data-pk-guided]";
+        const find = () => (target ? hostElement(root, target) : /** @type {HTMLElement | null} */ (layer?.querySelector(mark) ?? root.querySelector(mark)));
         let found = /** @type {HTMLElement | null} */ (null);
         const check = () => {
             const el = find();
             if (found && (!el || !el.isConnected)) {
                 end.current();
             } else if (el && el !== found) {
+                // a control marked by its selector gets the mark the others draw themselves
+                if (select) {
+                    found?.removeAttribute("data-pk-guided");
+                    el.setAttribute("data-pk-guided", "");
+                }
                 found = el;
                 setMarked(el);
             }
@@ -141,13 +140,37 @@ export function GuideCard({ guide, root, onEnd }) {
             mo.observe(layer, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-pk-guided"] });
         }
         check();
-        // nothing came (the menus did not load): no card that points nowhere
         const timer = setTimeout(() => found || end.current(), WAIT_MS);
         return () => {
             mo.disconnect();
             clearTimeout(timer);
+            if (select) {
+                found?.removeAttribute("data-pk-guided");
+            }
         };
-    }, [root, layer, guide.key, target]);
+    }, [root, layer, key, target, select, end]);
+    return marked;
+}
+
+/**
+ * The card of "Show me" beside the marked control, while it is there and until the reader acts, and
+ * the ring over a marked element of the page.
+ * @param {{ guide: import("./use-help.js").Guide, root: HTMLElement | null, onEnd: () => void }} props
+ */
+export function GuideCard({ guide, root, onEnd }) {
+    const { layer } = useContext(LayerContext);
+    const [said, setSaid] = useState("");
+    const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+    const ring = useRef(/** @type {HTMLDivElement | null} */ (null));
+    const [pos, setPos] = useState(/** @type {{ top: number, left: number } | null} */ (null));
+    const [box, setBox] = useState(/** @type {{ top: number, left: number, width: number, height: number } | null} */ (null));
+    const { target } = guide;
+    const cardId = useId();
+    const end = useRef(onEnd);
+    useEffect(() => {
+        end.current = onEnd;
+    });
+    const marked = useMarked(root, layer, guide, end);
     // the reader acts: a press anywhere, Enter or Space, Escape
     useEffect(() => {
         if (!marked) {
@@ -166,6 +189,12 @@ export function GuideCard({ guide, root, onEnd }) {
             }
         };
         const onDown = () => end.current();
+        // the card describes the report's control, for a screen reader that comes back to it; an
+        // element of the page stays as the page made it
+        const described = target ? null : marked.getAttribute("aria-describedby");
+        if (!target) {
+            marked.setAttribute("aria-describedby", [described, cardId].filter(Boolean).join(" "));
+        }
         doc.addEventListener("keydown", onKey, true);
         doc.addEventListener("pointerdown", onDown, true);
         // said a moment after it shows, so a screen reader announces it (a live region filled later)
@@ -174,8 +203,16 @@ export function GuideCard({ guide, root, onEnd }) {
             doc.removeEventListener("keydown", onKey, true);
             doc.removeEventListener("pointerdown", onDown, true);
             clearTimeout(t);
+            if (target) {
+                return;
+            }
+            if (described === null) {
+                marked.removeAttribute("aria-describedby");
+            } else {
+                marked.setAttribute("aria-describedby", described);
+            }
         };
-    }, [marked, guide.text]);
+    }, [marked, guide.text, target, cardId]);
     // beside the menu the control is in (or the control), placed again while it moves
     useEffect(() => {
         const el = ref.current;
@@ -215,7 +252,7 @@ export function GuideCard({ guide, root, onEnd }) {
     return createPortal(
         <>
             {target ? <div ref={ring} {...inTopLayer} className="pk-guide-ring" style={box ?? hidden} data-testid="help-ring" /> : null}
-            <div ref={ref} {...inTopLayer} className="pk-guide-card" role="status" style={pos ?? hidden} data-testid="help-card">
+            <div ref={ref} {...inTopLayer} id={cardId} className="pk-guide-card" role="status" style={pos ?? hidden} data-testid="help-card">
                 {said}
             </div>
         </>,

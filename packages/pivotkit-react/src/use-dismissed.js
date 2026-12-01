@@ -1,7 +1,7 @@
 /*
  * What the user switched off, kept per storageKey (tip-state.js): the tips dismissed one by one or all
  * of them, the explanations (the "i" of the fields, zones and settings), the field list folded to
- * a rail and the help's button taken out of the toolbar. The host allows some tips or all (`tips`), may hold the list itself (`dismissedTips` with
+ * a rail, the help's button taken out of the toolbar and that its note was shown. The host allows some tips or all (`tips`), may hold the list itself (`dismissedTips` with
  * `onTipDismiss`), and may force a kind of explanation or the field list (`fieldInfo`, `zoneInfo`,
  * `settingInfo`, `fieldList`). The storage is read after hydration: on the server and in the first
  * render nothing is stored, so the markup of both is the same (useSyncExternalStore's server snapshot).
@@ -9,7 +9,7 @@
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { localStore } from "./storage.js";
-import { ALL_TIPS, FIELDS_COLLAPSED, NO_EXPLANATIONS, NO_HELP_BUTTON, allowedTips, cleanDismissed, fieldsCollapsed, helpSwitch, keptOnReset, parseStored, readStored, subscribeStored, writeDismissed } from "./tip-state.js";
+import { ALL_TIPS, FIELDS_COLLAPSED, HELP_NOTED, NO_EXPLANATIONS, NO_HELP_BUTTON, allowedTips, cleanDismissed, fieldsCollapsed, helpSwitch, keptOnReset, parseStored, readStored, subscribeStored, writeDismissed } from "./tip-state.js";
 
 /**
  * @param {import("./index.js").PivotReportProps} props
@@ -77,8 +77,13 @@ export function useDismissed(props, { size, describedFields }) {
             explain: {
                 explanations: explainUser ? { on: !dismissed.includes(NO_EXPLANATIONS), set: (on) => toggle(NO_EXPLANATIONS, on) } : null
             },
-            // the help's button in the toolbar (use-help.js), its switch in More
-            helpButton: { on: !dismissed.includes(NO_HELP_BUTTON), set: (on) => toggle(NO_HELP_BUTTON, on) }
+            // the help's button in the toolbar (use-help.js), its switch in More; `noted`: the note
+            // "Help is now under More" was shown, once, the first time the button went
+            helpButton: {
+                on: !dismissed.includes(NO_HELP_BUTTON),
+                noted: dismissed.includes(HELP_NOTED),
+                set: (on) => change(on ? dismissed.filter((d) => d !== NO_HELP_BUTTON) : [...new Set([...dismissed, NO_HELP_BUTTON, HELP_NOTED])], on ? null : NO_HELP_BUTTON)
+            }
         }
     };
 }

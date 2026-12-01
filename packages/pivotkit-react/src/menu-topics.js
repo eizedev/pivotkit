@@ -613,8 +613,8 @@ export function tableTopics({ view, labels, folding, act }) {
 /**
  * The topics of "More". With the report's help (`help`): first the group "Tips and help", its entries
  * right there - "How do I…?" (opens the help, whose last row holds the keyboard shortcuts), the help
- * button's switch (where the button can be in the toolbar: `help.inToolbar` is not null) and the
- * tips' switches (where the host leaves them to the user). Without it: Help first, a level with the
+ * button's switch (where the button can be in the toolbar: `help.inToolbar` is not null; either way
+ * it closes More, where the note on More shows the first time the button goes) and the tips' switches (where the host leaves them to the user). Without it: Help first, a level with the
  * tips' switches and a row that opens the keyboard shortcuts (a panel, toolbar-panels.jsx). The
  * toolbar's buttons that moved into More follow below (toolbar.jsx).
  * @param {{ labels: any, tips: { controls: boolean, on: boolean, canReset: boolean }, explanations: { on: boolean } | null,
@@ -639,7 +639,7 @@ export function moreTopics({ labels, tips, explanations, help = null, act }) {
         const own = [{ id: "open-help", testId: "more-help", text: labels.helpButton, icon: "help", closes: true, dialog: true, run: act.openHelp }];
         if (help.inToolbar !== null) {
             // switched off, More closes: the note on More says where the help went (help-extras.jsx)
-            own.push({ id: "help-in-toolbar", text: labels.helpInToolbar, checkbox: true, checked: help.inToolbar, closes: help.inToolbar, run: () => act.helpInToolbar?.(!help.inToolbar) });
+            own.push({ id: "help-in-toolbar", text: labels.helpInToolbar, checkbox: true, checked: help.inToolbar, closes: true, run: () => act.helpInToolbar?.(!help.inToolbar) });
         }
         return [{ id: "tipsHelp", title: labels.tipsAndHelp, kind: "inline", titled: true, groups: [{ choices: [...own, ...switches] }] }];
     }

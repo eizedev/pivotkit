@@ -420,11 +420,11 @@ Remembers the dismissed tips and the help switches in the browser's `localStorag
 
 Type: `string[]`.
 
-Dismissed tip ids from the host's own storage. Four entries are switches:
+Dismissed tip ids from the host's own storage. Five entries are switches:
 
 - `"*"`: the user switched all tips off. `"-explanations"`: "Show explanations" off.
 - `"-fields"`: the field list collapsed to the rail, without [`fieldList`](#prop-fieldlist).
-- `"-help"`: the help's button out of the toolbar ([`help`](react-layout.md#help)).
+- `"-help"`: the help's button out of the toolbar, `"-help-noted"`: its note on More was shown ([`help`](react-layout.md#help)).
 
 The report drops entries of other shapes: `"open:<section>"` and `"closed:<section>"`, of the menu
 sections that folded before. A new list replaces the report's. The report compares lists by value.
@@ -438,7 +438,7 @@ Store the list and pass it back as `dismissedTips`. The changes and their `id`:
 
 - a dismissal: the tip's id. "Show tips" off: `"*"`. "Show explanations" off: `"-explanations"`.
 - the field list folded or opened (without `fieldList`), the help's button switched: `null`, with
-  `"-fields"` or `"-help"` added to or removed from `dismissed`
+  `"-fields"` or `"-help"` added to or removed from `dismissed` (the first time, `"-help-noted"` with it)
 - a switch on, or "Show dismissed tips again": `null`. "Show dismissed tips again" keeps the switches.
 
 ### `fieldInfo` { #prop-fieldinfo }

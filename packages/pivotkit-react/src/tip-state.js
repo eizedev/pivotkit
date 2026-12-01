@@ -1,7 +1,7 @@
 /*
  * What the report needs of the tips before their table is here: the ids a host and the storage may
  * name, the switches kept in the same list (all tips, explanations, the field list's rail, the help
- * button), reading and writing that list, and the keyboard shortcuts of Help. The table and its conditions are in
+ * button and its note), reading and writing that list, and the keyboard shortcuts of Help. The table and its conditions are in
  * tips.js, which pivotkit-element loads after the first render (deferred-late.js).
  */
 
@@ -31,8 +31,10 @@ export const NO_EXPLANATIONS = "-explanations";
 export const FIELDS_COLLAPSED = "-fields";
 /** The "How do I…?" button taken out of the toolbar by the user (its switch in More), kept in the same list. */
 export const NO_HELP_BUTTON = "-help";
+/** The note "Help is now under More" shown once, the first time the reader took the button out; kept in the same list. */
+export const HELP_NOTED = "-help-noted";
 /** Entries of the list that are switches, not dismissed tips: "Show dismissed tips again" keeps them. */
-export const SWITCHES = Object.freeze([ALL_TIPS, NO_EXPLANATIONS, FIELDS_COLLAPSED, NO_HELP_BUTTON]);
+export const SWITCHES = Object.freeze([ALL_TIPS, NO_EXPLANATIONS, FIELDS_COLLAPSED, NO_HELP_BUTTON, HELP_NOTED]);
 
 /**
  * Whether the field list is collapsed: the user's choice in this session, else the host's

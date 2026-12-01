@@ -233,11 +233,11 @@ function App() {
                         ) : source ? (
                             <p data-testid="pg-source">
                                 Data: <a href={source.href} target="_blank" rel="noopener">{source.text}</a>, <a href={source.licenceHref} target="_blank" rel="noopener">{source.licence}</a>
-                                {fetched ? <span data-testid="pg-as-of">, as of {fetched}</span> : null}. Pick a question under Start, then change it. How do I…? in the report shows each step.
+                                {fetched ? <span data-testid="pg-as-of">, as of {fetched}</span> : null}. Pick a question under Start, then change it. The report’s help (How do I…?, or only ? where its toolbar is short of room) shows each step.
                                 {source.credit ? <small className="pg-credit" data-testid="pg-credit">{source.credit}</small> : null}
                             </p>
                         ) : (
-                            <p>Generated data with a fixed seed. Drag fields, click values, export. How do I…? in the report shows each step.</p>
+                            <p>Generated data with a fixed seed. Drag fields, click values, export. The report’s help (How do I…?, or only ? where its toolbar is short of room) shows each step.</p>
                         )}
                     </div>
                 </div>

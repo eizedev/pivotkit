@@ -242,7 +242,7 @@ applies.
 | Table settings | Totals, Rows (Expand all, Collapse all with what it keeps: "Show Region only") | |
 | Chart settings | the chart types, then Value labels, Legend, Title, Axis, Tooltip, Reference lines, Entries, Layout | each Display topic. Layout ends with "Show each Country" and "Show Region only" |
 | More | Tips and help (How do I…?, Help button in the toolbar, Show tips, Show explanations, Show dismissed tips again), then the toolbar's buttons that do not fit. With `help={false}`: Help, then the buttons | With `help={false}`: Help (the switches, Keyboard shortcuts), Keyboard shortcuts |
-| How do I…? | the questions in their groups and Keyboard shortcuts, a list box with a search ([Help](../use/help.md)) | each question's answer, Keyboard shortcuts |
+| How do I…? | the questions asked most in their groups and Keyboard shortcuts, a list box with a search; below it All questions ([Help](../use/help.md)) | All questions, each question's answer, Keyboard shortcuts |
 | Views | This view (Save "…", Save as…), Shared views, My views (each entry with its Publish and Delete as items next to it), Share this view (Copy link, Copy view as JSON, Download view, Open view file…) | Save as, Open view file, the question before a delete, a publish or a Save over a shared view |
 
 The chip menus have a search above their first level, and `/` focuses it.
@@ -311,8 +311,9 @@ says why:
 
 The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
-It shows the first 12 questions: every built-in one fits. With more, a line under the list says that
-the search finds them; while searching, it says that only the first 12 results show.
+It shows the first 12 questions: the host's own, then the built-in ones asked most. Below it, after a
+rule, **All questions** opens a level with every question in its group. The search finds every
+question, by its words and by more words of a built-in question ("pdf", "undo").
 
 | Prop | Values |
 | --- | --- |
@@ -320,18 +321,25 @@ the search finds them; while searching, it says that only the first 12 results s
 | `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
 | `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
 
-The built-in questions' ids: `add-field`, `filter`, `date-range`, `top-n`, `sort-value`, `percent`,
-`group-dates`, `chart`, `drill-down`, `export`, `share` and `load-data`. To leave one out, list the
-others. An own question is an object:
+The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-range`, `top-n`, `sort-value`, `group-dates`, `filter-rule`,
+`number-ranges` (Filter and sort); `drill-down`, `subtotals`, `grand-totals`, `expand-collapse`,
+`swap` (Table); `chart`, `chart-type`, `value-labels`, `legend`, `chart-title`, `reference-line`,
+`chart-image` (Chart); `percent`, `summarize`, `number-format`, `highlight`, `rename` (Values);
+`export`, `export-csv`, `print`, `share`, `load-data`, `undo`, `start-over` and `full-screen`
+(Export and more). The list shows `add-field`, `filter`, `date-range`, `top-n`, `sort-value`,
+`group-dates`, `drill-down`, `chart`, `percent`, `export`, `share` and `load-data` first.
+`drill-down`, `share`, `load-data` and `full-screen` show only where the report offers them. To
+leave one out, list the others. An own question is an object:
 
 - `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
-  help's own parts: `shortcuts`, `search`, `list`, `more`, `nothing`, `panel`, `title`, `back`,
+  help's own parts: `shortcuts`, `search`, `list`, `all`, `clear`, `more`, `nothing`, `panel`, `title`, `back`,
   `steps`, `answer`, `none`, `show`, `card`, `moved`, `in-toolbar`, `ring` and `docs`.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
   `{ en, de }`. Without `de`, a German report shows `en`. A line break in the answer starts a paragraph.
-- `group`: a built-in group's id (`fields`, `filter`, `calculate`, `output`) or a heading of its own
-  (at most 60 characters). Without it, the question goes under General. Groups follow in the order
-  of their first question.
+- `group`: a built-in group's id (`fields`, `filter`, `table`, `chart`, `values`, `export`) or a
+  heading of its own (at most 60 characters). Without it, the question goes under General. The
+  host's own headings come first, in the order of their first question, then the built-in groups.
+  In a built-in group, the host's own questions come first.
 - `docs`: the address of "Read more in the docs", or `false` for none. Without it, a `docsUrl`
   function gives the address for the question's id. A base URL or `false` in `docsUrl` does not
   apply to own questions.
@@ -367,9 +375,12 @@ question, a wrong `own` none of its own.
 ```
 
 - The reader's switch "Help button in the toolbar" is `-help` in [`dismissedTips`](react.md#prop-dismissedtips).
+  The note on More shows the first time the reader takes the button out; `-help-noted` there keeps that
+  it did. Without `storageKey`, the report keeps it only while it is on the page.
 - **Show me** clicks the button of the step's menu (a chip, a field's "⋯", Export, Views, Data) and
-  marks the entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
+  marks the one entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
   (`role="status"`) in the top layer says the step until a press, Enter, Space or Escape, or the menu closing.
+  The marked control's `aria-describedby` names the card while it shows.
   An element of the page is not marked: the report draws the same ring over it (`help-ring`).
 - The built-in questions are English and German; a report in another language shows them in English.
 
@@ -404,7 +415,7 @@ the layout:
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
 | `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
-| `help`, `help-<topic>`, `help-show`, `help-card`, `help-ring` | the help's button, a question of its list, Show me, the card beside what Show me marks (`[data-pk-guided]`), the ring over a page's element |
+| `help`, `help-<topic>`, `help-all`, `help-show`, `help-card`, `help-ring` | the help's button, a question of its list, All questions, Show me, the card beside what Show me marks (`[data-pk-guided]`), the ring over a page's element |
 
 ## Popovers and the host page
 

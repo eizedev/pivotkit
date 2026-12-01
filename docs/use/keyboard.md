@@ -15,7 +15,7 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
 | --- | --- |
 | Anywhere | **Ctrl+Z** (Mac **Cmd+Z**) undo, **Ctrl+Shift+Z** or **Ctrl+Y** (Mac **Cmd+Shift+Z**) redo. **Escape** closes the newest open menu or panel. |
 | Before the field list | A **Skip to the toolbar** link comes first. |
-| Field list | One stop of **Tab**. **Up** and **Down** move between the fields, **Home** and **End** to the first and the last. **Left** and **Right** move to a field's grip, its **i** and its menu. **Enter** on a name adds the field. **Shift+F10** or the context menu key opens its menu. **Space** on the grip picks it up. |
+| Field list | One stop of **Tab**. **Up** and **Down** move between the fields, **Home** and **End** to the first and the last. **Left** and **Right** move to the handle that drags a field, its **i** and its menu. **Enter** on a name adds the field. **Shift+F10** or the context menu key opens its menu. **Space** on the handle picks it up. |
 | Fields in the report | **Enter** or **Space** on the heading row folds or opens the zones, and the focus stays there. **Tab** goes on to its **i**, to **Swap rows and columns**, then through each zone: its **i**, **+ Add**, its chips. |
 | The line between table and chart | With **Both** shown, the line is a stop of **Tab**. **Left** and **Right** move it, **Home** and **End** to the narrowest and widest table. |
 | Table, Chart and Both | The tabs are one stop of **Tab**. **Left** and **Right** move between them, **Home** and **End** to the first and the last. **Enter** or **Space** shows the tab. **Tab** goes on to the settings of the view shown, **Enlarge** and **Full screen**, then the result. |

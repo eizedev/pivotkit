@@ -32,7 +32,7 @@ export function HelpButton({ labels, short, ctx }) {
         seen.current = request;
     }, [request]);
     return (
-        <MenuButton label={labels.helpButton} icon="help" text={labels.helpButton} showText={!short} className={`pk-btn pk-help-btn${short ? " pk-help-short" : ""}`} role="dialog" align="end" testId="help" buttonRef={ref}>
+        <MenuButton label={labels.helpButton} icon="help" text={labels.helpButton} showText={!short} className={`pk-btn pk-help-btn${short ? " pk-help-short" : ""}`} role="dialog" align="end" popoverClass="pk-help-menu" testId="help" buttonRef={ref}>
             {(close) => <MenuPanel name="HelpPanel" loadingText={labels.loadingMenu} props={{ labels, ctx, close }} />}
         </MenuButton>
     );

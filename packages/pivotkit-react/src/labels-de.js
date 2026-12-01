@@ -27,7 +27,7 @@ export const de = {
     fields: "Felder",
     fieldsHint: "Ein Feld in Zeilen, Spalten, Werte oder Filter ziehen oder sein Menü öffnen.",
     searchFields: "Felder suchen",
-    fieldListKeys: "Pfeiltasten auf und ab wechseln zwischen den Feldern, links und rechts zum Griff eines Felds, seinem i und seinem Menü. Eingabe fügt das Feld hinzu, Umschalt+F10 öffnet sein Menü.",
+    fieldListKeys: "Pfeiltasten auf und ab wechseln zwischen den Feldern, links und rechts zum Anfasser zum Ziehen eines Felds, zu seinem „i“ mit der Erklärung und zu seinem Menü. Eingabe fügt das Feld hinzu, Umschalt+F10 öffnet sein Menü.",
     noFieldMatch: "Kein Feld passt zu „{query}“.",
     fieldMenu: "Optionen für {field}",
     addTo: "Zu {zone} hinzufügen",

@@ -107,6 +107,9 @@
     --pk-help-button-text: var(--pk-accent);
     --pk-help-button-border: var(--pk-accent);
     --pk-help-button-bg: var(--pk-surface);
+    /* the help's "All questions" below its list: its text and icon, and the fill behind its count */
+    --pk-help-all-text: var(--pk-accent);
+    --pk-help-all-count-bg: var(--pk-surface-2);
     /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
        its width, the card with the step beside it (fill, frame, text) */
     --pk-guide-width: 3px;
@@ -4071,6 +4074,64 @@
 
 .pk-help-moved p {
     padding: 4px 6px;
+}
+
+/* the help's popover keeps one width, whatever its list holds: a search that narrows the list, or
+   finds nothing, does not make it jump */
+.pk-help-menu:not(.pk-sheet) {
+    width: 380px;
+    max-width: min(380px, calc(100vw - 16px));
+}
+
+/* the title of a question or of All questions takes the focus when it opens, so a screen reader
+   reads it; it is no control, so it draws no focus ring */
+.pk-help .pk-level-title[tabindex="-1"]:focus-visible {
+    outline: none;
+}
+
+/* "All questions": below a rule, in the accent's colour with its count, so it does not read as one
+   more question */
+.pk-help-all {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.55em;
+    width: 100%;
+    min-height: var(--pk-target);
+    margin-top: 2px;
+    padding: 0.5em 0.6em 0.3em 0.45em;
+    border: 0;
+    border-top: 1px solid var(--pk-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--pk-help-all-text);
+    font: inherit;
+    font-weight: var(--pk-weight-strong);
+    text-align: left;
+    cursor: pointer;
+}
+
+.pk-help-all:hover,
+.pk-help-all:focus-visible {
+    background: var(--pk-surface-3);
+    outline-offset: calc(-1 * var(--pk-focus-width));
+}
+
+.pk-help-all-text {
+    flex: 1;
+}
+
+.pk-help-all-count {
+    padding: 0 0.5em;
+    border-radius: 999px;
+    background: var(--pk-help-all-count-bg);
+    color: var(--pk-text);
+    font-weight: var(--pk-weight-normal);
+    font-size: var(--pk-small);
+}
+
+.pk-help .pk-level-nothing .pk-link {
+    margin: 4px 8px;
 }
 
 .pk-note {

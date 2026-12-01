@@ -42,7 +42,7 @@ function Scroller({ className, testId, children }) {
  * changes size.
  * @returns {(node: HTMLElement | null) => void}
  */
-function useMoreBelow() {
+export function useMoreBelow() {
     const [node, setNode] = useState(/** @type {HTMLElement | null} */ (null));
     useEffect(() => {
         if (!node) {

@@ -48,7 +48,7 @@ export function HelpExtras({ ctx }) {
     return (
         <>
             {help.atMore ? (
-                <Popover open anchor={/** @type {React.RefObject<HTMLElement>} */ (ctx.more)} onClose={help.closeAtMore} label={labels.helpButton} role="dialog" align="end">
+                <Popover open anchor={/** @type {React.RefObject<HTMLElement>} */ (ctx.more)} onClose={help.closeAtMore} label={labels.helpButton} role="dialog" align="end" className="pk-help-menu">
                     <HelpPanel labels={labels} ctx={ctx} close={help.closeAtMore} />
                 </Popover>
             ) : null}

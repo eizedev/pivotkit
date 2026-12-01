@@ -8,11 +8,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Added
 
-- **How do I…?**, the report's own help: a button after More, a list of the questions people ask
-  most in four groups with a search, and an answer per question with its steps, **Show me** and a
-  link to the docs page of the topic. Show me opens the menu of the step as a reader would and marks
-  its entry with a ring of its own and the focus; a card beside it says the step until the reader
-  acts, and one Escape closes the menu and the card. Short of room, the button shows its "?" alone
+- **How do I…?**, the report's own help: a button after More, a list of the twelve questions people
+  ask most with a search, **All questions** below it with 33 questions in six groups (fields, filter
+  and sort, table, chart, values, export and more), and an answer per question with its steps,
+  **Show me** and a link to the docs page of the topic. The search finds every question, also by
+  other words ("pdf", "undo"). The steps follow the report as it is: folded zones or a button in
+  More are said first. Show me opens the menu of the step as a reader would and marks its one entry
+  with a ring of its own and the focus; a card beside it says the step until the reader acts, and
+  one Escape closes the menu and the card. The marked control's `aria-describedby` names the card. Short of room, the button shows its "?" alone
   before any other button moves into More. The list, the topics (English and German) and Show me
   load on first use, after the menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Props `help` (`true`, `"more"` for More only, `false` for none) and `docsUrl` (a base URL, a
@@ -21,22 +24,27 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ids), and the host's own questions (`own`), listed first, each with its answer as text, an optional
   group, its own docs link and an optional Show me (`show: { target, text? }`) that scrolls to an
   element of the host's page by its id, rings it and says `text` on the card. Wrong entries are left
-  out with a console warning. The list shows the first 12 questions; the search finds the rest, and a
-  line under the list says so ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+  out with a console warning. The list shows the first 12 questions; All questions and the search
+  hold the rest ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Theme tokens `--pk-help-button-text`, `--pk-help-button-border`, `--pk-help-button-bg`,
-  `--pk-guide-ring`, `--pk-guide-width`, `--pk-guide-card-bg`, `--pk-guide-card-border` and
-  `--pk-guide-card-text` ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+  `--pk-help-all-text`, `--pk-help-all-count-bg`, `--pk-guide-ring`, `--pk-guide-width`,
+  `--pk-guide-card-bg`, `--pk-guide-card-border` and `--pk-guide-card-text` ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 
 ### Changed
 
+- The field list's keys, in the keyboard shortcuts and for a screen reader, name "the handle that
+  drags a field" and its "i" "with what the field means" instead of "grip" and "its i"
+  ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - A live report that tries again on its own after a busy server's `Retry-After` adds 0 to 20 % of
   the wait at random, so reports that got the same answer do not all ask again in the same second.
   The seconds it shows and says include that share
   ([#1040](https://github.com/eizedev/pivotkit/issues/1040)).
 - More starts with the group "Tips and help": How do I…?, the switch "Help button in the toolbar"
   and the tips' switches. The keyboard shortcuts are the help's last row. With `help={false}` More
-  keeps Help as before. The switch is a new entry of the dismissed tips, `"-help"`: a host that
-  stores `dismissedTips` itself keeps it like the others ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+  keeps Help as before. The switch closes More both ways; the first time the button goes, a note on
+  More says where the help is. The switch and that the note was shown are new entries of the
+  dismissed tips, `"-help"` and `"-help-noted"`: a host that stores `dismissedTips` itself keeps
+  them like the others ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - `dist/menus.js` holds its code in a chunk it shares with the help; a host that copies `dist/` as
   a whole changes nothing ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 

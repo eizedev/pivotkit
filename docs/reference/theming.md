@@ -121,6 +121,7 @@ size through the element.
 | `--pk-button-border`<br>`--pk-button-border-hover` | The frame of a button: the toolbar's, Table settings, Enlarge, Full screen. At rest; on hover | `var(--pk-border)`<br>`var(--pk-border-strong)` | as light |
 | `--pk-primary-bg`<br>`--pk-primary-text`<br>`--pk-primary-hover-bg` | The main action of a dialog (Apply, Save, Load): its fill and frame; its text; its fill on hover | `var(--pk-accent)`<br>`var(--pk-accent-text)`<br>`color-mix(in srgb, var(--pk-accent) 88%, var(--pk-text))` | as light |
 | `--pk-help-button-text`<br>`--pk-help-button-border`<br>`--pk-help-button-bg` | The help's button "How do I…?" after More: its text and icon, its frame, its fill | `var(--pk-accent)`<br>`var(--pk-accent)`<br>`var(--pk-surface)` | as light |
+| `--pk-help-all-text`<br>`--pk-help-all-count-bg` | The help's "All questions" below its list: its text and icon, the fill behind its count | `var(--pk-accent)`<br>`var(--pk-surface-2)` | as light |
 | `--pk-guide-ring`<br>`--pk-guide-width` | The ring of the control "Show me" marks, apart from the focus ring (both can show); its width, also of the card's frame | `#b54a00`<br>`3px` | `#ffa65c`<br>as light |
 | `--pk-guide-card-bg`<br>`--pk-guide-card-border`<br>`--pk-guide-card-text` | The card of "Show me" beside what it marks: its fill, its frame, its text | `var(--pk-surface-raised)`<br>`#b54a00`<br>`var(--pk-text)` | as light<br>`#ffa65c`<br>as light |
 | `--pk-tooltip-name-w` | Widest series name in the chart's tooltip; a longer one ends in "…" | `12em` | as light |
