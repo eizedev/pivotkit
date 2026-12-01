@@ -120,8 +120,8 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
 - No workflow token can approve. An unapproved version never goes live.
 - After approval, `npm view <package>@<version> dist.integrity` shows the integrity from the summary.
 - If nobody approves it, the next tag's `check-release.js --published` fails. The GitHub release waits too.
-- Approve pivotkit-server promptly. Then push, and approve, pivotkit-mcp right away. The image is
-  public as soon as you push the pivotkit-server tag ([below](#the-container-image)).
+- Approve pivotkit-server promptly. Then push, and approve, pivotkit-mcp right away. Approve the
+  image after both ([below](#the-container-image)).
 
 ### 5. GitHub release
 
@@ -157,10 +157,10 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
 
 `.github/workflows/image.yml` builds `ghcr.io/eizedev/pivotkit` on each `pivotkit-server@<version>` tag.
 
-- It pushes the image to ghcr as soon as you push the tag: `<version>`, `<major>.<minor>` and
-  `latest`, for example `0.2.0`, `0.2` and `latest`. It does not wait for the npm approval.
-- Until a maintainer approves pivotkit-server and pivotkit-mcp on npm, the image holds versions
-  npm does not offer yet.
+- Its `publish` job waits for a reviewer of the environment `ghcr`. Approved, it pushes the image
+  to ghcr: `<version>`, `<major>.<minor>` and `latest`, for example `0.2.0`, `0.2` and `latest`.
+- Approve it after pivotkit-server and pivotkit-mcp are approved on npm. Else the image holds
+  versions npm does not offer yet.
 - It builds for linux/amd64 and linux/arm64.
 - It attaches provenance and an SBOM and signs with cosign, keyless.
 - Pull requests build and smoke-test it without pushing.
@@ -204,9 +204,10 @@ All nine packages publish through staging: their trusted publishers have "Allow 
 
 For the container image:
 
-1. The first publishing run creates the package on GHCR.
-2. Make it public. Check that this repository has write access in the "Manage Actions access" section.
-3. Set the repository variable `IMAGE_RELEASE_ENABLED` to `true`.
+1. Create the environment `ghcr` with required reviewers. Deploy from tags `pivotkit-server@*` only.
+2. The first publishing run creates the package on GHCR.
+3. Make it public. Check that this repository has write access in the "Manage Actions access" section.
+4. Set the repository variable `IMAGE_RELEASE_ENABLED` to `true`.
 
 ## Why the setup looks like this
 

@@ -404,6 +404,18 @@ test("the release workflow holds the OIDC token only behind the npm environment,
     assert.deepEqual(Object.keys(release.on.push), ["tags"], "release.yml runs on a push of something other than tags");
 });
 
+// The image reaches ghcr only through the job that waits for the "ghcr" environment's reviewers
+// (RELEASING.md), as the npm packages wait for "npm"
+test("the image workflow pushes only behind the ghcr environment", () => {
+    const image = workflow("image.yml");
+    assert.equal(image.jobs.publish.environment, "ghcr", "the publish job does not wait for the ghcr environment");
+    for (const [name, job] of Object.entries(image.jobs).filter(([name]) => name !== "publish")) {
+        assert.equal(job.permissions?.packages, undefined, `${name} may write packages`);
+        assert.equal(job.permissions?.["id-token"], undefined, `${name} gets the OIDC token`);
+    }
+    assert.equal(image.permissions?.packages, undefined, "packages: write is granted to every job");
+});
+
 // The whole-change check (scripts/whole-change-check.js) runs again when the description is edited,
 // reads only, and gets the description, title and author through env: an expression in a `run` would
 // put text whoever opens the pull request wrote into the shell script
