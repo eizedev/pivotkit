@@ -193,8 +193,9 @@ test("every package of this repository is checked, packed and released", () => {
 // The browser tests run as one job per engine, shard and React version, each well inside
 // its timeout: the matrix covers every Playwright project on React 18 and 19, every shard of a project,
 // and each job runs its own project and shard only. Playwright gives each shard the same number of
-// tests; PWTEST_SHARD_WEIGHTS gives WebKit's shards other shares (#672). One weight per shard: another
-// count makes Playwright throw. Each weight above zero, or a shard runs nothing.
+// tests; PWTEST_SHARD_WEIGHTS gives each engine's shards other shares (#672), from one map keyed by
+// the engine. One weight per shard: another count makes Playwright throw. Each weight above zero, or
+// a shard runs nothing.
 test("the browser jobs cover every engine and every shard on React 18 and 19", async () => {
     const { default: config } = await import("../playwright.config.js");
     const projects = config.projects.map((project) => project.name);
@@ -211,12 +212,16 @@ test("the browser jobs cover every engine and every shard on React 18 and 19", a
     const step = job.steps[stepRunning(job.steps, "node scripts/test-run.js npx playwright test")];
     assert.ok(step, "the browser job runs no Playwright tests");
     assert.deepEqual(commandsOf(step), ["node scripts/test-run.js npx playwright test --project=${{ matrix.target.browser }} --shard=${{ matrix.target.shard }}/${{ matrix.target.of }}"]);
-    const weighted = /^\$\{\{ matrix\.target\.browser == '(\w+)' && '(\d+(?::\d+)*)' \|\| '' \}\}$/.exec(step.env?.PWTEST_SHARD_WEIGHTS ?? "");
-    assert.ok(weighted, "the test step gives WebKit's shards their weights");
-    assert.equal(weighted[1], "webkit");
-    const weights = weighted[2].split(":").map(Number);
-    assert.equal(weights.length, targets.filter((t) => t.browser === "webkit").length, "one weight per WebKit shard");
-    assert.ok(weights.every((w) => w > 0), "no shard without tests");
+    const weighted = /^\$\{\{ fromJSON\('(\{.*\})'\)\[matrix\.target\.browser\] \}\}$/.exec(step.env?.PWTEST_SHARD_WEIGHTS ?? "");
+    assert.ok(weighted, "the test step gives each engine's shards their weights");
+    const byEngine = JSON.parse(weighted[1]);
+    assert.deepEqual(Object.keys(byEngine).sort(), projects, "weights for every engine and no other");
+    for (const browser of projects) {
+        assert.match(byEngine[browser], /^\d+(:\d+)*$/, `${browser}: weights as Playwright reads them`);
+        const weights = byEngine[browser].split(":").map(Number);
+        assert.equal(weights.length, targets.filter((t) => t.browser === browser).length, `${browser}: one weight per shard`);
+        assert.ok(weights.every((w) => w > 0), `${browser}: no shard without tests`);
+    }
     const minutes = job["timeout-minutes"];
     assert.ok(minutes > 0 && minutes <= 15, `browser job timeout ${minutes} minutes`);
 });
@@ -281,7 +286,7 @@ test("the installed Playwright still reads PWTEST_SHARD_WEIGHTS", () => {
     } catch (error) {
         assert.fail(`${file} is gone (${error.code}): after npm ci, find where Playwright reads PWTEST_SHARD_WEIGHTS now (#672)`);
     }
-    assert.match(cli, /process\.env\.PWTEST_SHARD_WEIGHTS/, "Playwright no longer reads PWTEST_SHARD_WEIGHTS: balance the WebKit shards in browser.yml another way (#672)");
+    assert.match(cli, /process\.env\.PWTEST_SHARD_WEIGHTS/, "Playwright no longer reads PWTEST_SHARD_WEIGHTS: balance the shards in browser.yml another way (#672)");
 });
 
 /**
