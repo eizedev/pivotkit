@@ -14,6 +14,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- The text box of a date rule shows its format under it and marks a text that is no day. See
+  pivotkit-react's changelog ([#1052](https://github.com/eizedev/pivotkit/issues/1052)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table. Their filter values lose control, invisible and direction characters.
   See pivotkit-react's and pivotkit-core's changelogs ([#950](https://github.com/eizedev/pivotkit/issues/950), [#1074](https://github.com/eizedev/pivotkit/issues/1074)).
