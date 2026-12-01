@@ -38,8 +38,8 @@ The texts of the tabs and the zones' section are `table`, `chart`, `tableSetting
 menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' status line says
 `steps.added` ("{field} added to {zone}") or `movedFrom` ("{field} moved from {from} to {zone}").
 `steps.added` is a key inside `steps`, the texts of "Undone: …": set it as
-`labels: { steps: { added: "…" } }`. The help's button is `helpButton`; its questions and answers
-are English and German only. The menus' texts include `tipsAndHelp`, `helpInToolbar`, `helpAndShortcuts`, `help`,
+`labels: { steps: { added: "…" } }`. The help's button is `helpButton`; its built-in questions and
+answers are English and German only. A host's own questions ([`helpTopics`](react-layout.md#help)) take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`, `helpAndShortcuts`, `help`,
 `chartShowEach`, `chartShowOnly`, `chartShowDetails`, `chartShowTotals`, `chartFoldEach`,
 `chartFoldOnly` and `chartFoldSome`. `LABELS.en` lists them all.
 

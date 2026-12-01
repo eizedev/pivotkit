@@ -58,6 +58,7 @@ export function useHelp(props, dismissed) {
         mode,
         inToolbar,
         docsUrl: props.docsUrl,
+        topics: props.helpTopics,
         drillDown: props.drillDown !== false,
         guideKey: state.guide ? state.guide.key : null,
         // what More shows of the help: its "How do I…?", and the button's switch where it can be in the toolbar

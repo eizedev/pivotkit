@@ -165,6 +165,19 @@ export { EVENTS };
  * @property {string} [name]  the view's name in the file
  */
 
+/**
+ * @typedef {string | { en: string, de?: string }} HelpText  one text for every language, or English and German
+ * @typedef {object} HelpTopicInput  a question of the page's own in the help
+ * @property {string} id  letters, digits, "-" and "_"; not a built-in question's id
+ * @property {HelpText} question
+ * @property {HelpText} answer  shown as text; a line break starts a paragraph
+ * @property {HelpText} [group]  a heading of its own, or a built-in group's id; without it "General"
+ * @property {string | false} [docs]  the address "Read more" opens, or false for none
+ * @typedef {object} HelpTopicsInput  the help's questions (helpTopics)
+ * @property {boolean | string[]} [builtIn]  true (default) every built-in question, false none, a list of ids only those
+ * @property {HelpTopicInput[]} [own]  the page's own questions, listed first
+ */
+
 /** The worker URLs of another origin said once in the console. */
 const refusedWorkers = new Set();
 
@@ -504,6 +517,17 @@ export class PivotReportElement extends Base {
         this.#values.docsUrl = typeof value === "function" ? value : undefined;
         this.#write("docs-url", typeof value === "function" ? null : value);
         this.#update();
+    }
+
+    /**
+     * The help's questions (a property only): `builtIn` true (default) all built-in ones, false none,
+     * a list of ids only those; `own` the page's own questions, listed first.
+     */
+    get helpTopics() {
+        return /** @type {HelpTopicsInput | undefined} */ (this.#values.helpTopics);
+    }
+    set helpTopics(value) {
+        this.#set("helpTopics", value);
     }
 
     /** The id of the data shown ("sales"): it goes into the view files and links, a view for another source asks first. */
@@ -899,6 +923,7 @@ export class PivotReportElement extends Base {
             settingInfo: this.settingInfo,
             help: this.help,
             docsUrl: this.docsUrl,
+            helpTopics: v.helpTopics,
             source: this.sourceId ? { id: this.sourceId, name: this.sourceName } : undefined,
             sources: Array.isArray(v.sources) ? v.sources : undefined,
             schemaUrl: this.schemaUrl,

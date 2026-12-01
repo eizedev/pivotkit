@@ -1,6 +1,6 @@
 // Compiled by `npm run test:types` against the generated declarations, through the package's own
 // exports map: the element, its properties and its events as a TypeScript user sees them.
-import { EVENTS, PivotReportElement, define, type CellClick, type ColumnarData, type DataLoad, type ExportFile, type FieldDefaults, type PivotReportEventMap, type PivotView, type ReaderPlugin, type SourceEntry, type SourceSwitch, type Template, type TemplateDelete, type TemplatePublish, type TemplateSave, type TipDismiss } from "pivotkit-element";
+import { EVENTS, PivotReportElement, define, type CellClick, type ColumnarData, type DataLoad, type ExportFile, type FieldDefaults, type HelpTopicsInput, type PivotReportEventMap, type PivotView, type ReaderPlugin, type SourceEntry, type SourceSwitch, type Template, type TemplateDelete, type TemplatePublish, type TemplateSave, type TipDismiss } from "pivotkit-element";
 import { EVENTS as EVENTS_ONLY, define as defineOnly } from "pivotkit-element/element";
 
 const el: PivotReportElement = document.createElement("pivot-report");
@@ -20,6 +20,11 @@ el.fieldDefaults = { Units: { agg: "average", format: "number:1", label: "Units 
 el.tips = "top,cells";
 el.storageKey = "sales";
 el.dismissedTips = ["top"];
+const help: HelpTopicsInput = { builtIn: ["filter", "export"], own: [{ id: "vpn", question: { en: "How do I reach the VPN?", de: "Wie erreiche ich das VPN?" }, answer: "Open the portal.", group: "Network", docs: "https://intranet.example/vpn" }] };
+el.helpTopics = help;
+el.helpTopics = { builtIn: false };
+// @ts-expect-error an own question needs its answer
+el.helpTopics = { own: [{ id: "vpn", question: "Where?" }] };
 // @ts-expect-error a theme is light, dark or auto
 el.theme = "blue";
 // @ts-expect-error data is an array of objects

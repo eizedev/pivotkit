@@ -1,7 +1,7 @@
 // Compiled by `npm run test:types` against the generated declarations, through the package's own
 // exports map: the published types must describe the component as a TypeScript user sees it.
 import React from "react";
-import { NOTICE_IDS, PivotReport, TIP_IDS, type CellClick, type DataLoad, type ExportFile, type FieldDefaults, type PartialLabels, type PivotReportProps, type PivotView, type Template, type ViewInput } from "pivotkit-react";
+import { NOTICE_IDS, PivotReport, TIP_IDS, type CellClick, type DataLoad, type ExportFile, type FieldDefaults, type HelpTopicsInput, type PartialLabels, type PivotReportProps, type PivotView, type Template, type ViewInput } from "pivotkit-react";
 import { LABELS } from "pivotkit-react/labels";
 import "pivotkit-react/styles.css"; // the stylesheet as a strict project imports it, without a bundler's CSS types (TS2882 without its declaration)
 import type { View } from "pivotkit-core";
@@ -16,6 +16,7 @@ const allowed: string[] = configured.filter((id) => TIP_IDS.includes(id));
 const rejected: string[] = configured.filter((id) => !TIP_IDS.includes(id)).map((id) => (NOTICE_IDS.includes(id) ? `${id}: a notice, always shown` : `${id}: no tip`));
 const props: PivotReportProps = { data: [{ Region: "North", Units: 3 }], templates, theme: "dark", locale: "de-DE", height: 480, limits: { cells: 10_000 }, importLimits: { rows: 1_000 } };
 const de: string = LABELS.de.zones.rows;
+const helpTopics: HelpTopicsInput = { builtIn: ["filter"], own: [{ id: "vpn", question: "How do I reach the VPN?", answer: { en: "Open the portal.", de: "Öffne das Portal." }, group: "filter", docs: false }] };
 const menuText: string = LABELS.en.cancel;
 const start: PivotView = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
 // the old name (PK-DEP-0001) is the same type until 2.0.0
@@ -56,6 +57,9 @@ export const elements = [
     <PivotReport key="c" view={start} onViewChange={() => undefined} labels={wrong} />,
     <PivotReport key="i" data={columnar} allowImport plugins={[jsonl]} onDataLoad={onLoad} importWorker={() => new Worker(new URL("pivotkit-react/import-worker", import.meta.url), { type: "module" })} />,
     <PivotReport key="t" data={[]} tips={allowed} />,
+    <PivotReport key="h" data={[]} helpTopics={helpTopics} docsUrl={(topic) => `https://wiki.example/${topic}`} />,
+    // @ts-expect-error builtIn is true, false or a list of ids
+    <PivotReport key="h2" data={[]} helpTopics={{ builtIn: "all" }} />,
     <PivotReport key="l" data={[]} labels={ownBusy} />,
     <PivotReport key="m" data={[]} labels={ownForms} />,
     <PivotReport key="n" data={[]} labels={noOther} />,

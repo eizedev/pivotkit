@@ -30,6 +30,8 @@ import { define } from "./element.js";
  * @typedef {import("./element.js").SourceSwitch} SourceSwitch
  * @typedef {import("./element.js").ReaderPlugin} ReaderPlugin
  * @typedef {import("./element.js").ColumnarData} ColumnarData
+ * @typedef {import("./element.js").HelpTopicsInput} HelpTopicsInput
+ * @typedef {import("./element.js").HelpTopicInput} HelpTopicInput
  * @typedef {import("./global.js").PivotReportEventMap} PivotReportEventMap
  */
 

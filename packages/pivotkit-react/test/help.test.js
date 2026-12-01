@@ -1,11 +1,12 @@
 // The report's "How do I…?" help (#919): its topics name the report's controls by their labels in
 // English and German, "Show me" plans what to open and mark for the report as it is, the card goes
-// beside what it marks, and the docs links follow the host's docsUrl.
+// beside what it marks, the docs links follow the host's docsUrl, and the host's `helpTopics` picks
+// the built-in questions and adds its own, checked, with the list's first HELP_LIST shown.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { HELP_GROUPS, HELP_TEXTS, HELP_TOPICS, docsHref, helpNames, helpText } from "../src/help-topics.js";
+import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "../src/help-topics.js";
 import { offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
 import { MENU } from "./helpers.js";
 
@@ -138,4 +139,126 @@ test("the docs links: the pivotkit site, the host's base URL or function, or non
     assert.equal(docsHref(topic, () => "javascript:alert(1)", site), null);
     assert.equal(docsHref(topic, "javascript:alert(1)//", site), null);
     assert.equal(docsHref({ ...topic, docs: "use/index.md#where-to-start" }, undefined, site), "https://docs.example/use/#where-to-start");
+});
+
+/** Runs `fn` with console.warn caught: what it returned, and the warnings. */
+function warnings(fn) {
+    const said = [];
+    const warn = console.warn;
+    console.warn = (text) => said.push(text);
+    try {
+        return { value: fn(), said };
+    } finally {
+        console.warn = warn;
+    }
+}
+const ids = (topics) => topics.map((t) => t.id);
+const own = (extra = {}) => ({ id: "vpn", question: "How do I reach the VPN?", answer: "Open the portal.", ...extra });
+
+test("helpTopics: every built-in question by default, none, only those listed, and the host's own first", () => {
+    const all = ids(HELP_TOPICS);
+    assert.deepEqual(ids(helpTopicsOf(undefined)), all);
+    assert.deepEqual(ids(helpTopicsOf({})), all);
+    assert.deepEqual(ids(helpTopicsOf({ builtIn: true })), all);
+    assert.deepEqual(helpTopicsOf({ builtIn: false }), []);
+    // a list: only those, in the built-in order; to hide one, list the others
+    assert.deepEqual(ids(helpTopicsOf({ builtIn: ["export", "filter"] })), ["filter", "export"]);
+    assert.deepEqual(ids(helpTopicsOf({ builtIn: all.filter((id) => id !== "share") })), all.filter((id) => id !== "share"));
+    // own questions come first, then the built-in ones; only own ones with builtIn false
+    assert.deepEqual(ids(helpTopicsOf({ own: [own(), own({ id: "printer" })] })), ["vpn", "printer", ...all]);
+    assert.deepEqual(ids(helpTopicsOf({ builtIn: false, own: [own()] })), ["vpn"]);
+    // a text in English and German, or one text for both; the group: a built-in one, a text, or "general"
+    const [a, b, c] = helpTopicsOf({ builtIn: false, own: [own(), own({ id: "b", question: { en: "Where?", de: "Wo?" }, group: "filter" }), own({ id: "c", group: { en: "Network", de: "Netzwerk" } })] });
+    assert.deepEqual([a.question, a.answer, a.group, a.own], [{ en: "How do I reach the VPN?", de: "How do I reach the VPN?" }, { en: "Open the portal.", de: "Open the portal." }, "general", true]);
+    assert.deepEqual([b.question, b.group, c.group], [{ en: "Where?", de: "Wo?" }, "filter", { en: "Network", de: "Netzwerk" }]);
+    assert.deepEqual(helpTopicsOf({ builtIn: false, own: [own({ question: { en: "Only English" } })] })[0].question, { en: "Only English", de: "Only English" });
+});
+
+test("helpTopics: a wrong entry is left out with a warning that names it and why; the rest show", () => {
+    const long = "x".repeat(OWN_LIMITS.answer + 1);
+    const bad = [
+        [own({ id: "with space" }), /own\[0\].*id/],
+        [own({ id: "x".repeat(OWN_LIMITS.id + 1) }), new RegExp(`own\\[0\\] "x{${OWN_LIMITS.id}}" is left out: id must be 1 to ${OWN_LIMITS.id}`)],
+        [own({ id: "filter" }), /own\[0\] "filter".*taken/],
+        [own({ id: "shortcuts" }), /own\[0\] "shortcuts".*taken/],
+        [own({ id: "a1", question: "" }), /own\[0\] "a1".*question/],
+        [own({ id: "a2", question: "<b>Bold</b>?" }), /own\[0\] "a2".*question.*markup/],
+        [own({ id: "a3", answer: long }), new RegExp(`own\\[0\\] "a3".*answer.*${OWN_LIMITS.answer}`)],
+        [own({ id: "a4", answer: { en: "Yes", de: 1 } }), /own\[0\] "a4".*answer/],
+        [own({ id: "a5", group: "x".repeat(OWN_LIMITS.group + 1) }), /own\[0\] "a5".*group/],
+        [own({ id: "a6", docs: 3 }), /own\[0\] "a6".*docs/],
+        ["text", /own\[0\]/]
+    ];
+    for (const [entry, why] of bad) {
+        const { value, said } = warnings(() => helpTopicsOf({ builtIn: false, own: [entry, own({ id: "ok" })] }));
+        assert.deepEqual(ids(value), ["ok"], JSON.stringify(entry).slice(0, 60));
+        assert.equal(said.length, 1, JSON.stringify(entry).slice(0, 60));
+        assert.match(said[0], /^pivotkit: helpTopics/);
+        assert.match(said[0], why);
+    }
+    // the second of two with one id; a mistake is said once per page, however often the help shows
+    const twice = warnings(() => helpTopicsOf({ builtIn: false, own: [own(), own({ answer: "Again" })] }));
+    assert.deepEqual(ids(twice.value), ["vpn"]);
+    assert.match(twice.said[0], /own\[1\] "vpn".*taken/);
+    // more than OWN_LIMITS.count: the first ones, and a warning
+    const many = Array.from({ length: OWN_LIMITS.count + 2 }, (_, i) => own({ id: `q${i}` }));
+    const cut = warnings(() => helpTopicsOf({ builtIn: false, own: many }));
+    assert.equal(cut.value.length, OWN_LIMITS.count);
+    assert.match(cut.said[0], new RegExp(`own.*${OWN_LIMITS.count}`));
+    // a wrong shape: the built-in questions, and one warning for the page
+    const shapes = warnings(() => ["all", { builtIn: "yes" }, { own: { id: "vpn" } }, ["vpn"]].map((input) => ids(helpTopicsOf(input))));
+    assert.deepEqual(shapes.value, Array(4).fill(ids(HELP_TOPICS)));
+    assert.equal(shapes.said.length, 1);
+    assert.match(shapes.said[0], /^pivotkit: helpTopics must be \{ builtIn/);
+    assert.deepEqual(warnings(() => ids(helpTopicsOf(null))), { value: ids(HELP_TOPICS), said: [] });
+    // a built-in id that does not exist
+    const unknown = warnings(() => helpTopicsOf({ builtIn: ["export", "nope"] }));
+    assert.deepEqual(ids(unknown.value), ["export"]);
+    assert.match(unknown.said[0], /builtIn.*"nope"/);
+});
+
+test("the list: groups in the order of their first question, the first HELP_LIST questions, the rest by the search", () => {
+    // every built-in question fits, so a report without helpTopics lists them all
+    assert.ok(HELP_TOPICS.length <= HELP_LIST);
+    const builtIns = helpList(HELP_TOPICS, "", "en");
+    assert.deepEqual(builtIns.sections.map((s) => s.key), HELP_GROUPS);
+    assert.equal(builtIns.more, false);
+    const mine = Array.from({ length: 3 }, (_, i) => own({ id: `q${i}`, question: `Own question ${i}?`, group: i === 1 ? "filter" : undefined }));
+    const topics = helpTopicsOf({ own: mine });
+    const list = helpList(topics, "", "en");
+    assert.deepEqual(list.sections.map((s) => s.key), ["general", "filter", "fields", "calculate", "output"]);
+    const shown = list.sections.flatMap((s) => ids(s.topics));
+    assert.equal(shown.length, HELP_LIST);
+    assert.deepEqual(shown.slice(0, 4), ["q0", "q2", "q1", "filter"]);
+    assert.equal(list.more, true);
+    // a question past the first HELP_LIST: found by the search
+    const last = topics.at(-1);
+    assert.ok(!shown.includes(last.id));
+    const found = helpList(topics, last.question.de.slice(5, 20), "de");
+    assert.ok(found.sections.flatMap((s) => ids(s.topics)).includes(last.id));
+    // a group of the host's own: its text is the heading's key; nothing found: no sections
+    const named = helpList(helpTopicsOf({ builtIn: false, own: [own({ group: { en: "Network", de: "Netzwerk" } })] }), "vpn", "en");
+    assert.deepEqual(named.sections.map((s) => [s.key, s.title]), [[":Network", { en: "Network", de: "Netzwerk" }]]);
+    assert.deepEqual(helpList(topics, "nothing like it", "en"), { sections: [], more: false });
+    // a text is shown as it is: braces are not names to fill
+    assert.equal(helpTopicsOf({ builtIn: false, own: [own({ answer: "Type {rows} as is." })] })[0].answer.en, "Type {rows} as is.");
+});
+
+test("an own question's link: its own address, else the host's function, never the pivotkit site or a script", () => {
+    const site = "https://docs.example/";
+    const [mine] = helpTopicsOf({ builtIn: false, own: [own({ docs: "https://intranet.example/vpn" })] });
+    assert.equal(docsHref(mine, undefined, site), "https://intranet.example/vpn");
+    // the question's own link wins over the host's docsUrl, also over false
+    assert.equal(docsHref(mine, false, site), "https://intranet.example/vpn");
+    assert.equal(docsHref(mine, "https://other.example/", site), "https://intranet.example/vpn");
+    const [plain] = helpTopicsOf({ builtIn: false, own: [own()] });
+    assert.equal(docsHref(plain, undefined, site), null);
+    assert.equal(docsHref(plain, "https://other.example/", site), null);
+    assert.equal(docsHref(plain, (id) => `https://wiki.example/${id}`, site), "https://wiki.example/vpn");
+    const [none] = helpTopicsOf({ builtIn: false, own: [own({ docs: false })] });
+    assert.equal(docsHref(none, (id) => `https://wiki.example/${id}`, site), null);
+    const [script] = helpTopicsOf({ builtIn: false, own: [own({ docs: "javascript:alert(1)" })] });
+    assert.equal(docsHref(script, undefined, site), null);
+    const [relative] = helpTopicsOf({ builtIn: false, own: [own({ docs: "/wiki/vpn" })] });
+    assert.equal(docsHref(relative, undefined, site), "/wiki/vpn");
 });

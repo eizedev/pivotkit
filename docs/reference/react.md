@@ -51,6 +51,7 @@ Installation and a first example are in [Getting started with React](../getting-
 | `tips` | `"on"` or `"off"` or `string` or `string[]` | `"on"` | The [tips](#tips) above the result: `"on"`, `"off"` (none, and no switch in More), or the ids of the tips allowed, as an array or a comma-separated text. |
 | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More, only the entry (`"more"`), or none (`false`). [More](react-layout.md#help) |
 | `docsUrl` | `string`, `(topic) => string` or `false` | the pivotkit docs | Where the help's links go. [More](react-layout.md#help) |
+| `helpTopics` | `{ builtIn?, own? }` | every built-in question | The help's built-in questions to list, and the host's own. [More](react-layout.md#help) |
 | `storageKey` | `string` |  | Remembers the dismissed tips and the help switches in the browser's `localStorage` under `pivotkit:tips:<storageKey>`. [More](#prop-storagekey) |
 | `dismissedTips` | `string[]` |  | Dismissed tip ids from the host's own storage. [More](#prop-dismissedtips) |
 | `onTipDismiss` | `({ id, dismissed }) => void` |  | Every change of the dismissed tips, with the whole list to store and pass back as `dismissedTips`. [More](#prop-ontipdismiss) |
@@ -411,8 +412,7 @@ Remembers the dismissed tips and the help switches in the browser's `localStorag
 
 - Without it, the tips stay dismissed until the page is loaded again.
 - The report reads the store after the first render, so server rendering and hydration match.
-- With `templateStore="browser"`, the report keeps the user's own views under `pivotkit:views:<key>`
-  too.
+- With `templateStore="browser"`, the report keeps the user's own views under `pivotkit:views:<key>` too.
 - With [`allowImport`](#prop-allowimport), a loaded file survives a new mount of the report under
   this key, in memory only.
 

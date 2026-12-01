@@ -4034,6 +4034,11 @@
     padding-left: 1.4em;
 }
 
+.pk-help-answer {
+    display: grid;
+    gap: 6px;
+}
+
 .pk-help-actions {
     display: flex;
     flex-wrap: wrap;

@@ -8,9 +8,14 @@
  * helpNames() come from labels.js and menu-labels.js in the report's language, so a step never names
  * a control by a word the control does not show. test/help.test.js fails on a name it cannot fill.
  * A step with `needs` shows only where the host offers that feature.
+ *
+ * The host's `helpTopics` picks the built-in questions and adds its own (helpTopicsOf): an own
+ * question has its answer as text and no "Show me". The list shows the first HELP_LIST questions;
+ * the search finds the rest (helpList).
  */
 
 import { fill } from "./labels.js";
+import { warnOnce } from "./warn-once.js";
 
 /** @typedef {{ en: string, de: string }} Text */
 /** @typedef {{ en: string, de: string, needs?: "save" | "link" }} Step */
@@ -32,7 +37,8 @@ export const HELP_TEXTS = Object.freeze({
     en: {
         search: "Search the questions",
         nothing: "No question matches.",
-        groups: { fields: "Fields", filter: "Filter and sort", calculate: "Calculate", output: "Chart, details, export" },
+        groups: { general: "General", fields: "Fields", filter: "Filter and sort", calculate: "Calculate", output: "Chart, details, export" },
+        more: "More questions: search for them.",
         showMe: "Show me",
         readMore: "Read more in the docs",
         newTab: "(opens in a new tab)",
@@ -47,7 +53,8 @@ export const HELP_TEXTS = Object.freeze({
     de: {
         search: "Fragen durchsuchen",
         nothing: "Keine Frage passt.",
-        groups: { fields: "Felder", filter: "Filtern und sortieren", calculate: "Berechnen", output: "Diagramm, Details, Export" },
+        groups: { general: "Allgemein", fields: "Felder", filter: "Filtern und sortieren", calculate: "Berechnen", output: "Diagramm, Details, Export" },
+        more: "Weitere Fragen findest du über die Suche.",
         showMe: "Zeig es mir",
         readMore: "Mehr in der Doku (Englisch)",
         newTab: "(öffnet in einem neuen Tab)",
@@ -237,21 +244,150 @@ export function helpNames(labels, field) {
 export const helpText = (text, names) => fill(text, names);
 
 /**
- * The address of a topic's docs: the host's `docsUrl` - a base address (the page's path and anchor
- * follow it), a function of the topic's id, or false for none - else the pivotkit docs site. Only an
- * http(s) address, or one relative to the page, is a link; anything else (javascript:) gives none.
- * @param {HelpTopic} topic
+ * The most questions the list shows; the search finds the rest. Every built-in question fits
+ * (test/help.test.js), so a report without own questions lists them all.
+ */
+export const HELP_LIST = 12;
+
+/** The most own questions of a host, and the longest texts of one. */
+export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answer: 2000, group: 60 });
+
+/**
+ * @typedef {string | { en: string, de?: string }} HelpText  one text for every language, or English and German
+ * @typedef {object} HelpTopicInput  a question of the host's own
+ * @property {string} id  letters, digits, "-" and "_"; not a built-in question's id
+ * @property {HelpText} question
+ * @property {HelpText} answer  shown as text; a line break starts a paragraph
+ * @property {HelpText} [group]  a heading of its own, or a built-in group's id; without it "General"
+ * @property {string | false} [docs]  the address "Read more" opens, or false for none
+ * @typedef {{ builtIn?: boolean | string[], own?: HelpTopicInput[] }} HelpTopicsInput
+ * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false }} OwnTopic
+ */
+
+/** Markup in a host's text: the help shows text as it is, so a tag would show as written. */
+const MARKUP = /<[a-z!/?]/i;
+
+/**
+ * A host's text as { en, de } (one text for both, or `de` taken from `en`), or null where it is not
+ * 1 to `max` characters of text without markup.
+ * @param {any} value
+ * @param {number} max
+ * @returns {Text | null}
+ */
+function hostText(value, max) {
+    const text = typeof value === "string" ? { en: value, de: value } : { en: value?.en, de: value?.de ?? value?.en };
+    return [text.en, text.de].every((t) => typeof t === "string" && t.trim() && t.length <= max && !MARKUP.test(t)) ? text : null;
+}
+
+/**
+ * An own question checked, or what is wrong with it.
+ * @param {any} entry
+ * @param {Set<string>} taken  the ids so far
+ * @returns {OwnTopic | string}
+ */
+function ownTopic(entry, taken) {
+    const { id, group = "general", docs } = entry ?? {};
+    if (typeof id !== "string" || !/^[\w-]+$/.test(id) || id.length > OWN_LIMITS.id || taken.has(id)) {
+        return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_", and not taken`;
+    }
+    const topic = {
+        id,
+        own: /** @type {const} */ (true),
+        group: typeof group === "string" && Object.hasOwn(HELP_TEXTS.en.groups, group) ? group : hostText(group, OWN_LIMITS.group),
+        question: hostText(entry.question, OWN_LIMITS.question),
+        answer: hostText(entry.answer, OWN_LIMITS.answer),
+        docs
+    };
+    const wrong = /** @type {Array<"group" | "question" | "answer">} */ (["question", "answer", "group"]).find((key) => !topic[key]);
+    if (wrong) {
+        return `${wrong} must be 1 to ${OWN_LIMITS[wrong]} characters of text or { en, de }, without markup${wrong === "group" ? ", or a built-in group's id" : ""}`;
+    }
+    return docs === undefined || docs === false || typeof docs === "string" ? /** @type {OwnTopic} */ (topic) : "docs must be an address or false";
+}
+
+/**
+ * The questions of the help for the host's `helpTopics`: its own first, then the built-in ones
+ * (`builtIn`: true all, false none, a list only those). What is wrong is left out and said once in
+ * the console; a wrong shape gives the built-in questions.
+ * @param {unknown} input
+ * @returns {Array<HelpTopic | OwnTopic>}
+ */
+export function helpTopicsOf(input) {
+    const warn = (/** @type {string} */ text) => warnOnce(`pivotkit: helpTopics${text}`);
+    const { builtIn = true, own = [] } = /** @type {any} */ (input ?? {});
+    if ((input !== undefined && typeof input !== "object") || Array.isArray(input) || (builtIn !== !!builtIn && !Array.isArray(builtIn)) || !Array.isArray(own)) {
+        warn(" must be { builtIn: true, false or a list of ids, own: a list of questions }; the built-in questions show");
+        return [...HELP_TOPICS];
+    }
+    for (const id of Array.isArray(builtIn) ? builtIn : []) {
+        if (!HELP_TOPICS.some((t) => t.id === id)) {
+            warn(`.builtIn has no question "${id}"`);
+        }
+    }
+    if (own.length > OWN_LIMITS.count) {
+        warn(`.own holds more than ${OWN_LIMITS.count} questions; the first ${OWN_LIMITS.count} show`);
+    }
+    const taken = new Set(["shortcuts", ...HELP_TOPICS.map((t) => t.id)]);
+    /** @type {OwnTopic[]} */
+    const mine = [];
+    own.slice(0, OWN_LIMITS.count).forEach((entry, i) => {
+        const topic = ownTopic(entry, taken);
+        if (typeof topic === "string") {
+            warn(`.own[${i}]${typeof entry?.id === "string" ? ` "${entry.id.slice(0, OWN_LIMITS.id)}"` : ""} is left out: ${topic}`);
+        } else {
+            taken.add(topic.id);
+            mine.push(topic);
+        }
+    });
+    return [...mine, ...HELP_TOPICS.filter((t) => builtIn === true || (Array.isArray(builtIn) && builtIn.includes(t.id)))];
+}
+
+/**
+ * The list for what is searched: the questions whose text holds it, in sections by group in the
+ * order of their first question, at most HELP_LIST of them; `more`: more questions match.
+ * @param {Array<HelpTopic | OwnTopic>} topics
+ * @param {string} query
+ * @param {"en" | "de"} lang
+ */
+export function helpList(topics, query, lang) {
+    const words = query.trim().toLocaleLowerCase(lang);
+    /** @type {Map<string, Array<HelpTopic | OwnTopic>>} */
+    const groups = new Map();
+    for (const topic of topics) {
+        if (topic.question[lang].toLocaleLowerCase(lang).includes(words)) {
+            const key = typeof topic.group === "string" ? topic.group : `:${topic.group.en}`;
+            groups.set(key, [...(groups.get(key) ?? []), topic]);
+        }
+    }
+    let room = HELP_LIST;
+    const sections = [...groups].map(([key, list]) => {
+        const shown = list.slice(0, Math.max(room, 0));
+        room -= list.length;
+        return { key, title: list[0].group, topics: shown };
+    });
+    return { sections: sections.filter((s) => s.topics.length), more: room < 0 };
+}
+
+/**
+ * The address of a topic's docs. A built-in topic: the host's `docsUrl` - a base address (the page's
+ * path and anchor follow it), a function of the topic's id, or false for none - else the pivotkit
+ * docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
+ * address, or one relative to the page, is a link; anything else (javascript:) gives none.
+ * @param {HelpTopic | OwnTopic} topic
  * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @param {string} site  the pivotkit docs site, with a trailing slash
  * @returns {string | null}
  */
 export function docsHref(topic, docsUrl, site) {
-    if (docsUrl === false) {
-        return null;
+    const fromHost = typeof docsUrl === "function" ? docsUrl(topic.id) : null;
+    let href;
+    if ("own" in topic) {
+        href = topic.docs ?? fromHost;
+    } else if (docsUrl !== false) {
+        const [page, anchor] = topic.docs.split("#");
+        const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
+        href = typeof docsUrl === "function" ? fromHost : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
     }
-    const [page, anchor] = topic.docs.split("#");
-    const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
-    const href = typeof docsUrl === "function" ? docsUrl(topic.id) : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
     if (typeof href !== "string") {
         return null;
     }

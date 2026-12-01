@@ -9,7 +9,8 @@ description: The report's own help - the questions people ask most, their steps,
 itself: about fields, filtering and sorting, calculating, charts, the rows behind a number and export.
 
 1. Click **How do I…?**. Where the toolbar is short of room, it shows a **?** alone.
-2. Pick a question, or search for one, and read its steps.
+2. Pick a question, or search for one, and read its steps. The list shows the first 12 questions.
+   Where there are more, a line under the list says that the search finds them.
 3. Click **Show me**. The report opens the menu and rings the entry to choose. A card beside it says
    the step. Choose the entry, or press **Escape** to close menu and card.
 
@@ -24,6 +25,8 @@ itself: about fields, filtering and sorting, calculating, charts, the rows behin
     - **Read more in the docs** opens the page about the question. An application may link to its
       own docs instead, or leave the link out. Saving, sharing and your own files show where the
       application offers them.
+    - An application may add questions of its own, which come first, and leave some of these out.
+      Its own questions have an answer but no **Show me**.
     - The last row, **Keyboard shortcuts**, lists the keys ([Keyboard](keyboard.md)).
 
 ## Help in More { #help-in-more }
@@ -38,4 +41,4 @@ the switches and **Keyboard shortcuts**.
 - **Show dismissed tips again** is greyed out until you dismiss a tip. It keeps the switches.
 
 !!! note "For developers"
-    `help` and `docsUrl`: [the help](../reference/react-layout.md#help).
+    `help`, `docsUrl` and `helpTopics`: [the help](../reference/react-layout.md#help).

@@ -311,17 +311,47 @@ says why:
 
 The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
+It shows the first 12 questions. With more, a line under the list says that the search finds them.
 
 | Prop | Values |
 | --- | --- |
 | `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
 | `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. |
+| `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
+
+The built-in questions' ids: `add-field`, `filter`, `date-range`, `top-n`, `sort-value`, `percent`,
+`group-dates`, `chart`, `drill-down`, `export`, `share` and `load-data`. To leave one out, list the
+others. An own question is an object:
+
+- `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id and not `shortcuts`.
+- `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
+  `{ en, de }`. Without `de`, a German report shows `en`. A line break in the answer starts a paragraph.
+- `group`: a built-in group's id (`fields`, `filter`, `calculate`, `output`) or a heading of its own
+  (at most 60 characters). Without it, the question goes under General. Groups follow in the order
+  of their first question.
+- `docs`: the address of "Read more in the docs", or `false` for none. Without it, a `docsUrl`
+  function gives the address for the question's id. A base URL or `false` in `docsUrl` does not
+  apply to own questions.
+
+The help shows these texts as text. Markup such as `<b>` is refused. An own question has no
+**Show me**. At most 50 own questions count. A wrong entry is left out, and the console says once
+which one and why.
+
+```jsx
+<PivotReport
+  data={rows}
+  helpTopics={{
+    builtIn: ["filter", "top-n", "chart", "export"],
+    own: [{ id: "access", question: { en: "Who may see this data?", de: "Wer darf diese Daten sehen?" }, answer: "Your team lead grants access.", docs: "https://intranet.example/pivot-access" }]
+  }}
+/>
+```
 
 - The reader's switch "Help button in the toolbar" is `-help` in [`dismissedTips`](react.md#prop-dismissedtips).
 - **Show me** clicks the button of the step's menu (a chip, a field's "⋯", Export, Views, Data) and
   marks the entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
   (`role="status"`) in the top layer says the step until a press, Enter, Space or Escape, or the menu closing.
-- The questions are English and German; a report in another language shows them in English.
+- The built-in questions are English and German; a report in another language shows them in English.
 
 ## Form fields
 

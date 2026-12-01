@@ -3,10 +3,13 @@
 // marked by a ring of its own and visible, with the step on a card beside it, at desktop and phone
 // width, light and dark, English and German; Escape goes back and gives the focus back; More holds
 // the help and its button's switch; help={false} and help="more"; a host's docsUrl in every link;
-// the web component's shadow root. tests/playground-help.test.js checks that the docs anchors exist,
-// pivotkit-react's test/help.test.js what Show me plans for each question.
+// the web component's shadow root; a host's own questions (helpTopics): listed first, a built-in one
+// left out, past HELP_LIST only by the search, their own links; the playground's example question.
+// tests/playground-help.test.js checks that the docs anchors exist, pivotkit-react's
+// test/help.test.js what Show me plans for each question and how helpTopics is checked.
 import { expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
-import { HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
+import { HELP_LIST, HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
+import { EXAMPLE } from "../../examples/playground/src/help-topics.js";
 
 const PHONE = { width: 390, height: 844 };
 /** The ring's colour in each theme (styles.css: --pk-guide-ring). */
@@ -68,12 +71,18 @@ test("the help never opens by itself; its button names it, its list has a search
     await expect(page.getByTestId("help-search")).toBeFocused();
     await expect(dialog.getByRole("menu")).toHaveCount(0);
     const list = dialog.getByRole("listbox");
-    await expect(list.getByRole("group")).toHaveText([/^Fields/, /^Filter and sort/, /^Calculate/, /^Chart, details, export/, /Keyboard shortcuts/]);
-    // the playground offers drill-down, saving, links and files: every question, then the shortcuts
-    await expect(list.getByRole("option")).toHaveText([...HELP_TOPICS.map((t) => t.question.en), textOf("shortcutsTitle")]);
+    await expect(list.getByRole("group")).toHaveText([/^General/, /^Fields/, /^Filter and sort/, /^Calculate/, /^Chart, details, export/, /Keyboard shortcuts/]);
+    // the playground offers drill-down, saving, links and files: its own example question first, then
+    // the built-in ones up to HELP_LIST, then the shortcuts; the search finds the last one
+    await expect(list.getByRole("option")).toHaveText([EXAMPLE.question.en, ...HELP_TOPICS.slice(0, HELP_LIST - 1).map((t) => t.question.en), textOf("shortcutsTitle")]);
+    await expect(dialog.getByTestId("help-more")).toHaveText(HELP_TEXTS.en.more);
+    await page.getByTestId("help-search").fill("own file");
+    await expect(list.getByRole("option")).toHaveText([HELP_TOPICS.at(-1).question.en]);
+    await expect(dialog.getByTestId("help-more")).toHaveCount(0);
+    await page.getByTestId("help-search").fill("");
     // the down arrow goes from the search into the list; a search narrows it
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByTestId(`help-${HELP_TOPICS[0].id}`)).toBeFocused();
+    await expect(page.getByTestId(`help-${EXAMPLE.id}`)).toBeFocused();
     await page.getByTestId("help-search").fill("excel");
     await expect(list.getByRole("option")).toHaveText(["How do I export to Excel?"]);
     await page.getByTestId("help-search").fill("nothing like it");
@@ -106,6 +115,21 @@ test("a question opens its answer as a level with Back: steps, Show me, the docs
     await page.getByTestId("help-shortcuts").click();
     await expect(page.getByTestId("help-title")).toHaveText(textOf("shortcutsTitle"));
     await expect(page.getByTestId("shortcuts")).toContainText("Undo");
+});
+
+test("the playground's own question: first, under General, its answer as text and its own link, no Show me", async ({ page }) => {
+    await open(page, "&lang=de");
+    await page.getByTestId("help").click();
+    const first = page.getByTestId("help-list").getByRole("option").first();
+    await expect(first).toHaveText(EXAMPLE.question.de);
+    await expect(page.getByTestId("help-list").getByRole("group").first()).toHaveText(new RegExp(`^${HELP_TEXTS.de.groups.general}`));
+    await first.click();
+    await expect(page.getByTestId("help-title")).toHaveText(EXAMPLE.question.de);
+    await expect(page.getByTestId("help-answer")).toHaveText(EXAMPLE.answer.de);
+    await expect(page.getByTestId("help-show")).toHaveCount(0);
+    await expect(page.getByTestId("help-steps")).toHaveCount(0);
+    // served on its own, the playground links to the published site's page
+    await expect(page.getByTestId("help-docs")).toHaveAttribute("href", /^https:\/\/[^/]+\/learn\/#before-you-start$/);
 });
 
 test("Show me opens the field's menu, marks the entry, and one Escape closes menu and card, the focus on the chip", async ({ page }) => {
@@ -149,6 +173,8 @@ for (const [size, viewport] of [["1280 px", { width: 1280, height: 900 }], ["390
                     // once it has measured its width: pick only after that, as a reader's tap comes
                     if (viewport === PHONE) await expect(page.getByTestId("field-list")).toBeHidden();
                     await openHelp(page);
+                    // a question past the list's first HELP_LIST: by the search
+                    if (!(await page.getByTestId(`help-${topic.id}`).count())) await page.getByTestId("help-search").fill(topic.question[lang]);
                     await page.getByTestId(`help-${topic.id}`).click();
                     await expect(page.getByTestId("help-title")).toHaveText(topic.question[lang]);
                     await expect(page.getByTestId("help-none"), topic.id).toHaveCount(0);
@@ -311,4 +337,61 @@ test("the web component: a host's docs-url in every link, a function as the prop
     await page.keyboard.press("Escape");
     await expect(host.getByTestId("help-card")).toHaveCount(0);
     await expect(host.getByTestId("export")).toBeFocused();
+});
+
+test.describe("a page's own questions", () => {
+    // the wrong entry below is said in the console
+    test.use({ ignoreConsole: [/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/] });
+
+    test("the web component's helpTopics: own first, a built-in left out, past HELP_LIST only by the search, own links", async ({ page }) => {
+        const warnings = [];
+        page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+        await page.goto("pages/element-views.html");
+        const host = page.locator("#views");
+        await expect(host.locator(".pk-root")).toBeVisible();
+        const builtIn = HELP_TOPICS.map((t) => t.id).filter((id) => id !== "percent");
+        // more own questions than the list shows, one in a group of its own with its own link, one wrong
+        await page.evaluate((ids) => {
+            const own = Array.from({ length: 13 }, (_, i) => ({ id: `q${i}`, question: `Own question ${i}?`, answer: `Answer ${i}.` }));
+            own[0] = { id: "vpn", question: { en: "How do I reach the VPN?", de: "Wie erreiche ich das VPN?" }, answer: "Open the portal.\nSign in with your account.", group: { en: "Network", de: "Netzwerk" }, docs: "https://intranet.example/vpn" };
+            own.splice(1, 0, { id: "bad id", question: "Left out?", answer: "Yes." });
+            document.getElementById("views").helpTopics = { builtIn: ids, own };
+        }, builtIn);
+        await toolbar(host, "more");
+        await page.keyboard.press("Escape");
+        await host.getByTestId("help").click();
+        const list = host.getByTestId("help-list");
+        const options = list.getByRole("option");
+        await expect(options.first()).toHaveText("How do I reach the VPN?");
+        // the first HELP_LIST questions, then the shortcuts; the note says the search finds more
+        await expect(options).toHaveCount(HELP_LIST + 1);
+        await expect(list.getByRole("group").first()).toHaveText(/^Network/);
+        await expect(host.getByTestId("help-more")).toHaveText(HELP_TEXTS.en.more);
+        await expect(host.getByTestId("help-q12")).toHaveCount(0);
+        await expect(host.getByTestId("help-export")).toHaveCount(0);
+        // the built-in question left out is not found either; the others are, by the search
+        await host.getByTestId("help-search").fill("percent");
+        await expect(host.getByTestId("help-nothing")).toBeVisible();
+        await host.getByTestId("help-search").fill("Own question 12");
+        await expect(options).toHaveText(["Own question 12?"]);
+        await host.getByTestId("help-search").fill("Excel");
+        await expect(options).toHaveText(["How do I export to Excel?"]);
+        await host.getByTestId("help-search").fill("");
+        // an own question: its answer as text, a paragraph per line, its own link, no Show me
+        await host.getByTestId("help-vpn").click();
+        await expect(host.getByTestId("help-answer").locator("p")).toHaveText(["Open the portal.", "Sign in with your account."]);
+        await expect(host.getByTestId("help-show")).toHaveCount(0);
+        await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://intranet.example/vpn");
+        await host.getByTestId("help-back").click();
+        // without a link of its own: the page's docsUrl function, else none
+        await host.getByTestId("help-q2").click();
+        await expect(host.getByTestId("help-docs")).toHaveCount(0);
+        await host.getByTestId("help-back").click();
+        await page.evaluate(() => {
+            document.getElementById("views").docsUrl = (topic) => `https://wiki.example/${topic}`;
+        });
+        await host.getByTestId("help-q2").click();
+        await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://wiki.example/q2");
+        expect(warnings.filter((w) => w.startsWith("pivotkit: helpTopics"))).toEqual([expect.stringMatching(/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/)]);
+    });
 });

@@ -1,11 +1,14 @@
-// The report's "How do I…?" help (pivotkit-react's help-topics.js, which the playground shows too):
-// each topic links to a docs page and a heading that exist. pivotkit-react's test/help.test.js
+// The report's "How do I…?" help (pivotkit-react's help-topics.js, which the playground shows too,
+// with its own example question from examples/playground/src/help-topics.js): each topic links to a
+// docs page and a heading that exist, and the docs state the help's limits and ids as the code has them. pivotkit-react's test/help.test.js
 // checks the topics' texts and what Show me opens; the browser test (tests/browser/help.spec.js)
 // checks every topic in the rendered playground.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { HELP_TOPICS } from "../packages/pivotkit-react/src/help-topics.js";
+import { HELP_LIST, HELP_TOPICS, OWN_LIMITS } from "../packages/pivotkit-react/src/help-topics.js";
+import { assertStates } from "./docs-facts.js";
+import { EXAMPLE, helpTopics } from "../examples/playground/src/help-topics.js";
 
 const docs = new URL("../docs/", import.meta.url);
 
@@ -47,9 +50,27 @@ test("the slug follows Python-Markdown's toc", () => {
 });
 
 test("every topic links to a docs page and heading that exist", () => {
-    for (const topic of HELP_TOPICS) {
+    for (const topic of [...HELP_TOPICS, EXAMPLE]) {
         const [page, anchor] = topic.docs.split("#");
         assert.ok(existsSync(new URL(page, docs)), `${topic.id}: docs/${page} does not exist`);
         if (anchor) assert.ok(anchors(page).has(anchor), `${topic.id}: docs/${page} has no heading #${anchor}`);
     }
+});
+
+test("the playground's own question links under the docs address it runs with", () => {
+    assert.equal(helpTopics("https://pivotkit.example").own[0].docs, "https://pivotkit.example/learn/#before-you-start");
+    assert.equal(helpTopics("https://preview.example/docs/").own[0].docs, "https://preview.example/docs/learn/#before-you-start");
+});
+
+test("the docs state the help's limits as the code has them", () => {
+    const read = (page) => readFileSync(new URL(page, docs), "utf8");
+    assertStates(read("use/help.md"), "docs/use/help.md", `first ${HELP_LIST} questions`);
+    const layout = read("reference/react-layout.md");
+    assertStates(layout, "docs/reference/react-layout.md", `first ${HELP_LIST} questions`);
+    assertStates(layout, "docs/reference/react-layout.md", `1 to ${OWN_LIMITS.id} letters`);
+    assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.question} characters`, `at most ${OWN_LIMITS.answer.toLocaleString("en-US")}`);
+    assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.group} characters`);
+    assertStates(layout, "docs/reference/react-layout.md", `At most ${OWN_LIMITS.count} own questions`);
+    // every built-in id is listed
+    assertStates(layout, "docs/reference/react-layout.md", ...HELP_TOPICS.map((t) => `\`${t.id}\``));
 });

@@ -17,6 +17,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   load on first use, after the menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Props `help` (`true`, `"more"` for More only, `false` for none) and `docsUrl` (a base URL, a
   function of the topic's id, or `false`) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- Prop `helpTopics`: which built-in questions the help lists (`builtIn`: `true`, `false` or a list of
+  ids), and the host's own questions (`own`), listed first, each with its answer as text, an optional
+  group and its own docs link. Wrong entries are left out with a console warning. The list shows the
+  first 12 questions; the search finds the rest, and a line under the list says so
+  ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Theme tokens `--pk-help-button-text`, `--pk-help-button-border`, `--pk-help-button-bg`,
   `--pk-guide-ring`, `--pk-guide-width`, `--pk-guide-card-bg`, `--pk-guide-card-border` and
   `--pk-guide-card-text` ([#919](https://github.com/eizedev/pivotkit/issues/919)).

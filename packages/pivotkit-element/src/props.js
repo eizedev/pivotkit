@@ -69,7 +69,7 @@ export const ATTRIBUTES = Object.freeze([
 ]);
 
 /** Properties without an attribute: objects and arrays a host sets from script, the import worker's URL, and the server's getToken. */
-export const OBJECT_PROPS = Object.freeze(["data", "dataKey", "templates", "labels", "fieldDefaults", "limits", "importLimits", "dismissedTips", "chartOptions", "colorMap", "sources", "plugins", "importWorkerUrl", "getToken"]);
+export const OBJECT_PROPS = Object.freeze(["data", "dataKey", "templates", "labels", "fieldDefaults", "limits", "importLimits", "dismissedTips", "chartOptions", "colorMap", "sources", "plugins", "importWorkerUrl", "getToken", "helpTopics"]);
 
 const THEMES = new Set(["auto", "light", "dark"]);
 

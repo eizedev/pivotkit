@@ -204,6 +204,9 @@
  * @property {string | ((topic: string) => string | null | false | undefined) | false} [docsUrl]  where the
  *   help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), a
  *   function of the topic's id, or false for no link (default: the pivotkit docs site)
+ * @property {HelpTopicsInput} [helpTopics]  the help's questions: `builtIn` true (default) all
+ *   built-in ones, false none, a list of ids only those; `own` the host's own questions, listed
+ *   first. A wrong entry is left out with a console warning
  * @property {ViewSource} [source]  the data the report shows: its id and name go into the view files
  *   and links it shares, and a view made for another source asks before it is loaded
  * @property {ViewSource[]} [sources]  the other data the host can show: a view made for one of them
@@ -248,6 +251,9 @@
 
 /**
  * @typedef {import("./import-steps.js").DataLoad} DataLoad
+ * @typedef {import("./help-topics.js").HelpTopicsInput} HelpTopicsInput
+ * @typedef {import("./help-topics.js").HelpTopicInput} HelpTopicInput
+ * @typedef {import("./help-topics.js").HelpText} HelpText
  */
 
 /**

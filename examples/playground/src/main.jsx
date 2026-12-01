@@ -21,6 +21,7 @@ import "./playground.css";
 import { DATASETS, REAL } from "./data.js";
 import { withDescriptions } from "./descriptions.js";
 import { sharedViews } from "./shared-views.js";
+import { helpTopics } from "./help-topics.js";
 
 /* global PIVOTKIT_SITE_URL */
 
@@ -28,6 +29,8 @@ const SIZES = [2000, 4000, 100000];
 // where the report's help links: on the docs site the playground is its folder playground/, so the
 // links stay on that copy of the site (a preview too); served on its own, the published site
 const DOCS_URL = /\/playground\/$/.test(location.pathname) ? new URL("../", location.href).href : PIVOTKIT_SITE_URL;
+// the help's questions: the built-in ones and the playground's own example question first
+const HELP_TOPICS = helpTopics(DOCS_URL);
 // every data set as a source the report can switch to (a view made for one names it)
 const SOURCES = Object.keys(DATASETS).filter((k) => k !== "markup").map((k) => ({ id: k, name: DATASETS[k].label }));
 const params = new URLSearchParams(location.search);
@@ -312,6 +315,7 @@ function App() {
                 shareLink={shareUrl}
                 help={HELP}
                 docsUrl={DOCS_URL}
+                helpTopics={HELP_TOPICS}
                 onCellClick={(c) => setLastClick({ row: c.row, col: c.col, count: c.count })}
                 locale={lang === "de" ? "de-DE" : "en-US"}
                 height={fixedHeight ?? "calc(100vh - var(--pg-head-h))"}

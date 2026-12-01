@@ -3,8 +3,10 @@
  * box of them in their groups, the keyboard shortcuts as its last row. A question opens its answer
  * as a level in place, as a menu's topic does, with Back: its steps, "Show me" (help-guide.jsx) and
  * the docs page that owns the topic. Where the report has nothing to show for it, one sentence says
- * so instead of "Show me". Escape in a level goes back to the list; on the list it closes the help.
- * Loaded with the help (help-module.js).
+ * so instead of "Show me". A question of the host's own (`helpTopics`) shows its answer and its link.
+ * The list shows the first HELP_LIST questions and says that the search finds more (helpList).
+ * Escape in a level goes back to the list; on the list it closes the help. Loaded with the help
+ * (help-module.js).
  */
 
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -12,7 +14,7 @@ import { ClearInput } from "./clear-input.jsx";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_GROUPS, HELP_TEXTS, HELP_TOPICS, docsHref, helpNames, helpText } from "./help-topics.js";
+import { HELP_TEXTS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "./help-topics.js";
 import { offered, offeredSteps, showPlan } from "./help-show.js";
 import { startGuide } from "./help-guide.jsx";
 
@@ -25,6 +27,7 @@ const SHORTCUTS = "shortcuts";
  * @property {() => HTMLElement | null} root
  * @property {(guide: { key: string, text: string } | null) => void} setGuide
  * @property {string | ((id: string) => unknown) | false | undefined} docsUrl
+ * @property {() => Array<import("./help-topics.js").HelpTopic | import("./help-topics.js").OwnTopic>} topics  the host's choice, checked
  * @property {string} mod  "⌘" on a Mac, else "Ctrl+"
  */
 
@@ -39,6 +42,7 @@ export function helpReport({ props, bar, hidden, mod }) {
         root: () => /** @type {HTMLElement | null} */ (bar.current?.closest(".pk-root") ?? null),
         setGuide: help.setGuide,
         docsUrl: help.docsUrl,
+        topics: () => helpTopicsOf(help.topics),
         mod,
         state: () => ({
             view,
@@ -71,6 +75,35 @@ function Row({ text, onOpen, testId }) {
         </button>
     );
 }
+
+/**
+ * "Read more in the docs", where the topic has a link.
+ * @param {{ href: string | null, t: any }} props
+ */
+const DocsLink = ({ href, t }) =>
+    href ? (
+        <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" data-testid="help-docs">
+            {`${t.readMore} ↗`}
+            <span className="pk-sr"> {t.newTab}</span>
+        </a>
+    ) : null;
+
+/**
+ * A host's question: its answer as text, a paragraph per line, and its link.
+ * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport }} props
+ */
+const OwnAnswer = ({ topic, t, lang, report }) => (
+    <>
+        <div className="pk-help-answer" data-testid="help-answer">
+            {topic.answer[lang].split(/\n+/).map((line, i) => (
+                <p key={i}>{line}</p>
+            ))}
+        </div>
+        <div className="pk-help-actions">
+            <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} />
+        </div>
+    </>
+);
 
 /**
  * A topic's answer: its steps, "Show me" or why there is nothing to show, and its docs.
@@ -107,12 +140,7 @@ function Answer({ topic, labels, t, lang, report, close }) {
                         {t.showMe}
                     </button>
                 )}
-                {href ? (
-                    <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" data-testid="help-docs">
-                        {`${t.readMore} ↗`}
-                        <span className="pk-sr"> {t.newTab}</span>
-                    </a>
-                ) : null}
+                <DocsLink href={href} t={t} />
             </div>
         </>
     );
@@ -133,6 +161,7 @@ export function HelpPanel({ labels, ctx, close }) {
     const box = useRef(/** @type {HTMLDivElement | null} */ (null));
     const id = useId();
     const features = report.state().features;
+    const topics = report.topics();
     useLayoutEffect(() => {
         const el = box.current;
         const target = focus === "title" ? el?.querySelector(".pk-level-title") : focus ? el?.querySelector(`[data-testid="${focus}"]`) : null;
@@ -146,10 +175,9 @@ export function HelpPanel({ labels, ctx, close }) {
         setFocus(`help-${level}`);
         setLevel(null);
     };
-    const words = query.trim().toLocaleLowerCase(lang);
-    const shown = HELP_TOPICS.filter((topic) => offered(topic, features) && (!words || topic.question[lang].toLocaleLowerCase(lang).includes(words)));
-    const shortcutsShown = !words || labels.shortcutsTitle.toLocaleLowerCase(lang).includes(words);
-    const topic = HELP_TOPICS.find((x) => x.id === level);
+    const list = helpList(topics.filter((x) => "own" in x || offered(x, features)), query, lang);
+    const shortcutsShown = labels.shortcutsTitle.toLocaleLowerCase(lang).includes(query.trim().toLocaleLowerCase(lang));
+    const topic = topics.find((x) => x.id === level);
     useEffect(() => {
         // a level: Escape goes back to the list (the popover's Escape sees it taken)
         const el = box.current;
@@ -176,7 +204,7 @@ export function HelpPanel({ labels, ctx, close }) {
                     </h3>
                 </div>
                 <div className="pk-level-body pk-help-body" role="group" aria-labelledby={`${id}-t`}>
-                    {topic ? <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} /> : <Shortcuts labels={labels} mod={report.mod} />}
+                    {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer topic={topic} t={t} lang={lang} report={report} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
                 </div>
             </div>
         );
@@ -210,32 +238,34 @@ export function HelpPanel({ labels, ctx, close }) {
                 />
             </label>
             <div className="pk-level-first pk-help-list" role="listbox" id={`${id}-l`} aria-labelledby={`${id}-t`} data-testid="help-list">
-                {HELP_GROUPS.map((group) => {
-                    const topics = shown.filter((x) => x.group === group);
-                    return topics.length ? (
-                        <div key={group} className="pk-section" role="group" aria-labelledby={`${id}-${group}`}>
-                            <div className="pk-section-head" role="presentation">
-                                <div className="pk-section-title" id={`${id}-${group}`}>
-                                    {t.groups[group]}
-                                </div>
+                {list.sections.map((section, n) => (
+                    <div key={section.key} className="pk-section" role="group" aria-labelledby={`${id}-${n}`}>
+                        <div className="pk-section-head" role="presentation">
+                            <div className="pk-section-title" id={`${id}-${n}`}>
+                                {typeof section.title === "string" ? t.groups[section.title] : section.title[lang]}
                             </div>
-                            {topics.map((x) => (
-                                <Row key={x.id} text={x.question[lang]} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
-                            ))}
                         </div>
-                    ) : null;
-                })}
+                        {section.topics.map((x) => (
+                            <Row key={x.id} text={x.question[lang]} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
+                        ))}
+                    </div>
+                ))}
                 {shortcutsShown ? (
                     <div className="pk-section" role="group" aria-label={labels.shortcutsTitle}>
                         <Row text={labels.shortcutsTitle} onOpen={() => open(SHORTCUTS)} testId={`help-${SHORTCUTS}`} />
                     </div>
                 ) : null}
             </div>
-            {shown.length || shortcutsShown ? null : (
+            {list.sections.length || shortcutsShown ? null : (
                 <p className="pk-hint pk-level-nothing" role="status" data-testid="help-nothing">
                     {t.nothing}
                 </p>
             )}
+            {list.more ? (
+                <p className="pk-hint" role="status" data-testid="help-more">
+                    {t.more}
+                </p>
+            ) : null}
         </div>
     );
 }
