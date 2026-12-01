@@ -33,6 +33,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   answer 502 `SOURCE_UNAVAILABLE` when the source fails or an html report's print template cannot be
   read. Render and draft also answer 502 `UPLOAD_FAILED` when the operator's store does not take the
   report ([#1106](https://github.com/eizedev/pivotkit/issues/1106)).
+- `create_link` and `POST /views/link` refuse a link only for its maker (`access.level` `me`) to the
+  viewer page when the maker signed in through another than the first entry of `auth.issuers`. The
+  viewer page signs people in at the first issuer only, so such a link never opened for its maker
+  ([#441](https://github.com/eizedev/pivotkit/issues/441)).
 
 ## [0.7.1] - 2026-11-30
 
