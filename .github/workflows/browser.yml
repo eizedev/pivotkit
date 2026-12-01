@@ -1,7 +1,7 @@
 name: Browser tests
 
 # The browser matrix: the playground, the host pages and the web component's pages in Chromium,
-# Firefox and WebKit, on React 18 and 19. Its 30 jobs are most of CI's runner time, so a pull request
+# Firefox and WebKit, on React 18 and 19. Its 32 jobs are most of CI's runner time, so a pull request
 # runs them only when it changes something they build or test. They read no Markdown file, nothing in
 # docs/ and nothing of the Angular example (which ci.yml's angular job tests): a pull request that
 # changes only those skips this workflow. ci.yml's test, platforms and angular jobs still run for it,
@@ -37,9 +37,9 @@ jobs:
     # Playwright gives each shard the same number of tests, but the slow ones sit together (most of all
     # help.spec.js's walk, in every engine), so each engine's shards take
     # other shares of the test list: PWTEST_SHARD_WEIGHTS in the test step, in thousandths (#672). The
-    # weights come from the test times of a CI run (the list reporter's time per test, summed over the
-    # test list as `npx playwright test --list --project=<engine>` orders it), the larger of React 18
-    # and 19; check them again after larger test changes. The variable is Playwright's own but not in
+    # weights come from the test times of two CI runs (the list reporter's time per test, summed over
+    # the test list as `npx playwright test --list --project=<engine>` orders it), the largest of both
+    # runs and of React 18 and 19; check them again after larger test changes. The variable is Playwright's own but not in
     # its docs, so this is a workaround; tests/workflows.test.js checks that the installed Playwright
     # still reads it.
     # Playwright's own image carries the browsers and their system libraries, so nothing is installed
@@ -61,13 +61,14 @@ jobs:
           - { browser: firefox, shard: 2, of: 4 }
           - { browser: firefox, shard: 3, of: 4 }
           - { browser: firefox, shard: 4, of: 4 }
-          - { browser: webkit, shard: 1, of: 7 }
-          - { browser: webkit, shard: 2, of: 7 }
-          - { browser: webkit, shard: 3, of: 7 }
-          - { browser: webkit, shard: 4, of: 7 }
-          - { browser: webkit, shard: 5, of: 7 }
-          - { browser: webkit, shard: 6, of: 7 }
-          - { browser: webkit, shard: 7, of: 7 }
+          - { browser: webkit, shard: 1, of: 8 }
+          - { browser: webkit, shard: 2, of: 8 }
+          - { browser: webkit, shard: 3, of: 8 }
+          - { browser: webkit, shard: 4, of: 8 }
+          - { browser: webkit, shard: 5, of: 8 }
+          - { browser: webkit, shard: 6, of: 8 }
+          - { browser: webkit, shard: 7, of: 8 }
+          - { browser: webkit, shard: 8, of: 8 }
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001
@@ -95,7 +96,7 @@ jobs:
         # temporary directory behind fails (scripts/test-run.js)
         env:
           PIVOTKIT_REACT: ${{ matrix.react }}
-          PWTEST_SHARD_WEIGHTS: ${{ fromJSON('{"chromium":"260:100:274:366","firefox":"270:99:339:292","webkit":"235:101:38:158:186:135:148"}')[matrix.target.browser] }}
+          PWTEST_SHARD_WEIGHTS: ${{ fromJSON('{"chromium":"278:92:351:279","firefox":"282:87:326:305","webkit":"178:135:30:35:170:176:132:143"}')[matrix.target.browser] }}
         run: node scripts/test-run.js npx playwright test --project=${{ matrix.target.browser }} --shard=${{ matrix.target.shard }}/${{ matrix.target.of }}
       - name: Playground build
         # the static files the tests opened, to try the playground without building it
