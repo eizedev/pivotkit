@@ -59,6 +59,10 @@ does the report say that the sign-in ended.
   ([what the operator does with it](operations.md#support-codes)).
 - Rows already, and reading them again failed: a banner above the report says from when the rows
   are.
+- **Try again**, or the report's own try after a busy answer: the message or the banner stays, and
+  so do the rows shown. "Loading again…" takes the button's place and is a status a screen reader
+  says. It takes the focus when the person chose **Try again** or the focus was in the message.
+  If it fails again, the focus goes back to **Try again**; when rows come, to the table.
 
 | `state` | When |
 | --- | --- |

@@ -3545,6 +3545,22 @@
     display: block;
 }
 
+/* "Loading again…" in the place of Try again, as high as the button; it takes the focus */
+.pk-server-retrying {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    height: 2.35em;
+    margin: 0;
+    padding: 0 0.8em;
+    border-radius: var(--pk-radius-sm);
+    color: var(--pk-muted);
+}
+
+.pk-server-retrying .pk-server-spinner {
+    margin-top: 0;
+}
+
 .pk-server-spinner {
     flex: none;
     width: 18px;

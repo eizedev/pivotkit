@@ -78,6 +78,119 @@ test("no answer: Try again reads once more and shows the rows", async ({ page })
     await expect(state(page)).toHaveCount(0);
 });
 
+/**
+ * Answers the rows route from a queue: each entry is an answer, or "hold", a request answered later
+ * with `release(answer)`. Returns how many requests came and the release.
+ * @param {import("@playwright/test").Page} page
+ * @param {Array<object | "hold">} answers
+ */
+async function answerQueue(page, answers) {
+    const asked = { calls: 0, release: (/** @type {object} */ _answer) => {} };
+    await page.route(ROUTE, (route) => {
+        const answer = answers[asked.calls++];
+        if (answer !== "hold") {
+            return answer === "down" ? route.abort("connectionrefused") : route.fulfill(answer);
+        }
+        return new Promise((done) => (asked.release = (a) => done(a === "down" ? route.abort("connectionrefused") : route.fulfill(a))));
+    });
+    return asked;
+}
+
+test("Try again keeps the message: Loading again… takes the button's place and the focus; a failure gives it back to Try again, rows to the table (#1039)", async ({ page }) => {
+    const asked = await answerQueue(page, ["down", "hold", "hold"]);
+    await page.goto("pages/element-server.html");
+    await expect(state(page)).toHaveAttribute("data-state", "unreachable");
+    await state(page).getByTestId("server-retry").click();
+    // the message stays; the line says it reads again, and has the focus
+    const again = state(page).getByTestId("server-retrying");
+    await expect(again).toHaveText("Loading again…");
+    await expect(again).toHaveAttribute("role", "status");
+    await expect(again).toBeFocused();
+    await expect(state(page)).toContainText("The report server cannot be reached");
+    await expect(state(page).getByTestId("server-retry")).toHaveCount(0);
+    // no answer again: the message stays, and the focus goes back to Try again
+    asked.release("down");
+    await expect(state(page).getByTestId("server-retry")).toBeFocused();
+    await expect(again).toHaveCount(0);
+    // by the keyboard this time; the rows come: the focus goes to the table's cell that takes the Tab
+    await page.keyboard.press("Enter");
+    await expect(again).toBeFocused();
+    asked.release(json(200, ROWS));
+    await expect(live(page).getByTestId("pivot-table")).toContainText("North");
+    await expect(state(page)).toHaveCount(0);
+    await expect(live(page).locator('[data-testid="pivot-table"] [tabindex="0"]')).toBeFocused();
+    expect(await states(page)).toEqual(["loading", "unreachable", "loading", "unreachable", "loading", "ready"]);
+});
+
+test("Try again, then the focus moved on while it reads: neither a failure nor the rows take it back (#1039)", async ({ page }) => {
+    const asked = await answerQueue(page, ["down", "hold", "hold"]);
+    await page.goto("pages/element-server.html");
+    await state(page).getByTestId("server-retry").click();
+    await expect(state(page).getByTestId("server-retrying")).toBeFocused();
+    // the person goes on to the page's own field
+    await page.evaluate(() => {
+        const field = document.createElement("input");
+        field.id = "elsewhere";
+        document.body.prepend(field);
+        field.focus();
+    });
+    asked.release("down");
+    await expect(state(page).getByTestId("server-retry")).toBeVisible();
+    await expect(page.locator("#elsewhere")).toBeFocused();
+    await state(page).getByTestId("server-retry").click();
+    await page.locator("#elsewhere").focus();
+    asked.release(json(200, ROWS));
+    await expect(live(page).getByTestId("pivot-table")).toContainText("North");
+    await expect(page.locator("#elsewhere")).toBeFocused();
+});
+
+test("rows already shown: Try again in the banner keeps the banner and the table while it reads (#1039)", async ({ page }) => {
+    const asked = await answerQueue(page, [json(200, ROWS), "down", "hold"]);
+    await page.goto("pages/element-server.html");
+    await expect(live(page).getByTestId("pivot-table")).toContainText("37");
+    await live(page).evaluate((el) => /** @type {any} */ (el).refresh());
+    const banner = live(page).getByTestId("server-banner");
+    await expect(banner).toHaveAttribute("data-state", "unreachable");
+    await banner.getByTestId("server-retry").click();
+    await expect(banner.getByTestId("server-retrying")).toBeFocused();
+    await expect(live(page).getByTestId("pivot-table")).toContainText("37");
+    asked.release(json(200, { ...ROWS, data: [["North", "South", "West"], [11, 20, 7]] }));
+    await expect(live(page).getByTestId("pivot-table")).toContainText("38");
+    await expect(banner).toHaveCount(0);
+    await expect(live(page).locator('[data-testid="pivot-table"] [tabindex="0"]')).toBeFocused();
+});
+
+for (const inside of [false, true]) {
+    test(`busy: the automatic try keeps the message, and moves the focus only from inside it: ${inside ? "inside" : "outside"} (#1039)`, async ({ page }) => {
+        await randomOf(page, 0);
+        await page.clock.install();
+        const asked = await answerQueue(page, [busy(5), "hold"]);
+        await page.goto("pages/element-server.html");
+        await expect(state(page)).toHaveAttribute("data-state", "busy");
+        if (inside) {
+            await state(page).getByTestId("server-retry").focus();
+        }
+        await page.clock.runFor(5000);
+        const again = state(page).getByTestId("server-retrying");
+        await expect(again).toBeVisible();
+        await expect(state(page)).toContainText("The report server is busy");
+        if (inside) {
+            await expect(again).toBeFocused();
+        } else {
+            await expect(again).not.toBeFocused();
+            expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+        }
+        asked.release(json(200, ROWS));
+        await expect(live(page).getByTestId("pivot-table")).toContainText("North");
+        const cell = live(page).locator('[data-testid="pivot-table"] [tabindex="0"]');
+        if (inside) {
+            await expect(cell).toBeFocused();
+        } else {
+            await expect(cell).not.toBeFocused();
+        }
+    });
+}
+
 test("rows already shown: a failed refresh() keeps them, and a banner says from when they are", async ({ page }) => {
     let down = false;
     await page.route(ROUTE, (route) => (down ? route.abort("connectionrefused") : route.fulfill(json(200, ROWS))));

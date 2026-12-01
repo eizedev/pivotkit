@@ -18,6 +18,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A data bar keeps 3 px from its cell's left and right edge, so the bars of two cells side by side
   no longer touch and read as one bar. The new token `--pk-bar-inset` sets the room. The Excel
   export is unchanged ([#969](https://github.com/eizedev/pivotkit/issues/969)).
+- A live report keeps its message or banner while it reads again after **Try again** or its own try
+  after a busy server, and keeps the rows it shows. "Loading again…" (`unreachable.retrying`) takes
+  the button's place and the focus. When the read fails again the focus goes back to **Try again**,
+  and when rows come it goes to the table. The report's own try moves the focus only when it was
+  in the message ([#1039](https://github.com/eizedev/pivotkit/issues/1039)).
 - The text box of a date rule, which data with years before 1 or after 9999 get instead of a date
   picker, shows its format under it ("As YYYY-MM-DD, such as 2025-03-15"). A text that is no day
   is marked a moment after the typing stops, or on Enter and when the box is left: the box is

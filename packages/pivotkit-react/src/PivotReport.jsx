@@ -50,7 +50,7 @@ import { reportKeys } from "./report-keys.js";
 import { resultSteps } from "./result-steps.js";
 import { Skeleton } from "./skeleton.jsx";
 import { Toasts, useToasts } from "./toasts.jsx";
-import { FormNameContext, useFormPrefix } from "./dom.js";
+import { FormNameContext, activeIn, useFormPrefix } from "./dom.js";
 import { ReportToolbar } from "./report-toolbar.jsx";
 import { useChartState } from "./use-chart-state.js";
 import { useDismissed } from "./use-dismissed.js";
@@ -145,7 +145,7 @@ function ServerGate({ outer }) {
     }, [mod, tries, source]);
     const retry = useCallback(() => setTries((n) => n + 1), []);
     if (mod) {
-        return <mod.ServerReport outer={outer} Body={ReportBody} told={told} />;
+        return <mod.ServerReport outer={outer} Body={ReportBody} told={told} activeIn={activeIn} />;
     }
     const waiting = { ...outer, data: undefined, dataKey: undefined, encoded: undefined, loading: true };
     if (failed > tries) {
