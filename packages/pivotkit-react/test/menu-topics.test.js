@@ -281,12 +281,12 @@ test("search: every choice of every level with its path, and the panels; all wor
     assert.deepEqual(hit("   "), []);
     assert.deepEqual(hit("nothing like this"), []);
     assert.ok(searchHits(entries, "o", "en-US").hits.length <= SEARCH_HITS);
-    assert.equal(searchHits(entries, "o", "en-US").hasMore, true);
-    assert.equal(searchHits(entries, "currency", "en-US").hasMore, false);
-    assert.equal(searchHits(entries, "   ", "en-US").hasMore, false);
-    // more than SEARCH_HITS matching: exactly that many is all of them, one more is not
+    assert.ok(searchHits(entries, "o", "en-US").more > 0);
+    assert.equal(searchHits(entries, "currency", "en-US").more, 0);
+    assert.equal(searchHits(entries, "   ", "en-US").more, 0);
+    // more than SEARCH_HITS matching: exactly that many is all of them, one more leaves 1 (#1037)
     const many = (n) => Array.from({ length: n }, (_, i) => /** @type {any} */ ({ id: `e${i}`, text: `Entry ${i}`, path: "", topic: {} }));
-    assert.deepEqual([SEARCH_HITS, SEARCH_HITS + 1].map((n) => searchHits(many(n), "entry", "en-US")).map((r) => [r.hits.length, r.hasMore]), [[SEARCH_HITS, false], [SEARCH_HITS, true]]);
+    assert.deepEqual([SEARCH_HITS, SEARCH_HITS + 1, SEARCH_HITS + 12].map((n) => searchHits(many(n), "entry", "en-US")).map((r) => [r.hits.length, r.more]), [[SEARCH_HITS, 0], [SEARCH_HITS, 1], [SEARCH_HITS, 12]]);
     // a field's: the Filter panel is an entry that opens it
     const field = searchEntries(axis(view));
     // the Filter panel's own entries (its rules) are found by its title too

@@ -116,6 +116,17 @@ test("count labels written the old way keep working: one text for every count, n
     assert.match(chartSummary(toSeries(r), { type: "bar", rows: ["R"], valueNames: ["Summe von V"], labels: l, locale: "de-DE" }), /\. 2 Kategorien, 1 Reihen\./);
 });
 
+test("the menu search's line says how many more hits match, in the language's plural forms; a host's one text applies to every count (#1037)", () => {
+    const more = (labels, count) => plural(labels.searchMore, count, { lang: labels.lang, locale: labels.lang });
+    assert.deepEqual([1, 12].map((n) => more(menuEn, n)), ["1 more result. Type more to narrow the search.", "12 more results. Type more to narrow the search."]);
+    assert.deepEqual([1, 12].map((n) => more(menuDe, n)), ["1 weiterer Treffer. Mehr Wörter grenzen die Suche ein.", "12 weitere Treffer. Mehr Wörter grenzen die Suche ein."]);
+    const own = menuLabels(resolveLabels("en", { searchMore: "{count} more" }));
+    assert.deepEqual([1, 12].map((n) => more(own, n)), ["1 more", "12 more"]);
+    // a form the host leaves out keeps the language's
+    const part = menuLabels(resolveLabels("en", { searchMore: { other: "{count} more" } }));
+    assert.deepEqual([1, 12].map((n) => more(part, n)), ["1 more result. Type more to narrow the search.", "12 more"]);
+});
+
 test("a limit of the core is a message in words with what to change, any other error its message", () => {
     const data = encode(Array.from({ length: 40 }, (_, i) => ({ A: `a${i}`, B: `b${i}` })));
     const refused = (limits, view = { rows: ["A"], cols: ["B"] }) => {

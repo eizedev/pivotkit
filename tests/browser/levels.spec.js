@@ -4,7 +4,7 @@
 // focus goes back to its button, Tab closes it and moves on; levels with form controls are groups
 // with a heading; the search finds a choice in any level. Every test fails without its feature.
 import { SEARCH_HITS } from "../../packages/pivotkit-react/src/menu-topics.js";
-import { animationsSettled, chipMenu, chips, expect, openLevel, openZones, pinFont, tableRows, test, textOf, toolbar } from "./fixtures.js";
+import { animationsSettled, chipMenu, chips, expect, openLevel, openZones, pinFont, tableRows, test, TEXTS, toolbar } from "./fixtures.js";
 
 /** The data-testid of the focused element, inside a shadow root too. */
 const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
@@ -192,7 +192,7 @@ test.describe("the search of a menu", () => {
         await expect(menu.getByTestId("topic-summarize")).toBeVisible();
     });
 
-    test("says when it shows only the first hits; a narrower search shows all and no hint", async ({ page }) => {
+    test("says how many more hits match than show; a narrower search shows all and no hint (#1037)", async ({ page }) => {
         await page.goto("?data=sales");
         await chipMenu(page, "Sum of Revenue");
         const menu = page.locator(".pk-chip-menu");
@@ -201,7 +201,13 @@ test.describe("the search of a menu", () => {
         const more = menu.getByTestId("menu-search-more");
         await search.fill("o");
         await expect(hits).toHaveCount(SEARCH_HITS);
-        await expect(more).toHaveText(textOf("searchMore", { count: SEARCH_HITS }));
+        // the count of the hits beyond the first SEARCH_HITS, in its plural form (menu-topics.test.js: the counts)
+        const [before, after] = TEXTS.searchMore.other.split("{count}");
+        await expect(more).toHaveText(new RegExp(`^${RegExp.escape(before)}\\d+${RegExp.escape(after)}$`));
+        // "to": 9 hits in this menu, one more than show
+        await search.fill("to");
+        await expect(hits).toHaveCount(SEARCH_HITS);
+        await expect(more).toHaveText(TEXTS.searchMore.one);
         // "of": fewer hits than fit, all of them shown
         await search.fill("of");
         await expect(hits.first()).toContainText("List of distinct values");

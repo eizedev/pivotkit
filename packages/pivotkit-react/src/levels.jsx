@@ -14,12 +14,12 @@
 import React, { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { activeIn, rootOf, stopAfter } from "./dom.js";
 import { Icon } from "./icons.jsx";
-import { fill } from "./labels.js";
+import { fill, plural } from "./labels.js";
 import { ClearInput } from "./clear-input.jsx";
 import { HelpContext, guided } from "./help.js";
 import { Group, OptionLine, menuItemRole } from "./popover.jsx";
 import { SettingInfo } from "./section.jsx";
-import { rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, typeAheadIndex } from "./menu-topics.js";
+import { rowName, searchEntries, searchHits, stepIndex, typeAheadIndex } from "./menu-topics.js";
 
 /**
  * A scrolling part of a menu (the first level's list, a topic's level), marked while more of it lies
@@ -462,9 +462,9 @@ function TopicFirst({ topic, labels, onPick, onOpen }) {
 
 /**
  * The search of a menu: every choice of every level, by its text and its path. Enter runs only a hit
- * the arrow keys moved to; nothing found says so, and so do more hits than show (`hasMore`).
+ * the arrow keys moved to; nothing found says so, and a line says how many more match than show (`more`).
  */
-function SearchHits({ hits, hasMore, labels, onPick, onOpen, close }) {
+function SearchHits({ hits, more, labels, onPick, onOpen, close }) {
     if (!hits.length) {
         return (
             <p className="pk-hint pk-level-nothing" role="status" data-testid="menu-search-nothing">
@@ -479,9 +479,9 @@ function SearchHits({ hits, hasMore, labels, onPick, onOpen, close }) {
                     <MenuItem key={h.id} id={`hit-${h.id}`} className="pk-search-hit" text={h.choice ? h.text : `${h.text}…`} plain={h.text} checked={h.choice?.checked} icon={h.choice ? h.topic.icon : "chevronRight"} hint={h.path || undefined} haspopup={h.choice ? undefined : "dialog"} disabled={h.choice?.disabled} reason={h.choice?.reason} note={h.choice?.note} onSelect={() => (h.choice ? onPick(h.choice) : onOpen(h.topic.id, undefined, h.focus))} />
                 ))}
             </MenuList>
-            {hasMore ? (
+            {more > 0 ? (
                 <p className="pk-hint" role="status" data-testid="menu-search-more">
-                    {fill(labels.searchMore, { count: SEARCH_HITS })}
+                    {plural(labels.searchMore, more, { lang: labels.lang, locale: labels.lang })}
                 </p>
             ) : null}
         </>
@@ -621,7 +621,7 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
                 ) : null}
                 <Scroller className="pk-level-first">
                     {found || none ? (
-                        <SearchHits hits={found?.hits ?? []} hasMore={found?.hasMore} labels={labels} onPick={pick} onOpen={open} close={close} />
+                        <SearchHits hits={found?.hits ?? []} more={found?.more ?? 0} labels={labels} onPick={pick} onOpen={open} close={close} />
                     ) : (
                         <MenuList label={name} close={close} testId="level-first" lang={labels.lang}>
                             {shown.map((t) => (

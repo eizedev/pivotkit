@@ -161,10 +161,11 @@ report.labels = { zones: { values: "Kennzahlen" }, core: { grandTotal: "Summe" }
 ```
 
 The report fills in the `{name}` placeholders in a text. A count is an object with one text per
-plural category of the language. The counts are `rowsCount`, `rowsFiltered`, `drillCount`,
-`chartCategories` and `chartSeries`, and a busy server's seconds in `server.busy.textAfter`,
-`saidAuto` and `stoppedAfter`, which fill `{seconds}` instead of `{count}`. The report picks the
-text with `Intl.PluralRules` for the labels' `lang`:
+plural category of the language. Counts are, for example, `rowsCount`, `rowsFiltered`, `drillCount`,
+`chartCategories`, `chartSeries` and `searchMore` (how many more hits the menu search has than it
+shows). A busy server's seconds in `server.busy.textAfter`, `saidAuto` and `stoppedAfter` are counts
+too and fill `{seconds}` instead of `{count}`. The report picks the text with `Intl.PluralRules` for
+the labels' `lang`:
 
 ```js
 { rowsCount: { one: "{count} row", other: "{count} rows" } }
