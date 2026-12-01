@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "../src/help-topics.js";
+import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "../src/help-topics.js";
 import { hostElement, offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
 import { MENU } from "./helpers.js";
 
@@ -254,7 +254,18 @@ test("helpTopics: every built-in question by default, none, only those listed, a
     const [a, b, c] = helpTopicsOf({ builtIn: false, own: [own(), own({ id: "b", question: { en: "Where?", de: "Wo?" }, group: "filter" }), own({ id: "c", group: { en: "Network", de: "Netzwerk" } })] });
     assert.deepEqual([a.question, a.answer, a.group, a.own], [{ en: "How do I reach the VPN?", de: "How do I reach the VPN?" }, { en: "Open the portal.", de: "Open the portal." }, "general", true]);
     assert.deepEqual([b.question, b.group, c.group], [{ en: "Where?", de: "Wo?" }, "filter", { en: "Network", de: "Netzwerk" }]);
-    assert.deepEqual(helpTopicsOf({ builtIn: false, own: [own({ question: { en: "Only English" } })] })[0].question, { en: "Only English", de: "Only English" });
+    // English alone: the German report shows it, marked as English (#1133); one text counts as every language
+    assert.deepEqual(helpTopicsOf({ builtIn: false, own: [own({ question: { en: "Only English" } })] })[0].question, { en: "Only English", de: "Only English", from: "en" });
+    assert.deepEqual(textLang({ en: "Only English", de: "Only English", from: "en" }, "de"), "en");
+    assert.deepEqual([textLang({ en: "Only English", de: "Only English", from: "en" }, "en"), textLang(a.question, "de"), textLang(b.question, "de")], [undefined, undefined, undefined]);
+});
+
+test("helpTopics: an own group named like a built-in one joins it, in either language and any case (#1134)", () => {
+    const groups = helpTopicsOf({ builtIn: false, own: [own({ id: "a", group: "Fields" }), own({ id: "b", group: { en: "Filter and sort", de: "Filtern und sortieren" } }), own({ id: "c", group: "  felder " }), own({ id: "d", group: "Fields of work" })] }).map((t) => t.group);
+    assert.deepEqual(groups, ["fields", "filter", "fields", { en: "Fields of work", de: "Fields of work" }]);
+    // one section, the built-in one, with the own question first
+    const sections = helpSections(helpTopicsOf({ builtIn: ["add-field"], own: [own({ group: "Fields" })] }));
+    assert.deepEqual(sections.map((s) => [s.key, ids(s.topics)]), [["fields", ["vpn", "add-field"]]]);
 });
 
 test("helpTopics: a wrong entry is left out with a warning that names it and why; the rest show", () => {

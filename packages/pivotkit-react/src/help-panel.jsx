@@ -19,7 +19,7 @@ import { useMoreBelow } from "./levels.jsx";
 import { refLabel } from "./names.js";
 import { sourceOf } from "./view-ops.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_TEXTS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "./help-topics.js";
+import { HELP_TEXTS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "./help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan } from "./help-show.js";
 import { startGuide } from "./help-guide.jsx";
 
@@ -74,9 +74,9 @@ export function helpReport({ props, bar, hidden, mod }) {
 
 /**
  * One row of the list: a question, or the shortcuts.
- * @param {{ text: string, onOpen: () => void, testId: string }} props
+ * @param {{ text: string, onOpen: () => void, testId: string, lang?: string }} props  `lang`: where the text's differs from the report's (textLang)
  */
-function Row({ text, onOpen, testId }) {
+function Row({ text, onOpen, testId, lang }) {
     // the up arrow on the first question goes back to the search
     const up = (/** @type {React.KeyboardEvent} */ e) => {
         const first = e.currentTarget.closest('[role="listbox"]')?.querySelector('[role="option"]');
@@ -89,7 +89,9 @@ function Row({ text, onOpen, testId }) {
     };
     return (
         <button type="button" role="option" aria-selected={false} tabIndex={-1} className="pk-option pk-help-row" data-pk-option="" onClick={onOpen} onKeyDown={up} data-testid={testId}>
-            <span className="pk-option-text">{text}</span>
+            <span className="pk-option-text" lang={lang}>
+                {text}
+            </span>
             <Icon name="chevronRight" size={16} className="pk-topic-chevron" />
         </button>
     );
@@ -115,11 +117,11 @@ const Section = ({ section, titleId, t, lang, open }) => (
     <div className="pk-section" role="group" aria-labelledby={titleId}>
         <div className="pk-section-head" role="presentation">
             <div className="pk-section-title" id={titleId}>
-                {typeof section.title === "string" ? t.groups[section.title] : section.title[lang]}
+                {typeof section.title === "string" ? t.groups[section.title] : <span lang={textLang(section.title, lang)}>{section.title[lang]}</span>}
             </div>
         </div>
         {section.topics.map((x) => (
-            <Row key={x.id} text={x.question[lang]} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
+            <Row key={x.id} text={x.question[lang]} lang={textLang(x.question, lang)} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
         ))}
     </div>
 );
@@ -165,7 +167,7 @@ function OwnAnswer({ topic, t, lang, report, close }) {
     };
     return (
         <>
-            <div className="pk-help-answer" data-testid="help-answer">
+            <div className="pk-help-answer" lang={textLang(topic.answer, lang)} data-testid="help-answer">
                 {paragraphs.map((line, i) => (
                     <p key={i}>{line}</p>
                 ))}
@@ -290,6 +292,7 @@ export function HelpPanel({ labels, ctx, close }) {
     });
     if (level) {
         const title = level === ALL ? t.all : topic ? topic.question[lang] : labels.shortcutsTitle;
+        const titleLang = topic ? textLang(topic.question, lang) : undefined;
         return (
             <div ref={box} className="pk-levels pk-help" lang={lang} data-level={level} data-testid="help-panel">
                 <div className="pk-level-head">
@@ -297,7 +300,7 @@ export function HelpPanel({ labels, ctx, close }) {
                         <Icon name="chevronRight" size={16} className="pk-flip" />
                         {labels.back}
                     </button>
-                    <h3 id={`${id}-t`} className="pk-level-title" tabIndex={-1} data-testid="help-title">
+                    <h3 id={`${id}-t`} className="pk-level-title" lang={titleLang} tabIndex={-1} data-testid="help-title">
                         {title}
                     </h3>
                 </div>

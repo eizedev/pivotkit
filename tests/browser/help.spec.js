@@ -537,6 +537,39 @@ test.describe("a page's own questions", () => {
         await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://wiki.example/q2");
         expect(warnings.filter((w) => w.startsWith("pivotkit: helpTopics"))).toEqual([expect.stringMatching(/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/)]);
     });
+
+    test("in a German report: an own text in English alone is marked English, a group named like a built-in one joins it (#1133, #1134)", async ({ page }) => {
+        await page.goto("pages/element-views.html");
+        const host = page.locator("#views");
+        await expect(host.locator(".pk-root")).toBeVisible();
+        await page.evaluate(() => {
+            const el = document.getElementById("views");
+            el.setAttribute("locale", "de-DE");
+            el.helpTopics = {
+                builtIn: ["add-field"],
+                own: [
+                    { id: "english", question: { en: "Where is the VPN?" }, answer: { en: "Open the portal." }, group: "Fields" },
+                    { id: "both", question: { en: "Which printer?", de: "Welcher Drucker?" }, answer: "Room 2." }
+                ]
+            };
+        });
+        await expect(host.getByTestId("help")).toHaveText("Wie geht …?");
+        await host.getByTestId("help").click();
+        const list = host.getByTestId("help-list");
+        // one group Felder: the own question first in it, then the built-in one
+        await expect(list.getByRole("group")).toHaveText([/^Allgemein/, /^Felder/, /Tastenkürzel/]);
+        await expect(list.getByRole("group").nth(1).getByRole("option")).toHaveText(["Where is the VPN?", "Wie füge ich ein Feld hinzu?"]);
+        // English alone: its row, title and answer say so; German text and one text for both do not
+        await expect(host.getByTestId("help-english").locator(".pk-option-text")).toHaveAttribute("lang", "en");
+        await expect(host.getByTestId("help-both").locator(".pk-option-text")).not.toHaveAttribute("lang");
+        await host.getByTestId("help-english").click();
+        await expect(host.getByTestId("help-title")).toHaveAttribute("lang", "en");
+        await expect(host.getByTestId("help-answer")).toHaveAttribute("lang", "en");
+        await host.getByTestId("help-back").click();
+        await host.getByTestId("help-both").click();
+        await expect(host.getByTestId("help-title")).not.toHaveAttribute("lang");
+        await expect(host.getByTestId("help-answer")).not.toHaveAttribute("lang");
+    });
 });
 
 test.describe("an own question's Show me on an element of the page", () => {

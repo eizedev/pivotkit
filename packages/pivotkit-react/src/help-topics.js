@@ -20,7 +20,7 @@
 import { fill } from "./labels.js";
 import { warnOnce } from "./warn-once.js";
 
-/** @typedef {{ en: string, de: string }} Text */
+/** @typedef {{ en: string, de: string, from?: "en" }} Text  `from`: the German is the English text (a host's, textLang) */
 /**
  * @typedef {"save" | "link" | "viewsInMore" | "dataInMore" | "startOverInMore" | "zonesFolded" | "tableHidden" | "chartHidden"} Now
  * @typedef {{ en: string, de: string, needs?: Now | Now[], unless?: Now }} Step
@@ -586,9 +586,36 @@ const MARKUP = /<[a-z!/?]/i;
  * @returns {Text | null}
  */
 function hostText(value, max) {
-    const text = typeof value === "string" ? { en: value, de: value } : { en: value?.en, de: value?.de ?? value?.en };
+    // English alone: German shows it too, marked as English (`from`, textLang); one text is every language's
+    const text = typeof value === "string" ? { en: value, de: value } : value?.de === undefined ? { en: value?.en, de: value?.en, from: /** @type {const} */ ("en") } : { en: value.en, de: value.de };
     return [text.en, text.de].every((t) => typeof t === "string" && t.trim() && t.length <= max && !MARKUP.test(t)) ? text : null;
 }
+
+/**
+ * The `lang` a host's text needs inside the help (which has the report's): "en" where a German report
+ * shows its English text (#1133), else none.
+ * @param {Text} text
+ * @param {"en" | "de"} lang
+ */
+export const textLang = (text, lang) => (lang === "de" && text.from === "en" ? "en" : undefined);
+
+/**
+ * A host's group as a built-in group's id where its text names one in either language, whatever the
+ * case and the spaces around it (#1134): "Fields" joins the built-in Fields, not a second section.
+ * @param {Text} text
+ * @returns {string | Text}
+ */
+function groupOf(text) {
+    const same = (/** @type {string} */ a, /** @type {string} */ b) => a.trim().toLocaleLowerCase() === b.toLocaleLowerCase();
+    const key = Object.keys(HELP_TEXTS.en.groups).find((k) => [text.en, text.de].some((t) => same(t, HELP_TEXTS.en.groups[k]) || same(t, HELP_TEXTS.de.groups[k])));
+    return key ?? text;
+}
+
+/** A host's group: its text, as a built-in group's id where it names one (groupOf); null where it is wrong. @param {unknown} group */
+const groupText = (group) => {
+    const text = hostText(group, OWN_LIMITS.group);
+    return text && groupOf(text);
+};
 
 /** One id: what an own question's `id` and its `show.target` may be. */
 const ID = /^[\w-]+$/;
@@ -624,7 +651,7 @@ function ownTopic(entry, taken) {
     const topic = {
         id,
         own: /** @type {const} */ (true),
-        group: typeof group === "string" && Object.hasOwn(HELP_TEXTS.en.groups, group) ? group : hostText(group, OWN_LIMITS.group),
+        group: typeof group === "string" && Object.hasOwn(HELP_TEXTS.en.groups, group) ? group : groupText(group),
         question: hostText(entry.question, OWN_LIMITS.question),
         answer: hostText(entry.answer, OWN_LIMITS.answer),
         docs
