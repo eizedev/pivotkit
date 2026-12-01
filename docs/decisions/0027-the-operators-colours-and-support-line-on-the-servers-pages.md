@@ -1,7 +1,7 @@
 ---
 title: The operator's colours and support line on the server's own pages
 description: The operator sets an accent colour and the text on it, for light and dark, for the viewer, download and MCP pages and the viewer page's report, and a support name and link on the viewer page. No page's Content-Security-Policy is loosened, and the MCP page's is tightened. This amends 0021.
-status: proposed
+status: accepted
 date: 2026-12-01
 ---
 
