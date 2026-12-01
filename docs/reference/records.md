@@ -128,10 +128,11 @@ warns about such a profile.
 !!! warning "One rows request at a time by default"
 
     `rest.records.concurrency` is 1 by default, for the whole server. One person's rows request
-    holds the route. Every other person waits up to `rest.records.waitMs` (5 s) for it, then gets 503
-    `BUSY`. A slow load (up to `compute.timeMs`, 30 s) or a slow reader (up to `writeMs`, 10 s)
-    outlasts that wait. Raise `waitMs` for short peaks, or `rest.records.concurrency` and
-    `compute.workers` together when several people open live reports at once.
+    holds the route from before its source loads until its answer is read, so the route starts at
+    most `concurrency` loads at a time. Every other person waits up to `rest.records.waitMs` (5 s),
+    then gets 503 `BUSY`. A slow load (up to `loadMs`, 10 s) or a slow reader (up to `writeMs`, 10 s) outlasts
+    that wait. Raise `waitMs` for short peaks, or `rest.records.concurrency` and `compute.workers`
+    together when several people open live reports at once.
 
 The load stays bounded by the server's other limits: `limits.rows`, `limits.fileBytes`,
 `http.maxBytes` and `sourceCache.maxMb`. These keys bound what one answer hands out. The smallest
@@ -144,6 +145,7 @@ limit wins.
 | `rest.records.maxCells` | 1000000 | The most values of one answer: rows times fields (1 to 100,000,000) |
 | `rest.records.concurrency` | 1 | Rows requests at once over all callers, one per person (1 to 64). Keep it below `compute.workers` (default 2) |
 | `rest.records.waitMs` | 5000 | How long a request waits for a place before 503 `BUSY` (0 to 60000; 0: no wait) |
+| `rest.records.loadMs` | 10000 | How long a code or HTTP source may load for a rows request before 502 `SOURCE_UNAVAILABLE` (1000 to 600000). The source's own `timeMs` ends it sooner when it is shorter |
 | `rest.records.idleMs` | 30000 | A reader that reads nothing for this long loses its place (1000 to 600000) |
 | `rest.records.writeMs` | 10000, at most `compute.timeMs` | A reader that has not read the whole answer within this time loses its place (1000 to 600000, not above `compute.timeMs`) |
 | `sources.<id>.records.maxRows` | `rest.records.maxRows` | A lower row limit for one source. It cannot be higher than the server's |
@@ -152,19 +154,20 @@ limit wins.
   many rows to open here (60,000, the limit is 50,000); filter it with a parameter or ask the
   operator". Where the policy hides the row count (`rows: false`), the message leaves the count out.
   It names a parameter only for a source that takes one the caller sends. The problem holds the
-  limit as a number too: `maxRows` or `maxCells`.
-- The server checks the fields and the limits before it writes the first byte.
+  limit as a number too: `maxRows` or `maxCells`. The server checks the fields and the limits
+  before it writes the first byte.
 - Beyond `concurrency`, a request waits up to `waitMs` for a place, first come first served. After
   that, and at once for a second request of the same person or beyond 32 waiting requests, the
   answer is 503 `BUSY` with `Retry-After` and `retryable: true`. The log tells it from the other
   causes of `BUSY` ([a reader sends you a code](operations.md#support-codes)).
-- With the default of 1, the route serves one person at a time. A slow reader holds the place for up
-  to `writeMs`. A source that loads slowly holds it while it loads, up to its own time limit and
-  `compute.timeMs`, and a request that waits longer than `waitMs` gets 503 `BUSY`. The place is
-  taken before the load, so at most `concurrency` loads hold data at once. Raise `concurrency` and
-  `compute.workers` together for more people at once.
-- `writeMs` cuts an honest reader on a slow link too. The default answer of 50,000 rows is about
-  4 MiB ([sizing](#records-sizing)), which needs about 3.5 Mbit/s within 10 s.
+- A load over `loadMs` answers as a source that does not answer in time: its last good data where
+  it keeps some (`maxStale`), else 502 `SOURCE_UNAVAILABLE` with `retryable: true`. The place is
+  free then, and a `warn` line names `setting: rest.records.loadMs`. The load stops unless a report
+  or another caller waits for the same data; a code source's `load()` that ignores its `signal`
+  keeps its load slot until it ends. Reports and MCP calls get the source's whole `timeMs`.
+- A source that needs longer gives rows only from data a report or MCP call kept for it
+  ([`ttl`](sources.md)): raise `loadMs`, up to its `timeMs`. `check-config` names each source whose `timeMs` is longer. A file
+  source has no load of its own: the worker reads it within `compute.timeMs`.
 - `auth.toolScopes` cannot name this route, since it is no operation. `rest.requiredScopes` and the
   source's `scopes` apply.
 - The places for [large bodies](rest.md#data) are not used here.
@@ -172,8 +175,10 @@ limit wins.
   `concurrency` below `compute.workers`, so reports still find a worker. `check-config` warns
   otherwise.
 - After its wait for a place, the whole request, reading and writing, must end within
-  `compute.timeMs`, and the writing within `writeMs`. A slow reader's answer is cut off then, and the connection ends without the closing
-  bracket.
+  `compute.timeMs`, and the writing within `writeMs`. A slow reader's answer is cut off then, and
+  the connection ends without the closing bracket. `writeMs` cuts an honest reader on a slow link
+  too: the default answer of 50,000 rows is about 4 MiB ([sizing](#records-sizing)), which needs
+  about 3.5 Mbit/s within 10 s.
 - The answer has no `Content-Length`. Read it to its end, then parse it.
 
 ## A host backend fetches the rows { #records-host }

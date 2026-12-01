@@ -16,7 +16,7 @@ import { presentedInput, presentedOutput } from "../present.js";
 import { PROBLEM_CODES } from "./problem.js";
 import { multipartInputSchema } from "./multipart.js";
 import { REST_ROUTES } from "./routes.js";
-import { NAMED_VIEW_OPERATIONS } from "../views.js";
+import { NAMED_VIEW_OPERATIONS, NAMED_VIEW_OUTPUT, VIEW_NAME } from "../views.js";
 import { RECORDS_INPUT, RECORDS_OUTPUT } from "../records.js";
 import { BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT } from "../browser.js";
 import { DEFAULT_NAME, DOCS_SITE, docsLink, withDocs } from "../branding.js";
@@ -89,6 +89,24 @@ const NAMED_VIEW_INPUT = {
     anyOf: [...VIEW_INPUT.anyOf.slice(0, 2), { type: "string", description: "A view or a view file as JSON text, or a named view's name." }]
 };
 
+/** The path parameters of the routes: a source's id, a named view's name (GET /sources/{id}/views/{name}). */
+const PATH_PARAMETERS = Object.freeze({
+    id: { name: "id", in: "path", required: true, description: "A source id from GET /sources.", schema: { type: "string", minLength: 1, maxLength: 1024 } },
+    name: { name: "name", in: "path", required: true, description: "A view's name, as GET /sources lists it for the source.", schema: { type: "string", pattern: VIEW_NAME.source } }
+});
+
+/** A route's path parameters, in the path's order, as an operation's `parameters` (none: nothing). */
+function pathParametersOf(route) {
+    const names = [...route.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+    return names.length ? { parameters: names.map((n) => PATH_PARAMETERS[/** @type {keyof typeof PATH_PARAMETERS} */ (n)]) } : {};
+}
+
+/** The words of a JSON route's 200: a named view's own summary, else its operation's title. */
+const okTextOf = (route) => (route.answer === "view" ? route.summary : OPERATIONS[route.operation].title);
+
+/** The output schema's name of a JSON route: a named view's own (views.js), else its operation's. */
+const outputSchemaOf = (route) => (route.answer === "view" ? `${pascal(route.id)}Output` : `${pascal(route.operation)}Output`);
+
 /** The rows route's name for withViewRef: it takes a view by name, as the operations in NAMED_VIEW_OPERATIONS do. */
 const RECORDS_ROUTE = "records";
 
@@ -97,6 +115,14 @@ const OWN_ROUTES = Object.freeze({
     records: { schema: "ReadRecords", ok: "The rows, columnar. The answer is written in pieces (no Content-Length).", errors: [400, 401, 403, 404, 413, 415, 422, 429, 502, 503, 504] },
     browserToken: { schema: "IssueBrowserToken", ok: "The browser token.", errors: [400, 401, 403, 413, 415, 422, 429, 503] }
 });
+
+/**
+ * A route's problems without 502 when it reads no source: a named view (views.js viewOf) reads the
+ * operator's view, not the source's data.
+ * @param {(typeof REST_ROUTES)[number]} route
+ * @param {number[]} statuses
+ */
+const withoutUnread = (route, statuses) => (route.answer === "view" ? statuses.filter((s) => s !== 502) : statuses);
 
 /**
  * The operation of a route with an input and output of its own (OWN_ROUTES): the rows route and the
@@ -221,17 +247,19 @@ export function openApiDocument(options = {}) {
     // the exchange route (browser.js): no operation of the table either
     schemas.IssueBrowserTokenInput = structuredClone(BROWSER_TOKEN_INPUT);
     schemas.IssueBrowserTokenOutput = structuredClone(BROWSER_TOKEN_OUTPUT);
+    // a named view by its name (views.js viewOf): a GET of describe_source's scopes, its own output
+    schemas.GetSourceViewOutput = structuredClone(NAMED_VIEW_OUTPUT);
     for (const route of REST_ROUTES.filter((r) => Object.hasOwn(OWN_ROUTES, r.answer))) {
         paths[`${REST_BASE}${route.path}`] = { post: ownOperation(route, schemeName ? security(route) : null) };
     }
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
         // 502 on every route that reads a source; test/openapi.test.js checks it against the answers
-        const errors = route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504];
+        const errors = withoutUnread(route, route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504]);
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
-                : { "application/json": { schema: { $ref: `#/components/schemas/${pascal(route.operation)}Output` }, example: route.example.output } };
+                : { "application/json": { schema: { $ref: `#/components/schemas/${outputSchemaOf(route)}` }, example: route.example.output } };
         paths[`${REST_BASE}${route.path}`] ??= {};
         paths[`${REST_BASE}${route.path}`][route.method.toLowerCase()] = {
             operationId: route.id,
@@ -240,7 +268,7 @@ export function openApiDocument(options = {}) {
             tags: [route.path.split("/")[1]],
             ...(schemeName ? { security: security(route) } : {}),
             ...(auth.toolScopes?.[route.operation]?.length ? { "x-pivotkit-scopes": auth.toolScopes[route.operation] } : {}),
-            ...(route.path.includes("{id}") ? { parameters: [{ name: "id", in: "path", required: true, description: "A source id from GET /sources.", schema: { type: "string", minLength: 1, maxLength: 1024 } }] } : {}),
+            ...pathParametersOf(route),
             ...(route.method === "POST"
                 ? {
                       requestBody: {
@@ -254,7 +282,7 @@ export function openApiDocument(options = {}) {
                   }
                 : {}),
             responses: {
-                200: route.answer === "file" ? { description: `The file (${Object.keys(RENDER_FORMATS).join(", ")}), as an attachment.`, headers: { "Content-Disposition": { schema: { type: "string" } } }, content: okContent } : { description: op.title, content: okContent },
+                200: route.answer === "file" ? { description: `The file (${Object.keys(RENDER_FORMATS).join(", ")}), as an attachment.`, headers: { "Content-Disposition": { schema: { type: "string" } } }, content: okContent } : { description: okTextOf(route), content: okContent },
                 ...Object.fromEntries(errors.map((s) => [s, { $ref: `#/components/responses/Problem${s}` }]))
             }
         };

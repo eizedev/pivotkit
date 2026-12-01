@@ -1249,6 +1249,97 @@
         }
       }
     },
+    "/api/v1/sources/{id}/views/{name}": {
+      "get": {
+        "operationId": "getSourceView",
+        "summary": "Read a named view of a source",
+        "description": "A view the operator published for the source, by its name (GET /sources lists them), as a page takes it for its start layout. The same views as GET /sources lists: one that uses a field hidden from you answers as one that is not there. One that holds values of a field whose values you may not see (a filter's items, a sort order) is NOT_ALLOWED. The scopes of describe_source apply.",
+        "tags": [
+          "sources"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A source id from GET /sources.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "A view's name, as GET /sources lists it for the source.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a named view of a source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSourceViewOutput"
+                },
+                "example": {
+                  "name": "by-region",
+                  "title": "Sales by region",
+                  "description": "Sum of Sales by Region",
+                  "view": {
+                    "rows": [
+                      "Region"
+                    ],
+                    "values": [
+                      {
+                        "field": "Sales",
+                        "agg": "sum"
+                      }
+                    ]
+                  },
+                  "requestId": "Ab3_xY9-k2Q"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Problem504"
+          }
+        }
+      }
+    },
     "/api/v1/views/render/file": {
       "post": {
         "operationId": "renderViewFile",
@@ -5072,6 +5163,37 @@
           }
         },
         "additionalProperties": false
+      },
+      "GetSourceViewOutput": {
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "view"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The view's name, as GET /sources lists it."
+          },
+          "title": {
+            "type": "string",
+            "description": "The view's title: its file's name, else its name."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the view shows, as the operator wrote it."
+          },
+          "view": {
+            "type": "object",
+            "description": "The view itself (rows, cols, values, filters, ...), as a report takes it as its start layout."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "This answer's request id: give it to the operator to find the answer in the log."
+          }
+        },
+        "additionalProperties": true
       }
     },
     "responses": {
