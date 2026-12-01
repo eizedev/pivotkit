@@ -343,7 +343,7 @@ function keepInView(el) {
  * With the control's box and what the card stands beside.
  * @param {HTMLElement} marked
  * @param {HTMLElement} card
- * @param {DOMRect[]} avoid  the origin and its ring
+ * @param {DOMRect[]} avoid  the origin, then its ring
  */
 function cardSpot(marked, card, avoid) {
     const menu = marked.closest(".pk-popover");
@@ -353,7 +353,8 @@ function cardSpot(marked, card, avoid) {
     const viewport = viewportOf(card.ownerDocument);
     if (menu) {
         const beside = menu.getBoundingClientRect();
-        return { box, beside, sheet, at: placeCard(box, beside, size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"], avoid) };
+        // a bottom sheet's scrim dims the origin outside it: only its ring on the sheet's head counts
+        return { box, beside, sheet, at: placeCard(box, beside, size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"], sheet ? avoid.slice(1) : avoid) };
     }
     // outside a menu, beside the group of controls it is one of, not over its neighbours: the field
     // list (right of it), the zones, the toolbar, the tabs (below them); else at the control
