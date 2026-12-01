@@ -15,6 +15,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A data bar keeps 3 px from its cell's left and right edge, so the bars of two cells side by side
+  no longer touch and read as one bar. The new token `--pk-bar-inset` sets the room. The Excel
+  export is unchanged ([#969](https://github.com/eizedev/pivotkit/issues/969)).
 - A live report whose server ran out of memory for the rows (`compute.memoryMb`), or whose source
   set its own limit, says the server could not prepare this much data at once, and to tell IT
   support if it keeps happening, instead of naming too many values. The text is `large.textServer`

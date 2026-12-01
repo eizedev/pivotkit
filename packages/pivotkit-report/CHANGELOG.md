@@ -12,6 +12,12 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   this year", "Date is yesterday", "Date is before the last 2 months". See pivotkit-core's
   changelog ([#925](https://github.com/eizedev/pivotkit/issues/925)).
 
+### Fixed
+
+- The HTML report's data bars keep `--pk-bar-inset` (3 px) from their cell's left and right edge,
+  as pivotkit-react's table does. `SHAPE_TOKENS` holds it, and a host's value in `tokens` reaches
+  it ([#969](https://github.com/eizedev/pivotkit/issues/969)).
+
 ## [0.8.1] - 2026-11-30
 
 ### Added
