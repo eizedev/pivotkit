@@ -57,7 +57,9 @@ export const en = {
     unreachable: {
         title: "The report server cannot be reached",
         text: "This may be the network, or the server is away for a moment. Check your connection and try again. If it keeps happening, tell your IT support.",
-        action: "Try again"
+        action: "Try again",
+        // in the button's place while the report reads again (Try again, or on its own after a busy server)
+        retrying: "Loading again…"
     },
     unreachableData: { text: "The data could not be refreshed because the report server cannot be reached. The report still shows the data from {time}." },
     // the server is busy with other reports (503 BUSY, 429)
@@ -141,7 +143,8 @@ export const de = {
     unreachable: {
         title: "Der Berichtsserver ist nicht erreichbar",
         text: "Das kann am Netzwerk liegen, oder der Server ist kurz nicht da. Die Verbindung prüfen und erneut versuchen. Passiert es wieder, dem IT-Support Bescheid geben.",
-        action: "Erneut versuchen"
+        action: "Erneut versuchen",
+        retrying: "Wird neu geladen…"
     },
     unreachableData: { text: "Die Daten konnten nicht aktualisiert werden, weil der Berichtsserver nicht erreichbar ist. Der Bericht zeigt weiter die Daten von {time}." },
     busy: {

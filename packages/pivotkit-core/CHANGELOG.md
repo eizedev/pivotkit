@@ -21,6 +21,9 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#925](https://github.com/eizedev/pivotkit/issues/925)).
 - `chartThemeFrom` is a file of its own (`chart-theme.js`), so a report's first load in
   pivotkit-element does without it. The export is the same ([#928](https://github.com/eizedev/pivotkit/issues/928)).
+- pivotkit-server checks the contrast of the operator's colours with pivotkit-core's WCAG contrast
+  function, shared through `pivotkit-core/internal` (no public API)
+  ([#1054](https://github.com/eizedev/pivotkit/issues/1054)).
 
 ### Fixed
 

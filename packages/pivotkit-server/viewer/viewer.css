@@ -1,6 +1,7 @@
 /* The viewer page's style (pivotkit-server's src/viewer/pages.js): its header, a message, the
    report filling the rest of the window. A file of its own, so the page's policy allows no inline
-   style. Text, muted text and the button reach 4.5:1 in both schemes. */
+   style. Text, muted text and the button reach 4.5:1 in both schemes. The operator's colours
+   (brand.css, after this file) set --accent and --on-accent. */
 :root {
     color-scheme: light dark;
     --fg: #1f2328;
@@ -95,7 +96,30 @@ button:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
 }
-.ref {
+.ref,
+.support {
     color: var(--muted);
     font-size: 0.875rem;
+}
+/* the operator's support (branding.support): at the header's end, or above a message's request id */
+.bar .support {
+    margin: 0 0 0 auto;
+}
+.support a {
+    color: var(--accent);
+    font-weight: 600;
+}
+/* read by a screen reader, not shown: that the support link opens a new tab */
+.hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.support a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
 }

@@ -35,6 +35,16 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - When the first of several OAuth issuers (`auth.issuers`) does not load, its warning says that REST
   and MCP name it as their authorization server meanwhile, so its people get 503 `AUTH_NOT_READY`
   ([#1075](https://github.com/eizedev/pivotkit/issues/1075)).
+- `branding.colors` gives the server's own pages your accent colour: an `accent` and an
+  `accentText` (`#rrggbb`) for `light` and `dark`. The viewer page and its report, the download
+  pages and the MCP page take it. The viewer page loads it as a file of its own, `/live/_/brand.css`;
+  the download pages carry it in their hashed style. No page's Content-Security-Policy is loosened.
+  `check-config` and the start log warn when a pair is below 4.5:1
+  ([#1054](https://github.com/eizedev/pivotkit/issues/1054),
+  [your own name, colours and links](https://pivotkit.eize.dev/reference/branding/#colors)).
+- `branding.support` names your help desk on the viewer page, such as "Help: IT Service Desk": a link
+  at the top right of a report, and above the request id on the page's messages
+  ([#1005](https://github.com/eizedev/pivotkit/issues/1005)).
 
 ### Fixed
 

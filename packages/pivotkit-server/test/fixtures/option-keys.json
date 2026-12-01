@@ -793,7 +793,41 @@
       "docsUrl": {
         "custom": "fn"
       },
-      "icon": "string"
+      "icon": "string",
+      "colors": {
+        "object": {
+          "light": {
+            "object": {
+              "accent": {
+                "custom": "fn"
+              },
+              "accentText": {
+                "custom": "fn"
+              }
+            }
+          },
+          "dark": {
+            "object": {
+              "accent": {
+                "custom": "fn"
+              },
+              "accentText": {
+                "custom": "fn"
+              }
+            }
+          }
+        }
+      },
+      "support": {
+        "object": {
+          "name": {
+            "custom": "fn"
+          },
+          "url": {
+            "custom": "fn"
+          }
+        }
+      }
     }
   }
 }

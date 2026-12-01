@@ -3,13 +3,15 @@
 // Referrer-Policy: same-origin), the page's word that the download started and how long it can be
 // repeated, the file saved once, and the link used for any other browser at once. Then the pages as
 // people read them, light and dark, wide and at 390 px: every text's contrast 4.5:1 or more as the
-// engine draws it, a visible focus ring on the button, nothing wider than the window.
+// engine draws it, a visible focus ring on the button, nothing wider than the window. With the
+// operator's colours (branding.colors), the page's button and the MCP page's links take the accent:
+// their styles, allowed by their hashes, apply in every engine.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "pivotkit-server";
 import { installContrast } from "./contrast.js";
 import { expect, test, watchConsole } from "./fixtures.js";
-import { measure } from "./report-contrast.js";
+import { measure, rgb } from "./report-contrast.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
 
 // the servers' directories go when the file's tests are done
@@ -26,12 +28,16 @@ test.use({ ignoreConsole: [FAVICON] });
 
 const SALES = "Region,Customer,Sales\nNorth,Alice Example,10\nSouth,Bob Example,20\n";
 
-/** A pivotkit-server on loopback whose closed source gets one-time links (a report named `name`). */
-async function onceServer(name = "Sales once") {
+/**
+ * A pivotkit-server on loopback whose closed source gets one-time links (a report named `name`).
+ * @param {string} [name]
+ * @param {Record<string, unknown>} [more]  more options (branding, http)
+ */
+async function onceServer(name = "Sales once", more = {}) {
     const dir = tempDir("dl");
     mkdirSync(join(dir, "data"));
     writeFileSync(join(dir, "data", "sales.csv"), SALES);
-    const server = await serve({ sources: { sales: { file: "data/sales.csv" } }, output: { dir: "out", downloads: { bind: "once" } }, policy: { results: true }, http: { port: 0, enable: ["rest"] }, log: "off", baseDir: dir }, { env: {}, stderr: { write() {} } });
+    const server = await serve({ sources: { sales: { file: "data/sales.csv" } }, output: { dir: "out", downloads: { bind: "once" } }, policy: { results: true }, http: { port: 0, enable: ["rest"] }, log: "off", baseDir: dir, ...more }, { env: {}, stderr: { write() {} } });
     const r = await fetch(`${server.url}/api/v1/views/render`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "sales", view: { rows: ["Region"], values: [{ field: "Sales", agg: "sum" }] }, format: "csv", name }) });
     const { output } = await r.json();
     return { dir, server, output };
@@ -151,6 +157,40 @@ test("the pages, light and dark, wide and at 390 px: details of the file, contra
                 } finally {
                     await context.close();
                 }
+            }
+        }
+    } finally {
+        await server.close();
+    }
+});
+
+test("the operator's colours: the download page's button and the MCP page's links take the accent, their hashed styles apply", async ({ browser }) => {
+    const colors = { light: { accent: "#0b6e4f", accentText: "#ffffff" }, dark: { accent: "#5fd6ac", accentText: "#0d1117" } };
+    const { server, output } = await onceServer("Sales once", { branding: { name: "Example Co.", colors }, http: { port: 0, enable: ["rest", "mcp"] } });
+    try {
+        for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
+            const { accent, accentText } = colors[colorScheme];
+            const context = await browser.newContext({ colorScheme });
+            try {
+                const page = await context.newPage();
+                const problems = watchConsole(page, { ignore: [REFUSED_PAGE, FAVICON] });
+                await page.goto(output.url);
+                const button = page.getByRole("button", { name: "Download" });
+                await expect(button).toHaveCSS("background-color", rgb(accent));
+                await expect(button).toHaveCSS("color", rgb(accentText));
+                for (const t of (await measure(page)).texts) {
+                    expect(t.ratio, `download, ${colorScheme}: "${t.text}"`).toBeGreaterThanOrEqual(4.5);
+                }
+                await page.goto(`${new URL(output.url).origin}/`);
+                await expect(page.getByRole("heading", { level: 1, name: "Example Co. MCP server" })).toBeVisible();
+                await expect(page.getByRole("link", { name: "Reference" })).toHaveCSS("color", rgb(accent));
+                await expect(page.locator("pre.endpoint")).toHaveCSS("border-top-color", rgb(accent));
+                for (const t of (await measure(page)).texts) {
+                    expect(t.ratio, `MCP page, ${colorScheme}: "${t.text}"`).toBeGreaterThanOrEqual(4.5);
+                }
+                expect(problems, `${colorScheme}: console errors and warnings, a refused style among them`).toEqual([]);
+            } finally {
+                await context.close();
             }
         }
     } finally {

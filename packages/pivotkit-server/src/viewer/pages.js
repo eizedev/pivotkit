@@ -1,9 +1,12 @@
 /*
  * The viewer page's HTML (record 0021): one page for every step, in English or German by the
  * browser's Accept-Language. Its script and style are files of the server (assets.js), so its
- * Content-Security-Policy allows no inline script or style. Every text of the operator or a source
- * (branding.name, a source's title) is escaped; the page's data is a JSON block that no browser runs,
- * with "<" written as \u003c so no text closes it.
+ * Content-Security-Policy allows no inline script or style. The operator's colours (branding.colors)
+ * are a file of their own too, brand.css, made at start. The operator's support (branding.support) is
+ * a link at the top right of the report's page, and above the request id on a message page. Every
+ * text of the operator or a source (branding.name, branding.support, a source's title) is escaped;
+ * the page's data is a JSON block that no browser runs, with "<" written as \u003c so no text closes
+ * it.
  */
 
 import { escapeHtml } from "../downloads/pages.js";
@@ -49,6 +52,8 @@ export const TEXTS = Object.freeze({
         script: "This page needs JavaScript to show the report.",
         again: "Sign in again",
         reference: "Request id",
+        support: "Help",
+        newTab: "opens in a new tab",
         report: {
             expired: { title: "Your sign-in for this report has ended", text: "For your security, a sign-in only lasts a while. Sign in again to see the data. The report keeps your view.", action: "Sign in again" },
             expiredData: { text: "The data could not be refreshed. The report still shows the data from {time}. Sign in again to refresh it." }
@@ -74,6 +79,8 @@ export const TEXTS = Object.freeze({
         script: "Diese Seite braucht JavaScript, um den Bericht zu zeigen.",
         again: "Erneut anmelden",
         reference: "Anfrage-ID",
+        support: "Hilfe",
+        newTab: "öffnet in einem neuen Tab",
         report: {
             expired: { title: "Die Anmeldung für diesen Bericht ist abgelaufen", text: "Aus Sicherheitsgründen gilt eine Anmeldung nur eine Weile. Erneut anmelden, um die Daten zu sehen. Der Bericht behält die Ansicht.", action: "Erneut anmelden" },
             expiredData: { text: "Die Daten konnten nicht aktualisiert werden. Der Bericht zeigt weiter die Daten von {time}. Erneut anmelden, um sie zu aktualisieren." }
@@ -117,10 +124,21 @@ export function languageOf(request) {
  */
 const blockJson = (data) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
+/** The name of the operator's colours among the page's files (assets.js serves it). */
+export const BRAND_CSS = "brand.css";
+
+/**
+ * The line that names the operator's support, or nothing without branding.support. The link opens in
+ * a new tab, so the report stays open, and says so to a screen reader.
+ * @param {{ name: string, url: string } | null | undefined} support
+ * @param {"en" | "de"} lang
+ */
+const supportLine = (support, lang) => (support ? `<p class="support">${escapeHtml(TEXTS[lang].support)}: <a href="${escapeHtml(support.url)}" target="_blank" rel="noopener">${escapeHtml(support.name)}<span class="hidden"> (${escapeHtml(TEXTS[lang].newTab)})</span></a></p>` : "");
+
 /**
  * A page of the viewer: its header (the operator's icon and name, the report's title where the
  * person may see it), a message or the report, and the data block the script reads.
- * @param {{ name: string, icon: unknown }} brand  branding.js's
+ * @param {{ name: string, icon: unknown, colors?: unknown, support?: { name: string, url: string } | null }} brand  branding.js's
  * @param {"en" | "de"} lang
  * @param {{ heading: string, text?: string, again?: boolean, report?: boolean, data?: Record<string, unknown>, status?: number, headers?: Record<string, string>, head?: boolean, title?: boolean }} how
  *   report: the page holds the report (the heading is its title, shown unless title is false); again: the button that signs in again; head: a HEAD's answer (no body)
@@ -133,15 +151,15 @@ export function viewerPage(brand, lang, how) {
     const reference = status >= 500 ? `<p class="ref">${escapeHtml(t.reference)}: ${escapeHtml(requestId() ?? newRequestId())}</p>` : "";
     const message = how.report
         ? `<div id="report" class="report"></div>`
-        : `<section class="message"><h1>${escapeHtml(how.heading)}</h1>${how.text ? `<p>${escapeHtml(how.text)}</p>` : ""}${how.again ? `<p><button type="button" data-action="sign-in">${escapeHtml(t.again)}</button></p>` : ""}${reference}<noscript><p>${escapeHtml(t.script)}</p></noscript></section>`;
+        : `<section class="message"><h1>${escapeHtml(how.heading)}</h1>${how.text ? `<p>${escapeHtml(how.text)}</p>` : ""}${how.again ? `<p><button type="button" data-action="sign-in">${escapeHtml(t.again)}</button></p>` : ""}${supportLine(brand.support, lang)}${reference}<noscript><p>${escapeHtml(t.script)}</p></noscript></section>`;
     const title = how.report && how.title !== false ? `<h1 class="title">${escapeHtml(how.heading)}</h1>` : "";
-    const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${escapeHtml(how.heading)} - ${brandLine}</title>${brand.icon ? `<link rel="icon" type="image/png" href="${ICON_PATH}">` : ""}<link rel="stylesheet" href="${OWN_PATH}/viewer.css"><script type="module" src="${OWN_PATH}/viewer.js"></script></head><body><header class="bar"><p class="brand">${icon}<span>${brandLine}</span></p>${title}</header><main>${message}</main><script type="application/json" id="pk-live">${blockJson({ lang, ...(how.data ?? {}) })}</script></body></html>`;
+    const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${escapeHtml(how.heading)} - ${brandLine}</title>${brand.icon ? `<link rel="icon" type="image/png" href="${ICON_PATH}">` : ""}<link rel="stylesheet" href="${OWN_PATH}/viewer.css">${brand.colors ? `<link rel="stylesheet" href="${OWN_PATH}/${BRAND_CSS}">` : ""}<script type="module" src="${OWN_PATH}/viewer.js"></script></head><body><header class="bar"><p class="brand">${icon}<span>${brandLine}</span></p>${title}${how.report ? supportLine(brand.support, lang) : ""}</header><main>${message}</main><script type="application/json" id="pk-live">${blockJson({ lang, ...(how.data ?? {}) })}</script></body></html>`;
     return new Response(how.head ? null : html, { status, headers: { ...BASE_HEADERS, "content-security-policy": VIEWER_CSP, "content-type": "text/html; charset=utf-8", ...(how.headers ?? {}) } });
 }
 
 /**
  * The page of an answer that is not the report.
- * @param {{ name: string, icon: unknown }} brand
+ * @param {Parameters<typeof viewerPage>[0]} brand
  * @param {Request} request
  * @param {keyof typeof STATUSES} code
  * @param {Record<string, string>} [headers]

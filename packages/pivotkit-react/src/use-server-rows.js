@@ -14,6 +14,9 @@
  * - A busy server that says how long to wait (Retry-After, at most AUTO_RETRY_MAX seconds) is asked
  *   again on its own once that wait has passed, once per request: a second busy answer asks for Try
  *   again and waits for it. Try again, another request and rows that came allow the next automatic try.
+ * - While the same request is read again after a failure (Try again, the automatic try), its message
+ *   or banner stays, and so do the rows shown (`retrying`): server-ui.jsx says it reads again in place
+ *   of the button, and moves the focus.
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -43,8 +46,9 @@ const SLOW_MS = 3000;
  * @property {boolean} active  the report has a server
  * @property {import("pivotkit-core").ColumnarData | undefined} data  the rows shown
  * @property {string | undefined} dataKey  changes with every read
- * @property {boolean} loading
+ * @property {boolean} loading  the rows are read, and the report waits for them (not while `retrying`)
  * @property {boolean} slow  loading for longer than SLOW_MS
+ * @property {boolean} [retrying]  the request that failed is read again: its failure stays, with the rows shown
  * @property {import("./server-rows.js").ServerFailure | null} failure
  * @property {number | null} loadedAt  when the rows shown were read (ms)
  * @property {any} mod  server-module.js (null while it loads or after it failed to: PivotReport.jsx ServerGate)
@@ -193,20 +197,34 @@ export function useServerRows(props, told = false) {
     }, [again]);
     const kept = keptQuery(request);
     const loading = Boolean(server) && !problem && state.done !== readId;
+    const shown = shownOf(state, { loading, problem, key });
     useRetryAt(loading || problem ? undefined : state.failure?.retryAt, again);
     return {
         active: Boolean(server),
         data: state.data,
         dataKey: state.dataKey,
-        loading,
+        ...shown,
         slow: loading && slowFor === readId,
-        failure: problem ? { state: "unreachable", host: "" } : !loading ? state.failure : null,
         loadedAt: state.loadedAt,
         mod: serverModule,
         retry,
         kept,
         titles: state.titles
     };
+}
+
+/**
+ * What the report shows of the read: while the request that failed is read again (`retrying`), its
+ * failure and the rows shown stay, and the report does not wait for the rows.
+ * @param {Rows} state
+ * @param {{ loading: boolean, problem: string | null, key: string | null }} read
+ * @returns {Pick<LiveRows, "loading" | "retrying" | "failure">}
+ */
+function shownOf(state, { loading, problem, key }) {
+    // the read that answered last was this request ("tries:key")
+    const retrying = loading && state.failure !== null && state.done?.slice(state.done.indexOf(":") + 1) === key;
+    const failure = problem ? { state: /** @type {const} */ ("unreachable"), host: "" } : !loading || retrying ? state.failure : null;
+    return { loading: loading && !retrying, retrying, failure };
 }
 
 /** The host of an address, for the support line. */
