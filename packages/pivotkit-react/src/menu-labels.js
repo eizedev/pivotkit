@@ -508,6 +508,9 @@ export const en = {
     countInvalid: "Enter a whole number of 1 or more.",
     countMax: "Enter a whole number up to {max}.",
     sizeInvalid: "Enter a number above 0, such as {example}.",
+    // a date rule's text field (years outside 1 to 9999): its format under it, and in its place while the text is no day
+    dateHint: "As YYYY-MM-DD, such as 2025-03-15",
+    dateInvalid: "Enter a date as YYYY-MM-DD, such as 2025-03-15. Years before 0 take a minus and six digits, such as -000044-03-15.",
     valueFilterBy: "Value",
     valueFilterOp: "Condition",
     valueFilterNumber: "Number",

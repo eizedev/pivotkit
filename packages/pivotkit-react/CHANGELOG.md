@@ -15,6 +15,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- The text box of a date rule, which data with years before 1 or after 9999 get instead of a date
+  picker, shows its format under it ("As YYYY-MM-DD, such as 2025-03-15"). A text that is no day
+  is marked a moment after the typing stops, or on Enter and when the box is left: the box is
+  `aria-invalid` and a red line takes the format's place. The texts are `dateHint` and
+  `dateInvalid` ([#1052](https://github.com/eizedev/pivotkit/issues/1052)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table, instead of the locale's: a German UI under `locale="en-US"` gets German
   words, and English labels under `locale="de-DE"` get English ones ([#950](https://github.com/eizedev/pivotkit/issues/950)).
