@@ -81,9 +81,10 @@ names. `GET /sources/{id}/views/{name}` gives the view itself ([below](#named-vi
 [data sent in the request](#data). Over REST, the server refuses files by path (`file:`) with
 `FILES_NOT_ALLOWED`, whatever `files.allowDirs` allows the MCP server.
 
-The render of [Getting started](../getting-started/rest.md#render), Revenue by Region as xlsx, gets
-this answer over a source whose fields are `summary` (the default). The report gets no link, and the
-answer withholds its content:
+`POST /views/render` with `{"source":"sales","view":{"rows":["Region"],"values":[{"field":"Revenue","agg":"sum"}]},"format":"xlsx"}`,
+the render of [Getting started](../getting-started/rest.md#render), gets this answer over a source
+whose fields are `summary` (the default). The report gets no link, and the answer withholds its
+content:
 
 ```json
 { "ok": true, "findings": [], "uses": ["Region", "Revenue"], "format": "xlsx",
@@ -202,8 +203,8 @@ column has `total`: 0 data, 1 subtotal, 2 grand total.
 A csv or json result comes back inline (`inline.text`) only when the operator sets
 `rest.inline: true` and every field the view uses is `show`.
 
-With `"save": false`, `/views/render` saves nothing and answers inline only, as
-[inline only](mcp.md#inline-only) describes. Where the result cannot come back inline, the route
+With `"save": false`, `/views/render` saves nothing (no file, no upload, `output: null`) and answers
+inline only, as [inline only](mcp.md#inline-only) describes for `render_view`. Where the result cannot come back inline, the route
 answers an error instead of a file:
 
 - 400 `INVALID_INPUT` for xlsx, html or svg
@@ -420,7 +421,7 @@ As JSON, the table goes into `data`:
 - `rowCount`, the number of rows of the whole table
 
 `rowCount` must match the rows sent, else the answer is 422 `DATA_MISMATCH`. This way the server
-refuses a table cut short on the way:
+refuses a table cut short on the way. `$ETL_TOKEN` is a token whose profile has `data: true`:
 
 ```bash
 curl -s -H "Authorization: Bearer $ETL_TOKEN" -H "Content-Type: application/json" \

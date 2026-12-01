@@ -288,8 +288,9 @@ The call's log line has `saved: false`. Without `save` (or with `save: true`), a
 above, also when its csv or json comes back inline.
 
 An inline result is ready to read or paste: its numbers are rounded to the decimals the view shows,
-unless the call passes `numbers: "full"`. `locale` and `flatHeader` shape a csv. These inputs, and
-the shapes of csv and json, work as on [REST](rest.md#routes).
+unless the call passes `numbers: "full"`. An inline csv has no byte order mark. `locale` and
+`flatHeader` shape a csv. These inputs, and the shapes of csv and json, work as on
+[REST](rest.md#routes).
 
 `suggest_view` reads what `describe_source` shows. Its draft and `picks` name fields, never values
 (not those of a `values` field either) or counts. The one thing they tell about a shown field's
@@ -529,13 +530,13 @@ since the same call does not work when tried again.
 | `NOT_ALLOWED` | A tool the caller's token has no scope for; [data sent](#data) where it is switched off; a code source that refuses the caller (its `SourceError`) |
 | `DATA_MISMATCH` | [Data sent](#data) whose `rowCount` differs from the rows sent |
 | `BUSY`, `TIMEOUT` | No worker free within `queueMs`, or a parameter's pattern [could not be checked in time](#configuration); a call over `timeMs` |
-| `SOURCE_NOT_FOUND`, `NO_OUTPUT`, `NO_LINK`, `NOT_SCHEDULABLE`, `SOURCE_UNAVAILABLE`, `DATA_NOT_AVAILABLE`, `UPLOAD_FAILED`, `INTERNAL` | As on REST: the [REST error table](rest.md#errors) says when each comes |
+| `SOURCE_NOT_FOUND`, `NO_OUTPUT`, `NO_LINK`, `NOT_SCHEDULABLE`, `SOURCE_UNAVAILABLE`, `DATA_NOT_AVAILABLE`, `UPLOAD_FAILED`, `INTERNAL` | As on REST: the [REST error table](rest.md#errors) says when each comes. `INTERNAL` says "internal error" |
 
 ## Logging { #logging }
 
 The server writes one line per event on stderr, a `call` line per tool call. On stdio, stdout is the
 protocol. [Operations and logs](operations.md) has the settings, every event and field, the levels,
-the request and trace ids and how to ship the log. A line holds the person only where you ask for it:
+the request and trace ids and how to ship the log. A line holds the person only with `audit.subject`.
 
 `audit.subject` names the person of an OAuth token (its `auth.subjectClaim`) or of an external
 issuer's token (its `sub`) on `call`, `request` and `download` lines. A refused request never names one. A static token's caller is named by the
