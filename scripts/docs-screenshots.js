@@ -538,7 +538,8 @@ const SHOTS = [
         }
     },
     {
-        // Show me of "How do I filter?": the field's menu open, Filter ringed, the step on its card
+        // Show me of "How do I filter?", step 2 of 3: the field's chip ringed as the origin, its menu
+        // open with Filter ringed, the card with Do it for me beside the menu, the rest dimmed
         name: "help-show",
         query: "data=weather",
         size: WIDE,
@@ -546,8 +547,9 @@ const SHOTS = [
             await page.getByTestId("help").click();
             await page.getByTestId("help-filter").click();
             await page.getByTestId("help-show").click();
-            await page.getByTestId("help-card").waitFor();
-            await page.locator('[data-testid="help-card"]:not(:empty)').waitFor();
+            await page.getByTestId("help-do").click();
+            await page.locator('[data-testid="topic-filter"][data-pk-guided]').waitFor();
+            await page.locator('[data-testid="help-card-text"]:not(:empty)').waitFor();
         }
     },
     {

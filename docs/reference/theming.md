@@ -123,7 +123,9 @@ size through the element.
 | `--pk-help-button-text`<br>`--pk-help-button-border`<br>`--pk-help-button-bg` | The help's button "How do I…?" after More: its text and icon, its frame, its fill | `var(--pk-accent)`<br>`var(--pk-accent)`<br>`var(--pk-surface)` | as light |
 | `--pk-help-all-text`<br>`--pk-help-all-count-bg` | The help's "All questions" below its list: its text and icon, the fill behind its count | `var(--pk-accent)`<br>`var(--pk-surface-2)` | as light |
 | `--pk-guide-ring`<br>`--pk-guide-width` | The ring of the control "Show me" marks, apart from the focus ring (both can show); its width, also of the card's frame | `#b54a00`<br>`3px` | `#ffa65c`<br>as light |
-| `--pk-guide-card-bg`<br>`--pk-guide-card-border`<br>`--pk-guide-card-text` | The card of "Show me" beside what it marks: its fill, its frame, its text | `var(--pk-surface-raised)`<br>`#b54a00`<br>`var(--pk-text)` | as light<br>`#ffa65c`<br>as light |
+| `--pk-guide-card-bg`<br>`--pk-guide-card-border`<br>`--pk-guide-card-text`<br>`--pk-guide-arrow` | The card of "Show me" at what it marks: its fill, its frame and step count, its text, the size of its arrow | `var(--pk-surface-raised)`<br>`#b54a00`<br>`var(--pk-text)`<br>`14px` | as light<br>`#ffa65c`<br>as light<br>as light |
+| `--pk-guide-origin`<br>`--pk-guide-origin-offset` | The ring of the control "Show me"'s menu opened from (a chip, a toolbar button), kept to the end: its colour, its room outside the control | `var(--pk-guide-ring)`<br>`3px` | as light |
+| `--pk-guide-dim` | The report around what "Show me" marks, dimmed. None in forced colours | `rgb(10 14 22 / 0.3)` | `rgb(0 0 0 / 0.5)` |
 | `--pk-tooltip-name-w` | Widest series name in the chart's tooltip; a longer one ends in "…" | `12em` | as light |
 | `--pk-duration`<br>`--pk-ease` | Animations; `0ms` with `prefers-reduced-motion: reduce` | `180ms`<br>`cubic-bezier(0.2, 0.8, 0.2, 1)` | as light |
 | `--pk-type-string`<br>`--pk-type-number`<br>`--pk-type-date`<br>`--pk-type-boolean` | Field type icons in the field list and on chips. Neutral, so that colour marks the zones only; set one to colour a type | `var(--pk-muted)` each | as light |

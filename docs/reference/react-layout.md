@@ -329,16 +329,20 @@ The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-ran
 `export`, `export-csv`, `print`, `share`, `load-data`, `undo`, `start-over` and `full-screen`
 (Export and more). The list shows `add-field`, `filter`, `date-range`, `top-n`, `sort-value`,
 `group-dates`, `drill-down`, `chart`, `percent`, `export`, `share` and `load-data` first.
-`drill-down`, `share`, `load-data` and `full-screen` show only where the report offers them. To
+`drill-down`, `share`, `load-data` and `full-screen` show only where the report offers them,
+`date-range`, `group-dates` and `number-ranges` only where the data has a date or a number field. To
 leave one out, list the others. An own question is an object:
 
 - `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
   help's own parts: `shortcuts`, `search`, `list`, `all`, `clear`, `more`, `nothing`, `panel`, `title`, `back`,
-  `steps`, `answer`, `none`, `show`, `card`, `moved`, `in-toolbar`, `ring` and `docs`.
+  `steps`, `answer`, `none`, `note`, `notice`, `show`, `card`, `card-count`, `card-text`, `do`, `done`,
+  `dim`, `origin`, `moved`, `in-toolbar`, `ring` and `docs`.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
-  `{ en, de }`. Without `de`, a German report shows `en`. A line break in the answer starts a paragraph.
+  `{ en, de }`. Without `de`, a German report shows `en`, marked `lang="en"`. One text counts as
+  every language's. A line break in the answer starts a paragraph.
 - `group`: a built-in group's id (`fields`, `filter`, `table`, `chart`, `values`, `export`) or a
-  heading of its own (at most 60 characters). Without it, the question goes under General. The
+  heading of its own (at most 60 characters). A heading that is a built-in group's name in English
+  or German, in any case ("Fields", "Felder"), is that group. Without it, the question goes under General. The
   host's own headings come first, in the order of their first question, then the built-in groups.
   In a built-in group, the host's own questions come first.
 - `docs`: the address of "Read more in the docs", or `false` for none. Without it, a `docsUrl`
@@ -346,7 +350,8 @@ leave one out, list the others. An own question is an object:
   apply to own questions.
 - `show`: `{ target, text? }`, optional. With it, the answer has **Show me**: it scrolls the page's
   element with the id `target` into view, rings it, gives it the focus where it takes one, and says
-  `text` on the card, else the answer's first paragraph, cut to 200 characters. `target` is an id like `id` above, never a
+  `text` on a card alone (one step, no count), else the answer's first paragraph, cut to 200 characters.
+  The reader's next press or key ends it. `target` is an id like `id` above, never a
   selector; `text` has at most 200 characters, like `question`. An element whose id holds other
   characters (`.`, `:`) needs another id. Give a long answer a short `text` that names the element:
   the card is what a screen reader says. Where the page has no such element, or hides it, the answer
@@ -378,10 +383,20 @@ question, a wrong `own` none of its own.
 - The reader's switch "Help button in the toolbar" is `-help` in [`dismissedTips`](react.md#prop-dismissedtips).
   The note on More shows the first time the reader takes the button out; `-help-noted` there keeps that
   it did. Without `storageKey`, the report keeps it only while it is on the page.
-- **Show me** clicks the button of the step's menu (a chip, a field's "⋯", Export, Views, Data) and
-  marks the one entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
-  (`role="status"`) in the top layer says the step until a press, Enter, Space or Escape, or the menu closing.
-  The marked control's `aria-describedby` names the card while it shows.
+- **Show me** walks the steps a reader clicks: a chip or a toolbar button, the entry of its menu, the
+  entry of its level. Each step marks one control with `data-pk-guided`, a ring of its own
+  (`--pk-guide-ring`), and gives it the focus. A card in the top layer says the step: "Step 2 of 3"
+  (`role="status"`), what to do, and **Do it for me** (a click on the control) or, at the last step,
+  **Done**. The reader's click on the control, or Enter, takes the step. Nothing changes the report
+  otherwise. Escape, Done, a click elsewhere or the control going away ends it. The marked control's
+  `aria-describedby` names the card's text. The control a menu opens from gets
+  `data-pk-guide-origin` and a ring over it (`--pk-guide-origin`) to the end; in a bottom sheet the
+  ring goes around the sheet's head, with the zone after it. The rest of the report is dimmed
+  (`--pk-guide-dim`), except in forced colours.
+- What has to open first is a step of its own: the zones, the field list, the other tab, More. A
+  question about a type of field that is in the data but not in Rows or Columns names it
+  (`help-notice`) and adds it to Rows first. A control greyed out now is not marked: the answer says
+  why (`help-none`). Saving a view goes on to Copy link; without a link, `help-note` says so.
   An element of the page is not marked: the report draws the same ring over it (`help-ring`).
 - The built-in questions are English and German; a report in another language shows them in English.
 
@@ -416,7 +431,8 @@ the layout:
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
 | `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
-| `help`, `help-<topic>`, `help-all`, `help-show`, `help-card`, `help-ring` | the help's button, a question of its list, All questions, Show me, the card beside what Show me marks (`[data-pk-guided]`), the ring over a page's element |
+| `help`, `help-<topic>`, `help-all`, `help-show`, `help-notice`, `help-note`, `help-none` | the help's button, a question of its list, All questions, Show me, what Show me adds first, what it leaves out, why there is nothing to show |
+| `help-card`, `help-card-count`, `help-card-text`, `help-do`, `help-done`, `help-dim`, `help-origin`, `help-ring` | Show me's card at the control it marks (`[data-pk-guided]`), its count and step, Do it for me, Done, the dimming, the origin's ring, the ring over a page's element |
 
 ## Popovers and the host page
 

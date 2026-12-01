@@ -1,6 +1,6 @@
 ---
 title: How do I…? Help in the report
-description: The report's own help - the questions people ask most, all questions by group, their steps, and Show me, which opens the menu and marks the entry to choose.
+description: The report's own help - the questions people ask most, all questions by group, their steps, and Show me, which walks you through them in the report.
 ---
 
 # How do I…? Help in the report
@@ -12,27 +12,44 @@ fields, filtering and sorting, the table, charts, values, export and more.
 2. Pick a question and read its steps. The list shows the twelve questions people ask most.
    **All questions**, below them, lists every question in its group. The search finds every
    question, also by other words such as "pdf", "undo" or "csv".
-3. Click **Show me**. The report opens the menu and rings the one entry to choose. A card beside it
-   says the step. Choose the entry, or press **Escape** to close menu and card.
+3. Click **Show me**. The report walks you through the steps. It rings the control to click, and a
+   card at it says what to do there: **Step 1 of 3**, **Step 2 of 3**. Click the control yourself, or
+   **Do it for me** on the card. **Done**, **Escape** or a click elsewhere ends it.
 
 ![How do I…?: the search, the questions asked most in their groups, and All questions below them](../assets/screenshots/help-list-light.png#only-light)
 ![How do I…?: the search, the questions asked most in their groups, and All questions below them](../assets/screenshots/help-list-dark.png#only-dark)
 
-![Show me: a field's menu with Filter marked by a ring, the step on a card beside the menu](../assets/screenshots/help-show-light.png#only-light)
-![Show me: a field's menu with Filter marked by a ring, the step on a card beside the menu](../assets/screenshots/help-show-dark.png#only-dark)
+![Show me, step 2 of 3: a field's menu with Filter ringed, the field's chip ringed as where the menu came from, the card with Do it for me beside the menu, the rest of the report dimmed](../assets/screenshots/help-show-light.png#only-light)
+![Show me, step 2 of 3: a field's menu with Filter ringed, the field's chip ringed as where the menu came from, the card with Do it for me beside the menu, the rest of the report dimmed](../assets/screenshots/help-show-dark.png#only-dark)
+
+??? info "More about Show me"
+    - Nothing in the report changes until you click, or until you choose **Do it for me**. A step
+      that changes the report, such as **Add to Rows**, says so on its card. **Undo** takes it back.
+    - The control a menu opens from, such as the field's chip, keeps its ring to the end. The rest
+      of the report is dimmed. On a phone, where the menu covers the chip, the menu's head carries
+      the ring and names the zone, such as "Team · Rows". The card stands above the menu there.
+    - What has to open first is a step of its own: on a phone the zones or the field list, the tab
+      **Chart** for a question about the chart, or **More** for a button that is in it.
+    - Where a question needs a field that is in the data but not in the report, such as a date to
+      group by month, the answer names that field. **Show me** adds it to **Rows** with you first.
+      A question about dates or numbers is not listed where the data has none.
+    - **How do I save or share a view?** goes on to **Copy link** once you saved the view. Where the
+      application offers no link, the answer says so.
+    - With the keyboard, the marked control has the focus: **Enter** takes the step. **Escape**
+      ends it.
+    - A control that does nothing now, such as **Reset** at the start view, is not marked. The
+      answer says why. Where the report has nothing to show yet, such as no field in Rows, the
+      answer says so too.
 
 ??? info "More about the help"
-    - Where the report has nothing to show yet, such as no field in Rows, the answer says so.
-    - The steps follow the report as it is. On a phone, an answer first says when the zones are
-      folded away, or when the button it needs is in **More**. Where the table shows and the
-      question is about the chart, **Show me** rings the tab **Chart** and the card says to switch.
     - When no question matches the search, **Clear the search to see all questions** empties it.
+      The search finds the start of a word, and "ae", "oe", "ue" and "ss" for "ä", "ö", "ü" and "ß".
     - **Read more in the docs** opens the page about the question. An application may link to its
       own docs instead, or leave the link out. Saving, sharing and your own files show where the
       application offers them.
     - An application may add questions of its own, which come first, and leave some of these out.
       Its own questions have an answer, and **Show me** where they are about a place on the
-      application's page: it scrolls there and rings that place.
+      application's page: it scrolls there and rings that place, with a card alone.
     - The last row, **Keyboard shortcuts**, lists the keys ([Keyboard](keyboard.md)).
 
 ## Help in More { #help-in-more }

@@ -4014,21 +4014,31 @@
     pointer-events: none;
 }
 
-/* the control a menu opened from (a chip, a field's row, a toolbar button): its ring stays to the
-   guide's end, outside it; a bottom sheet's head carries it while the sheet covers the control, with
-   the zone it is in. A marked control inside it draws no second ring */
-.pk-root [data-pk-guide-origin] {
+/* the ring of the control a menu opened from (a chip, a field's row, a toolbar button), drawn over it
+   to the guide's end; over a bottom sheet's head while the sheet covers the control, the zone after it.
+   An outline, which forced colours keep */
+.pk-guide-origin {
+    position: fixed;
+    z-index: 61;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: var(--pk-radius);
+    background: none;
     outline: var(--pk-guide-width) solid var(--pk-guide-origin);
     outline-offset: var(--pk-guide-origin-offset);
+    pointer-events: none;
 }
 
-.pk-root [data-pk-guide-origin] [data-pk-guided] {
-    box-shadow: none;
-}
-
-.pk-root [data-pk-guide-from]::after {
-    content: " · " attr(data-pk-guide-from);
-    font-weight: var(--pk-weight-normal);
+.pk-guide-from {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-width) + 6px);
+    color: var(--pk-muted);
+    white-space: nowrap;
+    transform: translateY(-50%);
 }
 
 .pk-guide-card {
@@ -4695,19 +4705,11 @@
     }
 
     /* "Show me"'s rings are box shadows, which forced colours drop (#1138): an outline in the system's
-       highlight instead, inside the control as the ring is; the origin's in it too, the dimming none */
+       highlight instead, inside the control as the ring is (the origin's is an outline already) */
     .pk-root [data-pk-guided],
     .pk-guide-ring {
         outline: var(--pk-guide-width) solid Highlight;
         outline-offset: calc(-1 * var(--pk-guide-width));
-    }
-
-    .pk-root [data-pk-guide-origin] {
-        outline-color: Highlight;
-    }
-
-    .pk-guide-dim {
-        display: none;
     }
 }
 

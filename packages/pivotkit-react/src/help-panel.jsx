@@ -86,7 +86,8 @@ export function helpReport({ props, bar, hidden, mod }) {
                 tableHidden: (props.display ?? view.display) === "chart",
                 chartHidden: (props.display ?? view.display) === "table",
                 // Reset greyed out: the start view shows (toolbar.jsx)
-                resetOff: !props.canReset || Boolean(props.startEmpty)
+                resetOff: !props.canReset || Boolean(props.startEmpty),
+                undoOff: !props.canUndo
             }
         })
     };

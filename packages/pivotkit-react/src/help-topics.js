@@ -63,6 +63,7 @@ export const HELP_TEXTS = Object.freeze({
         noSubtotals: "There are no subtotals now: they show with two or more fields in {rows} or {columns}.",
         noGroups: "There is nothing to expand or collapse now: that needs two or more fields in {rows}.",
         atStart: "The report shows its start view now, so “{reset}” has nothing to do.",
+        nothingToUndo: "There is nothing to undo yet: “{undo}” works once the report has changed.",
         stepOf: "Step {n} of {m}",
         doIt: "Do it for me",
         done: "Done",
@@ -88,6 +89,7 @@ export const HELP_TEXTS = Object.freeze({
         noSubtotals: "Gerade gibt es keine Teilergebnisse: Es gibt sie erst mit zwei oder mehr Feldern in {rows} oder {columns}.",
         noGroups: "Gerade gibt es nichts auf- oder zuzuklappen: Dafür braucht es zwei oder mehr Felder in {rows}.",
         atStart: "Der Bericht zeigt gerade seine Startansicht, „{reset}“ hat also nichts zu tun.",
+        nothingToUndo: "Noch gibt es nichts rückgängig zu machen: „{undo}“ geht, sobald sich der Bericht geändert hat.",
         stepOf: "Schritt {n} von {m}",
         doIt: "Für mich erledigen",
         done: "Fertig",
@@ -605,7 +607,7 @@ export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answ
  */
 
 /** The help's own test ids after "help-" (help-*.jsx), which no question may take. */
-export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "all", "clear", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "show", "card", "moved", "in-toolbar", "ring", "docs"]);
+export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "all", "clear", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "note", "notice", "show", "card", "card-count", "card-text", "do", "done", "dim", "origin", "moved", "in-toolbar", "ring", "docs"]);
 
 /** Markup in a host's text ("<" and a letter, "/", "!" or "?"): the help shows text as it is, so a tag would show as written. */
 const MARKUP = /<[a-z!/?]/i;

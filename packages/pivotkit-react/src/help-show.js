@@ -26,10 +26,10 @@ import { CARD } from "./help-topics.js";
  * @property {"table" | "chart" | "both"} display  what the result shows
  * @property {{ drillDown: boolean, save: boolean, link: boolean, import: boolean, fullScreen: boolean, date: boolean, number: boolean,
  *   viewsInMore: boolean, dataInMore: boolean, startOverInMore: boolean, zonesFolded: boolean, fieldsHidden: "drawer" | "rail" | false,
- *   tableHidden: boolean, chartHidden: boolean, resetOff: boolean }} features
+ *   tableHidden: boolean, chartHidden: boolean, resetOff: boolean, undoOff: boolean }} features
  *   what the report offers and its data holds, which toolbar buttons are in More now, whether the zones are
  *   folded away and the field list is in its drawer or on its rail, whether the table or the chart is not
- *   shown (the other tab is), and whether Reset does nothing now
+ *   shown (the other tab is), and whether Reset or Undo does nothing now
  */
 
 /**
@@ -255,7 +255,7 @@ const PLANS = Object.freeze({
     // Collapse all, or Expand all where groups are collapsed; with one field in Rows neither does anything
     "expand-collapse": (state) => (state.view.rows.length < 2 ? { none: "noGroups" } : settingsPlan(state, "table", { key: state.view.collapsed?.rows?.length ? "expand-all" : "collapse-all" })),
     // in the zones' heading row, also while they are folded
-    swap: () => ({ steps: [{ select: testId("swap"), say: 0 }] }),
+    swap: ({ view }) => (view.rows.length + view.cols.length ? { steps: [{ select: testId("swap"), say: 0 }] } : { none: "noAxis" }),
     // the number of the table the arrow keys start from (its tab stop, table.jsx), the tab Table first
     "drill-down": ({ view, display }) => (view.values.length ? { steps: [...(display === "chart" ? [{ key: "show-table", say: CARD.tableFirst, prep: /** @type {const} */ (true) }] : []), { select: `${testId("pivot-table")} td[tabindex="0"]`, say: 0 }] } : { none: "noValue" }),
     export: () => ({ steps: [...toolbarMenu("export"), { key: "export-xlsx", say: 0 }] }),
@@ -266,7 +266,8 @@ const PLANS = Object.freeze({
     // Reset greyed out (the start view shows): why, instead of marking it
     "start-over": ({ features }) =>
         features.resetOff ? { none: "atStart" } : { steps: features.startOverInMore ? [...toolbarMenu("more"), { key: "more-reset", say: 0 }] : [...toolbarMenu("start-over"), { key: "reset", say: 1 }] },
-    undo: () => ({ steps: [{ select: testId("undo"), say: 0 }] }),
+    // Undo greyed out (nothing changed yet): why
+    undo: ({ features }) => (features.undoOff ? { none: "nothingToUndo" } : { steps: [{ select: testId("undo"), say: 0 }] }),
     "full-screen": () => ({ steps: [{ select: testId("full-screen"), say: 0 }] })
 });
 

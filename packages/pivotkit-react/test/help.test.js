@@ -18,7 +18,7 @@ const data = encode([
 ]);
 const norm = (v) => normalize(v, data).view;
 const types = { Region: "string", Product: "string", Date: "date", Units: "number" };
-const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, date: true, number: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, fieldsHidden: false, tableHidden: false, chartHidden: false, resetOff: false };
+const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, date: true, number: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, fieldsHidden: false, tableHidden: false, chartHidden: false, resetOff: false, undoOff: false };
 /** The report as Show me reads it. */
 const state = (view, extra = {}) => ({ view: norm(view), typeOf: (f) => types[f.replace(/ \(.*\)$/, "")] ?? "string", fields: Object.keys(types), display: "table", features: FEATURES, ...extra });
 
@@ -204,6 +204,9 @@ test("an entry greyed out now is not marked: the answer says why (UX review of r
     // the totals without a value, or without a field on either axis
     assert.equal(showPlan("subtotals", state({ rows: ["Region", "Product"] })).none, "noValue");
     assert.equal(showPlan("grand-totals", state({ values: [{ field: "Units", agg: "sum" }] })).none, "noAxis");
+    // Undo before anything changed; Swap without a field in Rows or Columns
+    assert.equal(showPlan("undo", state(one, { features: { ...FEATURES, undoOff: true } })).none, "nothingToUndo");
+    assert.equal(showPlan("swap", state({ values: [{ field: "Units", agg: "sum" }] })).none, "noAxis");
     // groups collapsed: Expand all, not Collapse all
     assert.deepEqual(short(showPlan("expand-collapse", state({ ...one, rows: ["Region", "Product"], collapsed: { rows: [["North"]] } }))).at(-1), ["expand-all"]);
 });

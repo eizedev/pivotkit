@@ -1,13 +1,14 @@
 // The report's "How do I…?" help (#919, pivotkit-react's help-*.js): it never opens by itself; its
-// list has a search and the questions in their groups; every question's Show me ends with its control
-// marked by a ring of its own and visible, with the step on a card beside it, at desktop and phone
-// width, light and dark, English and German; Escape goes back and gives the focus back; More holds
+// list has a search and the questions in their groups; every question's Show me walks its steps, each
+// control marked by a ring of its own, enabled and visible, the card at it, at desktop and phone width,
+// light and dark, English and German, the report changed only by the reader's click or "Do it for me";
+// a field the question needs is added first, greyed-out controls are explained; Escape ends it; More holds
 // the help and its button's switch; help={false} and help="more"; a host's docsUrl in every link;
 // the web component's shadow root; a host's own questions (helpTopics): listed first, a built-in one
 // left out, past HELP_LIST only by the search, their own links, and Show me on an element of the page
 // (pages/element/help.html). tests/help-docs.test.js checks that the docs anchors exist, pivotkit-react's
 // test/help.test.js what Show me plans for each question and how helpTopics is checked.
-import { expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
+import { animationsSettled, expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
 import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
 
 const PHONE = { width: 390, height: 844 };
@@ -35,25 +36,101 @@ async function openHelp(page) {
 }
 
 /**
- * Whether the marked control is in the window, not under anything else of the page (the card takes
- * no pointer, so a point under it finds the control), and not under the card's box.
+ * Whether the marked control is in the window and not under anything else of the page, and the card
+ * is in the window, covering neither the control nor the origin, nor the menu the control is in (a
+ * bottom sheet's full width leaves room above it only: there, when the window has it).
  */
-function markedInView(page) {
+function judge(page) {
     return page.evaluate(() => {
         const marked = document.querySelector("[data-pk-guided]");
         const card = document.querySelector('[data-testid="help-card"]');
         if (!marked || !card) return "nothing marked";
         const r = marked.getBoundingClientRect();
         const x = r.left + Math.min(r.width / 2, 40);
-        const y = r.top + r.height / 2;
+        const y = r.top + Math.min(r.height / 2, 20);
         if (r.width === 0 || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) return `out of the window: ${JSON.stringify(r)}`;
         const hit = document.elementFromPoint(x, y);
         if (!hit || !(marked.contains(hit) || hit.contains(marked))) return `covered by ${hit?.className}`;
         const c = card.getBoundingClientRect();
         if (c.width === 0 || c.top < 0 || c.bottom > innerHeight + 1) return "the card is not in the window";
-        if (x >= c.left && x <= c.right && y >= c.top && y <= c.bottom) return "the card covers it";
+        const over = (b) => b.left < c.right - 1 && c.left < b.right - 1 && b.top < c.bottom - 1 && c.top < b.bottom - 1;
+        if (over(r)) return "the card covers the control";
+        // the origin under a bottom sheet's scrim (a field's row in the drawer) may be under the card
+        const origin = document.querySelector("[data-pk-guide-origin]");
+        const sheet = marked.closest(".pk-sheet");
+        if (origin && !(sheet && !sheet.contains(origin)) && over(origin.getBoundingClientRect())) return "the card covers the origin";
+        const menu = marked.closest(".pk-popover");
+        if (menu && over(menu.getBoundingClientRect()) && !(menu.classList.contains("pk-sheet") && menu.getBoundingClientRect().top < c.height + 24)) return "the card covers the menu";
         return "ok";
     });
+}
+
+/** Whether the origin's ring lies over the origin (or `selector`'s words, a sheet's head), to the pixel. */
+const onOrigin = (page, selector = "[data-pk-guide-origin]") =>
+    page.evaluate((sel) => {
+        const ring = document.querySelector('[data-testid="help-origin"]')?.getBoundingClientRect();
+        const el = document.querySelector(sel);
+        if (!ring || !el) return false;
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        const box = sel === "[data-pk-guide-origin]" ? el.getBoundingClientRect() : words.getBoundingClientRect();
+        return ["top", "left", "width", "height"].every((k) => Math.abs(ring[k] - box[k]) <= 1);
+    }, selector);
+
+/** A sentence of HELP_TEXTS with its names as wildcards, as a whole-text pattern. */
+const sentence = (/** @type {string[]} */ keys, /** @type {"en" | "de"} */ lang) => new RegExp(`^(${keys.map((k) => HELP_TEXTS[lang][k].replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\{\w+\\\}/g, ".+")).join("|")})$`);
+
+/**
+ * Walks a running Show me to its end with "Do it for me", as a reader who lets it act: at each step one
+ * control marked, enabled and in view (judge), its ring or its origin's in the theme's colour, the
+ * count the same, the report unchanged (Undo off) until a step that adds a field; at the last step
+ * "Done" ends it and takes every mark away. A view to save is named. The cards' texts.
+ * @returns {Promise<string[]>}
+ */
+async function walk(page, id, theme = "light") {
+    const texts = [];
+    let total = null;
+    let changed = false;
+    for (let n = 1; n <= 12; n++) {
+        // saving a view: the reader names it, then the guide goes on
+        if (await page.getByTestId("saved-view-name").isVisible()) {
+            await page.getByTestId("saved-view-name").fill(`Walked ${n}`);
+            await page.keyboard.press("Enter");
+        }
+        const card = page.getByTestId("help-card");
+        await expect(card, `${id}: step ${n}`).toBeVisible();
+        const marked = page.locator("[data-pk-guided]");
+        await expect(marked, `${id}: step ${n}`).toHaveCount(1);
+        expect(await marked.evaluate((el) => el.matches(":disabled, [aria-disabled='true']")), `${id}: step ${n} greyed out`).toBe(false);
+        await expect.poll(() => judge(page), { message: `${id}: step ${n}` }).toBe("ok");
+        // its own ring, or the origin's around it (a cell's ring fades in)
+        await expect.poll(() => marked.evaluate((el) => (el.closest("[data-pk-guide-origin]") ? getComputedStyle(el.getRootNode().querySelector('[data-testid="help-origin"]')).outlineColor : getComputedStyle(el).boxShadow)), { message: `${id}: step ${n}` }).toContain(RING[theme]);
+        if (!(await page.getByTestId("help-card-count").count())) {
+            // one step: its card alone, which the reader's next press ends
+            await expect(card).not.toHaveText("");
+            texts.push(await card.textContent());
+            await page.keyboard.press("Escape");
+            await expect(card).toHaveCount(0);
+            return texts;
+        }
+        const [at, of] = (await page.getByTestId("help-card-count").textContent()).match(/\d+/g).map(Number);
+        expect([at, of], id).toEqual([n, total ?? of]);
+        total = of;
+        await expect(page.getByTestId("help-card-text")).not.toHaveText("");
+        texts.push(await page.getByTestId("help-card-text").textContent());
+        if (!changed && (await page.getByTestId("undo").isVisible())) await expect(page.getByTestId("undo"), `${id}: step ${n} changed the report`).toBeDisabled();
+        if (await page.getByTestId("help-done").count()) {
+            expect(n, id).toBe(total);
+            await page.getByTestId("help-done").click();
+            await expect(card).toHaveCount(0);
+            await expect(page.locator("[data-pk-guided], [data-pk-guide-origin]")).toHaveCount(0);
+            return texts;
+        }
+        // adding a field and switching the tab change the report (Undo takes them back)
+        changed ||= /^(field-rows-|show-)/.test((await marked.getAttribute("data-testid")) ?? "");
+        await page.getByTestId("help-do").click();
+    }
+    throw new Error(`${id}: no end after 12 steps`);
 }
 
 test("the help never opens by itself; its button names it, its list has a search and the questions in groups", async ({ page }) => {
@@ -84,7 +161,9 @@ test("the help never opens by itself; its button names it, its list has a search
     await expect(page.getByTestId(`help-${first[0].id}`)).toBeFocused();
     await page.keyboard.press("End");
     await expect(all).toBeFocused();
-    // the search finds every question, also one not listed first, also by another word (N1 of the review)
+    // the search finds every question, also one not listed first, also by another word (N1 of the review);
+    // the width measured once the popover has stopped moving in
+    await animationsSettled(page);
     const width = await dialog.evaluate((el) => el.getBoundingClientRect().width);
     await page.getByTestId("help-search").fill("own file");
     await expect(list.getByRole("option")).toHaveText([HELP_TOPICS.find((t) => t.id === "load-data").question.en]);
@@ -164,46 +243,134 @@ test("a question opens its answer as a level with Back: steps, Show me, the docs
     await expect(page.getByTestId("shortcuts")).toContainText("Undo");
 });
 
-test("Show me opens the field's menu, marks the entry, and one Escape closes menu and card, the focus on the chip", async ({ page }) => {
+test("Show me walks the steps the reader clicks: the chip, Filter, the values; one Escape ends menu and card, the focus on the chip", async ({ page }) => {
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
     await page.getByTestId("help-show").click();
+    // step 1: the chip of the first field in Rows, its menu not open yet; the chip takes the focus
+    const chip = page.getByTestId("chip-menu-City");
+    await expect(chip).toHaveAttribute("data-pk-guided", "");
+    await expect(chip).toBeFocused();
+    await expect(page.locator(".pk-popover:not(.pk-guide-card)")).toHaveCount(0);
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 3");
+    await expect(page.getByTestId("help-card-text")).toHaveText("Click “City” to open its menu.");
+    await expect(page.getByTestId("help-do")).toHaveText(HELP_TEXTS.en.doIt);
+    // the whole chip is the origin: its ring over it, to the end; the rest of the report is dimmed
+    const origin = page.locator('[data-chip="City"]');
+    await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
+    await expect.poll(() => onOrigin(page)).toBe(true);
+    await expect.poll(() => page.getByTestId("help-origin").evaluate((el) => getComputedStyle(el).outlineColor)).toBe(RING.light);
+    await expect(page.getByTestId("help-dim")).toBeVisible();
+    // the card describes the marked control for a screen reader (N3 of the review)
+    const status = page.getByTestId("help-card").getByRole("status");
+    await expect(status).toHaveText("Step 1 of 3. Click “City” to open its menu.");
+    const textId = await status.getAttribute("id");
+    await expect(chip).toHaveAttribute("aria-describedby", new RegExp(`(^| )${textId.replace(/[^\w]/g, "\\$&")}$`));
+    // the reader clicks it: step 2, Filter in its menu, beside it the card with its arrow at Filter
+    await chip.click();
     const marked = page.locator(".pk-chip-menu [data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-filter");
-    // the marked entry takes the focus, so Enter runs the step; the card says the step
     await expect(marked).toBeFocused();
-    await expect(page.getByTestId("help-card")).toHaveText("Choose “Filter”.");
-    await expect(page.getByTestId("help-card")).toHaveAttribute("role", "status");
-    // the card describes the marked entry for a screen reader (N3 of the review)
-    const cardId = await page.getByTestId("help-card").getAttribute("id");
-    await expect(marked).toHaveAttribute("aria-describedby", new RegExp(`(^| )${cardId.replace(/[^\w]/g, "\\$&")}$`));
-    expect(await markedInView(page)).toBe("ok");
-    // its own ring, not the focus ring
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 2 of 3");
+    await expect(page.getByTestId("help-card-text")).toHaveText("Choose “Filter”.");
+    await expect.poll(() => judge(page)).toBe("ok");
     await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
+    await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
+    await expect.poll(() => onOrigin(page)).toBe(true);
+    // one Escape closes the menu and ends the guide; nothing marked, the focus back on the chip
     await page.keyboard.press("Escape");
     await expect(page.locator(".pk-popover")).toHaveCount(0);
     await expect(page.getByTestId("help-card")).toHaveCount(0);
-    await expect(page.locator("[data-pk-guided]")).toHaveCount(0);
-    await expect(page.getByTestId("chip-menu-City")).toBeFocused();
-    // the reader acts: Enter on the marked entry opens its level, and the card goes
+    await expect(page.locator("[data-pk-guided], [data-pk-guide-origin]")).toHaveCount(0);
+    await expect(page.locator('[data-testid="help-dim"], [data-testid="help-origin"]')).toHaveCount(0);
+    await expect(chip).toBeFocused();
+    // by the keyboard: Enter on each marked control takes the step, to the values; Done ends it
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
     await page.getByTestId("help-show").click();
+    await expect(chip).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.locator("[data-pk-guided]")).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".pk-chip-menu").getByTestId("level-filter")).toBeVisible();
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 3 of 3");
+    await expect(page.locator('[data-testid="level-filter"] .pk-values')).toHaveAttribute("data-pk-guided", "");
+    // the last step: the reader unticks values, the card stays; Done ends it, the menu stays open
+    await page.locator('[data-testid="level-filter"] .pk-values input[type="checkbox"]').first().click();
+    await expect(page.getByTestId("help-card")).toBeVisible();
+    await page.getByTestId("help-done").click();
     await expect(page.getByTestId("help-card")).toHaveCount(0);
+    await expect(page.locator('[data-testid="level-filter"]')).toBeVisible();
+    await expect(page.locator("[data-pk-guided], [data-pk-guide-origin]")).toHaveCount(0);
+});
+
+test("Show me changes the report only on the reader's click or Do it for me; a click elsewhere ends it", async ({ page }) => {
+    await open(page, "", "tickets");
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-add-field").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.getByTestId("help-card-text")).toHaveText("“Status” is not in the report yet. Click “⋯” next to it to open its menu.");
+    await expect(page.locator('[data-field="Status"]')).toHaveAttribute("data-pk-guide-origin", "");
+    await page.getByTestId("help-do").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "field-rows-Status");
+    await expect(page.getByTestId("help-card-text")).toHaveText(`Choose “${textOf("addTo", { zone: TEXTS.zones.rows })}”. This adds the field to your report.`);
+    // a moment with the step on the card: nothing added
+    await page.waitForTimeout(300); // a fixed sleep: checks that nothing changes for a while
+    await expect(page.getByTestId("undo")).toBeDisabled();
+    await expect(page.locator('[data-zone="rows"] [data-chip="Status"]')).toHaveCount(0);
+    // a click elsewhere (the page's heading) ends it, and changes nothing either
+    await page.getByRole("heading", { name: "pivotkit playground" }).click();
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+    await expect(page.getByTestId("undo")).toBeDisabled();
+    // Done on the last step: the reader's own choice, the guide ends
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-add-field").click();
+    await page.getByTestId("help-show").click();
+    await page.getByTestId("help-do").click();
+    await expect(page.getByTestId("help-done")).toBeVisible();
+    await page.locator("[data-pk-guided]").click();
+    await expect(page.locator('[data-zone="rows"] [data-chip="Status"]')).toHaveCount(1);
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+    await expect(page.getByTestId("undo")).toBeEnabled();
+});
+
+test("a question that needs a date in Rows or Columns: the answer names the data's date field, Show me adds it first", async ({ page }) => {
+    await open(page, "", "tickets");
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-group-dates").click();
+    await expect(page.getByTestId("help-notice")).toHaveText("There is no date field in Rows or Columns yet. This data has one: “Created”. “Show me” adds it to Rows with you first.");
+    await expect(page.getByTestId("help-none")).toHaveCount(0);
+    await page.getByTestId("help-show").click();
+    const texts = await walk(page, "group-dates");
+    expect(texts).toEqual([
+        "Click “⋯” next to “Created” to open its menu.",
+        `Choose “${textOf("addTo", { zone: TEXTS.zones.rows })}”. This adds the field to your report.`,
+        expect.stringMatching(/^Click “Created.*” to open its menu\.$/),
+        `Choose “${TEXTS.groupTopic}”.`,
+        "Choose a unit, such as months or years."
+    ]);
+    await expect(page.locator('[data-zone="rows"] [data-chip^="Created"]')).toHaveCount(1);
+});
+
+test("a question about a type of field the data does not have is not listed, nor under All questions", async ({ page }) => {
+    await open(page, "", "countries");
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-all").click();
+    await expect(page.getByTestId("help-filter")).toBeVisible();
+    await expect(page.getByTestId("help-group-dates")).toHaveCount(0);
+    await expect(page.getByTestId("help-date-range")).toHaveCount(0);
 });
 
 /** The data set a question's Show me needs: a number in Rows, for its ranges. */
 const DATA = { "number-ranges": "earthquakes" };
+/** The sentences that say why a control greyed out now is not marked. */
+const GREYED = ["atStart", "nothingToUndo", "noSubtotals", "noGroups"];
 
 for (const [size, viewport] of [["1280 px", { width: 1280, height: 900 }], ["390 px", PHONE]]) {
     for (const lang of ["en", "de"]) {
         for (const theme of ["light", "dark"]) {
             for (const group of HELP_GROUPS) {
-            test(`every question's Show me ends with its control marked and visible: ${group}, ${size}, ${lang}, ${theme}`, async ({ page }) => {
+            test(`every question's Show me walks to its last step, each control marked, enabled and in view: ${group}, ${size}, ${lang}, ${theme}`, async ({ page }) => {
                 test.slow();
                 await page.setViewportSize(viewport);
                 for (const topic of HELP_TOPICS.filter((t) => t.group === group)) {
@@ -221,15 +388,14 @@ for (const [size, viewport] of [["1280 px", { width: 1280, height: 900 }], ["390
                     }
                     await page.getByTestId(`help-${topic.id}`).click();
                     await expect(page.getByTestId("help-title")).toHaveText(topic.question[lang]);
-                    await expect(page.getByTestId("help-none"), topic.id).toHaveCount(0);
+                    // a control greyed out now: the answer says why instead of marking it
+                    if (await page.getByTestId("help-none").count()) {
+                        await expect(page.getByTestId("help-none"), topic.id).toHaveText(sentence(GREYED, lang));
+                        await expect(page.getByTestId("help-show"), topic.id).toHaveCount(0);
+                        continue;
+                    }
                     await page.getByTestId("help-show").click();
-                    await expect(page.getByTestId("help-card"), topic.id).toBeVisible();
-                    await expect(page.locator("[data-pk-guided]"), topic.id).toHaveCount(1);
-                    // the card and the menu settle (the menu fades in): then judged
-                    await expect.poll(() => markedInView(page), { message: topic.id }).toBe("ok");
-                    // its own ring, once it has drawn (a cell's ring fades in)
-                    await expect.poll(() => page.locator("[data-pk-guided]").evaluate((el) => getComputedStyle(el).boxShadow), { message: topic.id }).toContain(RING[theme]);
-                    await expect(page.getByTestId("help-card"), topic.id).not.toHaveText("");
+                    await walk(page, topic.id, theme);
                 }
             });
             }
@@ -237,7 +403,7 @@ for (const [size, viewport] of [["1280 px", { width: 1280, height: 900 }], ["390
     }
 }
 
-test("sorting by the numbers: Show me marks the one entry the step names, Largest … first (H1 of the review)", async ({ page }) => {
+test("sorting by the numbers: Show me's last step marks the one entry the step names, Largest … first (H1 of the review)", async ({ page }) => {
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-sort-value").click();
@@ -245,11 +411,13 @@ test("sorting by the numbers: Show me marks the one entry the step names, Larges
     await expect(step).toHaveText(/^Choose “Largest (.+) first” or “Smallest \1 first”\. With two or more values, they are under “Sort by value”\. A click on the header of a value's column in the table sorts too\.$/);
     const said = await step.textContent();
     await page.getByTestId("help-show").click();
+    await page.getByTestId("help-do").click();
     const marked = page.locator("[data-pk-guided]");
     await expect(marked).toHaveCount(1);
     await expect(marked).toHaveAttribute("role", "menuitemradio");
     await expect(marked).toHaveText(/^Largest .+ first$/);
-    await expect(page.getByTestId("help-card")).toHaveText(said);
+    await expect(page.getByTestId("help-card-text")).toHaveText(said);
+    await expect(page.getByTestId("help-done")).toBeVisible();
 });
 
 test("a control that draws no mark of its own: Show me marks it, describes it and takes the mark away again", async ({ page }) => {
@@ -260,7 +428,9 @@ test("a control that draws no mark of its own: Show me marks it, describes it an
     await page.getByTestId("help-show").click();
     const swap = page.getByTestId("swap");
     await expect(swap).toHaveAttribute("data-pk-guided", "");
+    // one step: its card alone, the step the answer says
     await expect(page.getByTestId("help-card")).toHaveText("Click “Swap rows and columns” in the heading row of “Fields in the report”. On a phone, it shows its icon alone.");
+    await expect(page.getByTestId("help-card-count")).toHaveCount(0);
     await expect.poll(() => swap.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
     await expect(swap).toHaveAttribute("aria-describedby", await page.getByTestId("help-card").getAttribute("id"));
     await page.keyboard.press("Escape");
@@ -269,7 +439,29 @@ test("a control that draws no mark of its own: Show me marks it, describes it an
     await expect(swap).not.toHaveAttribute("aria-describedby");
 });
 
-test("a question about the chart while the table shows: the answer and Show me both start with the tab Chart", async ({ page }) => {
+test("a control greyed out now is not marked: the answer says why (Reset at the start view, Undo before a change)", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-all").click();
+    await page.getByTestId("help-start-over").click();
+    await expect(page.getByTestId("help-none")).toHaveText(`The report shows its start view now, so “${TEXTS.reset}” has nothing to do.`);
+    await expect(page.getByTestId("help-show")).toHaveCount(0);
+    await page.getByTestId("help-back").click();
+    await page.getByTestId("help-undo").click();
+    await expect(page.getByTestId("help-none")).toHaveText(`There is nothing to undo yet: “${TEXTS.undo}” works once the report has changed.`);
+    // once the report changed: both are marked, enabled (Escape goes back to All questions, the list, then closes the help)
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-panel")).toHaveCount(0);
+    await page.getByTestId("swap").click();
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-all").click();
+    await page.getByTestId("help-undo").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.getByTestId("undo")).toHaveAttribute("data-pk-guided", "");
+    await expect(page.getByTestId("undo")).toBeEnabled();
+});
+
+test("a question about the chart while the table shows: the tab Chart is the first step, then its settings", async ({ page }) => {
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-all").click();
@@ -278,16 +470,23 @@ test("a question about the chart while the table shows: the answer and Show me b
     await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText(first);
     await page.getByTestId("help-show").click();
     await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "show-chart");
-    await expect(page.getByTestId("help-card")).toHaveText(first);
-    // on the chart: the step drops out, Show me opens Chart settings at Reference lines, the row
-    // whole in the menu's window, not under the fade at its edge (UX review of round 3)
+    await expect(page.getByTestId("help-card-text")).toHaveText(first);
+    // the reader switches by the keyboard: the settings' button next, then Legend
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("show-chart")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 2 of 3");
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "view-settings");
+    await page.getByTestId("help-do").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "topic-legend");
+    await page.keyboard.press("Escape");
+    // on the chart: no tab step; Reference lines whole in the menu's window, not under the fade at its edge (UX review of round 3)
     await page.getByTestId("help").click();
     await page.getByTestId("help-all").click();
     await page.getByTestId("help-reference-line").click();
     await expect(page.getByTestId("help-steps").getByRole("listitem")).toHaveCount(2);
     await page.getByTestId("help-show").click();
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 2");
+    await page.getByTestId("help-do").click();
     const marked = page.locator("[data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-lines");
     await expect
@@ -304,27 +503,67 @@ test("a question about the chart while the table shows: the answer and Show me b
         .toBe(true);
 });
 
-test("on a phone the answer says first what is folded away or in More (H2 of the review)", async ({ page }) => {
+test("save or share: Show me saves, then walks on to Copy link by itself; without a link, the answer says so", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-share").click();
+    await expect(page.getByTestId("help-note")).toHaveCount(0);
+    await page.getByTestId("help-show").click();
+    await page.getByTestId("help-do").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "save-as");
+    await page.getByTestId("help-do").click();
+    // the reader names the view and saves it: Views opens again at Copy link
+    await page.getByTestId("saved-view-name").fill("Walked");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "copy-link");
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 3 of 3");
+    await expect(page.locator('[data-testid="views"]')).toHaveAttribute("data-pk-guide-origin", "");
+    await page.getByTestId("help-done").click();
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+    // a page that offers no link: saving alone, and a sentence
+    await page.goto("pages/element-views.html");
+    const host = page.locator("#views");
+    await expect(host.locator(".pk-root")).toBeVisible();
+    await toolbar(host, "more");
+    await page.keyboard.press("Escape");
+    await host.getByTestId("help").click();
+    await host.getByTestId("help-share").click();
+    await expect(host.getByTestId("help-note")).toHaveText(HELP_TEXTS.en.noLink);
+    await host.getByTestId("help-show").click();
+    await expect(host.getByTestId("help-card-count")).toHaveText("Step 1 of 2");
+});
+
+test("on a phone: the answer says first what is folded away or in More; opening it is a step; the sheet's head names the origin, the card is above the sheet", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await open(page);
     await expect(page.getByTestId("field-list")).toBeHidden();
     await openHelp(page);
     await page.getByTestId("help-filter").click();
     await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("Rows, Columns and Values are folded away now: open “Fields in the report” first.");
-    await page.getByTestId("help-back").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "layout-summary");
+    await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 4");
+    await page.getByTestId("help-do").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "chip-menu-City");
+    await page.getByTestId("help-do").click();
+    // the sheet covers the chip: the origin's ring goes around the field's name in the sheet's head,
+    // with the zone after it; the card stands above the sheet, over none of its entries; the scrim
+    // dims, no second dimming
+    const head = page.locator('.pk-sheet [data-testid="menu-head"]');
+    await expect(head).toHaveText("City");
+    await expect(page.getByTestId("help-origin")).toHaveText(`· ${TEXTS.zones.rows}`);
+    await expect.poll(() => onOrigin(page, '.pk-sheet [data-testid="menu-head"]')).toBe(true);
+    await expect(page.getByTestId("help-dim")).toHaveCount(0);
+    await expect.poll(() => judge(page)).toBe("ok");
+    // once the sheet has slid in
+    await expect.poll(() => page.evaluate(() => document.querySelector('[data-testid="help-card"]').getBoundingClientRect().bottom <= document.querySelector(".pk-sheet").getBoundingClientRect().top)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(head).toHaveCount(0);
+    await expect(page.getByTestId("help-origin")).toHaveCount(0);
+    // Views in More: the answer says so first
+    await openHelp(page);
     await page.getByTestId("help-share").click();
     await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("“Views” is under “More” now: open “More”, then “Views…”.");
-});
-
-test("a question about what the page does not offer is not listed: your own file without allowImport", async ({ page }) => {
-    await open(page, "&import=off");
-    await page.getByTestId("help").click();
-    await expect(page.getByTestId("help-export")).toBeVisible();
-    await expect(page.getByTestId("help-load-data")).toHaveCount(0);
-    // the up arrow on the first question goes back to the search
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowUp");
-    await expect(page.getByTestId("help-search")).toBeFocused();
 });
 
 test("where there is nothing to show, one sentence says so instead of Show me", async ({ page }) => {
@@ -337,15 +576,49 @@ test("where there is nothing to show, one sentence says so instead of Show me", 
     await expect(page.getByTestId("help-docs")).toBeVisible();
 });
 
-test("the field list folded to its rail opens for Show me of adding a field", async ({ page }) => {
+test("the field list folded to its rail: opening it is Show me's first step for adding a field", async ({ page }) => {
     await open(page);
     await page.getByTestId("collapse-fields").click();
     await expect(page.getByTestId("field-rail")).toBeVisible();
     await page.getByTestId("help").click();
     await page.getByTestId("help-add-field").click();
     await page.getByTestId("help-show").click();
-    await expect(page.locator("[data-pk-guided]")).toHaveText(textOf("addTo", { zone: TEXTS.zones.rows }));
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "expand-fields");
+    await page.getByTestId("help-do").click();
     await expect(page.getByTestId("field-rail")).toHaveCount(0);
+    await page.getByTestId("help-do").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveText(textOf("addTo", { zone: TEXTS.zones.rows }));
+});
+
+test("in forced colours the marks are outlines in the system's highlight, the dimming gone (#1138)", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Playwright emulates forced colours in Chromium only");
+    await page.emulateMedia({ forcedColors: "active" });
+    await open(page);
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-filter").click();
+    await page.getByTestId("help-show").click();
+    const origin = page.locator('[data-chip="City"]');
+    await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
+    await page.getByTestId("help-do").click();
+    const marked = page.locator("[data-pk-guided]");
+    await expect(marked).toHaveAttribute("data-testid", "topic-filter");
+    const style = (el) => {
+        const s = getComputedStyle(el);
+        return { style: s.outlineStyle, width: s.outlineWidth };
+    };
+    await expect.poll(() => marked.evaluate(style)).toEqual({ style: "solid", width: "3px" });
+    await expect.poll(() => page.getByTestId("help-origin").evaluate(style)).toEqual({ style: "solid", width: "3px" });
+    // the outline's colour is the system's highlight, as the browser maps it
+    const highlight = await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.color = "Highlight";
+        document.body.append(probe);
+        const colour = getComputedStyle(probe).color;
+        probe.remove();
+        return colour;
+    });
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(highlight);
+    await expect(page.getByTestId("help-dim")).toBeHidden();
 });
 
 test("More: the group Tips and help; the button's switch moves the help into More, with a note the first time, kept in the browser", async ({ page }) => {
@@ -429,6 +702,8 @@ test('help="more": no button and no switch; More opens the help', async ({ page 
     await page.getByTestId("more-help").click();
     await page.getByTestId("help-export").click();
     await page.getByTestId("help-show").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "export");
+    await page.getByTestId("help-do").click();
     await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "export-xlsx");
 });
 
@@ -464,10 +739,16 @@ test("the web component: a host's docs-url in every link, a function as the prop
     await host.getByTestId("help-back").click();
     await host.getByTestId("help-export").click();
     await host.getByTestId("help-show").click();
+    // in its shadow root: the steps, the origin, the dimming and the card's press on Do it for me
+    await expect(host.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "export");
+    await expect(host.getByTestId("help-dim")).toBeVisible();
+    await host.getByTestId("help-do").click();
     await expect(host.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "export-xlsx");
-    await expect(host.getByTestId("help-card")).toBeVisible();
+    await expect(host.getByTestId("export")).toHaveAttribute("data-pk-guide-origin", "");
+    await expect(host.getByTestId("help-card-count")).toHaveText("Step 2 of 2");
     await page.keyboard.press("Escape");
     await expect(host.getByTestId("help-card")).toHaveCount(0);
+    await expect(host.locator("[data-pk-guide-origin]")).toHaveCount(0);
     await expect(host.getByTestId("export")).toBeFocused();
 });
 
@@ -506,9 +787,8 @@ test.describe("a page's own questions", () => {
         await expect(host.getByTestId("help-nothing")).toBeVisible();
         await host.getByTestId("help-search").fill("Own question 12");
         await expect(options).toHaveText(["Own question 12?"]);
-        // a search shows every hit, more than the list shows first
-        await host.getByTestId("help-search").fill("?");
-        await expect(host.getByTestId("help-q12")).toBeVisible();
+        // a search shows every hit, more than the list shows first: "I" starts a word of every built-in question (#1150)
+        await host.getByTestId("help-search").fill("i");
         await expect(host.getByTestId("help-export")).toBeVisible();
         expect(await options.count()).toBeGreaterThan(HELP_LIST);
         await host.getByTestId("help-search").fill("xlsx");
