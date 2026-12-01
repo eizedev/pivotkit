@@ -90,8 +90,8 @@ translations and an answer to how a changed text stays safe. This record keeps r
 `check-config` warns, per scheme, when:
 
 - `accentText` on `accent` is below 4.5:1 (the buttons)
-- `accent` on the pages' and the report's background is below 4.5:1 (links and the report's accent
-  text)
+- `accent` on the pages' and the report's background, or on the tint the report mixes from it
+  (`--pk-accent-soft`), is below 4.5:1 (links and the report's accent text)
 
 It is a warning, not a problem: the server starts, and the operator decides. The start log says the
 same once.
