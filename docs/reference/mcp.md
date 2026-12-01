@@ -506,7 +506,7 @@ file by its base name only and holds no file content.
 
 Every tool result carries the call's request id in `requestId`. Every tool error ends with it,
 `CODE: message (request id Ab3_xY9-k2Q)`. The person gives it to the operator, who finds the call's
-[log line](#logging) by it.
+[log line](operations.md#lines) by it.
 
 An error of status 500 or more says the same fixed text as the REST service, never its own words.
 The same parenthesis holds the source and whether trying again may work
@@ -536,7 +536,7 @@ since the same call does not work when tried again.
 
 The server writes one line per event on stderr, a `call` line per tool call. On stdio, stdout is the
 protocol. [Operations and logs](operations.md) has the settings, every event and field, the levels,
-the request and trace ids and how to ship the log. A line holds the person only with `audit.subject`.
+the request and trace ids and how to ship the log.
 
 `audit.subject` names the person of an OAuth token (its `auth.subjectClaim`) or of an external
 issuer's token (its `sub`) on `call`, `request` and `download` lines. A refused request never names one. A static token's caller is named by the

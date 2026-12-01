@@ -546,7 +546,7 @@ gets at each level, and how to set them per client.
     operator turns that on (`http.page.sources`). Without sign-in (`auth` `none`), it lists them by
     default.
 
-- **The log** ([logging](reference/mcp.md#logging)) names tools, source ids and the client.
+- **The log** ([log lines](reference/operations.md#lines)) names tools, source ids and the client.
     - A request's or a call's line never names a view, a value, a token or a file path.
     - It names a person's id only when the operator sets `audit.subject`: an HMAC with `audit.key`,
       or the claim's text. It never names a person's groups.

@@ -307,7 +307,7 @@ A token the server takes is at most 2048 characters long:
 | `scope` | optional: scopes separated by spaces, cut to the entry's `scopes` |
 
 - The log names the issuer as the client. It names the person only as `audit.subject` says, as for
-  OAuth ([logging](rest.md#logging)).
+  OAuth ([audit](mcp.md#logging)).
 - A refused token gets an `info` line with the issuer and the reason, at most once a minute per
   reason. The line never holds the token.
 - Each person is an identity of their own for caches and limits: the issuer and `sub` together.

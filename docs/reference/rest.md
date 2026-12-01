@@ -81,10 +81,14 @@ names. `GET /sources/{id}/views/{name}` gives the view itself ([below](#named-vi
 [data sent in the request](#data). Over REST, the server refuses files by path (`file:`) with
 `FILES_NOT_ALLOWED`, whatever `files.allowDirs` allows the MCP server.
 
-`POST /views/render` with `{"source":"sales","view":{"rows":["Region"],"values":[{"field":"Revenue","agg":"sum"}]},"format":"xlsx"}`,
-the render of [Getting started](../getting-started/rest.md#render), gets this answer over a source
-whose fields are `summary` (the default). The report gets no link, and the answer withholds its
-content:
+The render of [Getting started](../getting-started/rest.md#render) sends this to `POST /views/render`:
+
+```json
+{ "source": "sales", "view": { "rows": ["Region"], "values": [{ "field": "Revenue", "agg": "sum" }] }, "format": "xlsx" }
+```
+
+Over a source whose fields are `summary` (the default), the report gets no link, and the answer
+withholds its content:
 
 ```json
 { "ok": true, "findings": [], "uses": ["Region", "Revenue"], "format": "xlsx",
@@ -113,7 +117,7 @@ Over an open source (`"policy": { "default": "show" }`, title Sales), the same r
 ```
 
 Every answer that works carries `requestId`, and so does every [problem](#errors). It is the id of
-the request's [log lines](#logging) and its `X-Request-Id` header. Give it to the operator when an
+the request's [log lines](operations.md#lines) and its `X-Request-Id` header. Give it to the operator when an
 answer looks wrong: they [find its lines and what to change](operations.md#support-codes).
 
 Every answer over a source's data carries `dataAsOf`. `GET /sources` gives it per source where it is
@@ -204,8 +208,9 @@ A csv or json result comes back inline (`inline.text`) only when the operator se
 `rest.inline: true` and every field the view uses is `show`.
 
 With `"save": false`, `/views/render` saves nothing (no file, no upload, `output: null`) and answers
-inline only, as [inline only](mcp.md#inline-only) describes for `render_view`. Where the result cannot come back inline, the route
-answers an error instead of a file:
+inline only, as [inline only](mcp.md#inline-only) describes for `render_view`. The format is then csv
+when none is given. Where the result cannot come back inline, the route answers an error, never a
+file:
 
 - 400 `INVALID_INPUT` for xlsx, html or svg
 - 403 `NOT_ALLOWED` without `rest.inline`, with the policy's `inline: false`, or for a view of a
@@ -421,7 +426,9 @@ As JSON, the table goes into `data`:
 - `rowCount`, the number of rows of the whole table
 
 `rowCount` must match the rows sent, else the answer is 422 `DATA_MISMATCH`. This way the server
-refuses a table cut short on the way. `$ETL_TOKEN` is a token whose profile has `data: true`:
+refuses a table cut short on the way.
+
+`$ETL_TOKEN` in the examples is a token whose profile has `data: true`:
 
 ```bash
 curl -s -H "Authorization: Bearer $ETL_TOKEN" -H "Content-Type: application/json" \
@@ -694,7 +701,7 @@ to a CORS preflight (`OPTIONS`), which carries no body:
 | `Cache-Control` | `no-store` | No proxy or browser keeps an answer. The [rows](records.md#records) are a person's |
 | `X-Content-Type-Options` | `nosniff` | A browser takes the type as sent |
 | `Referrer-Policy` | `no-referrer` | No address leaves with a link |
-| `X-Request-Id` | the request's id | The same id as `requestId` and the [log lines](#logging) |
+| `X-Request-Id` | the request's id | The same id as `requestId` and the [log lines](operations.md#lines) |
 | `Content-Type` | `application/json`, or `application/problem+json` for an error | A download has its format's type ([downloads](#downloads)) |
 
 For an origin in `rest.cors.origins` every answer adds `Access-Control-Allow-Origin` and
