@@ -18,7 +18,9 @@ FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS element
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/ packages/
-COPY scripts/is-main.js scripts/third-party-licenses.js scripts/
+# the docs site's address the help links to (scripts/site-url.js reads it from zensical.toml)
+COPY zensical.toml ./
+COPY scripts/is-main.js scripts/third-party-licenses.js scripts/site-url.js scripts/
 RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --workspace pivotkit-element \
     && node packages/pivotkit-element/build.js
 

@@ -4836,8 +4836,9 @@
 
     /* every button and row a finger taps: the buttons, the tabs, the zones' heading, a chip, a
        choice of segments, a search row, a menu's rows (in levels or not), the quiet text buttons, a
-       section's fold and a value's row in a filter. A finger's size, whatever text they hold (#72) */
-    .pk-root :is(.pk-btn, .pk-icon-btn, .pk-tab, .pk-section-fold, .pk-chip-label, .pk-segmented > button, .pk-search, .pk-option, .pk-level-back, .pk-action, .pk-link, .pk-fsection-toggle, .pk-value > label) {
+       section's fold, a value's row in a filter and the help's All questions. A finger's size,
+       whatever text they hold (#72) */
+    .pk-root :is(.pk-btn, .pk-icon-btn, .pk-tab, .pk-section-fold, .pk-chip-label, .pk-segmented > button, .pk-search, .pk-option, .pk-level-back, .pk-action, .pk-link, .pk-fsection-toggle, .pk-value > label, .pk-help-all) {
         min-height: var(--pk-target-touch);
     }
 
