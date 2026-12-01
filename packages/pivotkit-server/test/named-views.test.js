@@ -147,6 +147,69 @@ test("a view that needs a hidden field answers as a view that does not exist; on
     }
 });
 
+test("GET /sources/{id}/views/{name} gives a view a caller may know of itself, under the rules of the listing and of a link (#694)", async () => {
+    const { server } = await namedServer();
+    const get = (token, id, name) => call(`${server.api}/sources/${encodeURIComponent(id)}/views/${encodeURIComponent(name)}`, { token });
+    try {
+        const listed = (await call(`${server.api}/sources`, { token: TOKEN })).data.sources.find((s) => s.id === "sales").views;
+        // the browser's file: its title, description and view, as a page takes it for its start layout
+        const byRegion = await get(TOKEN, "sales", "by-region");
+        assert.equal(byRegion.status, 200, JSON.stringify(byRegion.data));
+        assert.deepEqual({ ...byRegion.data, requestId: undefined }, { name: "by-region", title: "Sales by region", description: "Every region's sales, summed.", view: BROWSER_VIEW, requestId: undefined });
+        assert.equal(typeof byRegion.data.requestId, "string");
+        assert.equal(byRegion.headers.get("cache-control"), "no-store");
+        // each view the listing names, with the listing's name and title; a view in the configuration as written
+        for (const { name, title } of listed.filter((v) => v.name !== "alice")) {
+            const one = await get(TOKEN, "sales", name);
+            assert.equal(one.status, 200, `${name}: ${JSON.stringify(one.data)}`);
+            assert.deepEqual([one.data.name, one.data.title], [name, title]);
+        }
+        assert.deepEqual((await get(TOKEN, "sales", "top-customers")).data.view, VIEWS["top-customers"].view);
+
+        // a view that uses a field hidden from the caller answers as one that is not there
+        const hidden = await get(OTHER_TOKEN, "sales", "top-customers");
+        const unknown = await get(OTHER_TOKEN, "sales", "top-customer");
+        assert.equal(hidden.status, 400);
+        assert.equal(hidden.data.code, "INVALID_INPUT");
+        assert.equal(hidden.data.detail.replace("top-customers", "X"), unknown.data.detail.replace("top-customer", "X"));
+        assert.doesNotMatch(JSON.stringify(hidden.data), /Customer"|Alice/);
+
+        // a view that holds values of a field at summary: refused as a link is, without the values
+        const alice = await get(TOKEN, "sales", "alice");
+        assert.equal(alice.status, 403, JSON.stringify(alice.data));
+        assert.equal(alice.data.code, "NOT_ALLOWED");
+        assert.doesNotMatch(JSON.stringify(alice.data), /Alice Example/);
+
+        // a source the caller may not use answers as one that is not there; a name that is no name says what one is
+        assert.equal((await get(TOKEN, "nothing", "by-region")).data.code, "SOURCE_NOT_FOUND");
+        // a file path is refused as GET /sources/{id} refuses it
+        assert.equal((await get(TOKEN, "file:data/sales.csv", "by-region")).data.code, "FILES_NOT_ALLOWED");
+        const bad = await get(TOKEN, "sales", "by region");
+        assert.equal(bad.status, 400);
+        assert.match(bad.data.detail, /letters, digits, - and _/);
+        // the route reads views only: no body, no other method
+        assert.equal((await call(`${server.api}/sources/sales/views/by-region`, { token: TOKEN, method: "POST", body: {} })).status, 405);
+    } finally {
+        await server.close();
+    }
+});
+
+test("GET /sources/{id}/views/{name}: the source's scopes hold, and without a sign-in the route answers 401", async () => {
+    const dir = namedWorkspace();
+    const options = namedServerOptions(dir, { scopes: ["sales"] });
+    options.auth.tokens = [{ name: "plain", env: "T1", scopes: ["pivotkit:read"] }, { name: "sales", env: "T2", scopes: ["sales"] }];
+    const server = await restServer(options, { env: { T1: TOKEN, T2: OTHER_TOKEN } });
+    try {
+        assert.equal((await call(`${server.api}/sources/sales/views/by-region`)).status, 401);
+        const without = await call(`${server.api}/sources/sales/views/by-region`, { token: TOKEN });
+        assert.equal(without.status, 404, JSON.stringify(without.data));
+        assert.equal(without.data.code, "SOURCE_NOT_FOUND");
+        assert.equal((await call(`${server.api}/sources/sales/views/by-region`, { token: OTHER_TOKEN })).status, 200);
+    } finally {
+        await server.close();
+    }
+});
+
 // a column the file gives no header is hidden from everyone (policy.js UNNAMED_WHY): the reader names it
 // "Column N", and a view that uses it is not listed and answers as one that does not exist, though
 // the listing is decided without the data (#645)

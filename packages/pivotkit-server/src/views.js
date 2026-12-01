@@ -12,6 +12,8 @@
  *   that does not exist.
  * - A link or a draft carries the view itself. A view that holds values of a field the caller may not
  *   see listed (a filter's items, a custom sort order, collapsed groups) gets no link or draft.
+ * - REST's GET /sources/{id}/views/{name} gives the view itself (viewOf) under the same two rules. It
+ *   reads no data, so a field at "values" only by the automatic rule counts as not listed there.
  */
 
 import { readdir } from "node:fs/promises";
@@ -25,6 +27,20 @@ import { fieldKey, levelOf } from "./policy.js";
 import { MAX_VIEWS, VIEW_BYTES, VIEW_NAME } from "./options/views.js";
 
 export { MAX_VIEWS, VIEW_BYTES, VIEW_NAME };
+
+/** What GET /sources/{id}/views/{name} answers: viewOf's, and the requestId the route adds. */
+export const NAMED_VIEW_OUTPUT = Object.freeze({
+    type: "object",
+    required: ["name", "title", "view"],
+    properties: {
+        name: { type: "string", description: "The view's name, as GET /sources lists it." },
+        title: { type: "string", description: "The view's title: its file's name, else its name." },
+        description: { type: "string", description: "What the view shows, as the operator wrote it." },
+        view: { type: "object", description: "The view itself (rows, cols, values, filters, ...), as a report takes it as its start layout." },
+        requestId: { type: "string", description: "This answer's request id: give it to the operator to find the answer in the log." }
+    },
+    additionalProperties: true
+});
 
 /** The operations that take a view by name. */
 export const NAMED_VIEW_OPERATIONS = Object.freeze(new Set(["render_view", "create_link", "draft_schedule"]));
@@ -441,8 +457,41 @@ export async function withNamedView(context, op, input, resolved, how = {}) {
  * @param {import("./policy.js").Policy} policy  with statistics (withStats)
  */
 export function checkCarriedView(op, named, policy) {
-    if (named && CARRIES_VIEW.has(op) && valueFields(named.view).some((f) => !VALUES_SEEN.has(levelOf(policy, f)))) {
+    if (named && CARRIES_VIEW.has(op) && holdsUnseenValues(named, policy)) {
         const what = op === "create_link" ? "a link" : "a draft";
         throw new OperationError("NOT_ALLOWED", `the view ${named.name} holds values of a field whose values you may not see, and ${what} would carry them; render_view makes its report as a file`);
     }
+}
+
+/** Whether a view holds values of a field whose values the caller may not see listed. */
+const holdsUnseenValues = (named, policy) => valueFields(named.view).some((f) => !VALUES_SEEN.has(levelOf(policy, f)));
+
+/**
+ * A named view itself, for GET /sources/{id}/views/{name}: a host page opens it as its start layout.
+ * The source answers as resolve does (SOURCE_NOT_FOUND also for one the caller may not use), the
+ * view as findNamedView does (a name that is not there and one that uses a hidden field alike). A
+ * view that holds values of a field whose values the caller may not see is NOT_ALLOWED, as a link
+ * would be. No data is read, so the automatic "values" rule gives no field its values here.
+ * @param {any} context  createContext's
+ * @param {string} id
+ * @param {string} name
+ * @param {import("./registry.js").Caller} caller
+ * @returns {Promise<{ name: string, title: string, description?: string, view: Record<string, any> }>}
+ */
+export async function viewOf(context, id, name, caller) {
+    // the sources GET /sources lists for the caller; any other id answers as resolve does
+    if (!(await context.registry.list(caller, { files: false })).some((s) => s.id === id)) {
+        await context.registry.resolve(id, caller, { files: false, surface: "rest" });
+        throw new OperationError("SOURCE_NOT_FOUND", `no source "${String(id).slice(0, 80)}"; GET /sources lists them`);
+    }
+    const policy = context.registry.policyOf(id, caller);
+    if (!isViewName(name)) {
+        throw new OperationError("INVALID_INPUT", "a view's name has letters, digits, - and _, at most 80; GET /sources lists the views");
+    }
+    const named = await findNamedView(context, id, name, policy, { surface: "rest" });
+    if (holdsUnseenValues(named, policy)) {
+        throw new OperationError("NOT_ALLOWED", `the view ${named.name} holds values of a field whose values you may not see; render_view makes its report as a file`);
+    }
+    const description = cleanText(named.description).slice(0, DESCRIPTION_TEXT);
+    return { name: named.name, title: findingText(named.title), ...(description ? { description } : {}), view: named.view };
 }

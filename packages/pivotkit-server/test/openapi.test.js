@@ -10,6 +10,7 @@ import { openApiDocument, REST_ROUTES } from "pivotkit-server/rest";
 import { presentedInput, presentedOutput } from "pivotkit-server/internal";
 import { RECORDS_INPUT, RECORDS_OUTPUT } from "../src/records.js";
 import { BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT } from "../src/browser.js";
+import { NAMED_VIEW_OUTPUT } from "../src/views.js";
 import { TOKEN, call, restServer, untilReady, workspace } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
 
@@ -67,8 +68,8 @@ test("docs/openapi.json is what openApiDocument() makes (run node scripts/openap
 test("every example passes its input check and its output schema; the view schema is pivotkit-core's", () => {
     const doc = openApiDocument();
     for (const route of REST_ROUTES) {
-        // the rows route and the exchange route are no operations of the table: their own schemas (records.js, browser.js)
-        const own = route.answer === "records" ? [RECORDS_INPUT, RECORDS_OUTPUT] : route.answer === "browserToken" ? [BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT] : null;
+        // the rows route, the exchange route and a named view are no operations of the table: their own schemas (records.js, browser.js, views.js; a GET takes no body)
+        const own = route.answer === "records" ? [RECORDS_INPUT, RECORDS_OUTPUT] : route.answer === "browserToken" ? [BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT] : route.answer === "view" ? [{ type: "object", additionalProperties: false }, NAMED_VIEW_OUTPUT] : null;
         if (own) {
             assert.doesNotThrow(() => checkInput(own[0], route.example.input), route.id);
             const result = new Validator(/** @type {any} */ (structuredClone(own[1])), "2020-12", false).validate(route.example.output);
@@ -310,4 +311,14 @@ test("/openapi.json and the REST resource's metadata answer GET and HEAD, and ot
     } finally {
         await server.close();
     }
+});
+
+test("GET /sources/{id}/views/{name}: describe_source's scopes, the view's name as a path parameter, its own output (#694)", () => {
+    const doc = openApiDocument({ auth: { mode: "oauth", issuer: "https://id.example.com", toolScopes: { describe_source: ["pivotkit:describe"] } }, requiredScopes: ["pivotkit"] });
+    const op = doc.paths["/api/v1/sources/{id}/views/{name}"].get;
+    assert.deepEqual(op["x-pivotkit-scopes"], ["pivotkit:describe"]);
+    assert.deepEqual(op.parameters.map((p) => [p.name, p.in]), [["id", "path"], ["name", "path"]]);
+    assert.equal(op.requestBody, undefined);
+    assert.equal(op.responses[200].content["application/json"].schema.$ref, "#/components/schemas/GetSourceViewOutput");
+    assert.deepEqual(doc.components.schemas.GetSourceViewOutput.required, ["name", "title", "view"]);
 });

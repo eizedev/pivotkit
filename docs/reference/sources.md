@@ -60,9 +60,10 @@ whole view. A view a person saved in the browser (Views, Download view) works as
 Where views appear:
 
 - `list_sources` and `describe_source` list each view's `name`, `title` and `description`.
-- `render_view`, `create_link` and `draft_schedule` take a name as `view`, such as
-  `"view": "by-region"`. A view's JSON text still works as before.
-- The [rows route](records.md#records-fields) takes a name as `view` too. The fields the view uses leave.
+- REST's `GET /sources/{id}/views/{name}` gives the view itself, for a host page's start layout.
+- `render_view`, `create_link`, `draft_schedule` and the [rows route](records.md#records-fields)
+  take a name as `view`, such as `"view": "by-region"`, or the view's JSON text. On the rows route,
+  the fields the view uses leave.
 - `validate_view` and `describe_view` take the view itself, not a name.
 - A view file's `source` is ignored. A link and a draft name the source the caller asked for.
 
@@ -73,8 +74,10 @@ Where views appear:
     - The same holds for a view that uses a field named like a column without a header (`Column 3`,
       `Column 3 (2)`) that has no rule of its own. Such a column is hidden, and the listing is decided
       without the data. A column the file really calls `Column 3` needs a rule to list its views.
-    - A link or a draft carries the view itself. A view that holds values of a field the caller sees
-      at `summary` gets no link or draft (`NOT_ALLOWED`). A field at `show` or `values` is fine.
+    - A link, a draft and `GET /sources/{id}/views/{name}` carry the view itself. A view that holds
+      values of a field the caller sees at `summary` gets none of them (`NOT_ALLOWED`). A field at
+      `show` or `values` is fine; the `GET` reads no data, so `values` by the
+      [automatic rule](mcp.md#auto-values) counts as `summary` there.
     - Values are a filter's items or values, a relative range's own anchor date, a custom sort order,
       the column a sort by a value goes by, collapsed groups, and hidden series or series colours of
       the chart. Numbers an author writes, such as a chart's target, and free text, such as a title,
@@ -322,8 +325,7 @@ A request has its own connection and uses no proxy of the environment.
 A backend whose certificate comes from an internal certificate authority needs that authority's
 certificate in `NODE_EXTRA_CA_CERTS`. That is a file of PEM certificates, which the server reads when
 it starts. The container image takes it as an environment variable too. On a certificate error,
-`check-source` says so. When the variable is set, it says that its file holds no authority that
-signed the backend's certificate.
+[`check-source`](#check-source) says whether to set the variable or what its file lacks.
 
 ### Memory while a source loads { #http-memory }
 
@@ -395,10 +397,8 @@ restart.
         "maxAgeSeconds": 300 } }
     ```
 
-    Microsoft Entra ID does not offer this exchange. Its per-person tokens need the On-Behalf-Of
-    flow, which pivotkit does not speak
-    ([#484](https://github.com/eizedev/pivotkit/issues/484), open for help). Use a service account
-    with client credentials.
+    For Microsoft Entra ID, why it does not work and what to use instead are in
+    [what works with pivotkit](../compatibility.md#backend-sign-in).
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -442,7 +442,7 @@ tokens", Authorization, Token Handling; Security Best Practices, Token Passthrou
     - the person's own token expires
     - `maxAgeSeconds`
 - pivotkit sends one token request per key at a time. Everyone who waits for it shares it.
-- pivotkit keeps a failed request for 5 s.
+- A failed token request is kept for 5 s ([when the sign-in fails](#http-auth-errors)).
 - A process keeps at most 1000 tokens, and the oldest goes out first. Tokens stay in memory only.
 - When a backend answers 401, pivotkit drops the token it sent and asks once more with a new one.
 - The token endpoint's answer must hold an `access_token` of `token_type` Bearer. For a token
