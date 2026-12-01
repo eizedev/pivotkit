@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { request as httpRequest } from "node:http";
+import { createHash } from "node:crypto";
 import { httpClient, httpServer, workspace } from "./helpers.js";
 
 const TOKEN = "a-test-token-that-is-long-enough-0123456789";
@@ -69,7 +70,7 @@ test("listen with docsUrl null: the page, the icon, refusals, the protocol and t
         const naming = answers.filter(([, text]) => withoutSchemas(text).includes("pivotkit.eize.dev")).map(([what]) => what);
         assert.deepEqual(naming, []);
         assert.match(page, /<title>Team Reports MCP server<\/title>/);
-        assert.match(page, /content-security-policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:;/);
+        assert.match(page, /content-security-policy: default-src 'none'; style-src 'sha256-[A-Za-z0-9+/=]+'; img-src data:;/);
         assert.doesNotMatch(page, /<h2>Documentation<\/h2>/);
     } finally {
         await server.close();
@@ -99,4 +100,32 @@ test("the page escapes the icon's address like every other value", async () => {
     const page = quickStartPage({ endpoint: "http://127.0.0.1:3333/mcp", version: "0.0.0", auth: "none", issuer: null, sources: null, branding: /** @type {any} */ (branding) });
     assert.ok(page.includes('<link rel="icon" type="image/png" href="data:image/png;base64,AA&quot;&gt;&lt;script&gt;x&amp;y">'), page.slice(0, 400));
     assert.ok(!page.includes("<script>"));
+});
+
+test("the page's style is allowed by its hash, no inline style else; the operator's colours colour its links, the endpoint and the focus ring", async () => {
+    const sha = (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+    const colors = { light: { accent: "#0b6e4f", accentText: "#ffffff" }, dark: { accent: "#5fd6ac", accentText: "#0d1117" } };
+    for (const branding of [undefined, { colors }]) {
+        const dir = workspace();
+        const server = await httpServer({ sources: { sales: { file: "data/sales.csv" } }, ...(branding ? { branding } : {}), baseDir: dir });
+        try {
+            const r = await fetch(server.url.replace(/\/mcp$/, "/"), { headers: { accept: "text/html" } });
+            const html = await r.text();
+            const csp = r.headers.get("content-security-policy") ?? "";
+            const styles = [...html.matchAll(/<style>([^<]*)<\/style>/g)].map((m) => m[1]);
+            assert.equal(styles.length, 1);
+            assert.ok(csp.includes(`style-src ${sha(styles[0])};`), csp);
+            assert.doesNotMatch(csp, /unsafe-inline/);
+            assert.doesNotMatch(html, /style=/);
+            assert.match(html, /<h2>Endpoint<\/h2><pre class="endpoint"><code>/);
+            if (branding) {
+                assert.match(styles[0], /@media \(prefers-color-scheme:light\)\{:root\{--accent:#0b6e4f;--on-accent:#ffffff\}\}@media \(prefers-color-scheme:dark\)\{:root\{--accent:#5fd6ac;/);
+                assert.match(styles[0], /a\{color:var\(--accent\)\}\.endpoint\{border-color:var\(--accent\)\}:focus-visible\{outline:3px solid var\(--accent\)/);
+            } else {
+                assert.doesNotMatch(styles[0], /--accent/, "without colours the page stays neutral");
+            }
+        } finally {
+            await server.close();
+        }
+    }
 });

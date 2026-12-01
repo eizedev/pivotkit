@@ -6,7 +6,9 @@
 // A sign-in that ended says so and waits for Sign in again, which keeps the person's view; the
 // report's other link opens with its own view.
 // Then the states: a link not shared with this account, a cancelled sign-in and its Sign in again,
-// in German too; light and dark, wide and at 390 px, every text 4.5:1 or more.
+// in German too; light and dark, wide and at 390 px, every text 4.5:1 or more. The operator's colours
+// and support link (branding.colors, branding.support): the page and its report take the accent,
+// under the same policy. With PIVOTKIT_SHOTS_DIR set, that test saves its Chromium screenshots there.
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,8 +16,8 @@ import { SignJWT } from "jose";
 import { serve } from "pivotkit-server";
 import { encodeViewLink } from "pivotkit-core/link";
 import { localIssuer } from "../../packages/pivotkit-server/test/auth/local-issuer.js";
-import { expect, test, textOf, watchConsole } from "./fixtures.js";
-import { measure } from "./report-contrast.js";
+import { animationsSettled, expect, test, textOf, watchConsole } from "./fixtures.js";
+import { measure, rgb } from "./report-contrast.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
 
 test.afterAll(removeTempDirs);
@@ -47,8 +49,9 @@ const FRAGMENT = `#pivot=${encodeViewLink(VIEW)}`;
 /**
  * A provider whose sign-in page lets `who.sub` in at once, or refuses when `who.deny`; and a
  * pivotkit-server on loopback with the viewer page on, its sign-in that provider's.
+ * @param {Record<string, unknown>} [branding]  more of branding (colors, support)
  */
-async function viewerServer() {
+async function viewerServer(branding = {}) {
     const provider = await localIssuer();
     const who = { sub: "alice", deny: false };
     const codes = new Map();
@@ -96,7 +99,7 @@ async function viewerServer() {
             // the download links are one-time ones here: their sign-in needs an https address
             output: { dir: "out", downloads: { bind: "once", key: { env: "DL_KEY" }, signIn: { clientId: CLIENT_ID, scopes: ["openid", "pivotkit"] } } },
             rest: { audience: [AUDIENCE], browser: { key: { env: "BROWSER_KEY" }, viewer: true, levels: ["me", "signedIn"] } },
-            branding: { name: "Example Corp" },
+            branding: { name: "Example Corp", ...branding },
             http: { port: 0, enable: ["rest"] },
             log: "off",
             baseDir: dir
@@ -384,6 +387,70 @@ test("the pages, light and dark, wide and at 390 px: contrast 4.5:1 for every te
                         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${where}: no sideways scrolling`).toBe(true);
                     }
                     expect(problems, `${colorScheme} ${width}: console errors and warnings`).toEqual([]);
+                } finally {
+                    await context.close();
+                }
+            }
+        }
+    } finally {
+        await viewer.close();
+    }
+});
+
+test("the operator's colours and support link: the page and its report take the accent in light and dark, wide and at 390 px, under the same policy", async ({ browser }, testInfo) => {
+    const colors = { light: { accent: "#0b6e4f", accentText: "#ffffff" }, dark: { accent: "#5fd6ac", accentText: "#0d1117" } };
+    const viewer = await viewerServer({ colors, support: { name: "IT Service Desk", url: "https://intranet.example/help" } });
+    const shots = process.env.PIVOTKIT_SHOTS_DIR;
+    try {
+        for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
+            const { accent, accentText } = colors[colorScheme];
+            for (const width of [1280, 390]) {
+                const context = await browser.newContext({ colorScheme, viewport: { width, height: 844 } });
+                try {
+                    const page = await context.newPage();
+                    const problems = watchConsole(page, { ignore: [EXPECTED] });
+                    await watchPolicy(page);
+                    const where = `${colorScheme}, ${width} px`;
+                    await page.goto(`${viewer.server.url}/live/sales${FRAGMENT}`);
+                    const report = page.locator("pivot-report");
+                    await expect(report.getByTestId("pivot-table")).toContainText("North");
+                    // the support link at the top right, in the accent
+                    const help = page.getByRole("banner").getByRole("link", { name: "IT Service Desk" });
+                    await expect(help).toHaveAttribute("href", "https://intranet.example/help");
+                    await expect(help).toHaveCSS("color", rgb(accent));
+                    await expect(page.getByRole("banner")).toContainText("Help: IT Service Desk");
+                    // the report takes the accent through its tokens, in its own theme
+                    expect(await report.evaluate((el) => getComputedStyle(el).getPropertyValue("--pk-accent").trim()), where).toBe(accent);
+                    expect(await report.evaluate((el) => getComputedStyle(el).getPropertyValue("--pk-accent-text").trim()), where).toBe(accentText);
+                    const drawn = await measure(page);
+                    for (const t of drawn.texts) {
+                        expect(t.ratio, `${where}: "${t.text}"`).toBeGreaterThanOrEqual(4.5);
+                    }
+                    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${where}: no sideways scrolling`).toBe(true);
+                    if (shots && testInfo.project.name === "chromium") {
+                        await animationsSettled(page);
+                        // a person's pace, for the picture only: the field list's slide and the tip's fade are transitions, which animationsSettled does not wait for
+                        await page.waitForTimeout(1000);
+                        await page.screenshot({ path: join(shots, `viewer-${colorScheme}-${width}.png`) });
+                    }
+                    // a message page: the button in the accent, the support link above its end
+                    viewer.who.deny = true;
+                    await page.goto(`${viewer.server.url}/live/sales`);
+                    const again = page.getByRole("button", { name: "Sign in again" });
+                    await expect(again).toBeVisible();
+                    viewer.who.deny = false;
+                    await expect(again).toHaveCSS("background-color", rgb(accent));
+                    await expect(again).toHaveCSS("color", rgb(accentText));
+                    await expect(page.getByRole("main").getByRole("link", { name: "IT Service Desk" })).toBeVisible();
+                    await expect(page.getByRole("banner").getByRole("link")).toHaveCount(0);
+                    for (const t of (await measure(page)).texts) {
+                        expect(t.ratio, `${where}, message: "${t.text}"`).toBeGreaterThanOrEqual(4.5);
+                    }
+                    if (shots && testInfo.project.name === "chromium" && width === 1280) {
+                        await page.screenshot({ path: join(shots, `viewer-message-${colorScheme}.png`) });
+                    }
+                    expect(await violations(page), `${where}: Content-Security-Policy violations`).toEqual([]);
+                    expect(problems, `${where}: console errors and warnings`).toEqual([]);
                 } finally {
                     await context.close();
                 }
