@@ -14,7 +14,7 @@ import { prepareHttpServe } from "pivotkit-server/internal";
 import { REST_ROUTES } from "../src/rest/routes.js";
 import { BROWSER_TOKEN, createBrowserTokens } from "../src/browser-tokens.js";
 import { KEY_READ_MS } from "../src/key-source.js";
-import { ACCESS_PARAM } from "../src/link-access.js";
+import { ACCESS_PARAM, ME_LINK_OTHER_ISSUER } from "../src/link-access.js";
 import { TOKEN, call, factsOf, restServer, runBin, untilReady, workspace } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
 import { until } from "../../../tests/until.js";
@@ -414,6 +414,38 @@ test("access levels: create_link signs the level into the link, and the exchange
     } finally {
         await server.close();
         await local.close();
+    }
+});
+
+test("access levels: a link only for its maker on the viewer page is refused for a person of another than the first of auth.issuers (#441)", async () => {
+    const [first, second] = await Promise.all([localIssuer(), localIssuer()]);
+    const dir = workspace({ "sales.csv": CSV });
+    const server = await restServer({
+        sources: { sales: { file: "data/sales.csv", link: "https://pk.example.com/live/sales", policy: { fields: { Customer: "hide" } } }, team: { load: async () => [{ Region: "North", Sales: 1 }], link: `${PAGE}/team`, policy: { default: "show" } }, elsewhere: { file: "data/sales.csv", link: `${PAGE}/live/sales`, policy: { fields: { Customer: "hide" } } } },
+        policy: { profiles: { ...PROFILES, staff: { ...PROFILES.staff, records: [...PROFILES.staff.records, "elsewhere"] } } },
+        auth: { mode: "oauth", issuers: [{ issuer: first.url }, { issuer: second.url }], resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], defaultProfile: "staff" },
+        rest: { browser: { levels: ["me", "signedIn"] } },
+        http: { publicUrl: "https://pk.example.com/" },
+        baseDir: dir
+    });
+    const as = (issuer, sub) => issuer.token({ claims: { client_id: "host-app" }, aud: "https://pk.example.com/api/v1", sub });
+    const link = async (issuer, source, level) => call(`${server.api}/views/link`, { token: await as(issuer, "ana"), body: { source, view: { rows: ["Region"] }, access: { level } } });
+    try {
+        await untilReady(server, 100);
+        // the viewer page signs in at the first issuer: its people make such links, the second's are told why not
+        assert.equal((await link(first, "sales", "me")).status, 200);
+        const refused = await link(second, "sales", "me");
+        assert.equal(refused.status, 403, JSON.stringify(refused.data));
+        assert.equal(refused.data.code, "NOT_ALLOWED");
+        assert.equal(refused.data.detail, ME_LINK_OTHER_ISSUER);
+        // another level, or a host page with a sign-in of its own, is not refused
+        assert.equal((await link(second, "sales", "signedIn")).status, 200);
+        assert.equal((await link(second, "team", "me")).status, 200);
+        // a host page of another origin whose path starts as the viewer page's is no viewer page
+        assert.equal((await link(second, "elsewhere", "me")).status, 200);
+    } finally {
+        await server.close();
+        await Promise.all([first.close(), second.close()]);
     }
 });
 
