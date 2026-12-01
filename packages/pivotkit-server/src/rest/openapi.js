@@ -117,6 +117,14 @@ const OWN_ROUTES = Object.freeze({
 });
 
 /**
+ * A route's problems without 502 when it reads no source: a named view (views.js viewOf) reads the
+ * operator's view, not the source's data.
+ * @param {(typeof REST_ROUTES)[number]} route
+ * @param {number[]} statuses
+ */
+const withoutUnread = (route, statuses) => (route.answer === "view" ? statuses.filter((s) => s !== 502) : statuses);
+
+/**
  * The operation of a route with an input and output of its own (OWN_ROUTES): the rows route and the
  * exchange route.
  * @param {(typeof REST_ROUTES)[number]} route
@@ -246,10 +254,8 @@ export function openApiDocument(options = {}) {
     }
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
-        // 502 on every route that reads a source; test/openapi.test.js checks it against the answers.
-        // A named view (views.js viewOf) reads no data, so its route has no 502.
-        const listed = route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504];
-        const errors = route.answer === "view" ? listed.filter((s) => s !== 502) : listed;
+        // 502 on every route that reads a source; test/openapi.test.js checks it against the answers
+        const errors = withoutUnread(route, route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504]);
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
