@@ -1,7 +1,7 @@
 /*
  * The REST routes, one per operation of pivotkit-report's table (its `http` method and path under
- * /api/v1), plus GET /sources/{id} (describe_source by address) and POST /views/render/file (the
- * rendered file itself). What the table's words say to a model ("call it first") is replaced by a
+ * /api/v1), plus GET /sources/{id} (describe_source by address), GET /sources/{id}/views/{name} (a
+ * named view itself, views.js viewOf) and POST /views/render/file (the rendered file itself). What the table's words say to a model ("call it first") is replaced by a
  * neutral summary here; the examples are synthetic (a made-up "sales" source) and a test checks each
  * against the input and output schemas.
  */
@@ -100,7 +100,7 @@ const WORDS = {
  * @property {string} path  under REST_BASE; "{id}" is a path parameter
  * @property {string} summary
  * @property {string} description
- * @property {"json" | "file" | "records" | "browserToken"} answer  records: the rows route (records.js); browserToken: the exchange route (browser.js); neither `operation` is one of the table
+ * @property {"json" | "file" | "records" | "browserToken" | "view"} answer  records: the rows route (records.js); browserToken: the exchange route (browser.js); neither `operation` is one of the table. view: a named view (views.js viewOf), under describe_source's scopes
  * @property {boolean} takesSource  the operation's input has a source: data may be sent with it (inline:)
  * @property {{ input: Record<string, unknown>, output: Record<string, unknown> }} example
  */
@@ -109,6 +109,16 @@ const WORDS = {
 export const REST_ROUTES = Object.freeze([
     ...Object.values(OPERATIONS).map((op) => ({ id: camel(op.name), operation: op.name, method: /** @type {"GET" | "POST"} */ (op.http.method), path: op.http.path, summary: WORDS[op.name]?.summary ?? op.title, description: WORDS[op.name]?.description ?? op.title, answer: /** @type {const} */ ("json"), example: WORDS[op.name]?.example ?? { input: {}, output: {} } })),
     { id: "getSource", operation: "describe_source", method: /** @type {const} */ ("GET"), path: "/sources/{id}", summary: "Describe a data source by its id", description: `${WORDS.describe_source.description} The same as POST /sources/describe.`, answer: /** @type {const} */ ("json"), example: WORDS.describe_source.example },
+    {
+        id: "getSourceView",
+        operation: "describe_source",
+        method: /** @type {const} */ ("GET"),
+        path: "/sources/{id}/views/{name}",
+        summary: "Read a named view of a source",
+        description: "A view the operator published for the source, by its name (GET /sources lists them), as a page takes it for its start layout. The same views as GET /sources lists: one that uses a field hidden from you answers as one that is not there. One that holds values of a field whose values you may not see (a filter's items, a sort order) is NOT_ALLOWED. The scopes of describe_source apply.",
+        answer: /** @type {const} */ ("view"),
+        example: { input: {}, output: { name: "by-region", title: "Sales by region", description: "Sum of Sales by Region", view: VIEW, requestId: "Ab3_xY9-k2Q" } }
+    },
     {
         id: "renderViewFile",
         operation: "render_view",

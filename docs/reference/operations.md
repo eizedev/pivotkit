@@ -98,14 +98,17 @@ Lines of calls, requests, downloads and refusals add:
 | --- | --- | --- |
 | `operation`, `route` | `request`, `download` | The REST operation and its route (`POST /sources/describe`) |
 | `tool` | `call` | The MCP tool |
-| `client` | `call`, `request`, `download` | The static token's name or the OAuth client id |
-| `subject` | `call`, `request`, `download` | The person, only with [`audit.subject`](mcp.md#logging) |
-| `source` | `call`, `request`, `download` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
-| `status` | all four | The HTTP status. On a `call` line, the status REST answers the same error with |
-| `outcome` | all four | `ok` or `error`. `ok` stays beside it on `call` lines |
+| `client` | `call`, `request`, `download`, `records` | The static token's name or the OAuth client id |
+| `subject` | `call`, `request`, `download`, `records` | The person, only with [`audit.subject`](mcp.md#logging) |
+| `source` | `call`, `request`, `download`, `records` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
+| `status` | `call`, `request`, `download`, `records`, `refused` | The HTTP status. On a `call` line, the status REST answers the same error with |
+| `outcome` | `call`, `request`, `download`, `records`, `refused` | `ok` or `error`. `ok` stays beside it on `call` lines |
 | `code` | failures | The [error code](#codes) |
-| `ms` | `call`, `request` | The time the work took, in milliseconds |
+| `ms` | `call`, `request`, `records` | The time the work took, in milliseconds |
 | `saved` | `call`, `request` | `false` for a `render_view` with `save: false`, which writes no file ([inline only](mcp.md#inline-only)) |
+| `rows`, `columns` | `call`, `request`, `records` | For [data sent in the request](rest.md#data) as JSON, or the rows an answer of the rows route holds: how many rows and columns, never a value or a name |
+| `format`, `bytes` | `request`, `download` | A file sent as data in the request, or the report the file route handed out: its format and size in bytes |
+| `via`, `bound`, `ok` | `download` | A [download link](delivery.md)'s line: `via: "link"`, its binding (`none`, `once` or `signIn`) and whether the file was handed out |
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
 | `limit`, `size` | `refused` | For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
 | `path` | `refused` | The route family that refused it (`/api/v1`, `/openapi.json`, `/mcp`, `/downloads`, `/live`), never the path the request asked for |
@@ -192,19 +195,20 @@ time=2026-11-15T11:12:45.066Z level=warn event=request msg="describe_source fail
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `version`, `transport`, `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, `logLevel`, `logFormat`, over HTTP `logAddress`, and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
+| `info` with `msg` `started` | The server listens: `version`, `transport`, over HTTP `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, whether an output directory is set (`output`), `files` (only when pivotkit-mcp runs on its own: whether files by path are allowed), `logLevel`, `logFormat`, over HTTP `logAddress`, and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
 | `info` with `msg` `stopped` | The HTTP server has stopped after the running requests finished or the grace time ended (`ms`). Written after SIGTERM or SIGINT, before the process ends |
 | `call` | An MCP tool call |
 | `request` | A REST request that reached an operation |
 | `download` | A file handed out: by the REST file route or a [download link](delivery.md) (`via: "link"`) |
 | `viewer` | A sign-in on the [viewer page](records.md#records-viewer): the browser token's ID (`token`), or the refusal's `code`, `reason` and `linkAccess` |
+| `records` | The end of an answer of the [rows route](records.md#records), whole or cut off. Besides the fields above: `profile` and the browser token's ID (`token`). Whole: `status` 200. Cut off: `ok: false`, a `reason` ([which](records.md#records-log)), no `status`, level `warn` |
 | `refused` | A request refused before it reached an operation, with its `reason` |
 | `warning` | Something the operator should look at: a backend that failed, refused connections, a setting that does not fit, a static token's file that cannot be used, with the cause (at most once a minute per token) |
 | `info` | Something that changed: the issuer's metadata loaded, old reports deleted (to make room, or by `output.maxAgeDays`: one line per sweep, "reports and schedule drafts no longer waiting older than N days deleted", with the counts `reports` and `drafts` and `maxAgeDays`; or by `output.draftMaxAgeDays`: "schedule drafts still waiting for approval older than N days deleted", with `drafts` and `draftMaxAgeDays`) |
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 
-`message` repeats `msg`, `ok` repeats `outcome` on `call` lines, and warnings have the event name
+`message` repeats `msg`, `ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have the event name
 `warning`. Query by `msg`, `outcome` and `level` where you can.
 
 ## Error codes in the log { #codes }
@@ -264,7 +268,7 @@ docker logs <container> 2>&1 | jq -cR 'fromjson? | objects | select(.requestId =
 | `DATA_NOT_AVAILABLE` | "No access to this data" | A `warning` line of the source with the backend's `upstreamStatus` | The backend's rights for these values ([HTTP sources](sources.md#http-errors)) |
 | `INVALID_INPUT` | "The link does not fit this report" | Only the `request` line | A new link: a value of it is not one the source takes |
 | `INVALID_TOKEN` | "Your sign-in has ended" | A `refused` line `reason: bad_token`, or `no_token` when a host's backend asked the token route without the person's token. Why only with `--log debug` | Replicas without one shared [`rest.browser.key`](records.md#records-browser-settings), the clocks, an encrypted access token ([browser path](records.md#records-browser)) |
-| `SOURCE_UNAVAILABLE` | "The report server cannot be reached" | A `warning` line of the source with `cause`, `backend` and `upstreamStatus` | The backend or the source's settings ([HTTP sources](sources.md#http-errors)) |
+| `SOURCE_UNAVAILABLE` | "The report server cannot be reached" | A `warning` line of the source with `cause`, `backend` and `upstreamStatus`. On the rows route, one with `setting: rest.records.loadMs`: the load took longer than that | The backend or the source's settings ([HTTP sources](sources.md#http-errors)). For `loadMs`: a faster source, or [`rest.records.loadMs`](records.md#records-limits) up to the source's `timeMs` |
 | `TIMEOUT` | "The report server cannot be reached" | Only the `request` line | The load took longer than `compute.timeMs` |
 | `INTERNAL` | "The report server cannot be reached" | An `error` line with the class, its message with `--log debug` | An [issue](https://github.com/eizedev/pivotkit/issues) with the class and the `route`, without addresses |
 | no code, `no answer from <host>` | "The report server cannot be reached" | No line, or a `refused` line `reason: origin` | The network, the proxy, TLS, [`rest.browser.origins`](records.md#records-browser-origins), the page's `connect-src` |

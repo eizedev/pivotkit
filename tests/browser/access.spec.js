@@ -1,6 +1,6 @@
 // Keyboard, focus and screen reader behaviour (WCAG 2.2 AA): every test here fails without its fix.
 import { SHOWN_MS } from "../../packages/pivotkit-react/src/toasts.jsx";
-import { chipMenu, chips, expect, tableRows, test, toolbar } from "./fixtures.js";
+import { TEXTS, chipMenu, chips, expect, startOver, tableRows, test, textOf, toolbar } from "./fixtures.js";
 
 test.describe("keyboard and focus", () => {
     test("collapse and expand from the keyboard keep the focus on the toggle", async ({ page }) => {
@@ -164,6 +164,40 @@ test.describe("names, roles and sizes", () => {
         // applied at once: the chip's name says it while the level is still open
         await page.locator(".pk-value", { hasText: "West" }).locator("input").uncheck();
         await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName(new RegExp(`^Region, filtered ${total - 1} of ${total}, sorted`));
+    });
+
+    test("an option's second line is read as its description, not as part of its name (#966)", async ({ page }) => {
+        await page.goto("?data=sales");
+        // Start over: Reset is off at the start view (why), New is on (what it does)
+        const reset = await startOver(page, "reset");
+        await expect(reset).toHaveAttribute("aria-disabled", "true");
+        await expect(reset).toHaveAccessibleName(TEXTS.reset);
+        await expect(reset).toHaveAccessibleDescription(TEXTS.resetAlready);
+        const fresh = page.getByTestId("new-report");
+        await expect(fresh).toHaveAccessibleName(TEXTS.newEmpty);
+        await expect(fresh).toHaveAccessibleDescription(TEXTS.newHint);
+        await page.keyboard.press("Escape");
+        // after a change Reset is on: what it does
+        await page.getByRole("button", { name: "Remove Region" }).click();
+        const resetOn = await startOver(page, "reset");
+        await expect(resetOn).not.toHaveAttribute("aria-disabled", "true");
+        await expect(resetOn).toHaveAccessibleName(TEXTS.reset);
+        await expect(resetOn).toHaveAccessibleDescription(TEXTS.resetHint);
+        await page.keyboard.press("Escape");
+        // Export, an option outside a menu: PNG needs the chart
+        await toolbar(page, "export");
+        const png = page.getByTestId("export-png");
+        await expect(png).toHaveAccessibleName(TEXTS.exportPng);
+        await expect(png).toHaveAccessibleDescription(TEXTS.exportPngNeedsChart);
+        await page.keyboard.press("Escape");
+        // Chart type: what Automatic draws now; a type the one value is not enough for, and why
+        await toolbar(page, "chart-settings");
+        const auto = page.getByTestId("chart-auto");
+        await expect(auto).toHaveAccessibleName(TEXTS.chartTypes.auto);
+        await expect(auto).toHaveAccessibleDescription(textOf("chartAutoNow", { type: TEXTS.chartTypes.bar }));
+        const combo = page.getByTestId("chart-combo");
+        await expect(combo).toHaveAccessibleName(TEXTS.chartTypes.combo);
+        await expect(combo).toHaveAccessibleDescription(TEXTS.chartNeedsValues);
     });
 
     test("a field in the list describes what a click on it does from where it is", async ({ page }) => {

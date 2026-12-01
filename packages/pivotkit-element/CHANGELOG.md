@@ -6,6 +6,18 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report's filters and summary write relative date ranges in plain English: "Date is
+  this year", "Date is yesterday", "Date is before the last 2 months". See pivotkit-core's changelog
+  ([#925](https://github.com/eizedev/pivotkit/issues/925)).
+
+### Fixed
+
+- Export's HTML report and the page to print write their filters and summary in the labels'
+  language, as their table. Their filter values lose control, invisible and direction characters.
+  See pivotkit-react's and pivotkit-core's changelogs ([#950](https://github.com/eizedev/pivotkit/issues/950), [#1074](https://github.com/eizedev/pivotkit/issues/1074)).
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

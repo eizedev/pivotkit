@@ -31,6 +31,17 @@ const ownBusy: PartialLabels = { server: { busy: { title: "Serveur occupé", tex
 const ownForms: PartialLabels = { server: { busy: { stoppedAfter: { other: "Réessayez dans {seconds} s." }, saidAuto: { one: "dans {seconds} seconde", few: "za {seconds} sekundy", other: "dans {seconds} secondes" } } } };
 // @ts-expect-error a count's plural forms need "other"
 const noOther: PartialLabels = { server: { busy: { textAfter: { one: "in {seconds} second" } } } };
+// a count as one text for every count, or in the forms of the host's language; nested groups in part (#1073)
+const ownCounts: PartialLabels = { rowsCount: "{count} rows", rowsFiltered: { other: "{shown} of {count}" }, chartSeries: { one: "{count} seria", few: "{count} serie", many: "{count} serii" } };
+const ownImport: PartialLabels = { dataImport: { rows: "{count} Zeilen" }, zones: { rows: "Reihen" } };
+// @ts-expect-error a count's form is text
+const countNumber: PartialLabels = { rowsCount: { one: 1 } };
+// @ts-expect-error a nested group's text is text, not a number
+const nestedNumber: PartialLabels = { dataImport: { rows: 5 } };
+// @ts-expect-error a nested group knows its keys
+const nestedUnknown: PartialLabels = { zones: { nope: "x" } };
+// @ts-expect-error a nested group is a table of texts, not a number
+const groupNumber: PartialLabels = { dataImport: 5 };
 const deleteLater = async (name: string): Promise<void> => void name;
 const keepCsv = (f: ExportFile): boolean => (f.kind !== "csv" && f.kind !== "print") || f.blob.size < 0 || f.fileName === "";
 // loading data: a reader plugin, columnar data, the host told (and refusing a large file)
@@ -48,5 +59,7 @@ export const elements = [
     <PivotReport key="l" data={[]} labels={ownBusy} />,
     <PivotReport key="m" data={[]} labels={ownForms} />,
     <PivotReport key="n" data={[]} labels={noOther} />,
+    <PivotReport key="o" data={[]} labels={ownCounts} />,
+    <PivotReport key="p" data={[]} labels={ownImport} />,
     <PivotReport key="d" data={[]} tips={["top", "cells"]} storageKey="sales" dismissedTips={["values"]} onTipDismiss={(c) => c.dismissed.length + (c.id ?? "").length} fieldDefaults={{ Units: { label: "Units sold", description: "How many.", href: "https://example.org", type: "number" } }} />
 ];

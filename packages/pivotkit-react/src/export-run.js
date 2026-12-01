@@ -21,6 +21,27 @@ import { menuLabels } from "./menu-labels.js";
 
 export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+/**
+ * The words of the HTML report's filters and summary in the UI's language, as its table's words are
+ * (labels.core), not the locale's: German for a German UI under "en-US". pivotkit-report writes
+ * English for a language it has no such words for. A host's `lang` that is no language tag ("de_DE")
+ * leaves the locale's words, as pivotkit-report would refuse it (the check of `isLanguage` in
+ * pivotkit-core's describe-labels.js). (DESCRIBE_LABELS is not imported
+ * here: pivotkit-element keeps pivotkit-core's describe words in the report's chunk.)
+ * @param {string} lang  the UI's language (labels.lang)
+ * @returns {{ lang: string } | undefined}
+ */
+function describeLabelsOf(lang) {
+    try {
+        if (Intl.getCanonicalLocales(lang).length === 1) {
+            return { lang };
+        }
+    } catch {
+        // no language tag: the locale's words
+    }
+    return undefined;
+}
+
 /** @typedef {import("./index.js").ExportFile} ExportFile */
 
 /**
@@ -221,7 +242,8 @@ const MIXED_TOKENS = Object.freeze(["--pk-heat-low", "--pk-heat-high", "--pk-sca
  * @param {"xlsx" | "csv" | "png" | "html" | "svg" | "print" | "copy-table" | "copy-json" | "copy-chart" | "data-csv" | "data-json"} kind
  * @param {ExportContext} context
  */
-export async function runExport(kind, { fileName, result, encoded, exportData, locale, labels, limits, root, chartRef, announce, onExport, title, source, loadECharts, colorMap }) {
+export async function runExport(kind, context) {
+    let { fileName, result, encoded, exportData, locale, labels, limits, root, chartRef, announce, onExport, loadECharts } = context;
     // the menus' texts (the copies' notes) over the report's
     labels = menuLabels(labels);
     const base = safeFileName(fileName);
@@ -295,25 +317,7 @@ export async function runExport(kind, { fileName, result, encoded, exportData, l
             let printing = false;
             try {
                 const [report, echarts] = reportModules ?? (await loadReport(/** @type {() => Promise<any>} */ (loadECharts)));
-                const chart = chartRef.current;
-                // the chart's size on the screen, when it is drawn
-                const size = chart ? { width: clampSize(chart.getWidth()), height: clampSize(chart.getHeight()) } : undefined;
-                const rendered = await report.render(result.view, result.encoded, {
-                    format: kind === "svg" ? "svg" : "html",
-                    echarts,
-                    locale,
-                    trusted: true,
-                    labels: labels.core,
-                    ...(limits ? { limits } : {}),
-                    timeZone: result.timeZone,
-                    ...(title ? { title } : {}),
-                    ...(source ? { source } : {}),
-                    ...(size ? { size } : {}),
-                    ...reportTokens(root.current, report, echarts, kind === "html"),
-                    // the host's fixed colours, as the light chart draws them (a file is light)
-                    ...(echarts.colorMapFor(colorMap, "light") ? { colorMap: echarts.colorMapFor(colorMap, "light") } : {}),
-                    chartEmbed: kind === "print" ? "inline" : "image"
-                });
+                const rendered = await report.render(result.view, result.encoded, reportOptions(kind, { ...context, result, labels }, report, echarts));
                 const file = `${base}.${kind === "svg" ? "svg" : "html"}`;
                 const blob = new Blob([/** @type {BlobPart} */ (rendered.body)], { type: rendered.mediaType });
                 if (kind !== "print") {
@@ -357,6 +361,39 @@ export async function runExport(kind, { fileName, result, encoded, exportData, l
         announce(fill(labels.toastExportFailed, { message: messageOf(e) }), { tone: "error" });
     }
     }
+
+/**
+ * The options of pivotkit-report's render() for the HTML report, the chart as SVG and the report to
+ * print: the report's words, numbers and theme, the chart at its size on the screen.
+ * @param {"html" | "svg" | "print"} kind
+ * @param {Pick<ExportContext, "locale" | "labels" | "limits" | "root" | "chartRef" | "title" | "source" | "colorMap"> & { result: import("pivotkit-core").PivotResult }} context
+ * @param {typeof import("./report-run.js")} report
+ * @param {any} echarts
+ * @returns {Parameters<typeof report.render>[2]}
+ */
+function reportOptions(kind, { result, locale, labels, limits, root, chartRef, title, source, colorMap }, report, echarts) {
+    const chart = chartRef.current;
+    // the chart's size on the screen, when it is drawn
+    const size = chart ? { width: clampSize(chart.getWidth()), height: clampSize(chart.getHeight()) } : undefined;
+    // the host's fixed colours, as the light chart draws them (a file is light)
+    const colors = echarts.colorMapFor(colorMap, "light");
+    return {
+        format: /** @type {"svg" | "html"} */ (kind === "svg" ? "svg" : "html"),
+        echarts,
+        locale,
+        trusted: true,
+        labels: labels.core,
+        describeLabels: describeLabelsOf(labels.lang),
+        ...(limits ? { limits } : {}),
+        timeZone: result.timeZone,
+        ...(title ? { title } : {}),
+        ...(source ? { source } : {}),
+        ...(size ? { size } : {}),
+        ...reportTokens(root.current, report, echarts, kind === "html"),
+        ...(colors ? { colorMap: colors } : {}),
+        chartEmbed: /** @type {"inline" | "image"} */ (kind === "print" ? "inline" : "image")
+    };
+}
 
 /** A chart's size as pivotkit-report takes it: whole px from 100 to 8000. */
 const clampSize = (px) => Math.max(100, Math.min(8000, Math.round(Number(px) || 0)));

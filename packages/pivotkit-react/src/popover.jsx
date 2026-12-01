@@ -487,17 +487,47 @@ export function Group({ title, label, menu = false, head, after, children, testI
 export const menuItemRole = (checked, checkbox) => (checked === undefined ? "menuitem" : checkbox ? "menuitemcheckbox" : "menuitemradio");
 
 /**
- * One option of a menu or of a chip's settings: one line. `hint` is a short second line that belongs
- * to the option (a date unit's example); `reason` says why a disabled option does nothing and shows
- * only while it is disabled (it is state, not an explanation: those go into an "i").
- * @param {{ onSelect: () => void, icon?: string, checked?: boolean, checkbox?: boolean, children: React.ReactNode, hint?: React.ReactNode,
+ * The line under an option's text that a screen reader reads as the option's description: hidden
+ * from its name (aria-hidden), the option points to it with aria-describedby and this `id`. Option and
+ * levels.jsx's MenuItem share it; `describes={false}` keeps the line in the name.
+ * @param {{ id: string, describes?: boolean, testId?: string, children: React.ReactNode }} props
+ */
+export function OptionLine({ id, describes = true, testId, children }) {
+    return (
+        <span id={id} className="pk-option-hint" aria-hidden={describes || undefined} data-testid={testId}>
+            {children}
+        </span>
+    );
+}
+
+/**
+ * An option's second line: its reason while it is disabled, else its hint; and whether a screen reader
+ * reads it as the option's description (a reason always, a hint unless `hintInName`).
+ * @param {{ hint?: React.ReactNode, hintInName: boolean, reason?: React.ReactNode, disabled?: boolean }} option
+ */
+function secondLineOf({ hint, hintInName, reason, disabled }) {
+    if (disabled && reason) {
+        return { second: reason, describes: true };
+    }
+    return { second: hint, describes: Boolean(hint) && !hintInName };
+}
+
+/**
+ * One option of a menu or of a chip's settings, with an optional second line. `hint` is a short line
+ * that goes with the option (what it does, what it is now); `reason` says why a disabled option does
+ * nothing and takes the hint's place while it is disabled (it is state, not an explanation: those go
+ * into an "i"). A screen reader reads the second line as the option's description, not as part of its
+ * name; `hintInName` keeps the hint in the name where it says what the option acts on (the field
+ * that the point menu's "Only North" filters).
+ * @param {{ onSelect: () => void, icon?: string, checked?: boolean, checkbox?: boolean, children: React.ReactNode, hint?: React.ReactNode, hintInName?: boolean,
  *   reason?: React.ReactNode, inMenu?: boolean, disabled?: boolean, danger?: boolean, tone?: "accent", testId?: string, current?: boolean }} props
  *   `checkbox`: a toggle of its own in a menu (menuitemcheckbox), not one of a set of choices;
  *   `tone`: "accent" for an option that says what is set (a filter); `current`: the entry shown now
  *   (the view loaded), with a check and aria-current
  */
-export function Option({ onSelect, icon, checked, checkbox = false, children, hint, reason, inMenu = false, disabled, danger, tone, testId, current }) {
-    const second = disabled && reason ? reason : hint;
+export function Option({ onSelect, icon, checked, checkbox = false, children, hint, hintInName = false, reason, inMenu = false, disabled, danger, tone, testId, current }) {
+    const { second, describes } = secondLineOf({ hint, hintInName, reason, disabled });
+    const secondId = useId();
     const role = inMenu ? menuItemRole(checked, checkbox) : undefined;
     // an item of a menu that does nothing now stays in the arrow keys' way (aria-disabled), so its
     // reason is heard (WAI-ARIA Authoring Practices: disabled menu items are focusable)
@@ -510,6 +540,7 @@ export function Option({ onSelect, icon, checked, checkbox = false, children, hi
             aria-pressed={!inMenu && checked !== undefined ? checked : undefined}
             aria-current={current ? "true" : undefined}
             aria-disabled={off || undefined}
+            aria-describedby={describes ? secondId : undefined}
             className={`pk-option${checked ? " pk-checked" : ""}${danger ? " pk-danger" : ""}${tone === "accent" ? " pk-accent" : ""}${off ? " pk-disabled" : ""}`}
             data-pk-option=""
             data-testid={testId}
@@ -519,7 +550,11 @@ export function Option({ onSelect, icon, checked, checkbox = false, children, hi
             <span className="pk-option-icon">{checked || current ? <Icon name="check" /> : icon ? <Icon name={/** @type {any} */ (icon)} /> : null}</span>
             <span className="pk-option-text">
                 {children}
-                {second ? <span className="pk-option-hint">{second}</span> : null}
+                {second ? (
+                    <OptionLine id={secondId} describes={describes}>
+                        {second}
+                    </OptionLine>
+                ) : null}
             </span>
         </button>
     );

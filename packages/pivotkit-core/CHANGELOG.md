@@ -6,6 +6,29 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `describeView` writes relative date ranges in English as it does in German: the
+  phrase is `{field} is {range}`, and each range brings its own preposition. "Date is in the this
+  year" is "Date is this year", "Date is in the before 2 months" is "Date is before the last 2
+  months". One whole unit has its own words, as the engine keeps it: "today", "yesterday",
+  "tomorrow", "last year", "next year", and from an anchor "on the day before (counted from
+  the latest date)". A rolling unit says "within the last day" without "(rolling)". The shape of
+  `DESCRIBE_LABELS.en` changes with it: `relative` no longer holds "in the", the ranges have `current`
+  and `adjacent`, and `anchoredRanges` is a table instead of `null`. Hosts that pass their own
+  `relative` or `ranges` write the preposition into each range, and words in another language give
+  `current`, `adjacent` and `anchoredRanges` too, or one whole unit reads "today" in English
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#925](https://github.com/eizedev/pivotkit/issues/925)).
+
+### Fixed
+
+- `describeView` writes the text values of filters, the items of an `in` filter and the column of a
+  sort as it writes names: without control, invisible and direction characters, cut at 80
+  characters. A value label of such characters alone gives the value's own words ("sum of Units")
+  instead of an empty text ([#1074](https://github.com/eizedev/pivotkit/issues/1074)).
+- `describeSource` with `null`, `{}` or `{ fields: "x" }` throws `INVALID_ARGUMENT` instead of
+  describing "0 fields" ([#1027](https://github.com/eizedev/pivotkit/issues/1027)).
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

@@ -259,7 +259,7 @@ test("describeView: a rolling range says nothing about the current unit, as the 
         assert.equal(text(false), text(true));
     }
     assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 1, unit: "week", calendar: false, includeCurrent: false }] }, data, { labels: DESCRIBE_LABELS.de }).filters[0].text, "Date ist innerhalb der letzten Woche (gleitend), ohne leere Werte");
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 2, unit: "day", calendar: false, includeCurrent: false, anchor: "latest" }] }, data).filters[0].text, "Date is in the before 2 days (rolling, from latest) (blanks dropped)");
+    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "before", count: 2, unit: "day", calendar: false, includeCurrent: false, anchor: "latest" }] }, data).filters[0].text, "Date is before the last 2 days (rolling, counted from the latest date) (blanks dropped)");
 });
 
 test("describeLabels: a locale's words with a host's own over them at every depth", () => {
@@ -291,8 +291,8 @@ test("describeView: labels that leave a key or a table entry out take English fo
     const day = { field: "Date", type: "relative", direction: "last", unit: "day", blanks: "include" };
     const relative = (labels, count) => describeView({ version: 2, filters: [{ ...day, count }] }, data, { labels }).filters[0].text;
     assert.equal(relative({ ranges: {}, text: {}, blanks: {} }, 3), "Date is in the last 3 days (blanks kept)");
-    assert.equal(relative({ ranges: { last: { day: { other: "past {count} days" } } } }, 3), "Date is in the past 3 days (blanks kept)");
-    assert.equal(relative({ ranges: { last: { day: { other: "past {count} days" } } } }, 1), "Date is in the last 1 day (blanks kept)");
+    assert.equal(relative({ ranges: { last: { day: { other: "in the past {count} days" } } } }, 3), "Date is in the past 3 days (blanks kept)");
+    assert.equal(relative({ ranges: { last: { day: { other: "in the past {count} days" } } } }, 1), "Date is today (blanks kept)");
     assert.equal(relative({ ranges: { last: { day: {} } }, rows: undefined, cols: null }, 2), "Date is in the last 2 days (blanks kept)");
 });
 
@@ -332,9 +332,9 @@ test("describeView's labels: a table of forms by count takes every plural catego
     const top = (count, labels) => describeView({ version: 2, filters: [{ field: "Region", type: "top", count, by: { field: "Units", agg: "sum" } }] }, data, { labels }).filters[0].text;
     const pl = { lang: "pl", top: { one: "jeden {field}", few: "kilka {count} {field}", many: "wiele {count} {field}", other: "inne {count} {field}" } };
     assert.deepEqual([1, 3, 5].map((n) => top(n, pl)), ["jeden Region", "kilka 3 Region", "wiele 5 Region"]);
-    const ru = { lang: "ru", invalid: { one: "{count} ошибка", few: "{count} ошибки", many: "{count} ошибок", other: "{count}" }, ranges: { last: { day: { one: "последний {count} день", few: "последние {count} дня", many: "последние {count} дней", other: "{count}" } } } };
+    const ru = { lang: "ru", invalid: { one: "{count} ошибка", few: "{count} ошибки", many: "{count} ошибок", other: "{count}" }, ranges: { last: { day: { one: "за последний {count} день", few: "за последние {count} дня", many: "за последние {count} дней", other: "{count}" } } } };
     assert.match(describeView({ version: 2, rows: ["Nope", "Gone"] }, data, { labels: ru }).text, /^2 ошибки /);
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 3, unit: "day" }] }, data, { labels: ru }).filters[0].text, "Date is in the последние 3 дня (blanks dropped)");
+    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 3, unit: "day" }] }, data, { labels: ru }).filters[0].text, "Date is за последние 3 дня (blanks dropped)");
     // a key that is no plural category stays refused, and a plural category outside such a table too
     assert.throws(() => describeView({ version: 2 }, data, { labels: { top: { one: "a", nope: "b" } } }), (e) => e instanceof PivotkitError && e.message === "describeView: options.labels.top.nope is not a word of describeView");
     assert.throws(() => describeView({ version: 2 }, data, { labels: { blanks: { few: "b" } } }), (e) => e instanceof PivotkitError && e.message === "describeView: options.labels.blanks.few is not a word of describeView");
@@ -389,8 +389,38 @@ test("describeView in German: a relative range of one whole unit says what the e
     assert.equal(text({ direction: "next", count: 1, unit: "week", anchor: "2025-06-30", includeCurrent: false }), "Date ist in der Woche danach (gezählt ab 2025-06-30), ohne leere Werte");
     assert.equal(text({ direction: "this", unit: "day", anchor: "2025-06-30" }), "Date ist am selben Tag (gezählt ab 2025-06-30), ohne leere Werte");
     assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first" }), "Date ist vor demselben Monat (gezählt ab dem ersten Datensatz), ohne leere Werte");
-    // English keeps its words
-    assert.equal(describeView({ version: 2, filters: [{ field: "Date", type: "relative", direction: "last", count: 1, unit: "day", includeCurrent: false }] }, data).filters[0].text, "Date is in the last 1 day (current excluded) (blanks dropped)");
+});
+
+// #925
+test("describeView in English: a relative range of one whole unit says what the engine keeps: today, yesterday, tomorrow", () => {
+    const text = (filter) => describeView({ version: 2, filters: [{ field: "Date", type: "relative", ...filter }] }, data).filters[0].text;
+    const days = (options) => relativeDateRange("day", 1, { now: "2026-11-13", ...options });
+    const years = (options) => relativeDateRange("year", 1, { now: "2026-11-13", ...options });
+    assert.deepEqual(days({}), { from: "2026-11-13", to: "2026-11-13" });
+    assert.equal(text({ direction: "last", count: 1, unit: "day" }), "Date is today (blanks dropped)");
+    assert.equal(text({ direction: "next", count: 1, unit: "day" }), "Date is today (blanks dropped)");
+    assert.deepEqual(days({ includeCurrent: false }), { from: "2026-11-12", to: "2026-11-12" });
+    assert.equal(text({ direction: "last", count: 1, unit: "day", includeCurrent: false }), "Date is yesterday (blanks dropped)");
+    assert.deepEqual(days({ direction: "next", includeCurrent: false }), { from: "2026-11-14", to: "2026-11-14" });
+    assert.equal(text({ direction: "next", count: 1, unit: "day", includeCurrent: false }), "Date is tomorrow (blanks dropped)");
+    assert.deepEqual(years({}), { from: "2026-01-01", to: "2026-12-31" });
+    assert.equal(text({ direction: "this", unit: "year" }), "Date is this year (blanks dropped)");
+    assert.deepEqual(years({ includeCurrent: false }), { from: "2025-01-01", to: "2025-12-31" });
+    assert.equal(text({ direction: "last", count: 1, unit: "year", includeCurrent: false }), "Date is last year (blanks dropped)");
+    assert.equal(text({ direction: "next", count: 1, unit: "year", includeCurrent: false }), "Date is next year (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "day" }), "Date is before today (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "month", includeCurrent: false }), "Date is before last month (blanks dropped)");
+    assert.equal(text({ direction: "last", count: 2, unit: "month", includeCurrent: false }), "Date is in the last 2 months (current excluded) (blanks dropped)");
+    // rolling: the unit up to now, not a calendar day or year
+    assert.equal(text({ direction: "last", count: 1, unit: "day", calendar: false }), "Date is within the last day (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "year", calendar: false }), "Date is more than a year ago (blanks dropped)");
+    // counted from an anchor that is not today: the same unit, the one before or after it, not "today"
+    assert.equal(text({ direction: "last", count: 1, unit: "day", anchor: "latest" }), "Date is on the same day (counted from the latest date) (blanks dropped)");
+    assert.equal(text({ direction: "last", count: 1, unit: "day", anchor: "latest", includeCurrent: false }), "Date is on the day before (counted from the latest date) (blanks dropped)");
+    assert.equal(text({ direction: "next", count: 1, unit: "week", anchor: "2025-06-30", includeCurrent: false }), "Date is in the week after (counted from 2025-06-30) (blanks dropped)");
+    assert.equal(text({ direction: "this", unit: "day", anchor: "2025-06-30" }), "Date is on the same day (counted from 2025-06-30) (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first" }), "Date is before the same month (counted from the first date) (blanks dropped)");
+    assert.equal(text({ direction: "before", count: 1, unit: "month", anchor: "first", includeCurrent: false }), "Date is before the previous month (counted from the first date) (blanks dropped)");
 });
 
 test("describeView: numbers of filter values in the locale, without grouping; text values in the words' quotes", () => {
@@ -408,6 +438,58 @@ test("describeView: numbers of filter values in the locale, without grouping; te
     assert.throws(() => describeView(view, data, { locale: "not a locale!" }), (e) => e instanceof PivotkitError && e.code === "INVALID_OPTION");
 });
 
+// each range in English: count 1 (one whole unit) and 3 by direction and unit (#925)
+const EN_RANGE_TEXTS = {
+    last: {
+        hour: ["this hour", "in the last 3 hours"],
+        day: ["today", "in the last 3 days"],
+        week: ["this week", "in the last 3 weeks"],
+        month: ["this month", "in the last 3 months"],
+        quarter: ["this quarter", "in the last 3 quarters"],
+        year: ["this year", "in the last 3 years"]
+    },
+    next: {
+        hour: ["this hour", "in the next 3 hours"],
+        day: ["today", "in the next 3 days"],
+        week: ["this week", "in the next 3 weeks"],
+        month: ["this month", "in the next 3 months"],
+        quarter: ["this quarter", "in the next 3 quarters"],
+        year: ["this year", "in the next 3 years"]
+    },
+    before: {
+        hour: ["before this hour", "before the last 3 hours"],
+        day: ["before today", "before the last 3 days"],
+        week: ["before this week", "before the last 3 weeks"],
+        month: ["before this month", "before the last 3 months"],
+        quarter: ["before this quarter", "before the last 3 quarters"],
+        year: ["before this year", "before the last 3 years"]
+    },
+    this: { hour: ["this hour"], day: ["today"], week: ["this week"], month: ["this month"], quarter: ["this quarter"], year: ["this year"] }
+};
+
+// one whole unit in English without the current one, and counted from an anchor, for every unit (#925)
+test("describeView in English: the unit before or after the current one, and from an anchor, for every unit", () => {
+    const text = (filter) => describeView({ version: 2, filters: [{ field: "Date", type: "relative", count: 1, ...filter }] }, data).filters[0].text.replace(" (blanks dropped)", "");
+    const expected = {
+        hour: ["in the previous hour", "in the next hour", "before the previous hour", "in the hour before", "in the hour after", "before the previous hour"],
+        day: ["yesterday", "tomorrow", "before yesterday", "on the day before", "on the day after", "before the previous day"],
+        week: ["last week", "next week", "before last week", "in the week before", "in the week after", "before the previous week"],
+        month: ["last month", "next month", "before last month", "in the month before", "in the month after", "before the previous month"],
+        quarter: ["last quarter", "next quarter", "before last quarter", "in the quarter before", "in the quarter after", "before the previous quarter"],
+        year: ["last year", "next year", "before last year", "in the year before", "in the year after", "before the previous year"]
+    };
+    for (const unit of RELATIVE_UNITS) {
+        const got = [];
+        for (const anchor of [undefined, "latest"]) {
+            for (const direction of ["last", "next", "before"]) {
+                const words = text({ unit, direction, includeCurrent: false, ...(anchor ? { anchor } : {}) });
+                got.push(anchor ? words.replace(" (counted from the latest date)", "") : words);
+            }
+        }
+        assert.deepEqual(got.map((w) => w.replace(/^Date is /, "")), expected[unit], unit);
+    }
+});
+
 test("describeView has words for every unit, direction, operator, precision and chart type of the engine, in English as before", () => {
     const filterOf = (labels, filter) => describeView({ version: 2, filters: [filter] }, data, { labels }).filters[0]?.text ?? "";
     const usable = (text) => text !== "" && !/undefined|\{\w+\}/.test(text);
@@ -415,12 +497,11 @@ test("describeView has words for every unit, direction, operator, precision and 
         for (const direction of RELATIVE_DIRECTIONS) {
             for (const unit of RELATIVE_UNITS) {
                 // "this" is the current unit alone, without a count
-                for (const count of direction === "this" ? [1] : [1, 3]) {
+                for (const [i, count] of (direction === "this" ? [1] : [1, 3]).entries()) {
                     const text = filterOf(labels, { field: "Date", type: "relative", direction, unit, ...(direction === "this" ? {} : { count }) });
                     assert.ok(usable(text), `${labels.lang} ${direction} ${count} ${unit}: ${text}`);
                     if (labels === DESCRIBE_LABELS.en) {
-                        const range = direction === "this" ? `this ${unit}` : `${direction} ${count} ${unit}${count === 1 ? "" : "s"}`;
-                        assert.equal(text, `Date is in the ${range} (blanks dropped)`);
+                        assert.equal(text, `Date is ${EN_RANGE_TEXTS[direction][unit][i]} (blanks dropped)`);
                     }
                 }
             }
@@ -524,6 +605,51 @@ test("describeView: a value's label in its words loses direction and invisible c
     assert.equal(d.text, "Total sales by Region");
 });
 
+// #1074
+test("describeView: a value's label of invisible characters alone gives the value's own words", () => {
+    for (const label of ["\u200B\u202E", "\u0007\u00AD"]) {
+        const d = describeView({ version: 2, rows: ["Region"], values: [{ field: "Units", agg: "sum", label }] }, data);
+        assert.equal(d.values[0].label, label, "the structured label stays as the view has it");
+        assert.equal(d.values[0].text, "sum of Units");
+        assert.equal(d.text, "sum of Units by Region");
+    }
+});
+
+// #1074: values from the data are data, and a direction character turns the sentence around it
+test("describeView: filter values and a sort's column keys in its words lose control, invisible and direction characters; the parts keep them", () => {
+    const [north, odd] = ["No\u202Erth", "Sa\u200By\u0007hi"];
+    const rows = encode([{ Region: north, Kind: odd, Units: 1 }]);
+    const view = {
+        version: 2, rows: ["Region"], cols: ["Kind"], values: [{ field: "Units", agg: "sum" }],
+        filters: [{ field: "Region", type: "in", items: [north, odd] }, { field: "Kind", type: "text", op: "equals", value: odd }],
+        sort: [{ field: "Region", by: "value", value: { field: "Units", agg: "sum" }, column: [odd], order: "desc" }]
+    };
+    const d = describeView(view, rows);
+    assert.equal(d.valid, true, JSON.stringify(d.errors));
+    assert.deepEqual(d.filters.map((f) => f.text), ['Region is one of "North", "Say hi" (blanks dropped)', 'Kind equals "Say hi", case insensitive, whitespace collapse (blanks dropped)']);
+    assert.equal(d.sort[0].text, "Region by sum of Units in the column Say hi, descending");
+    for (const labels of [DESCRIBE_LABELS.en, DESCRIBE_LABELS.de]) {
+        const text = describeView(view, rows, { labels }).text;
+        assert.ok(![...text].some((c) => /** @type {number} */ (c.codePointAt(0)) < 0x20 || "\u200B\u202E".includes(c)), JSON.stringify(text));
+    }
+    // the structured parts keep the values as the view has them
+    assert.deepEqual([d.filters[0].items, d.filters[1].value, d.sort[0].column], [[north, odd], odd, [odd]]);
+});
+
+// #1074: the cut the docs promise
+test("describeView cuts names, labels and filter values in its words at 80 characters; the parts keep them whole", () => {
+    const long = (c) => c.repeat(DESCRIBE_LIMITS.text + 20);
+    const cut = (c) => `${c.repeat(DESCRIBE_LIMITS.text - 1)}…`;
+    const [field, label, value] = [long("F"), long("L"), long("v")];
+    const rows = encode([{ [field]: "x", Units: 1 }]);
+    const d = describeView({ version: 2, rows: [field], values: [{ field: "Units", agg: "sum", label }], filters: [{ field, type: "text", op: "equals", value, blanks: "exclude" }, { field, type: "in", items: [value], blanks: "exclude" }] }, rows);
+    assert.equal(d.rows.text, cut("F"));
+    assert.equal(d.values[0].text, cut("L"));
+    assert.deepEqual(d.filters.map((f) => f.text), [`${cut("F")} equals "${cut("v")}", case insensitive, whitespace collapse (blanks dropped)`, `${cut("F")} is one of "${cut("v")}" (blanks dropped)`]);
+    assert.equal(d.text, `${cut("L")} by ${cut("F")} where ${d.filters[0].text}; and ${d.filters[1].text}`);
+    assert.deepEqual([d.rows.fields[0], d.values[0].label, d.filters[0].value], [field, label, value]);
+});
+
 // #1034: the messages quote the names as the view has them
 test("describeView: its errors and warnings quote names without control, invisible or direction characters", () => {
     const d = describeView({ version: 2, rows: ["Nope\u202E", "Gone\u200B\u0007"], values: [{ field: "Units", agg: "sum" }] }, data);
@@ -560,4 +686,15 @@ test("describeSource: a schema without a list of fields throws INVALID_ARGUMENT,
     assert.equal(describeSource({ fields: [] }).text, "0 fields: ");
     assert.equal(describeSource({ schema: { fields: [] } }).text, "0 fields: ");
     assert.equal(describeSource([]).text, "0 fields: ");
+});
+
+// #1027: no list of fields at all is no data set without fields
+test("describeSource: input with no list of fields throws INVALID_ARGUMENT, not \"0 fields\"", () => {
+    for (const input of [{ fields: "x" }, { fields: null }, {}, null, undefined, "x", 5]) {
+        assert.throws(
+            () => describeSource(input),
+            (e) => e instanceof PivotkitError && e.code === "INVALID_ARGUMENT" && e.message === "describeSource: the data has no list of fields; pass encoded data, { fields } or an array of { name, type }",
+            String(JSON.stringify(input))
+        );
+    }
 });

@@ -12,7 +12,9 @@
  * 3. a place: at most rest.records.concurrency rows requests at once, one per person. A person without
  *    one waits for it up to rest.records.waitMs, first come first, else 503 BUSY;
  * 4. the source for the caller (its scopes, its parameters) and its data, read in a compute worker,
- *    which posts the head: the columns, their types, the row count and a view's fields;
+ *    which posts the head: the columns, their types, the row count and a view's fields. The load of
+ *    a code or HTTP source is bounded by rest.records.loadMs as well as its own timeMs, so a slow
+ *    source holds the place for that long at most (sources/run.js runLoad's wait);
  * 5. what leaves, decided here, never in the worker: only fields at `show` for the caller. A hidden
  *    field answers as an unknown one; a field at values or summary is NOT_ALLOWED with `notShown`.
  *    A view's filters are no permission: every row leaves;
@@ -223,7 +225,8 @@ export function createRecords(context) {
                 release();
                 return view;
             }
-            const ran = /** @type {any} */ (await runResolved(context, RECORDS_JOB, view !== undefined ? { view } : {}, resolved, caller, { signal: how.signal }));
+            // the place is held while the source loads: at most loadMs, not the source's own timeMs
+            const ran = /** @type {any} */ (await runResolved(context, RECORDS_JOB, view !== undefined ? { view } : {}, resolved, caller, { signal: how.signal, wait: { ms: bounds.loadMs, setting: "rest.records.loadMs" } }));
             writer = ran.writer;
             /** @type {import("./compute.js").RecordsHead} */
             const head = ran.outcome.head;

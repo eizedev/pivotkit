@@ -82,9 +82,10 @@ function ownerOf(caller, shared) {
  * @param {import("../registry.js").Caller} caller
  * @param {any} log
  * @param {AbortSignal} [signal]  the caller's request: the call stops waiting when it fires
+ * @param {{ ms: number, setting: string }} [wait]  the most the caller waits for the load (run.js runLoad)
  * @returns {Promise<{ value: { table: import("../packed.js").PackedTable, asOf: string, serial: string, bytes: number }, stale: { since: string } | null, tableKey: string | null }>}
  */
-export async function loadCode(resolved, caller, log, signal = undefined) {
+export async function loadCode(resolved, caller, log, signal = undefined, wait = undefined) {
     const source = resolved.source;
     const spec = resolved.spec;
     const shared = source.cacheShared === true;
@@ -115,7 +116,8 @@ export async function loadCode(resolved, caller, log, signal = undefined) {
         version: source.version ? () => (given = source.version(params, { caller: view })) : null,
         sizeOf: (read) => read.bytes,
         log,
-        ...(signal ? { signal } : {})
+        ...(signal ? { signal } : {}),
+        ...(wait ? { wait } : {})
     });
     // this load's table (its serial) for the same owner as the load's key, only for a load the
     // load cache keeps and reuses; a caller without an identity gets no key either
@@ -139,10 +141,10 @@ export const codeKind = Object.freeze({
      * @param {any} base
      * @param {import("../registry.js").Caller} caller
      * @param {any} log  the server's log
-     * @param {{ signal?: AbortSignal }} [how]  signal: the caller's request
+     * @param {{ signal?: AbortSignal, wait?: { ms: number, setting: string } }} [how]  signal: the caller's request; wait: the most it waits for the load
      */
     async run(computer, op, input, resolved, base, caller, log, how = {}) {
-        const { value, stale, tableKey } = await loadCode(resolved, caller, log, how.signal);
+        const { value, stale, tableKey } = await loadCode(resolved, caller, log, how.signal, how.wait);
         const ran = await computer.run(op, input, { ...base, spec: resolved.spec, table: value.table, tableKey, asOf: value.asOf });
         return { ...ran, asOf: ran.asOf ?? value.asOf, stale };
     }
