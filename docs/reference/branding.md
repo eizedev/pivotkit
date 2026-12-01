@@ -71,7 +71,8 @@ Give `branding.docsUrl` the address of your own copy of this site. The server ad
 as on pivotkit.eize.dev, such as `reference/rest/#error-source-not-found`. Zensical builds the site
 from `docs/` in the repository. A copy of the published site works too.
 
-With `branding.docsUrl: null`, the server hands out no documentation link:
+With `branding.docsUrl: null`, the server hands out no documentation link, except in the viewer
+page's help (see below):
 
 - A REST error's `type` is `about:blank`, as RFC 9457 allows. Its `code` still names the error.
 - The OAuth metadata of REST and MCP leave out `resource_documentation`.
@@ -92,6 +93,11 @@ These still name pivotkit.eize.dev, since they name the format or the program:
   write. It is a validation reference that nothing fetches. In the browser, pivotkit-react's
   [`schemaUrl`](react.md#prop-schemaurl) sets it.
 - the `--help` texts of `pivotkit-server`, `pivotkit-mcp` and `pivotkit`
+
+The report's help links each question to pivotkit.eize.dev too. On the
+[viewer page](records.md#records-viewer), `branding.docsUrl` does not change these links. A report
+in your own page takes `docsUrl` (`docs-url`): your own base, or `false` for none
+([the help](react-layout.md#help)).
 
 ## The icon { #icon }
 

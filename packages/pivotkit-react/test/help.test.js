@@ -499,6 +499,10 @@ test("the search matches the starts of words, umlauts folded both ways, the shor
     assert.deepEqual(found("rueckgaengig", "de"), found("rückgängig", "de"));
     assert.ok(found("groesste", "de").includes("sort-value"));
     assert.ok(found("RÜCK", "de").includes("undo"));
+    // "top" is a German word for the top items too, as is "zehn" for the 10
+    for (const query of ["top", "top 10", "Top-10", "top-n", "zehn"]) {
+        assert.ok(found(query, "de").includes("top-n"), query);
+    }
     // the shortcuts' row: by the same rule, every word
     assert.equal(helpMatch("Tastenkürzel", "tastenkuerzel", "de"), true);
     assert.equal(helpMatch("Keyboard shortcuts", "short key", "en"), true);

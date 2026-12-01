@@ -177,7 +177,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "filter",
         top: true,
         question: { en: "How do I show only the top 10?", de: "Wie zeige ich nur die obersten 10?" },
-        keywords: { en: "best largest highest ranking bottom", de: "beste größte höchste rangliste unterste" },
+        keywords: { en: "best largest highest ranking bottom", de: "top zehn beste größte höchste rangliste unterste" },
         steps: [
             ZONES_FOLDED,
             { en: "Click a field in {rows}: its menu opens.", de: "Klicke auf ein Feld in {rows}: Sein Menü öffnet sich." },
