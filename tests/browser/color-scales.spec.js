@@ -9,14 +9,16 @@ const ends = (page) =>
         const cells = [...body.querySelectorAll("td.pk-has-scale")].filter((td) => td.textContent.trim());
         const value = (td) => Number(td.textContent.replace(/[^\d.-]/g, ""));
         const sorted = cells.sort((a, b) => value(a) - value(b));
-        const colours = () => [getComputedStyle(sorted[0]).backgroundColor, getComputedStyle(sorted[sorted.length - 1]).backgroundColor];
+        const pair = [sorted[0], sorted[sorted.length - 1]];
+        const colours = () => pair.map((td) => getComputedStyle(td).backgroundColor);
         // a cell's colour fades to the next: judge it where it ends. The colours are read first: an
-        // engine may start the fade only then (CI's WebKit read a colour halfway, #1025), and a fade
-        // that gives way to another ends early, so the wait goes on until none runs
-        colours();
-        for (let running = document.getAnimations(); running.some((a) => a.playState === "running"); running = document.getAnimations()) {
-            await Promise.all(running.filter((a) => a.playState === "running").map((a) => a.finished.catch(() => {})));
-        }
+        // engine may start the fade only then. A fade that has ended is not yet its end colour:
+        // WebKit still lists it, as finished, and gives its last frame's colour until the next frame
+        // (#1025). So the wait goes frame by frame until neither cell has a fade, finished or not.
+        do {
+            colours();
+            await new Promise((frame) => requestAnimationFrame(frame));
+        } while (pair.some((td) => td.getAnimations().length > 0));
         return colours();
     });
 
