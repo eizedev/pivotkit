@@ -71,7 +71,7 @@ does the report say that the sign-in ended.
 | `expired` | `getToken` gave no new token, or the new one was refused too. |
 | `signIn` | `getToken` failed without a `problem`: the page's sign-in step, not the report server. |
 | `signInLarge` | The sign-in carries more groups or claims than a browser token holds. |
-| `large` | More rows or values than the server's limit (413 `LIMIT_EXCEEDED`). |
+| `large` | More rows or values than the server's limit, or more than the server or the source can prepare at once (413 `LIMIT_EXCEEDED`). |
 | `busy` | The server is busy (503, 429). See [busy](#busy), and for the operator [which limit](operations.md#support-codes). |
 | `unreachable` | No answer, an answer that broke off, or a server error. |
 

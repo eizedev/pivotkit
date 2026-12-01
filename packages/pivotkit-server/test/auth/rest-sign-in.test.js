@@ -211,6 +211,9 @@ test("oauth: until the issuer answers, REST says 503 with Retry-After and /ready
         assert.equal(readyz.status, 503);
         assert.equal(readyz.data.checks.auth, false);
         assert.equal((await call(`${server.url}/healthz`)).status, 200);
+        // #1075: a single issuer is named to no client while it loads, so its warning does not say so
+        await until(() => server.log.some((l) => /metadata could not be loaded/.test(String(l.message))), { message: "the failed load logged" });
+        assert.ok(server.log.filter((l) => /metadata could not be loaded/.test(String(l.message))).every((l) => !/authorization server meanwhile/.test(String(l.message))));
     } finally {
         await server.close();
     }

@@ -155,6 +155,15 @@ test("the states' words: the limit and the time in the report's locale, the supp
         support: "Für den IT-Support: LIMIT_EXCEEDED, Anfrage q3Zr8mT0aXw"
     });
     assert.equal(stateWords({ state: "large", code: "LIMIT_EXCEEDED", maxCells: 10, host: "h" }, en, { locale: "en-US" }).text, en.large.textValues);
+    // a limit without a count (the server's compute.memoryMb, a source's own): the server, not too many values
+    const memory = failureOf(413, { code: "LIMIT_EXCEEDED", requestId: "m1" }, "h");
+    assert.deepEqual(stateWords(memory, en, { locale: "en-US" }), {
+        title: "Too much data for one report",
+        text: "The server could not prepare this much data at once. The person who shared it can send a link to less data, for example for one customer or one month. If it keeps happening, tell your IT support, with the line below.",
+        action: null,
+        support: "For IT support: LIMIT_EXCEEDED, request m1"
+    });
+    assert.equal(stateWords(memory, de, { locale: "de-DE" }).text, "Der Server konnte so viele Daten nicht auf einmal aufbereiten. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat. Passiert es wieder, dem IT-Support Bescheid geben, mit der Zeile unten.");
     const expired = stateWords({ state: "expired", code: "INVALID_TOKEN", host: "h" }, en, { locale: "en-US" });
     assert.deepEqual([expired.action, expired.support], ["reload", "For IT support: INVALID_TOKEN"]);
     // getToken() gave nothing: no code to quote

@@ -74,6 +74,16 @@ test("the HTML report draws its chart card with the corner token, and a host's c
     assert.match(style, /--pk-radius-card:2px/);
 });
 
+test("the HTML report's data bars keep the inset token from both edges of their cell, and a host's inset reaches it", async () => {
+    const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum", conditional: { type: "dataBar" } }] };
+    const r = await render(view, SALES, { format: "html", tokens: { "--pk-bar-inset": "5px" } });
+    const style = r.text.slice(r.text.indexOf("<style>"), r.text.indexOf("</style>"));
+    const rule = /\.pk-td\.pk-has-bar\{[^}]*\}/.exec(style)?.[0] ?? "";
+    assert.match(rule, /background-size:calc\(100% - 2 \* var\(--pk-bar-inset\)\) 64%/);
+    assert.match(rule, /background-position:var\(--pk-bar-inset\) center/);
+    assert.match(style, /--pk-bar-inset:5px/);
+});
+
 test("the report's stylesheet takes its font weights from the tokens, and a host's weights reach it", async () => {
     const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
     const r = await render(view, SALES, { format: "html", tokens: { "--pk-weight-strong": "500" } });

@@ -1,16 +1,17 @@
 /*
  * The form fields the menus' levels share: a number typed in the report's locale with its problem
- * under it, the keys of a field that applies what is typed, and the pick of the value a filter or a
+ * under it, a date rule's day, the keys of a field that applies what is typed, and the pick of the value a filter or a
  * top N goes by. Loaded with the menus (menus.js).
  */
 
-import React, { useId } from "react";
+import React, { useId, useState } from "react";
 import { useFormName } from "./dom.js";
 import { fill } from "./labels.js";
+import { useLater } from "./levels.jsx";
 import { refLabel } from "./names.js";
 import { parseNumber } from "./numbers.js";
 import { sameRef } from "./view-ops.js";
-import { measureChoices, withMeasure } from "./menu-ops.js";
+import { dateFromInput, measureChoices, withMeasure } from "./menu-ops.js";
 
 /**
  * A number typed into a menu, read in the report's locale (numbers.js). `kind` says what it must be:
@@ -36,12 +37,14 @@ export function readNumber(text, { kind = "number", required = true, tried = fal
 
 /**
  * The text field of a number: a text input for the locale's own way of writing numbers (a number
- * input would read "1.000,5" by the browser's rules, not the report's), its problem under it.
+ * input would read "1.000,5" by the browser's rules, not the report's), its problem under it. A
+ * `hint` (the format it takes) stands there while there is no problem; the problem takes its place.
  * @param {{ value: string, onChange: (text: string) => void, problem: string | null, label: string,
  *   testId: string, className?: string, shown?: string, shownClass?: string, onKeyDown?: (e: React.KeyboardEvent) => void,
- *   onBlur?: () => void, onFocus?: () => void, autoFocus?: boolean }} props
+ *   onBlur?: () => void, onFocus?: () => void, autoFocus?: boolean, hint?: string, inputMode?: "decimal" | "text", type?: "text" | "date" }} props
+ *   type: "date" for a date rule's day in the browser's own field (DateField)
  */
-export function NumberField({ value, onChange, problem, label, testId, className = "pk-field-label", shown, shownClass, onKeyDown, onBlur, onFocus, autoFocus }) {
+export function NumberField({ value, onChange, problem, label, testId, className = "pk-field-label", shown, shownClass, onKeyDown, onBlur, onFocus, autoFocus, hint, inputMode = "decimal", type = "text" }) {
     const id = useId();
     const name = useFormName();
     return (
@@ -49,9 +52,9 @@ export function NumberField({ value, onChange, problem, label, testId, className
             <label className={className}>
                 {shown ? <span className={shownClass}>{shown}</span> : <span className="pk-sr">{label}</span>}
                 <input
-                    type="text"
+                    type={type}
                     name={name}
-                    inputMode="decimal"
+                    inputMode={inputMode}
                     autoComplete="off"
                     spellCheck={false}
                     value={value}
@@ -61,18 +64,46 @@ export function NumberField({ value, onChange, problem, label, testId, className
                     onFocus={onFocus}
                     aria-label={label}
                     aria-invalid={problem ? true : undefined}
-                    aria-describedby={problem ? id : undefined}
+                    aria-describedby={problem || hint ? id : undefined}
                     data-autofocus={autoFocus ? "" : undefined}
                     data-testid={testId}
                 />
             </label>
-            {problem ? (
-                <p id={id} className="pk-form-problem" data-testid={`${testId}-problem`}>
-                    {problem}
+            {problem || hint ? (
+                <p id={id} className={problem ? "pk-form-problem" : "pk-form-hint"} data-testid={`${testId}-${problem ? "problem" : "hint"}`}>
+                    {problem ?? hint}
                 </p>
             ) : null}
         </>
     );
+}
+
+/**
+ * The day of a date rule: the browser's date field, or, for data with years outside 1 to 9999
+ * (`text`), a text field with the format under it. Both are the same input, so one that turns into
+ * text when such years come keeps its focus (#374). A text that is no day is marked a moment after
+ * the typing stops (useLater, the pause after which a number typed applies), or at once on Enter and
+ * when the field is left, so "2025-0" on the way to a day is not marked.
+ * @param {{ text: boolean, value: string, onChange: (text: string) => void, label: string, testId: string,
+ *   labels: any, onKeyDown?: (e: React.KeyboardEvent) => void }} props
+ */
+export function DateField({ text, value, onChange, label, testId, labels, onKeyDown }) {
+    const later = useLater();
+    // the text the typing stopped at: only that one may be marked (null while the typing goes on)
+    const [checked, setChecked] = useState(/** @type {string | null} */ (value));
+    const problem = text && value.trim() !== "" && value === checked && dateFromInput(value, { signed: true }) === null ? labels.dateInvalid : null;
+    const type = (t) => {
+        onChange(t);
+        setChecked(null);
+        later.later(() => setChecked(t));
+    };
+    const keys = (/** @type {React.KeyboardEvent} */ e) => {
+        if (e.key === "Enter") {
+            later.now();
+        }
+        onKeyDown?.(e);
+    };
+    return <NumberField type={text ? "text" : "date"} value={value} onChange={type} onKeyDown={keys} onBlur={later.now} problem={problem} hint={text ? labels.dateHint : undefined} inputMode="text" label={label} testId={testId} />;
 }
 
 /**
