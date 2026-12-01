@@ -238,3 +238,5 @@ npm run bench:records -w pivotkit-server   # memory and CPU of the rows route, f
 - A handler binds its problems with `problemsFor(docs)`. Never build a problem without the docs (`problemDocument`).
 - Identifiers stay pivotkit's: tool names, the view format, cookies, variables, log fields.
 - `test/branding.test.js` sweeps every route for the site's address. A new route joins the sweep.
+- `src/brand-colors.js` makes the CSS of `branding.colors` for every page and the report, and `colorWarnings`. A page takes its colours from there.
+- A page's inline style is allowed by `hashOf` (`src/style-hash.js`), never by `'unsafe-inline'`.
