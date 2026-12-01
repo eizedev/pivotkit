@@ -15,6 +15,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A data bar keeps 3 px from its cell's left and right edge, so the bars of two cells side by side
+  no longer touch and read as one bar. The new token `--pk-bar-inset` sets the room. The Excel
+  export is unchanged ([#969](https://github.com/eizedev/pivotkit/issues/969)).
 - The text box of a date rule, which data with years before 1 or after 9999 get instead of a date
   picker, shows its format under it ("As YYYY-MM-DD, such as 2025-03-15"). A text that is no day
   is marked a moment after the typing stops, or on Enter and when the box is left: the box is
