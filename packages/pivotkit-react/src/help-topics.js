@@ -25,7 +25,7 @@ import { warnOnce } from "./warn-once.js";
  * @property {"fields" | "filter" | "calculate" | "output"} group
  * @property {Text} question
  * @property {Step[]} steps
- * @property {string} docs  the page under docs/ and its heading anchor (tests/playground-help.test.js checks both)
+ * @property {string} docs  the page under docs/ and its heading anchor (tests/help-docs.test.js checks both)
  * @property {"drillDown" | "share" | "import"} [needs]  shown only where the report offers it
  */
 

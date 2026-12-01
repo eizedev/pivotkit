@@ -4,12 +4,11 @@
 // width, light and dark, English and German; Escape goes back and gives the focus back; More holds
 // the help and its button's switch; help={false} and help="more"; a host's docsUrl in every link;
 // the web component's shadow root; a host's own questions (helpTopics): listed first, a built-in one
-// left out, past HELP_LIST only by the search, their own links; the playground's example question.
-// tests/playground-help.test.js checks that the docs anchors exist, pivotkit-react's
+// left out, past HELP_LIST only by the search, their own links.
+// tests/help-docs.test.js checks that the docs anchors exist, pivotkit-react's
 // test/help.test.js what Show me plans for each question and how helpTopics is checked.
 import { expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
 import { HELP_LIST, HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
-import { EXAMPLE } from "../../examples/playground/src/help-topics.js";
 
 const PHONE = { width: 390, height: 844 };
 /** The ring's colour in each theme (styles.css: --pk-guide-ring). */
@@ -71,18 +70,17 @@ test("the help never opens by itself; its button names it, its list has a search
     await expect(page.getByTestId("help-search")).toBeFocused();
     await expect(dialog.getByRole("menu")).toHaveCount(0);
     const list = dialog.getByRole("listbox");
-    await expect(list.getByRole("group")).toHaveText([/^General/, /^Fields/, /^Filter and sort/, /^Calculate/, /^Chart, details, export/, /Keyboard shortcuts/]);
-    // the playground offers drill-down, saving, links and files: its own example question first, then
-    // the built-in ones up to HELP_LIST, then the shortcuts; the search finds the last one
-    await expect(list.getByRole("option")).toHaveText([EXAMPLE.question.en, ...HELP_TOPICS.slice(0, HELP_LIST - 1).map((t) => t.question.en), textOf("shortcutsTitle")]);
-    await expect(dialog.getByTestId("help-more")).toHaveText(HELP_TEXTS.en.more);
-    await page.getByTestId("help-search").fill("own file");
-    await expect(list.getByRole("option")).toHaveText([HELP_TOPICS.at(-1).question.en]);
+    await expect(list.getByRole("group")).toHaveText([/^Fields/, /^Filter and sort/, /^Calculate/, /^Chart, details, export/, /Keyboard shortcuts/]);
+    // the playground offers drill-down, saving, links and files: every built-in question (all fit in
+    // HELP_LIST, so no line says the search finds more), then the shortcuts
+    expect(HELP_TOPICS.length).toBeLessThanOrEqual(HELP_LIST);
+    await expect(list.getByRole("option")).toHaveText([...HELP_TOPICS.map((t) => t.question.en), textOf("shortcutsTitle")]);
     await expect(dialog.getByTestId("help-more")).toHaveCount(0);
-    await page.getByTestId("help-search").fill("");
     // the down arrow goes from the search into the list; a search narrows it
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByTestId(`help-${EXAMPLE.id}`)).toBeFocused();
+    await expect(page.getByTestId(`help-${HELP_TOPICS[0].id}`)).toBeFocused();
+    await page.getByTestId("help-search").fill("own file");
+    await expect(list.getByRole("option")).toHaveText([HELP_TOPICS.at(-1).question.en]);
     await page.getByTestId("help-search").fill("excel");
     await expect(list.getByRole("option")).toHaveText(["How do I export to Excel?"]);
     await page.getByTestId("help-search").fill("nothing like it");
@@ -115,21 +113,6 @@ test("a question opens its answer as a level with Back: steps, Show me, the docs
     await page.getByTestId("help-shortcuts").click();
     await expect(page.getByTestId("help-title")).toHaveText(textOf("shortcutsTitle"));
     await expect(page.getByTestId("shortcuts")).toContainText("Undo");
-});
-
-test("the playground's own question: first, under General, its answer as text and its own link, no Show me", async ({ page }) => {
-    await open(page, "&lang=de");
-    await page.getByTestId("help").click();
-    const first = page.getByTestId("help-list").getByRole("option").first();
-    await expect(first).toHaveText(EXAMPLE.question.de);
-    await expect(page.getByTestId("help-list").getByRole("group").first()).toHaveText(new RegExp(`^${HELP_TEXTS.de.groups.general}`));
-    await first.click();
-    await expect(page.getByTestId("help-title")).toHaveText(EXAMPLE.question.de);
-    await expect(page.getByTestId("help-answer")).toHaveText(EXAMPLE.answer.de);
-    await expect(page.getByTestId("help-show")).toHaveCount(0);
-    await expect(page.getByTestId("help-steps")).toHaveCount(0);
-    // served on its own, the playground links to the published site's page
-    await expect(page.getByTestId("help-docs")).toHaveAttribute("href", /^https:\/\/[^/]+\/learn\/#before-you-start$/);
 });
 
 test("Show me opens the field's menu, marks the entry, and one Escape closes menu and card, the focus on the chip", async ({ page }) => {

@@ -60,9 +60,7 @@ as `shareLink`, so the viewer's language, theme and height stay out of it.
 
 The report's own **How do I…?** help ([Help in the report](https://pivotkit.eize.dev/use/help/))
 links to the docs: on the docs site to that copy of the site, served on its own to the published site
-(`site_url` of `zensical.toml`), through its `docsUrl`. Through `helpTopics` the playground puts a
-question of its own first, "Where is an example?", from [src/help-topics.js](src/help-topics.js);
-`tests/playground-help.test.js` fails when the docs heading it links to is gone.
+(`site_url` of `zensical.toml`), through its `docsUrl`. It shows the built-in questions only.
 
 The report is controlled (`view` + `onViewChange`) and the page renders again on every engine timing,
 as a host does; the tickets data set gives "Lead hours" an average through `fieldDefaults`, the
