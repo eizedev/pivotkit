@@ -423,7 +423,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 - A used sign-in is marked in the server's memory, so a callback replayed on another replica fails
   only at the provider, which takes a code once.
 - A sign-in counts against the person's REST rate limit and concurrency (`rest.rateLimit`), as a
-  request to the token route does.
+  request to the token route does. One address takes at most 20 sign-ins a minute. Behind a proxy,
+  set `http.trustProxy`, or every person counts as the proxy's one address.
 - A person who may not read the report gets its state, such as "This link is not shared with this
   account", but neither the title nor the source's parameters. The refusal's text, which may name
   the required scopes, stays in the log.
@@ -434,8 +435,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
   ([security](../security.md#viewer-page)).
 - `check-config` names the page's address, the redirect URI to register and the scopes. It warns
   without pivotkit-element or with one outside the range, when `http.enable` leaves out `rest`, when
-  the sign-in's scopes lack `rest.requiredScopes`, and when a source's `link` is a `/live/` address
-  while the page is off.
+  the sign-in's scopes lack `rest.requiredScopes`, without `http.trustProxy` behind an `https`
+  address, and when a source's `link` is a `/live/` address while the page is off.
 - Each sign-in ends with a `viewer` log line: the browser token's ID, or the `code` and `reason` of
   a refusal.
 

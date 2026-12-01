@@ -8,7 +8,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SignJWT } from "jose";
@@ -494,6 +494,17 @@ test("viewer: the page's own files and pivotkit-element's built ones, from where
     assert.equal(await assets.answer("element/import-worker.js", true), null, "the import worker is not the page's");
 });
 
+test("viewer: a file that cannot be read for a moment is read again by the next request", async () => {
+    const dir = tempDir("viewer-reread");
+    writeFileSync(join(dir, "viewer.js"), "// one");
+    const assets = await viewerAssets({ ownDir: dir, elementDir: null });
+    rmSync(join(dir, "viewer.js"));
+    await assert.rejects(assets.answer("viewer.js", false), { code: "ENOENT" });
+    writeFileSync(join(dir, "viewer.js"), "// two");
+    const again = await assets.answer("viewer.js", false);
+    assert.equal(await again?.text(), "// two");
+});
+
 test("viewer: off by default; without pivotkit-element the page says it is not available; the options need the sign-in client", async () => {
     const off = await restServer({ sources: { sales: { file: "data/sales.csv" } }, baseDir: workspace({ "sales.csv": CSV }) });
     try {
@@ -521,12 +532,18 @@ test("check-config: the viewer page's address, what to register at the provider,
         auth: { mode: "oauth", issuer: "https://idp.example.com", resource: `${PUBLIC}/mcp`, defaultProfile: "staff" },
         output: { dir: "out", downloads: { signIn: { clientId: "pivotkit-web", scopes: ["openid", "pivotkit"] } } },
         rest: { browser: { viewer: true, key: { env: "BROWSER_KEY" } } },
-        http: { publicUrl: PUBLIC },
+        branding: { support: { name: "IT Service Desk", url: "https://intranet.example/help" } },
+        http: { publicUrl: PUBLIC, trustProxy: true },
         baseDir: workspace({ "sales.csv": CSV })
     };
     const text = factsOf((await checkConfig(options, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
     assert.match(text, /^ {2}viewer page: https:\/\/reports\.example\.com\/live\/<source> \(rest\.browser\.viewer\); a source's link opens it when it is that address\n {4}register https:\/\/reports\.example\.com\/live\/_\/callback at the provider for the client pivotkit-web\n {4}the sign-in asks for openid pivotkit \(output\.downloads\.signIn\.scopes\): its access token must be one the REST service accepts: its aud in rest\.audience, with rest\.requiredScopes$/m);
-    assert.doesNotMatch(text, /http\.enable|does not ask for|rest\.browser\.viewer is off/);
+    assert.doesNotMatch(text, /http\.enable|does not ask for|rest\.browser\.viewer is off|trustProxy is off/);
+    assert.match(text, /support: IT Service Desk, https:\/\/intranet\.example\/help \(on the viewer page\)/);
+
+    // behind the proxy of an https address without http.trustProxy: all sign-ins share the proxy's address
+    const proxied = factsOf((await checkConfig({ ...options, http: { publicUrl: PUBLIC } }, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
+    assert.match(proxied, /WARNING \(Browser path\): http\.trustProxy is off behind the proxy of https:\/\/reports\.example\.com: every person's sign-in on the viewer page counts as the proxy's address, so all of them share its 20 sign-ins a minute; set http\.trustProxy when the proxy writes X-Forwarded-For/);
 
     // not served, a sign-in without the REST service's scopes
     const unserved = factsOf((await checkConfig({ ...options, rest: { ...options.rest, requiredScopes: ["pivotkit", "reports.read"] } }, { http: true, rest: false, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);

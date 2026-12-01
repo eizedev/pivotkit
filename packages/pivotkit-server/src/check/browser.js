@@ -21,8 +21,9 @@
  * for a viewer page without pivotkit-element installed next to the server (it answers 503; the
  * warning names the npm command with the range pivotkit-server takes) or with one outside that
  * range, for a viewer page that is not served (http.enable without rest), for a sign-in that does
- * not ask for the REST service's required scopes, and for a source's link to the viewer page while
- * it is off.
+ * not ask for the REST service's required scopes, for a viewer page behind a proxy (an https
+ * http.publicUrl) without http.trustProxy: every person's sign-in counts against the proxy's one
+ * address, and for a source's link to the viewer page while it is off.
  *
  * check/index.js says what a section returns.
  */
@@ -39,6 +40,7 @@ import { settingsOf } from "../options/downloads.js";
 import { VIEWER_PATH, VIEWER_CALLBACK_PATH } from "../viewer.js";
 import { isViewerLink } from "../viewer/pages.js";
 import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../viewer/assets.js";
+import { SIGN_IN_CALLBACKS } from "../downloads/sign-in.js";
 import { docsLink, docsOf } from "../options/branding.js";
 import { requiredScopesOf } from "../scopes.js";
 import { countText } from "../text.js";
@@ -162,6 +164,10 @@ async function viewerItems(options, runtime) {
     ];
     if (!runtime.rest) {
         items.push(warning("the viewer page is part of the REST service, which this server does not serve (http.enable): its links answer 404 until http.enable includes rest"));
+    }
+    // the server speaks plain HTTP: an https address is a proxy's, which every person's sign-in comes through
+    if (publicOriginOf(options)?.startsWith("https:") && options.http?.trustProxy !== true) {
+        items.push(warning(`http.trustProxy is off behind the proxy of ${publicOriginOf(options)}: every person's sign-in on the viewer page counts as the proxy's address, so all of them share its ${SIGN_IN_CALLBACKS.perMinute} sign-ins a minute; set http.trustProxy when the proxy writes X-Forwarded-For`));
     }
     const missing = requiredScopesOf(options, "rest").filter((s) => !signIn.scopes.includes(s));
     if (missing.length) {

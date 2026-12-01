@@ -11,6 +11,7 @@
  *     colors: light accent #0b6e4f, text #ffffff; dark accent #5fd6ac, text #0d1117
  *     support: IT Service Desk, https://intranet.example/help (on the viewer page)
  *
+ * The support shows only on the viewer page: with the page off, its line says it shows nowhere.
  * An icon that cannot be used is a PROBLEM that stops the start, as createContext refuses it. Colours
  * below 4.5:1 are a WARNING (colorWarnings): the server starts with them, and its log says the same.
  * check/index.js says what a section returns.
@@ -18,6 +19,7 @@
 
 import { DEFAULT_NAME, docsLink, docsOf, iconOf } from "../branding.js";
 import { SCHEMES, colorWarnings, colorsOf } from "../brand-colors.js";
+import { browserSettingsOf } from "../options/browser.js";
 import { heading, plain, problem, warning } from "./format.js";
 
 /** @type {import("./index.js").Section} */
@@ -49,7 +51,8 @@ export async function section(options, _registry, runtime) {
         items.push(...colorWarnings(colors).map(warning));
     }
     if (branding.support) {
-        items.push(plain(`support: ${branding.support.name}, ${branding.support.url} (on the viewer page)`));
+        const where = browserSettingsOf(options).viewer ? "on the viewer page" : "shown nowhere: rest.browser.viewer is off";
+        items.push(plain(`support: ${branding.support.name}, ${branding.support.url} (${where})`));
     }
     return { items, upgrade: [] };
 }
