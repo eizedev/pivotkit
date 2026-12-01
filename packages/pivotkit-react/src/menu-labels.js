@@ -412,7 +412,7 @@ export const en = {
         open: "Open the rows behind a value; sort by a header; open a menu",
         drag: "Pick up a field or chip, and drop it",
         close: "Close a menu, a panel or a tip",
-        fields: "In the field list: up and down between fields, left and right to the handle that drags a field, its “i” with what the field means, and its menu",
+        fields: "In the field list: up and down between fields, left and right to a field's drag handle, its “i” and its menu",
         fieldMenu: "Open the menu of the field in focus"
     },
     valueLabels: "Value labels",

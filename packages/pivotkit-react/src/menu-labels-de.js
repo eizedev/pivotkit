@@ -356,7 +356,7 @@ export const de = {
         open: "Die Zeilen hinter einem Wert öffnen; nach einer Überschrift sortieren; ein Menü öffnen",
         drag: "Ein Feld oder einen Chip aufnehmen und ablegen",
         close: "Ein Menü, ein Fenster oder einen Tipp schließen",
-        fields: "In der Feldliste: auf und ab zwischen den Feldern, links und rechts zum Anfasser zum Ziehen eines Felds, zu seinem „i“ mit der Erklärung und zu seinem Menü",
+        fields: "In der Feldliste: auf und ab zwischen den Feldern, links und rechts zum Anfasser, zum „i“ und zum Menü eines Felds",
         fieldMenu: "Das Menü des Felds im Fokus öffnen"
     },
     valueLabels: "Wertbeschriftung",

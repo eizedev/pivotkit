@@ -42,7 +42,7 @@ export const en = {
     fieldsHint: "Drag a field into Rows, Columns, Values or Filters, or open its menu.",
     searchFields: "Search fields",
     // the field list's keys, for screen readers (the list is one stop of the Tab order)
-    fieldListKeys: "Arrow keys up and down move between the fields, left and right to the handle that drags a field, its “i” with what the field means, and its menu. Enter adds the field, Shift+F10 opens its menu.",
+    fieldListKeys: "Arrow keys up and down move between the fields, left and right to a field's drag handle, its “i” and its menu. Enter adds the field, Shift+F10 opens its menu.",
     noFieldMatch: "No field matches “{query}”.",
     fieldMenu: "Options for {field}",
     addTo: "Add to {zone}",

@@ -5,7 +5,8 @@
  * help.js; or, for a control that draws no mark of its own, its selector), the step the card beside it
  * says, and what has to open first (the zones folded away, the field list folded to its rail or in its
  * drawer). Where the report has nothing to show (no field in Rows), the sentence that says so
- * instead; where the result shows the other tab, the card says to switch to it. Pure, tested without
+ * instead; where the result shows the other tab, it marks that tab and the card says the step that
+ * switches to it. Pure, tested without
  * a DOM; help-guide.jsx runs it. An own question of the host's rings an element of the page instead
  * (hostElement).
  *
@@ -22,8 +23,9 @@ import { filterZoneFields, sourceOf } from "./view-ops.js";
  * @property {(field: string) => string} typeOf  a field's type ("date", "number", "string")
  * @property {string[]} fields  the data's fields, in the field list's order
  * @property {"table" | "chart" | "both"} display  what the result shows
- * @property {{ drillDown: boolean, save: boolean, link: boolean, import: boolean, fullScreen: boolean, viewsInMore: boolean, dataInMore: boolean, startOverInMore: boolean, zonesFolded: boolean }} features
- *   what the report offers, which toolbar buttons are in More now, and whether the zones are folded away
+ * @property {{ drillDown: boolean, save: boolean, link: boolean, import: boolean, fullScreen: boolean, viewsInMore: boolean, dataInMore: boolean, startOverInMore: boolean, zonesFolded: boolean, tableHidden: boolean, chartHidden: boolean }} features
+ *   what the report offers, which toolbar buttons are in More now, whether the zones are folded away,
+ *   and whether the table or the chart is not shown (the other tab is)
  */
 
 /**
@@ -35,7 +37,6 @@ import { filterZoneFields, sourceOf } from "./view-ops.js";
  * @property {string} [mark]  the key of the control marked
  * @property {string} [select]  instead of `mark`: the control marked, by its selector (one that draws no mark of its own)
  * @property {number} [step]  the step the card says (its index in the topic's steps)
- * @property {string} [card]  instead of `step`: the key of HELP_TEXTS' sentence the card says
  * @property {string} [field]  the field the steps are about
  * @property {{ field: string | null, agg: string }} [measure]  the value a sort goes by
  */
@@ -126,12 +127,10 @@ function typedPlan(state, type, topic, none) {
     return chipPlan(found, topic, state.fields.some((f) => state.typeOf(f) === type) ? none[1] : none[0]);
 }
 
-/** The settings above the result: the table's or the chart's; the other tab shown: that tab, and the card says to switch. */
-const SETTINGS = Object.freeze({ table: { tab: "show-table", card: "toTable" }, chart: { tab: "show-chart", card: "toChart" } });
-
 /**
- * "Show me" in the table's or the chart's settings: their button opens, `mark` (or `select`) is marked;
- * where the result shows the other part, its tab is marked and the card says to switch to it.
+ * "Show me" in the table's or the chart's settings: their button opens, `mark` (or `select`) is marked
+ * and the card says the third step; where the result shows the other part, its tab is marked and the
+ * card says the first step, TABLE_FIRST or CHART_FIRST (help-topics.js).
  * @param {ShowState} state
  * @param {"table" | "chart"} kind
  * @param {{ mark?: string, select?: string }} at
@@ -139,9 +138,9 @@ const SETTINGS = Object.freeze({ table: { tab: "show-table", card: "toTable" }, 
  */
 function settingsPlan({ display }, kind, at) {
     if (display !== "both" && display !== kind) {
-        return { open: null, mark: SETTINGS[kind].tab, card: SETTINGS[kind].card };
+        return { open: null, mark: `show-${kind}`, step: 0 };
     }
-    return { open: testId(display === "both" ? `${kind}-settings` : "view-settings"), ...at, step: 1 };
+    return { open: testId(display === "both" ? `${kind}-settings` : "view-settings"), ...at, step: 2 };
 }
 
 /** A button of the toolbar's in More now: More opens at its entry; else the button opens at `mark`. */
@@ -175,12 +174,13 @@ const PLANS = Object.freeze({
     },
     // the table shown: its tab; a chart shown: its settings, at the chart's type
     chart: ({ display }) => (display === "table" ? { open: null, mark: "show-chart", step: 0 } : { open: testId(display === "both" ? "chart-settings" : "view-settings"), mark: "chart-types", step: 1 }),
-    "chart-type": (state) => settingsPlan(state, "chart", { mark: "chart-types" }),
+    // one type, the one the step names: Lines
+    "chart-type": (state) => settingsPlan(state, "chart", { select: testId("chart-line") }),
     "value-labels": (state) => settingsPlan(state, "chart", { mark: "topic-valueLabels" }),
     legend: (state) => settingsPlan(state, "chart", { mark: "topic-legend" }),
     "chart-title": (state) => settingsPlan(state, "chart", { mark: "topic-title" }),
     "reference-line": (state) => settingsPlan(state, "chart", { mark: "topic-lines" }),
-    "chart-image": ({ display }) => (display === "table" ? { open: null, mark: "show-chart", card: "toChart" } : { open: testId("export"), mark: "export-png", step: 0 }),
+    "chart-image": ({ display }) => (display === "table" ? { open: null, mark: "show-chart", step: 0 } : { open: testId("export"), mark: "export-png", step: 1 }),
     // the switch that changes something in this layout: Rows' with two fields there, else Columns'
     subtotals: (state) => settingsPlan(state, "table", { mark: state.view.rows.length < 2 && state.view.cols.length >= 2 ? "total-colSubtotals" : "total-rowSubtotals" }),
     "grand-totals": (state) => settingsPlan(state, "table", { mark: state.view.rows.length ? "total-grandTotalRow" : "total-grandTotalColumn" }),
@@ -193,7 +193,7 @@ const PLANS = Object.freeze({
     "export-csv": () => ({ open: testId("export"), mark: "export-csv", step: 0 }),
     print: () => ({ open: testId("export"), mark: "export-print", step: 0 }),
     // Views, or More where its entry is: the button is in More now
-    share: ({ features }) => (features.viewsInMore ? toolbarPlan(true, "views", "more-views", "") : toolbarPlan(false, "views", "", features.save ? "save-as" : "copy-link", features.save ? 1 : 2)),
+    share: ({ features }) => (features.viewsInMore ? toolbarPlan(true, "views", "more-views", "") : toolbarPlan(false, "views", "", features.save ? "save-as" : "copy-link", features.save ? 1 : 3)),
     "load-data": ({ features }) => toolbarPlan(features.dataInMore, "data", "more-data", "load-file"),
     "start-over": ({ features }) => toolbarPlan(features.startOverInMore, "start-over", "more-reset", "reset"),
     undo: () => ({ open: null, select: testId("undo"), step: 0 }),
@@ -222,11 +222,12 @@ export function offered(topic, features) {
 
 /**
  * The steps of a topic as the report is now: a step that `needs` saving or a link only with it, one
- * about a button in More or the zones folded away only while they are.
+ * about a button in More, the zones folded away or the other tab only while it is so (every one of
+ * a list), and none `unless` that holds.
  * @param {import("./help-topics.js").HelpTopic} topic
  * @param {ShowState["features"]} features
  */
-export const offeredSteps = (topic, features) => topic.steps.filter((s) => !s.needs || features[s.needs]);
+export const offeredSteps = (topic, features) => topic.steps.filter((s) => [s.needs ?? []].flat().every((n) => features[n]) && !(s.unless && features[s.unless]));
 
 /**
  * The page's element of an own question's "Show me" (its `show.target`, an id): looked up with

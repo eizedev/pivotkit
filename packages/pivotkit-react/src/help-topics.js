@@ -22,8 +22,10 @@ import { warnOnce } from "./warn-once.js";
 
 /** @typedef {{ en: string, de: string }} Text */
 /**
- * @typedef {{ en: string, de: string, needs?: "save" | "link" | "viewsInMore" | "dataInMore" | "startOverInMore" | "zonesFolded" }} Step
- *   `needs`: shown only where the report offers saving or a link, or where that button is in More now, or the zones are folded away
+ * @typedef {"save" | "link" | "viewsInMore" | "dataInMore" | "startOverInMore" | "zonesFolded" | "tableHidden" | "chartHidden"} Now
+ * @typedef {{ en: string, de: string, needs?: Now | Now[], unless?: Now }} Step
+ *   `needs`: shown only where the report offers saving or a link, a button is in More now, the zones
+ *   are folded away or the other tab shows (each of a list); `unless`: not where that holds
  */
 /**
  * @typedef {object} HelpTopic
@@ -60,8 +62,6 @@ export const HELP_TEXTS = Object.freeze({
         noNumberAxis: "There is no number field in {rows} or {columns} yet. Add one first.",
         noField: "This report has no fields.",
         noTarget: "There is nothing to show on this page.",
-        toTable: "Switch to the tab “{table}” first.",
-        toChart: "Switch to the tab “{chart}” first.",
         moved: "Help is now under {more}."
     },
     de: {
@@ -82,8 +82,6 @@ export const HELP_TEXTS = Object.freeze({
         noNumberAxis: "In {rows} oder {columns} steht noch kein Zahlenfeld. Füge zuerst eines hinzu.",
         noField: "Dieser Bericht hat keine Felder.",
         noTarget: "Auf dieser Seite gibt es dazu nichts zu zeigen.",
-        toTable: "Wechsle zuerst zum Tab „{table}“.",
-        toChart: "Wechsle zuerst zum Tab „{chart}“.",
         moved: "Die Hilfe ist jetzt unter {more}."
     }
 });
@@ -93,9 +91,12 @@ const ZONES_FOLDED = Object.freeze({ en: "{rows}, {columns} and {values} are fol
 /** A field's menu, and a value's. */
 const AXIS_MENU = Object.freeze({ en: "Click a field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Feld in {rows} oder {columns}: Sein Menü öffnet sich." });
 const VALUE_MENU = Object.freeze({ en: "Click a value in {values}: its menu opens.", de: "Klicke auf einen Wert in {values}: Sein Menü öffnet sich." });
-/** The settings above the result. */
-const TABLE_SETTINGS = Object.freeze({ en: "Open “{tableSettings}” above the table, at the right.", de: "Öffne „{tableSettings}“ über der Tabelle, rechts." });
-const CHART_SETTINGS = Object.freeze({ en: "Open “{chartSettings}” above the chart, at the right.", de: "Öffne „{chartSettings}“ über dem Diagramm, rechts." });
+/** The tab to show first where the other one shows. */
+const TABLE_FIRST = Object.freeze({ en: "The table is not shown now: switch to the tab “{table}” first.", de: "Die Tabelle ist gerade nicht zu sehen: Wechsle zuerst zum Tab „{table}“.", needs: "tableHidden" });
+const CHART_FIRST = Object.freeze({ en: "The chart is not shown now: switch to the tab “{chart}” first.", de: "Das Diagramm ist gerade nicht zu sehen: Wechsle zuerst zum Tab „{chart}“.", needs: "chartHidden" });
+/** The settings above the result; on a phone their button shows its icon alone. */
+const TABLE_SETTINGS = Object.freeze({ en: "Open “{tableSettings}” above the table, at the right. On a phone, it shows its icon alone.", de: "Öffne „{tableSettings}“ über der Tabelle, rechts. Am Handy zeigt der Knopf nur sein Symbol." });
+const CHART_SETTINGS = Object.freeze({ en: "Open “{chartSettings}” above the chart, at the right. On a phone, it shows its icon alone.", de: "Öffne „{chartSettings}“ über dem Diagramm, rechts. Am Handy zeigt der Knopf nur sein Symbol." });
 
 /** @type {ReadonlyArray<HelpTopic>} */
 export const HELP_TOPICS = Object.freeze([
@@ -161,8 +162,7 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             ZONES_FOLDED,
             AXIS_MENU,
-            { en: "Choose “{sortLargest}” or “{sortSmallest}”. With two or more values, they are under “{sortByValue}”.", de: "Wähle „{sortLargest}“ oder „{sortSmallest}“. Bei zwei oder mehr Werten stehen sie unter „{sortByValue}“." },
-            { en: "A click on the header of a value's column in the table sorts too.", de: "Ein Klick auf den Kopf der Spalte eines Werts in der Tabelle sortiert auch." }
+            { en: "Choose “{sortLargest}” or “{sortSmallest}”. With two or more values, they are under “{sortByValue}”. A click on the header of a value's column in the table sorts too.", de: "Wähle „{sortLargest}“ oder „{sortSmallest}“. Bei zwei oder mehr Werten stehen sie unter „{sortByValue}“. Ein Klick auf den Kopf der Spalte eines Werts in der Tabelle sortiert auch." }
         ],
         docs: "use/filters.md#sorting"
     },
@@ -200,7 +200,7 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             ZONES_FOLDED,
             { en: "Click a number field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Zahlenfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
-            { en: "Choose “{bins}” and set “{binSize}”, such as 10.", de: "Wähle „{bins}“ und gib „{binSize}“ an, etwa 10." }
+            { en: "Choose “{bins}” and set “{binSize}”: how wide each range is.", de: "Wähle „{bins}“ und gib „{binSize}“ an: wie breit jeder Bereich ist." }
         ],
         docs: "use/values.md#number-ranges"
     },
@@ -223,9 +223,9 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I hide subtotals?", de: "Wie blende ich Teilergebnisse aus?" },
         keywords: { en: "subtotal total rows group", de: "teilergebnis summe zwischensumme zeilen gruppe" },
         steps: [
+            TABLE_FIRST,
             TABLE_SETTINGS,
-            { en: "Untick “{rowSubtotals}” or “{colSubtotals}”.", de: "Entferne den Haken bei „{rowSubtotals}“ oder „{colSubtotals}“." },
-            { en: "They show only with two or more fields in {rows} or {columns}.", de: "Es gibt sie nur mit zwei oder mehr Feldern in {rows} oder {columns}." }
+            { en: "Untick “{rowSubtotals}” or “{colSubtotals}”. They show only with two or more fields in {rows} or {columns}.", de: "Entferne den Haken bei „{rowSubtotals}“ oder „{colSubtotals}“. Es gibt sie nur mit zwei oder mehr Feldern in {rows} oder {columns}." }
         ],
         docs: "use/fields.md#the-table"
     },
@@ -234,7 +234,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "table",
         question: { en: "How do I show or hide the grand totals?", de: "Wie blende ich die Gesamtergebnisse ein oder aus?" },
         keywords: { en: "grand total sum last row column", de: "gesamtergebnis summe gesamt letzte zeile spalte" },
-        steps: [TABLE_SETTINGS, { en: "Tick or untick “{grandTotalRow}” and “{grandTotalColumn}”.", de: "Setze oder entferne den Haken bei „{grandTotalRow}“ und „{grandTotalColumn}“." }],
+        steps: [TABLE_FIRST, TABLE_SETTINGS, { en: "Tick or untick “{grandTotalRow}” and “{grandTotalColumn}”.", de: "Setze oder entferne den Haken bei „{grandTotalRow}“ und „{grandTotalColumn}“." }],
         docs: "use/fields.md#the-table"
     },
     {
@@ -243,9 +243,9 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I expand or collapse all groups?", de: "Wie klappe ich alle Gruppen auf oder zu?" },
         keywords: { en: "expand collapse fold open close groups details", de: "aufklappen zuklappen öffnen schließen gruppen details" },
         steps: [
+            TABLE_FIRST,
             TABLE_SETTINGS,
-            { en: "Choose “{collapseAll}” or “{expandAll}”. Both need two or more fields in {rows}.", de: "Wähle „{collapseAll}“ oder „{expandAll}“. Beide brauchen zwei oder mehr Felder in {rows}." },
-            { en: "The arrow next to a group in the table expands or collapses that group alone.", de: "Der Pfeil neben einer Gruppe in der Tabelle klappt nur diese Gruppe auf oder zu." }
+            { en: "Choose “{collapseAll}” or “{expandAll}”. Both need two or more fields in {rows}. The arrow next to a group in the table expands or collapses that group alone.", de: "Wähle „{collapseAll}“ oder „{expandAll}“. Beide brauchen zwei oder mehr Felder in {rows}. Der Pfeil neben einer Gruppe in der Tabelle klappt nur diese Gruppe auf oder zu." }
         ],
         docs: "use/fields.md#the-table"
     },
@@ -254,10 +254,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "table",
         question: { en: "How do I swap rows and columns?", de: "Wie tausche ich Zeilen und Spalten?" },
         keywords: { en: "swap switch transpose pivot flip axes", de: "tauschen vertauschen transponieren drehen achsen" },
-        steps: [
-            { en: "Click “{swap}” in the heading row of “{zonesTitle}”.", de: "Klicke auf „{swap}“ in der Kopfzeile von „{zonesTitle}“." },
-            { en: "On a phone, the button shows its icon alone.", de: "Am Handy zeigt der Knopf nur sein Symbol." }
-        ],
+        steps: [{ en: "Click “{swap}” in the heading row of “{zonesTitle}”. On a phone, it shows its icon alone.", de: "Klicke auf „{swap}“ in der Kopfzeile von „{zonesTitle}“. Am Handy zeigt der Knopf nur sein Symbol." }],
         docs: "use/fields.md#the-table"
     },
     {
@@ -277,7 +274,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "chart",
         question: { en: "How do I change the chart type?", de: "Wie ändere ich den Diagrammtyp?" },
         keywords: { en: "bars lines pie donut area heatmap treemap type kind", de: "balken linien kreis ring fläche heatmap treemap typ art" },
-        steps: [CHART_SETTINGS, { en: "Pick a type under “{chartType}”, such as “{lines}”.", de: "Wähle unter „{chartType}“ eine Art, etwa „{lines}“." }],
+        steps: [CHART_FIRST, CHART_SETTINGS, { en: "Pick a type under “{chartType}”, such as “{lines}”.", de: "Wähle unter „{chartType}“ eine Art, etwa „{lines}“." }],
         docs: "use/charts.md#chart-types"
     },
     {
@@ -285,7 +282,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "chart",
         question: { en: "How do I show the numbers on the chart?", de: "Wie zeige ich die Zahlen im Diagramm?" },
         keywords: { en: "value labels numbers data labels on bars", de: "wertbeschriftung zahlen beschriftung balken" },
-        steps: [CHART_SETTINGS, { en: "Open “{valueLabels}” and choose “{valueLabelValue}”.", de: "Öffne „{valueLabels}“ und wähle „{valueLabelValue}“." }],
+        steps: [CHART_FIRST, CHART_SETTINGS, { en: "Open “{valueLabels}” and choose “{valueLabelValue}”.", de: "Öffne „{valueLabels}“ und wähle „{valueLabelValue}“." }],
         docs: "use/charts.md#display-settings"
     },
     {
@@ -293,7 +290,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "chart",
         question: { en: "How do I show or hide the legend?", de: "Wie blende ich die Legende ein oder aus?" },
         keywords: { en: "legend series names key", de: "legende reihen namen" },
-        steps: [CHART_SETTINGS, { en: "Open “{legend}” and choose where it goes, or “{legendOff}”.", de: "Öffne „{legend}“ und wähle, wo sie steht, oder „{legendOff}“." }],
+        steps: [CHART_FIRST, CHART_SETTINGS, { en: "Open “{legend}” and choose where it goes, or “{legendOff}”.", de: "Öffne „{legend}“ und wähle, wo sie steht, oder „{legendOff}“." }],
         docs: "use/charts.md#display-settings"
     },
     {
@@ -302,9 +299,9 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I change the chart's title or axis labels?", de: "Wie ändere ich Titel oder Achsenbeschriftung des Diagramms?" },
         keywords: { en: "title heading axis labels slanted", de: "titel überschrift achse beschriftung schräg" },
         steps: [
+            CHART_FIRST,
             CHART_SETTINGS,
-            { en: "Open “{chartTitle}” and type a title.", de: "Öffne „{chartTitle}“ und tippe einen Titel ein." },
-            { en: "“{chartAxis}” there sets how the labels along the axis show.", de: "„{chartAxis}“ legt dort fest, wie die Beschriftungen an der Achse erscheinen." }
+            { en: "Open “{chartTitle}” and type a title. “{chartAxis}” there sets how the labels along the axis show.", de: "Öffne „{chartTitle}“ und tippe einen Titel ein. „{chartAxis}“ legt dort fest, wie die Beschriftungen an der Achse erscheinen." }
         ],
         docs: "use/charts.md#display-settings"
     },
@@ -313,7 +310,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "chart",
         question: { en: "How do I add a reference line, such as the average?", de: "Wie füge ich eine Bezugslinie hinzu, etwa den Durchschnitt?" },
         keywords: { en: "reference line average trend target goal mean", de: "bezugslinie durchschnitt trend ziel mittelwert" },
-        steps: [CHART_SETTINGS, { en: "Open “{referenceLines}” and tick “{average}” or “{trend}”.", de: "Öffne „{referenceLines}“ und setze den Haken bei „{average}“ oder „{trend}“." }],
+        steps: [CHART_FIRST, CHART_SETTINGS, { en: "Open “{referenceLines}” and tick “{average}” or “{trend}”.", de: "Öffne „{referenceLines}“ und setze den Haken bei „{average}“ oder „{trend}“." }],
         docs: "use/charts.md#reference-lines"
     },
     {
@@ -321,10 +318,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "chart",
         question: { en: "How do I save the chart as a picture?", de: "Wie speichere ich das Diagramm als Bild?" },
         keywords: { en: "image picture png svg screenshot save chart", de: "bild grafik png svg bildschirmfoto speichern" },
-        steps: [
-            { en: "Open “{exportLabel}” and choose “{png}” or “{svg}”.", de: "Öffne „{exportLabel}“ und wähle „{png}“ oder „{svg}“." },
-            { en: "This works while the chart shows: switch to “{chart}” first.", de: "Das geht, solange das Diagramm zu sehen ist: Wechsle zuerst zu „{chart}“." }
-        ],
+        steps: [CHART_FIRST, { en: "Open “{exportLabel}” and choose “{png}” or “{svg}”.", de: "Öffne „{exportLabel}“ und wähle „{png}“ oder „{svg}“." }],
         docs: "use/charts.md#save-the-chart-as-a-picture"
     },
     {
@@ -398,8 +392,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I print or save as PDF?", de: "Wie drucke ich oder speichere als PDF?" },
         keywords: { en: "print pdf paper printer", de: "drucken pdf papier drucker" },
         steps: [
-            { en: "Open “{exportLabel}” and choose “{print}”.", de: "Öffne „{exportLabel}“ und wähle „{print}“." },
-            { en: "In the browser's print dialog, print the report or choose to save it as a PDF.", de: "Im Druckdialog des Browsers druckst du den Bericht oder speicherst ihn als PDF." }
+            { en: "Open “{exportLabel}” and choose “{print}”. In the browser's print dialog, print the report or choose to save it as a PDF.", de: "Öffne „{exportLabel}“ und wähle „{print}“. Im Druckdialog des Browsers druckst du den Bericht oder speicherst ihn als PDF." }
         ],
         docs: "use/export.md#what-each-one-holds"
     },
@@ -411,7 +404,8 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "save share link url send bookmark", de: "speichern teilen link adresse senden lesezeichen" },
         steps: [
             { en: "“{views}” is under “{more}” now: open “{more}”, then “{views}…”.", de: "„{views}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{views}…“.", needs: "viewsInMore" },
-            { en: "Open “{views}” and choose “{saveView}…” to keep this view.", de: "Öffne „{views}“ und wähle „{saveView}…“, um diese Ansicht zu behalten.", needs: "save" },
+            { en: "Open “{views}” and choose “{saveView}…” to keep this view.", de: "Öffne „{views}“ und wähle „{saveView}…“, um diese Ansicht zu behalten.", needs: "save", unless: "viewsInMore" },
+            { en: "There, “{saveView}…” keeps this view.", de: "Dort behält „{saveView}…“ diese Ansicht.", needs: ["save", "viewsInMore"] },
             { en: "“{copyLink}” under “{views}” copies an address that opens the same report.", de: "„{copyLink}“ unter „{views}“ kopiert eine Adresse, die denselben Bericht öffnet.", needs: "link" }
         ],
         docs: "use/views.md#share-a-view",
@@ -425,8 +419,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "load import open upload csv json excel file data", de: "laden importieren öffnen hochladen csv json excel datei daten" },
         steps: [
             { en: "“{data}” is under “{more}” now: open “{more}”, then “{data}…”.", de: "„{data}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{data}…“.", needs: "dataInMore" },
-            { en: "Drop a CSV, JSON or Excel file onto the report, or open “{data}” and choose “{loadData}”.", de: "Ziehe eine CSV-, JSON- oder Excel-Datei auf den Bericht, oder öffne „{data}“ und wähle „{loadData}“." },
-            { en: "The file is read in this browser. Nothing is uploaded.", de: "Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen." }
+            { en: "Drop a CSV, JSON or Excel file onto the report, or open “{data}” and choose “{loadData}”. The file is read in this browser. Nothing is uploaded.", de: "Ziehe eine CSV-, JSON- oder Excel-Datei auf den Bericht, oder öffne „{data}“ und wähle „{loadData}“. Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen." }
         ],
         docs: "use/load-data.md#load-a-file",
         needs: "import"
@@ -436,10 +429,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "export",
         question: { en: "How do I undo a step?", de: "Wie mache ich einen Schritt rückgängig?" },
         keywords: { en: "undo redo back revert mistake", de: "rückgängig wiederholen zurück fehler" },
-        steps: [
-            { en: "Click “{undo}” in the toolbar, or press {undoKeys}.", de: "Klicke in der Werkzeugleiste auf „{undo}“, oder drücke {undoKeys}." },
-            { en: "“{redo}” next to it repeats the step.", de: "„{redo}“ daneben wiederholt den Schritt." }
-        ],
+        steps: [{ en: "Click “{undo}” in the toolbar, or press {undoKeys}. “{redo}” next to it repeats the step.", de: "Klicke in der Werkzeugleiste auf „{undo}“, oder drücke {undoKeys}. „{redo}“ daneben wiederholt den Schritt." }],
         docs: "use/views.md#undo-redo-start-over"
     },
     {
@@ -448,8 +438,8 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I start over?", de: "Wie fange ich neu an?" },
         keywords: { en: "start over reset new empty clear begin again", de: "neu beginnen zurücksetzen leer anfangen" },
         steps: [
-            { en: "“{startOver}” is under “{more}” now: open “{more}”.", de: "„{startOver}“ steht gerade unter „{more}“: Öffne „{more}“.", needs: "startOverInMore" },
-            { en: "Open “{startOver}” and choose “{reset}” to go back to the start view.", de: "Öffne „{startOver}“ und wähle „{reset}“, um zur Startansicht zurückzukehren." },
+            { en: "Open “{more}” and choose “{reset}” to go back to the start view. On a narrow report, “{startOver}” is there.", de: "Öffne „{more}“ und wähle „{reset}“, um zur Startansicht zurückzukehren. Auf einem schmalen Bericht steht „{startOver}“ dort.", needs: "startOverInMore" },
+            { en: "Open “{startOver}” and choose “{reset}” to go back to the start view.", de: "Öffne „{startOver}“ und wähle „{reset}“, um zur Startansicht zurückzukehren.", unless: "startOverInMore" },
             { en: "“{newEmpty}” there empties the report. {undo} brings it back.", de: "„{newEmpty}“ leert dort den Bericht. {undo} holt ihn zurück." }
         ],
         docs: "use/views.md#start-over"
@@ -459,10 +449,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "export",
         question: { en: "How do I show the report on the full screen?", de: "Wie zeige ich den Bericht im Vollbild?" },
         keywords: { en: "full screen fullscreen bigger enlarge maximize", de: "vollbild größer vergrößern maximieren" },
-        steps: [
-            { en: "Click “{fullScreen}” above the result, at the right.", de: "Klicke auf „{fullScreen}“ über dem Ergebnis, rechts." },
-            { en: "Escape or the same button leaves it.", de: "Escape oder derselbe Knopf beendet es." }
-        ],
+        steps: [{ en: "Click “{fullScreen}” above the result, at the right. On a phone, it shows its icon alone. Escape or the same button leaves it.", de: "Klicke auf „{fullScreen}“ über dem Ergebnis, rechts. Am Handy zeigt der Knopf nur sein Symbol. Escape oder derselbe Knopf beendet es." }],
         docs: "use/layout.md#more-room-for-the-result",
         needs: "fullScreen"
     }

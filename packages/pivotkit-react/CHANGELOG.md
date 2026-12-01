@@ -32,8 +32,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
-- The field list's keys, in the keyboard shortcuts and for a screen reader, name "the handle that
-  drags a field" and its "i" "with what the field means" instead of "grip" and "its i"
+- The field list's keys, in the keyboard shortcuts and for a screen reader, name a field's "drag
+  handle" and its "“i”" instead of "grip" and "its i"
   ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - A live report that tries again on its own after a busy server's `Retry-After` adds 0 to 20 % of
   the wait at random, so reports that got the same answer do not all ask again in the same second.

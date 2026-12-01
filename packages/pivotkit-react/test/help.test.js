@@ -17,7 +17,7 @@ const data = encode([
 ]);
 const norm = (v) => normalize(v, data).view;
 const types = { Region: "string", Product: "string", Date: "date", Units: "number" };
-const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false };
+const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, tableHidden: false, chartHidden: false };
 /** The report as Show me reads it. */
 const state = (view, extra = {}) => ({ view: norm(view), typeOf: (f) => types[f.replace(/ \(.*\)$/, "")] ?? "string", fields: Object.keys(types), display: "table", features: FEATURES, ...extra });
 
@@ -124,19 +124,21 @@ test("Show me of the toolbar and the result: what is in More now, what the resul
     assert.deepEqual(showPlan("chart", state(view)), { open: null, mark: "show-chart", step: 0 });
     assert.deepEqual(showPlan("chart", state(view, { display: "chart" })), { open: '[data-testid="view-settings"]', mark: "chart-types", step: 1 });
     assert.equal(showPlan("chart", state(view, { display: "both" })).open, '[data-testid="chart-settings"]');
-    // the chart's settings: their row; the table shown, the tab Chart, and the card says to switch
+    // the chart's settings: their row, or the one chart type the step names; the table shown: the tab
+    // Chart, and the card says the step that switches to it (UX review of round 3)
     const chart = state(view, { display: "chart" });
-    assert.deepEqual(["chart-type", "value-labels", "legend", "chart-title", "reference-line"].map((id) => showPlan(id, chart).mark), ["chart-types", "topic-valueLabels", "topic-legend", "topic-title", "topic-lines"]);
-    assert.deepEqual(showPlan("legend", state(view)), { open: null, mark: "show-chart", card: "toChart" });
-    assert.deepEqual(showPlan("legend", state(view, { display: "both" })), { open: '[data-testid="chart-settings"]', mark: "topic-legend", step: 1 });
-    assert.deepEqual(showPlan("chart-image", chart), { open: '[data-testid="export"]', mark: "export-png", step: 0 });
-    assert.deepEqual(showPlan("chart-image", state(view)), { open: null, mark: "show-chart", card: "toChart" });
+    assert.deepEqual(["value-labels", "legend", "chart-title", "reference-line"].map((id) => showPlan(id, chart).mark), ["topic-valueLabels", "topic-legend", "topic-title", "topic-lines"]);
+    assert.equal(showPlan("chart-type", chart).select, '[data-testid="chart-line"]');
+    assert.deepEqual(showPlan("legend", state(view)), { open: null, mark: "show-chart", step: 0 });
+    assert.deepEqual(showPlan("legend", state(view, { display: "both" })), { open: '[data-testid="chart-settings"]', mark: "topic-legend", step: 2 });
+    assert.deepEqual(showPlan("chart-image", chart), { open: '[data-testid="export"]', mark: "export-png", step: 1 });
+    assert.deepEqual(showPlan("chart-image", state(view)), { open: null, mark: "show-chart", step: 0 });
     // the table's settings: one switch, the one that changes something in this layout
-    assert.deepEqual(showPlan("subtotals", state(view)), { open: '[data-testid="view-settings"]', mark: "total-rowSubtotals", step: 1 });
+    assert.deepEqual(showPlan("subtotals", state(view)), { open: '[data-testid="view-settings"]', mark: "total-rowSubtotals", step: 2 });
     assert.equal(showPlan("subtotals", state({ rows: ["Region"], cols: ["Product", "Date"] })).mark, "total-colSubtotals");
     assert.equal(showPlan("grand-totals", state({ cols: ["Product"] })).mark, "total-grandTotalColumn");
     assert.equal(showPlan("expand-collapse", state(view, { display: "both" })).open, '[data-testid="table-settings"]');
-    assert.deepEqual(showPlan("grand-totals", chart), { open: null, mark: "show-table", card: "toTable" });
+    assert.deepEqual(showPlan("grand-totals", chart), { open: null, mark: "show-table", step: 0 });
     // a control that draws no mark of its own: by its selector
     assert.deepEqual(["swap", "undo", "full-screen"].map((id) => showPlan(id, state(view)).select), ['[data-testid="swap"]', '[data-testid="undo"]', '[data-testid="full-screen"]']);
     // a number of the table, or the tab Table while the chart alone shows
@@ -144,28 +146,26 @@ test("Show me of the toolbar and the result: what is in More now, what the resul
     assert.equal(showPlan("drill-down", state(view, { display: "chart" })).mark, "show-table");
     // saving, or the link alone; Views in More: its entry there
     assert.deepEqual(showPlan("share", state(view)), { open: '[data-testid="views"]', mark: "save-as", step: 1 });
-    assert.deepEqual(showPlan("share", state(view, { features: { ...FEATURES, save: false } })), { open: '[data-testid="views"]', mark: "copy-link", step: 2 });
+    assert.deepEqual(showPlan("share", state(view, { features: { ...FEATURES, save: false } })), { open: '[data-testid="views"]', mark: "copy-link", step: 3 });
     assert.deepEqual(showPlan("share", state(view, { features: { ...FEATURES, viewsInMore: true } })), { open: '[data-testid="more"]', mark: "more-views", step: 0 });
     assert.equal(showPlan("load-data", state(view)).mark, "load-file");
     assert.equal(showPlan("load-data", state(view, { features: { ...FEATURES, dataInMore: true } })).mark, "more-data");
     assert.deepEqual(showPlan("start-over", state(view)), { open: '[data-testid="start-over"]', mark: "reset", step: 1 });
+    assert.deepEqual(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } })).step, 0);
     assert.equal(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } })).mark, "more-reset");
 });
 
-test("every question's Show me: a mark, a card that is one of its steps or says to switch the tab, never a step only some reports show", () => {
+test("every question's Show me: one mark, and a card that says one of the steps the answer shows", () => {
     const view = { rows: ["Region", "Date"], cols: ["Product", "Units"], values: [{ field: "Units", agg: "sum" }] };
     for (const display of ["table", "chart", "both"]) {
-        for (const topic of HELP_TOPICS) {
-            const plan = showPlan(topic.id, state(view, { display }));
-            assert.equal(plan.none, undefined, `${topic.id}: ${plan.none}`);
-            assert.ok(Boolean(plan.mark) !== Boolean(plan.select), `${topic.id}: one mark`);
-            if (plan.card) {
-                assert.ok(["toTable", "toChart"].includes(plan.card), topic.id);
-            } else {
+        for (const more of [false, true]) {
+            const features = { ...FEATURES, viewsInMore: more, dataInMore: more, startOverInMore: more, zonesFolded: more, tableHidden: display === "chart", chartHidden: display === "table" };
+            for (const topic of HELP_TOPICS) {
+                const plan = showPlan(topic.id, state(view, { display, features }));
+                assert.equal(plan.none, undefined, `${topic.id}: ${plan.none}`);
+                assert.ok(Boolean(plan.mark) !== Boolean(plan.select), `${topic.id}: one mark`);
                 const step = topic.steps[plan.step];
-                assert.ok(step, `${topic.id}: step ${plan.step}`);
-                // the card says a step that shows in the answer too (FEATURES has every feature, nothing in More)
-                assert.equal(step.needs === undefined || FEATURES[step.needs] === true, true, `${topic.id}: ${step.en}`);
+                assert.ok(step && offeredSteps(topic, features).includes(step), `${topic.id} (${display}, in More ${more}): step ${plan.step} is not in the answer`);
             }
         }
     }
@@ -179,7 +179,15 @@ test("a question the report does not offer is not listed; a step only where the 
     assert.deepEqual(offeredSteps(share, { ...none, link: true }).map((s) => s.needs), ["link"]);
     assert.deepEqual(offeredSteps(share, FEATURES).map((s) => s.needs), ["save", "link"]);
     // Views in More (a phone): the answer says so first (H2 of the review)
-    assert.deepEqual(offeredSteps(share, { ...FEATURES, viewsInMore: true }).map((s) => s.needs), ["viewsInMore", "save", "link"]);
+    assert.deepEqual(offeredSteps(share, { ...FEATURES, viewsInMore: true }).map((s) => s.needs), ["viewsInMore", ["save", "viewsInMore"], "link"]);
+    // Start over in More: one step says where, the toolbar's step does not show (UX review of round 3)
+    const startOver = HELP_TOPICS.find((t) => t.id === "start-over");
+    assert.deepEqual(offeredSteps(startOver, { ...FEATURES, startOverInMore: true }).map((s) => s.needs ?? s.unless), ["startOverInMore", undefined]);
+    assert.deepEqual(offeredSteps(startOver, FEATURES).map((s) => s.unless ?? null), ["startOverInMore", null]);
+    // the other tab shown: the answer says first to switch to it
+    const legend = HELP_TOPICS.find((t) => t.id === "legend");
+    assert.equal(helpText(offeredSteps(legend, { ...FEATURES, chartHidden: true })[0].en, helpNames(MENU.en, "Date")), "The chart is not shown now: switch to the tab “Chart” first.");
+    assert.equal(offeredSteps(legend, FEATURES).length, 2);
     // the zones folded away: a field's menu is behind their heading, the answer says so first
     const filter = HELP_TOPICS.find((t) => t.id === "filter");
     assert.equal(offeredSteps(filter, FEATURES).length, 3);

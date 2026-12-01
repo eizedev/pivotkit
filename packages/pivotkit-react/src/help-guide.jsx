@@ -109,7 +109,7 @@ export async function startGuide(plan, text, { root, setGuide }) {
  * @param {HTMLElement | null} root
  * @param {HTMLElement | null} layer
  * @param {import("./use-help.js").Guide} guide
- * @param {React.RefObject<() => void>} end
+ * @param {React.MutableRefObject<() => void>} end
  */
 function useMarked(root, layer, { key, target, select }, end) {
     const [marked, setMarked] = useState(/** @type {HTMLElement | null} */ (null));
@@ -182,7 +182,8 @@ export function GuideCard({ guide, root, onEnd }) {
         if (!marked.closest(".pk-popover")) {
             marked.focus({ preventScroll: true });
         }
-        marked.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        // in a menu to its middle: the edge of a long menu fades out (levels.jsx: useMoreBelow)
+        marked.scrollIntoView?.({ block: marked.closest(".pk-popover") ? "center" : "nearest", inline: "nearest" });
         const onKey = (/** @type {KeyboardEvent} */ e) => {
             if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
                 end.current();

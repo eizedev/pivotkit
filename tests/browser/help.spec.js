@@ -242,7 +242,7 @@ test("sorting by the numbers: Show me marks the one entry the step names, Larges
     await page.getByTestId("help").click();
     await page.getByTestId("help-sort-value").click();
     const step = page.getByTestId("help-steps").getByRole("listitem").nth(1);
-    await expect(step).toHaveText(/^Choose “Largest (.+) first” or “Smallest \1 first”\. With two or more values, they are under “Sort by value”\.$/);
+    await expect(step).toHaveText(/^Choose “Largest (.+) first” or “Smallest \1 first”\. With two or more values, they are under “Sort by value”\. A click on the header of a value's column in the table sorts too\.$/);
     const said = await step.textContent();
     await page.getByTestId("help-show").click();
     const marked = page.locator("[data-pk-guided]");
@@ -260,13 +260,48 @@ test("a control that draws no mark of its own: Show me marks it, describes it an
     await page.getByTestId("help-show").click();
     const swap = page.getByTestId("swap");
     await expect(swap).toHaveAttribute("data-pk-guided", "");
-    await expect(page.getByTestId("help-card")).toHaveText("Click “Swap rows and columns” in the heading row of “Fields in the report”.");
+    await expect(page.getByTestId("help-card")).toHaveText("Click “Swap rows and columns” in the heading row of “Fields in the report”. On a phone, it shows its icon alone.");
     await expect.poll(() => swap.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
     await expect(swap).toHaveAttribute("aria-describedby", await page.getByTestId("help-card").getAttribute("id"));
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("help-card")).toHaveCount(0);
     await expect(swap).not.toHaveAttribute("data-pk-guided");
     await expect(swap).not.toHaveAttribute("aria-describedby");
+});
+
+test("a question about the chart while the table shows: the answer and Show me both start with the tab Chart", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-all").click();
+    await page.getByTestId("help-legend").click();
+    const first = "The chart is not shown now: switch to the tab “Chart” first.";
+    await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText(first);
+    await page.getByTestId("help-show").click();
+    await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "show-chart");
+    await expect(page.getByTestId("help-card")).toHaveText(first);
+    // on the chart: the step drops out, Show me opens Chart settings at Reference lines, the row
+    // whole in the menu's window, not under the fade at its edge (UX review of round 3)
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("show-chart")).toHaveAttribute("aria-selected", "true");
+    await page.getByTestId("help").click();
+    await page.getByTestId("help-all").click();
+    await page.getByTestId("help-reference-line").click();
+    await expect(page.getByTestId("help-steps").getByRole("listitem")).toHaveCount(2);
+    await page.getByTestId("help-show").click();
+    const marked = page.locator("[data-pk-guided]");
+    await expect(marked).toHaveAttribute("data-testid", "topic-lines");
+    await expect
+        .poll(() =>
+            marked.evaluate((el) => {
+                const r = el.getBoundingClientRect();
+                const body = el.closest(".pk-level-first, .pk-level-body") ?? el.closest(".pk-popover");
+                const b = body.getBoundingClientRect();
+                // the fade covers the last 3.5em of a list that goes on
+                const fade = body.hasAttribute("data-pk-more") ? 3.5 * parseFloat(getComputedStyle(body).fontSize) : 0;
+                return r.top >= b.top - 1 && r.bottom <= b.bottom - fade + 1;
+            })
+        )
+        .toBe(true);
 });
 
 test("on a phone the answer says first what is folded away or in More (H2 of the review)", async ({ page }) => {

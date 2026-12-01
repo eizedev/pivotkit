@@ -17,6 +17,7 @@ import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { useMoreBelow } from "./levels.jsx";
 import { refLabel } from "./names.js";
+import { sourceOf } from "./view-ops.js";
 import { Shortcuts } from "./shortcuts.jsx";
 import { HELP_TEXTS, docsHref, helpList, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "./help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan } from "./help-show.js";
@@ -63,7 +64,9 @@ export function helpReport({ props, bar, hidden, mod }) {
                 dataInMore: hidden.has("data"),
                 startOverInMore: hidden.has("startOver"),
                 // folded away (a phone folds them at first): a chip's menu is behind their heading
-                zonesFolded: Boolean(root()?.querySelector('[data-testid="zone-section"]:not([data-pk-open])'))
+                zonesFolded: Boolean(root()?.querySelector('[data-testid="zone-section"]:not([data-pk-open])')),
+                tableHidden: (props.display ?? view.display) === "chart",
+                chartHidden: (props.display ?? view.display) === "table"
             }
         })
     };
@@ -192,7 +195,8 @@ function OwnAnswer({ topic, t, lang, report, close }) {
 function Answer({ topic, labels, t, lang, report, close }) {
     const state = report.state();
     const plan = showPlan(topic.id, state);
-    const names = helpNames(labels, plan.field ?? "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod);
+    // a field's menu in the field list names the field, not its grouping ("Date", not "Date by month")
+    const names = helpNames(labels, plan.field ? sourceOf(state.view, plan.field) : "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod);
     const href = docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__);
     const show = () => {
         const root = report.root();
@@ -200,7 +204,7 @@ function Answer({ topic, labels, t, lang, report, close }) {
             return;
         }
         close();
-        void startGuide(plan, helpText(plan.card ? t[plan.card] : topic.steps[plan.step ?? 0][lang], names), { root, setGuide: report.setGuide });
+        void startGuide(plan, helpText(topic.steps[plan.step ?? 0][lang], names), { root, setGuide: report.setGuide });
     };
     return (
         <>
