@@ -26,15 +26,16 @@ fields, filtering and sorting, the table, charts, values, export and more.
     - Nothing in the report changes until you click, or until you choose **Do it for me**. A step
       that changes the report, such as **Add to Rows**, says so on its card. **Undo** takes it back.
     - The control a menu opens from, such as the field's chip, keeps its ring to the end. The rest
-      of the report is dimmed. On a phone, where the menu covers the chip, the menu's head carries
-      the ring and names the zone, such as "Team · Rows". The card stands above the menu there.
+      of the report is dimmed. Where the menu covers the chip, on a phone or in a short window, the
+      menu's head carries the ring and names the zone, such as "Team · Rows". On a phone the card
+      stands above the menu.
     - What has to open first is a step of its own: on a phone the zones or the field list, the tab
       **Chart** for a question about the chart, or **More** for a button that is in it.
     - Where a question needs a field that is in the data but not in the report, such as a date to
       group by month, the answer names that field. **Show me** adds it to **Rows** with you first.
       A question about dates or numbers is not listed where the data has none.
-    - **How do I save or share a view?** goes on to **Copy link** once you saved the view. Where the
-      application offers no link, the answer says so.
+    - **How do I save or share a view?** waits while you name the view, and goes on to **Copy link**
+      once you saved it. Where the application offers no link, the answer says so.
     - With the keyboard, the marked control has the focus: **Enter** takes the step. **Escape**
       ends it.
     - A control that does nothing now, such as **Reset** at the start view, is not marked. The

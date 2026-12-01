@@ -30,7 +30,7 @@ test("the questions in six groups, the twelve asked most marked first, every tex
     assert.ok(FIRST.length <= HELP_LIST);
     // the questions added with the list's level "All questions" (#919)
     assert.deepEqual(HELP_TOPICS.filter((t) => !t.top).map((t) => t.id), ["filter-rule", "number-ranges", "subtotals", "grand-totals", "expand-collapse", "swap", "chart-type", "value-labels", "legend", "chart-title", "reference-line", "chart-image", "summarize", "number-format", "highlight", "rename", "export-csv", "print", "undo", "start-over", "full-screen"]);
-    // offered only where the report does so, or where its data has a field of that type (owner decision of 1 December)
+    // offered only where the report does so, or where its data has a field of that type
     assert.deepEqual(HELP_TOPICS.filter((t) => t.needs).map((t) => [t.id, t.needs]), [["date-range", "date"], ["group-dates", "date"], ["number-ranges", "number"], ["drill-down", "drillDown"], ["share", "share"], ["load-data", "import"], ["full-screen", "fullScreen"]]);
     assert.equal(new Set(HELP_TOPICS.map((t) => t.id)).size, HELP_TOPICS.length, "topic ids are unique");
     // in the order of their groups, so the list and All questions read top down
@@ -145,7 +145,7 @@ test("a field the question needs that is in the data, not in Rows or Columns: th
     assert.deepEqual([numbers.notice, numbers.field, short(numbers).at(-1)], ["needNumber", "Units", ["topic-bins"]]);
     // the notice names the field and says what Show me does, in English and German
     const names = { ...helpNames(MENU.en, "Date"), showMe: HELP_TEXTS.en.showMe };
-    assert.equal(helpText(HELP_TEXTS.en.needDate, names), "There is no date field in Rows or Columns yet. This data has one: “Date”. “Show me” adds it to Rows with you first.");
+    assert.equal(helpText(HELP_TEXTS.en.needDate, names), "There is no date field in Rows or Columns yet. This data has one: “Date”. “Show me” first shows you how to add it to Rows.");
     // a type the data does not have: the question is not listed at all (help-show.js: offered)
     const groupDates = HELP_TOPICS.find((t) => t.id === "group-dates");
     assert.deepEqual([offered(groupDates, { ...FEATURES, date: false }), offered(groupDates, FEATURES)], [false, true]);
@@ -181,13 +181,14 @@ test("Show me of the toolbar and the result: the button its menu opens from, the
     assert.deepEqual(short(showPlan("drill-down", chart))[0], ["show-table", "prep"]);
     // saving, then the link, its menu opened again once the view is saved; without a link, saving and a sentence
     const share = showPlan("share", state(view));
-    assert.deepEqual([short(share), share.steps[2].via, share.note], [[['[data-testid="views"]', "origin"], ["save-as"], ["copy-link"]], ['[data-testid="views"]'], undefined]);
+    // saving a view: its entry, then the level that names it (done once it goes), then the link
+    assert.deepEqual([short(share), share.steps[2].gone, share.steps[3].via, share.note], [[['[data-testid="views"]', "origin"], ["save-as"], ['.pk-popover [data-testid="level-saveAs"]'], ["copy-link"]], true, ['[data-testid="views"]'], undefined]);
     assert.deepEqual(short(showPlan("share", state(view, { features: { ...FEATURES, save: false } }))), [['[data-testid="views"]', "origin"], ["copy-link"]]);
     const noLink = showPlan("share", state(view, { features: { ...FEATURES, link: false } }));
-    assert.deepEqual([short(noLink), noLink.note], [[['[data-testid="views"]', "origin"], ["save-as"]], "noLink"]);
+    assert.deepEqual([short(noLink), noLink.note], [[['[data-testid="views"]', "origin"], ["save-as"], ['.pk-popover [data-testid="level-saveAs"]']], "noLink"]);
     // Views in More (a phone): More, its entry Views…, and More again for the link
     const inMore = showPlan("share", state(view, { features: { ...FEATURES, viewsInMore: true } }));
-    assert.deepEqual([short(inMore), inMore.steps[3].via], [[['[data-testid="more"]', "origin"], ["more-views"], ["save-as"], ["copy-link"]], ['[data-testid="more"]', '[data-testid="more-views"]']]);
+    assert.deepEqual([short(inMore), inMore.steps[4].via], [[['[data-testid="more"]', "origin"], ["more-views"], ["save-as"], ['.pk-popover [data-testid="level-saveAs"]'], ["copy-link"]], ['[data-testid="more"]', '[data-testid="more-views"]']]);
     assert.deepEqual(short(showPlan("load-data", state(view))).at(-1), ["load-file"]);
     assert.deepEqual(short(showPlan("load-data", state(view, { features: { ...FEATURES, dataInMore: true } }))), [['[data-testid="more"]', "origin"], ["more-data"], ["load-file"]]);
     assert.deepEqual(short(showPlan("start-over", state(view))), [['[data-testid="start-over"]', "origin"], ["reset"]]);

@@ -8,8 +8,9 @@
  * a toolbar button in More); a field the question needs that is in the data but not in Rows or Columns
  * is added first (`notice` says which). The control a menu opens from is the `origin`: its ring stays
  * until the end. Where the report has nothing to show (no field in Rows, an entry that is greyed out
- * now), the sentence that says why (`none`). Pure, tested without a DOM. An own question's "Show me"
- * rings an element of the page instead (hostElement).
+ * now), the sentence that says why (`none`). The plans are pure, tested without a DOM. An own
+ * question's "Show me" rings an element of the page instead (hostElement, which reads the page, as
+ * `shows` does).
  *
  * Controls are found as the browser tests find them, by their test ids and zones.
  */
@@ -45,6 +46,7 @@ import { CARD } from "./help-topics.js";
  * @property {true} [prep]  it opens what the next step's control is in: skipped where that shows already
  * @property {true} [keep]  the last step, where the reader picks one or more: a click there does not end it
  * @property {string[]} [via]  the buttons that open the menu again where it closed meanwhile (a view saved)
+ * @property {true} [gone]  done once its control goes (the level that names a view, saved or left)
  */
 
 /**
@@ -61,7 +63,7 @@ import { CARD } from "./help-topics.js";
 const quoted = (/** @type {string} */ text) => text.replace(/["\\]/g, "\\$&").replace(/[\n\r\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 
 /** A control by its test id. */
-const testId = (/** @type {string} */ id) => `[data-testid="${quoted(id)}"]`;
+export const testId = (/** @type {string} */ id) => `[data-testid="${quoted(id)}"]`;
 
 /** A chip's menu button in a zone. */
 const chip = (/** @type {string} */ zone) => `[data-zone="${zone}"] [data-testid^="chip-menu-"]`;
@@ -189,7 +191,7 @@ function sortValue(state) {
 function settingsPlan({ display }, kind, entry, say = 2) {
     const other = display !== "both" && display !== kind;
     const button = testId(display === "both" ? `${kind}-settings` : "view-settings");
-    return { steps: [...(other ? [{ key: `show-${kind}`, say: kind === "table" ? CARD.tableFirst : CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), { select: button, say: 1, origin: button }, { ...entry, say }] };
+    return { steps: [...(other ? [{ key: `show-${kind}`, say: kind === "table" ? CARD.tableFirst : CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), { select: button, say: CARD.openMenu, origin: button }, { ...entry, say }] };
 }
 
 /** The one switch of the totals that changes something in this layout (`keys` in order), else why none does. @param {ShowState} state @param {string[]} keys @param {string} none @returns {ShowPlan} */
@@ -206,7 +208,8 @@ function share({ features }) {
     const open = inMoreOr(features.viewsInMore, "views", "more-views");
     // after the view is saved the menu has closed: it opens again at Copy link
     const via = features.viewsInMore ? [testId("more"), testId("more-views")] : [testId("views")];
-    const save = features.save ? [{ key: "save-as", say: CARD.choose }] : [];
+    // the level that names the view: the step is done once it goes (saved, or Back)
+    const save = features.save ? [{ key: "save-as", say: CARD.choose }, { select: `.pk-popover ${testId("level-saveAs")}`, say: CARD.nameView, gone: /** @type {const} */ (true) }] : [];
     const link = features.link ? [{ key: "copy-link", say: 3, via }] : [];
     return { steps: [...open, ...save, ...link], note: features.link ? undefined : "noLink" };
 }
@@ -248,7 +251,7 @@ const PLANS = Object.freeze({
     legend: (state) => settingsPlan(state, "chart", { key: "topic-legend" }),
     "chart-title": (state) => settingsPlan(state, "chart", { key: "topic-title" }),
     "reference-line": (state) => settingsPlan(state, "chart", { key: "topic-lines" }),
-    "chart-image": ({ display }) => ({ steps: [...(display === "table" ? [{ key: "show-chart", say: CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), ...toolbarMenu("export"), { key: "export-png", say: 1 }] }),
+    "chart-image": ({ display }) => ({ steps: [...(display === "table" ? [{ key: "show-chart", say: CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), ...toolbarMenu("export"), { key: "export-png", say: CARD.choose }] }),
     // the switch that changes something in this layout, Rows' first; none greyed out: why there is none
     subtotals: (state) => totalPlan(state, state.view.rows.length < 2 && state.view.cols.length >= 2 ? ["colSubtotals"] : ["rowSubtotals", "colSubtotals"], "noSubtotals"),
     "grand-totals": (state) => totalPlan(state, ["grandTotalRow", "grandTotalColumn"], "noAxis"),
@@ -258,14 +261,15 @@ const PLANS = Object.freeze({
     swap: ({ view }) => (view.rows.length + view.cols.length ? { steps: [{ select: testId("swap"), say: 0 }] } : { none: "noAxis" }),
     // the number of the table the arrow keys start from (its tab stop, table.jsx), the tab Table first
     "drill-down": ({ view, display }) => (view.values.length ? { steps: [...(display === "chart" ? [{ key: "show-table", say: CARD.tableFirst, prep: /** @type {const} */ (true) }] : []), { select: `${testId("pivot-table")} td[tabindex="0"]`, say: 0 }] } : { none: "noValue" }),
-    export: () => ({ steps: [...toolbarMenu("export"), { key: "export-xlsx", say: 0 }] }),
-    "export-csv": () => ({ steps: [...toolbarMenu("export"), { key: "export-csv", say: 0 }] }),
-    print: () => ({ steps: [...toolbarMenu("export"), { key: "export-print", say: 0 }] }),
+    // the menu open: the entry by its own words, not the answer's "Open Export and choose …"
+    export: () => ({ steps: [...toolbarMenu("export"), { key: "export-xlsx", say: CARD.choose }] }),
+    "export-csv": () => ({ steps: [...toolbarMenu("export"), { key: "export-csv", say: CARD.choose }] }),
+    print: () => ({ steps: [...toolbarMenu("export"), { key: "export-print", say: CARD.choose }] }),
     share,
-    "load-data": ({ features }) => ({ steps: [...inMoreOr(features.dataInMore, "data", "more-data"), { key: "load-file", say: 1 }] }),
+    "load-data": ({ features }) => ({ steps: [...inMoreOr(features.dataInMore, "data", "more-data"), { key: "load-file", say: CARD.choose }] }),
     // Reset greyed out (the start view shows): why, instead of marking it
     "start-over": ({ features }) =>
-        features.resetOff ? { none: "atStart" } : { steps: features.startOverInMore ? [...toolbarMenu("more"), { key: "more-reset", say: 0 }] : [...toolbarMenu("start-over"), { key: "reset", say: 1 }] },
+        features.resetOff ? { none: "atStart" } : { steps: features.startOverInMore ? [...toolbarMenu("more"), { key: "more-reset", say: CARD.choose }] : [...toolbarMenu("start-over"), { key: "reset", say: CARD.choose }] },
     // Undo greyed out (nothing changed yet): why
     undo: ({ features }) => (features.undoOff ? { none: "nothingToUndo" } : { steps: [{ select: testId("undo"), say: 0 }] }),
     "full-screen": () => ({ steps: [{ select: testId("full-screen"), say: 0 }] })

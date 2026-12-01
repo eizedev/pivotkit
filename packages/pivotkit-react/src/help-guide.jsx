@@ -20,7 +20,7 @@ import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hasTopLayer, LayerContext, useTopLayer } from "./popover.jsx";
 import { fromOrigin, viewportOf } from "./place.js";
-import { hostElement, shows } from "./help-show.js";
+import { hostElement, shows, testId } from "./help-show.js";
 import { dimHoles, dimPath, placeCard } from "./help-place.js";
 import { HELP_TEXTS } from "./help-topics.js";
 import { useIsoLayoutEffect } from "./iso.js";
@@ -52,7 +52,7 @@ function stepElement(root, layer, step, current) {
     if (step.target) {
         return hostElement(root, step.target);
     }
-    const selector = step.select ?? (current ? `[${MARK}]` : `[data-testid="${String(step.key).replace(/["\\]/g, "\\$&")}"]`);
+    const selector = step.select ?? (current ? `[${MARK}]` : testId(String(step.key)));
     /** @type {HTMLElement[]} */
     let found = [];
     try {
@@ -102,8 +102,20 @@ function useMarked(root, layer, guide, act) {
         const clicked = new Set();
         const check = () => {
             const el = stepElement(root, layer, step, true);
-            if (found && !el) {
-                act.current.end();
+            if (found && !el && step.via) {
+                // gone with its menu's first level (the reader saves a view): waits, opens it again
+                found.removeAttribute(MARK);
+                found.style.removeProperty("box-shadow");
+                found = null;
+                since = performance.now();
+                setMarked({ el: null, guide });
+            } else if (found && !el) {
+                // a step done once its control goes (a view named and saved) takes the next one
+                if (step.gone) {
+                    act.current.next();
+                } else {
+                    act.current.end();
+                }
                 return;
             }
             // drawn anew (the settings' button of the tab just switched to): the mark goes with it
@@ -197,8 +209,9 @@ function useOrigin(guide, marked) {
 }
 
 /**
- * Where the origin's ring goes: around the origin, or, where the marked control is in a bottom sheet
- * that covers the origin, around the words of the sheet's head (the field's name), with the zone.
+ * Where the origin's ring goes: around the origin, or, where the menu the marked control is in covers
+ * the origin (a bottom sheet, a menu over the chip in a short window), around the words of the menu's
+ * head (the field's name), with the zone; where the menu has no head, nowhere.
  * @param {HTMLElement} marked
  * @param {{ el: HTMLElement, from?: string } | null} origin
  * @param {Record<string, string>} zones
@@ -208,11 +221,15 @@ function originBox(marked, origin, zones) {
     if (!origin?.el.isConnected) {
         return null;
     }
-    const sheet = marked.closest(".pk-sheet");
-    if (!sheet || sheet.contains(origin.el)) {
-        return { box: origin.el.getBoundingClientRect(), from: null };
+    const menu = marked.closest(".pk-popover");
+    const box = origin.el.getBoundingClientRect();
+    const m = menu?.getBoundingClientRect();
+    // the menu covers it (a bottom sheet, a menu over the chip in a short window): the ring goes to the menu's head
+    const covered = Boolean(menu && m && !menu.contains(origin.el) && (menu.classList.contains("pk-sheet") || (m.left < box.right && box.left < m.right && m.top < box.bottom && box.top < m.bottom)));
+    if (!menu || !covered) {
+        return { box, from: null };
     }
-    const head = sheet.querySelector('[data-testid="menu-head"]');
+    const head = menu.querySelector('[data-testid="menu-head"]');
     if (!head) {
         return null;
     }
@@ -241,14 +258,15 @@ function useReader(root, layer, guide, card, act) {
             return undefined;
         }
         const step = guide.steps[guide.at];
-        const single = guide.steps.length === 1;
+        // an own question's ring on the page: its card alone, which the reader's next press or key ends
+        const single = Boolean(step.target);
         const last = guide.at === guide.steps.length - 1;
         const control = () => stepElement(root, layer, step, true);
         const onKey = (/** @type {KeyboardEvent} */ e) => {
             const el = control();
             if (e.key === "Escape" || (single && (e.key === "Enter" || e.key === " "))) {
                 act.current.end();
-            } else if ((e.key === "Enter" || e.key === " ") && el && e.composedPath().includes(el) && !el.matches("button, input, select, textarea, a")) {
+            } else if ((e.key === "Enter" || e.key === " ") && el && e.composedPath().includes(el) && !el.matches("button, input, select, textarea, a") && !(step.keep && last) && !step.gone) {
                 // a control that acts on its keys, not on a click (a number of the table)
                 act.current.next();
             }
@@ -261,7 +279,7 @@ function useReader(root, layer, guide, card, act) {
             }
             if (!e.composedPath().includes(el)) {
                 act.current.end();
-            } else if (!(step.keep && last)) {
+            } else if (!(step.keep && last) && !step.gone) {
                 act.current.next();
             }
         };
@@ -329,10 +347,20 @@ function cardSpot(marked, card) {
     const sheet = Boolean(menu?.classList.contains("pk-sheet"));
     const size = { width: card.offsetWidth, height: card.offsetHeight };
     const viewport = viewportOf(card.ownerDocument);
-    const beside = menu ? menu.getBoundingClientRect() : box;
-    const at = placeCard(box, beside, size, viewport, menu && !sheet ? ["right", "left", "below", "above"] : sheet ? ["above"] : ["below", "above", "right", "left"]);
-    return sheet && !at.side ? { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above"]) } : { box, beside, sheet, at };
+    if (menu) {
+        const at = placeCard(box, menu.getBoundingClientRect(), size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"]);
+        return sheet && !at.side ? { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above"]) } : { box, beside: menu.getBoundingClientRect(), sheet, at };
+    }
+    // outside a menu, beside the group of controls it is one of, not over its neighbours: the field
+    // list (right of it), the zones, the toolbar, the tabs (below them); else at the control
+    const group = /** @type {HTMLElement | null} */ (marked.closest(GROUPS));
+    const list = Boolean(group?.matches('[data-testid="field-list"]'));
+    const at = group ? placeCard(box, group.getBoundingClientRect(), size, viewport, list ? ["right", "left"] : ["below", "above"]) : null;
+    return at?.side && group ? { box, beside: group.getBoundingClientRect(), sheet, at } : { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above", "right", "left"]) };
 }
+
+/** The groups of controls the card stands beside, not over: the field list, the zones, the toolbar, the tabs. */
+const GROUPS = '[data-testid="field-list"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs';
 
 /** The words a control shows (its first line), else its name for a screen reader. @param {HTMLElement} el */
 const nameOf = (el) => (el.innerText || el.textContent || "").trim().split("\n")[0] || el.getAttribute("aria-label") || el.title;
@@ -364,8 +392,9 @@ function usePlace(marked, root, layer, card, origin, zones, hostTarget, act) {
         const settled = performance.now() + SETTLE_MS;
         const forced = Boolean(el.ownerDocument.defaultView?.matchMedia?.("(forced-colors: active)").matches);
         const run = () => {
+            // gone or hidden: useMarked ends the guide, or waits where the step's menu opens again
             if (!marked.isConnected || !marked.getClientRects().length) {
-                act.current.end();
+                frame = requestAnimationFrame(run);
                 return;
             }
             if (!marked.closest(".pk-popover") && performance.now() < settled) {
@@ -422,7 +451,7 @@ const boxStyle = ({ top, left, width, height }) => ({ top, left, width, height }
  * The card of a guide of several steps: its arrow at the control, "Step 2 of 3" and the step (shown at
  * once, so the card has its size from the start, and said a moment later), and Do it for me or Done.
  * @param {{ cardRef: React.MutableRefObject<HTMLDivElement | null>, topLayer: object, style: object, place: any, parent: string | undefined,
- *   stepOf: string, text: string, said: string, lang: string | undefined, textId: string, last: boolean, t: any, onDo: () => void, onEnd: () => void }} props
+ *   stepOf: string, text: string, said: string, lang: string | undefined, textId: string, last: boolean, t: any, onDo: (() => void) | null, onEnd: () => void }} props
  */
 function StepsCard({ cardRef, topLayer, style, place, parent, stepOf, text, said, lang, textId, last, t, onDo, onEnd }) {
     const keep = (/** @type {React.MouseEvent} */ e) => e.preventDefault();
@@ -430,20 +459,25 @@ function StepsCard({ cardRef, topLayer, style, place, parent, stepOf, text, said
         <div ref={cardRef} {...topLayer} className="pk-guide-card pk-guide-steps" data-pk-parent={parent} style={style} data-testid="help-card">
             {place?.side ? <span className={`pk-guide-arrow pk-guide-arrow-${place.side}`} style={place.side === "right" || place.side === "left" ? { top: place.arrow } : { left: place.arrow }} aria-hidden="true" /> : null}
             <p className="pk-guide-text" aria-hidden="true">
-                <span className="pk-guide-count" data-testid="help-card-count">
-                    {stepOf}
-                </span>
+                {stepOf ? (
+                    <span className="pk-guide-count" data-testid="help-card-count">
+                        {stepOf}
+                    </span>
+                ) : null}
                 <span lang={lang} data-testid="help-card-text">
                     {text}
                 </span>
             </p>
             <p id={textId} role="status" className="pk-sr" lang={lang}>
-                {said ? `${stepOf}. ${said}` : ""}
+                {said ? [stepOf, said].filter(Boolean).join(". ") : ""}
             </p>
-            {/* a press keeps the focus on the marked control, and its menu open (data-pk-parent) */}
-            <button type="button" className="pk-btn pk-guide-btn" onMouseDown={keep} onClick={last ? onEnd : onDo} data-testid={last ? "help-done" : "help-do"}>
-                {last ? t.done : t.doIt}
-            </button>
+            {/* a press keeps the focus on the marked control, and its menu open (data-pk-parent); a step
+                the reader does in a form (naming a view) has no Do it for me */}
+            {last || onDo ? (
+                <button type="button" className="pk-btn pk-guide-btn" onMouseDown={keep} onClick={last ? onEnd : (onDo ?? undefined)} data-testid={last ? "help-done" : "help-do"}>
+                    {last ? t.done : t.doIt}
+                </button>
+            ) : null}
         </div>
     );
 }
@@ -475,7 +509,7 @@ export function GuideCard({ guide, root, zones, onStep, onEnd }) {
     useDescribed(marked, Boolean(step.target), textId);
     const place = usePlace(marked, root, layer, card, origin, zones, Boolean(step.target), act);
     // the control's own words fill `{name}`: what it shows, else its name for a screen reader
-    const text = marked && step.text.includes("{name}") ? fill(step.text, { name: nameOf(marked) }) : step.text;
+    const text = marked && !step.target && step.text.includes("{name}") ? fill(step.text, { name: nameOf(marked) }) : step.text;
     const said = useSaid(marked, text);
     const [top] = useState(() => hasTopLayer());
     // after the menu: drawn above it, a bottom sheet too; the dimming first, the card last
@@ -501,7 +535,7 @@ export function GuideCard({ guide, root, zones, onStep, onEnd }) {
                 </div>
             ) : null}
             {step.target ? <div ref={ring} {...topLayer} className="pk-guide-ring" style={place?.ring ?? hidden} data-testid="help-ring" /> : null}
-            {count === 1 ? (
+            {step.target ? (
                 <div ref={card} {...topLayer} id={textId} className="pk-guide-card" role="status" lang={step.lang} style={place?.card ?? hidden} data-testid="help-card">
                     {said}
                 </div>
@@ -512,14 +546,14 @@ export function GuideCard({ guide, root, zones, onStep, onEnd }) {
                     style={place?.card ?? hidden}
                     place={place}
                     parent={marked.closest(".pk-popover")?.id}
-                    stepOf={fill(t.stepOf, { n: guide.at + 1, m: count })}
+                    stepOf={count > 1 ? fill(t.stepOf, { n: guide.at + 1, m: count }) : ""}
                     text={text}
                     said={said}
                     lang={step.lang}
                     textId={textId}
                     last={last}
                     t={t}
-                    onDo={() => marked.click()}
+                    onDo={step.gone ? null : () => marked.click()}
                     onEnd={onEnd}
                 />
             )}

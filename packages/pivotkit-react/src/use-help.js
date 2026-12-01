@@ -18,18 +18,10 @@ import { fullScreenSupported } from "./use-big-result.js";
 const helpMode = (value) => (value === false || value === "false" ? "off" : value === "more" ? "more" : "on");
 
 /**
- * @typedef {object} GuideStep  one control "Show me" marks (help-show.js plans them, help-guide.jsx walks them)
- * @property {string} [key]  the report's control by its key
- * @property {string} [select]  or, where it draws no mark of its own, by its selector, the `nth` match
- * @property {number} [nth]
- * @property {string} [target]  or the page's element by its id (an own question's)
- * @property {string} text  what its card says; `{name}`: the words the control shows
- * @property {string} [lang]  the text's language, where it is not the report's
- * @property {string} [origin]  the menu opens from here: this control's closest match is marked to the end
- * @property {string} [from]  the origin's zone, named in a bottom sheet's head
- * @property {boolean} [prep]  skipped where the next step's control shows already
- * @property {boolean} [keep]  the last step, where a click does not end it
- * @property {string[]} [via]  the buttons that open its menu again
+ * @typedef {Omit<import("./help-show.js").ShowStep, "say"> & { target?: string, text: string, lang?: string }} GuideStep
+ *   one control "Show me" marks, as help-show.js plans it, or the page's element of an own question by
+ *   its id (`target`); with what its card says (`{name}`: the words the control shows) and its language
+ *   where it is not the report's
  * @typedef {{ steps: GuideStep[], at: number, lang: "en" | "de" }} Guide  "Show me" running: its steps and the one now
  * @typedef {object} HelpState
  * @property {Guide | null} guide  "Show me" running: its steps and the one it marks now (help-guide.jsx)

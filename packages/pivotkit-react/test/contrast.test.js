@@ -42,7 +42,9 @@ const TEXT = [
     // the "Learn more" link of a description, the "i" while hovered, the x of a tip
     ["--pk-accent", "--pk-surface-raised"], ["--pk-accent", "--pk-surface-3"], ["--pk-muted", "--pk-note"],
     // a subtotal's label and value, and a subtotal column's header (muted, as every header)
-    ["--pk-text", "--pk-total"], ["--pk-muted", "--pk-total"], ["--pk-muted", "--pk-total-strong"]
+    ["--pk-text", "--pk-total"], ["--pk-muted", "--pk-total"], ["--pk-muted", "--pk-total-strong"],
+    // Show me's card: its step count in the frame's colour, its text; the zone after the origin in a sheet's head
+    ["--pk-guide-card-border", "--pk-guide-card-bg"], ["--pk-guide-card-text", "--pk-guide-card-bg"], ["--pk-muted", "--pk-surface-raised"]
 ];
 const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["--pk-drop-border", "--pk-surface-2"], ["--pk-drop-border", "--pk-surface"], ["--pk-type-number", "--pk-surface"], ["--pk-type-string", "--pk-surface"], ["--pk-type-date", "--pk-surface"], ["--pk-type-boolean", "--pk-surface"],
     // the edge of a menu's text fields and selects
@@ -52,7 +54,9 @@ const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["
     // the sort marks of a header (#920), the sorted arrow and the up-down mark of any other: on the
     // header, on a header pointed at, on a subtotal column's header and on the Grand Total's
     ["--pk-sort-arrow", "--pk-surface-2"], ["--pk-sort-arrow", "--pk-surface-3"], ["--pk-sort-arrow", "--pk-total"], ["--pk-sort-arrow", "--pk-total-strong"],
-    ["--pk-sort-arrow-rest", "--pk-surface-2"], ["--pk-sort-arrow-rest", "--pk-surface-3"], ["--pk-sort-arrow-rest", "--pk-total"], ["--pk-sort-arrow-rest", "--pk-total-strong"]];
+    ["--pk-sort-arrow-rest", "--pk-surface-2"], ["--pk-sort-arrow-rest", "--pk-surface-3"], ["--pk-sort-arrow-rest", "--pk-total"], ["--pk-sort-arrow-rest", "--pk-total-strong"],
+    // Show me's rings around a control and the origin, on the report and on a menu
+    ["--pk-guide-ring", "--pk-surface"], ["--pk-guide-ring", "--pk-surface-raised"], ["--pk-guide-ring", "--pk-surface-2"], ["--pk-guide-origin", "--pk-surface"], ["--pk-guide-origin", "--pk-surface-2"]];
 
 const ZONES = ["--pk-zone-rows", "--pk-zone-columns", "--pk-zone-values", "--pk-zone-filters"];
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

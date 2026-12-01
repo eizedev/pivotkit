@@ -142,7 +142,7 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
 
 - Help where people need it ([small screens, menus and tips](use/layout.md), [behaviour reference](use/behaviour.md)):
     - **How do I…?**: the questions people ask most, all questions by group, the application's own,
-      and **Show me**, which opens the menu and marks the entry to choose ([help](use/help.md)).
+      and **Show me**, which walks you through the steps in the report ([help](use/help.md)).
     - An **i** next to each zone, each field the application describes and each setting that needs
       one.
     - Tips one at a time above the result.
