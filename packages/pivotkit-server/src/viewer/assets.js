@@ -51,15 +51,16 @@ function elementDir() {
 }
 
 /**
- * Why the installed pivotkit-element cannot serve the page, or null: a version outside the range
- * pivotkit-server needs (its optional peer dependency) has a report that cannot read rows from the
- * server. Null too where it is not installed (viewerAssets' `ready` says that).
+ * The warning for an installed pivotkit-element outside the range this pivotkit-server was tested
+ * with (its optional peer dependency), or null. Such a version may well work, so the warning says
+ * it is untested and what to do if its reports show no rows. Null too where it is not installed
+ * (viewerAssets' `ready` says that).
  * @param {string | null} [file]  its package.json (tests); the one installed next to pivotkit-server
  * @returns {string | null}
  */
 export function elementProblem(file = elementPackage()) {
     const version = file ? createRequire(import.meta.url)(file).version : null;
-    return version && fitsRange(ELEMENT_RANGE, version) === false ? `pivotkit-element ${version} is installed, but the viewer page needs ${ELEMENT_RANGE}: its report cannot read rows from the server; ${ELEMENT_INSTALL}` : null;
+    return version && fitsRange(ELEMENT_RANGE, version) === false ? `pivotkit-element ${version} is installed; this pivotkit-server was tested with ${ELEMENT_RANGE}. The viewer page may work, but it is not tested with this version: if its reports show no rows, ${ELEMENT_INSTALL}` : null;
 }
 
 /**

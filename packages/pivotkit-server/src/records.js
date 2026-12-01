@@ -195,7 +195,7 @@ export function createRecords(context) {
      * The answer to a rows request (the body read and parsed; the caller signed in).
      * @param {Record<string, any>} input
      * @param {import("./registry.js").Caller} caller
-     * @param {{ signal?: AbortSignal, entry: Record<string, unknown> }} how  entry: the request's log line (its fields)
+     * @param {{ signal?: AbortSignal, entry: Record<string, unknown> }} how  entry: the request's log line (its fields; `limit` names the limit an answer was over)
      * @returns {Promise<Response>}
      */
     async function answer(input, caller, how) {
@@ -237,18 +237,20 @@ export function createRecords(context) {
                 await writer.stop();
                 return chosen.refused;
             }
-            const maxRows = sourceMaxRowsOf(options, input.source);
+            const { maxRows, setting } = sourceMaxRowsOf(options, input.source);
             const rowsShown = resolved.policy.rows !== false;
             // a parameter is a way out only where the source takes one the caller sends (not bound to a claim)
             const sendsParams = Object.values(options.sources?.[input.source]?.params ?? {}).some((p) => p?.claim === undefined);
             // the limit goes into the problem too (maxRows, maxCells), so a page can say it in its own words
             if (head.rows > maxRows) {
                 await writer.stop();
+                how.entry.limit = setting;
                 return problemOf(new OperationError("LIMIT_EXCEEDED", `this source has too many rows to open here (${rowsShown ? `${count(head.rows)}, ` : ""}the limit is ${count(maxRows)}); ${sendsParams ? "filter it with a parameter or " : ""}ask the operator`), { extra: { maxRows } });
             }
             const cells = head.rows * chosen.columns.length;
             if (cells > bounds.maxCells) {
                 await writer.stop();
+                how.entry.limit = "rest.records.maxCells";
                 return problemOf(new OperationError("LIMIT_EXCEEDED", `this answer has too many values to open here (${rowsShown ? `${count(cells)} cells, ` : ""}the limit is ${count(bounds.maxCells)}); ask for fewer fields${sendsParams ? ", filter with a parameter" : ""} or ask the operator`), { extra: { maxCells: bounds.maxCells } });
             }
             const id = requestId();

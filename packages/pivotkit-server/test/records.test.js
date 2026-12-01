@@ -16,6 +16,7 @@ import { checkConfig, createContext, validateOptions } from "pivotkit-server";
 import { createRestHandler } from "pivotkit-server/rest";
 import { answeredType, columnPieces } from "../src/records-writer.js";
 import { recordsBoundsOf } from "../src/options/records.js";
+import { DOCS_SITE } from "../src/options/branding.js";
 import { createPlaces } from "../src/limits.js";
 import { call, factsOf, restServer, TOKEN, untilReady, workspace, runBin, runBinAsync } from "./helpers.js";
 import { localIssuer } from "./auth/local-issuer.js";
@@ -346,6 +347,9 @@ test("paramTitles names only the parameters the caller sent, by the operator's t
     }
 });
 
+/** The request line of an answer, by its X-Request-Id. */
+const requestLine = (server, answer) => server.log.find((l) => l.event === "request" && l.requestId === answer.headers.get("x-request-id"));
+
 test("LIMIT_EXCEEDED for the server's rows, with its message", async () => {
     const { server, person } = await serverOf({ rest: { records: { maxRows: 4 } } });
     try {
@@ -356,6 +360,9 @@ test("LIMIT_EXCEEDED for the server's rows, with its message", async () => {
         // the limit as a number, for a page's own words
         assert.equal(answer.data.maxRows, 4);
         assert.equal(answer.data.maxCells, undefined);
+        // #1094: the request line names the setting; the answer's body does not
+        assert.equal(requestLine(server, answer)?.limit, "rest.records.maxRows");
+        assert.equal(answer.data.limit, undefined);
     } finally {
         await server.close();
     }
@@ -370,6 +377,7 @@ test("LIMIT_EXCEEDED for the server's cells, with its message", async () => {
         assert.equal(answer.data.code, "LIMIT_EXCEEDED");
         assert.equal(answer.data.detail, "this answer has too many values to open here (15 cells, the limit is 10); ask for fewer fields or ask the operator");
         assert.equal(answer.data.maxCells, 10);
+        assert.equal(requestLine(server, answer)?.limit, "rest.records.maxCells", "#1094");
         // fewer fields fit
         assert.equal((await rows(server, token, { source: "sales", fields: ["Region", "Sales"] })).status, 200);
     } finally {
@@ -383,6 +391,7 @@ test("LIMIT_EXCEEDED for a source's own row limit, with its message", async () =
         const answer = await rows(server, await person(), { source: "sales" });
         assert.equal(answer.status, 413, answer.text);
         assert.equal(answer.data.detail, "this source has too many rows to open here (5, the limit is 3); ask the operator");
+        assert.equal(requestLine(server, answer)?.limit, "sources.sales.records.maxRows", "#1094");
     } finally {
         await server.close();
     }
@@ -1041,6 +1050,20 @@ test("check-config lists per profile the sources it may read rows of and the fie
     assert.match(section, /profile staff: sales\n\s+sales: Region, Sales, OrderDate leave; Product, Team stay/);
     assert.match(section, /profile narrow: sales\n\s+sales: Region leave; Product, Team, Sales, OrderDate stay/);
     assert.doesNotMatch(section, /plain|Customer/, "a profile without the right, and a hidden field, are not listed");
+});
+
+// #1096: the operator finds what a reader's support code means from the section, through the operator's docs
+test("check-config links the support codes of live reports in the rows section, through branding.docsUrl, and not without docs", async () => {
+    const sectionOf = async (top) => {
+        const { options } = setup({ top });
+        const text = factsOf((await checkConfig(options, { http: true, env: { OPS: TOKEN }, rest: true })).text);
+        return text.split("Rows (REST): POST /api/v1/sources/records")[1]?.split("\n\n")[0] ?? "";
+    };
+    assert.match(await sectionOf({}), new RegExp(`\\n\\s+support codes of live reports: ${DOCS_SITE.replace(/[.]/g, "\\.")}reference/operations/#support-codes\\n`));
+    assert.match(await sectionOf({ branding: { docsUrl: "https://docs.example.com/reports/" } }), /\n\s+support codes of live reports: https:\/\/docs\.example\.com\/reports\/reference\/operations\/#support-codes\n/);
+    const none = await sectionOf({ branding: { docsUrl: null } });
+    assert.match(none, /at most 50,000 rows/, "the section is there");
+    assert.doesNotMatch(none, /support codes/);
 });
 
 test("check-config does not list a column without a header as leaving: the route hides it", async () => {
