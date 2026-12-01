@@ -6,6 +6,17 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** on the rows route (`POST /api/v1/sources/records`), a code or HTTP source's load
+  has its own time limit, `rest.records.loadMs` (default 10 s, 1 s to 10 min). A load over it
+  answers with the source's last good data, else 502 `SOURCE_UNAVAILABLE` (retryable), and frees
+  the place. A `warn` line names the setting, and `check-config` names each source whose `timeMs`
+  is longer. Before, a slow source held the route's place for up to its own `timeMs` (a code source up
+  to 10 min), and everyone else got 503 `BUSY`. Reports and MCP calls keep the source's `timeMs`.
+  For a source that needs longer, raise `rest.records.loadMs`
+  ([#926](https://github.com/eizedev/pivotkit/issues/926)).
+
 ### Added
 
 - `GET /api/v1/sources/{id}/views/{name}` gives a [named view](https://pivotkit.eize.dev/reference/sources/#views)
