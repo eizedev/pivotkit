@@ -75,7 +75,7 @@ translations and an answer to how a changed text stays safe. This record keeps r
 | --- | --- | --- |
 | Viewer page | `viewer.css`, `style-src 'self'` | a second file of its own, `/live/_/brand.css`, made at start |
 | Its report | the report's defaults | the same file sets `--pk-accent`, `--pk-accent-text` and `--pk-focus`, and mixes `--pk-accent-soft`, `--pk-drop` and `--pk-note` from the accent, light and dark |
-| Download pages | an inline style allowed by its hash | the colours go into that style. The hash is computed at start |
+| Download pages | an inline style allowed by its hash | the colours go into that style, and the policy allows it by its hash |
 | MCP page | an inline style, `style-src 'unsafe-inline'`, no accent | a style allowed by its hash, as the download pages have. The colours go into it: links, the endpoint's frame, the focus ring |
 
 - One function makes the colour block from the settings. Each page takes it from there.
