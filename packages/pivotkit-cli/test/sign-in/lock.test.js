@@ -2,9 +2,10 @@
 // over once, and a run that waits too long says why.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { run, tempDir } from "../helpers.js";
+import { until } from "../../../../tests/until.js";
 import { accountOf, credentialStore, storeMeans, takeOver } from "../../src/credential-store.js";
 import { ACCESS, CLIENT, envOf, fakeIssuer } from "./fake-issuer.js";
 
@@ -22,7 +23,8 @@ async function withLock(settings, work) {
 // Each wait below that a test does not measure is long (lockWaitMs, lockStaleMs of 60 s): a busy
 // machine (a CI runner, parallel browser runs) can hold this process for hundreds of milliseconds,
 // and a short one would end the test's wait before the lock's own (#958, #1047). A run that must be
-// inside before the next one starts says so through a gate, not a sleep.
+// inside before the next one starts says so through a gate, not a sleep. A short lockWaitMs is the
+// wait a test measures: a stall there only ends the wait sooner, with the same LOCKED.
 
 /** A promise and the function that ends it. */
 function gate() {
@@ -45,10 +47,8 @@ test("two token runs at once: the lock lets one refresh at a time, so neither sp
     }
 });
 
-test("the lock: a slow holder keeps the next run waiting, its heartbeat keeps the lock fresh, and a run that waits too long says why", async () => {
-    // the heartbeat 100 times within lockStaleMs: a held lock counts as stale only when this process
-    // stands still for about a second
-    await withLock({ lockBeatMs: 10, lockStaleMs: 1000, lockWaitMs: 60_000 }, async () => {
+test("the lock: a holder keeps the next run waiting until it is out, and a run that waits too long says why", async () => {
+    await withLock({ lockBeatMs: 60_000, lockStaleMs: 60_000, lockWaitMs: 60_000 }, async () => {
         const store = credentialStore(envOf(tempDir()));
         const resource = "https://reports.example/api/v1";
         const events = [];
@@ -57,13 +57,12 @@ test("the lock: a slow holder keeps the next run waiting, its heartbeat keeps th
         const first = store.locked(resource, async () => {
             events.push("first in");
             inside.open();
-            // longer than lockStaleMs: only the heartbeat keeps the lock from counting as stale
-            await new Promise((resolve) => setTimeout(resolve, 1200));
             await holding.done;
             events.push("first out");
         });
         await inside.done;
         const second = store.locked(resource, async () => void events.push("second in"));
+        // a fixed sleep: it checks that the second run does not enter for a while
         await new Promise((resolve) => setTimeout(resolve, 300));
         assert.deepEqual(events, ["first in"], "the second run waits while the first holds the lock");
         holding.open();
@@ -82,6 +81,59 @@ test("the lock: a slow holder keeps the next run waiting, its heartbeat keeps th
         await assert.rejects(store.locked("https://reports.example/api/v1", async () => undefined), (e) => e.code === "LOCKED" && /it may wait for a keychain unlock dialog/.test(e.message));
         holding.open();
         await first;
+    });
+});
+
+// A holder may take longer than lockStaleMs (a keychain unlock dialog). The two tests below show
+// that its lock still never counts as stale: the heartbeat renews the lock file's time, and a waiting
+// run judges the lock by that time alone (#1078)
+test("the lock's heartbeat: a holder renews its lock file's time while it works", async () => {
+    await withLock({ lockBeatMs: 10, lockStaleMs: 60_000, lockWaitMs: 60_000 }, async () => {
+        const dir = tempDir();
+        const store = credentialStore(envOf(dir));
+        const resource = "https://reports.example/api/v1";
+        const path = join(dir, "pivotkit", "locks", `${accountOf(resource)}.lock`);
+        const old = new Date(1_000_000_000_000);
+        await store.locked(resource, async () => {
+            // the lock's time as a holder that stood still for years would leave it
+            utimesSync(path, old, old);
+            await until(() => statSync(path).mtimeMs > old.getTime(), { message: "the heartbeat did not renew the lock's time" });
+            assert.ok(Date.now() - statSync(path).mtimeMs < storeMeans.lockStaleMs, "the renewed lock counts as fresh"); // wall time: a timestamp the code wrote
+        });
+    });
+});
+
+test("the lock's age: a run waits on a lock younger than lockStaleMs and takes over one that is older", async () => {
+    const hour = 3_600_000;
+    await withLock({ lockBeatMs: 60_000, lockStaleMs: hour, lockWaitMs: 200 }, async () => {
+        const dir = tempDir();
+        const store = credentialStore(envOf(dir));
+        const resource = "https://reports.example/api/v1";
+        const locks = join(dir, "pivotkit", "locks");
+        mkdirSync(locks, { recursive: true, mode: 0o700 });
+        const path = join(locks, `${accountOf(resource)}.lock`);
+        writeFileSync(path, "a slow run's id");
+        // half of lockStaleMs: a lock its holder's heartbeat keeps this fresh
+        const fresh = new Date(Date.now() - hour / 2);
+        utimesSync(path, fresh, fresh);
+        let ran = false;
+        await assert.rejects(
+            store.locked(resource, async () => {
+                ran = true;
+            }),
+            (e) => e.code === "LOCKED"
+        );
+        assert.equal(ran, false, "the run did not enter beside the holder");
+        assert.equal(readFileSync(path, "utf8"), "a slow run's id", "the fresh lock stays");
+        assert.deepEqual(readdirSync(locks), [`${accountOf(resource)}.lock`], "no takeover was tried");
+        // twice lockStaleMs: a crashed run's lock, taken over
+        const stale = new Date(Date.now() - 2 * hour);
+        utimesSync(path, stale, stale);
+        await store.locked(resource, async () => {
+            ran = true;
+        });
+        assert.equal(ran, true, "the run took the stale lock over");
+        assert.deepEqual(readdirSync(locks), []);
     });
 });
 
