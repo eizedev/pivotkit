@@ -390,11 +390,14 @@ test("viewer: an entry too large for the sign-in's cookie alone is dropped, not 
     assert.deepEqual(Object.keys(await jar.read(new Request("https://x/", { headers: { cookie: kept.split(";")[0] } }))), ["b"]);
 });
 
-test("viewer: a pivotkit-element outside the range pivotkit-server needs is named, with both versions", () => {
+// #1093: a version outside the range may work; the warning says it is untested, never that it cannot read rows
+test("viewer: a pivotkit-element outside the range pivotkit-server was tested with is named as untested, with both versions", () => {
     const dir = tempDir("old-element");
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "pivotkit-element", version: "0.1.0" }));
-    assert.match(String(elementProblem(join(dir, "package.json"))), /^pivotkit-element 0\.1\.0 is installed, but the viewer page needs \^\d+\.\d+\.\d+: its report cannot read rows/);
-    assert.ok(String(elementProblem(join(dir, "package.json"))).endsWith(`; ${ELEMENT_INSTALL}`), "it names the command");
+    const range = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).peerDependencies["pivotkit-element"];
+    const text = String(elementProblem(join(dir, "package.json")));
+    assert.equal(text, `pivotkit-element 0.1.0 is installed; this pivotkit-server was tested with ${range}. The viewer page may work, but it is not tested with this version: if its reports show no rows, ${ELEMENT_INSTALL}`);
+    assert.doesNotMatch(text, /cannot read rows/);
     // the one of this repository is in the range
     assert.equal(elementProblem(fileURLToPath(new URL("../../pivotkit-element/package.json", import.meta.url))), null);
     assert.equal(elementProblem(null), null, "not installed: viewerAssets says so");

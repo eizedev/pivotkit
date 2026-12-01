@@ -40,9 +40,30 @@ test("the pool: a run over compute.memoryMb is LIMIT_EXCEEDED and names the limi
         const error = await failureOf(computer.run("allocate", null, {}));
         assert.equal(error?.code, "LIMIT_EXCEEDED", String(error));
         assert.equal(error.message, "the report needs more than the 64 MB of memory a run may use (compute.memoryMb)");
+        // #1094: the request line's limit
+        assert.equal(error.limit, "compute.memoryMb");
         assert.notEqual(await threadOf(computer), before, "a new worker answers");
         assert.equal(computer.size(), 1);
     } finally {
+        await computer.close();
+    }
+});
+
+// #1094: a full queue is BUSY whose limit names the setting, so the request line tells it from a pattern check's BUSY
+test("the pool: a run that finds no worker within compute.queueMs is BUSY and names compute.queueMs", FAST, async () => {
+    const computer = createComputer({ workers: 1, timeMs: 120_000, queueMs: 0 }, { worker: PROBE });
+    const gate = new Int32Array(new SharedArrayBuffer(4));
+    try {
+        const held = computer.run("hold", { gate }, {});
+        const error = await failureOf(computer.run("echo", null, {}));
+        assert.equal(error?.code, "BUSY", String(error));
+        assert.equal(error.limit, "compute.queueMs");
+        Atomics.store(gate, 0, 1);
+        Atomics.notify(gate, 0);
+        await held;
+    } finally {
+        Atomics.store(gate, 0, 1);
+        Atomics.notify(gate, 0);
         await computer.close();
     }
 });

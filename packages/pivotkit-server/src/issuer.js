@@ -305,6 +305,9 @@ export async function remoteKeySet(jwksUri, rules, log) {
     return createRemoteJWKSet(new URL(jwksUri), { timeoutDuration: ISSUER_LIMITS.jwksMs, ...JWKS_CACHE, [customFetch]: fetchKeys });
 }
 
+/** What a failed load of the first of several issuers means for its people (#1075): clients are sent to it, and it cannot check their tokens. */
+const NAMED_MEANWHILE = "; REST and MCP name it as their authorization server meanwhile (it is the first in auth.issuers), so its people get 503 AUTH_NOT_READY";
+
 /**
  * @typedef {object} IssuerKeys
  * @property {IssuerEntry} entry
@@ -322,9 +325,10 @@ export async function remoteKeySet(jwksUri, rules, log) {
  * @param {IssuerEntry} entry
  * @param {IssuerRules} rules
  * @param {any} log
+ * @param {{ named?: boolean }} [how]  named: the first of several issuers, which REST and MCP name to clients while it loads
  * @returns {IssuerKeys}
  */
-export function issuerKeys(entry, rules, log) {
+export function issuerKeys(entry, rules, log, { named = false } = {}) {
     const { issuer } = entry;
     /** @type {any} */
     let state = { metadata: null, jwks: null, jwksUri: null };
@@ -361,7 +365,7 @@ export function issuerKeys(entry, rules, log) {
             if (closed) {
                 return;
             }
-            log.warn(`oauth: the issuer's metadata could not be loaded, trying again in ${delay / 1000} s: ${String(e?.message ?? e).slice(0, 600)}`, { issuer });
+            log.warn(`oauth: the issuer's metadata could not be loaded, trying again in ${delay / 1000} s${named ? NAMED_MEANWHILE : ""}: ${String(e?.message ?? e).slice(0, 600)}`, { issuer });
             timer = setTimeout(attempt, delay);
             timer.unref?.();
             delay = Math.min(delay * 2, 60_000);
