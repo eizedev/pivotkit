@@ -19,9 +19,9 @@ manager. The image runs as the user 10001.
 
 To update a running container, see [Update an installation](../getting-started/upgrading.md#update-image).
 
-The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit. It
-signs the image with cosign (keyless) and attaches a provenance and an SBOM attestation
-([below](#verify)).
+The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit. A
+maintainer approves each push. The workflow signs the image with cosign (keyless) and attaches a
+provenance and an SBOM attestation ([below](#verify)).
 
 ## Run it { #run }
 

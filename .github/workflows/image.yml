@@ -7,9 +7,9 @@ name: Container image
 # Compose example; nothing is pushed. A tag pivotkit-server@<version> builds it for linux/amd64 and
 # linux/arm64, pushes it to ghcr as <version>, <major>.<minor> and latest (metadata-action's default)
 # with a provenance and an SBOM attestation, and signs it with cosign (keyless, the workflow's OIDC
-# identity). The push happens when the tag is pushed and does not wait for the npm approval of
-# release.yml. It runs only while the repository variable IMAGE_RELEASE_ENABLED is "true". See
-# RELEASING.md.
+# identity). The push waits for a reviewer of the GitHub environment "ghcr", as release.yml's
+# publish waits for "npm": no token or tag alone puts an image on ghcr. It runs only while the
+# repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md.
 on:
   # every base branch: a pull request stacked on another one is tested too
   pull_request:
@@ -286,6 +286,8 @@ jobs:
   publish:
     if: github.event_name == 'push' && vars.IMAGE_RELEASE_ENABLED == 'true'
     needs: test
+    # a maintainer approves each push (RELEASING.md, "One-time setup")
+    environment: ghcr
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
