@@ -282,7 +282,10 @@ test("the web component: a host's docs-url in every link, a function as the prop
     await toolbar(host, "more");
     await page.keyboard.press("Escape");
     await host.getByTestId("help").click();
-    const ids = await host.getByTestId("help-list").locator('[role="option"]').evaluateAll((els) => els.map((e) => e.dataset.testid.slice(5)).filter((id) => id !== "shortcuts"));
+    // the list comes with the help's load group: wait for its options, evaluateAll does not wait
+    const options = host.getByTestId("help-list").locator('[role="option"]');
+    await expect(options.first()).toBeVisible();
+    const ids = await options.evaluateAll((els) => els.map((e) => e.dataset.testid.slice(5)).filter((id) => id !== "shortcuts"));
     expect(ids.length).toBeGreaterThan(8);
     for (const id of ids) {
         await host.getByTestId(`help-${id}`).click();
