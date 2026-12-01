@@ -9,7 +9,8 @@ description: The report's own help - the questions people ask most, all question
 fields, filtering and sorting, the table, charts, values, export and more.
 
 1. Click **How do I…?**. Where the toolbar is short of room, it shows a **?** alone.
-2. Pick a question and read its steps. The list shows the twelve questions people ask most.
+2. Pick a question and read its steps. The list shows up to twelve questions people ask most, then
+   **Keyboard shortcuts**, which lists the keys ([Keyboard](keyboard.md)).
    **All questions**, below them, lists every question in its group. The search finds every
    question, also by other words such as "pdf", "undo" or "csv".
 3. Click **Show me**. The report walks you through the steps. It rings the control to click, and a
@@ -53,7 +54,6 @@ fields, filtering and sorting, the table, charts, values, export and more.
     - An application may add questions of its own, which come first, and leave some of these out.
       Its own questions have an answer, and **Show me** where they are about a place on the
       application's page: it scrolls there and rings that place, with a card alone.
-    - The last row, **Keyboard shortcuts**, lists the keys ([Keyboard](keyboard.md)).
 
 ## Help in More { #help-in-more }
 

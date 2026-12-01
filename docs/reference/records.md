@@ -279,7 +279,7 @@ The browser token:
 - lives [`rest.browser.minutes`](#records-browser-settings), never longer than the person's token.
 - is encrypted, read only from the `Authorization` header, and logged by its ID only.
 - carries the person's issuer, subject, profile and scopes, and only the claims the source's
-  parameters are bound to. A code source gets the groups and claims too.
+  parameters are bound to. A code source gets the groups and every claim the server reads too.
 
 The exchange route refuses a source whose backend exchanges the person's own token. A browser token
 never carries it. Read such a source [through the host's backend](#records-host).

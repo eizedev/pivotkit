@@ -128,10 +128,10 @@ Some addresses only appear in output. pivotkit never requests them:
 - `$schema` and `$id` in view files and JSON Schemas
 - the `type` of a REST error, which names its entry in the [REST reference](reference/rest.md)
 - documentation links in messages, on the MCP server's start page and in its OAuth metadata
+- **Read more in the docs** in the report's help, which a click opens in a new tab, without a referrer
 
-The servers name pivotkit.eize.dev in the last two by default. `branding.docsUrl` names your own
-address instead, or with `null` no address at all
-([documentation links](reference/branding.md#docs)).
+The last three name pivotkit.eize.dev by default. The report's [`docsUrl`](reference/react-layout.md#help) (`docs-url`)
+and, except in the viewer page's help, the servers' [`branding.docsUrl`](reference/branding.md#docs) name your own address, or none.
 
 The `User-Agent` header of each request:
 
