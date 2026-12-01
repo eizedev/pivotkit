@@ -15,8 +15,8 @@ fields, filtering and sorting, the table, charts, values, export and more.
 3. Click **Show me**. The report opens the menu and rings the one entry to choose. A card beside it
    says the step. Choose the entry, or press **Escape** to close menu and card.
 
-![How do I…?: the search and the questions in their groups, the keyboard shortcuts last](../assets/screenshots/help-list-light.png#only-light)
-![How do I…?: the search and the questions in their groups, the keyboard shortcuts last](../assets/screenshots/help-list-dark.png#only-dark)
+![How do I…?: the search, the questions asked most in their groups, and All questions below them](../assets/screenshots/help-list-light.png#only-light)
+![How do I…?: the search, the questions asked most in their groups, and All questions below them](../assets/screenshots/help-list-dark.png#only-dark)
 
 ![Show me: a field's menu with Filter marked by a ring, the step on a card beside the menu](../assets/screenshots/help-show-light.png#only-light)
 ![Show me: a field's menu with Filter marked by a ring, the step on a card beside the menu](../assets/screenshots/help-show-dark.png#only-dark)

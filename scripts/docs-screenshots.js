@@ -528,7 +528,7 @@ const SHOTS = [
         open: (page) => page.getByTestId("start-over").click()
     },
     {
-        // How do I…?: its search and the questions in their groups, the keyboard shortcuts last
+        // How do I…?: its search, the questions asked most in their groups, the keyboard shortcuts, All questions below
         name: "help-list",
         query: "data=weather",
         size: TALL,
