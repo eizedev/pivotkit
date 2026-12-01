@@ -404,7 +404,8 @@ test.describe("an own question's Show me on an element of the page", () => {
             const r = ring?.getBoundingClientRect();
             const near = (a, b) => Math.abs(a - b) <= 1;
             return {
-                inView: target.top >= 0 && target.bottom <= innerHeight,
+                // scrolled to the nearest edge: its bottom on the window's, up to a sub-pixel (Firefox, WebKit)
+                inView: target.top >= 0 && target.bottom <= innerHeight + 1,
                 ringOnTarget: Boolean(r && near(r.top, target.top) && near(r.left, target.left) && near(r.width, target.width) && near(r.height, target.height)),
                 shadow: ring ? getComputedStyle(ring).boxShadow : ""
             };
@@ -466,14 +467,26 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-card")).toHaveCount(0);
     });
 
-    test("the element leaving the page ends ring and card", async ({ page }) => {
-        const host = await openOwn(page, "request");
+    test("an element that takes the focus gets it; Enter there ends ring and card", async ({ page }) => {
+        const host = await openOwn(page, "button");
         await host.getByTestId("help-show").click();
-        await expect(host.getByTestId("help-ring")).toBeVisible();
-        await page.evaluate(() => document.getElementById("access-form").remove());
+        await expect(host.getByTestId("help-card")).toHaveText("The Request button.");
+        await expect(page.locator("#request")).toBeFocused();
+        await page.keyboard.press("Enter");
         await expect(host.getByTestId("help-card")).toHaveCount(0);
         await expect(host.getByTestId("help-ring")).toHaveCount(0);
     });
+
+    for (const [how, change] of [["leaving the page", (el) => el.remove()], ["hidden", (el) => el.setAttribute("hidden", "")]]) {
+        test(`the element ${how} ends ring and card`, async ({ page }) => {
+            const host = await openOwn(page, "request");
+            await host.getByTestId("help-show").click();
+            await expect(host.getByTestId("help-ring")).toBeVisible();
+            await page.locator("#access-form").evaluate(change);
+            await expect(host.getByTestId("help-card")).toHaveCount(0);
+            await expect(host.getByTestId("help-ring")).toHaveCount(0);
+        });
+    }
 
     test("an element inside a shadow root of the page: found from a pivot-report in that root, outwards from its own", async ({ page }) => {
         await page.goto("pages/element-help.html");

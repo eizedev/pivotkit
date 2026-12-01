@@ -1,5 +1,5 @@
 // The help's own questions with Show me on an element of the page (helpTopics' `show`): #report's
-// point at a form far below it (#access-form), at one the page hides (#folded) and at an id the page
+// point at a form far below it (#access-form), at its button (#request, which takes the focus), at one the page hides (#folded) and at an id the page
 // does not have; one without `show`. #frame is a shadow host of the page's own with a second element
 // inside and its target next to it in that shadow root (#inner-target): found outwards from the
 // element's shadow root, not in the document.
@@ -9,6 +9,7 @@ const answer = { en: "Use the form Request access below the report.\nYour team l
 const own = [
     { id: "request", question: { en: "Where do I ask for access?", de: "Wo frage ich Zugang an?" }, answer, show: { target: "access-form" } },
     { id: "request-text", question: "Where is the form?", answer: "Below the report.", show: { target: "access-form", text: { en: "The form is here.", de: "Hier ist das Formular." } } },
+    { id: "button", question: "Where do I send it?", answer: "Press Request.", show: { target: "request", text: "The Request button." } },
     { id: "folded", question: "Where is the folded part?", answer: "It is folded away.", show: { target: "folded" } },
     { id: "missing", question: "Where is the archive?", answer: "There is no archive here.", show: { target: "no-such-element" } },
     { id: "plain", question: "Who answers questions?", answer: "Your team lead." }

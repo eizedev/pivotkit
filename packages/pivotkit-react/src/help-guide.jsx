@@ -184,8 +184,8 @@ export function GuideCard({ guide, root, onEnd }) {
         }
         let frame = 0;
         const place = () => {
-            // a page's element taken away: nothing left to point at
-            if (!marked.isConnected) {
+            // a page's element taken away or hidden (no box): nothing left to point at
+            if (!marked.isConnected || !marked.getClientRects().length) {
                 end.current();
                 return;
             }

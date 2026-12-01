@@ -335,15 +335,20 @@ others. An own question is an object:
 - `docs`: the address of "Read more in the docs", or `false` for none. Without it, a `docsUrl`
   function gives the address for the question's id. A base URL or `false` in `docsUrl` does not
   apply to own questions.
-- `show`: `{ target, text }`, optional. With it, the answer has **Show me**: it scrolls the page's
-  element with the id `target` into view, rings it and says `text` on the card, else the answer's
-  first paragraph. `target` is an id like `id` above, never a selector; `text` has at most 200
-  characters, like `question`. Where the element is not there, the answer says so instead.
+- `show`: `{ target, text? }`, optional. With it, the answer has **Show me**: it scrolls the page's
+  element with the id `target` into view, rings it, gives it the focus where it takes one, and says
+  `text` on the card, else the answer's first paragraph. `target` is an id like `id` above, never a
+  selector; `text` has at most 200 characters, like `question`. An element whose id holds other
+  characters (`.`, `:`) needs another id. Give a long answer a short `text` that names the element:
+  the card is what a screen reader says. Where the page has no such element, or hides it, the answer
+  says so instead.
 
 **Show me** of an own question looks the id up with `getElementById` in the document or shadow root
 the report is in, then in the tree of each shadow host around it, out to the document. So the web
 component finds an element of the page around `<pivot-report>`. An element inside another shadow
-root, one of the report's own, or one the page does not show (`display: none`) is not found.
+root, one of the report's own, or one the page does not show (`display: none`) is not found. Of
+two elements with the same id, the tree's first counts. The card ends when the element leaves the
+page or is hidden.
 
 The help shows these texts as text. A text with `<` before a letter, `/`, `!` or `?` reads as
 markup and is refused. At most 50 own questions count. A wrong entry is left out, and the console
@@ -356,7 +361,7 @@ question, a wrong `own` none of its own.
   helpTopics={{
     builtIn: ["filter", "top-n", "chart", "export"],
     own: [{ id: "access", question: { en: "Who may see this data?", de: "Wer darf diese Daten sehen?" }, answer: "Your team lead grants access.", docs: "https://intranet.example/pivot-access" },
-          { id: "request", question: "Where do I ask for access?", answer: "Use the form Request access next to the report.", show: { target: "access-form" } }]
+      { id: "request", question: "Where do I ask for access?", answer: "Use the form Request access next to the report.", show: { target: "access-form" } }]
   }}
 />
 ```
@@ -365,8 +370,7 @@ question, a wrong `own` none of its own.
 - **Show me** clicks the button of the step's menu (a chip, a field's "⋯", Export, Views, Data) and
   marks the entry with `data-pk-guided`: a ring of its own (`--pk-guide-ring`) and the focus. A card
   (`role="status"`) in the top layer says the step until a press, Enter, Space or Escape, or the menu closing.
-  An element of the page is not marked: the report draws the same ring over it (`help-ring`), and
-  the card ends when the element leaves the page too.
+  An element of the page is not marked: the report draws the same ring over it (`help-ring`).
 - The built-in questions are English and German; a report in another language shows them in English.
 
 ## Form fields
