@@ -421,7 +421,7 @@ const boxStyle = ({ top, left, width, height }) => ({ top, left, width, height }
 /**
  * The card of a guide of several steps: its arrow at the control, "Step 2 of 3" and the step (shown at
  * once, so the card has its size from the start, and said a moment later), and Do it for me or Done.
- * @param {{ cardRef: React.RefObject<HTMLDivElement | null>, topLayer: object, style: object, place: any, parent: string | undefined,
+ * @param {{ cardRef: React.MutableRefObject<HTMLDivElement | null>, topLayer: object, style: object, place: any, parent: string | undefined,
  *   stepOf: string, text: string, said: string, lang: string | undefined, textId: string, last: boolean, t: any, onDo: () => void, onEnd: () => void }} props
  */
 function StepsCard({ cardRef, topLayer, style, place, parent, stepOf, text, said, lang, textId, last, t, onDo, onEnd }) {

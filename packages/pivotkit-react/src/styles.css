@@ -4171,6 +4171,16 @@
     padding-left: 1.4em;
 }
 
+/* what Show me adds first (a field the question needs): a notice, not a grey hint */
+.pk-help-notice {
+    margin: 4px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--pk-accent);
+    border-radius: var(--pk-radius);
+    background: var(--pk-note);
+    color: var(--pk-text);
+}
+
 .pk-help-actions {
     display: flex;
     flex-wrap: wrap;
