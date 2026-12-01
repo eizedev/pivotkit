@@ -9,14 +9,14 @@
             "docs/privacy.md": [513],
             "docs/reference/cli.md": [731],
             "docs/reference/core.md": [674],
-            "docs/reference/mcp.md": [945],
+            "docs/reference/mcp.md": [916],
             "docs/reference/react.md": [853],
-            "docs/reference/rest.md": [978],
+            "docs/reference/rest.md": [953],
             "docs/reference/sources.md": [985],
             "docs/security.md": [891],
             "docs/use/charts.md": [488]
         },
-        "totalLines": 25224
+        "totalLines": 25160
     },
     "functions": {
         "complexity": {
