@@ -580,6 +580,10 @@ test("params on a busy host (#528): a value that runs out of time twice is BUSY,
             assert.equal(busy.data.retryable, true);
             assert.equal(busy.headers.get("retry-after"), "2", "as the large-body BUSY");
             assert.equal(busy.data.detail, "params could not be checked in time; the server may be busy, try again");
+            // #1094: the request line tells this BUSY from a full compute queue, in the order code, limit, ms
+            const line = server.log.find((l) => l.event === "request" && l.requestId === busy.headers.get("x-request-id"));
+            assert.equal(line?.limit, "pattern", JSON.stringify(line));
+            assert.deepEqual(Object.keys(line).filter((k) => ["code", "limit", "ms"].includes(k)), ["code", "limit", "ms"]);
         } finally {
             await server.close();
         }

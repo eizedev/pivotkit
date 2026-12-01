@@ -31,7 +31,7 @@ pivotkit-server --version
 ```
 
 - The [viewer page](../reference/records.md#records-viewer) needs pivotkit-element beside
-  pivotkit-server, in the range pivotkit-server names: add `pivotkit-element@<version>` to the command.
+  pivotkit-server, in the range pivotkit-server is tested with: add `pivotkit-element@<version>` to the command.
   With `npx`, the page does not run: pivotkit-element is not installed beside it.
 - `npm update --global` takes every global package to its newest release, across minor versions
   too. Name the version instead.

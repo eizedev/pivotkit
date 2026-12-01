@@ -6,6 +6,7 @@
  *   Rows (REST): POST /api/v1/sources/records
  *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, a source loaded within 10 s,
  *         idle after 30 s, written within 10 s; a request waits up to 5 s for a place
+ *     support codes of live reports: https://pivotkit.eize.dev/reference/operations/#support-codes
  *     profile staff: sales, vms
  *       sales: Region, Sales leave; Customer stay
  *       vms: loads for up to 15 s (timeMs), here for 10 s (rest.records.loadMs); then its last
@@ -23,6 +24,7 @@
 import { closest } from "pivotkit-core";
 import { COMPUTE_DEFAULTS, pathOf } from "../config.js";
 import { CODE_DEFAULTS } from "../options/code.js";
+import { docsLink, docsOf } from "../options/branding.js";
 import { httpSettingsOf } from "../options/http.js";
 import { recordsBoundsOf } from "../options/records.js";
 import { fieldKey, levelOf, resolvePolicy } from "../policy.js";
@@ -42,6 +44,25 @@ function loadNotes(id, source, loadMs) {
     return loadTime > loadMs ? [plain(`${id}: loads for up to ${loadTime / 1000} s (timeMs), here for ${loadMs / 1000} s (rest.records.loadMs); then its last good data or SOURCE_UNAVAILABLE`, 2)] : [];
 }
 
+/**
+ * The route's own lines: its bounds, where a reader's support code is explained (none when
+ * branding.docsUrl is null), and the warning for places that can hold every worker.
+ * @param {import("../config.js").ServerOptions} options
+ * @param {ReturnType<typeof recordsBoundsOf>} bounds
+ */
+function routeItems(options, bounds) {
+    const items = [plain(`at most ${bounds.maxRows.toLocaleString("en-US")} rows and ${bounds.maxCells.toLocaleString("en-US")} cells per answer, ${bounds.concurrency} at once, a source loaded within ${bounds.loadMs / 1000} s, idle after ${bounds.idleMs / 1000} s, written within ${bounds.writeMs / 1000} s; a request waits up to ${bounds.waitMs / 1000} s for a place`)];
+    const codes = docsLink(docsOf(options), "reference/operations/#support-codes");
+    if (codes) {
+        items.push(plain(`support codes of live reports: ${codes}`));
+    }
+    const workers = options.compute?.workers ?? COMPUTE_DEFAULTS.workers;
+    if (bounds.concurrency >= workers) {
+        items.push(warning(`rest.records.concurrency (${bounds.concurrency}) is not below compute.workers (${workers}): rows requests read by slow clients can hold every worker while reports wait`));
+    }
+    return items;
+}
+
 /** What a token that is no person gets, as a PROBLEM's effect says it. */
 const NO_PERSON = "the server starts; it gets NOT_ALLOWED from POST /api/v1/sources/records";
 
@@ -53,12 +74,7 @@ export async function section(options, _registry, runtime) {
     }
     const reading = new Set(profiles.map(([name]) => name));
     const bounds = recordsBoundsOf(options);
-    const items = [heading("Rows (REST): POST /api/v1/sources/records", "Rows")];
-    items.push(plain(`at most ${bounds.maxRows.toLocaleString("en-US")} rows and ${bounds.maxCells.toLocaleString("en-US")} cells per answer, ${bounds.concurrency} at once, a source loaded within ${bounds.loadMs / 1000} s, idle after ${bounds.idleMs / 1000} s, written within ${bounds.writeMs / 1000} s; a request waits up to ${bounds.waitMs / 1000} s for a place`));
-    const workers = options.compute?.workers ?? COMPUTE_DEFAULTS.workers;
-    if (bounds.concurrency >= workers) {
-        items.push(warning(`rest.records.concurrency (${bounds.concurrency}) is not below compute.workers (${workers}): rows requests read by slow clients can hold every worker while reports wait`));
-    }
+    const items = [heading("Rows (REST): POST /api/v1/sources/records", "Rows"), ...routeItems(options, bounds)];
     const ids = Object.keys(options.sources ?? {});
     for (const [name, p] of profiles) {
         const own = /** @type {string[]} */ (/** @type {any} */ (p).records);

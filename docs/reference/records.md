@@ -388,8 +388,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 3. Install pivotkit-element where pivotkit-server is installed, in the range pivotkit-server names
    as an optional peer dependency, with `--global` for a global install. `check-config` prints the
    exact command. The [container image](container.md#oauth) holds it already. Without it the page
-   answers 503; a report outside the range cannot read rows from the server. The log and
-   `check-config` warn in both cases.
+   answers 503. pivotkit-server is tested with the versions in that range only; another one may
+   work. The log and `check-config` warn in both cases.
 4. The sign-in is the one of [sign-in links](delivery.md#sign-in), with its client
    `output.downloads.signIn`. At the provider, add the redirect URI
    `https://reports.example.com/live/_/callback` to that client: `http.publicUrl` +

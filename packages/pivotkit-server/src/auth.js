@@ -581,7 +581,9 @@ async function oauthCore(options, { env, log }) {
     const claimNames = claimNamesOf(options.sources);
     const { decodeJwt } = await import("jose");
     const rules = issuerRulesOf(options);
-    const keys = new Map(issuersOf(options).map((entry) => [entry.issuer, issuerKeys(entry, rules, log)]));
+    const entries = issuersOf(options);
+    // the first of several is named to clients while it loads too (rest/discovery.js): its warning says so
+    const keys = new Map(entries.map((entry, i) => [entry.issuer, issuerKeys(entry, rules, log, { named: i === 0 && entries.length > 1 })]));
     const all = [...keys.values()];
     await Promise.all(all.map((k) => k.start()));
     // ready once one issuer is loaded; each token waits only for its own issuer

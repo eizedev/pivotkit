@@ -126,6 +126,9 @@ download sign-in use, because the server names only the first one to clients:
   them, as `check-config` does. Once one issuer is loaded, the resource metadata of REST and MCP
   name the first issuer, also while it is still loading. Only the first issuer's own metadata for
   older MCP clients waits for it.
+- If the first issuer never loads, for example because its metadata names another `issuer`, the
+  resource metadata keeps naming it once another issuer is loaded. Its people get 503
+  `AUTH_NOT_READY`. Its `warn` line, with its `issuer`, repeats on every retry and gives the cause.
 - A [token exchange](sources.md#http-auth) serves the people of one issuer, named in
   `tokenExchange.issuer`. A person of another issuer does not see the source.
 - `check-config` lists each issuer with its own audience and scopes.
