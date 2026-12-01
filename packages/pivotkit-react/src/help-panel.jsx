@@ -19,7 +19,7 @@ import { useMoreBelow } from "./levels.jsx";
 import { refLabel } from "./names.js";
 import { sourceOf } from "./view-ops.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_TEXTS, docsHref, helpList, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "./help-topics.js";
+import { HELP_TEXTS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "./help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan } from "./help-show.js";
 import { startGuide } from "./help-guide.jsx";
 
@@ -269,7 +269,7 @@ export function HelpPanel({ labels, ctx, close }) {
     };
     const shown = topics.filter((x) => "own" in x || offered(x, features));
     const list = helpList(shown, query, lang);
-    const shortcutsShown = labels.shortcutsTitle.toLocaleLowerCase(lang).includes(query.trim().toLocaleLowerCase(lang));
+    const shortcutsShown = helpMatch(labels.shortcutsTitle, query, lang);
     const topic = topics.find((x) => x.id === level);
     // a question the host took away while it was open: back to the list
     if (level && level !== SHORTCUTS && level !== ALL && !topic) {

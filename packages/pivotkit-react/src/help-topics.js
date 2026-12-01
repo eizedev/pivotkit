@@ -723,30 +723,47 @@ export function helpSections(topics) {
     return [...groups].map(([key, list]) => ({ key, title: list[0].group, topics: list })).sort((a, b) => rank(a.key) - rank(b.key));
 }
 
+/** Umlauts and ß as readers type them without those keys. */
+const FOLDS = Object.freeze({ ä: "ae", ö: "oe", ü: "ue", ß: "ss" });
+
 /**
- * Whether a question holds every word searched, in its text or its keywords.
- * @param {HelpTopic | OwnTopic} topic
- * @param {string[]} words
+ * The words of a text as the search compares them: in lower case, umlauts and ß written out (ä as ae),
+ * split at anything that is not a letter, a digit or "%".
+ * @param {string} text
  * @param {"en" | "de"} lang
  */
-function matches(topic, words, lang) {
-    const text = `${topic.question[lang]} ${"keywords" in topic && topic.keywords ? topic.keywords[lang] : ""}`.toLocaleLowerCase(lang);
-    return words.every((word) => text.includes(word));
+const wordsOf = (text, lang) =>
+    text
+        .toLocaleLowerCase(lang)
+        .replace(/[äöüß]/g, (c) => FOLDS[/** @type {keyof typeof FOLDS} */ (c)])
+        .split(/[^\p{L}\p{N}%]+/u)
+        .filter(Boolean);
+
+/**
+ * Whether a text holds every word searched at the start of one of its words (#1150): "bild" finds
+ * "Bild", not "Vollbild"; "rueckgaengig" finds "Rückgängig". An empty search matches.
+ * @param {string} text
+ * @param {string} query
+ * @param {"en" | "de"} lang
+ */
+export function helpMatch(text, query, lang) {
+    const own = wordsOf(text, lang);
+    return wordsOf(query, lang).every((word) => own.some((w) => w.startsWith(word)));
 }
 
 /**
  * The list: without a search, the host's own questions and the built-in ones marked `top` (where the
  * host picked none of those, its first built-in ones), at most HELP_LIST, with `more` where "All
- * questions" holds more; with one, every question that holds each word searched, in its text or its
- * keywords. In sections by group (helpSections).
+ * questions" holds more; with one, every question whose text or keywords hold each word searched
+ * (helpMatch). In sections by group (helpSections).
  * @param {Array<HelpTopic | OwnTopic>} topics
  * @param {string} query
  * @param {"en" | "de"} lang
  */
 export function helpList(topics, query, lang) {
-    const words = query.trim().toLocaleLowerCase(lang).split(/\s+/).filter(Boolean);
-    if (words.length) {
-        return { sections: helpSections(topics.filter((t) => matches(t, words, lang))), more: false };
+    if (wordsOf(query, lang).length) {
+        const text = (/** @type {HelpTopic | OwnTopic} */ t) => `${t.question[lang]} ${"keywords" in t && t.keywords ? t.keywords[lang] : ""}`;
+        return { sections: helpSections(topics.filter((t) => helpMatch(text(t), query, lang))), more: false };
     }
     const builtIn = /** @type {HelpTopic[]} */ (topics.filter((t) => !("own" in t)));
     const top = builtIn.some((t) => t.top) ? builtIn.filter((t) => t.top) : builtIn;

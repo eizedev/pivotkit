@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "../src/help-topics.js";
+import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText } from "../src/help-topics.js";
 import { hostElement, offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
 import { MENU } from "./helpers.js";
 
@@ -356,6 +356,24 @@ test("the list: the twelve asked most in their groups, every question under All 
     assert.deepEqual(helpList(topics, "nothing like it", "en"), { sections: [], more: false });
     // a text is shown as it is: braces are not names to fill
     assert.equal(helpTopicsOf({ builtIn: false, own: [own({ answer: "Type {rows} as is." })] })[0].answer.en, "Type {rows} as is.");
+});
+
+test("the search matches the starts of words, umlauts folded both ways, the shortcuts' row the same (#1150)", () => {
+    const found = (query, lang) => helpList(HELP_TOPICS, query, lang).sections.flatMap((s) => ids(s.topics));
+    // a word's start, not its middle: "bild" finds the chart's picture ("Bild"), not "Vollbild"
+    assert.deepEqual(found("bild", "de"), ["chart-image"]);
+    assert.ok(found("voll", "de").includes("full-screen"));
+    assert.deepEqual(found("creen", "en"), []);
+    // umlauts as readers type them without the keys: ae, oe, ue, ss, and the other way round
+    assert.ok(found("rueckgaengig", "de").includes("undo"));
+    assert.deepEqual(found("rueckgaengig", "de"), found("rückgängig", "de"));
+    assert.ok(found("groesste", "de").includes("sort-value"));
+    assert.ok(found("RÜCK", "de").includes("undo"));
+    // the shortcuts' row: by the same rule, every word
+    assert.equal(helpMatch("Tastenkürzel", "tastenkuerzel", "de"), true);
+    assert.equal(helpMatch("Keyboard shortcuts", "short key", "en"), true);
+    assert.equal(helpMatch("Keyboard shortcuts", "cuts", "en"), false);
+    assert.equal(helpMatch("Keyboard shortcuts", "", "en"), true);
 });
 
 test("an own question's link: its own address, else the host's function, never the pivotkit site or a script", () => {
