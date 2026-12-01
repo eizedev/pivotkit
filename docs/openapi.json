@@ -1331,9 +1331,6 @@
           "429": {
             "$ref": "#/components/responses/Problem429"
           },
-          "502": {
-            "$ref": "#/components/responses/Problem502"
-          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           },
