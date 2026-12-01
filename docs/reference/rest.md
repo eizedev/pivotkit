@@ -65,13 +65,17 @@ A POST takes its input as JSON (`Content-Type: application/json`), at most 2 MiB
 [send its own data](#data) can also send multipart, up to `rest.data.maxBytes`. The
 [OpenAPI document](#openapi) holds the input and the answer of each route.
 
-A view with errors is no error. The answer is 200 with `ok` or `valid` false, and its `findings` say
-what to fix. The file route answers 422.
+A view with errors is no error. The answer is 200 with `ok` or `valid` false, so check that first.
+Its `findings` say what to fix. The [file route](#downloads) answers 422.
 
 `validate`, `render`, `render/file`, `link` and `schedules/draft` take a `layout` instead of a
 `view`. A layout is the view by field names (rows, columns, values, groupings), as the command line's
 layout flags write it ([layout](report.md#operations)). `validate` and `render` then answer with the
 `view` it made. `suggest` takes a layout too, and its parts replace those of the draft.
+
+`render`, `render/file`, `link` and `schedules/draft` also take the name of a
+[named view](sources.md#views) as `view`, such as `"view": "by-region"`. `GET /sources` lists the
+names. `GET /sources/{id}/views/{name}` gives the view itself ([below](#named-views)).
 
 `source` is the id of a source the operator configured, or `inline:` for
 [data sent in the request](#data). Over REST, the server refuses files by path (`file:`) with
@@ -230,20 +234,17 @@ A filter on an item of a `summary` field that does not exist validates and rende
 Nothing says why, since saying so would tell that the item does not exist. Only for a view of `show`
 fields does a render whose filters keep no rows have the warning `noRowsKept`.
 
-### Named views { #named-views }
-
-`render`, `render/file`, `link` and `schedules/draft` take the name of a
-[named view](sources.md#views) as `view`, such as `"view": "by-region"`. `GET /sources` lists the
-names.
+### A named view itself { #named-views }
 
 `GET /sources/{id}/views/{name}` answers the view itself, `{ name, title, description, view }`, for
-a page's start layout. It leaves `description` out when the view has none. The route reads no data
-and takes the scopes of `describe_source`. A page handles these [errors](#errors):
+a page's start layout. `description` is at most 500 characters, and the answer leaves it out when
+the view has none. The route reads no data and takes the scopes of `describe_source`. A page
+handles these [errors](#errors):
 
 - 400 `INVALID_INPUT`: no view of that name, a view that uses a field hidden from the caller (it
-  answers alike), or a name that is no view's name.
-- 403 `NOT_ALLOWED`: the view holds values of a field the caller sees at `summary`
-  ([what a caller learns](sources.md#views)).
+  answers alike), or a name with other characters than letters, digits, `-` and `_`, or over 80.
+- 403 `NOT_ALLOWED`: the view holds values of a field the caller sees at `summary`, or at
+  `values` only by the [automatic rule](mcp.md#auto-values) ([what a caller learns](sources.md#views)).
 - 403 `INSUFFICIENT_SCOPE`: the token lacks a scope `auth.toolScopes` gives `describe_source`.
 - 403 `FILES_NOT_ALLOWED`: a `file:` id, as on every route.
 - 404 `SOURCE_NOT_FOUND`: no such source, or one the caller lacks the scopes for.
@@ -309,8 +310,9 @@ shape in `policy.profiles`. A caller gets one profile, the first of these that n
    profiles name none.
 5. `auth.defaultProfile`, for every signed-in caller (a static token without a profile too).
 
-Without any of these, a caller gets the sources' own policy. With `auth.groupProfiles`, a signed-in
-person gets a 403 instead (see `defaultProfile` below). Profiles are never merged.
+Without any of these, a caller gets the sources' own policy, never more. With `auth.groupProfiles`,
+a signed-in person whom none of these names gets 403 `NOT_ALLOWED` instead
+([groups](mcp.md#groups), `defaultProfile` below). Profiles are never merged.
 
 The server lays the profile over each source's policy:
 
@@ -503,7 +505,8 @@ attachment.
   itself tell what they hold.
 - Without that permission, the answer is 403 `NOT_ALLOWED`.
 - The route writes nothing to the output directory, and every download is a log event of its own.
-- Its headers, besides [those of every answer](#headers):
+
+Its headers, besides [those of every answer](#headers):
 
 | Header | Value |
 | --- | --- |
@@ -653,8 +656,7 @@ when, where it is known.
   code source's `SourceError`, or from an HTTP source's backend that answered 400 or 422, or 401,
   403 or 404 for a source with parameters.
 - `UPLOAD_FAILED`: as the store's failure is.
-- 503 `BUSY` for a [large body](#data) while two are read already, for a parameter's pattern that
-  could not be checked in time, or for a [rows request](records.md#records-limits) beyond the limit: `true`.
+- 503 `BUSY`, for each of [its causes](#error-busy): `true`.
 
 Every other error carries no `retryable`. This includes a limit of a source's settings
 (`LIMIT_EXCEEDED`, `http.maxBytes` or `http.maxPages`).
@@ -874,12 +876,12 @@ example in Task Manager, ends it at once.
 | Key | Default | What it is |
 | --- | --- | --- |
 | `http.enable` | `["rest"]`, plus `"mcp"` when installed | What `serve` serves |
-| `http.trustProxy` | false | Read the client's address from `X-Forwarded-For` (the last entry) for the limits and the log's `address` (the proxy is then `peerAddress`) |
+| `http.trustProxy` | false | Read the client's address from `X-Forwarded-For` (the last entry) for the limits and the log's `address` (the proxy is then `peerAddress`, [correlation with the proxy](operations.md#correlation)) |
 | `log.level`, `log.format`, `log.address` | info, auto, on | The log's level, its format (text on a terminal, JSON otherwise) and whether lines name the client's address. Flags `--log`, `--log-format`, `--log-address`. Variables `PIVOTKIT_LOG_LEVEL`, `PIVOTKIT_LOG_FORMAT`, `PIVOTKIT_LOG_ADDRESS` ([operations](operations.md#settings)) |
 | `http.maxConnectionsPerAddress` | 32, none with `http.trustProxy` | Connections one address may hold (loopback excepted), counted by the socket's peer. `0` switches the bound off. Raise it where many clients share one address without a proxy, such as an office behind one NAT ([MCP](mcp.md#http) has the details) |
 | `http.graceMs` | 25000 | How long a stop waits for running requests |
 | `output.create` | true | Make a missing `output.dir` at start, with its parents and mode 0700. When `output.baseUrl` is set, the mode is 0755 narrowed by the umask. The start logs a warning when it makes the directory. `false` makes a missing directory an error. A relative `output.dir` without a configuration file is relative to the working directory. `check-config` says whether the directory exists, will be made, or cannot be made, and why: a parent the server's user may not write, a name too long, a symbolic link loop |
-| `output.maxFiles`, `output.maxMb` | 1000, 1024 | Files pivotkit wrote and their MiB (1,048,576 bytes each) the directory may hold, at its top level: reports (`<name>.pivotkit-out.<format>`) and schedule drafts (`<name>.pivotkit-out.report.json`). A new report deletes the oldest reports until it fits, one write at a time. Drafts are counted but never deleted to make room. They may take at most half of `output.maxFiles` and half of `output.maxMb`, and a draft over that answers 409 `NO_OUTPUT`. Files without that mark (the operator's, reports of older versions) are neither counted nor deleted, nor are subdirectories. A file named with the mark by hand counts as pivotkit's. Nothing is deleted where the output directory is the configuration file's directory or holds a source, print template or token file. There a full directory answers 409 `NO_OUTPUT`, and the start warns. With `output.maxAgeDays` written explicitly, the server does not start there |
+| `output.maxFiles`, `output.maxMb` | 1000, 1024 | Files pivotkit wrote and their MiB (1,048,576 bytes each) the directory may hold, at its top level: reports (`<name>.pivotkit-out.<format>`) and schedule drafts (`<name>.pivotkit-out.report.json`). A new report deletes the oldest reports until it fits, one write at a time. Drafts are counted but never deleted to make room. They may take at most half of `output.maxFiles` and half of `output.maxMb`, and a draft over that answers 409 `NO_OUTPUT`. Files without that mark (the operator's, reports of older versions) are neither counted nor deleted, nor are subdirectories. A file named with the mark by hand counts as pivotkit's, and the server may delete it. Nothing is deleted where the output directory is the configuration file's directory or holds a source, print template or token file. There a full directory answers 409 `NO_OUTPUT`, and the start warns. With `output.maxAgeDays` written explicitly, the server does not start there |
 | `output.maxAgeDays` | 30 | `0`: no age limit. Otherwise the server deletes reports (the files marked `.pivotkit-out.`) and schedule drafts no longer waiting for approval (`.pivotkit-out.report.json` whose `status` is not `"draft"`) older than this many days from the top level of the output directory, at start and every hour. It also deletes the temporary files of writes the server was killed in (`.<name>.pivotkit-out.<format>.<pid>-<random>.tmp`, older than an hour). Other files and subdirectories stay. Use a directory of its own. The server refuses to start with a limit you write when the output directory is the configuration file's directory or holds a source, print template or token file. There the default does not apply (no age limit) |
 | `output.draftMaxAgeDays` | 0 (never) | Delete schedule drafts that still wait for approval (`status` `"draft"`) when they are older than this many days, at start and every hour. It works with `output.maxAgeDays: 0` too. Like `output.maxAgeDays`, the server refuses to start with it where the output directory holds the operator's own files |
 | `output.template` | built-in | The [print template](print-template.md) of every html report whose source sets none, data sent in the request too. A source's `sources.<id>.template` wins. A missing file fails html reports only, with 502 `SOURCE_UNAVAILABLE` |
@@ -903,8 +905,6 @@ Behind a reverse proxy:
   per address).
 - Set `http.trustProxy` only when the service is reachable through the proxy alone. A client that
   reaches the server directly can write any `X-Forwarded-For`.
-- With `http.trustProxy`, the log names the client's address as `address` and the proxy as
-  `peerAddress` ([correlation with the proxy](operations.md#correlation)).
 - Let the proxy take bodies of 2 MiB (nginx's default is 1 MiB), or `rest.data.maxBytes` where
   callers [send data](#data).
 
