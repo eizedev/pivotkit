@@ -201,6 +201,7 @@ time=2026-11-15T11:12:45.066Z level=warn event=request msg="describe_source fail
 | `request` | A REST request that reached an operation |
 | `download` | A file handed out: by the REST file route or a [download link](delivery.md) (`via: "link"`) |
 | `viewer` | A sign-in on the [viewer page](records.md#records-viewer): the browser token's ID (`token`), or the refusal's `code`, `reason` and `linkAccess` |
+| `records` | The end of an answer of the [rows route](records.md#records-log), whole or cut off: `source`, `profile`, `rows` and `columns` (counts), `client`, the browser token's ID (`token`), `ms` (how long the answer took to read) and with `audit.subject` the person (`subject`). Whole: `status` 200. Cut off: `outcome: error`, no `status`, a `reason` ([which](records.md#records-log)) and level `warn`. Never a value |
 | `refused` | A request refused before it reached an operation, with its `reason` |
 | `warning` | Something the operator should look at: a backend that failed, refused connections, a setting that does not fit, a static token's file that cannot be used, with the cause (at most once a minute per token) |
 | `info` | Something that changed: the issuer's metadata loaded, old reports deleted (to make room, or by `output.maxAgeDays`: one line per sweep, "reports and schedule drafts no longer waiting older than N days deleted", with the counts `reports` and `drafts` and `maxAgeDays`; or by `output.draftMaxAgeDays`: "schedule drafts still waiting for approval older than N days deleted", with `drafts` and `draftMaxAgeDays`) |

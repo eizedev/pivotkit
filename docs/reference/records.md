@@ -437,9 +437,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 
 ## What the log says { #records-log }
 
-Every answer that started ends with a `records` line: the source, the rows and columns, the profile,
-`client` and `ms`, how long the answer took to read. With `audit.subject` it names the person too.
-It never holds a value. The [viewer page](#records-viewer) writes `viewer` lines of its own.
+Every answer that started ends with a `records` line, never with a value
+([its fields](operations.md#events)). The [viewer page](#records-viewer) writes `viewer` lines of its own.
 
 An answer cut off has `outcome: "error"` and a `reason`:
 
