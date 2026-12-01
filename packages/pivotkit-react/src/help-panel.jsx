@@ -20,8 +20,7 @@ import { refLabel } from "./names.js";
 import { sourceOf } from "./view-ops.js";
 import { Shortcuts } from "./shortcuts.jsx";
 import { HELP_TEXTS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "./help-topics.js";
-import { hostElement, offered, offeredSteps, showPlan } from "./help-show.js";
-import { startGuide } from "./help-guide.jsx";
+import { hostElement, offered, offeredSteps, showPlan, shows } from "./help-show.js";
 
 /** The levels of the keyboard shortcuts and of All questions, beside the topics' ids. */
 const SHORTCUTS = "shortcuts";
@@ -37,6 +36,19 @@ const ALL = "all";
  */
 
 /**
+ * Where the field list is while it does not show: in its drawer (a narrow report), on its rail.
+ * @param {HTMLElement | null} root
+ * @returns {"drawer" | "rail" | false}
+ */
+function fieldsHidden(root) {
+    const list = root?.querySelector('[data-testid="field-list"]');
+    if (!root || (list && shows(list))) {
+        return false;
+    }
+    return root.dataset.pkSize === "narrow" ? "drawer" : "rail";
+}
+
+/**
  * What the help reads of the report and does in it (help-panel.jsx: HelpReport).
  * @param {import("./help-button.jsx").HelpCtx} ctx
  * @returns {HelpReport}
@@ -44,6 +56,7 @@ const ALL = "all";
 export function helpReport({ props, bar, hidden, mod }) {
     const { view, fields, help, share, data } = props;
     const root = () => /** @type {HTMLElement | null} */ (bar.current?.closest(".pk-root") ?? null);
+    const names = fields.fields.map((/** @type {{ name: string }} */ f) => f.name);
     return {
         root,
         setGuide: help.setGuide,
@@ -52,7 +65,7 @@ export function helpReport({ props, bar, hidden, mod }) {
         state: () => ({
             view,
             typeOf: fields.typeOf,
-            fields: fields.fields.map((/** @type {{ name: string }} */ f) => f.name),
+            fields: names,
             display: props.display ?? view.display,
             features: {
                 drillDown: help.drillDown,
@@ -60,13 +73,20 @@ export function helpReport({ props, bar, hidden, mod }) {
                 link: Boolean(share?.canLink),
                 import: Boolean(data),
                 fullScreen: help.fullScreen,
+                // the questions about a type of field: only where the data has one
+                date: names.some((f) => fields.typeOf(f) === "date"),
+                number: names.some((f) => fields.typeOf(f) === "number"),
                 viewsInMore: hidden.has("views"),
                 dataInMore: hidden.has("data"),
                 startOverInMore: hidden.has("startOver"),
                 // folded away (a phone folds them at first): a chip's menu is behind their heading
                 zonesFolded: Boolean(root()?.querySelector('[data-testid="zone-section"]:not([data-pk-open])')),
+                // the field list in its drawer (a narrow report) or folded to its rail
+                fieldsHidden: fieldsHidden(root()),
                 tableHidden: (props.display ?? view.display) === "chart",
-                chartHidden: (props.display ?? view.display) === "table"
+                chartHidden: (props.display ?? view.display) === "table",
+                // Reset greyed out: the start view shows (toolbar.jsx)
+                resetOff: !props.canReset || Boolean(props.startEmpty)
             }
         })
     };
@@ -163,7 +183,7 @@ function OwnAnswer({ topic, t, lang, report, close }) {
             return;
         }
         close();
-        report.setGuide({ key: `own:${topic.id}`, text: ownCardText({ ...topic, show: own }, lang), target: own.target });
+        report.setGuide({ steps: [{ target: own.target, text: ownCardText({ ...topic, show: own }, lang), lang: textLang(own.text ?? topic.answer, lang) }], at: 0, lang });
     };
     return (
         <>
@@ -190,8 +210,19 @@ function OwnAnswer({ topic, t, lang, report, close }) {
 }
 
 /**
- * A topic's answer: its steps as the report is now, "Show me" or why there is nothing to show, and
- * its docs.
+ * "Show me"'s steps as the guide walks them: each with what its card says, filled with the report's
+ * names (`{name}` stays: the control's own words, help-guide.jsx).
+ * @param {import("./help-topics.js").HelpTopic} topic
+ * @param {import("./help-show.js").ShowStep[]} steps
+ * @param {Record<string, string>} names
+ * @param {"en" | "de"} lang
+ * @returns {import("./use-help.js").GuideStep[]}
+ */
+const guideSteps = (topic, steps, names, lang) => steps.map(({ say, ...step }) => ({ ...step, text: helpText(typeof say === "number" ? topic.steps[say][lang] : say[lang], names) }));
+
+/**
+ * A topic's answer: its steps as the report is now, what Show me adds first or leaves out, "Show me"
+ * or why there is nothing to show, and its docs.
  * @param {{ topic: import("./help-topics.js").HelpTopic, labels: any, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
  */
 function Answer({ topic, labels, t, lang, report, close }) {
@@ -200,13 +231,14 @@ function Answer({ topic, labels, t, lang, report, close }) {
     // a field's menu in the field list names the field, not its grouping ("Date", not "Date by month")
     const names = helpNames(labels, plan.field ? sourceOf(state.view, plan.field) : "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod);
     const href = docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__);
+    // why there is nothing to show, or what Show me leaves out (a link the report does not offer)
+    const said = plan.none ?? plan.note;
     const show = () => {
-        const root = report.root();
-        if (!root) {
+        if (!plan.steps) {
             return;
         }
         close();
-        void startGuide(plan, helpText(topic.steps[plan.step ?? 0][lang], names), { root, setGuide: report.setGuide });
+        report.setGuide({ steps: guideSteps(topic, plan.steps, names, lang), at: 0, lang });
     };
     return (
         <>
@@ -215,9 +247,14 @@ function Answer({ topic, labels, t, lang, report, close }) {
                     <li key={s.en}>{helpText(s[lang], names)}</li>
                 ))}
             </ol>
-            {plan.none ? (
-                <p className="pk-hint" data-testid="help-none">
-                    {helpText(t[plan.none], names)}
+            {plan.notice ? (
+                <p className="pk-help-notice" data-testid="help-notice">
+                    {helpText(t[plan.notice], names)}
+                </p>
+            ) : null}
+            {said ? (
+                <p className="pk-hint" data-testid={plan.none ? "help-none" : "help-note"}>
+                    {helpText(t[said], names)}
                 </p>
             ) : null}
             <div className="pk-help-actions">

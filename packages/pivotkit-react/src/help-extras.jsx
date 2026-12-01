@@ -53,7 +53,7 @@ export function HelpExtras({ ctx }) {
                 </Popover>
             ) : null}
             {help.hint ? <MovedNote text={helpText(HELP_TEXTS[labels.lang === "de" ? "de" : "en"].moved, { more: labels.more })} more={ctx.more} onEnd={help.endHint} /> : null}
-            {help.guide ? <GuideCard guide={help.guide} root={report.root()} onEnd={help.endGuide} /> : null}
+            {help.guide ? <GuideCard guide={help.guide} root={report.root()} zones={labels.zones} onStep={(at) => help.setGuide({ ...help.guide, at })} onEnd={help.endGuide} /> : null}
         </>
     );
 }

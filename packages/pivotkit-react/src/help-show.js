@@ -1,21 +1,22 @@
 /*
- * What "Show me" of a help topic does in the report as it is now (help-topics.js has the topics): the
- * control it opens with a click, as a reader would (a field's chip, Export, Views, the settings above
- * the result), the one control it marks there once the menu shows it (its key: HelpContext's `guide`,
- * help.js; or, for a control that draws no mark of its own, its selector), the step the card beside it
- * says, and what has to open first (the zones folded away, the field list folded to its rail or in its
- * drawer). Where the report has nothing to show (no field in Rows), the sentence that says so
- * instead; where the result shows the other tab, it marks that tab and the card says the step that
- * switches to it. Pure, tested without
- * a DOM; help-guide.jsx runs it. An own question of the host's rings an element of the page instead
- * (hostElement).
+ * What "Show me" of a help topic does in the report as it is now (help-topics.js has the topics): its
+ * steps, one control each, in the order a reader clicks them (help-guide.jsx walks them). A step marks
+ * its control by its key (HelpContext's `guide`, help.js) or, for a control that draws no mark of its
+ * own, by its selector (`select`, the `nth` match: the second chip of Rows); its card says one of the
+ * answer's steps, or a text of CARD with the control's own words. What has to open first is a step of
+ * its own (`prep`: the zones folded away, the field list in its drawer or on its rail, the other tab,
+ * a toolbar button in More); a field the question needs that is in the data but not in Rows or Columns
+ * is added first (`notice` says which). The control a menu opens from is the `origin`: its ring stays
+ * until the end. Where the report has nothing to show (no field in Rows, an entry that is greyed out
+ * now), the sentence that says why (`none`). Pure, tested without a DOM. An own question's "Show me"
+ * rings an element of the page instead (hostElement).
  *
- * Controls are found as the browser tests find them, by their test ids and zones (`open`, a selector
- * inside the report); `at` picks one of several matches (the second chip of Rows).
+ * Controls are found as the browser tests find them, by their test ids and zones.
  */
 
-import { measureChoices } from "./menu-ops.js";
+import { measureChoices, totalNoEffect } from "./menu-ops.js";
 import { filterZoneFields, sourceOf } from "./view-ops.js";
+import { CARD } from "./help-topics.js";
 
 /**
  * @typedef {object} ShowState
@@ -23,20 +24,35 @@ import { filterZoneFields, sourceOf } from "./view-ops.js";
  * @property {(field: string) => string} typeOf  a field's type ("date", "number", "string")
  * @property {string[]} fields  the data's fields, in the field list's order
  * @property {"table" | "chart" | "both"} display  what the result shows
- * @property {{ drillDown: boolean, save: boolean, link: boolean, import: boolean, fullScreen: boolean, viewsInMore: boolean, dataInMore: boolean, startOverInMore: boolean, zonesFolded: boolean, tableHidden: boolean, chartHidden: boolean }} features
- *   what the report offers, which toolbar buttons are in More now, whether the zones are folded away,
- *   and whether the table or the chart is not shown (the other tab is)
+ * @property {{ drillDown: boolean, save: boolean, link: boolean, import: boolean, fullScreen: boolean, date: boolean, number: boolean,
+ *   viewsInMore: boolean, dataInMore: boolean, startOverInMore: boolean, zonesFolded: boolean, fieldsHidden: "drawer" | "rail" | false,
+ *   tableHidden: boolean, chartHidden: boolean, resetOff: boolean }} features
+ *   what the report offers and its data holds, which toolbar buttons are in More now, whether the zones are
+ *   folded away and the field list is in its drawer or on its rail, whether the table or the chart is not
+ *   shown (the other tab is), and whether Reset does nothing now
+ */
+
+/**
+ * @typedef {import("./help-topics.js").Text} Text
+ * @typedef {object} ShowStep  one control to click
+ * @property {string} [key]  the control's key: it draws its mark itself
+ * @property {string} [select]  or its selector, the `nth` match (one that draws no mark of its own)
+ * @property {number} [nth]
+ * @property {number | Text} say  what the card says: the topic's step of that index, or this text
+ * @property {string} [origin]  the menu opens from here: the element marked from now to the end, this
+ *   control's closest match of the selector (the whole chip, the field's row), else the control
+ * @property {string} [from]  the zone of the origin: a bottom sheet's head names it beside the menu's name
+ * @property {true} [prep]  it opens what the next step's control is in: skipped where that shows already
+ * @property {true} [keep]  the last step, where the reader picks one or more: a click there does not end it
+ * @property {string[]} [via]  the buttons that open the menu again where it closed meanwhile (a view saved)
  */
 
 /**
  * @typedef {object} ShowPlan
  * @property {string} [none]  the key of HELP_TEXTS' sentence: nothing to show
- * @property {"zones" | "fields" | null} [first]  what opens before: the zones, the field list
- * @property {string | null} [open]  the control a click opens (a selector inside the report)
- * @property {number} [at]  which of the matches of `open`
- * @property {string} [mark]  the key of the control marked
- * @property {string} [select]  instead of `mark`: the control marked, by its selector (one that draws no mark of its own)
- * @property {number} [step]  the step the card says (its index in the topic's steps)
+ * @property {string} [notice]  the key of HELP_TEXTS' notice: what Show me adds first, `field`
+ * @property {string} [note]  the key of HELP_TEXTS' sentence about a step left out (no link)
+ * @property {ShowStep[]} [steps]
  * @property {string} [field]  the field the steps are about
  * @property {{ field: string | null, agg: string }} [measure]  the value a sort goes by
  */
@@ -47,11 +63,31 @@ const quoted = (/** @type {string} */ text) => text.replace(/["\\]/g, "\\$&").re
 /** A control by its test id. */
 const testId = (/** @type {string} */ id) => `[data-testid="${quoted(id)}"]`;
 
-/** The menu button ("⋯") of a field in the field list. */
-const fieldMenu = (/** @type {string} */ field) => testId(`field-menu-${field}`);
-
 /** A chip's menu button in a zone. */
-const chip = (zone) => `[data-zone="${zone}"] [data-testid^="chip-menu-"]`;
+const chip = (/** @type {string} */ zone) => `[data-zone="${zone}"] [data-testid^="chip-menu-"]`;
+
+/** The zones opened first where they are folded away (a phone). @param {ShowState} state @returns {ShowStep[]} */
+const zonesFirst = ({ features }) => (features.zonesFolded ? [{ select: testId("layout-summary"), say: CARD.zones, prep: true }] : []);
+
+/** The field list opened first: its drawer (a phone), or from its rail. @param {ShowState} state @returns {ShowStep[]} */
+function fieldsFirst({ features }) {
+    if (!features.fieldsHidden) {
+        return [];
+    }
+    return [{ select: features.fieldsHidden === "drawer" ? '[data-pk-opener="fields"]' : testId("expand-fields"), say: CARD.openFields, prep: true }];
+}
+
+/** A chip's menu, the zones opened first. @param {ShowState} state @param {string} zone @param {number} nth @returns {ShowStep[]} */
+const chipMenu = (state, zone, nth) => [...zonesFirst(state), { select: chip(zone), nth, say: CARD.openMenu, origin: "[data-chip]", from: zone }];
+
+/** A field's menu in the field list ("⋯"), the list opened first. @param {ShowState} state @param {string} field @param {Text} say @returns {ShowStep[]} */
+const fieldMenu = (state, field, say = CARD.fieldMenu) => [...fieldsFirst(state), { select: testId(`field-menu-${field}`), say, origin: "[data-field]" }];
+
+/** A toolbar button's menu: the button, its menu's origin. @returns {ShowStep[]} */
+const toolbarMenu = (/** @type {string} */ button) => [{ select: testId(button), say: CARD.openMenu, origin: testId(button) }];
+
+/** A toolbar button's menu where the button may be in More now: More, then its entry there. @returns {ShowStep[]} */
+const inMoreOr = (/** @type {boolean} */ inMore, /** @type {string} */ button, /** @type {string} */ entry) => (inMore ? [...toolbarMenu("more"), { key: entry, say: CARD.choose }] : toolbarMenu(button));
 
 /**
  * The first field of Rows, then of Columns, that `ok` accepts, with its zone and place.
@@ -70,19 +106,17 @@ function onAxis(view, ok, zones = ["rows", "cols"]) {
 }
 
 /**
- * "Show me" on a chip's menu: opens it and marks a topic's row (or the entry `mark`), or says there
- * is no such field. The steps of a chip's menu start with ZONES_FOLDED, so the card's step is the third.
+ * A field's menu in Rows or Columns, then its entries (`then`), or the sentence why there is none.
+ * @param {ShowState} state
  * @param {{ zone: string, at: number, field: string } | null} found
- * @param {string} topic
  * @param {string} none
+ * @param {ShowStep[]} then
  * @returns {ShowPlan}
  */
-function chipPlan(found, topic, none, step = 2, mark = `topic-${topic}`) {
-    return found ? { first: "zones", open: chip(found.zone), at: found.at, mark, step, field: found.field } : { none };
-}
+const onChip = (state, found, none, then) => (found ? { steps: [...chipMenu(state, found.zone, found.at), ...then], field: found.field } : { none });
 
-/** "Show me" on the first value's menu, at a topic's row. @param {any} view @param {string} topic @returns {ShowPlan} */
-const valuePlan = (view, topic) => (view.values.length ? { first: "zones", open: chip("values"), at: 0, mark: `topic-${topic}`, step: 2, field: view.values[0].field } : { none: "noValue" });
+/** A value's menu at one of its entries. @param {ShowState} state @param {string} key @returns {ShowPlan} */
+const onValue = (state, key) => (state.view.values.length ? { steps: [...chipMenu(state, "values", 0), { key, say: 2 }], field: state.view.values[0].field } : { none: "noValue" });
 
 /** The fields placed anywhere in the view. */
 const placed = (view) => new Set([...view.rows, ...view.cols, ...view.values.map((v) => v.field), ...filterZoneFields(view)]);
@@ -91,20 +125,41 @@ const placed = (view) => new Set([...view.rows, ...view.cols, ...view.values.map
 const isType = ({ typeOf, view }, field, type) => typeOf(sourceOf(view, field)) === type;
 
 /** A field of the field list's: the first one not placed (any for none), into Rows. @type {(state: ShowState) => ShowPlan} */
-function addField({ view, fields }) {
-    const used = placed(view);
-    const field = fields.find((f) => !used.has(f)) ?? fields[0];
-    return field === undefined ? { none: "noField" } : { first: "fields", open: fieldMenu(field), mark: `field-rows-${field}`, step: 1, field };
+function addField(state) {
+    const used = placed(state.view);
+    const field = state.fields.find((f) => !used.has(f)) ?? state.fields[0];
+    return field === undefined ? { none: "noField" } : { steps: [...fieldMenu(state, field, used.has(field) ? CARD.fieldMenu : CARD.notPlaced), { key: `field-rows-${field}`, say: CARD.addToRows }], field };
+}
+
+/**
+ * A field of a type in Rows or Columns, its menu at `then`; else the data's first field of that type
+ * added to Rows first, its chip then the last of Rows (`notice` says so).
+ * @param {ShowState} state
+ * @param {"date" | "number"} type
+ * @param {ShowStep[]} then
+ * @returns {ShowPlan}
+ */
+function typedPlan(state, type, then) {
+    const found = onAxis(state.view, (f) => isType(state, f, type));
+    if (found) {
+        return onChip(state, found, "noField", then);
+    }
+    const field = state.fields.find((f) => state.typeOf(f) === type);
+    if (field === undefined) {
+        return { none: "noField" };
+    }
+    const add = { key: `field-rows-${field}`, say: CARD.addToRows };
+    return { notice: type === "date" ? "needDate" : "needNumber", steps: [...fieldMenu(state, field), add, ...chipMenu(state, "rows", state.view.rows.length), ...then], field };
 }
 
 /** A date in Rows or Columns, else the field list's date into Filters. @type {(state: ShowState) => ShowPlan} */
 function dateRange(state) {
     const found = onAxis(state.view, (f) => isType(state, f, "date"));
     if (found) {
-        return chipPlan(found, "filter", "noDate");
+        return onChip(state, found, "noField", [{ key: "topic-filter", say: 2 }]);
     }
     const field = state.fields.find((f) => state.typeOf(f) === "date");
-    return field === undefined ? { none: "noDate" } : { first: "fields", open: fieldMenu(field), mark: `field-filter-${field}`, step: 3, field };
+    return field === undefined ? { none: "noField" } : { steps: [...fieldMenu(state, field), { key: `field-filter-${field}`, say: 3 }], field };
 }
 
 /**
@@ -112,39 +167,49 @@ function dateRange(state) {
  * "Sort by value" that opens them (menu-topics.js: axisTopics).
  * @type {(state: ShowState) => ShowPlan}
  */
-function sortValue({ view, typeOf }) {
+function sortValue(state) {
+    const { view, typeOf } = state;
     if (!view.values.length) {
         return { none: "noValue" };
     }
     const measures = measureChoices(view, typeOf);
-    const plan = chipPlan(onAxis(view, () => true), "sortValue", "noAxis", 2, measures.length === 1 ? "sort-value-desc-0" : "topic-sortValue");
+    const plan = onChip(state, onAxis(view, () => true), "noAxis", [{ key: measures.length === 1 ? "sort-value-desc-0" : "topic-sortValue", say: 2 }]);
     return plan.none ? plan : { ...plan, measure: measures[0] };
 }
 
-/** A field of a type in Rows or Columns, its menu at a topic; else why not. @param {ShowState} state @param {string} type @param {string} topic @param {[string, string]} none */
-function typedPlan(state, type, topic, none) {
-    const found = onAxis(state.view, (f) => isType(state, f, type));
-    return chipPlan(found, topic, state.fields.some((f) => state.typeOf(f) === type) ? none[1] : none[0]);
-}
-
 /**
- * "Show me" in the table's or the chart's settings: their button opens, `mark` (or `select`) is marked
- * and the card says the third step; where the result shows the other part, its tab is marked and the
- * card says the first step, TABLE_FIRST or CHART_FIRST (help-topics.js).
+ * The table's or the chart's settings at an entry: the other tab first where it shows, then their
+ * button (its own on Both), then the entry, the answer's third step.
  * @param {ShowState} state
  * @param {"table" | "chart"} kind
- * @param {{ mark?: string, select?: string }} at
+ * @param {Omit<ShowStep, "say">} entry
+ * @param {number} [say]  the answer's step the entry's card says
  * @returns {ShowPlan}
  */
-function settingsPlan({ display }, kind, at) {
-    if (display !== "both" && display !== kind) {
-        return { open: null, mark: `show-${kind}`, step: 0 };
-    }
-    return { open: testId(display === "both" ? `${kind}-settings` : "view-settings"), ...at, step: 2 };
+function settingsPlan({ display }, kind, entry, say = 2) {
+    const other = display !== "both" && display !== kind;
+    const button = testId(display === "both" ? `${kind}-settings` : "view-settings");
+    return { steps: [...(other ? [{ key: `show-${kind}`, say: kind === "table" ? CARD.tableFirst : CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), { select: button, say: 1, origin: button }, { ...entry, say }] };
 }
 
-/** A button of the toolbar's in More now: More opens at its entry; else the button opens at `mark`. */
-const toolbarPlan = (/** @type {boolean} */ inMore, /** @type {string} */ button, /** @type {string} */ entry, /** @type {string} */ mark, step = 1) => (inMore ? { open: testId("more"), mark: entry, step: 0 } : { open: testId(button), mark, step });
+/** The one switch of the totals that changes something in this layout (`keys` in order), else why none does. @param {ShowState} state @param {string[]} keys @param {string} none @returns {ShowPlan} */
+function totalPlan(state, keys, none) {
+    const key = keys.find((k) => totalNoEffect(state.view, k) === null);
+    if (key) {
+        return settingsPlan(state, "table", { key: `total-${key}` });
+    }
+    return { none: state.view.values.length ? none : "noValue" };
+}
+
+/** Saving a view, then its link; the link alone where it cannot be saved, saving alone (and a sentence) without a link. @type {(state: ShowState) => ShowPlan} */
+function share({ features }) {
+    const open = inMoreOr(features.viewsInMore, "views", "more-views");
+    // after the view is saved the menu has closed: it opens again at Copy link
+    const via = features.viewsInMore ? [testId("more"), testId("more-views")] : [testId("views")];
+    const save = features.save ? [{ key: "save-as", say: CARD.choose }] : [];
+    const link = features.link ? [{ key: "copy-link", say: 3, via }] : [];
+    return { steps: [...open, ...save, ...link], note: features.link ? undefined : "noLink" };
+}
 
 /**
  * What "Show me" does, by topic: a function of the report as it is now.
@@ -152,52 +217,57 @@ const toolbarPlan = (/** @type {boolean} */ inMore, /** @type {string} */ button
  */
 const PLANS = Object.freeze({
     "add-field": addField,
-    filter: ({ view }) => chipPlan(onAxis(view, () => true), "filter", "noAxis"),
-    "filter-rule": ({ view }) => chipPlan(onAxis(view, () => true), "filter", "noAxis"),
-    "top-n": ({ view }) => chipPlan(onAxis(view, () => true, ["rows"]), "top", "noRows"),
+    filter: (state) => onChip(state, onAxis(state.view, () => true), "noAxis", [{ key: "topic-filter", say: 2 }, { select: `.pk-popover ${testId("level-filter")} .pk-values`, say: 3, keep: true }]),
+    "filter-rule": (state) => onChip(state, onAxis(state.view, () => true), "noAxis", [{ key: "topic-filter", say: 2 }]),
+    "top-n": (state) => onChip(state, onAxis(state.view, () => true, ["rows"]), "noRows", [{ key: "topic-top", say: 2 }]),
     "sort-value": sortValue,
-    "group-dates": (state) => typedPlan(state, "date", "group", ["noDate", "noDateAxis"]),
-    "number-ranges": (state) => typedPlan(state, "number", "bins", ["noNumber", "noNumberAxis"]),
+    "group-dates": (state) => typedPlan(state, "date", [{ key: "topic-group", say: 2 }, { select: `.pk-popover ${testId("level-group")} .pk-level-menu`, say: 3, keep: true }]),
+    "number-ranges": (state) => typedPlan(state, "number", [{ key: "topic-bins", say: 2 }]),
     "date-range": dateRange,
-    percent: ({ view }) => valuePlan(view, "showAs"),
-    summarize: ({ view }) => valuePlan(view, "summarize"),
-    "number-format": ({ view }) => valuePlan(view, "format"),
-    // Highlight's three choices side by side: their row
-    highlight: ({ view }) => {
-        const plan = valuePlan(view, "highlight");
-        return plan.none ? plan : { ...plan, mark: undefined, select: testId("topic-highlight") };
+    percent: (state) => onValue(state, "topic-showAs"),
+    summarize: (state) => onValue(state, "topic-summarize"),
+    "number-format": (state) => onValue(state, "topic-format"),
+    // Highlight's three choices side by side: their row, which draws no mark of its own
+    highlight: (state) => {
+        const plan = onValue(state, "topic-highlight");
+        return plan.steps ? { ...plan, steps: [...plan.steps.slice(0, -1), { select: testId("topic-highlight"), say: 2 }] } : plan;
     },
     // a field of Rows or Columns, else a value
-    rename: ({ view }) => {
-        const found = onAxis(view, () => true);
-        return found || !view.values.length ? chipPlan(found, "name", "noAxis") : { ...valuePlan(view, "name") };
+    rename: (state) => {
+        const found = onAxis(state.view, () => true);
+        return found || !state.view.values.length ? onChip(state, found, "noAxis", [{ key: "topic-name", say: 2 }]) : onValue(state, "topic-name");
     },
-    // the table shown: its tab; a chart shown: its settings, at the chart's type
-    chart: ({ display }) => (display === "table" ? { open: null, mark: "show-chart", step: 0 } : { open: testId(display === "both" ? "chart-settings" : "view-settings"), mark: "chart-types", step: 1 }),
+    // the table shown: its tab first; then the chart's settings at the chart's type
+    chart: ({ display }) => {
+        const button = testId(display === "both" ? "chart-settings" : "view-settings");
+        return { steps: [...(display === "table" ? [{ key: "show-chart", say: 0, prep: /** @type {const} */ (true) }] : []), { select: button, say: CARD.openMenu, origin: button }, { key: "chart-types", say: 1 }] };
+    },
     // one type, the one the step names: Lines
     "chart-type": (state) => settingsPlan(state, "chart", { select: testId("chart-line") }),
-    "value-labels": (state) => settingsPlan(state, "chart", { mark: "topic-valueLabels" }),
-    legend: (state) => settingsPlan(state, "chart", { mark: "topic-legend" }),
-    "chart-title": (state) => settingsPlan(state, "chart", { mark: "topic-title" }),
-    "reference-line": (state) => settingsPlan(state, "chart", { mark: "topic-lines" }),
-    "chart-image": ({ display }) => (display === "table" ? { open: null, mark: "show-chart", step: 0 } : { open: testId("export"), mark: "export-png", step: 1 }),
-    // the switch that changes something in this layout: Rows' with two fields there, else Columns'
-    subtotals: (state) => settingsPlan(state, "table", { mark: state.view.rows.length < 2 && state.view.cols.length >= 2 ? "total-colSubtotals" : "total-rowSubtotals" }),
-    "grand-totals": (state) => settingsPlan(state, "table", { mark: state.view.rows.length ? "total-grandTotalRow" : "total-grandTotalColumn" }),
-    "expand-collapse": (state) => settingsPlan(state, "table", { mark: "collapse-all" }),
+    "value-labels": (state) => settingsPlan(state, "chart", { key: "topic-valueLabels" }),
+    legend: (state) => settingsPlan(state, "chart", { key: "topic-legend" }),
+    "chart-title": (state) => settingsPlan(state, "chart", { key: "topic-title" }),
+    "reference-line": (state) => settingsPlan(state, "chart", { key: "topic-lines" }),
+    "chart-image": ({ display }) => ({ steps: [...(display === "table" ? [{ key: "show-chart", say: CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), ...toolbarMenu("export"), { key: "export-png", say: 1 }] }),
+    // the switch that changes something in this layout, Rows' first; none greyed out: why there is none
+    subtotals: (state) => totalPlan(state, state.view.rows.length < 2 && state.view.cols.length >= 2 ? ["colSubtotals"] : ["rowSubtotals", "colSubtotals"], "noSubtotals"),
+    "grand-totals": (state) => totalPlan(state, ["grandTotalRow", "grandTotalColumn"], "noAxis"),
+    // Collapse all, or Expand all where groups are collapsed; with one field in Rows neither does anything
+    "expand-collapse": (state) => (state.view.rows.length < 2 ? { none: "noGroups" } : settingsPlan(state, "table", { key: state.view.collapsed?.rows?.length ? "expand-all" : "collapse-all" })),
     // in the zones' heading row, also while they are folded
-    swap: () => ({ open: null, select: testId("swap"), step: 0 }),
-    // a number of the table (the one the arrow keys start from: help-guide.jsx), or the tab Table
-    "drill-down": ({ view, display }) => (!view.values.length ? { none: "noValue" } : { open: null, mark: display === "chart" ? "show-table" : "value-cell", step: 0 }),
-    export: () => ({ open: testId("export"), mark: "export-xlsx", step: 0 }),
-    "export-csv": () => ({ open: testId("export"), mark: "export-csv", step: 0 }),
-    print: () => ({ open: testId("export"), mark: "export-print", step: 0 }),
-    // Views, or More where its entry is: the button is in More now
-    share: ({ features }) => (features.viewsInMore ? toolbarPlan(true, "views", "more-views", "") : toolbarPlan(false, "views", "", features.save ? "save-as" : "copy-link", features.save ? 1 : 3)),
-    "load-data": ({ features }) => toolbarPlan(features.dataInMore, "data", "more-data", "load-file"),
-    "start-over": ({ features }) => toolbarPlan(features.startOverInMore, "start-over", "more-reset", "reset"),
-    undo: () => ({ open: null, select: testId("undo"), step: 0 }),
-    "full-screen": () => ({ open: null, select: testId("full-screen"), step: 0 })
+    swap: () => ({ steps: [{ select: testId("swap"), say: 0 }] }),
+    // the number of the table the arrow keys start from (its tab stop, table.jsx), the tab Table first
+    "drill-down": ({ view, display }) => (view.values.length ? { steps: [...(display === "chart" ? [{ key: "show-table", say: CARD.tableFirst, prep: /** @type {const} */ (true) }] : []), { select: `${testId("pivot-table")} td[tabindex="0"]`, say: 0 }] } : { none: "noValue" }),
+    export: () => ({ steps: [...toolbarMenu("export"), { key: "export-xlsx", say: 0 }] }),
+    "export-csv": () => ({ steps: [...toolbarMenu("export"), { key: "export-csv", say: 0 }] }),
+    print: () => ({ steps: [...toolbarMenu("export"), { key: "export-print", say: 0 }] }),
+    share,
+    "load-data": ({ features }) => ({ steps: [...inMoreOr(features.dataInMore, "data", "more-data"), { key: "load-file", say: 1 }] }),
+    // Reset greyed out (the start view shows): why, instead of marking it
+    "start-over": ({ features }) =>
+        features.resetOff ? { none: "atStart" } : { steps: features.startOverInMore ? [...toolbarMenu("more"), { key: "more-reset", say: 0 }] : [...toolbarMenu("start-over"), { key: "reset", say: 1 }] },
+    undo: () => ({ steps: [{ select: testId("undo"), say: 0 }] }),
+    "full-screen": () => ({ steps: [{ select: testId("full-screen"), say: 0 }] })
 });
 
 /**
@@ -209,7 +279,8 @@ const PLANS = Object.freeze({
 export const showPlan = (id, state) => (Object.hasOwn(PLANS, id) ? PLANS[id](state) : { none: "noField" });
 
 /**
- * Whether a topic shows in the list: one that `needs` a feature only where the report offers it.
+ * Whether a topic shows in the list: one that `needs` a feature only where the report offers it, one
+ * about a type of field only where the data has one.
  * @param {import("./help-topics.js").HelpTopic} topic
  * @param {ShowState["features"]} features
  */
@@ -249,29 +320,5 @@ export function hostElement(root, id) {
     return null;
 }
 
-/** The room kept between the card and what it stands beside, and to the window's edge. */
-const CARD_GAP = 8;
-
-/**
- * Where "Show me"'s card goes beside `box` (the menu with the marked control, or the control): on its
- * right, its left, below or above it, the first side with room, else at the window's top edge (a
- * bottom sheet under it). In the window's coordinates, inside it.
- * @param {{ top: number, left: number, right: number, bottom: number }} box
- * @param {{ width: number, height: number }} size  the card's
- * @param {{ width: number, height: number }} viewport
- * @returns {{ top: number, left: number }}
- */
-export function placeBeside(box, size, viewport) {
-    const inside = (/** @type {number} */ v, /** @type {number} */ room, /** @type {number} */ own) => Math.max(CARD_GAP, Math.min(v, room - own - CARD_GAP));
-    if (viewport.width - box.right - 2 * CARD_GAP >= size.width) {
-        return { top: inside(box.top, viewport.height, size.height), left: box.right + CARD_GAP };
-    }
-    if (box.left - 2 * CARD_GAP >= size.width) {
-        return { top: inside(box.top, viewport.height, size.height), left: box.left - CARD_GAP - size.width };
-    }
-    const left = inside(box.left, viewport.width, size.width);
-    if (viewport.height - box.bottom - 2 * CARD_GAP >= size.height) {
-        return { top: box.bottom + CARD_GAP, left };
-    }
-    return { top: Math.max(CARD_GAP, box.top - CARD_GAP - size.height), left };
-}
+/** Whether an element shows: it has a box and is not hidden (the field list's drawer while closed). @param {Element} el */
+export const shows = (el) => el.getClientRects().length > 0 && el.ownerDocument.defaultView?.getComputedStyle(el).visibility !== "hidden";

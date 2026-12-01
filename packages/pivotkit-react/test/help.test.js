@@ -7,8 +7,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "../src/help-topics.js";
-import { hostElement, offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
+import { CARD, HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "../src/help-topics.js";
+import { hostElement, offered, offeredSteps, showPlan } from "../src/help-show.js";
+import { dimHoles, dimPath, placeCard } from "../src/help-place.js";
 import { MENU } from "./helpers.js";
 
 const data = encode([
@@ -17,7 +18,7 @@ const data = encode([
 ]);
 const norm = (v) => normalize(v, data).view;
 const types = { Region: "string", Product: "string", Date: "date", Units: "number" };
-const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, tableHidden: false, chartHidden: false };
+const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, date: true, number: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, fieldsHidden: false, tableHidden: false, chartHidden: false, resetOff: false };
 /** The report as Show me reads it. */
 const state = (view, extra = {}) => ({ view: norm(view), typeOf: (f) => types[f.replace(/ \(.*\)$/, "")] ?? "string", fields: Object.keys(types), display: "table", features: FEATURES, ...extra });
 
@@ -29,7 +30,8 @@ test("the questions in six groups, the twelve asked most marked first, every tex
     assert.ok(FIRST.length <= HELP_LIST);
     // the questions added with the list's level "All questions" (#919)
     assert.deepEqual(HELP_TOPICS.filter((t) => !t.top).map((t) => t.id), ["filter-rule", "number-ranges", "subtotals", "grand-totals", "expand-collapse", "swap", "chart-type", "value-labels", "legend", "chart-title", "reference-line", "chart-image", "summarize", "number-format", "highlight", "rename", "export-csv", "print", "undo", "start-over", "full-screen"]);
-    assert.deepEqual(HELP_TOPICS.filter((t) => t.needs).map((t) => [t.id, t.needs]), [["drill-down", "drillDown"], ["share", "share"], ["load-data", "import"], ["full-screen", "fullScreen"]]);
+    // offered only where the report does so, or where its data has a field of that type (owner decision of 1 December)
+    assert.deepEqual(HELP_TOPICS.filter((t) => t.needs).map((t) => [t.id, t.needs]), [["date-range", "date"], ["group-dates", "date"], ["number-ranges", "number"], ["drill-down", "drillDown"], ["share", "share"], ["load-data", "import"], ["full-screen", "fullScreen"]]);
     assert.equal(new Set(HELP_TOPICS.map((t) => t.id)).size, HELP_TOPICS.length, "topic ids are unique");
     // in the order of their groups, so the list and All questions read top down
     assert.deepEqual(HELP_TOPICS.map((t) => HELP_GROUPS.indexOf(t.group)), HELP_TOPICS.map((t) => HELP_GROUPS.indexOf(t.group)).sort((a, b) => a - b));
@@ -56,7 +58,8 @@ test("a step names each control by the label it shows, in the report's language:
         for (const [name, text] of Object.entries(names)) {
             assert.ok(typeof text === "string" && text.trim(), `${lang}: ${name} has no label`);
         }
-        const texts = [...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s[lang])), ...Object.values(HELP_TEXTS[lang]).filter((v) => typeof v === "string")];
+        // the card's count is filled with its numbers (help-guide.jsx)
+        const texts = [...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s[lang])), ...Object.entries(HELP_TEXTS[lang]).filter(([k, v]) => typeof v === "string" && k !== "stepOf").map(([, v]) => v)];
         for (const text of texts) {
             assert.doesNotMatch(helpText(text, names), /\{\w+\}/, `${lang}: ${text}`);
         }
@@ -74,100 +77,165 @@ test("a step names each control by the label it shows, in the report's language:
     assert.deepEqual(["sort-value", "group-dates"].map((id) => HELP_TOPICS.find((t) => t.id === id).question.de), ["Wie sortiere ich nach den Zahlen?", "Wie gruppiere ich Daten nach Monat oder Jahr?"]);
 });
 
-test("Show me opens a field's menu and marks its entry, or says in one sentence that there is nothing to show", () => {
+/** A plan's steps in short: a key, or a selector with its match, and its flags. */
+const short = (plan) => plan.steps.map((s) => [s.key ?? `${s.select}${s.nth ? `#${s.nth}` : ""}`, ...["origin", "prep", "keep"].filter((f) => s[f])]);
+const CHIP = (zone) => `[data-zone="${zone}"] [data-testid^="chip-menu-"]`;
+const VALUES = '.pk-popover [data-testid="level-filter"] .pk-values';
+const UNITS = '.pk-popover [data-testid="level-group"] .pk-level-menu';
+
+test("Show me's steps: a field's chip, the entry of its menu, to the last one the answer names; the zones and the field list opened first", () => {
     const view = { rows: ["Region", "Date"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }] };
-    // the first field of Rows: its chip's menu, the zones opened first where they are folded; the
-    // card says the step after "the zones are folded" and "click a field"
-    assert.deepEqual(showPlan("filter", state(view)), { first: "zones", open: '[data-zone="rows"] [data-testid^="chip-menu-"]', at: 0, mark: "topic-filter", step: 2, field: "Region" });
-    assert.deepEqual(showPlan("filter-rule", state(view)).mark, "topic-filter");
-    assert.deepEqual(showPlan("top-n", state(view)).mark, "topic-top");
+    // the first field of Rows: its chip (the menu's origin, in Rows), Filter, the values to untick (the last step, where the reader picks several)
+    const filter = showPlan("filter", state(view));
+    assert.deepEqual(short(filter), [[CHIP("rows"), "origin"], ["topic-filter"], [VALUES, "keep"]]);
+    assert.deepEqual([filter.field, filter.steps[0].origin, filter.steps[0].from, filter.steps.map((s) => s.say)], ["Region", "[data-chip]", "rows", [CARD.openMenu, 2, 3]]);
+    // the zones folded away (a phone): opening them is a step of its own, first
+    assert.deepEqual(short(showPlan("filter", state(view, { features: { ...FEATURES, zonesFolded: true } })))[0], ['[data-testid="layout-summary"]', "prep"]);
+    assert.deepEqual(short(showPlan("filter-rule", state(view))).at(-1), ["topic-filter"]);
+    assert.deepEqual(short(showPlan("top-n", state(view))).at(-1), ["topic-top"]);
     // one value: its entry "Largest … first" right in the menu, exactly one row; more: the row Sort by value
-    assert.deepEqual([showPlan("sort-value", state(view)).mark, showPlan("sort-value", state(view)).measure], ["sort-value-desc-0", { field: "Units", agg: "sum" }]);
+    assert.deepEqual([short(showPlan("sort-value", state(view))).at(-1), showPlan("sort-value", state(view)).measure], [["sort-value-desc-0"], { field: "Units", agg: "sum" }]);
     const two = { ...view, values: [...view.values, { field: "Units", agg: "average" }] };
-    assert.equal(showPlan("sort-value", state(two)).mark, "topic-sortValue");
-    // a date: the second chip of Rows
-    assert.deepEqual([showPlan("group-dates", state(view)).at, showPlan("group-dates", state(view)).field, showPlan("group-dates", state(view)).mark], [1, "Date", "topic-group"]);
-    assert.deepEqual([showPlan("date-range", state(view)).field, showPlan("date-range", state(view)).mark], ["Date", "topic-filter"]);
+    assert.deepEqual(short(showPlan("sort-value", state(two))).at(-1), ["topic-sortValue"]);
+    // a date: the second chip of Rows, Group, then its units
+    assert.deepEqual([short(showPlan("group-dates", state(view))), showPlan("group-dates", state(view)).field], [[[`${CHIP("rows")}#1`, "origin"], ["topic-group"], [UNITS, "keep"]], "Date"]);
+    assert.deepEqual([showPlan("date-range", state(view)).field, short(showPlan("date-range", state(view))).at(-1)], ["Date", ["topic-filter"]]);
     // a number: its ranges; a number grouped already is still that number
-    assert.deepEqual(showPlan("number-ranges", state({ rows: ["Region"], cols: ["Units"] })), { first: "zones", open: '[data-zone="cols"] [data-testid^="chip-menu-"]', at: 0, mark: "topic-bins", step: 2, field: "Units" });
+    assert.deepEqual(short(showPlan("number-ranges", state({ rows: ["Region"], cols: ["Units"] }))), [[CHIP("cols"), "origin"], ["topic-bins"]]);
     const binned = norm({ rows: ["Units (by 2)"], derived: [{ name: "Units (by 2)", field: "Units", by: "bin", size: 2 }] });
     assert.equal(showPlan("number-ranges", { ...state({}), view: binned }).field, "Units (by 2)");
     // a value's menu: Show as, Summarize by, Number format, Highlight (its row by its selector), Name
-    assert.deepEqual(showPlan("percent", state(view)), { first: "zones", open: '[data-zone="values"] [data-testid^="chip-menu-"]', at: 0, mark: "topic-showAs", step: 2, field: "Units" });
-    assert.deepEqual(["summarize", "number-format"].map((id) => showPlan(id, state(view)).mark), ["topic-summarize", "topic-format"]);
-    assert.deepEqual([showPlan("highlight", state(view)).mark, showPlan("highlight", state(view)).select], [undefined, '[data-testid="topic-highlight"]']);
-    assert.deepEqual([showPlan("rename", state(view)).mark, showPlan("rename", state(view)).open], ["topic-name", '[data-zone="rows"] [data-testid^="chip-menu-"]']);
-    assert.equal(showPlan("rename", state({ values: [{ field: "Units", agg: "sum" }] })).open, '[data-zone="values"] [data-testid^="chip-menu-"]');
-    // nothing placed: the field list's first field into Rows; the date into Filters
+    assert.deepEqual(short(showPlan("percent", state(view))), [[CHIP("values"), "origin"], ["topic-showAs"]]);
+    assert.deepEqual(["summarize", "number-format"].map((id) => short(showPlan(id, state(view))).at(-1)), [["topic-summarize"], ["topic-format"]]);
+    assert.deepEqual(short(showPlan("highlight", state(view))).at(-1), ['[data-testid="topic-highlight"]']);
+    assert.deepEqual(short(showPlan("rename", state(view))), [[CHIP("rows"), "origin"], ["topic-name"]]);
+    assert.deepEqual(short(showPlan("rename", state({ values: [{ field: "Units", agg: "sum" }] })))[0], [CHIP("values"), "origin"]);
+    // nothing placed: the field list's first field, its row the origin, into Rows; the date into Filters
     const empty = {};
-    assert.deepEqual(showPlan("add-field", state(empty)), { first: "fields", open: '[data-testid="field-menu-Region"]', mark: "field-rows-Region", step: 1, field: "Region" });
-    assert.deepEqual(showPlan("date-range", state(empty)), { first: "fields", open: '[data-testid="field-menu-Date"]', mark: "field-filter-Date", step: 3, field: "Date" });
+    assert.deepEqual(short(showPlan("add-field", state(empty))), [['[data-testid="field-menu-Region"]', "origin"], ["field-rows-Region"]]);
+    assert.deepEqual([showPlan("add-field", state(empty)).steps[0].origin, showPlan("add-field", state(empty)).steps[0].say], ["[data-field]", CARD.notPlaced]);
+    assert.deepEqual(short(showPlan("date-range", state(empty))), [['[data-testid="field-menu-Date"]', "origin"], ["field-filter-Date"]]);
+    // the field list in its drawer (a phone) or on its rail: opened first, by its own button
+    assert.deepEqual(short(showPlan("add-field", state(empty, { features: { ...FEATURES, fieldsHidden: "drawer" } })))[0], ['[data-pk-opener="fields"]', "prep"]);
+    assert.deepEqual(short(showPlan("add-field", state(empty, { features: { ...FEATURES, fieldsHidden: "rail" } })))[0], ['[data-testid="expand-fields"]', "prep"]);
     // the first field not yet placed
     assert.equal(showPlan("add-field", state({ rows: ["Region", "Product"] })).field, "Date");
     // nothing to point at: a sentence instead
-    assert.deepEqual(["filter", "filter-rule", "top-n", "sort-value", "percent", "summarize", "highlight", "drill-down", "group-dates", "number-ranges", "rename"].map((id) => showPlan(id, state(empty)).none), ["noAxis", "noAxis", "noRows", "noValue", "noValue", "noValue", "noValue", "noValue", "noDateAxis", "noNumberAxis", "noAxis"]);
+    assert.deepEqual(["filter", "filter-rule", "top-n", "sort-value", "percent", "summarize", "highlight", "drill-down", "rename"].map((id) => showPlan(id, state(empty)).none), ["noAxis", "noAxis", "noRows", "noValue", "noValue", "noValue", "noValue", "noValue", "noAxis"]);
     assert.equal(showPlan("top-n", state({ cols: ["Product"] })).none, "noRows");
-    const noDates = state(view, { typeOf: () => "string" });
-    assert.deepEqual([showPlan("group-dates", noDates).none, showPlan("date-range", noDates).none, showPlan("number-ranges", noDates).none], ["noDate", "noDate", "noNumber"]);
     assert.equal(showPlan("add-field", state(empty, { fields: [] })).none, "noField");
     // a selector names a field as a quoted value, whatever it holds
-    assert.equal(showPlan("add-field", state(empty, { fields: ['Say "hi"'] })).open, '[data-testid="field-menu-Say \\"hi\\""]');
+    assert.equal(showPlan("add-field", state(empty, { fields: ['Say "hi"'] })).steps[0].select, '[data-testid="field-menu-Say \\"hi\\""]');
     // a line break, which a CSV header can hold, as CSS escapes it
-    assert.equal(showPlan("add-field", state(empty, { fields: ["Two\nlines"] })).open, '[data-testid="field-menu-Two\\a lines"]');
+    assert.equal(showPlan("add-field", state(empty, { fields: ["Two\nlines"] })).steps[0].select, '[data-testid="field-menu-Two\\a lines"]');
 });
 
-test("Show me of the toolbar and the result: what is in More now, what the result shows, the settings above it", () => {
+test("a field the question needs that is in the data, not in Rows or Columns: the answer names it, Show me adds it first", () => {
     const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
-    assert.deepEqual(showPlan("export", state(view)), { open: '[data-testid="export"]', mark: "export-xlsx", step: 0 });
-    assert.deepEqual(["export-csv", "print"].map((id) => showPlan(id, state(view)).mark), ["export-csv", "export-print"]);
-    // the table shown: the tab Chart; a chart: its settings at the chart's type, Both's own button
-    assert.deepEqual(showPlan("chart", state(view)), { open: null, mark: "show-chart", step: 0 });
-    assert.deepEqual(showPlan("chart", state(view, { display: "chart" })), { open: '[data-testid="view-settings"]', mark: "chart-types", step: 1 });
-    assert.equal(showPlan("chart", state(view, { display: "both" })).open, '[data-testid="chart-settings"]');
-    // the chart's settings: their row, or the one chart type the step names; the table shown: the tab
-    // Chart, and the card says the step that switches to it (UX review of round 3)
-    const chart = state(view, { display: "chart" });
-    assert.deepEqual(["value-labels", "legend", "chart-title", "reference-line"].map((id) => showPlan(id, chart).mark), ["topic-valueLabels", "topic-legend", "topic-title", "topic-lines"]);
-    assert.equal(showPlan("chart-type", chart).select, '[data-testid="chart-line"]');
-    assert.deepEqual(showPlan("legend", state(view)), { open: null, mark: "show-chart", step: 0 });
-    assert.deepEqual(showPlan("legend", state(view, { display: "both" })), { open: '[data-testid="chart-settings"]', mark: "topic-legend", step: 2 });
-    assert.deepEqual(showPlan("chart-image", chart), { open: '[data-testid="export"]', mark: "export-png", step: 1 });
-    assert.deepEqual(showPlan("chart-image", state(view)), { open: null, mark: "show-chart", step: 0 });
-    // the table's settings: one switch, the one that changes something in this layout
-    assert.deepEqual(showPlan("subtotals", state(view)), { open: '[data-testid="view-settings"]', mark: "total-rowSubtotals", step: 2 });
-    assert.equal(showPlan("subtotals", state({ rows: ["Region"], cols: ["Product", "Date"] })).mark, "total-colSubtotals");
-    assert.equal(showPlan("grand-totals", state({ cols: ["Product"] })).mark, "total-grandTotalColumn");
-    assert.equal(showPlan("expand-collapse", state(view, { display: "both" })).open, '[data-testid="table-settings"]');
-    assert.deepEqual(showPlan("grand-totals", chart), { open: null, mark: "show-table", step: 0 });
-    // a control that draws no mark of its own: by its selector
-    assert.deepEqual(["swap", "undo", "full-screen"].map((id) => showPlan(id, state(view)).select), ['[data-testid="swap"]', '[data-testid="undo"]', '[data-testid="full-screen"]']);
-    // a number of the table, or the tab Table while the chart alone shows
-    assert.equal(showPlan("drill-down", state(view)).mark, "value-cell");
-    assert.equal(showPlan("drill-down", state(view, { display: "chart" })).mark, "show-table");
-    // saving, or the link alone; Views in More: its entry there
-    assert.deepEqual(showPlan("share", state(view)), { open: '[data-testid="views"]', mark: "save-as", step: 1 });
-    assert.deepEqual(showPlan("share", state(view, { features: { ...FEATURES, save: false } })), { open: '[data-testid="views"]', mark: "copy-link", step: 3 });
-    assert.deepEqual(showPlan("share", state(view, { features: { ...FEATURES, viewsInMore: true } })), { open: '[data-testid="more"]', mark: "more-views", step: 0 });
-    assert.equal(showPlan("load-data", state(view)).mark, "load-file");
-    assert.equal(showPlan("load-data", state(view, { features: { ...FEATURES, dataInMore: true } })).mark, "more-data");
-    assert.deepEqual(showPlan("start-over", state(view)), { open: '[data-testid="start-over"]', mark: "reset", step: 1 });
-    assert.deepEqual(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } })).step, 0);
-    assert.equal(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } })).mark, "more-reset");
+    const dates = showPlan("group-dates", state(view));
+    assert.equal(dates.notice, "needDate");
+    assert.equal(dates.field, "Date");
+    // its row's menu, Add to Rows (a change, by the reader's click or "Do it for me"), then its chip, the last of Rows
+    assert.deepEqual(short(dates), [['[data-testid="field-menu-Date"]', "origin"], ["field-rows-Date"], [`${CHIP("rows")}#1`, "origin"], ["topic-group"], [UNITS, "keep"]]);
+    assert.deepEqual(dates.steps[1].say, CARD.addToRows);
+    // on a phone: the field list first, and the zones before the chip
+    const phone = showPlan("group-dates", state(view, { features: { ...FEATURES, fieldsHidden: "drawer", zonesFolded: true } }));
+    assert.deepEqual(short(phone).map((s) => s[0]), ['[data-pk-opener="fields"]', '[data-testid="field-menu-Date"]', "field-rows-Date", '[data-testid="layout-summary"]', `${CHIP("rows")}#1`, "topic-group", UNITS]);
+    const numbers = showPlan("number-ranges", state(view));
+    assert.deepEqual([numbers.notice, numbers.field, short(numbers).at(-1)], ["needNumber", "Units", ["topic-bins"]]);
+    // the notice names the field and says what Show me does, in English and German
+    const names = { ...helpNames(MENU.en, "Date"), showMe: HELP_TEXTS.en.showMe };
+    assert.equal(helpText(HELP_TEXTS.en.needDate, names), "There is no date field in Rows or Columns yet. This data has one: “Date”. “Show me” adds it to Rows with you first.");
+    // a type the data does not have: the question is not listed at all (help-show.js: offered)
+    const groupDates = HELP_TOPICS.find((t) => t.id === "group-dates");
+    assert.deepEqual([offered(groupDates, { ...FEATURES, date: false }), offered(groupDates, FEATURES)], [false, true]);
+    assert.deepEqual(HELP_TOPICS.filter((t) => !offered(t, { ...FEATURES, date: false, number: false })).map((t) => t.id), ["date-range", "group-dates", "number-ranges"]);
 });
 
-test("every question's Show me: one mark, and a card that says one of the steps the answer shows", () => {
+test("Show me of the toolbar and the result: the button its menu opens from, the other tab first, what is in More now", () => {
+    const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
+    assert.deepEqual(short(showPlan("export", state(view))), [['[data-testid="export"]', "origin"], ["export-xlsx"]]);
+    assert.deepEqual(["export-csv", "print"].map((id) => short(showPlan(id, state(view))).at(-1)), [["export-csv"], ["export-print"]]);
+    // the table shown: the tab Chart first; a chart: its settings at the chart's type, Both's own button
+    assert.deepEqual(short(showPlan("chart", state(view))), [["show-chart", "prep"], ['[data-testid="view-settings"]', "origin"], ["chart-types"]]);
+    assert.deepEqual(short(showPlan("chart", state(view, { display: "chart" }))), [['[data-testid="view-settings"]', "origin"], ["chart-types"]]);
+    assert.deepEqual(short(showPlan("chart", state(view, { display: "both" })))[0], ['[data-testid="chart-settings"]', "origin"]);
+    // the chart's settings: their row, or the one chart type the step names
+    const chart = state(view, { display: "chart" });
+    assert.deepEqual(["value-labels", "legend", "chart-title", "reference-line"].map((id) => short(showPlan(id, chart)).at(-1)[0]), ["topic-valueLabels", "topic-legend", "topic-title", "topic-lines"]);
+    assert.deepEqual(short(showPlan("chart-type", chart)).at(-1), ['[data-testid="chart-line"]']);
+    assert.deepEqual(short(showPlan("legend", state(view))), [["show-chart", "prep"], ['[data-testid="view-settings"]', "origin"], ["topic-legend"]]);
+    assert.deepEqual(short(showPlan("legend", state(view, { display: "both" }))), [['[data-testid="chart-settings"]', "origin"], ["topic-legend"]]);
+    assert.deepEqual(short(showPlan("chart-image", state(view))), [["show-chart", "prep"], ['[data-testid="export"]', "origin"], ["export-png"]]);
+    // the table's settings: the one switch that changes something in this layout
+    const rows2 = { rows: ["Region", "Product"], values: [{ field: "Units", agg: "sum" }] };
+    assert.deepEqual(short(showPlan("subtotals", state(rows2))).at(-1), ["total-rowSubtotals"]);
+    assert.deepEqual(short(showPlan("subtotals", state({ rows: ["Region"], cols: ["Product", "Date"], values: [{ field: "Units", agg: "sum" }] }))).at(-1), ["total-colSubtotals"]);
+    assert.deepEqual(short(showPlan("grand-totals", state({ cols: ["Product"], values: [{ field: "Units", agg: "sum" }] }))).at(-1), ["total-grandTotalColumn"]);
+    assert.deepEqual(short(showPlan("expand-collapse", state(rows2, { display: "both" })))[0], ['[data-testid="table-settings"]', "origin"]);
+    assert.deepEqual(short(showPlan("grand-totals", chart))[0], ["show-table", "prep"]);
+    // a control that draws no mark of its own: by its selector, one step
+    assert.deepEqual(["swap", "undo", "full-screen"].map((id) => short(showPlan(id, state(view)))), [[['[data-testid="swap"]']], [['[data-testid="undo"]']], [['[data-testid="full-screen"]']]]);
+    // the number of the table the arrow keys start from, or the tab Table first while the chart alone shows
+    assert.deepEqual(short(showPlan("drill-down", state(view))), [['[data-testid="pivot-table"] td[tabindex="0"]']]);
+    assert.deepEqual(short(showPlan("drill-down", chart))[0], ["show-table", "prep"]);
+    // saving, then the link, its menu opened again once the view is saved; without a link, saving and a sentence
+    const share = showPlan("share", state(view));
+    assert.deepEqual([short(share), share.steps[2].via, share.note], [[['[data-testid="views"]', "origin"], ["save-as"], ["copy-link"]], ['[data-testid="views"]'], undefined]);
+    assert.deepEqual(short(showPlan("share", state(view, { features: { ...FEATURES, save: false } }))), [['[data-testid="views"]', "origin"], ["copy-link"]]);
+    const noLink = showPlan("share", state(view, { features: { ...FEATURES, link: false } }));
+    assert.deepEqual([short(noLink), noLink.note], [[['[data-testid="views"]', "origin"], ["save-as"]], "noLink"]);
+    // Views in More (a phone): More, its entry Views…, and More again for the link
+    const inMore = showPlan("share", state(view, { features: { ...FEATURES, viewsInMore: true } }));
+    assert.deepEqual([short(inMore), inMore.steps[3].via], [[['[data-testid="more"]', "origin"], ["more-views"], ["save-as"], ["copy-link"]], ['[data-testid="more"]', '[data-testid="more-views"]']]);
+    assert.deepEqual(short(showPlan("load-data", state(view))).at(-1), ["load-file"]);
+    assert.deepEqual(short(showPlan("load-data", state(view, { features: { ...FEATURES, dataInMore: true } }))), [['[data-testid="more"]', "origin"], ["more-data"], ["load-file"]]);
+    assert.deepEqual(short(showPlan("start-over", state(view))), [['[data-testid="start-over"]', "origin"], ["reset"]]);
+    assert.deepEqual(short(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } }))), [['[data-testid="more"]', "origin"], ["more-reset"]]);
+});
+
+test("an entry greyed out now is not marked: the answer says why (UX review of round 3)", () => {
+    const one = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
+    // Reset at the start view
+    assert.equal(showPlan("start-over", state(one, { features: { ...FEATURES, resetOff: true } })).none, "atStart");
+    // subtotals with one field in Rows and Columns; expanding with one field in Rows
+    assert.equal(showPlan("subtotals", state(one)).none, "noSubtotals");
+    assert.equal(showPlan("expand-collapse", state(one)).none, "noGroups");
+    // the totals without a value, or without a field on either axis
+    assert.equal(showPlan("subtotals", state({ rows: ["Region", "Product"] })).none, "noValue");
+    assert.equal(showPlan("grand-totals", state({ values: [{ field: "Units", agg: "sum" }] })).none, "noAxis");
+    // groups collapsed: Expand all, not Collapse all
+    assert.deepEqual(short(showPlan("expand-collapse", state({ ...one, rows: ["Region", "Product"], collapsed: { rows: [["North"]] } }))).at(-1), ["expand-all"]);
+});
+
+test("every question's Show me: steps of one control each, cards that say a step of the answer or a text of their own, a prep step only before what it opens", () => {
     const view = { rows: ["Region", "Date"], cols: ["Product", "Units"], values: [{ field: "Units", agg: "sum" }] };
     for (const display of ["table", "chart", "both"]) {
         for (const more of [false, true]) {
-            const features = { ...FEATURES, viewsInMore: more, dataInMore: more, startOverInMore: more, zonesFolded: more, tableHidden: display === "chart", chartHidden: display === "table" };
+            const features = { ...FEATURES, viewsInMore: more, dataInMore: more, startOverInMore: more, zonesFolded: more, fieldsHidden: more ? "drawer" : false, tableHidden: display === "chart", chartHidden: display === "table" };
             for (const topic of HELP_TOPICS) {
                 const plan = showPlan(topic.id, state(view, { display, features }));
-                assert.equal(plan.none, undefined, `${topic.id}: ${plan.none}`);
-                assert.ok(Boolean(plan.mark) !== Boolean(plan.select), `${topic.id}: one mark`);
-                const step = topic.steps[plan.step];
-                assert.ok(step && offeredSteps(topic, features).includes(step), `${topic.id} (${display}, in More ${more}): step ${plan.step} is not in the answer`);
+                const at = `${topic.id} (${display}, phone ${more})`;
+                assert.equal(plan.none, undefined, `${at}: ${plan.none}`);
+                assert.ok(plan.steps.length > 0, at);
+                for (const step of plan.steps) {
+                    assert.ok(Boolean(step.key) !== Boolean(step.select), `${at}: one control`);
+                    // a step of the answer as the report is now, or a text of the card's own
+                    const text = typeof step.say === "number" ? topic.steps[step.say] : step.say;
+                    assert.ok(text && (typeof step.say !== "number" || offeredSteps(topic, features).includes(text)), `${at}: step ${step.say} is not in the answer`);
+                    assert.ok(Object.values(CARD).includes(text) || topic.steps.includes(text), at);
+                }
+                assert.ok(!plan.steps.at(-1).prep, `${at}: the last step does something`);
             }
         }
+    }
+    // the card's texts name every control, in both languages; {name} is the control's own words
+    for (const lang of ["en", "de"]) {
+        const names = helpNames(MENU[lang], "Date");
+        for (const text of Object.values(CARD)) {
+            assert.doesNotMatch(helpText(text[lang], { ...names, name: "Team" }), /\{\w+\}/, `${lang}: ${text[lang]}`);
+        }
+        assert.equal(helpText(HELP_TEXTS[lang].stepOf, { n: 2, m: 3 }), lang === "en" ? "Step 2 of 3" : "Schritt 2 von 3");
     }
 });
 
@@ -195,19 +263,43 @@ test("a question the report does not offer is not listed; a step only where the 
     assert.ok(HELP_TOPICS.filter((t) => t.steps.some((s) => s.needs === "zonesFolded")).every((t) => t.steps[0].needs === "zonesFolded"));
 });
 
-test("the card goes beside what it marks: right, left, below, above, else at the window's top", () => {
+test("the card goes beside the menu, not over it, its arrow at the control; beside a control below it; else at the window's top", () => {
     const viewport = { width: 1280, height: 800 };
     const size = { width: 300, height: 80 };
-    assert.deepEqual(placeBeside({ top: 100, left: 400, right: 800, bottom: 500 }, size, viewport), { top: 100, left: 808 });
-    assert.deepEqual(placeBeside({ top: 100, left: 900, right: 1200, bottom: 500 }, size, viewport), { top: 100, left: 592 });
-    // a phone: no side has room, below then above
+    const control = { top: 200, left: 420, right: 780, bottom: 232 };
+    const menu = { top: 100, left: 400, right: 800, bottom: 500 };
+    const BESIDE = ["right", "left", "below", "above"];
+    // right of the menu, its middle at the control's, the arrow there
+    assert.deepEqual(placeCard(control, menu, size, viewport, BESIDE), { top: 176, left: 812, side: "right", arrow: 40 });
+    // no room on the right: on the left
+    assert.deepEqual(placeCard({ ...control, left: 900, right: 1200 }, { ...menu, left: 880, right: 1220 }, size, viewport, BESIDE), { top: 176, left: 568, side: "left", arrow: 40 });
+    // a control outside a menu (a chip): below it, the arrow at its middle, kept from the card's corners
+    assert.deepEqual(placeCard({ top: 100, left: 20, right: 120, bottom: 130 }, { top: 100, left: 20, right: 120, bottom: 130 }, size, viewport, ["below", "above"]), { top: 142, left: 8, side: "below", arrow: 62 });
+    // never past the window's bottom beside a control low on the page
+    assert.equal(placeCard({ top: 760, left: 100, right: 140, bottom: 790 }, { top: 700, left: 90, right: 400, bottom: 790 }, size, viewport, BESIDE).top, 712);
+    // a bottom sheet over the whole window: no side with room, at the top without an arrow
     const phone = { width: 390, height: 844 };
-    assert.deepEqual(placeBeside({ top: 100, left: 20, right: 370, bottom: 300 }, size, phone), { top: 308, left: 20 });
-    assert.deepEqual(placeBeside({ top: 400, left: 0, right: 390, bottom: 844 }, size, phone), { top: 312, left: 8 });
-    // a bottom sheet over nearly the whole window: at the top, over it
-    assert.deepEqual(placeBeside({ top: 40, left: 0, right: 390, bottom: 844 }, size, phone), { top: 8, left: 8 });
-    // never past the window's bottom beside a box low on the page
-    assert.equal(placeBeside({ top: 760, left: 100, right: 400, bottom: 790 }, size, viewport).top, 712);
+    assert.deepEqual(placeCard({ top: 300, left: 0, right: 390, bottom: 340 }, { top: 40, left: 0, right: 390, bottom: 844 }, size, phone, ["above"]), { top: 8, left: 45, side: null, arrow: 0 });
+    // the room above a sheet that leaves it: there, over the dimmed report
+    assert.equal(placeCard({ top: 500, left: 0, right: 390, bottom: 540 }, { top: 400, left: 0, right: 390, bottom: 844 }, size, phone, ["above"]).side, "above");
+});
+
+test("the dimmed report: holes around the menu and the origin, grown a little, cut to the report, never over each other", () => {
+    const report = { top: 0, left: 0, right: 1000, bottom: 600 };
+    // the chip inside its own hole is that hole; a menu that overlaps it: the parts of the menu beside it
+    const holes = dimHoles([{ top: 100, left: 100, right: 200, bottom: 130 }, { top: 120, left: 150, right: 400, bottom: 400 }], report, 0);
+    const area = (bs) => bs.reduce((sum, b) => sum + (b.right - b.left) * (b.bottom - b.top), 0);
+    assert.equal(area(holes), 100 * 30 + 250 * 280 - 50 * 10);
+    for (const [i, a] of holes.entries()) {
+        for (const b of holes.slice(i + 1)) {
+            assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, "no two holes overlap");
+        }
+    }
+    assert.equal(area(dimHoles([{ top: 10, left: 10, right: 20, bottom: 20 }, { top: 0, left: 0, right: 50, bottom: 50 }], report, 0)), 50 * 50);
+    // grown by the pad, cut at the report's edge; one outside the report: none
+    assert.deepEqual(dimHoles([{ top: 2, left: 990, right: 1100, bottom: 30 }, { top: 700, left: 0, right: 10, bottom: 800 }], report, 6), [{ top: 0, left: 984, right: 1000, bottom: 36 }]);
+    // the path: the report, then each hole, relative to the report's box
+    assert.equal(dimPath({ top: 10, left: 20, right: 120, bottom: 60 }, [{ top: 20, left: 30, right: 40, bottom: 30 }]), "M0,0H100V50H0ZM10,10H20V20H10Z");
 });
 
 test("the docs links: the pivotkit site, the host's base URL or function, or none; never a script", () => {

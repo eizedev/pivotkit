@@ -35,7 +35,7 @@ import { warnOnce } from "./warn-once.js";
  * @property {Text} [keywords]  more words the search finds it by
  * @property {Step[]} steps
  * @property {string} docs  the page under docs/ and its heading anchor (tests/help-docs.test.js checks both)
- * @property {"drillDown" | "share" | "import" | "fullScreen"} [needs]  shown only where the report offers it
+ * @property {"drillDown" | "share" | "import" | "fullScreen" | "date" | "number"} [needs]  shown only where the report offers it, or where its data has a field of that type
  * @property {true} [top]  one of the questions the list shows first
  */
 
@@ -56,11 +56,16 @@ export const HELP_TEXTS = Object.freeze({
         noAxis: "There is no field in {rows} or {columns} yet. Add one first.",
         noRows: "There is no field in {rows} yet. Add one first.",
         noValue: "There is no value in {values} yet. Add one first.",
-        noDate: "This data has no date field.",
-        noDateAxis: "There is no date field in {rows} or {columns} yet. Add one first.",
-        noNumber: "This data has no number field.",
-        noNumberAxis: "There is no number field in {rows} or {columns} yet. Add one first.",
+        needDate: "There is no date field in {rows} or {columns} yet. This data has one: “{field}”. “{showMe}” adds it to {rows} with you first.",
+        needNumber: "There is no number field in {rows} or {columns} yet. This data has one: “{field}”. “{showMe}” adds it to {rows} with you first.",
         noField: "This report has no fields.",
+        noLink: "This report offers no link to share a view.",
+        noSubtotals: "There are no subtotals now: they show with two or more fields in {rows} or {columns}.",
+        noGroups: "There is nothing to expand or collapse now: that needs two or more fields in {rows}.",
+        atStart: "The report shows its start view now, so “{reset}” has nothing to do.",
+        stepOf: "Step {n} of {m}",
+        doIt: "Do it for me",
+        done: "Done",
         noTarget: "There is nothing to show on this page.",
         moved: "Help is now under {more}."
     },
@@ -76,11 +81,16 @@ export const HELP_TEXTS = Object.freeze({
         noAxis: "In {rows} oder {columns} steht noch kein Feld. Füge zuerst eines hinzu.",
         noRows: "In {rows} steht noch kein Feld. Füge zuerst eines hinzu.",
         noValue: "In {values} steht noch kein Wert. Füge zuerst einen hinzu.",
-        noDate: "Diese Daten haben kein Datumsfeld.",
-        noDateAxis: "In {rows} oder {columns} steht noch kein Datumsfeld. Füge zuerst eines hinzu.",
-        noNumber: "Diese Daten haben kein Zahlenfeld.",
-        noNumberAxis: "In {rows} oder {columns} steht noch kein Zahlenfeld. Füge zuerst eines hinzu.",
+        needDate: "In {rows} oder {columns} steht noch kein Datumsfeld. Diese Daten haben eines: „{field}“. „{showMe}“ fügt es zuerst mit dir zu {rows} hinzu.",
+        needNumber: "In {rows} oder {columns} steht noch kein Zahlenfeld. Diese Daten haben eines: „{field}“. „{showMe}“ fügt es zuerst mit dir zu {rows} hinzu.",
         noField: "Dieser Bericht hat keine Felder.",
+        noLink: "Dieser Bericht bietet keinen Link zum Teilen einer Ansicht.",
+        noSubtotals: "Gerade gibt es keine Teilergebnisse: Es gibt sie erst mit zwei oder mehr Feldern in {rows} oder {columns}.",
+        noGroups: "Gerade gibt es nichts auf- oder zuzuklappen: Dafür braucht es zwei oder mehr Felder in {rows}.",
+        atStart: "Der Bericht zeigt gerade seine Startansicht, „{reset}“ hat also nichts zu tun.",
+        stepOf: "Schritt {n} von {m}",
+        doIt: "Für mich erledigen",
+        done: "Fertig",
         noTarget: "Auf dieser Seite gibt es dazu nichts zu zeigen.",
         moved: "Die Hilfe ist jetzt unter {more}."
     }
@@ -97,6 +107,22 @@ const CHART_FIRST = Object.freeze({ en: "The chart is not shown now: switch to t
 /** The settings above the result; on a phone their button shows its icon alone. */
 const TABLE_SETTINGS = Object.freeze({ en: "Open “{tableSettings}” above the table, at the right. On a phone, it shows its icon alone.", de: "Öffne „{tableSettings}“ über der Tabelle, rechts. Am Handy zeigt der Knopf nur sein Symbol." });
 const CHART_SETTINGS = Object.freeze({ en: "Open “{chartSettings}” above the chart, at the right. On a phone, it shows its icon alone.", de: "Öffne „{chartSettings}“ über dem Diagramm, rechts. Am Handy zeigt der Knopf nur sein Symbol." });
+
+/**
+ * What the card of "Show me" says at a step that is not one of the answer's (help-show.js): a control
+ * to open, by `{name}`, the words it shows (help-guide.jsx fills them in from the control).
+ */
+export const CARD = Object.freeze({
+    openMenu: { en: "Click “{name}” to open its menu.", de: "Klicke auf „{name}“, um das Menü zu öffnen." },
+    choose: { en: "Choose “{name}”.", de: "Wähle „{name}“." },
+    fieldMenu: { en: "Click “⋯” next to “{field}” to open its menu.", de: "Klicke neben „{field}“ auf „⋯“, um das Menü zu öffnen." },
+    notPlaced: { en: "“{field}” is not in the report yet. Click “⋯” next to it to open its menu.", de: "„{field}“ ist noch nicht im Bericht. Klicke daneben auf „⋯“, um das Menü zu öffnen." },
+    addToRows: { en: "Choose “{addToRows}”. This adds the field to your report.", de: "Wähle „{addToRows}“. Das fügt das Feld deinem Bericht hinzu." },
+    openFields: { en: "Click “{name}”: the field list opens.", de: "Klicke auf „{name}“: Die Feldliste öffnet sich." },
+    zones: ZONES_FOLDED,
+    tableFirst: TABLE_FIRST,
+    chartFirst: CHART_FIRST
+});
 
 /** @type {ReadonlyArray<HelpTopic>} */
 export const HELP_TOPICS = Object.freeze([
@@ -138,7 +164,8 @@ export const HELP_TOPICS = Object.freeze([
             { en: "Choose “{filter}”, then a choice under “{quickChoices}”, such as the last 3 months.", de: "Wähle „{filter}“ und dann unter „{quickChoices}“ etwa die letzten 3 Monate." },
             { en: "Is the date not in the report? Open “{optionsFor}” (⋯) in the field list and choose “{addToFilters}”.", de: "Steht das Datum nicht im Bericht? Öffne „{optionsFor}“ (⋯) in der Feldliste und wähle „{addToFilters}“." }
         ],
-        docs: "use/filters.md#quick-choices-for-dates"
+        docs: "use/filters.md#quick-choices-for-dates",
+        needs: "date"
     },
     {
         id: "top-n",
@@ -175,9 +202,11 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             ZONES_FOLDED,
             { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
-            { en: "Choose “{group}”, then a unit such as months or years.", de: "Wähle „{group}“ und dann eine Einheit wie Monate oder Jahre." }
+            { en: "Choose “{group}”.", de: "Wähle „{group}“." },
+            { en: "Choose a unit, such as months or years.", de: "Wähle eine Einheit, etwa Monate oder Jahre." }
         ],
-        docs: "use/values.md#dates-and-number-ranges"
+        docs: "use/values.md#dates-and-number-ranges",
+        needs: "date"
     },
     {
         id: "filter-rule",
@@ -202,7 +231,8 @@ export const HELP_TOPICS = Object.freeze([
             { en: "Click a number field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Zahlenfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{bins}” and set “{binSize}”: how wide each range is.", de: "Wähle „{bins}“ und gib „{binSize}“ an: wie breit jeder Bereich ist." }
         ],
-        docs: "use/values.md#number-ranges"
+        docs: "use/values.md#number-ranges",
+        needs: "number"
     },
     {
         id: "drill-down",
@@ -471,7 +501,9 @@ export function helpNames(labels, field, value = "…", mod = "Ctrl+") {
         values: labels.zones.values,
         zonesTitle: labels.zonesTitle,
         more: labels.more,
+        field,
         optionsFor: fill(labels.fieldMenu, { field }),
+        showMe: HELP_TEXTS[labels.lang === "de" ? "de" : "en"].showMe,
         addToRows: zone("rows"),
         addToFilters: zone("filters"),
         filter: labels.filterTopic,

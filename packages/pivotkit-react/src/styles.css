@@ -111,10 +111,14 @@
     --pk-help-all-text: var(--pk-accent);
     --pk-help-all-count-bg: var(--pk-surface-2);
     /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
-       its width, the card with the step beside it (fill, frame, text) */
+       its width, the card with the step beside it (fill, frame, text) and its arrow's size, the ring of
+       the control the menu opened from (its colour, its room outside the control) */
     --pk-guide-width: 3px;
     --pk-guide-card-bg: var(--pk-surface-raised);
     --pk-guide-card-text: var(--pk-text);
+    --pk-guide-arrow: 14px;
+    --pk-guide-origin: var(--pk-guide-ring);
+    --pk-guide-origin-offset: 3px;
     /* the main action of a dialog (Apply, Save, Load): its fill and frame, text, fill on hover */
     --pk-primary-bg: var(--pk-accent);
     --pk-primary-text: var(--pk-accent-text);
@@ -162,6 +166,8 @@
     --pk-focus: #2b5fd9;
     --pk-guide-ring: #b54a00;
     --pk-guide-card-border: #b54a00;
+    /* the report around what "Show me" marks, dimmed */
+    --pk-guide-dim: rgb(10 14 22 / 0.3);
     --pk-shadow-sm: 0 1px 1px rgb(16 24 40 / 0.04);
     --pk-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
     --pk-shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08);
@@ -239,6 +245,7 @@
     --pk-focus: #84a3ff;
     --pk-guide-ring: #ffa65c;
     --pk-guide-card-border: #ffa65c;
+    --pk-guide-dim: rgb(0 0 0 / 0.5);
     --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3);
     --pk-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
     --pk-scrim: rgb(0 0 0 / 0.5);
@@ -4007,11 +4014,30 @@
     pointer-events: none;
 }
 
+/* the control a menu opened from (a chip, a field's row, a toolbar button): its ring stays to the
+   guide's end, outside it; a bottom sheet's head carries it while the sheet covers the control, with
+   the zone it is in. A marked control inside it draws no second ring */
+.pk-root [data-pk-guide-origin] {
+    outline: var(--pk-guide-width) solid var(--pk-guide-origin);
+    outline-offset: var(--pk-guide-origin-offset);
+}
+
+.pk-root [data-pk-guide-origin] [data-pk-guided] {
+    box-shadow: none;
+}
+
+.pk-root [data-pk-guide-from]::after {
+    content: " · " attr(data-pk-guide-from);
+    font-weight: var(--pk-weight-normal);
+}
+
 .pk-guide-card {
     position: fixed;
     z-index: 61;
     max-width: min(320px, calc(100vw - 16px));
+    margin: 0;
     padding: 8px 12px;
+    overflow: visible;
     border: var(--pk-guide-width) solid var(--pk-guide-card-border);
     border-radius: var(--pk-radius);
     background: var(--pk-guide-card-bg);
@@ -4022,6 +4048,84 @@
 
 .pk-guide-card:empty {
     visibility: hidden;
+}
+
+/* a guide of several steps: its count, the step, and "Do it for me" or "Done", which take the pointer */
+.pk-guide-steps {
+    pointer-events: auto;
+}
+
+.pk-guide-text {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+}
+
+.pk-guide-count {
+    color: var(--pk-guide-card-border);
+    font-size: var(--pk-small);
+    font-weight: var(--pk-weight-strong);
+}
+
+.pk-guide-btn {
+    margin-top: 8px;
+}
+
+/* the card's arrow at the marked control, on the edge that faces it: a square turned by 45°, its two
+   outer sides drawn in the card's frame */
+.pk-guide-arrow {
+    position: absolute;
+    width: var(--pk-guide-arrow);
+    height: var(--pk-guide-arrow);
+    margin: calc(var(--pk-guide-arrow) / -2);
+    box-sizing: border-box;
+    border: 0 solid var(--pk-guide-card-border);
+    background: var(--pk-guide-card-bg);
+    transform: rotate(45deg);
+}
+
+.pk-guide-arrow-right {
+    left: calc(var(--pk-guide-width) / -2);
+    border-bottom-width: var(--pk-guide-width);
+    border-left-width: var(--pk-guide-width);
+}
+
+.pk-guide-arrow-left {
+    right: calc(var(--pk-guide-width) / -2);
+    margin-right: calc(var(--pk-guide-arrow) / -2);
+    border-top-width: var(--pk-guide-width);
+    border-right-width: var(--pk-guide-width);
+}
+
+.pk-guide-arrow-below {
+    top: calc(var(--pk-guide-width) / -2);
+    border-top-width: var(--pk-guide-width);
+    border-left-width: var(--pk-guide-width);
+}
+
+.pk-guide-arrow-above {
+    bottom: calc(var(--pk-guide-width) / -2);
+    margin-bottom: calc(var(--pk-guide-arrow) / -2);
+    border-right-width: var(--pk-guide-width);
+    border-bottom-width: var(--pk-guide-width);
+}
+
+/* the report dimmed around what the guide keeps clear (help-place.js: its holes) */
+.pk-guide-dim {
+    position: fixed;
+    z-index: 60;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: var(--pk-guide-dim);
+    pointer-events: none;
+}
+
+.pk-guide-dim svg {
+    display: block;
+    fill: currentcolor;
 }
 
 .pk-help {
@@ -4588,6 +4692,22 @@
     .pk-root .pk-th-sort.pk-th-sort .pk-th-arrow,
     .pk-root .pk-chip.pk-chip .pk-sort-glyph {
         color: CanvasText;
+    }
+
+    /* "Show me"'s rings are box shadows, which forced colours drop (#1138): an outline in the system's
+       highlight instead, inside the control as the ring is; the origin's in it too, the dimming none */
+    .pk-root [data-pk-guided],
+    .pk-guide-ring {
+        outline: var(--pk-guide-width) solid Highlight;
+        outline-offset: calc(-1 * var(--pk-guide-width));
+    }
+
+    .pk-root [data-pk-guide-origin] {
+        outline-color: Highlight;
+    }
+
+    .pk-guide-dim {
+        display: none;
     }
 }
 
