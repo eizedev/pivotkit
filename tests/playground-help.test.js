@@ -1,13 +1,12 @@
 // The report's "How do I…?" help (pivotkit-react's help-topics.js, which the playground shows too,
 // with its own example question from examples/playground/src/help-topics.js): each topic links to a
 // docs page and a heading that exist, and the docs state the help's limits and ids as the code has
-// them. pivotkit-react's test/help.test.js
-// checks the topics' texts and what Show me opens; the browser test (tests/browser/help.spec.js)
-// checks every topic in the rendered playground.
+// them. pivotkit-react's test/help.test.js checks the topics' texts and what Show me opens; the
+// browser test (tests/browser/help.spec.js) checks every topic in the rendered playground.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { HELP_LIST, HELP_TOPICS, OWN_LIMITS } from "../packages/pivotkit-react/src/help-topics.js";
+import { HELP_LIST, HELP_RESERVED, HELP_TOPICS, OWN_LIMITS } from "../packages/pivotkit-react/src/help-topics.js";
 import { assertStates } from "./docs-facts.js";
 import { EXAMPLE, helpTopics } from "../examples/playground/src/help-topics.js";
 
@@ -71,6 +70,7 @@ test("the docs state the help's limits as the code has them", () => {
     assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.question} characters`, `at most ${OWN_LIMITS.answer.toLocaleString("en-US")}`);
     assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.group} characters`);
     assertStates(layout, "docs/reference/react-layout.md", `At most ${OWN_LIMITS.count} own questions`);
-    // every built-in id is listed
+    // every built-in id and every reserved one is listed
+    assertStates(layout, "docs/reference/react-layout.md", "help's own parts", ...HELP_RESERVED.map((id) => `\`${id}\``));
     assertStates(layout, "docs/reference/react-layout.md", ...HELP_TOPICS.map((t) => `\`${t.id}\``));
 });

@@ -87,6 +87,23 @@ const DocsLink = ({ href, t }) =>
     ) : null;
 
 /**
+ * One group of the list: its heading, then its questions.
+ * @param {{ section: ReturnType<typeof helpList>["sections"][number], titleId: string, t: any, lang: "en" | "de", open: (id: string) => void }} props
+ */
+const Section = ({ section, titleId, t, lang, open }) => (
+    <div className="pk-section" role="group" aria-labelledby={titleId}>
+        <div className="pk-section-head" role="presentation">
+            <div className="pk-section-title" id={titleId}>
+                {typeof section.title === "string" ? t.groups[section.title] : section.title[lang]}
+            </div>
+        </div>
+        {section.topics.map((x) => (
+            <Row key={x.id} text={x.question[lang]} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
+        ))}
+    </div>
+);
+
+/**
  * A host's question: its answer as text, a paragraph per line, and its link.
  * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport }} props
  */
@@ -178,6 +195,10 @@ export function HelpPanel({ labels, ctx, close }) {
     const list = helpList(topics.filter((x) => "own" in x || offered(x, features)), query, lang);
     const shortcutsShown = labels.shortcutsTitle.toLocaleLowerCase(lang).includes(query.trim().toLocaleLowerCase(lang));
     const topic = topics.find((x) => x.id === level);
+    // a question the host took away while it was open: back to the list
+    if (level && level !== SHORTCUTS && !topic) {
+        setLevel(null);
+    }
     useEffect(() => {
         // a level: Escape goes back to the list (the popover's Escape sees it taken)
         const el = box.current;
@@ -239,16 +260,7 @@ export function HelpPanel({ labels, ctx, close }) {
             </label>
             <div className="pk-level-first pk-help-list" role="listbox" id={`${id}-l`} aria-labelledby={`${id}-t`} data-testid="help-list">
                 {list.sections.map((section, n) => (
-                    <div key={section.key} className="pk-section" role="group" aria-labelledby={`${id}-${n}`}>
-                        <div className="pk-section-head" role="presentation">
-                            <div className="pk-section-title" id={`${id}-${n}`}>
-                                {typeof section.title === "string" ? t.groups[section.title] : section.title[lang]}
-                            </div>
-                        </div>
-                        {section.topics.map((x) => (
-                            <Row key={x.id} text={x.question[lang]} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
-                        ))}
-                    </div>
+                    <Section key={section.key} section={section} titleId={`${id}-${n}`} t={t} lang={lang} open={open} />
                 ))}
                 {shortcutsShown ? (
                     <div className="pk-section" role="group" aria-label={labels.shortcutsTitle}>

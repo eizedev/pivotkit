@@ -181,6 +181,7 @@ test("helpTopics: a wrong entry is left out with a warning that names it and why
         [own({ id: "x".repeat(OWN_LIMITS.id + 1) }), new RegExp(`own\\[0\\] "x{${OWN_LIMITS.id}}" is left out: id must be 1 to ${OWN_LIMITS.id}`)],
         [own({ id: "filter" }), /own\[0\] "filter".*taken/],
         [own({ id: "shortcuts" }), /own\[0\] "shortcuts".*taken/],
+        [own({ id: "search" }), /own\[0\] "search".*taken/],
         [own({ id: "a1", question: "" }), /own\[0\] "a1".*question/],
         [own({ id: "a2", question: "<b>Bold</b>?" }), /own\[0\] "a2".*question.*markup/],
         [own({ id: "a3", answer: long }), new RegExp(`own\\[0\\] "a3".*answer.*${OWN_LIMITS.answer}`)],

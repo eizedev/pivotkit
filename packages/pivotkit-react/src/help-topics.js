@@ -264,6 +264,9 @@ export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answ
  * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false }} OwnTopic
  */
 
+/** The help's own test ids after "help-" (help-*.jsx), which no question may take. */
+export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "show", "card", "moved", "in-toolbar", "docs"]);
+
 /** Markup in a host's text ("<" and a letter, "/", "!" or "?"): the help shows text as it is, so a tag would show as written. */
 const MARKUP = /<[a-z!/?]/i;
 
@@ -291,7 +294,7 @@ function ownTopic(entry, taken) {
         return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_"`;
     }
     if (taken.has(id)) {
-        return `id "${id}" is taken: by a built-in question, "shortcuts" or an own question before it`;
+        return `id "${id}" is taken: by a built-in question, a part of the help or an own question before it`;
     }
     const topic = {
         id,
@@ -338,7 +341,8 @@ export function helpTopicsOf(input) {
     if (own.length > OWN_LIMITS.count) {
         warn(`.own holds more than ${OWN_LIMITS.count} questions; the first ${OWN_LIMITS.count} show`);
     }
-    const taken = new Set(["shortcuts", ...HELP_TOPICS.map((t) => t.id)]);
+    // the built-in ids, and the help's own parts: a row's test id is help-<id>
+    const taken = new Set([...HELP_RESERVED, ...HELP_TOPICS.map((t) => t.id)]);
     /** @type {OwnTopic[]} */
     const mine = [];
     own.slice(0, OWN_LIMITS.count).forEach((entry, i) => {

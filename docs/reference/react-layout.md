@@ -317,14 +317,16 @@ the search finds them; while searching, it says that only the first 12 results s
 | Prop | Values |
 | --- | --- |
 | `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
-| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. |
+| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
 | `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
 
 The built-in questions' ids: `add-field`, `filter`, `date-range`, `top-n`, `sort-value`, `percent`,
 `group-dates`, `chart`, `drill-down`, `export`, `share` and `load-data`. To leave one out, list the
 others. An own question is an object:
 
-- `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id and not `shortcuts`.
+- `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
+  help's own parts: `shortcuts`, `search`, `list`, `more`, `nothing`, `panel`, `title`, `back`,
+  `steps`, `answer`, `none`, `show`, `card`, `moved`, `in-toolbar` and `docs`.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
   `{ en, de }`. Without `de`, a German report shows `en`. A line break in the answer starts a paragraph.
 - `group`: a built-in group's id (`fields`, `filter`, `calculate`, `output`) or a heading of its own
