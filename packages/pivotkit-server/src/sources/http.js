@@ -206,7 +206,7 @@ function fetchFailure(error, how) {
         how.log.warn(`the source ${how.id}: the backend failed (${fields.cause})`, { source: how.id, ...fields });
     }
     if (error.code === "TOO_LARGE") {
-        return ownError(new OperationError("LIMIT_EXCEEDED", `the source ${how.id} answered more than ${how.maxBytes.toLocaleString("en-US")} bytes (http.maxBytes)`));
+        return sourceLimit(new OperationError("LIMIT_EXCEEDED", `the source ${how.id} answered more than ${how.maxBytes.toLocaleString("en-US")} bytes (http.maxBytes)`));
     }
     if (error.code === "ABORTED") {
         // the caller went away or the time limit fired: sources/run.js says which
@@ -420,8 +420,11 @@ function shownOf(levels, table) {
     return { ...shown, dropped: shown.dropped + (table.dropped ?? 0) };
 }
 
+/** An error over one of the source's own limits (http.maxBytes, http.maxPages): the request line's `limit` says "source". */
+const sourceLimit = (error) => ownError(Object.assign(error, { limit: "source" }));
+
 /** A source with a page after http.maxPages. */
-const morePages = (id, max) => ownError(new OperationError("LIMIT_EXCEEDED", `the source ${id} has more than ${max} pages (http.maxPages)`));
+const morePages = (id, max) => sourceLimit(new OperationError("LIMIT_EXCEEDED", `the source ${id} has more than ${max} pages (http.maxPages)`));
 
 /** A streamed answer past limits.rows, said at its first row over it: the total is not counted. */
 const moreRows = (max) => ownError(new OperationError("LIMIT_EXCEEDED", `more rows than the limit of ${max.toLocaleString("en-US")} (limits.rows)`));
@@ -596,7 +599,7 @@ export async function loadHttp(settings, values, how) {
         }
         if (url && pages >= settings.maxPages) {
             if (settings.paging && ("next" in settings.paging || "link" in settings.paging)) {
-                throw ownError(new OperationError("LIMIT_EXCEEDED", `the source ${id} has more than ${settings.maxPages} pages (http.maxPages)`));
+                throw morePages(id, settings.maxPages);
             }
             probing = true;
         }

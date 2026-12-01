@@ -23,6 +23,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   the button's place and the focus. When the read fails again the focus goes back to **Try again**,
   and when rows come it goes to the table. The report's own try moves the focus only when it was
   in the message ([#1039](https://github.com/eizedev/pivotkit/issues/1039)).
+- The text box of a date rule, which data with years before 1 or after 9999 get instead of a date
+  picker, shows its format under it ("As YYYY-MM-DD, such as 2025-03-15"). A text that is no day
+  is marked a moment after the typing stops, or on Enter and when the box is left: the box is
+  `aria-invalid` and a red line takes the format's place. The texts are `dateHint` and
+  `dateInvalid` ([#1052](https://github.com/eizedev/pivotkit/issues/1052)).
+- A live report whose server ran out of memory for the rows (`compute.memoryMb`), or whose source
+  set its own limit, says the server could not prepare this much data at once, and to tell IT
+  support if it keeps happening, instead of naming too many values. The text is `large.textServer`
+  under `labels.server` ([#1095](https://github.com/eizedev/pivotkit/issues/1095)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table, instead of the locale's: a German UI under `locale="en-US"` gets German
   words, and English labels under `locale="de-DE"` get English ones ([#950](https://github.com/eizedev/pivotkit/issues/950)).

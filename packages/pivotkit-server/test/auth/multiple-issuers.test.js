@@ -92,6 +92,10 @@ test("auth.issuers: an issuer that cannot be reached holds back its own tokens o
         // named by its option, never its address
         assert.deepEqual(ready.data.waiting, ["auth.issuers[1].issuer"]);
         assert.ok(server.log.some((l) => l.level === "warn" && String(l.message).includes("auth.issuers[1].issuer") && String(l.message).includes("503")), "the waiting issuer is logged");
+        // #1075: only the first issuer is named to clients while it loads; b's warning does not say so
+        const bFailed = server.log.filter((l) => l.issuer === b.url && /metadata could not be loaded/.test(String(l.message)));
+        assert.ok(bFailed.length, "b's failed load is logged");
+        assert.ok(bFailed.every((l) => !/authorization server meanwhile/.test(String(l.message))), JSON.stringify(bFailed));
         assert.equal((await call(`${server.api}/sources`, { token: await a.token({ aud: REST_RESOURCE, sub: "ana" }) })).status, 200);
         assert.equal(await mcpToolWorks(server, await a.token({ aud: MCP_RESOURCE, sub: "ana" })), true);
         assert.equal((await call(`${server.api}/sources`, { token: await b.token({ aud: REST_RESOURCE, sub: "ben" }) })).status, 503);
@@ -123,6 +127,10 @@ test("auth.issuers: while only the first issuer is loading, REST's and MCP's res
             assert.equal(prm.status, 200, JSON.stringify(prm.data));
             assert.deepEqual(prm.data.authorization_servers, [a.url], "the first issuer, as configured");
         }
+        // #1075: the warning about a's failed load says what naming it means for a's people
+        await until(() => server.log.some((l) => l.issuer === a.url && /metadata could not be loaded/.test(String(l.message))), { message: "a's failed load logged" });
+        const aFailed = server.log.find((l) => l.issuer === a.url && /metadata could not be loaded/.test(String(l.message)));
+        assert.match(String(aFailed?.message), /^oauth: the issuer's metadata could not be loaded, trying again in \d+ s; REST and MCP name it as their authorization server meanwhile \(it is the first in auth\.issuers\), so its people get 503 AUTH_NOT_READY: /);
         for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/"]) {
             assert.equal((await call(`${server.url}${path}`)).status, 404, `a's own metadata is not there yet: ${path}`);
         }

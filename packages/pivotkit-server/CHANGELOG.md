@@ -25,9 +25,23 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   the caller answers as one that is not there. One that holds values of a field the caller sees at
   `summary` is `NOT_ALLOWED`, as for a link
   ([#694](https://github.com/eizedev/pivotkit/issues/694)).
+- The `request` log line of a `LIMIT_EXCEEDED` or `BUSY` answer names the limit in a new field
+  `limit`: `rest.records.maxRows`, `sources.<id>.records.maxRows`, `rest.records.maxCells`,
+  `compute.memoryMb`, `compute.queueMs`, `source` (a source's own limit) or `pattern` (a parameter's
+  pattern not checked in time). An operator can tell the cause of a reader's support code from the
+  log ([#1094](https://github.com/eizedev/pivotkit/issues/1094)).
+- `check-config` links the guide to the support codes of live reports in its section "Rows (REST)",
+  unless `branding.docsUrl` is `null` ([#1096](https://github.com/eizedev/pivotkit/issues/1096)).
+- When the first of several OAuth issuers (`auth.issuers`) does not load, its warning says that REST
+  and MCP name it as their authorization server meanwhile, so its people get 503 `AUTH_NOT_READY`
+  ([#1075](https://github.com/eizedev/pivotkit/issues/1075)).
 
 ### Fixed
 
+- The warning about a pivotkit-element outside the range pivotkit-server names no longer says its
+  report cannot read rows from the server. It says the version is not tested with this
+  pivotkit-server and may work, and what to install if its reports show no rows
+  ([#1093](https://github.com/eizedev/pivotkit/issues/1093)).
 - The OpenAPI document lists 502 for every route that reads a source: the rows route,
   `GET /sources/{id}`, `POST /sources/describe` and the POST routes of views and schedules. They
   answer 502 `SOURCE_UNAVAILABLE` when the source fails or an html report's print template cannot be

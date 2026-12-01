@@ -237,7 +237,7 @@ export function createComputer(options = {}, internal = {}) {
             }
             const timer = setTimeout(() => {
                 waiting.splice(waiting.indexOf(retry), 1);
-                reject(new OperationError("BUSY", "the server is busy with other reports; try again in a moment"));
+                reject(Object.assign(new OperationError("BUSY", "the server is busy with other reports; try again in a moment"), { limit: "compute.queueMs" }));
             }, queueMs);
             const retry = () => {
                 if (take()) {
@@ -385,7 +385,7 @@ export function createComputer(options = {}, internal = {}) {
             end();
             replace(slot);
             const memory = /memory|heap/i.test(String(e?.message)) || e?.code === "ERR_WORKER_OUT_OF_MEMORY";
-            how.fail(new OperationError(memory ? "LIMIT_EXCEEDED" : "INTERNAL", memory ? `${how.memoryText} more than the ${memoryMb} MB of memory a run may use (compute.memoryMb)` : "internal error"));
+            how.fail(memory ? Object.assign(new OperationError("LIMIT_EXCEEDED", `${how.memoryText} more than the ${memoryMb} MB of memory a run may use (compute.memoryMb)`), { limit: "compute.memoryMb" }) : new OperationError("INTERNAL", "internal error"));
         };
         const onExit = () => {
             end();

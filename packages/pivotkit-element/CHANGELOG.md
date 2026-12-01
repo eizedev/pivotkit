@@ -20,6 +20,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A live report keeps its message or banner and the rows it shows while it reads again, with
   "Loading again…" in place of Try again. See pivotkit-react's changelog
   ([#1039](https://github.com/eizedev/pivotkit/issues/1039)).
+- The text box of a date rule shows its format under it and marks a text that is no day. See
+  pivotkit-react's changelog ([#1052](https://github.com/eizedev/pivotkit/issues/1052)).
+- A live report whose server could not prepare the rows (its memory, or the source's own limit) says
+  so, instead of naming too many values. See pivotkit-react's changelog
+  ([#1095](https://github.com/eizedev/pivotkit/issues/1095)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table. Their filter values lose control, invisible and direction characters.
   See pivotkit-react's and pivotkit-core's changelogs ([#950](https://github.com/eizedev/pivotkit/issues/950), [#1074](https://github.com/eizedev/pivotkit/issues/1074)).

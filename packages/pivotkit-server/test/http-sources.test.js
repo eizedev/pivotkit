@@ -383,6 +383,7 @@ test("paging: a next pointer, a Link header, page numbers and offsets; pages sta
         // over maxPages: LIMIT_EXCEEDED, pivotkit's own words
         const over = await failure(describe(context, undefined, LOCAL, "short"));
         assert.deepEqual([over.code, over.message], ["LIMIT_EXCEEDED", "the source short has more than 2 pages (http.maxPages)"]);
+        assert.equal(over.limit, "source", "#1094: a source's own limit");
     } finally {
         await context.close();
     }
@@ -432,6 +433,8 @@ for (const [reading, how] of Object.entries(READINGS)) {
         try {
             const big = await failure(describe(context, undefined, LOCAL, "big"));
             assert.deepEqual([big.code, big.message], ["LIMIT_EXCEEDED", "the source big answered more than 2,000 bytes (http.maxBytes)"]);
+            // #1094: a source's own limit, as the request line names it
+            assert.equal(big.limit, "source");
             const rows = await failure(describe(context, undefined, LOCAL, "rows"));
             assert.deepEqual([rows.code, rows.message], ["LIMIT_EXCEEDED", ROWS_OVER[reading]]);
             for (const id of ["deep", "text"]) {
@@ -970,6 +973,7 @@ test("page and offset paging: exactly maxPages full pages and an empty one after
         assert.deepEqual(asked.map((a) => a.query), ["?from=0&size=2", "?from=2&size=2", "?from=4&size=2"]);
         const over = await failure(describe(context, undefined, LOCAL, "three"));
         assert.deepEqual([over.code, over.message], ["LIMIT_EXCEEDED", "the source three has more than 2 pages (http.maxPages)"]);
+        assert.equal(over.limit, "source", "#1094: a source's own limit");
     } finally {
         await context.close();
     }

@@ -63,14 +63,16 @@ const computeTimeOf = (options) => options.compute?.timeMs ?? COMPUTE_DEFAULTS.t
 export const recordsBoundsOf = (options) => ({ ...RECORDS_DEFAULTS, writeMs: Math.min(RECORDS_DEFAULTS.writeMs, computeTimeOf(options)), ...(options.rest?.records ?? {}) });
 
 /**
- * The row limit of one source: the server's, or the source's own where it is lower.
+ * The row limit of one source and the setting it comes from: the server's, or the source's own
+ * where it is lower (a source id is a configured one, SOURCE_ID).
  * @param {import("../config.js").ServerOptions} options
  * @param {string} id
+ * @returns {{ maxRows: number, setting: string }}
  */
 export function sourceMaxRowsOf(options, id) {
     const server = recordsBoundsOf(options).maxRows;
     const own = Object.hasOwn(options.sources ?? {}, id) ? /** @type {any} */ (options.sources?.[id])?.records?.maxRows : undefined;
-    return own === undefined ? server : Math.min(own, server);
+    return own === undefined || own >= server ? { maxRows: server, setting: "rest.records.maxRows" } : { maxRows: own, setting: `sources.${id}.records.maxRows` };
 }
 
 /**
