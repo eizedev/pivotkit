@@ -106,6 +106,9 @@ Lines of calls, requests, downloads and refusals add:
 | `code` | failures | The [error code](#codes) |
 | `ms` | `call`, `request` | The time the work took, in milliseconds |
 | `saved` | `call`, `request` | `false` for a `render_view` with `save: false`, which writes no file ([inline only](mcp.md#inline-only)) |
+| `rows`, `columns` | `call`, `request` | For [data sent in the request](rest.md#data) as JSON: how many rows and columns, never a value or a name |
+| `format`, `bytes` | `request`, `download` | A file sent as data in the request, or the report the file route handed out: its format and size in bytes |
+| `bound` | `download` | A [download link](delivery.md)'s binding: `none`, `once` or `signIn` |
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
 | `limit`, `size` | `refused` | For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
 | `path` | `refused` | The route family that refused it (`/api/v1`, `/openapi.json`, `/mcp`, `/downloads`, `/live`), never the path the request asked for |
@@ -192,7 +195,7 @@ time=2026-11-15T11:12:45.066Z level=warn event=request msg="describe_source fail
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `version`, `transport`, `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, `logLevel`, `logFormat`, over HTTP `logAddress`, and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
+| `info` with `msg` `started` | The server listens: `version`, `transport`, `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, whether an output directory is set (`output`) and, from pivotkit-mcp's runner, files by path are allowed (`files`), `logLevel`, `logFormat`, over HTTP `logAddress`, and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
 | `info` with `msg` `stopped` | The HTTP server has stopped after the running requests finished or the grace time ended (`ms`). Written after SIGTERM or SIGINT, before the process ends |
 | `call` | An MCP tool call |
 | `request` | A REST request that reached an operation |

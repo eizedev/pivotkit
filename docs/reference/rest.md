@@ -81,14 +81,9 @@ names. `GET /sources/{id}/views/{name}` gives the view itself ([below](#named-vi
 [data sent in the request](#data). Over REST, the server refuses files by path (`file:`) with
 `FILES_NOT_ALLOWED`, whatever `files.allowDirs` allows the MCP server.
 
-```bash
-curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"source":"sales","view":{"rows":["Region"],"values":[{"field":"Revenue","agg":"sum"}]},"format":"xlsx"}' \
-  http://127.0.0.1:3333/api/v1/views/render
-```
-
-Over a source whose fields are `summary` (the default), the report gets no link, and the answer
-withholds its content:
+The render of [Getting started](../getting-started/rest.md#render), Revenue by Region as xlsx, gets
+this answer over a source whose fields are `summary` (the default). The report gets no link, and the
+answer withholds its content:
 
 ```json
 { "ok": true, "findings": [], "uses": ["Region", "Revenue"], "format": "xlsx",
@@ -207,17 +202,16 @@ column has `total`: 0 data, 1 subtotal, 2 grand total.
 A csv or json result comes back inline (`inline.text`) only when the operator sets
 `rest.inline: true` and every field the view uses is `show`.
 
-With `"save": false` in the input, `/views/render` saves nothing: no file in the output directory,
-no upload, `output: null`. It returns the result inline only, by the same rules. With
-`"save": false` and no format, the format is csv. Where the result cannot come back inline, the
-route answers an error instead of a file:
+With `"save": false`, `/views/render` saves nothing and answers inline only, as
+[inline only](mcp.md#inline-only) describes. Where the result cannot come back inline, the route
+answers an error instead of a file:
 
 - 400 `INVALID_INPUT` for xlsx, html or svg
-- 403 `NOT_ALLOWED` without `rest.inline`, or for a view of a field that is not `show`
-- 413 `LIMIT_EXCEEDED` over the profile's `inline` limits ([MCP](mcp.md#inline-only))
+- 403 `NOT_ALLOWED` without `rest.inline`, with the policy's `inline: false`, or for a view of a
+  field that is not `show`
+- 413 `LIMIT_EXCEEDED` over the profile's `inline` limits
 
-Its `request` line has `saved: false`. The file route sends the file and saves none, so it takes no
-`save` (400 `INVALID_INPUT`).
+The file route sends the file and saves none, so it takes no `save` (400 `INVALID_INPUT`).
 
 `withheld` lists what the answer leaves out because the view uses a field that is not `show`
 (`values` included).
@@ -515,17 +509,8 @@ Its headers, besides [those of every answer](#headers):
 
 A view with errors answers 422 `VIEW_HAS_ERRORS` with its `findings`.
 
-```bash
-curl -s -o report.xlsx -H "Authorization: Bearer $EXPORT_TOKEN" -H "Content-Type: application/json" \
-  -d '{"source":"sales","view":{"rows":["Region"],"values":[{"field":"Sales","agg":"sum"}]}}' \
-  http://127.0.0.1:3333/api/v1/views/render/file
-```
-
-The [command line](cli.md#with-a-server) does the same with a view file, and checks the view first:
-
-```bash
-PIVOTKIT_TOKEN=$EXPORT_TOKEN pivotkit render sales.pivotkit.json --url http://127.0.0.1:3333/api/v1 --source sales -o report.xlsx
-```
+[Getting started](../getting-started/rest.md#policy) downloads a report this way with curl,
+PowerShell and the [command line](cli.md#with-a-server), which checks the view first.
 
 ## Rows of a source { #records }
 
@@ -683,7 +668,7 @@ Rows go by status, then by code. The answers of the download links come last.
 | 404 | <a id="error-not-found"></a>`NOT_FOUND` | No such route. With REST on, the `detail` names the REST service and the OpenAPI document |
 | 404 | <a id="error-source-not-found"></a>`SOURCE_NOT_FOUND` | No such source, or one the caller lacks the scopes for |
 | 405 | <a id="error-method-not-allowed"></a>`METHOD_NOT_ALLOWED` | GET for a POST route or the other way round (`Allow` names the method) |
-| 409 | <a id="error-no-link"></a>`NO_LINK`, <a id="error-not-schedulable"></a>`NOT_SCHEDULABLE` | A link for a source without a page; a schedule over a source that cannot have one: a `file:` source, data sent in the request, a source with a token exchange or a parameter bound to a claim ([backend sign-in](sources.md#http-claims)) |
+| 409 | <a id="error-no-link"></a>`NO_LINK`, <a id="error-not-schedulable"></a>`NOT_SCHEDULABLE` | A link for a source without a page or over data sent in the request; a schedule over a source that cannot have one: a `file:` source, data sent in the request, a source with a token exchange or a parameter bound to a claim ([backend sign-in](sources.md#http-claims)) |
 | 409 | <a id="error-no-output"></a>`NO_OUTPUT` | No output directory for a file, the directory not writable by the server's user, or full where the server deletes nothing (it holds the operator's own files) |
 | 413 | <a id="error-body-too-large"></a>`BODY_TOO_LARGE`, <a id="error-limit-exceeded"></a>`LIMIT_EXCEEDED` | The body over 2 MiB (over `rest.data.maxBytes` for a caller that may send data); a file, the data sent, a view or the work over a limit; with `save: false`, a result over the `inline` limits; [rows](records.md#records-limits) over `rest.records` |
 | 415 | <a id="error-unsupported-media-type"></a>`UNSUPPORTED_MEDIA_TYPE`, <a id="error-unsupported-format"></a>`UNSUPPORTED_FORMAT` | A POST whose `Content-Type` is not `application/json` (curl's `-d` alone sends a form) nor, where data may be sent, `multipart/form-data`; a file sent in no data format; a source file in no data format |
@@ -938,28 +923,10 @@ first start.
 
 ## Logging { #logging }
 
-The server writes one line per event on stderr, as the [MCP server](mcp.md#logging) does: JSON, or
-text on a terminal (`log.format`). Every line has `time`, `level`, `severity`, `event`, `msg`,
-`service` and `version`. [Operations and logs](operations.md) lists every field, the levels and how
-to ship the log.
-
-| Event | What the line holds |
-| --- | --- |
-| `started` | Version, address, what it serves, auth mode, the source ids, the log's settings, the static tokens' names |
-| `request` | Operation, route, client, `requestId`, `traceId`, the client's `address`, source id, `status`, `outcome`, error code, time in ms. For `inline:` data also the number of rows and columns, or a file's format and bytes |
-| `download` | Operation, client, `requestId`, source, format, bytes. For a [download link](delivery.md) also `via: "link"`, its binding, whether it worked and the code, never the token |
-| `refused` | A request refused by the Host, Origin or token check, a limit or a body over the cap, with its `requestId` and `reason` |
-| `warning` | A problem that does not stop the server |
-| `stopped` | Written after a stop |
-
-A request line is `info` when it worked, `warn` for 4xx and 503 `BUSY`, and `error` for other
-5xx. `requestId` is random (11 characters) and the same on every line of one request.
-
-The client is the static token's name or the OAuth client id. The person is on `request` and
-`download` lines only with `audit.subject` ([audit](mcp.md#logging)). Their groups and other claims
-never appear. No line holds a view, a value or a token. A request's line holds no file path. Lines at
-start can name the operator's own file paths. The client's address is on a request's lines by
-default. It is personal data. `log.address: "off"` leaves it out.
+The server writes one line per event on stderr: a `request` line per REST request, a `download` line
+per file handed out. [Operations and logs](operations.md) has the settings, every event and field,
+the levels and how to ship the log. The person who called is on a line only with
+[`audit.subject`](mcp.md#logging).
 
 ## In your own server { #embed }
 

@@ -403,7 +403,7 @@ restart.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `header.name` | `authorization` | The header's name; not one the connection sets (`host`, `content-length`, ...), and not also a static header |
-| `header.prefix` | none | Text before the secret, such as `Bearer ` |
+| `header.prefix` | none | Text before the secret, such as `Bearer `. For Basic sign-in, `Basic ` with a secret that holds the base64 of `user:password` |
 | `header.value` | - | The secret reference |
 | `clientCredentials.tokenUrl` | - | The token endpoint, `https://` |
 | `clientCredentials.clientId` | - | pivotkit's client at the token endpoint |

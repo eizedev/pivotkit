@@ -140,16 +140,13 @@ This is how pivotkit signs in to the backend an HTTP source reads.
 | Sign-in | Status | How |
 | --- | --- | --- |
 | A static header, such as an API key or a bearer token | Tested in CI | A stand-in backend |
-| Basic sign-in with user and password | Documented, not tested | A static header with the prefix `Basic `, whose secret holds the base64 of `user:password` |
+| Basic sign-in with user and password | Documented, not tested | A [static header](reference/sources.md#http-auth) |
 | A service account: OAuth client credentials, with a client secret or a JWT | Tested in CI | A stand-in token endpoint |
 | Per person: the signed-in person's own backend token | Tested in CI and by hand | CI: a stand-in token endpoint. By hand: Authentik to a stand-in backend, [#448](https://github.com/eizedev/pivotkit/issues/448), tested at commit f3cde815 |
 | Per person with Keycloak | Documented, not tested | [Keycloak](reference/sources.md#http-auth-provider) |
 | Per person with Microsoft Entra ID | Not supported | Entra ID offers no token exchange. Its per-person tokens need the On-Behalf-Of flow, which pivotkit does not speak; [#484](https://github.com/eizedev/pivotkit/issues/484) is open for help. Use a service account (client credentials) with a parameter bound to a claim, or a code source |
 
-The settings of each kind are in [Backend sign-in](reference/sources.md#http-auth). Basic sign-in is
-its header kind, as the table says.
-A per-person token needs OAuth sign-in to the services, and the provider must allow the token
-exchange ([what the provider must allow](reference/sources.md#http-auth-provider)).
+The settings of each kind are in [Backend sign-in](reference/sources.md#http-auth).
 
 ## Report stores { #stores }
 

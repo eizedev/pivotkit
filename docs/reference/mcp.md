@@ -201,7 +201,7 @@ unknown `level` as `summary`, since more levels may come.
 | `autoValues` | `false` | Server and source: the [automatic rule](#auto-values): `true`, `false` or `{ "maxDistinct", "minRowsPerValue", "minRows", "deny" }` |
 | `rows` | `true` | Show the number of rows (`false` also keeps a render's `sourceRows` and `keptRows` back, and the HTML report's row count) |
 | `counts` | `true` | Show distinct and blank counts per field |
-| `inline` | `{ "cells": 500, "bytes": 32768 }` | The largest csv or json result that may come back inline. `bytes` counts the text that is sent, for json the one on one line. `false`: never. An inline csv (`inline.text`) has no byte order mark, as text a program reads. The csv file starts with one |
+| `inline` | `{ "cells": 500, "bytes": 32768 }` | The largest csv or json result that may come back inline. `bytes` counts the text that is sent, for json the one on one line. `false`: never |
 | `results` | `false` | The REST service's file route may hand out the rendered file ([downloads](rest.md#downloads)) |
 
 ### The automatic values rule { #auto-values }
@@ -522,50 +522,20 @@ since the same call does not work when tried again.
 | Code | When |
 | --- | --- |
 | `INVALID_INPUT` | An input the schema allows but the tool does not (a recipient that is an address, a format, an input nested deeper than 64 levels) |
-| `SOURCE_NOT_FOUND` | No such source, or one the caller lacks the scopes for (the same answer) |
 | `FILES_NOT_ALLOWED` | `file:` without allowed directories, or without the scopes for files |
 | `FILE_NOT_AVAILABLE` | A file missing, outside the allowed directories, or changed while read |
 | `NOT_REGULAR_FILE`, `HARD_LINK`, `UNSUPPORTED_FORMAT`, `INVALID_FILE` | The file is a directory or special file, has a second name, is no data format, or cannot be read |
 | `LIMIT_EXCEEDED` | A file, a view, the [data sent](#data) or the work over a limit; the worker's memory |
 | `NOT_ALLOWED` | A tool the caller's token has no scope for; [data sent](#data) where it is switched off; a code source that refuses the caller (its `SourceError`) |
 | `DATA_MISMATCH` | [Data sent](#data) whose `rowCount` differs from the rows sent |
-| `NO_OUTPUT` | No output directory for a file that must go there, the directory not writable by the server's user, or full where the server deletes nothing (it holds the operator's own files) |
-| `NO_LINK`, `NOT_SCHEDULABLE` | A link for a source without a page or over data sent in the request; a schedule over a `file:` source, data sent in the request, or a source with a token exchange or a parameter bound to a claim ([backend sign-in](sources.md#http-claims)) |
 | `BUSY`, `TIMEOUT` | No worker free within `queueMs`, or a parameter's pattern [could not be checked in time](#configuration); a call over `timeMs` |
-| `SOURCE_UNAVAILABLE` | A code or HTTP source's load failed, took longer than its `timeMs` or has too many loads running ([code sources](code-sources.md#code-errors), [HTTP sources](sources.md#http-errors)). An html render whose print template the server cannot read. The text is one of pivotkit's fixed texts (not available right now, the backend refused this server's access, not set up correctly, the server's print template is not available now), with the source's id and whether trying again may work |
-| `DATA_NOT_AVAILABLE` | A code source has no data the caller may see for these values (its own `SourceError`); an HTTP source's backend answered 401, 403 or 404 for the values given |
-| `UPLOAD_FAILED` | The report was made but could not be stored in the [operator's store](delivery.md#upload). A fixed text with the request id and whether trying again may work. The report stays in the output directory |
-| `INTERNAL` | Anything else: "internal error". The details are only in the log, with `--log debug` |
+| `SOURCE_NOT_FOUND`, `NO_OUTPUT`, `NO_LINK`, `NOT_SCHEDULABLE`, `SOURCE_UNAVAILABLE`, `DATA_NOT_AVAILABLE`, `UPLOAD_FAILED`, `INTERNAL` | As on REST: the [REST error table](rest.md#errors) says when each comes |
 
 ## Logging { #logging }
 
-The server writes one line per event on stderr. On stdio, stdout is the protocol. Lines are JSON, or
-text on a terminal (`log.format`). Every line has `time`, `level`, `severity`, `event`, `msg`,
-`service` and `version`. [Operations and logs](operations.md) lists every field, the levels, the
-request and trace ids and how to ship the log.
-
-| Event | What the line holds |
-| --- | --- |
-| `started` | Version, transport, address, auth mode, the number of sources and their ids, whether files and an output directory are on, the log's settings, the static tokens' names |
-| `call` | Tool, the source, client, `requestId`, `traceId`, `ok`, `status` and `outcome`, error code, time in ms. The source is a configured id, `inline:`, `file:` for any file by path, or `unknown` for any other text, never the text the model sent. For `inline:` data also the number of rows and columns. `saved: false` for a `render_view` with `save: false` |
-| `download` | A [download link](delivery.md) opened: `via: "link"`, its binding, whether it worked and the code, never the token |
-| `refused` | An HTTP request refused by the Host, Origin or token check, a limit or a body over the cap. A request the protocol layer refuses, with its error's class and the SDK's name for the refusal. The message itself can quote the request's body, so it appears only with `--log debug`. Any other error answer that has no line of its own, such as a body that is not JSON, with its status and `reason` |
-| `warning` | A problem that does not stop the server |
-| `stopped` | Written after an HTTP server stops |
-
-A call line is `info` when it worked, `warn` for an error a REST caller would get as 4xx or as
-503 `BUSY`, and `error` for other 5xx. `requestId` is random (11 characters). It is the same on
-every line of one call, in its result's `requestId`, at the end of its error and, over HTTP, in the
-answer's `X-Request-Id` header.
-
-Over HTTP, a request's lines name the client's `address` unless `log.address` is `off`. With
-`http.trustProxy`, that is the forwarded client, else the socket's peer. Where the socket's peer
-differs, the line names it as `peerAddress`.
-
-The client is the static token's name or the OAuth token's client id. A line holds the person only
-where you ask for it with `audit.subject`, as `subject`, and never their groups or other claims. No
-line holds a view, a value or a token. A call's line holds no file path. Lines at start can name the
-operator's own file paths. The log is the supervisor's to keep and rotate.
+The server writes one line per event on stderr, a `call` line per tool call. On stdio, stdout is the
+protocol. [Operations and logs](operations.md) has the settings, every event and field, the levels,
+the request and trace ids and how to ship the log. A line holds the person only where you ask for it:
 
 `audit.subject` names the person of an OAuth token (its `auth.subjectClaim`) or of an external
 issuer's token (its `sub`) on `call`, `request` and `download` lines. A refused request never names one. A static token's caller is named by the
