@@ -14,6 +14,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- A live report keeps its message or banner and the rows it shows while it reads again, with
+  "Loading again…" in place of Try again. See pivotkit-react's changelog
+  ([#1039](https://github.com/eizedev/pivotkit/issues/1039)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table. Their filter values lose control, invisible and direction characters.
   See pivotkit-react's and pivotkit-core's changelogs ([#950](https://github.com/eizedev/pivotkit/issues/950), [#1074](https://github.com/eizedev/pivotkit/issues/1074)).
