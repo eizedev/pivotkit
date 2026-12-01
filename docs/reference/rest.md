@@ -247,8 +247,8 @@ handles these [errors](#errors):
   `values` only by the [automatic rule](mcp.md#auto-values) ([what a caller learns](sources.md#views)).
 - 403 `INSUFFICIENT_SCOPE`: the token lacks a scope `auth.toolScopes` gives `describe_source`.
 - 404 `SOURCE_NOT_FOUND`: no such source, or one the caller lacks the scopes for.
-- As on every route: 401 `INVALID_TOKEN` without a sign-in, 403 `FILES_NOT_ALLOWED` for a `file:`
-  id, 405 `METHOD_NOT_ALLOWED` for a POST, 429 and 503.
+- As on other routes: 401 `INVALID_TOKEN` without a sign-in, 403 `FILES_NOT_ALLOWED` for a
+  `file:` id, 429 and 503. A POST answers 405 `METHOD_NOT_ALLOWED`.
 
 ### Row count and data date in the list { #source-list }
 
