@@ -98,15 +98,15 @@ Lines of calls, requests, downloads and refusals add:
 | --- | --- | --- |
 | `operation`, `route` | `request`, `download` | The REST operation and its route (`POST /sources/describe`) |
 | `tool` | `call` | The MCP tool |
-| `client` | `call`, `request`, `download` | The static token's name or the OAuth client id |
-| `subject` | `call`, `request`, `download` | The person, only with [`audit.subject`](mcp.md#logging) |
-| `source` | `call`, `request`, `download` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
-| `status` | all four | The HTTP status. On a `call` line, the status REST answers the same error with |
-| `outcome` | all four | `ok` or `error`. `ok` stays beside it on `call` lines |
+| `client` | `call`, `request`, `download`, `records` | The static token's name or the OAuth client id |
+| `subject` | `call`, `request`, `download`, `records` | The person, only with [`audit.subject`](mcp.md#logging) |
+| `source` | `call`, `request`, `download`, `records` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
+| `status` | `call`, `request`, `download`, `records`, `refused` | The HTTP status. On a `call` line, the status REST answers the same error with |
+| `outcome` | `call`, `request`, `download`, `records`, `refused` | `ok` or `error`. `ok` stays beside it on `call` lines |
 | `code` | failures | The [error code](#codes) |
-| `ms` | `call`, `request` | The time the work took, in milliseconds |
+| `ms` | `call`, `request`, `records` | The time the work took, in milliseconds |
 | `saved` | `call`, `request` | `false` for a `render_view` with `save: false`, which writes no file ([inline only](mcp.md#inline-only)) |
-| `rows`, `columns` | `call`, `request` | For [data sent in the request](rest.md#data) as JSON: how many rows and columns, never a value or a name |
+| `rows`, `columns` | `call`, `request`, `records` | For [data sent in the request](rest.md#data) as JSON, or the rows an answer of the rows route holds: how many rows and columns, never a value or a name |
 | `format`, `bytes` | `request`, `download` | A file sent as data in the request, or the report the file route handed out: its format and size in bytes |
 | `via`, `bound`, `ok` | `download` | A [download link](delivery.md)'s line: `via: "link"`, its binding (`none`, `once` or `signIn`) and whether the file was handed out |
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
@@ -201,14 +201,14 @@ time=2026-11-15T11:12:45.066Z level=warn event=request msg="describe_source fail
 | `request` | A REST request that reached an operation |
 | `download` | A file handed out: by the REST file route or a [download link](delivery.md) (`via: "link"`) |
 | `viewer` | A sign-in on the [viewer page](records.md#records-viewer): the browser token's ID (`token`), or the refusal's `code`, `reason` and `linkAccess` |
-| `records` | The end of an answer of the [rows route](records.md#records-log), whole or cut off: `source`, `profile`, `rows` and `columns` (counts), `client`, the browser token's ID (`token`), `ms` (how long the answer took to read) and with `audit.subject` the person (`subject`). Whole: `status` 200. Cut off: `outcome: error`, no `status`, a `reason` ([which](records.md#records-log)) and level `warn`. Never a value |
+| `records` | The end of an answer of the [rows route](records.md#records), whole or cut off. Besides the fields above: `profile` and the browser token's ID (`token`). Whole: `status` 200. Cut off: `ok: false`, a `reason` ([which](records.md#records-log)), no `status`, level `warn` |
 | `refused` | A request refused before it reached an operation, with its `reason` |
 | `warning` | Something the operator should look at: a backend that failed, refused connections, a setting that does not fit, a static token's file that cannot be used, with the cause (at most once a minute per token) |
 | `info` | Something that changed: the issuer's metadata loaded, old reports deleted (to make room, or by `output.maxAgeDays`: one line per sweep, "reports and schedule drafts no longer waiting older than N days deleted", with the counts `reports` and `drafts` and `maxAgeDays`; or by `output.draftMaxAgeDays`: "schedule drafts still waiting for approval older than N days deleted", with `drafts` and `draftMaxAgeDays`) |
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 
-`message` repeats `msg`, `ok` repeats `outcome` on `call` lines, and warnings have the event name
+`message` repeats `msg`, `ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have the event name
 `warning`. Query by `msg`, `outcome` and `level` where you can.
 
 ## Error codes in the log { #codes }

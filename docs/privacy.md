@@ -170,7 +170,7 @@ names the source in `records`. It is off by default. Once you grant it, this lea
   a subject looks like a person. Give no such client a profile with `records`.
 - Under a profile whose default is `show`, a column the data gains later leaves too. List the fields
   to show instead.
-- The `records` log line names the source, the counts and the profile, never a value.
+- The [`records` log line](reference/operations.md#events) names the source, the counts and the profile, never a value.
 - `check-config` lists per profile the sources and the fields that would leave.
 
 With the [browser path](reference/records.md#records-browser) the rows go to the page directly, not
