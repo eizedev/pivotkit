@@ -457,8 +457,9 @@ gets at each level, and how to set them per client.
       listed, or every field shown.
     - When the directory is full (`output.maxFiles`, `output.maxMb`), a new report deletes the
       oldest reports, so one caller cannot stop rendering for everyone. But any token that may
-      render can push other callers' reports out. [The output directory](reference/rest.md#output-limits)
-      has the caps, how drafts are kept, and what to set against it.
+      render can push other callers' reports out. Drafts awaiting approval are never deleted this
+      way. [The output directory](reference/rest.md#output-limits) has the caps and what to set
+      against it.
 - **Data the model sends** (`source` `inline:`, [details](reference/mcp.md#data)) belongs to the
   model, not the operator:
     - No exposure policy applies to it.
@@ -471,7 +472,6 @@ gets at each level, and how to set them per client.
     - It is never cached, and cannot be linked or scheduled.
     - Formulas in its cells are written safe like any other text.
     - A report over it lands in the output directory like any other and counts against its quota.
-      When the directory is full, the oldest reports go first.
 - **Download links** ([details](reference/delivery.md)): over HTTP the server serves a report under
   a link that expires, by default after 60 minutes.
     - The link is an HMAC-signed token with 128 random bits. The server checks it in constant time.
@@ -513,9 +513,10 @@ gets at each level, and how to set them per client.
 - **Named views**: a [named view](reference/sources.md#views) is the operator's file, read on every
   request. Its title and description reach the model. Read a view file a person saved in the
   browser before you drop it into the folder.
-- **Connections** are bounded in all and per address, with places kept for loopback clients, and a
-  client's headers have a time limit ([the bounds](reference/mcp.md#http)). Behind a proxy, the
-  proxy must guard the connections, and only the proxy may reach the port.
+- **Connections**: at most 256 at once, 16 of them kept for loopback clients, and 32 per address
+  where clients reach the port directly. A client has 5 seconds for its headers
+  ([the bounds](reference/mcp.md#http)). Behind a proxy, the proxy must guard the connections, and
+  only the proxy may reach the port.
 - **Resources**: worker threads compute the reports under a memory and a time limit, and a run over
   it is stopped. At most a few run at once. pivotkit-core's [limits](concepts/limits.md) apply, with
   a default of 50 MiB per file.
@@ -577,10 +578,11 @@ and the sign-in above hold for it too. What differs:
   fields the view uses. The file comes as an attachment with `Content-Security-Policy: sandbox;
   default-src 'none'`, so an HTML or SVG report runs nothing when a browser opens it
   ([downloads](reference/rest.md#downloads)).
-- **Data in the request** is off unless a profile has `data: true`. No exposure policy applies to
-  it, and it is never cached. Only such a caller may send a larger body, only once its token is
-  checked, and the server reads at most two such bodies at once. Their size, the checks of the data
-  and who counts as one caller are in [data in the request](reference/rest.md#data).
+- **Data in the request** ([details](reference/rest.md#data)) is off unless a profile has
+  `data: true`.
+    - No exposure policy applies to it, and it is never cached.
+    - Only such a caller may send a larger body, and only once its token is checked.
+    - The server reads at most two such bodies at once, over all callers.
 - **What runs in the main thread.** These run in the server's main thread, outside `compute.timeMs`
   and `compute.memoryMb`:
     - reading a body
@@ -597,7 +599,8 @@ and the sign-in above hold for it too. What differs:
 - **Rows of a source** ([rows route](reference/records.md#records)) are off until a profile names a
   source in `records`.
     - Only a person gets rows ([who](reference/records.md#records-who)), and only fields at `show`
-      leave ([which fields](reference/records.md#records-fields)).
+      leave. A hidden field answers as one that does not exist
+      ([which fields](reference/records.md#records-fields)).
     - A view's filters are no permission: every row leaves. The policy decides in the main thread,
       never in the worker that writes the rows.
     - The rows land in the page, and with a host backend in the host application too. From there,
@@ -614,7 +617,8 @@ and the sign-in above hold for it too. What differs:
 - **CORS** is off. A browser request is refused unless its origin is listed exactly
   (`rest.cors.origins`, never `*`).
 - **Limits** per caller and per address slow down scripts, on the REST service and the MCP endpoint
-  alike ([limits](reference/rest.md#limits)). The limit on refused tokens does not slow down
+  alike ([limits](reference/rest.md#limits)). The counts live in one process's memory, so each
+  instance behind a load balancer counts on its own. The limit on refused tokens does not slow down
   guessing: beyond it, a wrong token gets 429 instead of 401, but a right token still works. What
   stops guessing is a token nobody can guess. Make every token with `pivotkit-server token new`: 32
   random bytes. The server refuses a static token with fewer than 32 characters or 8 different
@@ -632,12 +636,14 @@ and the sign-in above hold for it too. What differs:
     always compared first, so a static token that looks like a JWT keeps working.
 
 - **Tokens from another system** ([external issuers](reference/tokens.md#external-issuers)): the
-  server checks them like signed tokens, with that issuer's public keys, name and type only.
+  server checks them like signed tokens, with that issuer's public keys, name and type only. The
+  server holds no key that could make them.
     - The issuer is a sign-in provider, not an operator. Its tokens get only the entry's scopes and
       profiles, never the sources' own policy.
-    - A leaked token works until it expires, and every server that trusts the key accepts it. A
-      stolen private key of the issuer makes tokens for any person, within those scopes and
-      profiles. Keep `maxMinutes` low ([0014](decisions/0014-external-token-issuers.md)).
+    - A leaked token works until it expires, at most `maxMinutes`: there is no deny list. Every
+      server that trusts the key accepts it. A stolen private key of the issuer makes tokens for any
+      person, within those scopes and profiles. Keep `maxMinutes` low
+      ([0014](decisions/0014-external-token-issuers.md)).
 
 - **Errors** are problem documents with a stable code. A message names no file content, and a 5xx
   carries a fixed text. A source the caller may not use answers as a missing one.
