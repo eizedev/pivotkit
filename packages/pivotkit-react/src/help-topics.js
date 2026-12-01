@@ -341,6 +341,24 @@ function ownTopic(entry, taken) {
 }
 
 /**
+ * What the card of an own question's "Show me" says: its `show.text`, else the answer's first
+ * paragraph, cut after a word to the length of a question (OWN_LIMITS.question) with "…".
+ * @param {OwnTopic & { show: OwnShow }} topic
+ * @param {"en" | "de"} lang
+ */
+export function ownCardText(topic, lang) {
+    if (topic.show.text) {
+        return topic.show.text[lang];
+    }
+    const first = topic.answer[lang].split(/\n+/).find((line) => line.trim()) ?? "";
+    if (first.length <= OWN_LIMITS.question) {
+        return first;
+    }
+    const cut = first.lastIndexOf(" ", OWN_LIMITS.question - 1);
+    return `${first.slice(0, cut > 0 ? cut : OWN_LIMITS.question - 1)}…`;
+}
+
+/**
  * The questions of the help for the host's `helpTopics`: its own first, then the built-in ones
  * (`builtIn`: true all, false none, a list only those). What is wrong is left out and said once in
  * the console; a wrong shape gives the built-in questions.

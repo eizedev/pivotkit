@@ -337,7 +337,7 @@ others. An own question is an object:
   apply to own questions.
 - `show`: `{ target, text? }`, optional. With it, the answer has **Show me**: it scrolls the page's
   element with the id `target` into view, rings it, gives it the focus where it takes one, and says
-  `text` on the card, else the answer's first paragraph. `target` is an id like `id` above, never a
+  `text` on the card, else the answer's first paragraph, cut to 200 characters. `target` is an id like `id` above, never a
   selector; `text` has at most 200 characters, like `question`. An element whose id holds other
   characters (`.`, `:`) needs another id. Give a long answer a short `text` that names the element:
   the card is what a screen reader says. Where the page has no such element, or hides it, the answer
@@ -346,7 +346,7 @@ others. An own question is an object:
 **Show me** of an own question looks the id up with `getElementById` in the document or shadow root
 the report is in, then in the tree of each shadow host around it, out to the document. So the web
 component finds an element of the page around `<pivot-report>`. An element inside another shadow
-root, one of the report's own, or one the page does not show (`display: none`) is not found. Of
+root, one of the report's own, or one the page does not show (`display: none`, a closed `<details>`) is not found. Of
 two elements with the same id, the tree's first counts. The card ends when the element leaves the
 page or is hidden.
 

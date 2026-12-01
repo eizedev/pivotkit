@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "../src/help-topics.js";
+import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpNames, helpText, helpTopicsOf, ownCardText } from "../src/help-topics.js";
 import { hostElement, offered, offeredSteps, placeBeside, showPlan } from "../src/help-show.js";
 import { MENU } from "./helpers.js";
 
@@ -287,6 +287,13 @@ test("an own question's Show me: an element's id, its card text or none; without
     assert.deepEqual(bare.show, { target: "vpn-box", text: null });
     assert.deepEqual(said.show, { target: "vpn_box-2", text: { en: "Here it is.", de: "Hier ist es." } });
     assert.deepEqual(helpTopicsOf({ builtIn: false, own: [own({ show: { target: "x", text: "One text" } })] })[0].show.text, { en: "One text", de: "One text" });
+    // the card: its own text, else the answer's first paragraph, cut after a word to a question's length
+    assert.equal(ownCardText(said, "de"), "Hier ist es.");
+    assert.equal(ownCardText(bare, "en"), "Open the portal.");
+    const word = "word ".repeat(OWN_LIMITS.answer / 10);
+    const [long] = helpTopicsOf({ builtIn: false, own: [own({ answer: `\n${word}\nSecond.`, show: { target: "x" } })] });
+    const card = ownCardText(long, "en");
+    assert.ok(card.length <= OWN_LIMITS.question && card.endsWith("word…"), card);
     // the sentence where the page has no such element, in both languages
     assert.ok(HELP_TEXTS.en.noTarget && HELP_TEXTS.de.noTarget);
 });

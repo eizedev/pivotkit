@@ -1,6 +1,7 @@
-// The help's own questions with Show me on an element of the page (helpTopics' `show`): #report's
-// point at a form far below it (#access-form), at its button (#request, which takes the focus), at one the page hides (#folded) and at an id the page
-// does not have; one without `show`. #frame is a shadow host of the page's own with a second element
+// The help's own questions with Show me on an element of the page (helpTopics' `show`). Those of
+// #report point at a form far below it (#access-form), at its button (#request, which takes the
+// focus), at an element the page hides (#folded) and at an id the page does not have; one has no
+// `show`. #frame is a shadow host of the page's own with a second element
 // inside and its target next to it in that shadow root (#inner-target): found outwards from the
 // element's shadow root, not in the document.
 import { DATASETS } from "../../../../examples/playground/src/data.js";

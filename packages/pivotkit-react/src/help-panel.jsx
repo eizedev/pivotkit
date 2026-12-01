@@ -15,7 +15,7 @@ import { ClearInput } from "./clear-input.jsx";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_LIST, HELP_TEXTS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "./help-topics.js";
+import { HELP_LIST, HELP_TEXTS, docsHref, helpList, helpNames, helpText, helpTopicsOf, ownCardText } from "./help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan } from "./help-show.js";
 import { startGuide } from "./help-guide.jsx";
 
@@ -106,8 +106,7 @@ const Section = ({ section, titleId, t, lang, open }) => (
 
 /**
  * A host's question: its answer as text, a paragraph per line, and its link. Where it names an
- * element of the page (`show`), "Show me" rings it and its card says the question's `text`, else the
- * answer's first paragraph; where the element is not there, one sentence says so instead.
+ * element of the page (`show`), "Show me" rings it and its card says ownCardText; where the element is not there, one sentence says so instead.
  * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
  */
 function OwnAnswer({ topic, t, lang, report, close }) {
@@ -126,7 +125,7 @@ function OwnAnswer({ topic, t, lang, report, close }) {
             return;
         }
         close();
-        report.setGuide({ key: `own:${topic.id}`, text: own.text ? own.text[lang] : paragraphs[0], target: own.target });
+        report.setGuide({ key: `own:${topic.id}`, text: ownCardText({ ...topic, show: own }, lang), target: own.target });
     };
     return (
         <>
