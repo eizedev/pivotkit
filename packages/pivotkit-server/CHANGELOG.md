@@ -45,16 +45,16 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - `branding.support` names your help desk on the viewer page, such as "Help: IT Service Desk": a link
   at the top right of a report, and above the request id on the page's messages. `check-config`
   names it, and says it shows nowhere while the viewer page is off
-  ([#1005](https://github.com/eizedev/pivotkit/issues/1005), [#PRNUM](https://github.com/eizedev/pivotkit/pull/PRNUM)).
+  ([#1005](https://github.com/eizedev/pivotkit/issues/1005), [#1180](https://github.com/eizedev/pivotkit/pull/1180)).
 - `check-config` warns when the viewer page is on behind an `https` address without
   `http.trustProxy`: every person's sign-in then counts as the proxy's address, and all of them
-  share its 20 sign-ins a minute ([#PRNUM](https://github.com/eizedev/pivotkit/pull/PRNUM)).
+  share its 20 sign-ins a minute ([#1180](https://github.com/eizedev/pivotkit/pull/1180)).
 
 ### Fixed
 
 - The viewer page reads a file of its own or of pivotkit-element again when a read of it failed
   for a moment. Before, it answered every later request for that file with the error until a restart
-  ([#PRNUM](https://github.com/eizedev/pivotkit/pull/PRNUM)).
+  ([#1180](https://github.com/eizedev/pivotkit/pull/1180)).
 - The warning about a pivotkit-element outside the range pivotkit-server names no longer says its
   report cannot read rows from the server. It says the version is not tested with this
   pivotkit-server and may work, and what to install if its reports show no rows
