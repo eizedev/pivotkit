@@ -129,7 +129,7 @@ const blockJson = (data) => JSON.stringify(data).replace(/</g, "\\u003c").replac
  * Where the report's help links on the report's page, as the script gives it to docs-url: nothing
  * for pivotkit's site (the report's default), the operator's base, or false for none
  * (branding.docsUrl null).
- * @param {string | null} docs  branding.js's
+ * @param {string | null} docs  docsOf's (branding.js)
  */
 const docsData = (docs) => (docs === DOCS_SITE ? {} : { docs: docs ?? false });
 

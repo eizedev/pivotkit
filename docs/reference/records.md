@@ -429,6 +429,8 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 - A person who may not read the report gets its state, such as "This link is not shared with this
   account", but neither the title nor the source's parameters. The refusal's text, which may name
   the required scopes, stays in the log.
+- The report's help links its questions under [`branding.docsUrl`](branding.md#docs), or nowhere
+  where it is `null`.
 - The page's files carry no version in their names. A browser asks again on every use and gets 304
   while a file is unchanged.
 - The page needs `auth.mode` `"oauth"` and an `https` `http.publicUrl`. On loopback it may go
