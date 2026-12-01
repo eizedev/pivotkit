@@ -6,7 +6,17 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- The page at `/` takes the operator's accent colour (`branding.colors`) for its links, the
+  endpoint's frame and the focus ring. Without it the page looks as before
+  ([#1054](https://github.com/eizedev/pivotkit/issues/1054)).
+
 ### Changed
+
+- The page at `/` allows its style by its hash, as the download pages do. Its
+  Content-Security-Policy no longer allows `'unsafe-inline'` styles
+  ([#1054](https://github.com/eizedev/pivotkit/issues/1054)).
 
 - `describe_view` writes relative date ranges in plain English: "Date is this year", "Date is
   yesterday", "Date is before the last 2 months". See pivotkit-core's changelog ([#925](https://github.com/eizedev/pivotkit/issues/925)).

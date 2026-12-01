@@ -881,7 +881,7 @@ example in Task Manager, ends it at once.
 | `output.downloads` | on (plain links for open sources) | The server's own [download links](delivery.md): `enabled`, `expiresMinutes` (60), `bind` (`signIn`, `once`, `none`), `key`, `signIn` |
 | `output.upload` | none | [Upload to your store](delivery.md#upload): `url` or `presign`, `headers`, `link`, `linkOrigins`, `method`, `timeMs`, `maxBytes`, `keepLocal`, `bind`, `intranet` |
 | `rest.openapi` | `"auth"` | Who gets `/openapi.json`, at the server's root |
-| `branding.name`, `.docsUrl`, `.icon` | pivotkit's | The name end users see, the base of the documentation links or `null` for none, and an icon ([your own name and links](branding.md)) |
+| `branding.name`, `.docsUrl`, `.icon`, `.colors`, `.support` | pivotkit's | The name end users see, the base of the documentation links or `null` for none, an icon, the pages' accent colour and the viewer page's support link ([your own name, colours and links](branding.md)) |
 
 Behind a reverse proxy:
 

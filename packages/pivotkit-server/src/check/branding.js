@@ -8,13 +8,17 @@
  *     documentation links: none (branding.docsUrl null)
  *     icon: /srv/pivotkit/team-icon.png, 64x64 PNG
  *     page: / goes to https://intranet.example/reports
+ *     colors: light accent #0b6e4f, text #ffffff; dark accent #5fd6ac, text #0d1117
+ *     support: IT Service Desk, https://intranet.example/help (on the viewer page)
  *
- * An icon that cannot be used is a PROBLEM that stops the start, as createContext refuses it.
+ * An icon that cannot be used is a PROBLEM that stops the start, as createContext refuses it. Colours
+ * below 4.5:1 are a WARNING (colorWarnings): the server starts with them, and its log says the same.
  * check/index.js says what a section returns.
  */
 
 import { DEFAULT_NAME, docsLink, docsOf, iconOf } from "../branding.js";
-import { heading, plain, problem } from "./format.js";
+import { SCHEMES, colorWarnings, colorsOf } from "../brand-colors.js";
+import { heading, plain, problem, warning } from "./format.js";
 
 /** @type {import("./index.js").Section} */
 export async function section(options, _registry, runtime) {
@@ -38,6 +42,14 @@ export async function section(options, _registry, runtime) {
     }
     if (pageUrl) {
         items.push(plain(`page: / goes to ${pageUrl}${runtime.mcp !== false ? ", and a browser that opens /mcp too" : ""}`));
+    }
+    const colors = colorsOf(options);
+    if (colors) {
+        items.push(plain(`colors: ${SCHEMES.map((s) => (colors[s] ? `${s} accent ${colors[s].accent}, text ${colors[s].accentText}` : `${s} the default`)).join("; ")}`));
+        items.push(...colorWarnings(colors).map(warning));
+    }
+    if (branding.support) {
+        items.push(plain(`support: ${branding.support.name}, ${branding.support.url} (on the viewer page)`));
     }
     return { items, upgrade: [] };
 }

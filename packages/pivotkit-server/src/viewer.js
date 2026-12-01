@@ -22,7 +22,8 @@
  *    button loads the page again, which signs in again (step 1) and keeps the view the person had.
  *    The person's access token never reaches the browser.
  *
- * /live/_/ holds the page's script and style and the built pivot-report element (viewer/assets.js).
+ * /live/_/ holds the page's script and style, the operator's colours (brand.css) and the built
+ * pivot-report element (viewer/assets.js).
  */
 
 import { SOURCE_ID } from "pivotkit-node/rest";
@@ -42,7 +43,8 @@ import { linkParamsOf } from "./link-params.js";
 import { ACCESS_PARAM } from "./link-access.js";
 import { cookieJar, keySource } from "./downloads/tokens.js";
 import { createSignInSteps, signInIssuer } from "./downloads/sign-in.js";
-import { OWN_PATH, STATUSES, TEXTS, VIEWER_PATH, answerPage, languageOf, viewerPage } from "./viewer/pages.js";
+import { BRAND_CSS, OWN_PATH, STATUSES, TEXTS, VIEWER_PATH, answerPage, languageOf, viewerPage } from "./viewer/pages.js";
+import { pageColorsCss, reportColorsCss } from "./brand-colors.js";
 import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "./viewer/assets.js";
 
 export { VIEWER_PATH } from "./viewer/pages.js";
@@ -114,7 +116,8 @@ async function viewerSetup(context, runtime) {
     const downloads = settingsOf(options);
     const env = runtime.env ?? process.env;
     const loopback = runtime.loopback ?? isLoopback(options.http?.host ?? "127.0.0.1");
-    const assets = enabled ? await viewerAssets(runtime.files) : null;
+    // the operator's colours: the page's own and its report's, a file of the page (no inline style)
+    const assets = enabled ? await viewerAssets(runtime.files, brand.colors ? { [BRAND_CSS]: pageColorsCss(brand.colors) + reportColorsCss(brand.colors) } : {}) : null;
     const state = { base: publicOriginOf(options) };
     const issuerRules = issuerRulesOf(options);
     const signInRules = downloads.signIn?.tokenUrl ? Object.freeze({ ...issuerRules, origins: [...issuerRules.origins, new URL(downloads.signIn.tokenUrl).origin] }) : issuerRules;
@@ -272,7 +275,8 @@ export async function createViewerHandler(context, rest, runtime = {}) {
         const path = url.pathname;
         const head = request.method === "HEAD";
         if (!enabled || !state.base) {
-            return answerPage(brand, request, "NOT_FOUND");
+            // without its colours: the page serves no file then, brand.css neither; the support line stays
+            return answerPage({ ...brand, colors: null }, request, "NOT_FOUND");
         }
         if (request.method !== "GET" && !head) {
             return answerPage(brand, request, "METHOD_NOT_ALLOWED", { allow: "GET, HEAD" });

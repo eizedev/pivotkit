@@ -334,6 +334,56 @@ test("viewer: stored titles and branding are escaped in every page; the sign-in 
     }
 });
 
+test("viewer: the operator's colours are a file of the page, brand.css; the support link is at the report's top right and above a message's request id", async () => {
+    const support = { name: `</a><script>alert(4)</script>"><img src=x>`, url: "https://intranet.example/help?a=1&b=2" };
+    const colors = { light: { accent: "#0b6e4f", accentText: "#ffffff" }, dark: { accent: "#5fd6ac", accentText: "#0d1117" } };
+    const viewer = await viewerServer({ top: { branding: { name: HOSTILE_NAME, colors, support } } });
+    const { server } = viewer;
+    const line = (lang) => `<p class="support">${lang}: <a href="https://intranet.example/help?a=1&#38;b=2" target="_blank" rel="noopener">&#60;/a&#62;&#60;script&#62;alert(4)&#60;/script&#62;&#34;&#62;&#60;img src=x&#62;<span class="hidden"> (${lang === "Help" ? "opens in a new tab" : "öffnet in einem neuen Tab"})</span></a></p>`;
+    try {
+        const { html } = await signedIn(viewer, "/live/sales", "alice");
+        assert.ok(html.includes('<link rel="stylesheet" href="/live/_/viewer.css"><link rel="stylesheet" href="/live/_/brand.css">'), "brand.css after the page's own style");
+        assert.match(html, new RegExp(`<h1 class="title">[^<]*</h1>${line("Help").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}</header>`), "the support link ends the header");
+        assert.doesNotMatch(html, /<script>alert\(4\)|<img src=x/);
+        assert.doesNotMatch(html, /<style|style=/, "still no inline style");
+        const css = await fetch(`${server.url}/live/_/brand.css`);
+        assert.equal(css.status, 200);
+        assert.match(css.headers.get("content-type") ?? "", /^text\/css/);
+        assert.equal(css.headers.get("x-content-type-options"), "nosniff");
+        const text = await css.text();
+        assert.match(text, /:root\{--accent:#0b6e4f;--on-accent:#ffffff\}/);
+        assert.match(text, /pivot-report:not\(\[data-pk-theme="dark"\]\)\{--pk-accent:#0b6e4f;--pk-accent-text:#ffffff;--pk-focus:#0b6e4f;/);
+        assert.match(text, /pivot-report\[data-pk-theme="dark"\]\{--pk-accent:#5fd6ac;--pk-accent-text:#0d1117;/);
+        assert.equal((await fetch(`${server.url}/live/_/brand.css`, { headers: { "if-none-match": css.headers.get("etag") ?? "" } })).status, 304);
+        // a message page: the support above the request id, the header without it
+        const failed = await (await fetch(`${server.url}/live/_/callback?state=x`)).text();
+        assert.ok(failed.includes(line("Help")), "a message page names the support");
+        assert.doesNotMatch(failed.slice(0, failed.indexOf("</header>")), /class="support"/);
+        // in German
+        const de = await (await fetch(`${server.url}/live/_/callback?state=x`, { headers: { "accept-language": "de" } })).text();
+        assert.ok(de.includes(line("Hilfe")));
+    } finally {
+        await server.close();
+    }
+    const unavailable = await viewerServer({ top: { branding: { name: "Example Co.", support } }, files: { ownDir: viewerFiles().ownDir, elementDir: null } });
+    try {
+        const page = await (await fetch(`${unavailable.server.url}/live/sales`)).text();
+        assert.match(page, /<p class="support">Help: .*<\/p><p class="ref">Request id: /, "above the request id");
+        assert.doesNotMatch(page, /brand\.css/, "no colours, no file");
+        assert.equal((await fetch(`${unavailable.server.url}/live/_/brand.css`)).status, 404);
+    } finally {
+        await unavailable.server.close();
+    }
+    // without branding.colors and branding.support the page is as before
+    const plain = await viewerServer();
+    try {
+        const { html } = await signedIn(plain, "/live/sales", "alice");
+        assert.doesNotMatch(html, /brand\.css|class="support"/);
+    } finally {
+        await plain.server.close();
+    }
+});
+
 test("viewer: a long link signs in; parallel sign-ins keep the newest in a cookie a browser keeps", async () => {
     const viewer = await viewerServer();
     const { server } = viewer;

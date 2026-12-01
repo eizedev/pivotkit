@@ -15,7 +15,7 @@ chart, the HTML report, print and the Excel export take the same tokens.
 The tokens are not part of the [versioning promise](../versioning.md#what-is-public-interface). A
 minor release can change them. The changelog names the change.
 
-The name, icon and links the services show are settings of their own: [your own name and links](branding.md).
+The name, icon, links and accent colour of the services' own pages are settings of their own: [your own name, colours and links](branding.md).
 
 ## Light and dark
 
