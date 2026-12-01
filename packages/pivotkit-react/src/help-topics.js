@@ -847,20 +847,22 @@ export function helpList(topics, query, lang) {
  * @returns {string | null}
  */
 export function docsHref(topic, docsUrl, site) {
-    let fromHost = null;
-    try {
-        fromHost = typeof docsUrl === "function" ? docsUrl(topic.id) : null;
-    } catch {
-        // the host's mistake must not take the help down: that question shows no link
-        warnOnce("pivotkit: docsUrl threw: no docs link");
-    }
+    // asked only where its address is used; the host's mistake must not take the help down
+    const fromHost = () => {
+        try {
+            return typeof docsUrl === "function" ? docsUrl(topic.id) : null;
+        } catch {
+            warnOnce("pivotkit: docsUrl threw: no docs link");
+            return null;
+        }
+    };
     let href;
     if ("own" in topic) {
-        href = topic.docs ?? fromHost;
+        href = topic.docs ?? fromHost();
     } else if (docsUrl !== false) {
         const [page, anchor] = topic.docs.split("#");
         const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
-        href = typeof docsUrl === "function" ? fromHost : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
+        href = typeof docsUrl === "function" ? fromHost() : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
     }
     if (typeof href !== "string") {
         return null;
