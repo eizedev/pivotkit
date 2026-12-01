@@ -16,6 +16,7 @@
  */
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { activeIn } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { serverLabels, stateWords } from "./server-labels.js";
 
@@ -109,7 +110,11 @@ function useRetryFocus(retrying, handoffRef) {
             if (handoffRef) {
                 handoffRef.current = null;
             }
-            (backRef.current ?? titleRef.current)?.focus();
+            // the line had it, and it went with the line: else the person moved it on meanwhile
+            const active = box ? activeIn(box) : null;
+            if (!active || active === box?.ownerDocument.body) {
+                (backRef.current ?? titleRef.current)?.focus();
+            }
         }
     }, [retrying, handoffRef]);
     return {
@@ -127,7 +132,12 @@ function useRetryFocus(retrying, handoffRef) {
         // (a button taken out of the page loses it too, but is no longer in the page then)
         onBlur: (/** @type {React.FocusEvent} */ e) => {
             if (e.relatedTarget ? !e.currentTarget.contains(/** @type {Node} */ (e.relatedTarget)) : e.target.isConnected) {
+                // neither a failure nor the rows take the focus back from where the person put it
                 insideRef.current = false;
+                movedRef.current = false;
+                if (handoffRef) {
+                    handoffRef.current = null;
+                }
             }
         }
     };

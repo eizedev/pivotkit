@@ -20,7 +20,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { rootOf } from "./dom.js";
+import { activeIn } from "./dom.js";
 import { keptQuery, serverRequestOf } from "./server-request.js";
 import { warnOnce } from "./warn-once.js";
 // this hook is part of server-module.js: the module is here, and the states' parts come from it
@@ -257,7 +257,8 @@ function useHandoff(dataKey, handoffRef) {
             const root = place.parent.childNodes[place.index];
             const cell = root instanceof Element ? root.querySelector('[data-testid="pivot-table"] [tabindex="0"]') : null;
             // the focus is still nowhere (the message it was in went): else the person moved it on
-            const lost = !rootOf(place.parent)?.activeElement || rootOf(place.parent)?.activeElement === document.body;
+            const active = activeIn(place.parent);
+            const lost = !active || active === document.body;
             if (cell instanceof HTMLElement && lost) {
                 cell.focus();
             } else if (!cell && --left > 0) {

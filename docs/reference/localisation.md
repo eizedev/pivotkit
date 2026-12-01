@@ -127,7 +127,7 @@ state, the buttons, and the lines for IT support
 ([what the operator does with them](operations.md#support-codes)). `{limit}`, `{seconds}`, `{time}`,
 `{code}`, `{id}` and `{host}` are filled in, and in the busy texts `{action}`, the name of the button
 (`unreachable.action`). `unreachable.retrying` takes that button's place while the report reads
-again. A busy server has six texts besides its heading: `busy.text`, and
+again; a host that gives `server` in its own language gives this one too, or it shows in English. A busy server has six texts besides its heading: `busy.text`, and
 `busy.textAfter` with the server's wait; `busy.textAuto` on screen and `busy.saidAuto` for a screen
 reader while the report counts down; `busy.stopped` and `busy.stoppedAfter`, which ask for
 **Try again** after the report tried on its own. A host's own `busy.text` and `busy.textAfter`

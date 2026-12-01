@@ -122,6 +122,28 @@ test("Try again keeps the message: Loading again… takes the button's place and
     expect(await states(page)).toEqual(["loading", "unreachable", "loading", "unreachable", "loading", "ready"]);
 });
 
+test("Try again, then the focus moved on while it reads: neither a failure nor the rows take it back (#1039)", async ({ page }) => {
+    const asked = await answerQueue(page, ["down", "hold", "hold"]);
+    await page.goto("pages/element-server.html");
+    await state(page).getByTestId("server-retry").click();
+    await expect(state(page).getByTestId("server-retrying")).toBeFocused();
+    // the person goes on to the page's own field
+    await page.evaluate(() => {
+        const field = document.createElement("input");
+        field.id = "elsewhere";
+        document.body.prepend(field);
+        field.focus();
+    });
+    asked.release("down");
+    await expect(state(page).getByTestId("server-retry")).toBeVisible();
+    await expect(page.locator("#elsewhere")).toBeFocused();
+    await state(page).getByTestId("server-retry").click();
+    await page.locator("#elsewhere").focus();
+    asked.release(json(200, ROWS));
+    await expect(live(page).getByTestId("pivot-table")).toContainText("North");
+    await expect(page.locator("#elsewhere")).toBeFocused();
+});
+
 test("rows already shown: Try again in the banner keeps the banner and the table while it reads (#1039)", async ({ page }) => {
     const asked = await answerQueue(page, [json(200, ROWS), "down", "hold"]);
     await page.goto("pages/element-server.html");
