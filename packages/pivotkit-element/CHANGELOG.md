@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-01
+
 ### Added
 
 - The help **How do I…?** of pivotkit-react, in the shadow root too, with the attributes `help`
@@ -16,6 +18,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- Bundles pivotkit-core 0.13.0, pivotkit-react 0.13.0 and pivotkit-report 0.9.0.
 - The style rules of the groups loaded later load with them: the live report's with the `server`
   group ([#1021](https://github.com/eizedev/pivotkit/issues/1021)), the help's with the help. Their places in the stylesheet stay those of
   one sheet.
@@ -786,7 +789,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...pivotkit-element@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.0...pivotkit-element@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.11.0...pivotkit-element@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.10.0...pivotkit-element@0.11.0

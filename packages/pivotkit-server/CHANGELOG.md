@@ -6,8 +6,16 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
 ### Changed
 
+- Depends on `pivotkit-core` `^0.13.0` (was `^0.12.1`), `pivotkit-node` `^0.4.0` (was `^0.3.1`),
+  `pivotkit-report` `^0.9.0` (was `^0.8.1`) and `pivotkit-xlsx` `^0.10.0` (was `^0.9.1`).
+- Takes `pivotkit-element` `^0.13.0` as an optional peer dependency (was `^0.12.1`). With
+  pivotkit-element 0.12 installed, the viewer page still serves it, and the start's log line and
+  `check-config` warn and print the command that installs 0.13.0
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-12)).
 - **Breaking:** on the rows route (`POST /api/v1/sources/records`), a code or HTTP source's load
   has its own time limit, `rest.records.loadMs` (default 10 s, 1 s to 10 min). A load over it
   answers with the source's last good data, else 502 `SOURCE_UNAVAILABLE` (retryable), and frees
@@ -1383,7 +1391,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.8.0...HEAD
+[0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.1...pivotkit-server@0.8.0
 [0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.7.0...pivotkit-server@0.7.1
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.6.0...pivotkit-server@0.7.0
 [0.6.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.5.0...pivotkit-server@0.6.0

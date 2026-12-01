@@ -6,6 +6,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-01
+
 ### Changed
 
 - **Breaking:** `describeView` writes relative date ranges in English as it does in German: the
@@ -18,7 +20,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   and `adjacent`, and `anchoredRanges` is a table instead of `null`. Hosts that pass their own
   `relative` or `ranges` write the preposition into each range, and words in another language give
   `current`, `adjacent` and `anchoredRanges` too, or one whole unit reads "today" in English
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#925](https://github.com/eizedev/pivotkit/issues/925)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-12), [#925](https://github.com/eizedev/pivotkit/issues/925)).
 - `chartThemeFrom` is a file of its own (`chart-theme.js`), so a report's first load in
   pivotkit-element does without it. The export is the same ([#928](https://github.com/eizedev/pivotkit/issues/928)).
 - pivotkit-server checks the contrast of the operator's colours with pivotkit-core's WCAG contrast
@@ -889,7 +891,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...pivotkit-core@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.0...pivotkit-core@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.11.0...pivotkit-core@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.10.0...pivotkit-core@0.11.0

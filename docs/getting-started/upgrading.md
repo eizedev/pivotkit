@@ -115,9 +115,13 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.12 to 0.13 { #from-0-12 }
 
-These changes are on `main` and come with the next release.
+Every package moves one minor with this release: pivotkit-core, pivotkit-react and pivotkit-element
+from 0.12 to 0.13, pivotkit-server and pivotkit-mcp from 0.7 to 0.8, pivotkit-cli from 0.8 to 0.9,
+pivotkit-xlsx from 0.9 to 0.10, pivotkit-report from 0.8 to 0.9 and pivotkit-node from 0.3 to 0.4.
+The table lists the changes that need an action. The changelogs list changes of texts, of the
+layout, and new options.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
@@ -128,46 +132,13 @@ These changes are on `main` and come with the next release.
 | The report has a help, **How do I…?**: a button after More, and More starts with its group "Tips and help" in place of Help ([Help](../use/help.md)) | your page, its tests or your own docs name More → Help, or your toolbar has no room to spare | nothing: short of room the button shows a "?" alone. `help="more"` keeps it in More only, `help={false}` keeps More → Help as before ([`help`](../reference/react-layout.md#help)) |
 | The list of dismissed tips has two new switches: `"-help"`, the help's button out of the toolbar, and `"-help-noted"`, its note on More shown once | you store `dismissedTips` yourself (`onTipDismiss`, `pivot-tip-dismiss`) | store and pass them back as the other entries. A list without `"-help"` shows the button; one without `"-help-noted"` shows the note again the next time the button goes |
 | The help's "Read more in the docs" links go to the pivotkit docs | your users read docs of your own | set `docsUrl` (`docs-url`), or `false` for no links |
-
-### From 0.12.0 to 0.12.1 { #from-0-12-0 }
-
-A patch release: pivotkit-core, pivotkit-react and pivotkit-element move from 0.12.0 to 0.12.1,
-pivotkit-report from 0.8.0 to 0.8.1, pivotkit-server and pivotkit-mcp from 0.7.0 to 0.7.1,
-pivotkit-xlsx from 0.9.0 to 0.9.1, pivotkit-node from 0.3.0 to 0.3.1 and pivotkit-cli from 0.8.0 to
-0.8.1. Coming from 0.11, read
-[From 0.11 to 0.12](#from-0-11) too.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| pivotkit-mcp 0.7.1 needs pivotkit-server 0.7.1 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
-| pivotkit-server 0.7.1 takes pivotkit-element 0.12.1 for the [viewer page](../reference/records.md#records-viewer). With 0.12.0, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.12.1: core 0.12.1, report 0.8.1, xlsx 0.9.1 |
-| `create_link` takes a group of up to 256 characters in `access.group`, as long as a sign-in's group may be (was 200) | an MCP client keeps the tool list of an earlier connection | connect the client again, so it sees the new input |
-| The [viewer page](../reference/records.md#records-viewer) opens each link with its own view, or the source's default, and no longer with the view shown for the link before. A reload keeps the view shown, also for a link with a view of its own | people use the viewer page (`rest.browser.viewer`) | tell them: a reload, or the same link again in the tab, keeps their view. Any other link resets it ([what the tab keeps](../privacy.md#records)) |
-| `check-config` warns about a `title` on a parameter bound to a claim: a report never names that parameter | a source's parameter has both `claim` and `title` | remove the `title` ([claims](../reference/sources.md#http-claims)) |
-| `check-config` warns when `auth.mode` is `"token"` and `rest.requiredScopes` or `auth.requiredScopes` is set: only an OAuth sign-in checks them | your configuration sets them with static tokens | limit callers by each token's scopes and profile (`auth.tokens[]`, `auth.externalIssuers[]`) and by the sources' `scopes` ([tokens](../reference/tokens.md)). In token mode, no call needs the required scopes |
-
-### From 0.11 to 0.12 { #from-0-11 }
-
-Every package moves one minor with this release: pivotkit-core, pivotkit-react and pivotkit-element
-from 0.11 to 0.12, pivotkit-server and pivotkit-mcp from 0.6 to 0.7, pivotkit-cli from 0.7 to 0.8,
-pivotkit-xlsx from 0.8 to 0.9, pivotkit-report from 0.7 to 0.8 and pivotkit-node from 0.2 to 0.3.
-The table lists the changes that need an action. The changelogs list changes of texts, of the
-layout, and new options.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| **Breaking:** `describeSource` takes a fields array or a schema (`{ fields }`, `{ schema: { fields } }`) only when each entry has a string `name` and a [field type](../reference/core.md), and throws `INVALID_ARGUMENT` otherwise | you call `describeSource` yourself with raw rows, or with fields without a `type` or with a type of your own | pass the data `encode()` returns, or give each field its type |
-| `create_link` takes `access`, a live link's [access level](../reference/records.md#records-access), with a group by its [title](../reference/records.md#records-group-titles) | an MCP client keeps the tool list of an earlier connection | connect the client again, so it sees the new input |
-| The viewer page (`rest.browser.viewer`, new) serves the report from pivotkit-element installed beside pivotkit-server | you turn the viewer page on | install `pivotkit-element` where pivotkit-server is installed, in the range pivotkit-server names, with `--global` for a global install ([update](#update-global)). `check-config` warns when it is missing or outside the range and prints the exact command. With `npx` the page does not run |
-| With a state directory, the server makes `secrets/browser.key` where a profile reads rows (`records`) | you back up or mount `secrets/` file by file | keep `browser.key` with the other files, or set `rest.browser.key`. Without it, browser tokens and link levels end on a restart |
-| A treemap writes its labels in white at each tile's top left and draws a tile too light for them darker, just enough for 4.6:1 | your treemap must show its own tile colours exactly | set `--pk-chart-tile-contrast: 0` to keep every tile's colour, or `--pk-chart-tile-text` for another text colour. See [theming](../reference/theming.md#chart-colours). Code that calls pivotkit-core's `decorateOption` itself passes `parseColor` (ECharts' `color.parse`), so tiles in a colour name or `hsl()` are darkened too ([`decorateOption`](../reference/core.md)) |
-| A token exchange sends a person's token only when their issuer is the exchange's issuer | your code builds callers with `callerOf("oauth", authInfo, ...)` from pivotkit-server's exports and the sources use a token exchange | pass `authInfo.extra.issuer` exactly as `auth.issuer` or the entry of `auth.issuers` writes it. Otherwise the caller does not see a source with a token exchange (`SOURCE_NOT_FOUND`). See [JavaScript exports](../reference/service-exports.md) |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of the pivotkit-react you install: for 0.12.1, core 0.12.1, report 0.8.1, xlsx 0.9.1 |
+| pivotkit-mcp 0.8 needs pivotkit-server 0.8 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
+| pivotkit-server 0.8 takes pivotkit-element 0.13 for the [viewer page](../reference/records.md#records-viewer). With 0.12, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.13: core 0.13.0, report 0.9.0, xlsx 0.10.0 |
 
 ## Older releases { #older }
 
-The changes of 0.11 and earlier are in each package's changelog:
+The changes of 0.12 and earlier are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -175,6 +146,7 @@ The changes of 0.11 and earlier are in each package's changelog:
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.12](https://github.com/eizedev/pivotkit/blob/e067be1fbab81946c7116ffda2aa2803ea52ed22/docs/getting-started/upgrading.md?plain=1#L116),
 [0.11](https://github.com/eizedev/pivotkit/blob/fb7696cde3196b091ff25f2e068850aa0b00d572/docs/getting-started/upgrading.md?plain=1#L114),
 [0.10](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114),
 [0.9](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md#from-0-8-2)

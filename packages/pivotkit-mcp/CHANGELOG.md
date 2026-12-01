@@ -6,6 +6,8 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
 ### Added
 
 - The page at `/` takes the operator's accent colour (`branding.colors`) for its links, the
@@ -14,10 +16,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ### Changed
 
+- Depends on `pivotkit-report` `^0.9.0` (was `^0.8.1`) and `pivotkit-server` `^0.8.0` (was
+  `^0.7.1`). Install pivotkit-server and pivotkit-mcp 0.8.0 in one command
+  ([update](https://pivotkit.eize.dev/getting-started/upgrading/#update-global)).
 - The page at `/` allows its style by its hash, as the download pages do. Its
   Content-Security-Policy no longer allows `'unsafe-inline'` styles
   ([#1054](https://github.com/eizedev/pivotkit/issues/1054)).
-
 - `describe_view` writes relative date ranges in plain English: "Date is this year", "Date is
   yesterday", "Date is before the last 2 months". See pivotkit-core's changelog ([#925](https://github.com/eizedev/pivotkit/issues/925)).
 
@@ -414,7 +418,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.8.0...HEAD
+[0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.1...pivotkit-mcp@0.8.0
 [0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.0...pivotkit-mcp@0.7.1
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.6.0...pivotkit-mcp@0.7.0
 [0.6.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.5.0...pivotkit-mcp@0.6.0

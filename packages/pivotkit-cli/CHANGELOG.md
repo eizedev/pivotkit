@@ -6,8 +6,12 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
 ### Changed
 
+- Depends on `pivotkit-core` `^0.13.0` (was `^0.12.1`), `pivotkit-node` `^0.4.0` (was `^0.3.1`),
+  `pivotkit-report` `^0.9.0` (was `^0.8.1`) and `pivotkit-xlsx` `^0.10.0` (was `^0.9.1`).
 - `describe` writes the relative date ranges of a view in plain English: "Date is this year",
   "Date is yesterday", "Date is before the last 2 months". See pivotkit-core's changelog ([#925](https://github.com/eizedev/pivotkit/issues/925)).
 
@@ -362,7 +366,8 @@ First release.
   usage error instead of HTML in a `.pdf`.
 - An option that does nothing in the chosen format (`--width` with `csv`) is a warning `ignoredOption`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.8.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.9.0...HEAD
+[0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.8.1...pivotkit-cli@0.9.0
 [0.8.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.8.0...pivotkit-cli@0.8.1
 [0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.7.0...pivotkit-cli@0.8.0
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.6.0...pivotkit-cli@0.7.0

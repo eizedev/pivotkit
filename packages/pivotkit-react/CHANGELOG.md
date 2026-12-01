@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-01
+
 ### Added
 
 - **How do I…?**, the report's own help: a button after More, a list of the twelve questions people
@@ -53,6 +55,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.13.0` (was `^0.12.1`) and `pivotkit-report` `^0.9.0` (was
+  `^0.8.1`).
 - The field list's keys, in the keyboard shortcuts and for a screen reader, name a field's "drag
   handle" and its "“i”" instead of "grip" and "its i"
   ([#919](https://github.com/eizedev/pivotkit/issues/919)).
@@ -1750,7 +1754,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...pivotkit-react@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.0...pivotkit-react@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.11.0...pivotkit-react@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.10.0...pivotkit-react@0.11.0
