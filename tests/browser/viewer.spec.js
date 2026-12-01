@@ -9,6 +9,7 @@
 // in German too; light and dark, wide and at 390 px, every text 4.5:1 or more. The operator's colours
 // and support link (branding.colors, branding.support): the page and its report take the accent,
 // under the same policy. With PIVOTKIT_SHOTS_DIR set, that test saves its Chromium screenshots there.
+// The report's help links to the operator's documentation (branding.docsUrl), or nowhere with null.
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +17,8 @@ import { SignJWT } from "jose";
 import { serve } from "pivotkit-server";
 import { encodeViewLink } from "pivotkit-core/link";
 import { localIssuer } from "../../packages/pivotkit-server/test/auth/local-issuer.js";
-import { animationsSettled, expect, test, textOf, watchConsole } from "./fixtures.js";
+import { animationsSettled, expect, test, textOf, toolbar, watchConsole } from "./fixtures.js";
+import { HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
 import { measure, rgb } from "./report-contrast.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
 
@@ -458,5 +460,33 @@ test("the operator's colours and support link: the page and its report take the 
         }
     } finally {
         await viewer.close();
+    }
+});
+
+test("the report's help links to the operator's documentation (branding.docsUrl), and nowhere with null, under the same policy", async ({ page }) => {
+    const topic = HELP_TOPICS.find((t) => t.id === "export");
+    const [file, anchor] = topic.docs.split("#");
+    for (const docsUrl of ["https://docs.intranet.example/pivot", null]) {
+        const viewer = await viewerServer({ docsUrl });
+        try {
+            await watchPolicy(page);
+            await page.goto(`${viewer.server.url}/live/sales${FRAGMENT}`);
+            const report = page.locator("pivot-report");
+            await expect(report.getByTestId("pivot-table")).toContainText("North");
+            await toolbar(report, "more");
+            await page.keyboard.press("Escape");
+            await report.getByTestId("help").click();
+            await report.getByTestId("help-export").click();
+            await expect(report.getByTestId("help-back")).toBeVisible();
+            if (docsUrl) {
+                await expect(report.getByTestId("help-docs")).toHaveAttribute("href", `${docsUrl}/${file.replace(/\.md$/, "/")}#${anchor}`);
+            } else {
+                await expect(report.getByTestId("help-docs")).toHaveCount(0);
+                await expect(report.locator('a[href*="pivotkit.eize.dev"]')).toHaveCount(0);
+            }
+            expect(await violations(page), `docsUrl ${docsUrl}: Content-Security-Policy violations`).toEqual([]);
+        } finally {
+            await viewer.close();
+        }
     }
 });

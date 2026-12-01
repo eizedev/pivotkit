@@ -52,6 +52,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Fixed
 
+- The help of the viewer page's report links **Read more in the docs** under `branding.docsUrl`,
+  and leaves the links out where it is `null`. Before, they always went to pivotkit.eize.dev
+  ([#1184](https://github.com/eizedev/pivotkit/issues/1184)).
 - The viewer page reads a file of its own or of pivotkit-element again when a read of it failed
   for a moment. Before, it answered every later request for that file with the error until a restart
   ([#1180](https://github.com/eizedev/pivotkit/pull/1180)).

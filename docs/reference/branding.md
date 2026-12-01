@@ -69,12 +69,14 @@ digits and dashes, such as `sales-team`. A name without any of these gives `pivo
 
 Give `branding.docsUrl` the address of your own copy of this site. The server adds the same paths
 as on pivotkit.eize.dev, such as `reference/rest/#error-source-not-found`. Zensical builds the site
-from `docs/` in the repository. A copy of the published site works too.
+from `docs/` in the repository. A copy of the published site works too. The help of the report on
+the [viewer page](records.md#records-viewer) links its questions there as well. A report in your own
+page takes `docsUrl` (`docs-url`) instead ([the help](react-layout.md#help)).
 
-With `branding.docsUrl: null`, the server hands out no documentation link, except in the viewer
-page's help (see below):
+With `branding.docsUrl: null`, the server hands out no documentation link:
 
 - A REST error's `type` is `about:blank`, as RFC 9457 allows. Its `code` still names the error.
+- The help of the viewer page's report leaves out **Read more in the docs**.
 - The OAuth metadata of REST and MCP leave out `resource_documentation`.
 - The OpenAPI document leaves out its documentation links.
 - The MCP page leaves out its section "Documentation".
@@ -93,11 +95,6 @@ These still name pivotkit.eize.dev, since they name the format or the program:
   write. It is a validation reference that nothing fetches. In the browser, pivotkit-react's
   [`schemaUrl`](react.md#prop-schemaurl) sets it.
 - the `--help` texts of `pivotkit-server`, `pivotkit-mcp` and `pivotkit`
-
-The report's help links each question to pivotkit.eize.dev too. On the
-[viewer page](records.md#records-viewer), `branding.docsUrl` does not change these links. A report
-in your own page takes `docsUrl` (`docs-url`): your own base, or `false` for none
-([the help](react-layout.md#help)).
 
 ## The icon { #icon }
 

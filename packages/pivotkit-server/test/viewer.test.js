@@ -384,6 +384,38 @@ test("viewer: the operator's colours are a file of the page, brand.css; the supp
     }
 });
 
+test("viewer: the report's help links follow branding.docsUrl: the operator's base, none for null, pivotkit's site by default; refused pages too", async () => {
+    const cases = [
+        { docsUrl: undefined, docs: undefined },
+        { docsUrl: "https://docs.intranet.example/pivot", docs: "https://docs.intranet.example/pivot/" },
+        { docsUrl: "http://docs.intranet/", docs: "http://docs.intranet/" },
+        { docsUrl: null, docs: false }
+    ];
+    for (const { docsUrl, docs } of cases) {
+        const viewer = await viewerServer({ top: { branding: { name: HOSTILE_NAME, ...(docsUrl === undefined ? {} : { docsUrl }) } } });
+        const { server } = viewer;
+        try {
+            const shown = await signedIn(viewer, "/live/sales", "alice");
+            assert.ok(shown.data.token, "signed in");
+            assert.equal(shown.data.docs, docs, `docsUrl ${docsUrl}`);
+            assert.equal("docs" in shown.data, docs !== undefined, "the default leaves the report's own");
+            assert.equal(shown.page.headers.get("content-security-policy"), VIEWER_CSP);
+            if (docsUrl === null) {
+                assert.ok(!shown.html.includes(DOCS_SITE), "no link to pivotkit's site on the page");
+            }
+            // a refused person's report shows the refusal, with the same help
+            const refused = await signedIn(viewer, "/live/sales", "alice", { scope: "openid" });
+            assert.equal(refused.data.problem.code, "INSUFFICIENT_SCOPE");
+            assert.equal(refused.data.docs, docs);
+            // the pages before the sign-in and the messages hold no report: nothing to name
+            assert.equal("docs" in dataOf(await (await fetch(`${server.url}/live/sales`)).text()), false);
+            assert.equal("docs" in dataOf(await (await fetch(`${server.url}/live/_/callback?state=x`)).text()), false);
+        } finally {
+            await server.close();
+        }
+    }
+});
+
 test("viewer: a long link signs in; parallel sign-ins keep the newest in a cookie a browser keeps", async () => {
     const viewer = await viewerServer();
     const { server } = viewer;

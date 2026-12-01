@@ -131,7 +131,7 @@ Some addresses only appear in output. pivotkit never requests them:
 - **Read more in the docs** in the report's help, which a click opens in a new tab, without a referrer
 
 The last three name pivotkit.eize.dev by default. The report's [`docsUrl`](reference/react-layout.md#help) (`docs-url`)
-and, except in the viewer page's help, the servers' [`branding.docsUrl`](reference/branding.md#docs) name your own address, or none.
+and the servers' [`branding.docsUrl`](reference/branding.md#docs) name your own address, or none.
 
 The `User-Agent` header of each request:
 

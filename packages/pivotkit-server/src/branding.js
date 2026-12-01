@@ -5,7 +5,8 @@
  *   MCP server's title and its page, the OpenAPI title and the resource names ("<name> REST") carry
  *   it. Identifiers stay pivotkit's: tool names, the view format, cookies, variables, log fields.
  * - `branding.docsUrl`: the base of every documentation link the server hands out (problem `type`,
- *   the metadata documents, the OpenAPI document, the page, check-config). `null`: no link at all;
+ *   the metadata documents, the OpenAPI document, the page, the viewer page's help, check-config).
+ *   `null`: no link at all;
  *   a problem's `type` is then "about:blank" (RFC 9457 4.2.1), its `code` stays.
  * - `branding.icon`: a PNG, read once at start: the MCP server's `serverInfo.icons`, the page's
  *   favicon, and `/icon.png` without sign-in.
