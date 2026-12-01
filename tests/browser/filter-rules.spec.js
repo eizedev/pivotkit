@@ -403,9 +403,12 @@ test("the date rule's text field shows its format, and marks a text that is no d
     await expect(hint).toHaveCount(0);
     await expect(value).toHaveAttribute("aria-invalid", "true");
     await expect(value).toHaveAccessibleDescription(TEXTS.dateInvalid);
-    // typing again takes the mark away until the next pause; a day typed is no problem
+    // typing again takes the mark away until the next pause, also when it comes back to the same text
     await value.fill("2025-0");
     await expect(problem).toHaveCount(0);
+    await value.fill("15.03.2025");
+    await expect(problem).toHaveCount(0);
+    await value.fill("2025-0");
     // Enter marks at once
     await value.press("Enter");
     await expect(problem).toBeVisible();

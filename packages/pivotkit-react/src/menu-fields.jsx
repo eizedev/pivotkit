@@ -41,9 +41,10 @@ export function readNumber(text, { kind = "number", required = true, tried = fal
  * `hint` (the format it takes) stands there while there is no problem; the problem takes its place.
  * @param {{ value: string, onChange: (text: string) => void, problem: string | null, label: string,
  *   testId: string, className?: string, shown?: string, shownClass?: string, onKeyDown?: (e: React.KeyboardEvent) => void,
- *   onBlur?: () => void, onFocus?: () => void, autoFocus?: boolean, hint?: string, inputMode?: "decimal" | "text" }} props
+ *   onBlur?: () => void, onFocus?: () => void, autoFocus?: boolean, hint?: string, inputMode?: "decimal" | "text", type?: "text" | "date" }} props
+ *   type: "date" for a date rule's day in the browser's own field (DateField)
  */
-export function NumberField({ value, onChange, problem, label, testId, className = "pk-field-label", shown, shownClass, onKeyDown, onBlur, onFocus, autoFocus, hint, inputMode = "decimal" }) {
+export function NumberField({ value, onChange, problem, label, testId, className = "pk-field-label", shown, shownClass, onKeyDown, onBlur, onFocus, autoFocus, hint, inputMode = "decimal", type = "text" }) {
     const id = useId();
     const name = useFormName();
     return (
@@ -51,7 +52,7 @@ export function NumberField({ value, onChange, problem, label, testId, className
             <label className={className}>
                 {shown ? <span className={shownClass}>{shown}</span> : <span className="pk-sr">{label}</span>}
                 <input
-                    type="text"
+                    type={type}
                     name={name}
                     inputMode={inputMode}
                     autoComplete="off"
@@ -79,23 +80,21 @@ export function NumberField({ value, onChange, problem, label, testId, className
 
 /**
  * The day of a date rule: the browser's date field, or, for data with years outside 1 to 9999
- * (`text`), a text field with the format under it. A text that is no day is marked a moment after
+ * (`text`), a text field with the format under it. Both are the same input, so one that turns into
+ * text when such years come keeps its focus (#374). A text that is no day is marked a moment after
  * the typing stops (useLater, the pause after which a number typed applies), or at once on Enter and
  * when the field is left, so "2025-0" on the way to a day is not marked.
  * @param {{ text: boolean, value: string, onChange: (text: string) => void, label: string, testId: string,
  *   labels: any, onKeyDown?: (e: React.KeyboardEvent) => void }} props
  */
 export function DateField({ text, value, onChange, label, testId, labels, onKeyDown }) {
-    const name = useFormName();
     const later = useLater();
-    // the text the typing stopped at: only that one may be marked
-    const [checked, setChecked] = useState(value);
-    if (!text) {
-        return <input type="date" name={name} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid={testId} />;
-    }
-    const problem = value.trim() !== "" && value === checked && dateFromInput(value, { signed: true }) === null ? labels.dateInvalid : null;
+    // the text the typing stopped at: only that one may be marked (null while the typing goes on)
+    const [checked, setChecked] = useState(/** @type {string | null} */ (value));
+    const problem = text && value.trim() !== "" && value === checked && dateFromInput(value, { signed: true }) === null ? labels.dateInvalid : null;
     const type = (t) => {
         onChange(t);
+        setChecked(null);
         later.later(() => setChecked(t));
     };
     const keys = (/** @type {React.KeyboardEvent} */ e) => {
@@ -104,7 +103,7 @@ export function DateField({ text, value, onChange, label, testId, labels, onKeyD
         }
         onKeyDown?.(e);
     };
-    return <NumberField value={value} onChange={type} onKeyDown={keys} onBlur={later.now} problem={problem} hint={labels.dateHint} inputMode="text" label={label} testId={testId} className="pk-field-label pk-date-input" />;
+    return <NumberField type={text ? "text" : "date"} value={value} onChange={type} onKeyDown={keys} onBlur={later.now} problem={problem} hint={text ? labels.dateHint : undefined} inputMode="text" label={label} testId={testId} />;
 }
 
 /**
