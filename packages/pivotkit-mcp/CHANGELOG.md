@@ -6,6 +6,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Changed
+
+- `describe_view` writes relative date ranges in plain English: "Date is this year", "Date is
+  yesterday", "Date is before the last 2 months". See pivotkit-core's changelog ([#925](https://github.com/eizedev/pivotkit/issues/925)).
+
 ## [0.7.1] - 2026-11-30
 
 ### Changed

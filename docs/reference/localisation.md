@@ -47,8 +47,8 @@ console which key holds that text now.
 
 The report's `lang` attribute follows the labels, so screen readers use the right voice.
 
-The HTML report of [pivotkit-report](report.md) writes its filters and its summary in the locale's
-language too, with the locale's numbers ([`describeLabels`](report.md#options)).
+Export's HTML report and print page write filters and summary in the labels' language, with the
+locale's numbers; a language without such words writes English ([`describeLabels`](report.md#options)).
 
 The web component loads the German texts of the first render as a file of its own:
 

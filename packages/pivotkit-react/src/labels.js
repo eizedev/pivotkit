@@ -496,9 +496,18 @@ export function requestLabels(locale, loaders, { again = false } = {}) {
 }
 
 /**
- * Partial labels a host passes: any entry of UiLabels, nested objects partial too; the server's texts
- * as server-labels.js types them.
- * @typedef {{ [K in Exclude<keyof UiLabels, "server">]?: UiLabels[K] extends string | string[] ? UiLabels[K] : Partial<UiLabels[K]> } & { server?: import("./server-labels.js").ServerLabels }} PartialLabels
+ * A host's texts for a group of labels, as mergeLabels() takes them, at every depth: a text, a list
+ * of texts, a nested group in part; a count (plural forms) as one text for every count, or the forms
+ * of the host's language, any of them: a form left out keeps the language's, so `other` is not
+ * required here (ServerLabels, typed earlier, asks for it).
+ * @template T
+ * @typedef {T extends string ? string : T extends readonly string[] ? T : T extends { one: string, other: string } ? string | Partial<Record<"zero" | "one" | "two" | "few" | "many" | "other", string>> : { [K in keyof T]?: LabelsPart<T[K]> }} LabelsPart
+ */
+
+/**
+ * Partial labels a host passes: any entry of UiLabels, nested groups and counts in part too
+ * (LabelsPart); the server's texts as server-labels.js types them.
+ * @typedef {{ [K in Exclude<keyof UiLabels, "server">]?: LabelsPart<NonNullable<UiLabels[K]>> } & { server?: import("./server-labels.js").ServerLabels }} PartialLabels
  */
 
 /** The message of a thrown value, for a note. */

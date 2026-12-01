@@ -35,6 +35,7 @@ const PROBLEMS = Object.freeze({
     415: "The body is not JSON (or multipart/form-data with data, where allowed), or the file's format is not read.",
     422: "The file cannot be read, or (file route) the view has errors.",
     429: "Too many requests: wait as Retry-After says.",
+    502: "A source failed or took too long, or an html report's print template cannot be read: SOURCE_UNAVAILABLE. A report could not be stored (render and draft only): UPLOAD_FAILED. retryable says whether to try again; Retry-After says when, if known. Give the operator the request id.",
     503: "Busy or not ready: try again as Retry-After says.",
     504: "The report took longer than the server allows."
 });
@@ -93,7 +94,7 @@ const RECORDS_ROUTE = "records";
 
 /** The routes with an input and output of their own, by their answer: the schemas' name, the 200's words, the problems. */
 const OWN_ROUTES = Object.freeze({
-    records: { schema: "ReadRecords", ok: "The rows, columnar. The answer is written in pieces (no Content-Length).", errors: [400, 401, 403, 404, 413, 415, 422, 429, 503, 504] },
+    records: { schema: "ReadRecords", ok: "The rows, columnar. The answer is written in pieces (no Content-Length).", errors: [400, 401, 403, 404, 413, 415, 422, 429, 502, 503, 504] },
     browserToken: { schema: "IssueBrowserToken", ok: "The browser token.", errors: [400, 401, 403, 413, 415, 422, 429, 503] }
 });
 
@@ -225,7 +226,8 @@ export function openApiDocument(options = {}) {
     }
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
-        const errors = route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 503, 504];
+        // 502 on every route that reads a source; test/openapi.test.js checks it against the answers
+        const errors = route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504];
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
