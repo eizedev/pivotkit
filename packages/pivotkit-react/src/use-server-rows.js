@@ -16,11 +16,10 @@
  *   again and waits for it. Try again, another request and rows that came allow the next automatic try.
  * - While the same request is read again after a failure (Try again, the automatic try), its message
  *   or banner stays, and so do the rows shown (`retrying`): server-ui.jsx says it reads again in place
- *   of the button. Where it moved the focus there, the rows that come take it (`handoffRef`).
+ *   of the button, and moves the focus.
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { activeIn } from "./dom.js";
 import { keptQuery, serverRequestOf } from "./server-request.js";
 import { warnOnce } from "./warn-once.js";
 // this hook is part of server-module.js: the module is here, and the states' parts come from it
@@ -50,7 +49,6 @@ const SLOW_MS = 3000;
  * @property {boolean} loading  the rows are read, and the report waits for them (not while `retrying`)
  * @property {boolean} slow  loading for longer than SLOW_MS
  * @property {boolean} [retrying]  the request that failed is read again: its failure stays, with the rows shown
- * @property {{ current: Handoff | null }} [handoffRef]  where the focus goes when the rows come (server-ui.jsx sets it)
  * @property {import("./server-rows.js").ServerFailure | null} failure
  * @property {number | null} loadedAt  when the rows shown were read (ms)
  * @property {any} mod  server-module.js (null while it loads or after it failed to: PivotReport.jsx ServerGate)
@@ -67,12 +65,6 @@ const SLOW_MS = 3000;
  * @property {unknown} [titles]  the answer's names of the parameters (paramTitles)
  * @property {import("./server-rows.js").ServerFailure | null} failure  of the read `done`
  * @property {string | null} done  the read that answered last (`readId`)
- */
-
-/**
- * @typedef {object} Handoff  the report's place in the page, to find its table once the rows came
- * @property {Node} parent  the node that holds the report's root
- * @property {number} index  the root's place among its children
  */
 
 /** The page's address does not change under the report: a store nobody needs to subscribe to. */
@@ -140,7 +132,6 @@ export function useServerRows(props, told = false) {
     // one read: the request as text and the number of tries; a new one reads the rows again
     const readId = key === null ? null : `${tries}:${key}`;
     const [slowFor, setSlowFor] = useState(/** @type {string | null} */ (null));
-    const handoffRef = useRef(/** @type {Handoff | null} */ (null));
 
     useEffect(() => {
         const asked = latest.current.request;
@@ -208,14 +199,12 @@ export function useServerRows(props, told = false) {
     const loading = Boolean(server) && !problem && state.done !== readId;
     const shown = shownOf(state, { loading, problem, key });
     useRetryAt(loading || problem ? undefined : state.failure?.retryAt, again);
-    useHandoff(state.dataKey, handoffRef);
     return {
         active: Boolean(server),
         data: state.data,
         dataKey: state.dataKey,
         ...shown,
         slow: loading && slowFor === readId,
-        handoffRef,
         loadedAt: state.loadedAt,
         mod: serverModule,
         retry,
@@ -236,38 +225,6 @@ function shownOf(state, { loading, problem, key }) {
     const retrying = loading && state.failure !== null && state.done?.slice(state.done.indexOf(":") + 1) === key;
     const failure = problem ? { state: /** @type {const} */ ("unreachable"), host: "" } : !loading || retrying ? state.failure : null;
     return { loading: loading && !retrying, retrying, failure };
-}
-
-/**
- * The rows came while the focus was on "Loading again…" (`handoffRef`, server-ui.jsx): it goes to the
- * table's cell that takes the Tab, once the report has drawn it (a large data set takes a few frames).
- * @param {string | undefined} dataKey
- * @param {{ current: Handoff | null }} handoffRef
- */
-function useHandoff(dataKey, handoffRef) {
-    useEffect(() => {
-        const place = handoffRef.current;
-        handoffRef.current = null;
-        if (!place || dataKey === undefined) {
-            return undefined;
-        }
-        let frame = 0;
-        let left = 30;
-        const look = () => {
-            const root = place.parent.childNodes[place.index];
-            const cell = root instanceof Element ? root.querySelector('[data-testid="pivot-table"] [tabindex="0"]') : null;
-            // the focus is still nowhere (the message it was in went): else the person moved it on
-            const active = activeIn(place.parent);
-            const lost = !active || active === document.body;
-            if (cell instanceof HTMLElement && lost) {
-                cell.focus();
-            } else if (!cell && --left > 0) {
-                frame = requestAnimationFrame(look);
-            }
-        };
-        look();
-        return () => cancelAnimationFrame(frame);
-    }, [dataKey, handoffRef]);
 }
 
 /** The host of an address, for the support line. */

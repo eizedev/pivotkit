@@ -10,13 +10,15 @@
  * - While the request is read again (Try again, the automatic try after a busy answer), the message or
  *   banner stays and a line "Loading again…" takes the button's place (variant A of #1039). It takes
  *   the focus when the person chose Try again or the focus was in the message; when the read fails
- *   again, the focus goes back to Try again, and when rows come, to the table (use-server-rows.js).
+ *   again, the focus goes back to Try again, and when rows come, to the table (useHandoff).
+ *   server-report.jsx gives what it needs through RetryContext: `retrying` (use-server-rows.js), the
+ *   place for the focus, and dom.js's activeIn from the first load, so this chunk does not import
+ *   dom.js (a module both load would leave the first load's chunk, which makes the first load larger).
  *
  * The texts are server-labels.js's. Every colour is a --pk-* token (styles.css: .pk-server-*).
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { activeIn } from "./dom.js";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { serverLabels, stateWords } from "./server-labels.js";
 
@@ -51,9 +53,23 @@ const LOOK = Object.freeze({
  * @property {string} locale
  * @property {() => void} onRetry
  * @property {number | null} [shownAt]
- * @property {boolean} [retrying]  the request is read again: "Loading again…" in place of the button
- * @property {{ current: import("./use-server-rows.js").Handoff | null }} [handoffRef]  where the rows that come take the focus
  */
+
+/**
+ * @typedef {object} Handoff  the report's place in the page, to find its table once the rows came
+ * @property {Node} parent  the node that holds the report's root
+ * @property {number} index  the root's place among its children
+ */
+
+/**
+ * @typedef {object} Retrying  what server-report.jsx gives the states' parts
+ * @property {boolean} retrying  the request is read again: "Loading again…" in place of the button
+ * @property {{ current: Handoff | null } | undefined} handoffRef  where the rows that come take the focus
+ * @property {(node: Node | null | undefined) => Element | null} activeIn  dom.js's, passed in by the first load
+ */
+
+/** @type {React.Context<Retrying>} */
+export const RetryContext = createContext(/** @type {Retrying} */ ({ retrying: false, handoffRef: undefined, activeIn: () => null }));
 
 /**
  * The whole seconds until `at` (ms since the epoch), counted down as each one passes; null without `at`.
@@ -84,10 +100,9 @@ function useSecondsLeft(at) {
  * The focus while the request is read again: to "Loading again…" when the person chose Try again or
  * the focus was in the message, back to Try again (or the heading) when it failed again; where it
  * moved, `handoffRef` keeps the report's place, so the rows that come give it to the table.
- * @param {boolean} retrying
- * @param {{ current: import("./use-server-rows.js").Handoff | null } | undefined} handoffRef
+ * @param {Retrying} retry
  */
-function useRetryFocus(retrying, handoffRef) {
+function useRetryFocus({ retrying, handoffRef, activeIn }) {
     const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
     const statusRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
     const backRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -116,7 +131,7 @@ function useRetryFocus(retrying, handoffRef) {
                 (backRef.current ?? titleRef.current)?.focus();
             }
         }
-    }, [retrying, handoffRef]);
+    }, [retrying, handoffRef, activeIn]);
     return {
         boxRef,
         statusRef,
@@ -144,12 +159,48 @@ function useRetryFocus(retrying, handoffRef) {
 }
 
 /**
+ * The rows came while the focus was on "Loading again…" (`handoffRef`, useRetryFocus): it goes to the
+ * table's cell that takes the Tab, once the report has drawn it (a large data set takes a few frames).
+ * server-report.jsx calls it with the rows' `dataKey`.
+ * @param {string | undefined} dataKey
+ * @param {{ current: Handoff | null }} handoffRef
+ * @param {Retrying["activeIn"]} activeIn
+ */
+export function useHandoff(dataKey, handoffRef, activeIn) {
+    useEffect(() => {
+        const place = handoffRef.current;
+        handoffRef.current = null;
+        if (!place || dataKey === undefined) {
+            return undefined;
+        }
+        let frame = 0;
+        let left = 30;
+        const look = () => {
+            const root = place.parent.childNodes[place.index];
+            const cell = root instanceof Element ? root.querySelector('[data-testid="pivot-table"] [tabindex="0"]') : null;
+            // the focus is still nowhere (the message it was in went): else the person moved it on
+            const active = activeIn(place.parent);
+            const lost = !active || active === document.body;
+            if (cell instanceof HTMLElement && lost) {
+                cell.focus();
+            } else if (!cell && --left > 0) {
+                frame = requestAnimationFrame(look);
+            }
+        };
+        look();
+        return () => cancelAnimationFrame(frame);
+    }, [dataKey, handoffRef, activeIn]);
+}
+
+/**
  * The words and the button of a state.
  * @param {StateProps & { compact?: boolean }} props
  */
-function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact = false, retrying = false, handoffRef }) {
+function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact = false }) {
     const t = serverLabels(labels);
-    const { boxRef, statusRef, backRef, titleRef, chosen, onFocus, onBlur } = useRetryFocus(retrying, handoffRef);
+    const retry = useContext(RetryContext);
+    const { retrying } = retry;
+    const { boxRef, statusRef, backRef, titleRef, chosen, onFocus, onBlur } = useRetryFocus(retry);
     const left = useSecondsLeft(failure.retryAt);
     const w = stateWords(failure, t, { locale, lang: labels.lang, shownAt, left });
     const look = LOOK[failure.state] ?? LOOK.unreachable;

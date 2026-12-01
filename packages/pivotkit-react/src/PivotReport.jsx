@@ -50,7 +50,7 @@ import { reportKeys } from "./report-keys.js";
 import { resultSteps } from "./result-steps.js";
 import { Skeleton } from "./skeleton.jsx";
 import { Toasts, useToasts } from "./toasts.jsx";
-import { FormNameContext, useFormPrefix } from "./dom.js";
+import { FormNameContext, activeIn, useFormPrefix } from "./dom.js";
 import { ReportToolbar } from "./report-toolbar.jsx";
 import { useChartState } from "./use-chart-state.js";
 import { useDismissed } from "./use-dismissed.js";
@@ -145,7 +145,7 @@ function ServerGate({ outer }) {
     }, [mod, tries, source]);
     const retry = useCallback(() => setTries((n) => n + 1), []);
     if (mod) {
-        return <mod.ServerReport outer={outer} Body={ReportBody} told={told} />;
+        return <mod.ServerReport outer={outer} Body={ReportBody} told={told} activeIn={activeIn} />;
     }
     const waiting = { ...outer, data: undefined, dataKey: undefined, encoded: undefined, loading: true };
     if (failed > tries) {
@@ -281,7 +281,7 @@ function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto",
 function FailedState({ failed, labels, locale }) {
     const failure = /** @type {NonNullable<typeof failed.failure>} */ (failed.failure);
     return failed.mod ? (
-        <failed.mod.ServerMessage failure={failure} labels={labels} locale={locale} onRetry={failed.retry} retrying={failed.retrying} handoffRef={failed.handoffRef} />
+        <failed.mod.ServerMessage failure={failure} labels={labels} locale={locale} onRetry={failed.retry} />
     ) : (
         <div className="pk-server-full" role="alert" data-testid="server-state" data-state={failure.state}>
             <div className="pk-empty">
@@ -302,7 +302,7 @@ function LiveBanner({ live, labels, locale }) {
     if (!live?.failure || !live.mod) {
         return null;
     }
-    return <live.mod.ServerBanner failure={live.failure} labels={labels} locale={locale} onRetry={live.retry} shownAt={live.loadedAt} retrying={live.retrying} handoffRef={live.handoffRef} />;
+    return <live.mod.ServerBanner failure={live.failure} labels={labels} locale={locale} onRetry={live.retry} shownAt={live.loadedAt} />;
 }
 
 /**
