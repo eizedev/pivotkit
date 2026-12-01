@@ -455,18 +455,11 @@ gets at each level, and how to set them per client.
       as you would the data. Note that a report gets an address there only when it is over an open
       source ([download links](reference/delivery.md)): hidden by default with its shown fields
       listed, or every field shown.
-    - The directory holds at most `output.maxFiles` files and `output.maxMb` MiB of pivotkit's
-      files. pivotkit's reports and drafts carry `.pivotkit-out.` in their names. Other files are
-      neither counted nor deleted. A file named with `.pivotkit-out.` by hand counts as pivotkit's.
-    - When the directory is full, a new report deletes the oldest reports, so one caller cannot stop
-      rendering for everyone. But any token that may render can push other callers' reports out. A
-      link to such a report then answers 404, or 410 for the server's own links.
-    - This never deletes drafts awaiting approval. Drafts may take at most half of `maxFiles` and
-      half of `maxMb`. A draft over that is refused.
-    - Set `maxFiles` high. Give `render_view` and `draft_schedule` scopes of their own. Keep
-      `output.maxAgeDays` on, 30 days by default. It never deletes drafts that wait.
-      `output.draftMaxAgeDays` does, where you set it. Keep the rate limits
-      ([REST](reference/sign-in.md#auth)).
+    - When the directory is full (`output.maxFiles`, `output.maxMb`), a new report deletes the
+      oldest reports, so one caller cannot stop rendering for everyone. But any token that may
+      render can push other callers' reports out. Drafts awaiting approval are never deleted this
+      way. [The output directory](reference/rest.md#output-limits) has the caps and what to set
+      against it.
 - **Data the model sends** (`source` `inline:`, [details](reference/mcp.md#data)) belongs to the
   model, not the operator:
     - No exposure policy applies to it.
@@ -479,7 +472,6 @@ gets at each level, and how to set them per client.
     - It is never cached, and cannot be linked or scheduled.
     - Formulas in its cells are written safe like any other text.
     - A report over it lands in the output directory like any other and counts against its quota.
-      When the directory is full, the oldest reports go first.
 - **Download links** ([details](reference/delivery.md)): over HTTP the server serves a report under
   a link that expires, by default after 60 minutes.
     - The link is an HMAC-signed token with 128 random bits. The server checks it in constant time.
@@ -521,14 +513,10 @@ gets at each level, and how to set them per client.
 - **Named views**: a [named view](reference/sources.md#views) is the operator's file, read on every
   request. Its title and description reach the model. Read a view file a person saved in the
   browser before you drop it into the folder.
-- **Connections**:
-    - at most 256 at once
-    - 16 of them kept for loopback clients, for the health check
-    - 5 seconds for the headers
-    - 32 per address where clients reach the port directly (`http.maxConnectionsPerAddress`).
-
-    Behind a proxy, the proxy must guard the connections, and only the proxy may reach the port.
-
+- **Connections**: at most 256 at once, 16 of them kept for loopback clients, and 32 per address
+  where clients reach the port directly. A client has 5 seconds for its headers
+  ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)). Behind a proxy, the proxy must guard the connections, and
+  only the proxy may reach the port.
 - **Resources**: worker threads compute the reports under a memory and a time limit, and a run over
   it is stopped. At most a few run at once. pivotkit-core's [limits](concepts/limits.md) apply, with
   a default of 50 MiB per file.
@@ -558,17 +546,10 @@ gets at each level, and how to set them per client.
     operator turns that on (`http.page.sources`). Without sign-in (`auth` `none`), it lists them by
     default.
 
-- **The log** names tools, source ids and the client.
-    - Source ids include `inline:`, `file:` for a file by path, and `unknown` for anything else a
-      caller typed.
-    - The client is a token's name or an OAuth client id.
-    - A request's or a call's line never names a view, a value, a token or a file path. Lines at start
-      can name the operator's own file paths.
-    - It names a person's id only when the operator sets `audit.subject`. With `hash`, the id is an
-      HMAC-SHA256 with `audit.key`, which has at least 16 characters. With OAuth or an external
-      issuer, the server reads the key at start. With static tokens only, it does not read it. A
-      rotated key needs a restart and changes every value. With `plain`, the id is the claim's text.
-    - It never names a person's groups.
+- **The log** ([logging](reference/mcp.md#logging)) names tools, source ids and the client.
+    - A request's or a call's line never names a view, a value, a token or a file path.
+    - It names a person's id only when the operator sets `audit.subject`: an HMAC with `audit.key`,
+      or the claim's text. It never names a person's groups.
 - **Groups to profiles** (`auth.groupProfiles`):
     - A token whose group list is cut, missing or replaced by an overage marker never gets a group's
       or a scope's profile.
@@ -589,30 +570,20 @@ and the sign-in above hold for it too. What differs:
     - A field at `values` lists its values, but no result over them.
     - `hide` drops the field.
 
-    A **profile** can give one caller more: values, downloads. The configuration binds a profile to a
-    token, an OAuth client, a group or a scope. Or it gives the profile to every other signed-in
-    caller (`auth.defaultProfile`). The caller never chooses it. A field the source hides stays hidden
-    in every profile. A caller without a profile gets `auth.defaultProfile` where it is set.
-    Otherwise it gets the server's and the source's policy.
+    A **profile** can give one caller more: values, downloads. The configuration binds it, the
+    caller never chooses it, and a field the source hides stays hidden in every profile
+    ([profiles](reference/rest.md#profiles)).
 
-- **Downloads** (`POST /api/v1/views/render/file`) need a policy with `results: true`. Whether a
-  download is allowed never depends on the view's fields. The file comes as an attachment with
-  `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` and
-  `Content-Security-Policy: sandbox; default-src 'none'`. So an HTML or SVG report runs nothing when
-  a browser opens it.
+- **Downloads** (`POST /api/v1/views/render/file`) need a policy with `results: true`, whatever
+  fields the view uses. The file comes as an attachment with
+  `Content-Security-Policy: sandbox; default-src 'none'`, so an HTML or SVG report runs nothing
+  when a browser opens it ([downloads](reference/rest.md#downloads)).
 - **Data in the request** ([details](reference/rest.md#data)) is off unless a profile has
   `data: true`.
-    - Only such a caller may send a larger body, and only once its token is checked. The body may be
-      up to `rest.data.maxBytes`: default 10 MiB, from 2 to 64 MiB. It may go only to a route that
-      takes a source.
-    - Everyone else keeps 2 MiB. A body declared larger than any caller may send is refused before
-      the token is read.
-    - Over all callers, the server reads at most two such large bodies at once, one per caller. A
-      caller is a person (an OAuth subject, or a static token's name), else the OAuth client of a
-      token without a subject. Two people of one OAuth client can hold both places. Another body gets 503 `BUSY` with `Retry-After`.
-    - A file is parsed in a worker under the time, memory and import limits.
-    - A `sha256` of its bytes catches a file altered on the way. `rowCount` catches a cut JSON table.
-    - The data is never cached, and no exposure policy applies to it.
+    - No exposure policy applies to it, and it is never cached.
+    - Only such a caller may send a body over the 2 MiB everyone else keeps, up to
+      `rest.data.maxBytes`, and only once its token is checked.
+    - The server reads at most two such bodies at once, over all callers.
 - **What runs in the main thread.** These run in the server's main thread, outside `compute.timeMs`
   and `compute.memoryMb`:
     - reading a body
@@ -628,17 +599,15 @@ and the sign-in above hold for it too. What differs:
 
 - **Rows of a source** ([rows route](reference/records.md#records)) are off until a profile names a
   source in `records`.
-    - Only a person gets rows: an OAuth token with a subject, or an external issuer's token with a
-      subject. Static and signed tokens and a server without sign-in get 403.
-    - Only fields at `show` leave. A field below `show` is refused by name (`notShown`). A hidden
-      field answers as one that does not exist, and no answer names it.
+    - Only a person gets rows ([who](reference/records.md#records-who)), and only fields at `show`
+      leave. A hidden field answers as one that does not exist
+      ([which fields](reference/records.md#records-fields)).
     - A view's filters are no permission: every row leaves. The policy decides in the main thread,
       never in the worker that writes the rows.
     - The rows land in the page, and with a host backend in the host application too. From there,
       the browser is not access control ([pivotkit is not access control](#pivotkit-is-not-access-control)).
-    - Each answer is bounded before its first byte: rows and cells, places at once and per person, and
-      time limits for the load, the wait, an idle or slow reader ([limits](reference/records.md#records-limits)).
-    - Every answer carries `Cache-Control: no-store` ([headers](reference/rest.md#headers)).
+    - Each answer is bounded before its first byte ([limits](reference/records.md#records-limits)),
+      and no proxy or browser keeps it ([headers](reference/rest.md#headers)).
 - **No files by path**: `file:` sources are refused, whatever the MCP server's `files.allowDirs` says.
   Inline results are off unless the operator turns them on, since a program can enumerate through
   them.
@@ -648,18 +617,13 @@ and the sign-in above hold for it too. What differs:
   endpoint does not reach it, and the other way round.
 - **CORS** is off. A browser request is refused unless its origin is listed exactly
   (`rest.cors.origins`, never `*`).
-- **Limits** slow down scripts, on the REST service and the MCP endpoint alike. Each counts on its
-  own:
-    - per caller: requests per minute and requests at once
-    - per address: refused tokens
-
-    The counts live in one process's memory.
-
-    The limit on refused tokens does not slow down guessing. Beyond it, a wrong token from that
-    address gets 429 instead of 401, but a right token still works. What stops guessing is a token
-    nobody can guess. Make every token with `pivotkit-server token new`: 32 random bytes. The server
-    refuses a static token with fewer than 32 characters or 8 different characters, or one that
-    repeats one piece.
+- **Limits** slow down scripts: requests per minute and at once per caller, refused tokens per
+  address ([limits](reference/rest.md#limits)). The REST service and the MCP endpoint each count on
+  their own, in one process's memory, so each instance behind a load balancer counts on its own. The limit on refused tokens does not slow down
+  guessing: beyond it, a wrong token gets 429 instead of 401, but a right token still works. What
+  stops guessing is a token nobody can guess. Make every token with `pivotkit-server token new`: 32
+  random bytes. The server refuses a static token with fewer than 32 characters or 8 different
+  characters, or one that repeats one piece.
 
 - **Signed tokens** ([signed tokens](reference/tokens.md#signed-tokens)) are JWTs signed with the
   server's Ed25519 keys. The server checks:
@@ -674,17 +638,13 @@ and the sign-in above hold for it too. What differs:
 
 - **Tokens from another system** ([external issuers](reference/tokens.md#external-issuers)): the
   server checks them like signed tokens, with that issuer's public keys, name and type only. The
-  server holds no key that could make them. A private key in the configuration stops the start.
-    - The issuer is a sign-in provider, not an operator. A token's scopes are cut to the entry's
-      `scopes`, and it may name only the entry's `profiles`.
-    - A token always gets a profile the operator chose: the entry's `profile` or
-      `auth.defaultProfile`. Without either, the server does not start. The sources' own policy
-      never applies to these tokens.
-    - A leaked token works until it expires, at most `maxMinutes`. There is no deny list.
-    - It carries no audience, so every server that trusts the key accepts it.
-    - A stolen private key of the issuer makes tokens for any person, within those scopes and
-      profiles.
-    - Keep `maxMinutes` low ([0014](decisions/0014-external-token-issuers.md)).
+  server holds no key that could make them.
+    - The issuer is a sign-in provider, not an operator. Its tokens get only the entry's scopes, and
+      always a profile the operator chose, never the sources' own policy.
+    - A leaked token works until it expires, at most `maxMinutes`: there is no deny list. Every
+      server that trusts the key accepts it. A stolen private key of the issuer makes tokens for any
+      person, within those scopes and profiles. Keep `maxMinutes` low
+      ([0014](decisions/0014-external-token-issuers.md)).
 
 - **Errors** are problem documents with a stable code. A message names no file content, and a 5xx
   carries a fixed text. A source the caller may not use answers as a missing one.

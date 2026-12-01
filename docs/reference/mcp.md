@@ -582,9 +582,9 @@ log goes, and keep it no longer than you need it.
 
 Keep `audit.key` as a secret: a file only the server's user reads.
 `pivotkit-server key new --for audit --file <path>` makes one. The key is read at start, and only
-with OAuth, since a static token's caller is named by its token. A key that cannot be read, or one
-shorter than 16 characters, stops the start. A rotated key takes effect at the next restart and
-changes every person's value, so lines from before and after no longer match.
+with OAuth or an external issuer, since a static token's caller is named by its token. A key that
+cannot be read, or one shorter than 16 characters, stops the start. A rotated key takes effect at
+the next restart and changes every person's value, so lines from before and after no longer match.
 
 To find a person's lines, compute their value with the key, for example in Node:
 
