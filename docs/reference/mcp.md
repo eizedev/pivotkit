@@ -534,8 +534,8 @@ since the same call does not work when tried again.
 
 ## Logging { #logging }
 
-The server writes one line per event on stderr, a `call` line per tool call. On stdio, stdout is the
-protocol. [Operations and logs](operations.md) has the settings, every event and field, the levels,
+The server writes one line per event on stderr, a `call` line per tool call.
+[Operations and logs](operations.md) has the settings, every event and field, the levels,
 the request and trace ids and how to ship the log.
 
 `audit.subject` names the person of an OAuth token (its `auth.subjectClaim`) or of an external
