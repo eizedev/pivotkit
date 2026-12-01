@@ -93,6 +93,11 @@ These still name pivotkit.eize.dev, since they name the format or the program:
   [`schemaUrl`](react.md#prop-schemaurl) sets it.
 - the `--help` texts of `pivotkit-server`, `pivotkit-mcp` and `pivotkit`
 
+The report's help links each question to pivotkit.eize.dev too. On the
+[viewer page](records.md#records-viewer), `branding.docsUrl` does not change these links. A report
+in your own page takes `docsUrl` (`docs-url`): your own base, or `false` for none
+([the help](react-layout.md#help)).
+
 ## The icon { #icon }
 
 `branding.icon` names a PNG file of at most 64 KiB. The server reads it once at start. A missing
