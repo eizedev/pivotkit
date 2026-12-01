@@ -164,7 +164,10 @@ test("GET /sources/{id}/views/{name} gives a view a caller may know of itself, u
             assert.equal(one.status, 200, `${name}: ${JSON.stringify(one.data)}`);
             assert.deepEqual([one.data.name, one.data.title], [name, title]);
         }
-        assert.deepEqual((await get(TOKEN, "sales", "top-customers")).data.view, VIEWS["top-customers"].view);
+        const topCustomers = await get(TOKEN, "sales", "top-customers");
+        assert.deepEqual(topCustomers.data.view, VIEWS["top-customers"].view);
+        // a view without a description answers without the key, as docs/reference/rest.md says
+        assert.equal(Object.hasOwn(topCustomers.data, "description"), false);
 
         // a view that uses a field hidden from the caller answers as one that is not there
         const hidden = await get(OTHER_TOKEN, "sales", "top-customers");

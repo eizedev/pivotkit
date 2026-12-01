@@ -60,7 +60,7 @@ whole view. A view a person saved in the browser (Views, Download view) works as
 Where views appear:
 
 - `list_sources` and `describe_source` list each view's `name`, `title` and `description`.
-- REST's `GET /sources/{id}/views/{name}` gives the view itself, for a host page's start layout.
+- REST's [`GET /sources/{id}/views/{name}`](rest.md#named-views) gives the view itself, for a page's start layout.
 - `render_view`, `create_link`, `draft_schedule` and the [rows route](records.md#records-fields)
   take a name as `view`, such as `"view": "by-region"`, or the view's JSON text. On the rows route,
   the fields the view uses leave.
