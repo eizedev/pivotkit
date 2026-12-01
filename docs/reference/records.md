@@ -423,8 +423,9 @@ as [Open a shared live report](../use/open-a-shared-report.md).
 - A used sign-in is marked in the server's memory, so a callback replayed on another replica fails
   only at the provider, which takes a code once.
 - A sign-in counts against the person's REST rate limit and concurrency (`rest.rateLimit`), as a
-  request to the token route does. One address takes at most 20 sign-ins a minute. Behind a proxy,
-  set `http.trustProxy`, or every person counts as the proxy's one address.
+  request to the token route does. One address takes at most 20 sign-ins a minute. Behind a proxy
+  that writes `X-Forwarded-For`, set [`http.trustProxy`](container.md#oauth), or every person
+  counts as the proxy's one address.
 - A person who may not read the report gets its state, such as "This link is not shared with this
   account", but neither the title nor the source's parameters. The refusal's text, which may name
   the required scopes, stays in the log.

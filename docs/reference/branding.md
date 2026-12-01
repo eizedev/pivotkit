@@ -180,5 +180,5 @@ Branding:
   support: IT Service Desk, https://intranet.example/help (on the viewer page)
 ```
 
-An icon the server cannot use is a `PROBLEM` there that stops the start. Colours below 4.5:1 are a
+With the viewer page off, the support line says it shows nowhere. An icon the server cannot use is a `PROBLEM` there that stops the start. Colours below 4.5:1 are a
 `WARNING`.
