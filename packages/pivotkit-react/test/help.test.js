@@ -81,7 +81,7 @@ test("a step names each control by the label it shows, in the report's language:
 const short = (plan) => plan.steps.map((s) => [s.key ?? `${s.select}${s.nth ? `#${s.nth}` : ""}`, ...["origin", "prep", "keep"].filter((f) => s[f])]);
 const CHIP = (zone) => `[data-zone="${zone}"] [data-testid^="chip-menu-"]`;
 const VALUES = '.pk-popover [data-testid="level-filter"] .pk-values';
-const UNITS = '.pk-popover [data-testid="level-group"]';
+const GROUP_LEVEL = '.pk-popover [data-testid="level-group"]';
 
 test("Show me's steps: a field's chip, the entry of its menu, to the last one the answer names; the zones and the field list opened first", () => {
     const view = { rows: ["Region", "Date"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }] };
@@ -98,7 +98,7 @@ test("Show me's steps: a field's chip, the entry of its menu, to the last one th
     const two = { ...view, values: [...view.values, { field: "Units", agg: "average" }] };
     assert.deepEqual(short(showPlan("sort-value", state(two))).at(-1), ["topic-sortValue"]);
     // a date: the second chip of Rows, Group, then its units
-    assert.deepEqual([short(showPlan("group-dates", state(view))), showPlan("group-dates", state(view)).field], [[[`${CHIP("rows")}#1`, "origin"], ["topic-group"], [UNITS, "keep"]], "Date"]);
+    assert.deepEqual([short(showPlan("group-dates", state(view))), showPlan("group-dates", state(view)).field], [[[`${CHIP("rows")}#1`, "origin"], ["topic-group"], [GROUP_LEVEL, "keep"]], "Date"]);
     assert.deepEqual([showPlan("date-range", state(view)).field, short(showPlan("date-range", state(view))).at(-1)], ["Date", ["topic-filter"]]);
     // a number: its ranges; a number grouped already is still that number
     assert.deepEqual(short(showPlan("number-ranges", state({ rows: ["Region"], cols: ["Units"] }))), [[CHIP("cols"), "origin"], ["topic-bins"]]);
@@ -136,11 +136,11 @@ test("a field the question needs that is in the data, not in Rows or Columns: th
     assert.equal(dates.notice, "needDate");
     assert.equal(dates.field, "Date");
     // its row's menu, Add to Rows (a change, by the reader's click or "Do it for me"), then its chip, the last of Rows
-    assert.deepEqual(short(dates), [['[data-testid="field-menu-Date"]', "origin"], ["field-rows-Date"], [`${CHIP("rows")}#1`, "origin"], ["topic-group"], [UNITS, "keep"]]);
+    assert.deepEqual(short(dates), [['[data-testid="field-menu-Date"]', "origin"], ["field-rows-Date"], [`${CHIP("rows")}#1`, "origin"], ["topic-group"], [GROUP_LEVEL, "keep"]]);
     assert.deepEqual(dates.steps[1].say, CARD.addToRows);
     // on a phone: the field list first, and the zones before the chip
     const phone = showPlan("group-dates", state(view, { features: { ...FEATURES, fieldsHidden: "drawer", zonesFolded: true } }));
-    assert.deepEqual(short(phone).map((s) => s[0]), ['[data-pk-opener="fields"]', '[data-testid="field-menu-Date"]', "field-rows-Date", '[data-testid="layout-summary"]', `${CHIP("rows")}#1`, "topic-group", UNITS]);
+    assert.deepEqual(short(phone).map((s) => s[0]), ['[data-pk-opener="fields"]', '[data-testid="field-menu-Date"]', "field-rows-Date", '[data-testid="layout-summary"]', `${CHIP("rows")}#1`, "topic-group", GROUP_LEVEL]);
     const numbers = showPlan("number-ranges", state(view));
     assert.deepEqual([numbers.notice, numbers.field, short(numbers).at(-1)], ["needNumber", "Units", ["topic-bins"]]);
     // the notice names the field and says what Show me does, in English and German

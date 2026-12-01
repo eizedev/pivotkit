@@ -377,8 +377,8 @@ test("a question that needs a date in Rows or Columns: the answer names the data
     await expect(page.locator('[data-zone="rows"] [data-chip^="Created"]')).toHaveCount(1);
 });
 
-// a window too short for the whole Group level: Show me's last step marks the units, and the level
-// stays at its top, so the line "Data before filters" stays whole under the head (#1163)
+// a window too short for the whole Group level: Show me's last step marks the level for its units,
+// and the level stays at its top, so the line "Data before filters" stays whole under the head (#1163)
 // (German at 1280 x 900: the range line takes two lines there)
 for (const [size, viewport, lang, range] of [["1280 px, de", { width: 1280, height: 900 }, "de", "Daten vor den Filtern:"], ["a phone", { width: 390, height: 640 }, "en", "Data before filters:"]]) {
     test(`Show me's units of a date's Group level keep the level's range line in view, ${size} (#1163)`, async ({ page }) => {
@@ -387,7 +387,7 @@ for (const [size, viewport, lang, range] of [["1280 px, de", { width: 1280, heig
         await openHelp(page);
         await page.getByTestId("help-group-dates").click();
         await page.getByTestId("help-show").click();
-        // Do it for me up to the last step, the units marked
+        // Do it for me up to the last step, the units' level marked
         for (let n = 1; !(await page.getByTestId("help-done").isVisible()); n++) {
             expect(n, "the steps of group-dates").toBeLessThan(10);
             await page.getByTestId("help-do").click();

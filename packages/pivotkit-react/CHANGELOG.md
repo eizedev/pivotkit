@@ -28,10 +28,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   adding it to Rows first;
   one whose type the data lacks is not listed. Saving a view goes on to Copy link, and without a
   link the answer says so. A control greyed out now (Reset at the start view, Undo before a change,
-  subtotals with one field) is explained, not marked. For a date's units, Show me rings the
-  whole Group level with its line on the data's range, and the level stays at its top, so that line
-  is not hidden under the head ([#1163](https://github.com/eizedev/pivotkit/issues/1163)). The rings show as outlines in forced colours
-  ([#1138](https://github.com/eizedev/pivotkit/issues/1138)) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+  subtotals with one field) is explained, not marked. A date's units are ringed with the whole
+  Group level, its line on the data's range in view under the head
+  ([#1163](https://github.com/eizedev/pivotkit/issues/1163)). The rings show as outlines in forced
+  colours ([#1138](https://github.com/eizedev/pivotkit/issues/1138)) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Props `help` (`true`, `"more"` for More only, `false` for none) and `docsUrl` (a base URL, a
   function of the topic's id, or `false`) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Prop `helpTopics`: which built-in questions the help lists (`builtIn`: `true`, `false` or a list of
