@@ -336,6 +336,9 @@ test("the list: the twelve asked most in their groups, every question under All 
     assert.deepEqual(helpSections(topics).find((s) => s.key === "filter").topics[0].id, "q1");
     // a host that lists only some built-in questions, all shown: no All questions
     assert.equal(helpList(helpTopicsOf({ builtIn: ["filter", "export"] }), "", "en").more, false);
+    // none of them asked most: its first ones, not an empty list (neutral review of round 3)
+    const picked = helpList(helpTopicsOf({ builtIn: ["undo", "print", "legend"] }), "", "en");
+    assert.deepEqual([picked.sections.flatMap((s) => ids(s.topics)), picked.more], [["legend", "print", "undo"], false]);
     // the search: every question, not only those listed first, by its words or by more words (N1 of the review)
     const found = (query, lang = "en") => helpList(topics, query, lang).sections.flatMap((s) => ids(s.topics));
     assert.deepEqual(found("pdf"), ["print"]);

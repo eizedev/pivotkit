@@ -735,9 +735,10 @@ function matches(topic, words, lang) {
 }
 
 /**
- * The list: without a search, the host's own questions and the built-in ones marked `top`, at most
- * HELP_LIST, with `more` where "All questions" holds more; with one, every question that holds each
- * word searched, in its text or its keywords. In sections by group (helpSections).
+ * The list: without a search, the host's own questions and the built-in ones marked `top` (where the
+ * host picked none of those, its first built-in ones), at most HELP_LIST, with `more` where "All
+ * questions" holds more; with one, every question that holds each word searched, in its text or its
+ * keywords. In sections by group (helpSections).
  * @param {Array<HelpTopic | OwnTopic>} topics
  * @param {string} query
  * @param {"en" | "de"} lang
@@ -747,7 +748,9 @@ export function helpList(topics, query, lang) {
     if (words.length) {
         return { sections: helpSections(topics.filter((t) => matches(t, words, lang))), more: false };
     }
-    const first = topics.filter((t) => "own" in t || t.top).slice(0, HELP_LIST);
+    const builtIn = /** @type {HelpTopic[]} */ (topics.filter((t) => !("own" in t)));
+    const top = builtIn.some((t) => t.top) ? builtIn.filter((t) => t.top) : builtIn;
+    const first = [...topics.filter((t) => "own" in t), ...top].slice(0, HELP_LIST);
     return { sections: helpSections(first), more: first.length < topics.length };
 }
 

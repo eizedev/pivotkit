@@ -311,7 +311,8 @@ says why:
 
 The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
-It shows the first 12 questions: the host's own, then the built-in ones asked most. Below it, after a
+It shows the first 12 questions: the host's own, then the built-in ones asked most (where `builtIn`
+lists none of those, its first ones). Below it, after a
 rule, **All questions** opens a level with every question in its group. The search finds every
 question, by its words and by more words of a built-in question ("pdf", "undo").
 
