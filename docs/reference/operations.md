@@ -110,13 +110,23 @@ Lines of calls, requests, downloads and refusals add:
 | `format`, `bytes` | `request`, `download` | A file sent as data in the request, or the report the file route handed out: its format and size in bytes |
 | `via`, `bound`, `ok` | `download` | A [download link](delivery.md)'s line: `via: "link"`, its binding (`none`, `once` or `signIn`) and whether the file was handed out |
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
-| `limit` | `request` | For `LIMIT_EXCEEDED` and `BUSY`, the limit the request ran into: `rest.records.maxRows`, `sources.<id>.records.maxRows` or `rest.records.maxCells` (the rows route), `compute.memoryMb`, `compute.queueMs`, `source` (a source's own limit, such as `http.maxBytes`) or `pattern` (a parameter's pattern not checked in time). Without it, a `LIMIT_EXCEEDED` is over one of the server's `limits.*`, which the answer's detail names |
-| `limit`, `size` | `refused` | For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
+| `limit` | `request` | For `LIMIT_EXCEEDED` and `BUSY`: the setting the request ran into, or a word where none applies. The values are listed [below the table](#limits) |
+| `limit`, `size` | `refused` | Not the same values as on `request` lines. For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
 | `path` | `refused` | The route family that refused it (`/api/v1`, `/openapi.json`, `/mcp`, `/downloads`, `/live`), never the path the request asked for |
 | `error`, `refusal`, `detail` | `refused` | For a request the MCP protocol layer refused: its error's class, the SDK's fixed name for the refusal (such as `name-header-mismatch`) and, only at `debug`, its message, which can quote the request's body |
 | `host`, `origin` | `refused` | For `reason` `host` or `origin`: the Host or Origin the request sent (at most 100 characters) |
 | `hint` | `refused` | For `reason` `host`: how to allow the name (`http.allowHosts`, `--allow-host` or `http.publicUrl`) |
 | `parserError` | `refused` | For a request the HTTP parser refused (answered 400, 408 or 431 with an `X-Request-Id`): the parser's code, such as `HPE_INVALID_HEADER_TOKEN`. A `CONNECT` (a tunnel, which the server never opens) is answered 400 with a `bad_request` line without it |
+
+<a id="limits"></a>The values of `limit` on a `request` line:
+
+- `rest.records.maxRows`, `sources.<id>.records.maxRows`, `rest.records.maxCells`: the rows route's
+  row and cell limits
+- `compute.memoryMb`, `compute.queueMs`: a compute worker's memory, or no worker free in time
+- `source`: a limit of the source's own settings, `http.maxBytes` or `http.maxPages`
+- `pattern`: a parameter's pattern could not check the value in time
+- no `limit`: another limit, such as one of `limits.*` or the cap on data sent in the request. The
+  answer's detail names it, and the log does not hold it. A `call` line of MCP has no `limit`
 
 <a id="reasons"></a>The values of `reason`:
 
@@ -254,9 +264,9 @@ docker logs <container> 2>&1 | jq -cR 'fromjson? | objects | select(.requestId =
 
 | Code | The reader sees | The cause, and where the log shows it | What to change |
 | --- | --- | --- | --- |
-| `BUSY` with a `refused` line `reason: busy` and `limit` | "The report server is busy" | All places of the rows route were taken (`limit`: `rest.records.concurrency`, 1 by default) for `rest.records.waitMs`, the same person had a request running, or 32 waited already | [`rest.records.concurrency`](records.md#records-limits) and `compute.workers` together, or `waitMs` for short peaks |
+| `BUSY` with a `refused` line `reason: busy` and `limit` | "The report server is busy" | All places of the rows route were taken (`limit`: the number of places, `rest.records.concurrency`, 1 by default) for `rest.records.waitMs`, the same person had a request running, or 32 waited already | [`rest.records.concurrency`](records.md#records-limits) and `compute.workers` together, or `waitMs` for short peaks |
 | `BUSY` with a `refused` line `reason: busy` without `limit` | Not from a live report | Two [large bodies](rest.md#data) were read already. Only callers that send data have them; the rows and token routes take none | Nothing for live reports. For the callers that send data, fewer at once |
-| `BUSY`, only a `request` line with `limit: compute.queueMs` | "The report server is busy" | No compute worker was free. Rows, reports and MCP calls share them | [`compute.workers`](#sizing), with the memory it needs, or `compute.queueMs` |
+| `BUSY`, only a `request` line with `limit: compute.queueMs` | "The report server is busy" | No compute worker was free. Rows, reports and MCP calls share them, and an MCP `call` line names no `limit` | [`compute.workers`](#sizing), with the memory it needs, or `compute.queueMs` |
 | `BUSY`, only a `request` line with `limit: pattern` | "The report server is busy" | A parameter's `pattern` could not check the value in time (150 ms per request): the host's CPU was busy | The host's load, or a simpler pattern ([parameters](sources.md)) |
 | `RATE_LIMITED` | "The report server is busy" | A `refused` line `reason: rate_limited`. `limit` says which: `rate`, `clientRate`, `concurrency`, `clientShare` | [`rest.rateLimit`, `rest.concurrency`](rest.md#limits). Behind a proxy, `http.trustProxy` |
 | `NOT_READY` | "The report server is busy" | Only the `request` line: the server is stopping | Nothing, once it runs again |

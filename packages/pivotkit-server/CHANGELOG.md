@@ -42,7 +42,6 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   report cannot read rows from the server. It says the version is not tested with this
   pivotkit-server and may work, and what to install if its reports show no rows
   ([#1093](https://github.com/eizedev/pivotkit/issues/1093)).
-
 - The OpenAPI document lists 502 for every route that reads a source: the rows route,
   `GET /sources/{id}`, `POST /sources/describe` and the POST routes of views and schedules. They
   answer 502 `SOURCE_UNAVAILABLE` when the source fails or an html report's print template cannot be

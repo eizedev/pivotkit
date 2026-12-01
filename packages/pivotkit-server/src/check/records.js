@@ -45,8 +45,8 @@ function loadNotes(id, source, loadMs) {
 }
 
 /**
- * The route's own lines: its bounds, where a reader's support code is explained (none without
- * documentation links, branding.docsUrl null), and the warning for places that can hold every worker.
+ * The route's own lines: its bounds, where a reader's support code is explained (none when
+ * branding.docsUrl is null), and the warning for places that can hold every worker.
  * @param {import("../config.js").ServerOptions} options
  * @param {ReturnType<typeof recordsBoundsOf>} bounds
  */
