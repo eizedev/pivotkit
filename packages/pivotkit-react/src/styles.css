@@ -4043,15 +4043,18 @@
     padding: 4px 8px;
 }
 
-.pk-help-steps {
-    display: grid;
-    gap: 6px;
-    padding-left: 1.4em;
-}
-
+/* a host's long answer, or a long word in it or in a step (an address, a field's name), wraps inside
+   the help (#1135): the grid's one column never grows past it */
+.pk-help-steps,
 .pk-help-answer {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
+    overflow-wrap: anywhere;
+}
+
+.pk-help-steps {
+    padding-left: 1.4em;
 }
 
 .pk-help-actions {

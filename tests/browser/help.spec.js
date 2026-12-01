@@ -538,6 +538,27 @@ test.describe("a page's own questions", () => {
         expect(warnings.filter((w) => w.startsWith("pivotkit: helpTopics"))).toEqual([expect.stringMatching(/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/)]);
     });
 
+    test("a long own answer and a long word in it wrap inside the help, at any width (#1135)", async ({ page }) => {
+        for (const width of [1440, 1000, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto("pages/element-views.html");
+            const host = page.locator("#views");
+            await expect(host.locator(".pk-root")).toBeVisible();
+            await page.evaluate(() => {
+                const answer = `${"A long answer of the page's own question. ".repeat(12)}\nThe address: https://intranet.example/a/long/path/that/has/no/place/to/break/at/all/in/it`;
+                document.getElementById("views").helpTopics = { own: [{ id: "long", question: "How do I ask about something that needs a long answer with many words?", answer }] };
+            });
+            await host.getByTestId("help").click();
+            await host.getByTestId("help-long").click();
+            // each paragraph inside the help's box, none cut off at its right
+            const cut = await host.getByTestId("help-answer").evaluate((answer) => {
+                const box = answer.closest(".pk-popover").getBoundingClientRect();
+                return [...answer.querySelectorAll("p")].filter((p) => p.scrollWidth > p.clientWidth + 1 || p.getBoundingClientRect().right > box.right - 4).length;
+            });
+            expect(cut, `${width} px`).toBe(0);
+        }
+    });
+
     test("in a German report: an own text in English alone is marked English, a group named like a built-in one joins it (#1133, #1134)", async ({ page }) => {
         await page.goto("pages/element-views.html");
         const host = page.locator("#views");
