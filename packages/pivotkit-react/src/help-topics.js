@@ -839,21 +839,30 @@ export function helpList(topics, query, lang) {
  * The address of a topic's docs. A built-in topic: the host's `docsUrl` - a base address (the page's
  * path and anchor follow it), a function of the topic's id, or false for none - else the pivotkit
  * docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
- * address, or one relative to the page, is a link; anything else (javascript:) gives none.
+ * address, or one relative to the page, is a link; anything else (javascript:) gives none. A function
+ * that throws gives none, said once in the console.
  * @param {HelpTopic | OwnTopic} topic
  * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @param {string} site  the pivotkit docs site, with a trailing slash
  * @returns {string | null}
  */
 export function docsHref(topic, docsUrl, site) {
-    const fromHost = typeof docsUrl === "function" ? docsUrl(topic.id) : null;
+    // asked only where its address is used; the host's mistake must not take the help down
+    const fromHost = () => {
+        try {
+            return typeof docsUrl === "function" ? docsUrl(topic.id) : null;
+        } catch {
+            warnOnce("pivotkit: docsUrl threw: no docs link");
+            return null;
+        }
+    };
     let href;
     if ("own" in topic) {
-        href = topic.docs ?? fromHost;
+        href = topic.docs ?? fromHost();
     } else if (docsUrl !== false) {
         const [page, anchor] = topic.docs.split("#");
         const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
-        href = typeof docsUrl === "function" ? fromHost : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
+        href = typeof docsUrl === "function" ? fromHost() : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
     }
     if (typeof href !== "string") {
         return null;

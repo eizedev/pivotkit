@@ -36,7 +36,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1163](https://github.com/eizedev/pivotkit/issues/1163)). The rings show as outlines in forced
   colours ([#1138](https://github.com/eizedev/pivotkit/issues/1138)) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Props `help` (`true`, `"more"` for More only, `false` for none) and `docsUrl` (a base URL, a
-  function of the topic's id, or `false`) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+  function of the topic's id, or `false`). A `docsUrl` function that throws gives no link and a
+  console warning, and the help keeps working ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - Prop `helpTopics`: which built-in questions the help lists (`builtIn`: `true`, `false` or a list of
   ids), and the host's own questions (`own`), listed first, each with its answer as text, an optional
   group, its own docs link and an optional Show me (`show: { target, text? }`) that scrolls to an
