@@ -6,6 +6,34 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** on the rows route (`POST /api/v1/sources/records`), a code or HTTP source's load
+  has its own time limit, `rest.records.loadMs` (default 10 s, 1 s to 10 min). A load over it
+  answers with the source's last good data, else 502 `SOURCE_UNAVAILABLE` (retryable), and frees
+  the place. A `warn` line names the setting, and `check-config` names each source whose `timeMs`
+  is longer. Before, a slow source held the route's place for up to its own `timeMs` (a code source up
+  to 10 min), and everyone else got 503 `BUSY`. Reports and MCP calls keep the source's `timeMs`.
+  For a source that needs longer, raise `rest.records.loadMs`
+  ([#926](https://github.com/eizedev/pivotkit/issues/926)).
+
+### Added
+
+- `GET /api/v1/sources/{id}/views/{name}` gives a [named view](https://pivotkit.eize.dev/reference/sources/#views)
+  itself, so a host page can open it as its start layout. It answers for the views `GET /sources`
+  lists for the caller, under the scopes of `describe_source`. A view that uses a field hidden from
+  the caller answers as one that is not there. One that holds values of a field the caller sees at
+  `summary` is `NOT_ALLOWED`, as for a link
+  ([#694](https://github.com/eizedev/pivotkit/issues/694)).
+
+### Fixed
+
+- The OpenAPI document lists 502 for every route that reads a source: the rows route,
+  `GET /sources/{id}`, `POST /sources/describe` and the POST routes of views and schedules. They
+  answer 502 `SOURCE_UNAVAILABLE` when the source fails or an html report's print template cannot be
+  read. Render and draft also answer 502 `UPLOAD_FAILED` when the operator's store does not take the
+  report ([#1106](https://github.com/eizedev/pivotkit/issues/1106)).
+
 ## [0.7.1] - 2026-11-30
 
 ### Added

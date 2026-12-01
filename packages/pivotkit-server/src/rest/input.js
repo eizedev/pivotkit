@@ -14,7 +14,8 @@ import { readMultipart } from "./multipart.js";
 
 /**
  * A request's input: a POST's body (JSON, or for a route that takes a source and a caller that may
- * send data, multipart/form-data with a file), a GET's source id from the path, else none.
+ * send data, multipart/form-data with a file), a GET's source id (and a view's name) from the path,
+ * else none.
  * @param {any} context
  * @param {import("./match.js").RouteMatch} match
  * @param {Request} request
@@ -45,6 +46,13 @@ export async function readInput(context, { route, params }, request, caller) {
             input = { source: decodeURIComponent(params.id) };
         } catch {
             throw new OperationError("INVALID_INPUT", "the source id is not a valid address part");
+        }
+        if (params.name !== undefined) {
+            try {
+                input.view = decodeURIComponent(params.name);
+            } catch {
+                throw new OperationError("INVALID_INPUT", "the view's name is not a valid address part");
+            }
         }
     }
     if (input === null || typeof input !== "object" || Array.isArray(input)) {

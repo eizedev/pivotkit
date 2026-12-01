@@ -220,6 +220,41 @@ test("time limit: the signal is aborted at timeMs, the call answers SOURCE_UNAVA
     assert.equal(runner.running("s"), 0);
 });
 
+test("a caller's own wait (wait, rest.records.loadMs): the caller leaves a shared load that another caller still waits for; alone, it aborts the load, which keeps its slot while it ignores the abort (#926)", async () => {
+    const release = gate();
+    /** @type {AbortSignal[]} */
+    const signals = [];
+    const runner = createLoadRunner();
+    const loads = watchLoads(runner);
+    const lines = [];
+    const log = { warn: (msg, fields) => lines.push({ msg, ...fields }), error() {}, debug() {} };
+    const how = { prepare: (raw) => raw, source: "s", label: "s", bucket: "b", owner: "o", timeMs: 60_000, ttl: null, maxStale: 0, version: null, sizeOf: () => 1, log };
+    const load = (signal) => {
+        signals.push(signal);
+        return release.opened;
+    };
+    // a report waits for the same load without a wait of its own: the rows caller leaves, the load goes on
+    const report = runner.runLoad("k", load, how);
+    const rows = await failure(runner.runLoad("k", load, { ...how, wait: { ms: 50, setting: "rest.records.loadMs" } }));
+    assert.equal(rows.code, "SOURCE_UNAVAILABLE");
+    assert.equal(rows.details.retryable, true);
+    assert.equal(signals.length, 1, "one load, shared");
+    assert.equal(signals[0].aborted, false, "the report still waits for it");
+    assert.ok(lines.some((l) => l.setting === "rest.records.loadMs" && l.cause === "timeout"), JSON.stringify(lines));
+    release.open([{ A: 1 }]);
+    assert.deepEqual((await report).value, [{ A: 1 }]);
+    await loads.until("the shared load to give back its slot", () => loads.count("freed") === 1);
+    // alone: the wait aborts the load; one that ignores the abort holds its slot until it ends
+    const late = gate();
+    const alone = await failure(runner.runLoad("k2", (signal) => (signals.push(signal), late.opened), { ...how, wait: { ms: 50, setting: "rest.records.loadMs" } }));
+    assert.equal(alone.code, "SOURCE_UNAVAILABLE");
+    assert.equal(signals[1].aborted, true);
+    assert.equal(runner.running("s"), 1);
+    late.open([{ A: 2 }]);
+    await loads.until("the ignored abort's load to give back its slot", () => loads.count("freed") === 2);
+    assert.equal(runner.running("s"), 0);
+});
+
 test("time limit end to end: a load over timeMs is aborted; a late result is kept for the next call, unless a refusal came in between", async () => {
     let loads = 0;
     const answers = [];

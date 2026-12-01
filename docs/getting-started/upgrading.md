@@ -115,10 +115,15 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### From 0.12 to 0.13 { #from-0-12-1 }
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
+| **Breaking:** the rows route gives a code or HTTP source's load `rest.records.loadMs` (default 10 s), then answers `SOURCE_UNAVAILABLE` | a profile reads rows (`records`) of a source that loads for longer than 10 s | raise [`rest.records.loadMs`](../reference/records.md#records-limits), at most to the source's `timeMs` |
+| **Breaking:** `describeView` writes relative date ranges as `{field} is {range}`, and each range brings its own preposition: "Date is in the this year" is "Date is this year", "Date is in the before 2 months" is "Date is before the last 2 months". `describe_view`, `pivotkit describe` and the HTML report's filters read the same | you pass your own `relative` or `ranges` to `describeView`'s `labels`, `describeLabels` or pivotkit-report's `describeLabels`, or your code or prompts match the English texts | take "in the" out of `relative` (`"{field} is {range}"`) and write it into each range (`"in the last {count} days"`); match the new texts |
+| **Breaking:** one whole unit has words of its own: a range's `current` ("today"), `adjacent` ("yesterday", "last year") and, from an anchor, `anchoredRanges` ("on the day before") | your words are in another language | give each range its `current` and `adjacent`, and give `anchoredRanges`, or one whole unit reads in English ([`DESCRIBE_LABELS`](../reference/core.md#helpers)) |
 | The report has a help, **How do I…?**: a button after More, and More starts with its group "Tips and help" in place of Help ([Help](../use/help.md)) | your page, its tests or your own docs name More → Help, or your toolbar has no room to spare | nothing: short of room the button shows a "?" alone. `help="more"` keeps it in More only, `help={false}` keeps More → Help as before ([`help`](../reference/react-layout.md#help)) |
 | The list of dismissed tips has a new switch, `"-help"`: the help's button out of the toolbar | you store `dismissedTips` yourself (`onTipDismiss`, `pivot-tip-dismiss`) | store and pass it back as the other entries. A list without it shows the button |
 | The help's "Read more in the docs" links go to the pivotkit docs | your users read docs of your own | set `docsUrl` (`docs-url`), or `false` for no links |

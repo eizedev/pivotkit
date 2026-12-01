@@ -12,9 +12,6 @@ In ten minutes you do the following:
 - check a view
 - render it into an Excel file and download it
 
-The REST service is at `/api/v1`. Its OpenAPI document sits at the server's root, `/openapi.json`,
-not under `/api/v1`.
-
 You need Node 24 or later. Without Node, use [Server in 5 minutes](server-in-5-minutes.md). It starts
 the container image with one command, and the server makes a token itself.
 [Container image](../reference/container.md) has the details.
@@ -179,8 +176,6 @@ The token in it is shortened here:
   "bound": "none", "note": "Open the link in your browser; it works for 60 minutes.", "format": "xlsx", ... }
 ```
 
-`url` works until `expiresAt` for anyone who has it. `bound: "none"` says so.
-
 A source can have a field that is not shown. A report over that source gets one of these, as the
 operator sets it:
 
@@ -309,13 +304,8 @@ token may download the file:
     The command line runs on the server's source instead of a file. See [With a server](../reference/cli.md#with-a-server).
 
 A program that has the data itself can send it with the request, as JSON or a file. Its profile
-needs `data: true`, which none of the profiles above has. `$ETL_TOKEN` stands for a token with such a
-profile. See [Data in the request](../reference/rest.md#data).
-
-```bash
-curl -s -o revenue.xlsx -H "Authorization: Bearer $ETL_TOKEN" -F data=@sales.csv \
-  -F 'input={"view":{"rows":["Region"],"values":[{"field":"Revenue","agg":"sum"}]}}' http://127.0.0.1:3333/api/v1/views/render/file
-```
+needs `data: true`, which none of the profiles above has. [Data in the request](../reference/rest.md#data)
+has the setting and a curl call for each.
 
 An error is a problem document. It has a stable `code` and a `detail` that says what to do. With
 PowerShell 7, `Invoke-RestMethod` throws, and the document is in `$_.ErrorDetails.Message`.

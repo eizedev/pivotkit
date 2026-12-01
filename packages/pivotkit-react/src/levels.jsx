@@ -17,7 +17,7 @@ import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { ClearInput } from "./clear-input.jsx";
 import { HelpContext, guided } from "./help.js";
-import { Group, menuItemRole } from "./popover.jsx";
+import { Group, OptionLine, menuItemRole } from "./popover.jsx";
 import { SettingInfo } from "./section.jsx";
 import { rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, typeAheadIndex } from "./menu-topics.js";
 
@@ -240,10 +240,9 @@ export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, da
             <span className="pk-option-text">
                 {text}
                 {sub ? (
-                    // out of the name (aria-hidden): a screen reader reads it once, as the description (aria-describedby)
-                    <span id={reasonId} className="pk-option-hint" aria-hidden="true" data-testid={`${key}-${disabled ? "reason" : "note"}`}>
+                    <OptionLine id={reasonId} testId={`${key}-${disabled ? "reason" : "note"}`}>
                         {sub}
-                    </span>
+                    </OptionLine>
                 ) : null}
             </span>
             {hint ? <span className="pk-item-hint">{hint}</span> : null}

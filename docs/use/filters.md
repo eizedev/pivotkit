@@ -204,6 +204,11 @@ empty. Every name that sorts has a mark behind it, so you see that it sorts:
 - A custom order shows a list beside the arrow of its direction: up as listed, down reversed.
 - Any other header shows a grey up-down mark (↕). On hover and on focus it takes the text's colour.
 
+A header marks only the sorts the table above lists, set by a click, the field's menu or a view.
+Any other sort leaves every name grey and shows its arrow on the field's chip only: a sort by a
+value of a field in Rows that is not the innermost one, such as Team with Category inside it, or
+of a field in Columns.
+
 The tooltip says what the next click does.
 The keyboard reaches every name with Tab, then Enter.
 

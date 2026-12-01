@@ -201,7 +201,7 @@ unknown `level` as `summary`, since more levels may come.
 | `autoValues` | `false` | Server and source: the [automatic rule](#auto-values): `true`, `false` or `{ "maxDistinct", "minRowsPerValue", "minRows", "deny" }` |
 | `rows` | `true` | Show the number of rows (`false` also keeps a render's `sourceRows` and `keptRows` back, and the HTML report's row count) |
 | `counts` | `true` | Show distinct and blank counts per field |
-| `inline` | `{ "cells": 500, "bytes": 32768 }` | The largest csv or json result that may come back inline. `bytes` counts the text that is sent, for json the one on one line. `false`: never. An inline csv (`inline.text`) has no byte order mark, as text a program reads. The csv file starts with one |
+| `inline` | `{ "cells": 500, "bytes": 32768 }` | The largest csv or json result that may come back inline. `bytes` counts the text that is sent, for json the one on one line. `false`: never |
 | `results` | `false` | The REST service's file route may hand out the rendered file ([downloads](rest.md#downloads)) |
 
 ### The automatic values rule { #auto-values }
@@ -287,22 +287,10 @@ file. It never saves a file instead. The errors:
 The call's log line has `saved: false`. Without `save` (or with `save: true`), a render is saved as
 above, also when its csv or json comes back inline.
 
-An inline result is ready to read or paste:
-
-- Numbers are rounded to the decimals the view shows (`numbers: "shown"`, the default for the
-  inline text). A sum of 0.1 and 0.2 values is `9.6`, not `9.59999999999999`. Where that writes a
-  value as 0 that is not 0, the `message` says so. `numbers: "full"` keeps 15 significant digits.
-- `locale`, such as `de-DE`, gives the labels and the number format of that language for a view or
-  layout that names none. A csv in `de-DE` uses `;` and the decimal comma. Labels come in the
-  [built-in languages](localisation.md#built-in-languages), else in English. Numbers are always in
-  Latin digits, and a locale that chooses a numbering system (`-u-nu-`) is refused.
-- `flatHeader: true` gives a csv with one header row. Each column says its labels joined with ` / `,
-  without the value's name when the view has one value.
-- The json is on one line. Every row and column has `total`: 0 data, 1 subtotal, 2 grand total, so
-  a sum over the rows takes only those with `total: 0`.
-
-The saved file keeps full precision unless the call passes `numbers`. xlsx, html and svg ignore
-`numbers` and `flatHeader`, and the `message` says so. [REST](rest.md#routes) describes the shapes.
+An inline result is ready to read or paste: its numbers are rounded to the decimals the view shows,
+unless the call passes `numbers: "full"`. An inline csv has no byte order mark. `locale` and
+`flatHeader` shape a csv. These inputs, and the shapes of csv and json, work as on
+[REST](rest.md#routes).
 
 `suggest_view` reads what `describe_source` shows. Its draft and `picks` name fields, never values
 (not those of a `values` field either) or counts. The one thing they tell about a shown field's
@@ -397,13 +385,10 @@ one probably meant.
 | - | `--config file` | `$PIVOTKIT_MCP_CONFIG` | The configuration file |
 | - | `--check-config` | - | Print whether the server would start and what it would expose, then exit. It shows the sources, each field's level and why, the fields the automatic values rule gives or would give `values`, files, output and auth. Exit 1 when it finds a problem ([reading it](rest.md#check-config)). A policy rule that names no column of the data is a warning (exit 0) |
 
-Waiting schedule drafts have a cap of their own, and the server never deletes them to make room:
-see [reports and drafts in the output directory](delivery.md#output-directory).
-
-When the server is killed during a write, the write leaves its temporary file
-(`.<name>.pivotkit-out.<format>.<pid>-<random>.tmp`). It is not a report. It is neither counted
-toward `output.maxFiles` and `output.maxMb` nor deleted to make room. With `output.maxAgeDays: 0`, it
-stays until you remove it.
+Waiting schedule drafts have a cap of their own, and the server never deletes them to make room. Nor
+does it count the temporary file a killed write leaves, or delete it to make room
+([the output directory](rest.md#output-limits)). `output.maxAgeDays` removes such a file once it is
+an hour old ([retention](../privacy.md#retention)).
 
 The same file configures [pivotkit-server](rest.md#running), which reads `rest.*` and `http.enable`
 too. pivotkit-mcp ignores them.
@@ -444,27 +429,9 @@ starts the workers.
 - `loadConfig(file)` reads a configuration file into options.
 
 A library host may give a source a function instead of a file, a [code source](code-sources.md#code):
-
-- `load(params, { caller, signal })` returns rows, `{ rows, asOf }` or columnar data.
-- `version(params, { caller })` says when the data changed.
-- `caller` is a frozen copy of who calls: `client`, `profile`, `scopes`, `groups`, and `subject` and
-  `issuer`, which are null without OAuth. It never holds a token.
-- `signal` is aborted after the source's `timeMs` (30 s by default).
-- `load` runs in the host's thread. The report over its data is computed in a worker under
-  `compute.timeMs` and `compute.memoryMb`, as for a file ([where it runs](code-sources.md#code-thread)).
-- pivotkit keeps one copy of the data for each combination of caller, parameter values and policy
-  levels. The caller counts with its client, scopes, groups and claims.
-    - With `cacheShared: true`, one copy serves all callers.
-    - A caller without an identity (an OAuth token without a usable subject) gets nothing kept.
-    - A kept copy is reused while `version(params, { caller })` gives the same value, or for `ttl`
-      seconds.
-- With `cacheShared: true`, `load` and `version` get `caller` as null.
-- Calls that need the same data while it loads share one load.
-- After a transient failure, the last good data stands in for up to `maxStale` seconds (3600 by
-  default), with `stale` in the result.
-- A `SourceError` (exported by pivotkit-server) says what went wrong in words a caller may read.
-  Anything else a load throws is `SOURCE_UNAVAILABLE` with a fixed text
-  ([errors](code-sources.md#code-errors)).
+`load(params, { caller, signal })` returns the data, and `version(params, { caller })` says when it
+changed. [Code sources](code-sources.md) has what `load` gets and returns, its errors, how pivotkit
+keeps and shares loaded data, and where it runs.
 
 An operator configures an [HTTP source](sources.md#http) in the configuration file. pivotkit requests
 the operator's backend at an address with `{name}` for a parameter, never at an address a caller
@@ -508,22 +475,19 @@ Their names are letters, digits and `_`.
   pattern checks. On a server without sign-in, every caller who reaches it can cause this.
 - A string without `pattern` or `enum` takes letters, digits and `. _ ~ -` only. No string value may
   hold `..` or a control character.
-- `list_sources` lists a source's parameters. The tools that take a source take `params` only when a
+- `list_sources` lists a source's parameters with their type, description, example, list of values,
+  pattern, format, lengths and range. The tools that take a source take `params` only when a
   configured source declares any.
 - A missing required value, an unknown name or a value of the wrong form is `INVALID_INPUT` naming
   the parameter, with its description, example and (when short) pattern.
 - A value must have the parameter's type: a number for a `string` parameter is refused. A text with
   lone surrogates is refused.
-- `list_sources` gives each parameter's type, description, example, list of values, pattern, format,
-  lengths and range.
 
 `createHttpHandler(context, { env })` reads static tokens from `env` (default `process.env`).
 Its `notFound` option, a function that returns a `Response`, answers a path nobody serves. Without
 it, such a path gets a plain "not found". pivotkit-server passes its own 404 problem.
-`pivotkit-mcp/policy` exports the exposure policy (`resolvePolicy`, `withStats`, `levelOf`,
-`levelInfo`, `autoLevel`, `deniedWord`, `listsAll`, `stricter`, `exposeSource`, `exposeFindings`,
-`touchesClosed`) for another front end over the same sources. It is `pivotkit-server/policy` under
-another name.
+`pivotkit-mcp/policy` exports the exposure policy for another front end over the same sources. It is
+[`pivotkit-server/policy`](service-exports.md#policy) under another name.
 
 ## Limits and errors { #errors }
 
@@ -542,7 +506,7 @@ file by its base name only and holds no file content.
 
 Every tool result carries the call's request id in `requestId`. Every tool error ends with it,
 `CODE: message (request id Ab3_xY9-k2Q)`. The person gives it to the operator, who finds the call's
-[log line](#logging) by it.
+[log line](operations.md#lines) by it.
 
 An error of status 500 or more says the same fixed text as the REST service, never its own words.
 The same parenthesis holds the source and whether trying again may work
@@ -559,50 +523,20 @@ since the same call does not work when tried again.
 | Code | When |
 | --- | --- |
 | `INVALID_INPUT` | An input the schema allows but the tool does not (a recipient that is an address, a format, an input nested deeper than 64 levels) |
-| `SOURCE_NOT_FOUND` | No such source, or one the caller lacks the scopes for (the same answer) |
 | `FILES_NOT_ALLOWED` | `file:` without allowed directories, or without the scopes for files |
 | `FILE_NOT_AVAILABLE` | A file missing, outside the allowed directories, or changed while read |
 | `NOT_REGULAR_FILE`, `HARD_LINK`, `UNSUPPORTED_FORMAT`, `INVALID_FILE` | The file is a directory or special file, has a second name, is no data format, or cannot be read |
 | `LIMIT_EXCEEDED` | A file, a view, the [data sent](#data) or the work over a limit; the worker's memory |
 | `NOT_ALLOWED` | A tool the caller's token has no scope for; [data sent](#data) where it is switched off; a code source that refuses the caller (its `SourceError`) |
 | `DATA_MISMATCH` | [Data sent](#data) whose `rowCount` differs from the rows sent |
-| `NO_OUTPUT` | No output directory for a file that must go there, the directory not writable by the server's user, or full where the server deletes nothing (it holds the operator's own files) |
-| `NO_LINK`, `NOT_SCHEDULABLE` | A link for a source without a page or over data sent in the request; a schedule over a `file:` source, data sent in the request, or a source with a token exchange or a parameter bound to a claim ([backend sign-in](sources.md#http-claims)) |
 | `BUSY`, `TIMEOUT` | No worker free within `queueMs`, or a parameter's pattern [could not be checked in time](#configuration); a call over `timeMs` |
-| `SOURCE_UNAVAILABLE` | A code or HTTP source's load failed, took longer than its `timeMs` or has too many loads running ([code sources](code-sources.md#code-errors), [HTTP sources](sources.md#http-errors)). An html render whose print template the server cannot read. The text is one of pivotkit's fixed texts (not available right now, the backend refused this server's access, not set up correctly, the server's print template is not available now), with the source's id and whether trying again may work |
-| `DATA_NOT_AVAILABLE` | A code source has no data the caller may see for these values (its own `SourceError`); an HTTP source's backend answered 401, 403 or 404 for the values given |
-| `UPLOAD_FAILED` | The report was made but could not be stored in the [operator's store](delivery.md#upload). A fixed text with the request id and whether trying again may work. The report stays in the output directory |
-| `INTERNAL` | Anything else: "internal error". The details are only in the log, with `--log debug` |
+| `SOURCE_NOT_FOUND`, `NO_OUTPUT`, `NO_LINK`, `NOT_SCHEDULABLE`, `SOURCE_UNAVAILABLE`, `DATA_NOT_AVAILABLE`, `UPLOAD_FAILED`, `INTERNAL` | As on REST: the [REST error table](rest.md#errors) says when each comes. `INTERNAL` says "internal error" |
 
 ## Logging { #logging }
 
-The server writes one line per event on stderr. On stdio, stdout is the protocol. Lines are JSON, or
-text on a terminal (`log.format`). Every line has `time`, `level`, `severity`, `event`, `msg`,
-`service` and `version`. [Operations and logs](operations.md) lists every field, the levels, the
-request and trace ids and how to ship the log.
-
-| Event | What the line holds |
-| --- | --- |
-| `started` | Version, transport, address, auth mode, the number of sources and their ids, whether files and an output directory are on, the log's settings, the static tokens' names |
-| `call` | Tool, the source, client, `requestId`, `traceId`, `ok`, `status` and `outcome`, error code, time in ms. The source is a configured id, `inline:`, `file:` for any file by path, or `unknown` for any other text, never the text the model sent. For `inline:` data also the number of rows and columns. `saved: false` for a `render_view` with `save: false` |
-| `download` | A [download link](delivery.md) opened: `via: "link"`, its binding, whether it worked and the code, never the token |
-| `refused` | An HTTP request refused by the Host, Origin or token check, a limit or a body over the cap. A request the protocol layer refuses, with its error's class and the SDK's name for the refusal. The message itself can quote the request's body, so it appears only with `--log debug`. Any other error answer that has no line of its own, such as a body that is not JSON, with its status and `reason` |
-| `warning` | A problem that does not stop the server |
-| `stopped` | Written after an HTTP server stops |
-
-A call line is `info` when it worked, `warn` for an error a REST caller would get as 4xx or as
-503 `BUSY`, and `error` for other 5xx. `requestId` is random (11 characters). It is the same on
-every line of one call, in its result's `requestId`, at the end of its error and, over HTTP, in the
-answer's `X-Request-Id` header.
-
-Over HTTP, a request's lines name the client's `address` unless `log.address` is `off`. With
-`http.trustProxy`, that is the forwarded client, else the socket's peer. Where the socket's peer
-differs, the line names it as `peerAddress`.
-
-The client is the static token's name or the OAuth token's client id. A line holds the person only
-where you ask for it with `audit.subject`, as `subject`, and never their groups or other claims. No
-line holds a view, a value or a token. A call's line holds no file path. Lines at start can name the
-operator's own file paths. The log is the supervisor's to keep and rotate.
+The server writes one line per event on stderr, a `call` line per tool call.
+[Operations and logs](operations.md) has the settings, every event and field, the levels,
+the request and trace ids and how to ship the log.
 
 `audit.subject` names the person of an OAuth token (its `auth.subjectClaim`) or of an external
 issuer's token (its `sub`) on `call`, `request` and `download` lines. A refused request never names one. A static token's caller is named by the
@@ -619,9 +553,9 @@ log goes, and keep it no longer than you need it.
 
 Keep `audit.key` as a secret: a file only the server's user reads.
 `pivotkit-server key new --for audit --file <path>` makes one. The key is read at start, and only
-with OAuth, since a static token's caller is named by its token. A key that cannot be read, or one
-shorter than 16 characters, stops the start. A rotated key takes effect at the next restart and
-changes every person's value, so lines from before and after no longer match.
+with OAuth or an external issuer, since a static token's caller is named by its token. A key that
+cannot be read, or one shorter than 16 characters, stops the start. A rotated key takes effect at
+the next restart and changes every person's value, so lines from before and after no longer match.
 
 To find a person's lines, compute their value with the key, for example in Node:
 
@@ -694,30 +628,20 @@ every request gets a fresh server from the shared context.
 
 Behind a reverse proxy:
 
-- Keep the server on 127.0.0.1 when the proxy runs on the same machine.
-- Terminate TLS at the proxy.
 - Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`. With
   `branding.icon`, also `/icon.png`.
 - Keep the `Host` header, or add the proxy's name with `--allow-host`.
-- Set `--public-url` to the origin people open, such as `https://reports.example.com`. It takes no
-  path: the server serves at the root of its host. On a shared host, give pivotkit a host name of
-  its own, such as a subdomain, or route the paths above at the root. A prefix such as `/reports`
-  in front of them does not work.
+- Set `--public-url` to the origin people open. It takes no path, so a prefix such as `/reports`
+  does not work.
+- Keep the server on 127.0.0.1 when the proxy runs on the same machine, and terminate TLS at the
+  proxy.
 - Turn response buffering off for `/mcp`.
+- The server reads no `X-Forwarded-Proto` or `X-Forwarded-Host`: its own origin is `--public-url`.
+  Without `http.trustProxy`, client addresses are in the proxy's log only.
+- For IIS with ARR, see [PowerShell Universal](../getting-started/powershell-universal.md#psu-iis).
 
-The server reads no `X-Forwarded-Proto` or `X-Forwarded-Host`: its own origin is `--public-url`. It
-reads `X-Forwarded-For` only with `http.trustProxy`, for the client's address in its limits and the
-log ([REST service](rest.md#running)). Without it, client addresses are in the proxy's log. For IIS
-with ARR, see [PowerShell Universal](../getting-started/powershell-universal.md#psu-iis). For nginx:
-
-```nginx
-location ~ ^/(mcp|\.well-known/|downloads/|healthz$|$) {
-    proxy_pass http://127.0.0.1:3333;
-    proxy_set_header Host $host;
-    proxy_buffering off;
-    proxy_read_timeout 60s;
-}
-```
+The [REST service's list](rest.md#running) has the rest: a host name of its own on a shared host,
+`http.trustProxy`, the body size, and an nginx example that also serves `/mcp`.
 
 ## Authentication { #auth }
 
@@ -951,15 +875,7 @@ provider's documentation and in a decoded access token of your own. Examples:
 
 === "Authentik"
 
-    ```json
-    { "auth": { "mode": "oauth",
-        "issuer": "https://auth.example.com/application/o/pivotkit/",
-        "resource": "https://reports.example.com/mcp",
-        "audience": ["<the provider's client id>"],
-        "requiredScopes": ["pivotkit"] } }
-    ```
-
-    The provider's settings in Authentik (signing key, scope mapping, client type):
+    The `auth` settings, and the provider's in Authentik (signing key, scope mapping, client type):
     [Sign-in with Authentik](sign-in.md#authentik).
 
 === "Keycloak"

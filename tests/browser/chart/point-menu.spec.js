@@ -39,6 +39,15 @@ test.describe("the menu at a clicked point of the chart", () => {
         await expect(page.getByTestId("drill-panel")).toHaveCount(0);
     });
 
+    test("an entry's field name is part of its name: it says which field the entry filters (#966)", async ({ page }) => {
+        const chartEl = await mount(page, { type: "bar" });
+        const at = await pointOf(chartEl, barMiddle, { series: SOFTWARE, index: NORTH });
+        await page.mouse.click(at.x, at.y);
+        const only = menu(page).getByTestId("point-only-row");
+        await expect(only).toHaveAccessibleName("Only North Region");
+        await expect(only).toHaveAccessibleDescription("");
+    });
+
     test("while a point's menu is open no tooltip shows over it, also when the pointer moves on to another bar", async ({ page }) => {
         const chartEl = await mount(page, { type: "bar" });
         const at = await pointOf(chartEl, barMiddle, { series: SOFTWARE, index: NORTH });

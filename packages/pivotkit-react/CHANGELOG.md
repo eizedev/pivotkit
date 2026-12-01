@@ -34,6 +34,19 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - `dist/menus.js` holds its code in a chunk it shares with the help; a host that copies `dist/` as
   a whole changes nothing ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 
+### Fixed
+
+- Export's HTML report and the page to print write their filters and summary in the labels'
+  language, as their table, instead of the locale's: a German UI under `locale="en-US"` gets German
+  words, and English labels under `locale="de-DE"` get English ones ([#950](https://github.com/eizedev/pivotkit/issues/950)).
+- The `PartialLabels` type takes what `labels` takes at run time: a count as one text or in any of
+  its language's plural forms (`few`, `many`), and nested groups such as `dataImport` in part
+  ([#1073](https://github.com/eizedev/pivotkit/issues/1073)).
+- A screen reader reads the second line of a menu option, such as what Reset does or why Export as
+  PNG is off, as the option's description, not as part of its name. The field name under the chart
+  point menu's "Only North" stays in the name, since it says which field the entry filters
+  ([#966](https://github.com/eizedev/pivotkit/issues/966)).
+
 ## [0.12.1] - 2026-11-30
 
 ### Changed

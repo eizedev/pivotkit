@@ -4,9 +4,12 @@
  * that would leave (show) and those that stay (values, summary). A hidden field is not listed.
  *
  *   Rows (REST): POST /api/v1/sources/records
- *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, idle after 30 s
+ *     at most 50,000 rows and 1,000,000 cells per answer, 1 at once, a source loaded within 10 s,
+ *         idle after 30 s, written within 10 s; a request waits up to 5 s for a place
  *     profile staff: sales, vms
  *       sales: Region, Sales leave; Customer stay
+ *       vms: loads for up to 15 s (timeMs), here for 10 s (rest.records.loadMs); then its last
+ *           good data or SOURCE_UNAVAILABLE
  *       vms: fields known only after a load; leave by rule: name, cpu; summary by default
  *
  * A PROBLEM for a source id no source has, and for a static or signed token whose profile reads
@@ -19,11 +22,25 @@
 
 import { closest } from "pivotkit-core";
 import { COMPUTE_DEFAULTS, pathOf } from "../config.js";
+import { CODE_DEFAULTS } from "../options/code.js";
+import { httpSettingsOf } from "../options/http.js";
 import { recordsBoundsOf } from "../options/records.js";
 import { fieldKey, levelOf, resolvePolicy } from "../policy.js";
 import { signedStore } from "../signed-tokens.js";
 import { heading, plain, problem, warning } from "./format.js";
 import { nameText } from "./sources.js";
+
+/**
+ * The line for a code or HTTP source whose own load may take longer (its timeMs) than the rows route
+ * waits for it (rest.records.loadMs); none for a file source or one within it.
+ * @param {string} id
+ * @param {any} source  options.sources[id], checked
+ * @param {number} loadMs
+ */
+function loadNotes(id, source, loadMs) {
+    const loadTime = source.load ? (source.timeMs ?? CODE_DEFAULTS.timeMs) : source.http ? httpSettingsOf(source).timeMs : 0;
+    return loadTime > loadMs ? [plain(`${id}: loads for up to ${loadTime / 1000} s (timeMs), here for ${loadMs / 1000} s (rest.records.loadMs); then its last good data or SOURCE_UNAVAILABLE`, 2)] : [];
+}
 
 /** What a token that is no person gets, as a PROBLEM's effect says it. */
 const NO_PERSON = "the server starts; it gets NOT_ALLOWED from POST /api/v1/sources/records";
@@ -37,7 +54,7 @@ export async function section(options, _registry, runtime) {
     const reading = new Set(profiles.map(([name]) => name));
     const bounds = recordsBoundsOf(options);
     const items = [heading("Rows (REST): POST /api/v1/sources/records", "Rows")];
-    items.push(plain(`at most ${bounds.maxRows.toLocaleString("en-US")} rows and ${bounds.maxCells.toLocaleString("en-US")} cells per answer, ${bounds.concurrency} at once, idle after ${bounds.idleMs / 1000} s, written within ${bounds.writeMs / 1000} s; a request waits up to ${bounds.waitMs / 1000} s for a place`));
+    items.push(plain(`at most ${bounds.maxRows.toLocaleString("en-US")} rows and ${bounds.maxCells.toLocaleString("en-US")} cells per answer, ${bounds.concurrency} at once, a source loaded within ${bounds.loadMs / 1000} s, idle after ${bounds.idleMs / 1000} s, written within ${bounds.writeMs / 1000} s; a request waits up to ${bounds.waitMs / 1000} s for a place`));
     const workers = options.compute?.workers ?? COMPUTE_DEFAULTS.workers;
     if (bounds.concurrency >= workers) {
         items.push(warning(`rest.records.concurrency (${bounds.concurrency}) is not below compute.workers (${workers}): rows requests read by slow clients can hold every worker while reports wait`));
@@ -63,6 +80,7 @@ export async function section(options, _registry, runtime) {
             if (ownMax !== undefined) {
                 items.push(plain(`${id}: at most ${ownMax.toLocaleString("en-US")} rows (sources.${id}.records.maxRows)`, 2));
             }
+            items.push(...loadNotes(id, source, bounds.loadMs));
             if (columns) {
                 const levels = columns.names.map((n) => /** @type {const} */ ([n, levelOf(policy, n)]));
                 const leave = levels.filter(([, l]) => l === "show").map(([n]) => nameText(n));

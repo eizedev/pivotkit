@@ -10,7 +10,9 @@ import { openApiDocument, REST_ROUTES } from "pivotkit-server/rest";
 import { presentedInput, presentedOutput } from "pivotkit-server/internal";
 import { RECORDS_INPUT, RECORDS_OUTPUT } from "../src/records.js";
 import { BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT } from "../src/browser.js";
-import { TOKEN, call, restServer, workspace } from "./helpers.js";
+import { NAMED_VIEW_OUTPUT } from "../src/views.js";
+import { TOKEN, call, restServer, untilReady, workspace } from "./helpers.js";
+import { localIssuer } from "./auth/local-issuer.js";
 
 const META = JSON.parse(readFileSync(new URL("./fixtures/openapi-3.1-schema.json", import.meta.url), "utf8"));
 
@@ -66,8 +68,8 @@ test("docs/openapi.json is what openApiDocument() makes (run node scripts/openap
 test("every example passes its input check and its output schema; the view schema is pivotkit-core's", () => {
     const doc = openApiDocument();
     for (const route of REST_ROUTES) {
-        // the rows route and the exchange route are no operations of the table: their own schemas (records.js, browser.js)
-        const own = route.answer === "records" ? [RECORDS_INPUT, RECORDS_OUTPUT] : route.answer === "browserToken" ? [BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT] : null;
+        // the rows route, the exchange route and a named view are no operations of the table: their own schemas (records.js, browser.js, views.js; a GET takes no body)
+        const own = route.answer === "records" ? [RECORDS_INPUT, RECORDS_OUTPUT] : route.answer === "browserToken" ? [BROWSER_TOKEN_INPUT, BROWSER_TOKEN_OUTPUT] : route.answer === "view" ? [{ type: "object", additionalProperties: false }, NAMED_VIEW_OUTPUT] : null;
         if (own) {
             assert.doesNotThrow(() => checkInput(own[0], route.example.input), route.id);
             const result = new Validator(/** @type {any} */ (structuredClone(own[1])), "2020-12", false).validate(route.example.output);
@@ -124,6 +126,58 @@ test("every route of the document is answered by the server (no 404 or 405), a m
         }
     } finally {
         await server.close();
+    }
+});
+
+// #1106: the rows route answered 502 SOURCE_UNAVAILABLE when its source failed, and the document named no 502.
+// The check is driven by a source whose load fails. The other 502s (UPLOAD_FAILED of render and draft, a
+// print template the server cannot read) come from routes that read a source too, so they are in this set.
+test("a route lists 502 exactly when it answers 502 for a source that fails", async () => {
+    const local = await localIssuer();
+    const sources = {
+        broken: {
+            load: async () => {
+                throw new TypeError("database down");
+            },
+            link: "https://reports.example.com/",
+            // the param of the exchange route's example, so that route gets past its input check
+            params: { region: { type: "string" } }
+        }
+    };
+    const auth = { mode: "oauth", issuer: local.url, resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], defaultProfile: "staff" };
+    let server;
+    try {
+        // a person whose profile reads the rows of the source, so the rows route reaches its load too
+        server = await restServer({ sources, policy: { results: true, profiles: { staff: { records: ["broken"] } } }, output: { dir: "out" }, auth, http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() });
+        await untilReady(server, 100);
+        const token = await local.token({ aud: "https://pk.example.com/api/v1", sub: "ana" });
+        const doc = openApiDocument();
+        const answered = [];
+        const listed = [];
+        /** @type {Record<string, number>} */
+        const statuses = {};
+        for (const [path, methods] of Object.entries(doc.paths)) {
+            for (const [method, op] of Object.entries(methods)) {
+                const example = op.requestBody?.content["application/json"].example;
+                const body = example && Object.hasOwn(example, "source") ? { ...example, source: "broken" } : example;
+                const res = await call(`${server.url}${path.replace("{id}", "broken")}`, { method: method.toUpperCase(), body, token });
+                statuses[`${method} ${path}`] = res.status;
+                if (res.status === 502) {
+                    assert.equal(res.data.code, "SOURCE_UNAVAILABLE", `${method} ${path}`);
+                    answered.push(`${method} ${path}`);
+                }
+                if (Object.hasOwn(op.responses, "502")) {
+                    listed.push(`${method} ${path}`);
+                }
+            }
+        }
+        assert.ok(answered.includes("post /api/v1/sources/records"), JSON.stringify(statuses));
+        // the exchange route issues its token without reading the source
+        assert.equal(statuses["post /api/v1/sources/records/token"], 200, JSON.stringify(statuses));
+        assert.deepEqual(listed, answered, JSON.stringify(statuses));
+    } finally {
+        await server?.close();
+        await local.close();
     }
 });
 
@@ -257,4 +311,14 @@ test("/openapi.json and the REST resource's metadata answer GET and HEAD, and ot
     } finally {
         await server.close();
     }
+});
+
+test("GET /sources/{id}/views/{name}: describe_source's scopes, the view's name as a path parameter, its own output (#694)", () => {
+    const doc = openApiDocument({ auth: { mode: "oauth", issuer: "https://id.example.com", toolScopes: { describe_source: ["pivotkit:describe"] } }, requiredScopes: ["pivotkit"] });
+    const op = doc.paths["/api/v1/sources/{id}/views/{name}"].get;
+    assert.deepEqual(op["x-pivotkit-scopes"], ["pivotkit:describe"]);
+    assert.deepEqual(op.parameters.map((p) => [p.name, p.in]), [["id", "path"], ["name", "path"]]);
+    assert.equal(op.requestBody, undefined);
+    assert.equal(op.responses[200].content["application/json"].schema.$ref, "#/components/schemas/GetSourceViewOutput");
+    assert.deepEqual(doc.components.schemas.GetSourceViewOutput.required, ["name", "title", "view"]);
 });
