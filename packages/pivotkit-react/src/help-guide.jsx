@@ -82,7 +82,7 @@ const openMenu = (layer) => /** @type {HTMLElement | null} */ (layer?.querySelec
  * @param {HTMLElement | null} root
  * @param {HTMLElement | null} layer
  * @param {import("./use-help.js").Guide} guide
- * @param {{ current: { end: () => void, skip: () => void } }} act
+ * @param {{ current: { end: () => void, next: () => void, skip: () => void } }} act
  */
 function useMarked(root, layer, guide, act) {
     // the control with the guide it was found for: a new step has none until its own shows, from its
@@ -211,7 +211,7 @@ function useOrigin(guide, marked) {
 /**
  * Where the origin's ring goes: around the origin, or, where the menu the marked control is in covers
  * the origin (a bottom sheet, a menu over the chip in a short window), around the words of the menu's
- * head (the field's name), with the zone; where the menu has no head, nowhere.
+ * head or level title (the field's name), with the zone; where the menu has neither, nowhere.
  * @param {HTMLElement} marked
  * @param {{ el: HTMLElement, from?: string } | null} origin
  * @param {Record<string, string>} zones
@@ -229,7 +229,8 @@ function originBox(marked, origin, zones) {
     if (!menu || !covered) {
         return { box, from: null };
     }
-    const head = menu.querySelector('[data-testid="menu-head"]');
+    // the menu's name, or a level's title in it ("Team › Filter")
+    const head = menu.querySelector('[data-testid="menu-head"], [data-testid="level-title"]');
     if (!head) {
         return null;
     }

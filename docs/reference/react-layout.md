@@ -339,7 +339,7 @@ leave one out, list the others. An own question is an object:
   `dim`, `origin`, `moved`, `in-toolbar`, `ring` and `docs`.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
   `{ en, de }`. Without `de`, a German report shows `en`, marked `lang="en"`. One text counts as
-  every language's: give English text as `{ en }` so a German report marks it English. A line break in the answer starts a paragraph.
+  every language's. Give English text as `{ en }`, and a German report marks it English. A line break in the answer starts a paragraph.
 - `group`: a built-in group's id (`fields`, `filter`, `table`, `chart`, `values`, `export`) or a
   heading of its own (at most 60 characters). A heading that is a built-in group's name in English
   or German, in any case ("Fields", "Felder"), is that group. Without it, the question goes under General. The
@@ -391,13 +391,14 @@ question, a wrong `own` none of its own.
   otherwise. Escape, Done, a click elsewhere or the control going away ends it. The marked control's
   `aria-describedby` names the card's text. The control a menu opens from gets
   `data-pk-guide-origin` and a ring over it (`--pk-guide-origin`) to the end; where the menu covers
-  it (a bottom sheet, a short window) the ring goes around the menu's head, with the zone after it. The rest of the report is dimmed
+  it (a bottom sheet, a short window) the ring goes around the menu's head or level title, with the
+  zone after it. The rest of the report is dimmed
   (`--pk-guide-dim`), except in forced colours. An element of the page is not marked: the report
   draws the same ring over it (`help-ring`). Do it for me and Done take a pointer; by the keyboard,
   Enter on the marked control takes the step and Escape ends it.
 - What has to open first is a step of its own: the zones, the field list, the other tab, More. A
   question about a type of field that is in the data but not in Rows or Columns names it
-  (`help-notice`) and adds it to Rows first. A control greyed out now is not marked: the answer says
+  (`help-notice`) and walks the reader through adding it to Rows first. A control greyed out now is not marked: the answer says
   why (`help-none`). Saving a view has a step for naming it, without Do it for me, then goes on to
   Copy link; without a link, `help-note` says so. A question of one step (Swap, Undo) has Done and
   no count.

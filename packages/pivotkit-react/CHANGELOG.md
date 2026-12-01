@@ -20,10 +20,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - **Show me** walks a question step by step, the reader clicking: it rings one control at a time (a
   field's chip, the entry of its menu, the values to untick) with a card at it, "Step 2 of 3", the
   step and **Do it for me**, or **Done** at the last. Nothing changes the report without the
-  reader's click or Do it for me. The control a menu opens from keeps a ring to the end, in a
-  bottom sheet its head with the zone; the rest of the report is dimmed. What has to open first (the
+  reader's click or Do it for me. The control a menu opens from keeps a ring to the end, where the
+  menu covers it (a bottom sheet, a short window) the menu's head with the zone; the rest of the
+  report is dimmed. What has to open first (the
   zones, the field list, the other tab, More) is a step of its own. A question about a date or a
-  number field that is in the data but not in Rows or Columns names it and adds it to Rows first;
+  number field that is in the data but not in Rows or Columns names it and walks the reader through
+  adding it to Rows first;
   one whose type the data lacks is not listed. Saving a view goes on to Copy link, and without a
   link the answer says so. A control greyed out now (Reset at the start view, Undo before a change,
   subtotals with one field) is explained, not marked. The rings show as outlines in forced colours

@@ -119,6 +119,8 @@ export const CARD = Object.freeze({
     choose: { en: "Choose “{name}”.", de: "Wähle „{name}“." },
     fieldMenu: { en: "Click the dots next to “{field}” to open its menu.", de: "Klicke auf die Punkte neben „{field}“, um das Menü zu öffnen." },
     notPlaced: { en: "“{field}” is not in the report yet. Click the dots next to it to open its menu.", de: "„{field}“ ist noch nicht im Bericht. Klicke auf die Punkte daneben, um das Menü zu öffnen." },
+    click: { en: "Click “{name}”.", de: "Klicke auf „{name}“." },
+    chartType: { en: "Pick a chart type under “{chartType}”.", de: "Wähle unter „{chartType}“ eine Art." },
     nameView: { en: "Give the view a name and save it.", de: "Gib der Ansicht einen Namen und speichere sie." },
     addToRows: { en: "Choose “{addToRows}”. This adds the field to your report.", de: "Wähle „{addToRows}“. Das fügt das Feld deinem Bericht hinzu." },
     openFields: { en: "Click “{name}”: the field list opens.", de: "Klicke auf „{name}“: Die Feldliste öffnet sich." },

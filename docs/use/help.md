@@ -32,7 +32,8 @@ fields, filtering and sorting, the table, charts, values, export and more.
     - What has to open first is a step of its own: on a phone the zones or the field list, the tab
       **Chart** for a question about the chart, or **More** for a button that is in it.
     - Where a question needs a field that is in the data but not in the report, such as a date to
-      group by month, the answer names that field. **Show me** adds it to **Rows** with you first.
+      group by month, the answer names that field. **Show me** first walks you through adding it to
+      **Rows**.
       A question about dates or numbers is not listed where the data has none.
     - **How do I save or share a view?** waits while you name the view, and goes on to **Copy link**
       once you saved it. Where the application offers no link, the answer says so.

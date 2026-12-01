@@ -161,7 +161,7 @@ function dateRange(state) {
         return onChip(state, found, "noField", [{ key: "topic-filter", say: 2 }]);
     }
     const field = state.fields.find((f) => state.typeOf(f) === "date");
-    return field === undefined ? { none: "noField" } : { steps: [...fieldMenu(state, field), { key: `field-filter-${field}`, say: 3 }], field };
+    return field === undefined ? { none: "noField" } : { steps: [...fieldMenu(state, field), { key: `field-filter-${field}`, say: CARD.choose }], field };
 }
 
 /**
@@ -243,7 +243,7 @@ const PLANS = Object.freeze({
     // the table shown: its tab first; then the chart's settings at the chart's type
     chart: ({ display }) => {
         const button = testId(display === "both" ? "chart-settings" : "view-settings");
-        return { steps: [...(display === "table" ? [{ key: "show-chart", say: 0, prep: /** @type {const} */ (true) }] : []), { select: button, say: CARD.openMenu, origin: button }, { key: "chart-types", say: 1 }] };
+        return { steps: [...(display === "table" ? [{ key: "show-chart", say: 0, prep: /** @type {const} */ (true) }] : []), { select: button, say: CARD.openMenu, origin: button }, { key: "chart-types", say: CARD.chartType }] };
     },
     // one type, the one the step names: Lines
     "chart-type": (state) => settingsPlan(state, "chart", { select: testId("chart-line") }),
@@ -258,7 +258,8 @@ const PLANS = Object.freeze({
     // Collapse all, or Expand all where groups are collapsed; with one field in Rows neither does anything
     "expand-collapse": (state) => (state.view.rows.length < 2 ? { none: "noGroups" } : settingsPlan(state, "table", { key: state.view.collapsed?.rows?.length ? "expand-all" : "collapse-all" })),
     // in the zones' heading row, also while they are folded
-    swap: ({ view }) => (view.rows.length + view.cols.length ? { steps: [{ select: testId("swap"), say: 0 }] } : { none: "noAxis" }),
+    // the button by its own words (the answer's step also speaks of the phone)
+    swap: ({ view }) => (view.rows.length + view.cols.length ? { steps: [{ select: testId("swap"), say: CARD.click }] } : { none: "noAxis" }),
     // the number of the table the arrow keys start from (its tab stop, table.jsx), the tab Table first
     "drill-down": ({ view, display }) => (view.values.length ? { steps: [...(display === "chart" ? [{ key: "show-table", say: CARD.tableFirst, prep: /** @type {const} */ (true) }] : []), { select: `${testId("pivot-table")} td[tabindex="0"]`, say: 0 }] } : { none: "noValue" }),
     // the menu open: the entry by its own words, not the answer's "Open Export and choose …"
@@ -272,7 +273,7 @@ const PLANS = Object.freeze({
         features.resetOff ? { none: "atStart" } : { steps: features.startOverInMore ? [...toolbarMenu("more"), { key: "more-reset", say: CARD.choose }] : [...toolbarMenu("start-over"), { key: "reset", say: CARD.choose }] },
     // Undo greyed out (nothing changed yet): why
     undo: ({ features }) => (features.undoOff ? { none: "nothingToUndo" } : { steps: [{ select: testId("undo"), say: 0 }] }),
-    "full-screen": () => ({ steps: [{ select: testId("full-screen"), say: 0 }] })
+    "full-screen": () => ({ steps: [{ select: testId("full-screen"), say: CARD.click }] })
 });
 
 /**

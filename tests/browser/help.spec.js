@@ -63,8 +63,10 @@ function judge(page) {
         if (menu && over(menu.getBoundingClientRect()) && !(menu.classList.contains("pk-sheet") && menu.getBoundingClientRect().top < c.height + 24)) return "the card covers the menu";
         // outside a menu, not over its neighbours: the field list, the zones, the toolbar, the tabs
         // (in a drawer too narrow to stand beside, at the control)
-        const group = !menu && marked.closest('[data-testid="field-list"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs');
-        if (group && over(group.getBoundingClientRect()) && innerWidth - group.getBoundingClientRect().right > c.width + 24) return "the card covers the controls around it";
+        const group = menu ? null : marked.closest('[data-testid="field-list"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs');
+        const drawer = group?.matches('[data-testid="field-list"]') && innerWidth - group.getBoundingClientRect().right < c.width + 24;
+        const neighbours = group && !drawer ? [...group.querySelectorAll("button, input, select")].filter((b) => !b.contains(marked) && !marked.contains(b) && !(origin && origin.contains(b)) && b.getClientRects().length) : [];
+        if (neighbours.some((b) => over(b.getBoundingClientRect()))) return "the card covers the controls around it";
         return "ok";
     });
 }
@@ -318,12 +320,13 @@ test("a short window, the menu over the chip: the origin's ring goes to the menu
         const c = document.querySelector("[data-pk-guide-origin]").getBoundingClientRect();
         return m.left < c.right && c.left < m.right && m.top < c.bottom && c.top < m.bottom;
     });
-    if (covered) {
-        await expect.poll(() => onOrigin(page, '.pk-chip-menu [data-testid="menu-head"]')).toBe(true);
-        await expect(page.getByTestId("help-origin")).toHaveText(`· ${TEXTS.zones.rows}`);
-    } else {
-        await expect.poll(() => onOrigin(page)).toBe(true);
-    }
+    expect(covered, "the menu covers the chip at 1280 x 600").toBe(true);
+    await expect.poll(() => onOrigin(page, '.pk-chip-menu [data-testid="menu-head"]')).toBe(true);
+    await expect(page.getByTestId("help-origin")).toHaveText(`· ${TEXTS.zones.rows}`);
+    // the values' level: its title carries it ("Team › Filter")
+    await page.getByTestId("help-do").click();
+    await expect(page.locator('.pk-chip-menu [data-testid="level-title"]')).toBeVisible();
+    await expect.poll(() => onOrigin(page, '.pk-chip-menu [data-testid="level-title"]')).toBe(true);
 });
 
 test("Show me changes the report only on the reader's click or Do it for me; a click elsewhere ends it", async ({ page }) => {
@@ -452,7 +455,7 @@ test("a control that draws no mark of its own: Show me marks it, describes it an
     const swap = page.getByTestId("swap");
     await expect(swap).toHaveAttribute("data-pk-guided", "");
     // one step: the step the answer says and Done, no count (UX review: how it ends)
-    await expect(page.getByTestId("help-card-text")).toHaveText("Click “Swap rows and columns” in the heading row of “Fields in the report”. On a phone, it shows its icon alone.");
+    await expect(page.getByTestId("help-card-text")).toHaveText("Click “Swap rows and columns”.");
     await expect(page.getByTestId("help-card-count")).toHaveCount(0);
     await expect(page.getByTestId("help-done")).toBeVisible();
     await expect.poll(() => swap.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
