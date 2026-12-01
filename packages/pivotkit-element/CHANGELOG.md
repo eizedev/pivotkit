@@ -14,6 +14,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- A data bar keeps 3 px (`--pk-bar-inset`) from its cell's left and right edge, so the bars of two
+  cells side by side no longer touch. See pivotkit-react's changelog
+  ([#969](https://github.com/eizedev/pivotkit/issues/969)).
 - A live report keeps its message or banner and the rows it shows while it reads again, with
   "Loading again…" in place of Try again. See pivotkit-react's changelog
   ([#1039](https://github.com/eizedev/pivotkit/issues/1039)).

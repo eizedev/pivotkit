@@ -91,6 +91,7 @@ size through the element.
 | `--pk-rule` | The rule between the groups of a menu (3:1 against the menu: More's groups have no titles) and the dashed one between the parts of a group (the chart's Display) | `#868e9a` | `#6f7785` |
 | `--pk-note` | Notes and hints above the result | `#eef3fd` | `#1e2638` |
 | `--pk-scale-low`<br>`--pk-scale-mid`<br>`--pk-scale-high` | A colour scale whose view names no colours: low, an optional middle, high. The scales a person picks in the value menu are fixed colours of the view, not tokens. Low and high are the heatmap's colours (`--pk-heat-low`, `--pk-heat-high`), so a theme that sets those colours both; without `--pk-scale-mid` the scale runs straight from low to high. The Excel export writes them as the light theme resolves them ([below](#the-excel-export)) | `var(--pk-heat-low)`<br>not set<br>`var(--pk-heat-high)` | as light (the dark heat colours) |
+| `--pk-bar-inset` | The room between a data bar and its cell's left and right edge, so the bars of two cells side by side keep twice that between them. A length of 0 or more. The HTML report takes it too ([the Excel export](#the-excel-export) does not) | `3px` | as light |
 | `--pk-small`<br>`--pk-target`<br>`--pk-target-touch` | Secondary text, never below 14 px; the smallest hit area of a control; that of every button, tab, chip and menu row on a touch screen (`pointer: coarse`) | `max(14px, 0.93em)`<br>`24px`<br>`44px` | as light |
 | `--pk-shadow-sm`<br>`--pk-scrim`<br>`--pk-scrim-light` | Chip shadow; behind sheets and the drawer; behind the drill-down | see `styles.css` | see `styles.css` |
 | `--pk-total`<br>`--pk-total-strong` | Subtotal and grand total rows and columns | `#eef1f5`<br>`#e9edf3` | `#21252d`<br>`#252a33` |
@@ -338,7 +339,8 @@ as the report resolves its tokens:
 - the data bars from `--pk-chart-1`
 
 That way a theme of your own carries over into the workbook. The export writes a view's own colours
-as they are.
+as they are. Excel draws the bars with its own room in the cell, so `--pk-bar-inset` does not reach
+the workbook.
 
 The workbook always gets the light theme's colours, since a spreadsheet shows them behind black
 text. From a report shown in the dark theme, it gets the colours your light theme sets. The report

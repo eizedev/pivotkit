@@ -41,6 +41,8 @@
        resolves it) */
     --pk-radius-card: 8px;
     --pk-radius-chart: var(--pk-radius-xs);
+    /* the room between a data bar and its cell's left and right edge: keeps neighbouring bars apart */
+    --pk-bar-inset: 3px;
     /* the code font of the JSON text field (a view or a template pasted) */
     --pk-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     /* the chart's title: as large as the report's text, at least 16 px; the chart's other text (axes,
@@ -3261,8 +3263,8 @@
 .pk-td.pk-has-bar {
     background-image: linear-gradient(90deg, color-mix(in srgb, var(--pk-bar-color, var(--pk-chart-1)) 32%, transparent) var(--pk-bar), transparent var(--pk-bar));
     background-repeat: no-repeat;
-    background-size: 100% 64%;
-    background-position: left center;
+    background-size: calc(100% - 2 * var(--pk-bar-inset)) 64%;
+    background-position: var(--pk-bar-inset) center;
 }
 
 .pk-toggle {

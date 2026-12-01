@@ -15,6 +15,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A data bar keeps 3 px from its cell's left and right edge, so the bars of two cells side by side
+  no longer touch and read as one bar. The new token `--pk-bar-inset` sets the room. The Excel
+  export is unchanged ([#969](https://github.com/eizedev/pivotkit/issues/969)).
 - A live report keeps its message or banner while it reads again after **Try again** or its own try
   after a busy server, and keeps the rows it shows. "Loading again…" (`unreachable.retrying`) takes
   the button's place and the focus. When the read fails again the focus goes back to **Try again**,
