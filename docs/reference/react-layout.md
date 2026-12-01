@@ -311,7 +311,8 @@ says why:
 
 The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
-It shows the first 12 questions. With more, a line under the list says that the search finds them.
+It shows the first 12 questions: every built-in one fits. With more, a line under the list says that
+the search finds them; while searching, it says that only the first 12 results show.
 
 | Prop | Values |
 | --- | --- |
@@ -333,9 +334,10 @@ others. An own question is an object:
   function gives the address for the question's id. A base URL or `false` in `docsUrl` does not
   apply to own questions.
 
-The help shows these texts as text. Markup such as `<b>` is refused. An own question has no
-**Show me**. At most 50 own questions count. A wrong entry is left out, and the console says once
-which one and why.
+The help shows these texts as text. A text with `<` before a letter, `/`, `!` or `?` reads as
+markup and is refused. An own question has no **Show me**. At most 50 own questions count. A wrong
+entry is left out, and the console says once which one and why, when the help first opens. A wrong
+`builtIn` lists every built-in question, a wrong `own` none of its own.
 
 ```jsx
 <PivotReport

@@ -9,8 +9,8 @@ description: The report's own help - the questions people ask most, their steps,
 itself: about fields, filtering and sorting, calculating, charts, the rows behind a number and export.
 
 1. Click **How do I…?**. Where the toolbar is short of room, it shows a **?** alone.
-2. Pick a question, or search for one, and read its steps. The list shows the first 12 questions.
-   Where there are more, a line under the list says that the search finds them.
+2. Pick a question, or search for one, and read its steps. Where the list is long, a line under it
+   says that the search finds more.
 3. Click **Show me**. The report opens the menu and rings the entry to choose. A card beside it says
    the step. Choose the entry, or press **Escape** to close menu and card.
 

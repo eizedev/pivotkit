@@ -9,12 +9,12 @@
  * (help-module.js).
  */
 
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ClearInput } from "./clear-input.jsx";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_TEXTS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "./help-topics.js";
+import { HELP_LIST, HELP_TEXTS, docsHref, helpList, helpNames, helpText, helpTopicsOf } from "./help-topics.js";
 import { offered, offeredSteps, showPlan } from "./help-show.js";
 import { startGuide } from "./help-guide.jsx";
 
@@ -27,7 +27,6 @@ const SHORTCUTS = "shortcuts";
  * @property {() => HTMLElement | null} root
  * @property {(guide: { key: string, text: string } | null) => void} setGuide
  * @property {string | ((id: string) => unknown) | false | undefined} docsUrl
- * @property {() => Array<import("./help-topics.js").HelpTopic | import("./help-topics.js").OwnTopic>} topics  the host's choice, checked
  * @property {string} mod  "⌘" on a Mac, else "Ctrl+"
  */
 
@@ -42,7 +41,6 @@ export function helpReport({ props, bar, hidden, mod }) {
         root: () => /** @type {HTMLElement | null} */ (bar.current?.closest(".pk-root") ?? null),
         setGuide: help.setGuide,
         docsUrl: help.docsUrl,
-        topics: () => helpTopicsOf(help.topics),
         mod,
         state: () => ({
             view,
@@ -95,7 +93,7 @@ const DocsLink = ({ href, t }) =>
 const OwnAnswer = ({ topic, t, lang, report }) => (
     <>
         <div className="pk-help-answer" data-testid="help-answer">
-            {topic.answer[lang].split(/\n+/).map((line, i) => (
+            {topic.answer[lang].split(/\n+/).filter((line) => line.trim()).map((line, i) => (
                 <p key={i}>{line}</p>
             ))}
         </div>
@@ -161,7 +159,9 @@ export function HelpPanel({ labels, ctx, close }) {
     const box = useRef(/** @type {HTMLDivElement | null} */ (null));
     const id = useId();
     const features = report.state().features;
-    const topics = report.topics();
+    // checked once per helpTopics, not on every key typed into the search
+    const input = ctx.props.help.topics;
+    const topics = useMemo(() => helpTopicsOf(input), [input]);
     useLayoutEffect(() => {
         const el = box.current;
         const target = focus === "title" ? el?.querySelector(".pk-level-title") : focus ? el?.querySelector(`[data-testid="${focus}"]`) : null;
@@ -263,7 +263,7 @@ export function HelpPanel({ labels, ctx, close }) {
             )}
             {list.more ? (
                 <p className="pk-hint" role="status" data-testid="help-more">
-                    {t.more}
+                    {query.trim() ? fill(labels.searchMore, { count: HELP_LIST }) : t.more}
                 </p>
             ) : null}
         </div>

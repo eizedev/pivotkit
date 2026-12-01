@@ -353,7 +353,7 @@ test.describe("a page's own questions", () => {
         // more own questions than the list shows, one in a group of its own with its own link, one wrong
         await page.evaluate((ids) => {
             const own = Array.from({ length: 13 }, (_, i) => ({ id: `q${i}`, question: `Own question ${i}?`, answer: `Answer ${i}.` }));
-            own[0] = { id: "vpn", question: { en: "How do I reach the VPN?", de: "Wie erreiche ich das VPN?" }, answer: "Open the portal.\nSign in with your account.", group: { en: "Network", de: "Netzwerk" }, docs: "https://intranet.example/vpn" };
+            own[0] = { id: "vpn", question: { en: "How do I reach the VPN?", de: "Wie erreiche ich das VPN?" }, answer: "Open the portal.\nSign in with your account.\n", group: { en: "Network", de: "Netzwerk" }, docs: "https://intranet.example/vpn" };
             own.splice(1, 0, { id: "bad id", question: "Left out?", answer: "Yes." });
             document.getElementById("views").helpTopics = { builtIn: ids, own };
         }, builtIn);
@@ -374,10 +374,14 @@ test.describe("a page's own questions", () => {
         await expect(host.getByTestId("help-nothing")).toBeVisible();
         await host.getByTestId("help-search").fill("Own question 12");
         await expect(options).toHaveText(["Own question 12?"]);
+        // a search with more hits than the list shows says so, as the menus' search does
+        await host.getByTestId("help-search").fill("?");
+        await expect(options).toHaveCount(HELP_LIST);
+        await expect(host.getByTestId("help-more")).toHaveText(textOf("searchMore", { count: HELP_LIST }));
         await host.getByTestId("help-search").fill("Excel");
         await expect(options).toHaveText(["How do I export to Excel?"]);
         await host.getByTestId("help-search").fill("");
-        // an own question: its answer as text, a paragraph per line, its own link, no Show me
+        // an own question: its answer as text, a paragraph per line (none for the last line break), its own link, no Show me
         await host.getByTestId("help-vpn").click();
         await expect(host.getByTestId("help-answer").locator("p")).toHaveText(["Open the portal.", "Sign in with your account."]);
         await expect(host.getByTestId("help-show")).toHaveCount(0);

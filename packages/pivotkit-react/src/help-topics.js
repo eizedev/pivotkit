@@ -38,7 +38,7 @@ export const HELP_TEXTS = Object.freeze({
         search: "Search the questions",
         nothing: "No question matches.",
         groups: { general: "General", fields: "Fields", filter: "Filter and sort", calculate: "Calculate", output: "Chart, details, export" },
-        more: "More questions: search for them.",
+        more: "Search to find more questions.",
         showMe: "Show me",
         readMore: "Read more in the docs",
         newTab: "(opens in a new tab)",
@@ -264,7 +264,7 @@ export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answ
  * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false }} OwnTopic
  */
 
-/** Markup in a host's text: the help shows text as it is, so a tag would show as written. */
+/** Markup in a host's text ("<" and a letter, "/", "!" or "?"): the help shows text as it is, so a tag would show as written. */
 const MARKUP = /<[a-z!/?]/i;
 
 /**
@@ -287,8 +287,11 @@ function hostText(value, max) {
  */
 function ownTopic(entry, taken) {
     const { id, group = "general", docs } = entry ?? {};
-    if (typeof id !== "string" || !/^[\w-]+$/.test(id) || id.length > OWN_LIMITS.id || taken.has(id)) {
-        return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_", and not taken`;
+    if (typeof id !== "string" || !/^[\w-]+$/.test(id) || id.length > OWN_LIMITS.id) {
+        return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_"`;
+    }
+    if (taken.has(id)) {
+        return `id "${id}" is taken: by a built-in question, "shortcuts" or an own question before it`;
     }
     const topic = {
         id,
@@ -314,10 +317,18 @@ function ownTopic(entry, taken) {
  */
 export function helpTopicsOf(input) {
     const warn = (/** @type {string} */ text) => warnOnce(`pivotkit: helpTopics${text}`);
-    const { builtIn = true, own = [] } = /** @type {any} */ (input ?? {});
-    if ((input !== undefined && typeof input !== "object") || Array.isArray(input) || (builtIn !== !!builtIn && !Array.isArray(builtIn)) || !Array.isArray(own)) {
-        warn(" must be { builtIn: true, false or a list of ids, own: a list of questions }; the built-in questions show");
-        return [...HELP_TOPICS];
+    const shaped = input === undefined || input === null || (typeof input === "object" && !Array.isArray(input));
+    if (!shaped) {
+        warn(" must be { builtIn, own }; the built-in questions show");
+    }
+    let { builtIn = true, own = [] } = shaped ? /** @type {any} */ (input ?? {}) : {};
+    if (typeof builtIn !== "boolean" && !Array.isArray(builtIn)) {
+        warn(".builtIn must be true, false or a list of ids; every built-in question shows");
+        builtIn = true;
+    }
+    if (!Array.isArray(own)) {
+        warn(".own must be a list of questions");
+        own = [];
     }
     for (const id of Array.isArray(builtIn) ? builtIn : []) {
         if (!HELP_TOPICS.some((t) => t.id === id)) {

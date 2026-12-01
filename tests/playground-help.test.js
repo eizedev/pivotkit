@@ -1,6 +1,7 @@
 // The report's "How do I…?" help (pivotkit-react's help-topics.js, which the playground shows too,
 // with its own example question from examples/playground/src/help-topics.js): each topic links to a
-// docs page and a heading that exist, and the docs state the help's limits and ids as the code has them. pivotkit-react's test/help.test.js
+// docs page and a heading that exist, and the docs state the help's limits and ids as the code has
+// them. pivotkit-react's test/help.test.js
 // checks the topics' texts and what Show me opens; the browser test (tests/browser/help.spec.js)
 // checks every topic in the rendered playground.
 import { test } from "node:test";
@@ -64,7 +65,6 @@ test("the playground's own question links under the docs address it runs with", 
 
 test("the docs state the help's limits as the code has them", () => {
     const read = (page) => readFileSync(new URL(page, docs), "utf8");
-    assertStates(read("use/help.md"), "docs/use/help.md", `first ${HELP_LIST} questions`);
     const layout = read("reference/react-layout.md");
     assertStates(layout, "docs/reference/react-layout.md", `first ${HELP_LIST} questions`);
     assertStates(layout, "docs/reference/react-layout.md", `1 to ${OWN_LIMITS.id} letters`);

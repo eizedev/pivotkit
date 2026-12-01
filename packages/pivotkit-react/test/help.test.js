@@ -205,11 +205,15 @@ test("helpTopics: a wrong entry is left out with a warning that names it and why
     const cut = warnings(() => helpTopicsOf({ builtIn: false, own: many }));
     assert.equal(cut.value.length, OWN_LIMITS.count);
     assert.match(cut.said[0], new RegExp(`own.*${OWN_LIMITS.count}`));
-    // a wrong shape: the built-in questions, and one warning for the page
-    const shapes = warnings(() => ["all", { builtIn: "yes" }, { own: { id: "vpn" } }, ["vpn"]].map((input) => ids(helpTopicsOf(input))));
-    assert.deepEqual(shapes.value, Array(4).fill(ids(HELP_TOPICS)));
-    assert.equal(shapes.said.length, 1);
-    assert.match(shapes.said[0], /^pivotkit: helpTopics must be \{ builtIn/);
+    // a wrong shape: the built-in questions, and one warning for the page; a wrong part alone: only that part is dropped
+    const shapes = warnings(() => ["all", ["vpn"]].map((input) => ids(helpTopicsOf(input))));
+    assert.deepEqual(shapes.value, Array(2).fill(ids(HELP_TOPICS)));
+    assert.deepEqual(shapes.said, ["pivotkit: helpTopics must be { builtIn, own }; the built-in questions show"]);
+    const parts = warnings(() => [ids(helpTopicsOf({ builtIn: "yes", own: [own()] })), ids(helpTopicsOf({ builtIn: false, own: { id: "vpn" } }))]);
+    assert.deepEqual(parts.value, [["vpn", ...ids(HELP_TOPICS)], []]);
+    assert.equal(parts.said.length, 2);
+    assert.match(parts.said[0], /builtIn must be true, false or a list/);
+    assert.match(parts.said[1], /own must be a list/);
     assert.deepEqual(warnings(() => ids(helpTopicsOf(null))), { value: ids(HELP_TOPICS), said: [] });
     // a built-in id that does not exist
     const unknown = warnings(() => helpTopicsOf({ builtIn: ["export", "nope"] }));
