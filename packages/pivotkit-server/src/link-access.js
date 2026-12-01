@@ -90,7 +90,7 @@ function groupOf(options, caller, given) {
  * through another of auth.issuers than the first. PROVISIONAL wording: the maintainer picks the
  * final text (#441).
  */
-export const ME_LINK_OTHER_ISSUER = "a link only for you would never open for you: this source's report page signs people in through another identity provider than the one you used; ask the operator which access level to use";
+export const ME_LINK_OTHER_ISSUER = "You signed in through another identity provider than this report page uses, so a link only for you would not open there and was not made. Make a link for signed-in people or for a group instead, or sign in through the provider this page uses and make the link again.";
 
 /**
  * The pk-access value of a level for a link a caller makes, and the level as create_link shows it
