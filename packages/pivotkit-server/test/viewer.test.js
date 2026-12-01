@@ -339,7 +339,7 @@ test("viewer: the operator's colours are a file of the page, brand.css; the supp
     const colors = { light: { accent: "#0b6e4f", accentText: "#ffffff" }, dark: { accent: "#5fd6ac", accentText: "#0d1117" } };
     const viewer = await viewerServer({ top: { branding: { name: HOSTILE_NAME, colors, support } } });
     const { server } = viewer;
-    const line = (lang) => `<p class="support">${lang}: <a href="https://intranet.example/help?a=1&#38;b=2" target="_blank" rel="noopener">&#60;/a&#62;&#60;script&#62;alert(4)&#60;/script&#62;&#34;&#62;&#60;img src=x&#62;</a></p>`;
+    const line = (lang) => `<p class="support">${lang}: <a href="https://intranet.example/help?a=1&#38;b=2" target="_blank" rel="noopener">&#60;/a&#62;&#60;script&#62;alert(4)&#60;/script&#62;&#34;&#62;&#60;img src=x&#62;<span class="hidden"> (${lang === "Help" ? "opens in a new tab" : "öffnet in einem neuen Tab"})</span></a></p>`;
     try {
         const { html } = await signedIn(viewer, "/live/sales", "alice");
         assert.ok(html.includes('<link rel="stylesheet" href="/live/_/viewer.css"><link rel="stylesheet" href="/live/_/brand.css">'), "brand.css after the page's own style");

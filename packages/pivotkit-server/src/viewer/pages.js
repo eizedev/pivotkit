@@ -37,6 +37,7 @@ export const TEXTS = Object.freeze({
         again: "Sign in again",
         reference: "Request id",
         support: "Help",
+        newTab: "opens in a new tab",
         report: {
             expired: { title: "Your sign-in for this report has ended", text: "For your security, a sign-in only lasts a while. Sign in again to see the data. The report keeps your view.", action: "Sign in again" },
             expiredData: { text: "The data could not be refreshed. The report still shows the data from {time}. Sign in again to refresh it." }
@@ -63,6 +64,7 @@ export const TEXTS = Object.freeze({
         again: "Erneut anmelden",
         reference: "Anfrage-ID",
         support: "Hilfe",
+        newTab: "öffnet in einem neuen Tab",
         report: {
             expired: { title: "Die Anmeldung für diesen Bericht ist abgelaufen", text: "Aus Sicherheitsgründen gilt eine Anmeldung nur eine Weile. Erneut anmelden, um die Daten zu sehen. Der Bericht behält die Ansicht.", action: "Erneut anmelden" },
             expiredData: { text: "Die Daten konnten nicht aktualisiert werden. Der Bericht zeigt weiter die Daten von {time}. Erneut anmelden, um sie zu aktualisieren." }
@@ -111,11 +113,11 @@ export const BRAND_CSS = "brand.css";
 
 /**
  * The line that names the operator's support, or nothing without branding.support. The link opens in
- * a new tab, so the report stays open.
+ * a new tab, so the report stays open, and says so to a screen reader.
  * @param {{ name: string, url: string } | null | undefined} support
  * @param {"en" | "de"} lang
  */
-const supportLine = (support, lang) => (support ? `<p class="support">${escapeHtml(TEXTS[lang].support)}: <a href="${escapeHtml(support.url)}" target="_blank" rel="noopener">${escapeHtml(support.name)}</a></p>` : "");
+const supportLine = (support, lang) => (support ? `<p class="support">${escapeHtml(TEXTS[lang].support)}: <a href="${escapeHtml(support.url)}" target="_blank" rel="noopener">${escapeHtml(support.name)}<span class="hidden"> (${escapeHtml(TEXTS[lang].newTab)})</span></a></p>` : "");
 
 /**
  * A page of the viewer: its header (the operator's icon and name, the report's title where the

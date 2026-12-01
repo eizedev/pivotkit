@@ -84,10 +84,15 @@ test("contrast below 4.5:1 is a warning in check-config and the start log; the s
     const warnings = colorWarnings(colorsOf({ branding: { colors: ORANGE } }));
     assert.deepEqual(warnings, [
         "branding.colors.light: accentText #ffffff on accent #f5a623 is 2:1, below 4.5:1; the buttons' text is hard to read",
-        "branding.colors.light: accent #f5a623 on the background #ffffff is 2:1, below 4.5:1; links and the report's accent text are hard to read"
+        "branding.colors.light: accent #f5a623 on the report's tint #fef6e9 is 1.8:1, below 4.5:1; links and the report's accent text are hard to read"
     ]);
+    // the report's tint mixed from the accent is a background of accent text too: a blue that reads on
+    // white (4.7:1) is below 4.5:1 there
+    assert.deepEqual(colorWarnings({ light: { accent: "#1f7aa8", accentText: "#ffffff" } }), ["branding.colors.light: accent #1f7aa8 on the report's tint #e9f2f6 is 4.1:1, below 4.5:1; links and the report's accent text are hard to read"]);
+    // the report's own colours pass
+    assert.deepEqual(colorWarnings({ light: { accent: "#2b5fd9", accentText: "#ffffff" }, dark: { accent: "#84a3ff", accentText: "#0d1426" } }), []);
     // dark: measured on the lighter of the page's and the report's backgrounds
-    assert.match(colorWarnings({ dark: { accent: "#3a6ea5", accentText: "#ffffff" } }).join("\n"), /accent #3a6ea5 on the background #16181d is 3\.\d:1/);
+    assert.match(colorWarnings({ dark: { accent: "#3a8fe0", accentText: "#0d1117" } }).join("\n"), /accent #3a8fe0 on the report's tint #1c2b3c is 4\.2:1/);
 
     const dir = workspace();
     const options = { sources: SOURCES, branding: { colors: ORANGE, support: { name: "IT Service Desk", url: "https://intranet.example/help" } }, baseDir: dir };
@@ -97,7 +102,7 @@ test("contrast below 4.5:1 is a warning in check-config and the start log; the s
     assert.match(facts, /colors: light accent #f5a623, text #ffffff; dark the default/);
     assert.match(facts, /support: IT Service Desk, https:\/\/intranet\.example\/help \(on the viewer page\)/);
     assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accentText #ffffff on accent #f5a623 is 2:1/);
-    assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accent #f5a623 on the background #ffffff/);
+    assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accent #f5a623 on the report's tint #fef6e9/);
     const server = await restServer(options);
     try {
         assert.deepEqual(

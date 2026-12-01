@@ -275,7 +275,7 @@ export async function createViewerHandler(context, rest, runtime = {}) {
         const path = url.pathname;
         const head = request.method === "HEAD";
         if (!enabled || !state.base) {
-            // without its colours: the page serves no file then, brand.css neither
+            // without its colours: the page serves no file then, brand.css neither; the support line stays
             return answerPage({ ...brand, colors: null }, request, "NOT_FOUND");
         }
         if (request.method !== "GET" && !head) {

@@ -112,7 +112,9 @@ const ratioText = (ratio) => `${Math.floor(ratio * 10) / 10}:1`;
 /**
  * What check-config and the start say about colours that are hard to read: per scheme, the text on
  * the accent (the buttons) and the accent on the backgrounds (links, the report's accent text) below
- * 4.5:1. Warnings only: the server starts with them.
+ * 4.5:1. The backgrounds are the pages' and the report's, and the report's tint mixed from the accent
+ * (--pk-accent-soft), on which the report writes accent text too (a chosen tab, a badge). Warnings
+ * only: the server starts with them.
  * @param {BrandColors | null} colors
  * @returns {string[]}
  */
@@ -124,9 +126,10 @@ export function colorWarnings(colors) {
         if (onAccent < TEXT_CONTRAST) {
             warnings.push(`branding.colors.${scheme}: accentText ${set.accentText} on accent ${set.accent} is ${ratioText(onAccent)}, below ${TEXT_CONTRAST}:1; the buttons' text is hard to read`);
         }
-        const [lowest, background] = BACKGROUNDS[scheme].map((b) => /** @type {[number, string]} */ ([/** @type {number} */ (contrastOf(set.accent, b)), b])).sort((x, y) => x[0] - y[0])[0];
+        const backgrounds = [...BACKGROUNDS[scheme].map((b) => [b, "the background"]), [mix(set.accent, REPORT_SURFACE[scheme], MIXED[scheme]["--pk-accent-soft"]), "the report's tint"]];
+        const [lowest, background, what] = backgrounds.map(([b, words]) => /** @type {[number, string, string]} */ ([/** @type {number} */ (contrastOf(set.accent, b)), b, words])).sort((x, y) => x[0] - y[0])[0];
         if (lowest < TEXT_CONTRAST) {
-            warnings.push(`branding.colors.${scheme}: accent ${set.accent} on the background ${background} is ${ratioText(lowest)}, below ${TEXT_CONTRAST}:1; links and the report's accent text are hard to read`);
+            warnings.push(`branding.colors.${scheme}: accent ${set.accent} on ${what} ${background} is ${ratioText(lowest)}, below ${TEXT_CONTRAST}:1; links and the report's accent text are hard to read`);
         }
     }
     return warnings;

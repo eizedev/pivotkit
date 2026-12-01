@@ -136,8 +136,11 @@ export async function brandingOf(options) {
     return { name, slug: slugOf(name), docs: docsOf(options), icon: await iconOf(options), pageUrl: typeof page === "object" && page?.url ? new URL(page.url).href : null, colors: colorsOf(options), support: support ? { name: support.name, url: new URL(support.url).href } : null };
 }
 
+/** The branding of a configuration without any branding: pivotkit's. */
+const DEFAULT_BRANDING = Object.freeze({ name: DEFAULT_NAME, slug: DEFAULT_NAME, docs: DOCS_SITE, icon: null, pageUrl: null, colors: null, support: null });
+
 /** The branding of a context, or the defaults for a context made without one (a host's own). */
-export const brandingOfContext = (context) => /** @type {Branding} */ (context?.branding ?? { name: DEFAULT_NAME, slug: DEFAULT_NAME, docs: DOCS_SITE, icon: null, pageUrl: null, colors: null, support: null });
+export const brandingOfContext = (context) => /** @type {Branding} */ (context?.branding ?? DEFAULT_BRANDING);
 
 /**
  * The answers of the branding's own routes, for a request that passed the Host check: the icon at

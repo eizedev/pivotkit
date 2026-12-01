@@ -4,28 +4,26 @@
  * hashes only; nothing of a request is in them.
  */
 
-import { createHash } from "node:crypto";
 import { newRequestId, requestId } from "../request-id.js";
 import { problemDocument } from "../rest/problem.js";
 import { REPEAT_SECONDS, SIGN_IN_SECONDS } from "./tokens.js";
 import { pageColorsCss } from "../brand-colors.js";
+import { hashOf } from "../style-hash.js";
 
 /** The headers every answer of the route carries. */
 export const BASE_HEADERS = Object.freeze({ "cache-control": "no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" });
 
 /**
- * The pages' own style and script, allowed by their hashes and nothing else. Both are the same text on
- * every page (nothing of a request in them). Colours: text, the muted text and the button's text on
- * its background reach 4.5:1 in both schemes (tests/browser/download-link.spec.js measures them); the
- * focus ring is the accent, 3:1 or more against the page. The operator's colours (branding.colors)
- * follow it, so its hash is the page's own (styleOf). The script writes a `<time>` in the
- * browser's own zone and, after the click, says that the download started and how long it can be
- * repeated.
+ * The pages' own style and script, allowed by their hashes and nothing else. Nothing of a request is
+ * in either: the script is the same text on every page, the style too, followed by the operator's
+ * colours (branding.colors), so its hash follows the configuration (styleOf). Colours: text, the
+ * muted text and the button's text on its background reach 4.5:1 in both schemes
+ * (tests/browser/download-link.spec.js measures them); the focus ring is the accent, 3:1 or more
+ * against the page. The script writes a `<time>` in the browser's own zone and, after the click, says
+ * that the download started and how long it can be repeated.
  */
 const PAGE_STYLE = ":root{color-scheme:light dark;--fg:#1f2328;--bg:#fff;--muted:#59636e;--accent:#0969da;--on-accent:#fff}@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--bg:#0d1117;--muted:#9198a1;--accent:#4493f8;--on-accent:#0d1117}}body{font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg);max-width:36rem;margin:3rem auto;padding:0 1rem;overflow-wrap:anywhere}.brand{color:var(--muted);font-size:.875rem;margin:0}h1{font-size:1.5rem;margin:.25rem 0 1rem}.file{font-weight:600;margin:0}button{font:inherit;min-height:2.75rem;padding:.5rem 1.25rem;border:0;border-radius:6px;background:var(--accent);color:var(--on-accent);cursor:pointer}button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}[role=status]{min-height:1.5em}.ref{color:var(--muted);font-size:.875rem}";
 const PAGE_SCRIPT = `for(const t of document.querySelectorAll('time[datetime]')){t.textContent=new Date(t.dateTime).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}document.querySelector('form')?.addEventListener('submit',()=>{document.getElementById('status').textContent='Downloaded once. You can repeat it for ${REPEAT_SECONDS / 60} minutes, in this browser.';document.getElementById('until')?.remove()});`;
-/** The value of a Content-Security-Policy that allows exactly this text of an inline style or script. */
-export const hashOf = (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 const SCRIPT_HASH = hashOf(PAGE_SCRIPT);
 
 /**

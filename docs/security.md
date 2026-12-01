@@ -765,8 +765,8 @@ holds a browser token, so what may run in it matters:
   `frame-ancestors 'none'`: only the server's own files, no inline script or style, no frames.
 - It escapes every stored text: `branding.name`, `branding.support` and a source's title. Its data
   is a JSON block with `<`, `>` and `&` escaped. Tests run with stored texts that try to break out.
-- It serves only its own script and style and pivotkit-element's built files, from a list made at
-  start. Its sign-in returns only to a `/live/` page of this server.
+- It serves only its own script, style and colours and pivotkit-element's built files, from a list
+  made at start. Its sign-in returns only to a `/live/` page of this server.
 - The page gets the browser token alone, never the person's tokens
   ([how it signs in](reference/records.md#records-viewer)). The token is never in an address, a
   cookie or the log.
