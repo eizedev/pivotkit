@@ -117,7 +117,10 @@ export async function viewerAssets(where = {}, made = {}) {
                 return null;
             }
             if (!read.has(name)) {
-                read.set(name, readFile(file).then(fileOf));
+                const reading = readFile(file).then(fileOf);
+                // a failed read (too many open files, the file away for a moment) is tried again by the next request, not kept until a restart
+                reading.catch(() => read.get(name) === reading && read.delete(name));
+                read.set(name, reading);
             }
             const { bytes, etag } = await /** @type {Promise<{ bytes: Buffer, etag: string }>} */ (read.get(name));
             if (known !== null && known.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) {

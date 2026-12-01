@@ -100,7 +100,8 @@ test("contrast below 4.5:1 is a warning in check-config and the start log; the s
     assert.equal(problems, 0, text);
     const facts = factsOf(text);
     assert.match(facts, /colors: light accent #f5a623, text #ffffff; dark the default/);
-    assert.match(facts, /support: IT Service Desk, https:\/\/intranet\.example\/help \(on the viewer page\)/);
+    // the support shows on the viewer page only, which is off here (viewer.test.js has it on)
+    assert.match(facts, /support: IT Service Desk, https:\/\/intranet\.example\/help \(shown nowhere: rest\.browser\.viewer is off\)/);
     assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accentText #ffffff on accent #f5a623 is 2:1/);
     assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accent #f5a623 on the report's tint #fef6e9/);
     const server = await restServer(options);

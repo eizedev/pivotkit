@@ -176,8 +176,8 @@ names the source in `records`. It is off by default. Once you grant it, this lea
 With the [browser path](reference/records.md#records-browser) the rows go to the page directly, not
 through the host application's server:
 
-- The browser token is encrypted. It holds the person's issuer, subject, profile and scopes, and the
-  claims the source's parameters are bound to. The page cannot read them.
+- The browser token is encrypted. The page cannot read [what it carries](reference/records.md#records-browser):
+  the person, the claims its source's parameters are bound to, for a code source the groups and every claim.
 - Its log line names the token's ID, never its value, and the person only with `audit.subject`.
 - A link's access level (`pk-access`) holds the maker or the group only as a keyed digest, different
   for each link. It travels in the query string like the [link's parameters](security.md#link-params).
@@ -264,7 +264,7 @@ What reaches other services, in short:
 - **The model's provider** receives what the model sees (see [the AI client](#ai-client)).
 
 Nothing goes to the pivotkit project. [Network requests](security.md#network) lists every request
-pivotkit can make.
+pivotkit can make. The help's links to the pivotkit docs open only when a person clicks one.
 
 ## Memory { #memory }
 
