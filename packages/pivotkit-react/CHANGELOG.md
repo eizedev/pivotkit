@@ -65,9 +65,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - `dist/menus.js` holds its code in a chunk it shares with the help; a host that copies `dist/` as
   a whole changes nothing ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - The menu search says how many more hits match than it shows: "12 more results. Type more to narrow
-  the search." `labels.searchMore` is a count with plural forms, and its `{count}` is the hits
-  beyond the first 8. A host's own single text applies to every count, with that number for
-  `{count}` ([#1037](https://github.com/eizedev/pivotkit/issues/1037)).
+  the search." `labels.searchMore` is a count with plural forms. Its `{count}` is now the number of
+  hits beyond the first 8, no longer the 8 shown: a host's own text that names the hits shown needs
+  new words. A host's single text still applies to every count
+  ([#1037](https://github.com/eizedev/pivotkit/issues/1037)).
 
 ### Fixed
 

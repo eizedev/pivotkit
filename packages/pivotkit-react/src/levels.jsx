@@ -481,6 +481,7 @@ function SearchHits({ hits, more, labels, onPick, onOpen, close }) {
             </MenuList>
             {more > 0 ? (
                 <p className="pk-hint" role="status" data-testid="menu-search-more">
+                    {/* the language as the locale: a menu gets no report locale, and the search compares by it too */}
                     {plural(labels.searchMore, more, { lang: labels.lang, locale: labels.lang })}
                 </p>
             ) : null}
