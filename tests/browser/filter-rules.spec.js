@@ -4,7 +4,7 @@
 // snapshot with plain JavaScript, relative to today as the browser sees it (the data is in UTC).
 import { readFileSync } from "node:fs";
 import { encodeViewLink } from "pivotkit-core/link";
-import { SNAPSHOT_DAY, chipMenu, expect, openLevel, openRules, openZones, pickItem, tableRows, test } from "./fixtures.js";
+import { SNAPSHOT_DAY, TEXTS, chipMenu, expect, openLevel, openRules, openZones, pickItem, tableRows, test } from "./fixtures.js";
 import { unpack } from "../../examples/playground/data/sources.js";
 
 const eol = unpack(JSON.parse(readFileSync(new URL("../../examples/playground/data/endoflife.json", import.meta.url), "utf8")));
@@ -371,6 +371,53 @@ for (const theme of ["light", "dark"]) for (const width of [1280, 390]) test(`sa
     await page.locator(".pk-chip-menu").screenshot({path:testInfo.outputPath("year-zero-rule.png")});
 });
 
+test("the date rule's text field shows its format, and marks a text that is no day once the typing stops #1052", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("pages/host.html");
+    await page.evaluate(async () => {
+        const React = await import("react");
+        const { createRoot } = await import("react-dom/client");
+        const { PivotReport } = await import("pivotkit-react");
+        const section = document.createElement("section");
+        section.id = "expanded-rule-report";
+        document.body.append(section);
+        createRoot(section).render(React.createElement(PivotReport, { data: [{ Date: "-000001-01-01" }, { Date: "+010000-02-29" }], height: 640, defaultView: { rows: ["Date"], values: [{ agg: "count" }], filters: [{ field: "Date", type: "compare", op: ">=", value: "+010000-02-29" }] } }));
+    });
+    await openZones(page.locator("#expanded-rule-report"));
+    await page.locator("#expanded-rule-report").getByTestId("chip-menu-Date").click();
+    await page.getByTestId("topic-filter").click();
+    const value = page.getByTestId("rule-item-value");
+    const hint = page.getByTestId("rule-item-value-hint");
+    const problem = page.getByTestId("rule-item-value-problem");
+    // the format stands under the field, and the field names it as its description
+    await expect(hint).toHaveText(TEXTS.dateHint);
+    await expect(value).toHaveAccessibleDescription(TEXTS.dateHint);
+    await expect(value).not.toHaveAttribute("aria-invalid");
+    // a day typed the way of a locale: not marked while the typing goes on
+    await value.fill("15.03.2025");
+    await expect(problem).toHaveCount(0);
+    await expect(hint).toBeVisible();
+    // the typing stopped: the problem takes the hint's place
+    await page.clock.runFor(500);
+    await expect(problem).toHaveText(TEXTS.dateInvalid);
+    await expect(hint).toHaveCount(0);
+    await expect(value).toHaveAttribute("aria-invalid", "true");
+    await expect(value).toHaveAccessibleDescription(TEXTS.dateInvalid);
+    // typing again takes the mark away until the next pause, also when it comes back to the same text
+    await value.fill("2025-0");
+    await expect(problem).toHaveCount(0);
+    await value.fill("15.03.2025");
+    await expect(problem).toHaveCount(0);
+    await value.fill("2025-0");
+    // Enter marks at once
+    await value.press("Enter");
+    await expect(problem).toBeVisible();
+    await value.fill("-000044-03-15");
+    await page.clock.runFor(500);
+    await expect(problem).toHaveCount(0);
+    await expect(hint).toBeVisible();
+    await expect(value).not.toHaveAttribute("aria-invalid");
+});
 
 test("adding a date rule reuses the field span without rescanning its items", async ({ page }) => {
     await page.goto("pages/host.html");

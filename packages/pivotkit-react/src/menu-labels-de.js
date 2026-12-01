@@ -439,6 +439,8 @@ export const de = {
     countInvalid: "Eine ganze Zahl ab 1 eingeben.",
     countMax: "Eine ganze Zahl bis {max} eingeben.",
     sizeInvalid: "Eine Zahl über 0 eingeben, etwa {example}.",
+    dateHint: "Als JJJJ-MM-TT, etwa 2025-03-15",
+    dateInvalid: "Ein Datum als JJJJ-MM-TT eingeben, etwa 2025-03-15. Jahre vor 0 mit Minus und sechs Stellen, etwa -000044-03-15.",
     valueFilterBy: "Wert",
     valueFilterOp: "Bedingung",
     valueFilterNumber: "Zahl",

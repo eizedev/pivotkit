@@ -17,6 +17,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A data bar keeps 3 px (`--pk-bar-inset`) from its cell's left and right edge, so the bars of two
   cells side by side no longer touch. See pivotkit-react's changelog
   ([#969](https://github.com/eizedev/pivotkit/issues/969)).
+- The text box of a date rule shows its format under it and marks a text that is no day. See
+  pivotkit-react's changelog ([#1052](https://github.com/eizedev/pivotkit/issues/1052)).
 - A live report whose server could not prepare the rows (its memory, or the source's own limit) says
   so, instead of naming too many values. See pivotkit-react's changelog
   ([#1095](https://github.com/eizedev/pivotkit/issues/1095)).

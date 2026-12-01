@@ -28,7 +28,7 @@ import { HelpContext } from "./help.js";
 import { Icon } from "./icons.jsx";
 import { fill, plural } from "./labels.js";
 import { useAppliedText, useLater } from "./levels.jsx";
-import { MeasurePick, NumberField, choiceIndex, fieldKeys, measuresOf, readNumber } from "./menu-fields.jsx";
+import { DateField, MeasurePick, NumberField, choiceIndex, fieldKeys, measuresOf, readNumber } from "./menu-fields.jsx";
 import { dayText, isoDay, plainRange, refLabel, relativeText, yearText } from "./names.js";
 import { numberText, parseNumber } from "./numbers.js";
 import { LayerContext, Popover } from "./popover.jsx";
@@ -474,7 +474,7 @@ function ItemRule({ rule, ctx, apply, unset, first }) {
             return <NumberField value={s[key]} onChange={(t) => change({ [key]: t }, true)} onKeyDown={keys} onBlur={later.now} problem={problem} label={label} testId={testId} className="pk-field-label pk-narrow-input" />;
         }
         if (fk.item === "date") {
-            return <input type={expandedDates ? "text" : "date"} name={`${formName}-${key}`} value={s[key]} onChange={(e) => change({ [key]: e.target.value })} aria-label={label} data-testid={testId} />;
+            return <DateField text={expandedDates} value={s[key]} onChange={(t) => change({ [key]: t })} onKeyDown={keys} label={label} testId={testId} labels={labels} />;
         }
         // a grouping: one of its items ("2022", "Mar 2025"), or the view's own when the data has it no more
         const listed = items.filter((i) => typeof i.value === "number");
