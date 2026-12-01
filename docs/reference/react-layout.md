@@ -319,7 +319,7 @@ question, by its words and by more words of a built-in question ("pdf", "undo").
 | Prop | Values |
 | --- | --- |
 | `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
-| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
+| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing (one that throws gives no link, said once in the console); `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
 | `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
 
 The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-range`, `top-n`, `sort-value`, `group-dates`, `filter-rule`,

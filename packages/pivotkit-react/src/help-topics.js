@@ -839,14 +839,21 @@ export function helpList(topics, query, lang) {
  * The address of a topic's docs. A built-in topic: the host's `docsUrl` - a base address (the page's
  * path and anchor follow it), a function of the topic's id, or false for none - else the pivotkit
  * docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
- * address, or one relative to the page, is a link; anything else (javascript:) gives none.
+ * address, or one relative to the page, is a link; anything else (javascript:) gives none. A function
+ * that throws gives none, said once in the console.
  * @param {HelpTopic | OwnTopic} topic
  * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @param {string} site  the pivotkit docs site, with a trailing slash
  * @returns {string | null}
  */
 export function docsHref(topic, docsUrl, site) {
-    const fromHost = typeof docsUrl === "function" ? docsUrl(topic.id) : null;
+    let fromHost = null;
+    try {
+        fromHost = typeof docsUrl === "function" ? docsUrl(topic.id) : null;
+    } catch {
+        // the host's mistake must not take the help down: that question shows no link
+        warnOnce("pivotkit: docsUrl threw: no docs link");
+    }
     let href;
     if ("own" in topic) {
         href = topic.docs ?? fromHost;

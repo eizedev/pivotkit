@@ -341,6 +341,12 @@ test("the docs links: the pivotkit site, the host's base URL or function, or non
     assert.equal(docsHref(topic, () => "javascript:alert(1)", site), null);
     assert.equal(docsHref(topic, "javascript:alert(1)//", site), null);
     assert.equal(docsHref({ ...topic, docs: "use/index.md#where-to-start" }, undefined, site), "https://docs.example/use/#where-to-start");
+    // a host function that throws: no link, said once however often the help asks
+    const broken = () => {
+        throw new Error("no wiki");
+    };
+    const thrown = warnings(() => [docsHref(topic, broken, site), docsHref({ id: "vpn", own: true }, broken, site)]);
+    assert.deepEqual(thrown, { value: [null, null], said: ["pivotkit: docsUrl threw: no docs link"] });
 });
 
 /** Runs `fn` with console.warn caught: what it returned, and the warnings. */
