@@ -9,6 +9,7 @@
  */
 
 import { brandingOf } from "./branding.js";
+import { colorWarnings } from "./brand-colors.js";
 import { createRequire } from "node:module";
 import { access, constants, lstat, mkdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -221,6 +222,10 @@ export async function createContext(options, runtime = {}) {
     const log = createLog(options.log ?? "info", runtime.stderr ?? process.stderr, { service: service.name, version: service.version, env });
     // the icon is read now: a file that is missing or no PNG stops the start, as check-config says
     const branding = await brandingOf(options);
+    // colours that are hard to read: said once, as check-config says it; the server starts with them
+    for (const text of colorWarnings(branding.colors)) {
+        log.warn(text);
+    }
     const registry = await createRegistry(options, { log }).catch((e) => {
         throw e?.code === "ALLOW_DIR_NOT_FOUND" || e?.code === "ALLOW_DIR_NOT_DIRECTORY" ? new ConfigError(`files.allowDirs: ${e.message.replace(/^--allow-dir /, "")}`) : e;
     });

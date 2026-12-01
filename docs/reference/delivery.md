@@ -255,9 +255,9 @@ Every answer carries these headers:
 - `Cross-Origin-Resource-Policy: same-origin`
 
 A file also carries `Content-Security-Policy: sandbox; default-src 'none'` and
-`Content-Disposition: attachment`. A page carries `default-src 'none'`, with only its own style and
-the button's script allowed by their hashes (`style-src`, `script-src`), `form-action 'self'` and
-`frame-ancestors 'none'`.
+`Content-Disposition: attachment`. A page carries `default-src 'none'`, with only its own style (with
+your [colours](branding.md#colors)) and the button's script allowed by their hashes (`style-src`,
+`script-src`), `form-action 'self'` and `frame-ancestors 'none'`.
 
 Ranges are not served. A download request takes a body of at most 1 KiB.
 

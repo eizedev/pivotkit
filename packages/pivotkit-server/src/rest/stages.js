@@ -219,13 +219,24 @@ async function serve(service, request, info) {
         response = await runOperation(service, match, request, caller, entry);
     } catch (e) {
         response = failureAnswer(service, e, routing, id);
+        entry.limit ??= limitOf(e);
     } finally {
         entered.leave();
     }
     const body = response.headers.get("content-type")?.includes("problem") ? await response.clone().json().catch(() => null) : null;
-    context.log.request({ ...entry, status: response.status, ...(body?.code ? { code: body.code } : {}), ms: Date.now() - started });
+    const { limit, ...fields } = entry;
+    context.log.request({ ...fields, status: response.status, ...(body?.code ? { code: body.code } : {}), ...(limit ? { limit } : {}), ms: Date.now() - started });
     return response;
 }
+
+/**
+ * The limit an error was over, for the request line's `limit`: the setting's name (compute.memoryMb,
+ * compute.queueMs), `source` for a source's own limit or `pattern` for a parameter's pattern check
+ * that ran out of time. The rows route names its own limits on the line (records.js).
+ * @param {unknown} error
+ * @returns {string | undefined}
+ */
+const limitOf = (error) => (error instanceof OperationError && typeof (/** @type {any} */ (error).limit) === "string" ? /** @type {any} */ (error).limit : undefined);
 
 /**
  * /openapi.json: off (rest.openapi), open, or for a signed-in caller only (the default).

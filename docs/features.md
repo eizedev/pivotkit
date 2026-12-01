@@ -264,6 +264,7 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
 - Your own name and links for intranet deployments ([your own name and links](reference/branding.md)):
     - The name people and clients see, and an icon.
     - Your own documentation address, or no documentation links at all.
+    - Your accent colour on the server's pages, and your help desk on the viewer page.
     - `/` sends a browser to your own page.
 
 ## AI clients (MCP) { #mcp }

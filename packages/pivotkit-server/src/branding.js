@@ -11,6 +11,9 @@
  *   favicon, and `/icon.png` without sign-in.
  * - `http.page.url`: `/` (and a browser that opens /mcp) is sent there instead of the built-in page,
  *   on a REST-only server too.
+ * - `branding.colors`: the accent and the text on it, light and dark, of the viewer, download and MCP
+ *   pages and the viewer page's report (brand-colors.js makes their CSS).
+ * - `branding.support`: the help the viewer page names, a name and a link.
  *
  * Every value is a string or a link the server writes; nothing here requests another server.
  */
@@ -19,6 +22,7 @@ import { readFile, stat } from "node:fs/promises";
 import { pathOf } from "./config.js";
 import { ConfigError } from "./options/shared.js";
 import { DOCS_SITE, docsOf } from "./options/branding.js";
+import { colorsOf } from "./brand-colors.js";
 
 export { DOCS_SITE, docsLink, docsOf } from "./options/branding.js";
 
@@ -69,6 +73,8 @@ export function slugOf(name) {
  * @property {string | null} docs  the documentation's base (docsOf)
  * @property {{ bytes: Buffer, src: string, width: number, height: number, path: string } | null} icon  src: a data: address
  * @property {string | null} pageUrl  where / goes (http.page.url)
+ * @property {import("./brand-colors.js").BrandColors | null} colors  the accent and the text on it (colorsOf)
+ * @property {{ name: string, url: string } | null} support  the help the viewer page names (branding.support)
  */
 
 /**
@@ -126,11 +132,15 @@ export async function iconOf(options) {
 export async function brandingOf(options) {
     const name = options.branding?.name ?? DEFAULT_NAME;
     const page = options.http?.page;
-    return { name, slug: slugOf(name), docs: docsOf(options), icon: await iconOf(options), pageUrl: typeof page === "object" && page?.url ? new URL(page.url).href : null };
+    const support = options.branding?.support;
+    return { name, slug: slugOf(name), docs: docsOf(options), icon: await iconOf(options), pageUrl: typeof page === "object" && page?.url ? new URL(page.url).href : null, colors: colorsOf(options), support: support ? { name: support.name, url: new URL(support.url).href } : null };
 }
 
+/** The branding of a configuration without any branding: pivotkit's. */
+const DEFAULT_BRANDING = Object.freeze({ name: DEFAULT_NAME, slug: DEFAULT_NAME, docs: DOCS_SITE, icon: null, pageUrl: null, colors: null, support: null });
+
 /** The branding of a context, or the defaults for a context made without one (a host's own). */
-export const brandingOfContext = (context) => /** @type {Branding} */ (context?.branding ?? { name: DEFAULT_NAME, slug: DEFAULT_NAME, docs: DOCS_SITE, icon: null, pageUrl: null });
+export const brandingOfContext = (context) => /** @type {Branding} */ (context?.branding ?? DEFAULT_BRANDING);
 
 /**
  * The answers of the branding's own routes, for a request that passed the Host check: the icon at

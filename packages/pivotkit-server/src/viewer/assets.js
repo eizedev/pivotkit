@@ -1,7 +1,8 @@
 /*
- * The viewer page's files: its own script and style (packages/pivotkit-server/viewer/) and the
- * built pivot-report element (pivotkit-element's dist/, installed next to pivotkit-server). The
- * list is made once, at start, from those two directories: a request names a file of the list or
+ * The viewer page's files: its own script and style (packages/pivotkit-server/viewer/), the
+ * operator's colours (brand.css, made from branding.colors) and the built pivot-report element
+ * (pivotkit-element's dist/, installed next to pivotkit-server). The list is made once, at start,
+ * from those two directories and the colours: a request names a file of the list or
  * gets 404, so no path of a request ever reaches the file system.
  *
  * The files' names carry no version, so a browser asks again on every use (no-cache) and gets 304
@@ -51,15 +52,16 @@ function elementDir() {
 }
 
 /**
- * Why the installed pivotkit-element cannot serve the page, or null: a version outside the range
- * pivotkit-server needs (its optional peer dependency) has a report that cannot read rows from the
- * server. Null too where it is not installed (viewerAssets' `ready` says that).
+ * The warning for an installed pivotkit-element outside the range this pivotkit-server was tested
+ * with (its optional peer dependency), or null. Such a version may well work, so the warning says
+ * it is untested and what to do if its reports show no rows. Null too where it is not installed
+ * (viewerAssets' `ready` says that).
  * @param {string | null} [file]  its package.json (tests); the one installed next to pivotkit-server
  * @returns {string | null}
  */
 export function elementProblem(file = elementPackage()) {
     const version = file ? createRequire(import.meta.url)(file).version : null;
-    return version && fitsRange(ELEMENT_RANGE, version) === false ? `pivotkit-element ${version} is installed, but the viewer page needs ${ELEMENT_RANGE}: its report cannot read rows from the server; ${ELEMENT_INSTALL}` : null;
+    return version && fitsRange(ELEMENT_RANGE, version) === false ? `pivotkit-element ${version} is installed; this pivotkit-server was tested with ${ELEMENT_RANGE}. The viewer page may work, but it is not tested with this version: if its reports show no rows, ${ELEMENT_INSTALL}` : null;
 }
 
 /**
@@ -74,12 +76,16 @@ async function filesOf(dir) {
         .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join("/"));
 }
 
+/** A file's bytes and its ETag, a digest of them. */
+const fileOf = (/** @type {Buffer} */ bytes) => ({ bytes, etag: `"${createHash("sha256").update(bytes).digest("base64url").slice(0, 27)}"` });
+
 /**
  * The viewer's files: `ready` tells whether the element is there (the page cannot show a report
  * without it); `answer(name)` is a file's answer, or null for a name the list does not hold.
  * @param {{ ownDir?: string, elementDir?: string | null }} [where]  other directories (tests)
+ * @param {Record<string, string>} [made]  files made at start, by name: their text (brand.css)
  */
-export async function viewerAssets(where = {}) {
+export async function viewerAssets(where = {}, made = {}) {
     const own = where.ownDir ?? OWN_DIR;
     const element = where.elementDir === undefined ? elementDir() : where.elementDir;
     /** @type {Map<string, string>} the published name and the file it is */
@@ -93,6 +99,10 @@ export async function viewerAssets(where = {}) {
     }
     /** @type {Map<string, Promise<{ bytes: Buffer, etag: string }>>} */
     const read = new Map();
+    for (const [name, text] of Object.entries(made)) {
+        list.set(name, name);
+        read.set(name, Promise.resolve(fileOf(Buffer.from(text))));
+    }
     return {
         ready: elementFiles.includes("index.js") && list.has("viewer.js"),
         /**
@@ -107,7 +117,7 @@ export async function viewerAssets(where = {}) {
                 return null;
             }
             if (!read.has(name)) {
-                read.set(name, readFile(file).then((bytes) => ({ bytes, etag: `"${createHash("sha256").update(bytes).digest("base64url").slice(0, 27)}"` })));
+                read.set(name, readFile(file).then(fileOf));
             }
             const { bytes, etag } = await /** @type {Promise<{ bytes: Buffer, etag: string }>} */ (read.get(name));
             if (known !== null && known.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) {

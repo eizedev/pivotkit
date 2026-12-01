@@ -1,18 +1,20 @@
 ---
-title: Your own name and links
-description: Run pivotkit-server and pivotkit-mcp under your own name - the name end users see, your own documentation address or no links at all, an icon, and your own page at / - for intranet and air-gapped deployments.
+title: Your own name, colours and links
+description: Run pivotkit-server and pivotkit-mcp under your own name - the name end users see, your own documentation address or no links at all, an icon, your accent colour on the server's pages, a support link on the viewer page, and your own page at / - for intranet and air-gapped deployments.
 ---
 
-# Your own name and links
+# Your own name, colours and links
 
 An intranet deployment can show its own name instead of pivotkit's. It can link its own copy of the
-documentation, or no documentation at all. It can also send `/` to its own page.
+documentation, or no documentation at all. Its pages can take its accent colour and name its help
+desk. It can also send `/` to its own page.
 
 - Every setting is optional. Without them, the server says pivotkit and links pivotkit.eize.dev.
 - These are names and links only. The server never requests pivotkit.eize.dev, with or without them
   ([network requests](../security.md#network)).
 - The same configuration works for `pivotkit-server serve` and `pivotkit-mcp --http`.
-- The report's colours, fonts and sizes come from its `--pk-*` tokens: [theming](theming.md).
+- On the server's own pages, only the accent changes. A report in your own page takes its colours,
+  fonts and sizes from its `--pk-*` tokens: [theming](theming.md).
 
 ## The settings { #settings }
 
@@ -21,11 +23,22 @@ documentation, or no documentation at all. It can also send `/` to its own page.
 | `branding.name` | `pivotkit` | The name end users and clients see. 1 to 60 characters, no control or direction characters |
 | `branding.docsUrl` | `https://pivotkit.eize.dev/` | The base of every documentation link the server hands out. `null`: no documentation links at all |
 | `branding.icon` | none | A PNG file of at most 64 KiB, relative to the configuration file. The icon of the MCP server and its page, served at `/icon.png` |
+| `branding.colors` | pivotkit's blue | The accent and the text on it, for light and dark, on the viewer, download and MCP pages ([colours](#colors)) |
+| `branding.support` | none | A name and a link of your help desk, on the viewer page ([support](#support)) |
 | `http.page.url` | none | `/` sends a browser to this address instead of the built-in page. A browser that opens `/mcp` goes there too |
 
 ```json
 {
-  "branding": { "name": "Sales Team", "docsUrl": null, "icon": "team-icon.png" },
+  "branding": {
+    "name": "Sales Team",
+    "docsUrl": null,
+    "icon": "team-icon.png",
+    "colors": {
+      "light": { "accent": "#0b6e4f", "accentText": "#ffffff" },
+      "dark": { "accent": "#5fd6ac", "accentText": "#0d1117" }
+    },
+    "support": { "name": "IT Service Desk", "url": "https://intranet.example/help" }
+  },
   "http": { "page": { "url": "https://intranet.example/reports-help" } }
 }
 ```
@@ -90,6 +103,37 @@ file, another format or a larger file stops the start.
   allows `data:` images.
 - `/icon.png` serves it without sign-in. Without `branding.icon`, `/icon.png` is not found.
 
+## Colours { #colors }
+
+`branding.colors` gives the server's own pages your accent colour. `light` and `dark` each take an
+`accent` and an `accentText`, the text on the accent. Both are written `#rrggbb`. A scheme you leave
+out keeps pivotkit's blue.
+
+| Page | What takes the accent |
+| --- | --- |
+| The [viewer page](records.md#records-viewer) | its buttons and links, and the report in it: tabs, buttons, focus rings, the field drop zones and the tips |
+| The [download pages](delivery.md) | the Download button and its focus ring |
+| The [MCP page](mcp.md#http) at `/` | its links, the endpoint's frame and the focus ring |
+
+- Only the accent changes. The report's zone, chart and warning colours stay, and so do the pages'
+  backgrounds and fonts.
+- No page's Content-Security-Policy is loosened. The viewer page loads the colours as a file of its
+  own, `/live/_/brand.css`. The download and MCP pages carry them in their style, which the policy
+  allows by its hash.
+- `check-config` warns when `accentText` on `accent` is below 4.5:1. So it does for `accent` on the
+  page, or on the light tint the report mixes from it for a chosen tab or a badge. The server starts
+  anyway, and its log says the same once.
+
+## Support { #support }
+
+`branding.support` names your help desk on the viewer page:
+
+- at the top right of a report: "Help: IT Service Desk", a link that opens in a new tab
+- on the page's messages, such as "Sign-in failed", above the request id
+
+`name` takes 1 to 60 characters, as `branding.name`. `url` is an absolute `https://` or `http://`
+address. The download pages and the MCP page do not show it.
+
 ## Your page at / { #page }
 
 With `http.page.url`, `/` answers 302 to your address. This also holds for a REST-only server
@@ -132,6 +176,9 @@ Branding:
   documentation links: none (branding.docsUrl null)
   icon: /srv/pivotkit/team-icon.png, 64x64 PNG
   page: / goes to https://intranet.example/reports-help, and a browser that opens /mcp too
+  colors: light accent #0b6e4f, text #ffffff; dark accent #5fd6ac, text #0d1117
+  support: IT Service Desk, https://intranet.example/help (on the viewer page)
 ```
 
-An icon the server cannot use is a `PROBLEM` there that stops the start.
+An icon the server cannot use is a `PROBLEM` there that stops the start. Colours below 4.5:1 are a
+`WARNING`.

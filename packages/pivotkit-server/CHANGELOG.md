@@ -25,14 +25,42 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   the caller answers as one that is not there. One that holds values of a field the caller sees at
   `summary` is `NOT_ALLOWED`, as for a link
   ([#694](https://github.com/eizedev/pivotkit/issues/694)).
+- The `request` log line of a `LIMIT_EXCEEDED` or `BUSY` answer names the limit in a new field
+  `limit`: `rest.records.maxRows`, `sources.<id>.records.maxRows`, `rest.records.maxCells`,
+  `compute.memoryMb`, `compute.queueMs`, `source` (a source's own limit) or `pattern` (a parameter's
+  pattern not checked in time). An operator can tell the cause of a reader's support code from the
+  log ([#1094](https://github.com/eizedev/pivotkit/issues/1094)).
+- `check-config` links the guide to the support codes of live reports in its section "Rows (REST)",
+  unless `branding.docsUrl` is `null` ([#1096](https://github.com/eizedev/pivotkit/issues/1096)).
+- When the first of several OAuth issuers (`auth.issuers`) does not load, its warning says that REST
+  and MCP name it as their authorization server meanwhile, so its people get 503 `AUTH_NOT_READY`
+  ([#1075](https://github.com/eizedev/pivotkit/issues/1075)).
+- `branding.colors` gives the server's own pages your accent colour: an `accent` and an
+  `accentText` (`#rrggbb`) for `light` and `dark`. The viewer page and its report, the download
+  pages and the MCP page take it. The viewer page loads it as a file of its own, `/live/_/brand.css`;
+  the download pages carry it in their hashed style. No page's Content-Security-Policy is loosened.
+  `check-config` and the start log warn when a pair is below 4.5:1
+  ([#1054](https://github.com/eizedev/pivotkit/issues/1054),
+  [your own name, colours and links](https://pivotkit.eize.dev/reference/branding/#colors)).
+- `branding.support` names your help desk on the viewer page, such as "Help: IT Service Desk": a link
+  at the top right of a report, and above the request id on the page's messages
+  ([#1005](https://github.com/eizedev/pivotkit/issues/1005)).
 
 ### Fixed
 
+- The warning about a pivotkit-element outside the range pivotkit-server names no longer says its
+  report cannot read rows from the server. It says the version is not tested with this
+  pivotkit-server and may work, and what to install if its reports show no rows
+  ([#1093](https://github.com/eizedev/pivotkit/issues/1093)).
 - The OpenAPI document lists 502 for every route that reads a source: the rows route,
   `GET /sources/{id}`, `POST /sources/describe` and the POST routes of views and schedules. They
   answer 502 `SOURCE_UNAVAILABLE` when the source fails or an html report's print template cannot be
   read. Render and draft also answer 502 `UPLOAD_FAILED` when the operator's store does not take the
   report ([#1106](https://github.com/eizedev/pivotkit/issues/1106)).
+- `create_link` and `POST /views/link` refuse a link only for its maker (`access.level` `me`) to the
+  viewer page when the maker signed in through another than the first entry of `auth.issuers`. The
+  viewer page signs people in at the first issuer only, so such a link never opened for its maker
+  ([#441](https://github.com/eizedev/pivotkit/issues/441)).
 
 ## [0.7.1] - 2026-11-30
 

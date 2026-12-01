@@ -9,6 +9,10 @@
  *   documentation's paths are added to; `null` for no documentation links.
  * - `branding.icon`: a PNG file of at most 64 KiB, relative to the configuration file. It is read at
  *   start (branding.js iconOf), so a missing file stops the start.
+ * - `branding.colors.light` and `.dark`: an `accent` and an `accentText`, both `#rrggbb`
+ *   (brand-colors.js); a scheme left out keeps the default colours.
+ * - `branding.support`: a `name` (the rules of branding.name) and a `url` (an absolute http:// or
+ *   https:// address), the help the viewer page names.
  * - `http.page`: the quick-start page. `false` turns it off, `{ "sources": true }` lists the source
  *   ids, `{ "url": "..." }` sends / to the operator's page instead (an absolute http:// or https://
  *   address). `sources` and `url` exclude each other: the redirect shows no page.
@@ -42,6 +46,15 @@ function nameProblems(value) {
     }
     return NOT_IN_NAME.test(value) ? ["no control or direction characters"] : [];
 }
+
+/** A colour as the settings take it: #rrggbb, so it carries no CSS and its contrast can be checked. */
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+/** What is wrong with a colour. */
+const colorProblems = (value) => (typeof value === "string" && COLOR.test(value) ? [] : ["must be a colour written #rrggbb, such as #0b6e4f"]);
+
+/** A scheme's colours: the accent and the text on it. */
+const SCHEME_COLORS = { object: { accent: { custom: colorProblems }, accentText: { custom: colorProblems } } };
 
 /**
  * What is wrong with an address a browser or a client is sent to: absolute, http:// or https://,
@@ -80,7 +93,9 @@ export const KEYS = Object.freeze({
             object: {
                 name: { custom: nameProblems },
                 docsUrl: { custom: docsUrlProblems },
-                icon: "string"
+                icon: "string",
+                colors: { object: { light: SCHEME_COLORS, dark: SCHEME_COLORS } },
+                support: { object: { name: { custom: nameProblems }, url: { custom: (/** @type {unknown} */ v) => addressProblems(v) } } }
             }
         }
     }
@@ -124,6 +139,15 @@ export const docsLink = (docs, path) => (docs === null ? null : `${docs}${path}`
  * @param {import("../config.js").ServerOptions} options
  */
 export function validate(options) {
+    for (const [scheme, set] of Object.entries(options.branding?.colors ?? {})) {
+        if (set && (set.accent === undefined || set.accentText === undefined)) {
+            throw new ConfigError(`branding.colors.${scheme}: give both accent and accentText, so the text on the accent stays readable`);
+        }
+    }
+    const support = options.branding?.support;
+    if (support && (support.name === undefined || support.url === undefined)) {
+        throw new ConfigError("branding.support: give both name and url (the viewer page names it as a link)");
+    }
     const page = options.http?.page;
     if (page && typeof page === "object" && page.url !== undefined && page.sources === true) {
         throw new ConfigError("http.page: give url (/ goes to your page) or sources (the built-in page lists them), not both");

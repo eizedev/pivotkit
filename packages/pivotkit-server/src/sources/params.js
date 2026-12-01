@@ -216,7 +216,7 @@ export function slowOn(re, length) {
 export const PARAMS_BUSY_TEXT = "params could not be checked in time; the server may be busy, try again";
 
 /** The BUSY error of a pattern check that ran out of time. */
-const busyCheck = () => Object.assign(new OperationError("BUSY", PARAMS_BUSY_TEXT, { retryable: true, retryAfter: 2 }), { reason: "params" });
+const busyCheck = () => Object.assign(new OperationError("BUSY", PARAMS_BUSY_TEXT, { retryable: true, retryAfter: 2 }), { reason: "params", limit: "pattern" });
 
 /** The compiled patterns of a declaration, made once. */
 const compiled = new WeakMap();

@@ -37,6 +37,7 @@ import { heading, idsText, plain, problem, secretText, warning } from "./format.
 import { publicOriginOf } from "../config.js";
 import { settingsOf } from "../options/downloads.js";
 import { VIEWER_PATH, VIEWER_CALLBACK_PATH } from "../viewer.js";
+import { isViewerLink } from "../viewer/pages.js";
 import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../viewer/assets.js";
 import { docsLink, docsOf } from "../options/branding.js";
 import { requiredScopesOf } from "../scopes.js";
@@ -48,13 +49,7 @@ import { countText } from "../text.js";
  */
 function viewerLinks(options) {
     return Object.entries(options.sources ?? {})
-        .filter(([, s]) => {
-            try {
-                return typeof s.link === "string" && new URL(s.link).pathname.startsWith(`${VIEWER_PATH}/`);
-            } catch {
-                return false;
-            }
-        })
+        .filter(([, s]) => isViewerLink(s.link, publicOriginOf(options)))
         .map(([id]) => id);
 }
 
@@ -173,12 +168,12 @@ async function viewerItems(options, runtime) {
         items.push(warning(`output.downloads.signIn.scopes does not ask for ${missing.join(" ")} (rest.requiredScopes): the REST service refuses the sign-in's access token, so every person gets "no access" on the viewer page`));
     }
     // other directories (tests) name no installed package whose version could be read
-    const tooOld = runtime.viewerFiles ? null : elementProblem();
+    const untested = runtime.viewerFiles ? null : elementProblem();
     if (!(await viewerAssets(runtime.viewerFiles)).ready) {
         const how = docsLink(docsOf(options), "reference/records/#records-viewer");
         items.push(warning(`the viewer page needs pivotkit-element and answers 503 until it is there; ${ELEMENT_INSTALL}${how ? `; see ${how}` : ""}`));
-    } else if (tooOld) {
-        items.push(warning(tooOld));
+    } else if (untested) {
+        items.push(warning(untested));
     }
     return items;
 }

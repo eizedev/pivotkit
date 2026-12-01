@@ -4,11 +4,13 @@
  * No script, no external resource, every value escaped; it is served without authentication, so it
  * holds nothing the operator has not chosen to show. The operator's branding (pivotkit-server's
  * branding.js) names it, keys the client configurations, gives its favicon (a data: address) and its
- * documentation links, which it leaves out when the operator set no documentation.
+ * documentation links, which it leaves out when the operator set no documentation. The operator's
+ * colours (branding.colors) colour its links, the endpoint's frame and the focus ring; without them
+ * the page stays neutral. Its style is allowed by its hash only (pageStyle).
  */
 
 import { OPERATIONS } from "pivotkit-report/operations";
-import { docsLink } from "pivotkit-server/internal";
+import { docsLink, hashOf, pageColorsCss } from "pivotkit-server/internal";
 
 /** Text as HTML. */
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -16,12 +18,35 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 /** A block of code to copy. */
 const code = (text) => `<pre><code>${esc(text)}</code></pre>`;
 
+/** The page's own style: neutral colours that reach 4.5:1 in both schemes. */
+const STYLE = `
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --box: #f6f8fa; --line: #d1d9e0; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --box: #161b22; --line: #3d444d; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 1.5rem; margin: 0 0 .25rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+p.muted { color: var(--muted); margin-top: 0; }
+pre { background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+code { font: 14px/1.4 ui-monospace, monospace; }
+a { color: inherit; }
+`;
+
+/** What the operator's accent colours: the links, the endpoint's frame and the focus ring. */
+const ACCENT_RULES = "a{color:var(--accent)}.endpoint{border-color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}";
+
 /**
- * The page's Content-Security-Policy: inline style, and with the operator's icon (branding.icon) an
- * image as a data: address, nothing else.
+ * The page's style: its own, and with the operator's colours (branding.colors) those and what takes
+ * them.
  * @param {import("pivotkit-server").Branding} branding
  */
-export const pageCsp = (branding) => `default-src 'none'; style-src 'unsafe-inline';${branding.icon ? " img-src data:;" : ""} base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+const pageStyle = (branding) => (branding.colors ? `${STYLE}${pageColorsCss(branding.colors)}${ACCENT_RULES}\n` : STYLE);
+
+/**
+ * The page's Content-Security-Policy: its style by its hash, and with the operator's icon
+ * (branding.icon) an image as a data: address, nothing else.
+ * @param {import("pivotkit-server").Branding} branding
+ */
+export const pageCsp = (branding) => `default-src 'none'; style-src ${hashOf(pageStyle(branding))};${branding.icon ? " img-src data:;" : ""} base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 /** The documentation links at the page's foot: their words and their paths on the site. */
 const DOC_LINKS = Object.freeze([
@@ -55,21 +80,11 @@ export function quickStartPage({ endpoint, version, auth, issuer, sources, brand
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(name)} MCP server</title>${icon}
-<style>
-:root { color-scheme: light dark; --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --box: #f6f8fa; --line: #d1d9e0; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --box: #161b22; --line: #3d444d; } }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
-h1 { font-size: 1.5rem; margin: 0 0 .25rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
-p.muted { color: var(--muted); margin-top: 0; }
-pre { background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
-code { font: 14px/1.4 ui-monospace, monospace; }
-a { color: inherit; }
-</style></head>
+<style>${pageStyle(branding)}</style></head>
 <body><main>
 <h1>${esc(name)} MCP server</h1>
 <p class="muted">Version ${esc(version)}. An MCP server for pivot reports: an AI client describes data sources, writes and checks report views and has reports made into files or links. Through ${esc(name)} it reads only what the operator's policy shows.</p>
-<h2>Endpoint</h2>${code(endpoint)}
+<h2>Endpoint</h2><pre class="endpoint"><code>${esc(endpoint)}</code></pre>
 <p>${authText}</p>
 <h2>Claude Code</h2>${code(claudeCode)}
 <h2>VS Code (.vscode/mcp.json)</h2>${code(JSON.stringify(vscode, null, 2))}

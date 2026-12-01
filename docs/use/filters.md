@@ -135,9 +135,12 @@ Your browser cannot play this video. The caption below says what it shows.
 ??? info "Good to know"
     - **A date compares its day.** "is before Mar 1, 2022" keeps every row of 28 February, whatever its
       time.
-    - **Dates before year 1 or after 9999** get a text box instead of a date picker. Type the day with
-      a sign and a six-digit year: `-000001-01-01` or `+010000-01-01`. A rule on a day in year 0000
-      or earlier also keeps the text box. The rule's summary names the era: "Jan 1, 2 BC".
+    - **Dates before year 1 or after 9999** get a text box instead of a date picker. The line under it
+      gives the format: `2025-03-15`. A year before 0 or after 9999 takes a sign and six digits:
+      `-000001-01-01` or `+010000-01-01`. A text that is no day turns red a moment after you stop
+      typing, or when you press Enter or leave the box, and the rule waits until the day is complete.
+      A rule on a day in year 0000 or earlier also keeps the text box. The rule's summary names the
+      era: "Jan 1, 2 BC".
     - **Names ignore case and extra spaces.** "SERVER" matches "Server".
     - **A total names its value.** With several values in the report you pick one; with no value, the
       rule counts rows ("Count of rows"). A rule whose value has left the report keeps it.

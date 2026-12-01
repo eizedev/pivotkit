@@ -471,6 +471,11 @@ test("limits: requests of one caller at once, the client's address behind a prox
         assert.ok(refused.length > 0, all.map((r) => r.status).join(","));
         assert.equal(refused[0].data.code, "BUSY");
         assert.equal(refused[0].headers.get("retry-after"), "5");
+        // #1094: each such request line names the setting the request ran into
+        const lines = busy.log.filter((l) => l.event === "request" && l.code === "BUSY");
+        assert.equal(lines.length, refused.length);
+        assert.ok(lines.every((l) => l.limit === "compute.queueMs"), JSON.stringify(lines));
+        assert.equal(refused[0].data.limit, undefined, "never in the answer");
     } finally {
         await busy.close();
     }
