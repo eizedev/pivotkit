@@ -281,7 +281,7 @@ function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto",
 function FailedState({ failed, labels, locale }) {
     const failure = /** @type {NonNullable<typeof failed.failure>} */ (failed.failure);
     return failed.mod ? (
-        <failed.mod.ServerMessage failure={failure} labels={labels} locale={locale} onRetry={failed.retry} />
+        <failed.mod.ServerMessage failure={failure} labels={labels} locale={locale} onRetry={failed.retry} retrying={failed.retrying} handoffRef={failed.handoffRef} />
     ) : (
         <div className="pk-server-full" role="alert" data-testid="server-state" data-state={failure.state}>
             <div className="pk-empty">
@@ -302,7 +302,7 @@ function LiveBanner({ live, labels, locale }) {
     if (!live?.failure || !live.mod) {
         return null;
     }
-    return <live.mod.ServerBanner failure={live.failure} labels={labels} locale={locale} onRetry={live.retry} shownAt={live.loadedAt} />;
+    return <live.mod.ServerBanner failure={live.failure} labels={labels} locale={locale} onRetry={live.retry} shownAt={live.loadedAt} retrying={live.retrying} handoffRef={live.handoffRef} />;
 }
 
 /**

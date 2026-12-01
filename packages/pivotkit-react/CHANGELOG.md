@@ -15,6 +15,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A live report keeps its message or banner while it reads again after **Try again** or its own try
+  after a busy server, and keeps the rows it shows. "Loading again…" (`unreachable.retrying`) takes
+  the button's place and the focus. When the read fails again the focus goes back to **Try again**,
+  and when rows come it goes to the table. The report's own try moves the focus only when it was
+  in the message ([#1039](https://github.com/eizedev/pivotkit/issues/1039)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table, instead of the locale's: a German UI under `locale="en-US"` gets German
   words, and English labels under `locale="de-DE"` get English ones ([#950](https://github.com/eizedev/pivotkit/issues/950)).

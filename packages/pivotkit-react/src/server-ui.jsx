@@ -7,11 +7,15 @@
  * - ServerBanner: above the report while it shows rows already and reading them again failed
  *   (variant B). It says from when the rows shown are.
  * - SlowLine: over the waiting report's skeleton, after a few seconds (use-server-rows.js).
+ * - While the request is read again (Try again, the automatic try after a busy answer), the message or
+ *   banner stays and a line "Loading again…" takes the button's place (variant A of #1039). It takes
+ *   the focus when the person chose Try again or the focus was in the message; when the read fails
+ *   again, the focus goes back to Try again, and when rows come, to the table (use-server-rows.js).
  *
  * The texts are server-labels.js's. Every colour is a --pk-* token (styles.css: .pk-server-*).
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { serverLabels, stateWords } from "./server-labels.js";
 
@@ -46,6 +50,8 @@ const LOOK = Object.freeze({
  * @property {string} locale
  * @property {() => void} onRetry
  * @property {number | null} [shownAt]
+ * @property {boolean} [retrying]  the request is read again: "Loading again…" in place of the button
+ * @property {{ current: import("./use-server-rows.js").Handoff | null }} [handoffRef]  where the rows that come take the focus
  */
 
 /**
@@ -74,11 +80,66 @@ function useSecondsLeft(at) {
 }
 
 /**
+ * The focus while the request is read again: to "Loading again…" when the person chose Try again or
+ * the focus was in the message, back to Try again (or the heading) when it failed again; where it
+ * moved, `handoffRef` keeps the report's place, so the rows that come give it to the table.
+ * @param {boolean} retrying
+ * @param {{ current: import("./use-server-rows.js").Handoff | null } | undefined} handoffRef
+ */
+function useRetryFocus(retrying, handoffRef) {
+    const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+    const statusRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
+    const backRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+    const titleRef = useRef(/** @type {HTMLHeadingElement | null} */ (null));
+    // the focus is in the message, or Try again was chosen (a click does not focus a button in
+    // Safari): kept by the events, since the button that had the focus is gone when the line shows
+    const insideRef = useRef(false);
+    const movedRef = useRef(false);
+    useLayoutEffect(() => {
+        const box = boxRef.current;
+        if (retrying && box && insideRef.current) {
+            statusRef.current?.focus();
+            movedRef.current = true;
+            const root = box.closest(".pk-root");
+            if (handoffRef && root?.parentNode) {
+                handoffRef.current = { parent: root.parentNode, index: [...root.parentNode.childNodes].indexOf(root) };
+            }
+        } else if (!retrying && movedRef.current) {
+            movedRef.current = false;
+            if (handoffRef) {
+                handoffRef.current = null;
+            }
+            (backRef.current ?? titleRef.current)?.focus();
+        }
+    }, [retrying, handoffRef]);
+    return {
+        boxRef,
+        statusRef,
+        backRef,
+        titleRef,
+        chosen: () => {
+            insideRef.current = true;
+        },
+        onFocus: () => {
+            insideRef.current = true;
+        },
+        // the focus went elsewhere: to another element, or to nothing by a click beside the message
+        // (a button taken out of the page loses it too, but is no longer in the page then)
+        onBlur: (/** @type {React.FocusEvent} */ e) => {
+            if (e.relatedTarget ? !e.currentTarget.contains(/** @type {Node} */ (e.relatedTarget)) : e.target.isConnected) {
+                insideRef.current = false;
+            }
+        }
+    };
+}
+
+/**
  * The words and the button of a state.
  * @param {StateProps & { compact?: boolean }} props
  */
-function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact = false }) {
+function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact = false, retrying = false, handoffRef }) {
     const t = serverLabels(labels);
+    const { boxRef, statusRef, backRef, titleRef, chosen, onFocus, onBlur } = useRetryFocus(retrying, handoffRef);
     const left = useSecondsLeft(failure.retryAt);
     const w = stateWords(failure, t, { locale, lang: labels.lang, shownAt, left });
     const look = LOOK[failure.state] ?? LOOK.unreachable;
@@ -88,8 +149,22 @@ function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact =
                 <Icon name="reset" />
                 <span className="pk-btn-text">{t.expired.action}</span>
             </button>
+        ) : retrying ? (
+            <p className="pk-server-retrying" role="status" tabIndex={-1} ref={statusRef} data-testid="server-retrying">
+                <span className="pk-server-spinner" aria-hidden="true" />
+                {t.unreachable.retrying}
+            </p>
         ) : w.action === "retry" ? (
-            <button type="button" className={`pk-btn${compact ? "" : " pk-primary"}`} onClick={onRetry} data-testid="server-retry">
+            <button
+                type="button"
+                className={`pk-btn${compact ? "" : " pk-primary"}`}
+                ref={backRef}
+                onClick={() => {
+                    chosen();
+                    onRetry();
+                }}
+                data-testid="server-retry"
+            >
                 <Icon name="reset" />
                 <span className="pk-btn-text">{t.unreachable.action}</span>
             </button>
@@ -99,8 +174,10 @@ function StateBody({ failure, labels, locale, onRetry, shownAt = null, compact =
             <span className={`pk-server-mark pk-server-${look.tone}`} aria-hidden="true">
                 <Icon d={look.icon} size={compact ? 18 : 26} />
             </span>
-            <div className="pk-server-words">
-                <h2 className="pk-server-title">{w.title}</h2>
+            <div className="pk-server-words" ref={boxRef} onFocus={onFocus} onBlur={onBlur}>
+                <h2 className="pk-server-title" tabIndex={-1} ref={titleRef}>
+                    {w.title}
+                </h2>
                 {w.said ? (
                     <>
                         <p className="pk-server-text" aria-hidden="true" data-testid="server-countdown">
