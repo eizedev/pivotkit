@@ -41,7 +41,7 @@
        resolves it) */
     --pk-radius-card: 8px;
     --pk-radius-chart: var(--pk-radius-xs);
-    /* the room between a data bar and its cell's left and right edge, so neighbouring bars never touch */
+    /* the room between a data bar and its cell's left and right edge: keeps neighbouring bars apart */
     --pk-bar-inset: 3px;
     /* the code font of the JSON text field (a view or a template pasted) */
     --pk-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
