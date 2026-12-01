@@ -104,6 +104,7 @@ size through the element.
 | `--pk-focus-width`<br>`--pk-focus-offset`<br>`--pk-glow-width`<br>`--pk-ring-width` | The focus ring's width and its gap to the control (in a list, a cell or a segmented button it sits inside the control, as wide); the soft ring around a focused text field and a zone a field is dragged over; the inset ring of a zone a field is dropped on to remove it (a clickable cell's hover ring is three quarters of it, a file drop's one and a half) | `2px`<br>`2px`<br>`3px`<br>`2px` | as light |
 | `--pk-shadow`<br>`--pk-shadow-lg` | Chips and buttons; popovers, drawer, drag preview | see `styles.css` | see `styles.css` |
 | `--pk-row-h` | Height of a table row | `2.45em` | as light |
+| `--pk-bar-inset` | The room between a data bar and its cell's left and right edge, so the bars of two cells side by side never touch. The HTML report takes it too; the Excel export draws Excel's own bars | `3px` | as light |
 | `--pk-panel-w` | Width of the field list; at most 284 px in the medium layout | `288px` | as light |
 | `--pk-rail-w` | Width of the field list collapsed to a rail | `40px` | as light |
 | `--pk-section-rule`<br>`--pk-section-space` | The section of the zones ("Fields in the report"): the rules above and below it; the space between a rule and the heading row, and between the row and the open zones | `var(--pk-border)`<br>`4px` | as light |

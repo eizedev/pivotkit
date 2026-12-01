@@ -15,6 +15,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A data bar keeps 3 px from its cell's left and right edge, so the bars of two cells side by side
+  no longer touch and read as one bar. The new token `--pk-bar-inset` sets the room. The Excel
+  export is unchanged ([#969](https://github.com/eizedev/pivotkit/issues/969)).
 - Export's HTML report and the page to print write their filters and summary in the labels'
   language, as their table, instead of the locale's: a German UI under `locale="en-US"` gets German
   words, and English labels under `locale="de-DE"` get English ones ([#950](https://github.com/eizedev/pivotkit/issues/950)).

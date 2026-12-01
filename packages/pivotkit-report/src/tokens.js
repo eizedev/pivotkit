@@ -80,11 +80,13 @@ export const WEIGHT_TOKENS = Object.freeze({
 });
 
 /**
- * The corners the report draws, the same in both themes: the chart's card, as pivotkit-react's tooltip
- * (test/tokens.test.js compares them).
+ * The shapes the report draws, the same in both themes: the corners of the chart's card, as
+ * pivotkit-react's tooltip, and the room between a data bar and its cell's edges, as pivotkit-react's
+ * table (test/tokens.test.js compares them).
  */
 export const SHAPE_TOKENS = Object.freeze({
-    "--pk-radius-card": "8px"
+    "--pk-radius-card": "8px",
+    "--pk-bar-inset": "3px"
 });
 
 /**
