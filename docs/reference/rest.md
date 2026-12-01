@@ -246,10 +246,9 @@ handles these [errors](#errors):
 - 403 `NOT_ALLOWED`: the view holds values of a field the caller sees at `summary`, or at
   `values` only by the [automatic rule](mcp.md#auto-values) ([what a caller learns](sources.md#views)).
 - 403 `INSUFFICIENT_SCOPE`: the token lacks a scope `auth.toolScopes` gives `describe_source`.
-- 403 `FILES_NOT_ALLOWED`: a `file:` id, as on every route.
 - 404 `SOURCE_NOT_FOUND`: no such source, or one the caller lacks the scopes for.
-- 401 `INVALID_TOKEN` without a sign-in, 405 `METHOD_NOT_ALLOWED` for a POST, and 429 and 503 as
-  on every route.
+- As on every route: 401 `INVALID_TOKEN` without a sign-in, 403 `FILES_NOT_ALLOWED` for a `file:`
+  id, 405 `METHOD_NOT_ALLOWED` for a POST, 429 and 503.
 
 ### Row count and data date in the list { #source-list }
 
@@ -656,7 +655,8 @@ when, where it is known.
   code source's `SourceError`, or from an HTTP source's backend that answered 400 or 422, or 401,
   403 or 404 for a source with parameters.
 - `UPLOAD_FAILED`: as the store's failure is.
-- 503 `BUSY`, for each of [its causes](#error-busy): `true`.
+- 503 `BUSY` for a [large body](#data) while two are read already, for a parameter's pattern that
+  could not be checked in time, or for a [rows request](records.md#records-limits) beyond the limit: `true`.
 
 Every other error carries no `retryable`. This includes a limit of a source's settings
 (`LIMIT_EXCEEDED`, `http.maxBytes` or `http.maxPages`).
