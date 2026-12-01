@@ -245,9 +245,10 @@ and takes the scopes of `describe_source`. A page handles these [errors](#errors
 - 403 `NOT_ALLOWED`: the view holds values of a field the caller sees at `summary`
   ([what a caller learns](sources.md#views)).
 - 403 `INSUFFICIENT_SCOPE`: the token lacks a scope `auth.toolScopes` gives `describe_source`.
+- 403 `FILES_NOT_ALLOWED`: a `file:` id, as on every route.
 - 404 `SOURCE_NOT_FOUND`: no such source, or one the caller lacks the scopes for.
-- 401 `INVALID_TOKEN` without a sign-in, 405 `METHOD_NOT_ALLOWED` for a method other than `GET` or
-  `HEAD`, and 429 and 503 as on every route.
+- 401 `INVALID_TOKEN` without a sign-in, 405 `METHOD_NOT_ALLOWED` for a POST, and 429 and 503 as
+  on every route.
 
 ### Row count and data date in the list { #source-list }
 
@@ -308,8 +309,8 @@ shape in `policy.profiles`. A caller gets one profile, the first of these that n
    profiles name none.
 5. `auth.defaultProfile`, for every signed-in caller (a static token without a profile too).
 
-Without any of these, a caller gets the sources' own policy, or a 403 with `auth.groupProfiles`
-(see `defaultProfile` below). Profiles are never merged.
+Without any of these, a caller gets the sources' own policy. With `auth.groupProfiles`, a signed-in
+person gets a 403 instead (see `defaultProfile` below). Profiles are never merged.
 
 The server lays the profile over each source's policy:
 
@@ -850,8 +851,8 @@ It is one configuration for both endpoints. Only the REST service reads `rest.*`
 endpoint reads `http.allowOrigins` and shows the page of `http.page`. `http.page.url` sends `/` to
 your own page on a REST-only server too ([your own name and links](branding.md#page)).
 
-`/healthz` answers `{ "ok": true }` while the process runs. `/readyz` answers 200 when the server can
-take work, and 503 otherwise:
+`/healthz` and `/readyz` answer `GET` and `HEAD`. `/healthz` answers `{ "ok": true }` while the
+process runs. `/readyz` answers 200 when the server can take work, and 503 otherwise:
 
 - The 200 answer is `{ "ok": true, "checks": { "auth": true, "workers": true, "output": true } }`:
   an OAuth issuer loaded ([of several](sign-in.md#issuers), one), workers up, the output directory
@@ -859,7 +860,6 @@ take work, and 503 otherwise:
 - The 503 answer has `reason` in fixed words (`"the OAuth issuer's metadata is not loaded; see the log"`).
 - Both name the OAuth issuers not loaded yet in `waiting`, by their option: `["auth.issuer"]` with
   one issuer, `["auth.issuers[1].issuer"]` with several.
-- Both answer `HEAD` too.
 
 On SIGTERM or SIGINT, the server takes no new connection. It lets running requests finish for up to
 `http.graceMs` (25 seconds by default).
