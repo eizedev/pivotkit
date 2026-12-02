@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Show me** goes on to the next step when the reader clicks the ringed control in a host that
+  mounts the report with React 18's legacy `ReactDOM.render`, as PowerShell Universal does. Before,
+  such a click ended the guide in three questions: filtering, grouping dates, grouping numbers into
+  ranges ([#1190](https://github.com/eizedev/pivotkit/issues/1190)).
+
 ## [0.13.0] - 2026-12-01
 
 ### Added

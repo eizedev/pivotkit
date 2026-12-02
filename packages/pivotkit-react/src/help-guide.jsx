@@ -89,6 +89,13 @@ function useMarked(root, layer, guide, act) {
     // first render on (an effect would leave the last step's control for one frame)
     const [marked, setMarked] = useState(/** @type {{ el: HTMLElement | null, guide: unknown }} */ ({ el: null, guide: null }));
     const step = guide.steps[guide.at];
+    // the step shown now, from its commit on. A legacy root (ReactDOM.render, as PowerShell Universal
+    // mounts the report) commits the step a click took inside that click, but cleans up the step
+    // before only later: its watch, still running, would find no mark and end the guide.
+    const shown = useRef(guide);
+    useIsoLayoutEffect(() => {
+        shown.current = guide;
+    }, [guide]);
     useEffect(() => {
         if (!root) {
             return undefined;
@@ -101,6 +108,9 @@ function useMarked(root, layer, guide, act) {
         let since = performance.now();
         const clicked = new Set();
         const check = () => {
+            if (shown.current !== guide) {
+                return;
+            }
             const el = stepElement(root, layer, step, true);
             if (found && !el && step.via) {
                 // gone with its menu's first level (the reader saves a view): waits, opens it again
@@ -166,7 +176,7 @@ function useMarked(root, layer, guide, act) {
         check();
         const timer = setInterval(() => {
             check();
-            if (!found && performance.now() - since > WAIT_MS) {
+            if (shown.current === guide && !found && performance.now() - since > WAIT_MS) {
                 act.current.end();
             }
         }, 250);

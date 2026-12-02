@@ -2,7 +2,8 @@
 // list has a search and the questions in their groups; every question's Show me walks its steps, each
 // control marked by a ring of its own, enabled and visible, the card at it, at desktop and phone width,
 // light and dark, English and German, the report changed only by the reader's click or "Do it for me";
-// a field the question needs is added first, greyed-out controls are explained; Escape ends it; More holds
+// a field the question needs is added first, greyed-out controls are explained; the reader's clicks take
+// the steps under a legacy React root too (as PowerShell Universal mounts it); Escape ends it; More holds
 // the help and its button's switch; help={false} and help="more"; a host's docsUrl in every link;
 // the web component's shadow root; a host's own questions (helpTopics): listed first, a built-in one
 // left out, past HELP_LIST only by the search, their own links, and Show me on an element of the page
@@ -10,6 +11,7 @@
 // test/help.test.js what Show me plans for each question and how helpTopics is checked.
 import { animationsSettled, expect, test, textOf, toolbar, twoFrames, TEXTS } from "./fixtures.js";
 import { HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS } from "../../packages/pivotkit-react/src/help-topics.js";
+import { mountReport } from "./chart/report.js";
 
 const PHONE = { width: 390, height: 844 };
 /** The ring's colour in each theme (styles.css: --pk-guide-ring). */
@@ -307,6 +309,33 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await expect(page.locator('[data-testid="level-filter"]')).toBeVisible();
     await expect(page.locator("[data-pk-guided], [data-pk-guide-origin]")).toHaveCount(0);
 });
+
+// PowerShell Universal mounts the report with the legacy ReactDOM.render: there the step a click takes
+// commits inside the click, before the step before stops watching its control (#1190)
+for (const legacy of [false, true]) {
+    for (const lang of ["en", "de"]) {
+        test(`Show me by pointer: a click on each ringed control takes the step, to the last one, ${legacy ? "legacy root" : "createRoot"}, ${lang} (#1190)`, async ({ page }) => {
+            test.skip(legacy && process.env.PIVOTKIT_REACT === "19", "React 19 has no ReactDOM.render");
+            await page.goto("pages/host.html");
+            // a field in Rows to filter, a date not placed yet: group-dates adds it first
+            const rows = Array.from({ length: 24 }, (_, i) => ({ Region: ["East", "West", "North"][i % 3], Created: new Date(Date.UTC(2024, i % 12, 1 + i)), Revenue: 10 * i }));
+            for (const [id, steps] of [["filter", 3], ["group-dates", 5]]) {
+                await mountReport(page, { id: "guided", rows, view: { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }] }, height: 700, legacy, props: { locale: lang === "de" ? "de-DE" : "en-US" } });
+                const report = page.locator("#guided");
+                await expect(report.getByTestId("pivot-table")).toBeVisible();
+                await report.getByTestId("help").click();
+                await report.getByTestId(`help-${id}`).click();
+                await report.getByTestId("help-show").click();
+                for (let n = 1; n <= steps; n++) {
+                    await expect(page.getByTestId("help-card-count"), `${id}: step ${n}`).toHaveText(HELP_TEXTS[lang].stepOf.replace("{n}", String(n)).replace("{m}", String(steps)));
+                    if (n < steps) await page.locator("[data-pk-guided]").click();
+                }
+                await page.getByTestId("help-done").click();
+                await expect(page.getByTestId("help-card")).toHaveCount(0);
+            }
+        });
+    }
+}
 
 test("a short window, the menu over the chip: the origin's ring goes to the menu's head, never over its entries (UX review)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });

@@ -33,15 +33,17 @@ export const chartHeight = (page) => ((page.viewportSize()?.width ?? 1280) < 640
  * nothing reads its chart. The page keeps what the report reports: its views in window.__views, with
  * `cellClicks` its onCellClick calls in window.__cellClicks ({ row, col, count }), with `exports` its
  * onExport calls in window.__exports ({ kind, fileName, type }). window.__rerender(changes) renders
- * the same report again in place with some props changed (`theme`).
+ * the same report again in place with some props changed (`theme`). `legacy` mounts it with React 18's
+ * legacy `ReactDOM.render`, as PowerShell Universal does (React 19 has none), on the first mount of `id`.
  * @param {import("@playwright/test").Page} page
- * @param {{ id: string, rows: object[], view: object, theme?: string, height: number, cellClicks?: boolean, exports?: boolean, props?: object }} report
- *   `props`: more props of PivotReport (colorMap, drillDown), as data
+ * @param {{ id: string, rows: object[], view: object, theme?: string, height: number, cellClicks?: boolean, exports?: boolean, legacy?: boolean, props?: object }} report
+ *   `props`: more props of PivotReport (colorMap, drillDown, locale), as data
  */
-export async function mountReport(page, { id, rows, view, theme = "light", height, cellClicks = false, exports = false, props = {} }) {
+export async function mountReport(page, { id, rows, view, theme = "light", height, cellClicks = false, exports = false, legacy = false, props = {} }) {
     await page.evaluate(
-        async ({ id, rows, view, theme, height, cellClicks, exports, props }) => {
+        async ({ id, rows, view, theme, height, cellClicks, exports, legacy, props }) => {
             const React = await import("react");
+            const ReactDOM = await import("react-dom");
             const { createRoot } = await import("react-dom/client");
             const { PivotReport } = await import("pivotkit-react");
             window.__roots ??= {};
@@ -49,7 +51,7 @@ export async function mountReport(page, { id, rows, view, theme = "light", heigh
                 const el = document.createElement("section");
                 el.id = id;
                 document.body.prepend(el);
-                window.__roots[id] = createRoot(el);
+                window.__roots[id] = legacy ? { render: (node) => ReactDOM.render(node, el) } : createRoot(el);
             }
             const root = window.__roots[id];
             root.render(null);
@@ -71,7 +73,7 @@ export async function mountReport(page, { id, rows, view, theme = "light", heigh
             window.__rerender = (changes) => root.render(React.createElement(PivotReport, { ...all, ...changes }));
             root.render(React.createElement(PivotReport, all));
         },
-        { id, rows, view, theme, height, cellClicks, exports, props }
+        { id, rows, view, theme, height, cellClicks, exports, legacy, props }
     );
 }
 
