@@ -317,13 +317,15 @@ for (const legacy of [false, true]) {
         test(`Show me by pointer: a click on each ringed control takes the step, to the last one, ${legacy ? "legacy root" : "createRoot"}, ${lang} (#1190)`, async ({ page }) => {
             test.skip(legacy && process.env.PIVOTKIT_REACT === "19", "React 19 has no ReactDOM.render");
             await page.goto("pages/host.html");
-            // a field in Rows to filter, a date not placed yet: group-dates adds it first
+            // a field in Rows to filter; a date and a number not in Rows or Columns: Show me adds them first
             const rows = Array.from({ length: 24 }, (_, i) => ({ Region: ["East", "West", "North"][i % 3], Created: new Date(Date.UTC(2024, i % 12, 1 + i)), Revenue: 10 * i }));
-            for (const [id, steps] of [["filter", 3], ["group-dates", 5]]) {
+            for (const [id, steps] of [["filter", 3], ["group-dates", 5], ["number-ranges", 4]]) {
                 await mountReport(page, { id: "guided", rows, view: { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }] }, height: 700, legacy, props: { locale: lang === "de" ? "de-DE" : "en-US" } });
                 const report = page.locator("#guided");
                 await expect(report.getByTestId("pivot-table")).toBeVisible();
                 await report.getByTestId("help").click();
+                // a question not listed first: by the search
+                if (!(await report.getByTestId(`help-${id}`).count())) await report.getByTestId("help-search").fill(HELP_TOPICS.find((t) => t.id === id).question[lang]);
                 await report.getByTestId(`help-${id}`).click();
                 await report.getByTestId("help-show").click();
                 for (let n = 1; n <= steps; n++) {

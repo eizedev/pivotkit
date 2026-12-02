@@ -68,7 +68,7 @@ npm run bench:browser                                     # benchmark, 100k to 1
 - A new test takes the report's English texts by key: `TEXTS` and `textOf` in `fixtures.js`.
   A change of wording then breaks no test. Nearly all specs still spell the words out (only a few take them by key) and fail on a wording change.
 - The chart specs are in `chart/`. A topic the unit tests of pivotkit-core or pivotkit-react also test has the same filename.
-- `chart/report.js` mounts a report on the host page (`mountReport`), waits for its chart (`chartOf`) and finds where ECharts drew its marks.
+- `chart/report.js` mounts a report on the host page (`mountReport`, with `legacy` under React 18's `ReactDOM.render` as PowerShell Universal mounts it), waits for its chart (`chartOf`) and finds where ECharts drew its marks.
   `labels.spec.js` mounts a report of its own: its view is controlled (`view`, not `defaultView`).
 - A test that measures layout waits until the layout has settled.
   `animationsSettled(page)` in `fixtures.js` waits until no animation runs.
