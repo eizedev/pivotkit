@@ -115,6 +115,15 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### From 0.13.0 to 0.13.1 { #from-0-13-0 }
+
+A patch release: pivotkit-react and pivotkit-element move from 0.13.0 to 0.13.1. The other
+packages stay at their versions of the 0.13.0 round, and pivotkit-server 0.8.0 takes
+pivotkit-element 0.13.1 for the [viewer page](../reference/records.md#records-viewer). No change
+needs an action: **Show me** goes on after the reader's click in a host that mounts the report with
+React 18's legacy `ReactDOM.render`, such as PowerShell Universal. Coming from 0.12, read
+[From 0.12 to 0.13](#from-0-12) too.
+
 ### From 0.12 to 0.13 { #from-0-12 }
 
 Every package moves one minor with this release: pivotkit-core, pivotkit-react and pivotkit-element

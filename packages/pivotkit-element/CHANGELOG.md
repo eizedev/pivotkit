@@ -6,6 +6,13 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-02
+
+### Changed
+
+- Bundles pivotkit-react 0.13.1 ([#1190](https://github.com/eizedev/pivotkit/issues/1190)); the element itself mounts with
+  `createRoot` and was not affected.
+
 ## [0.13.0] - 2026-12-01
 
 ### Added
@@ -789,7 +796,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...HEAD
+[0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...pivotkit-element@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...pivotkit-element@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.0...pivotkit-element@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.11.0...pivotkit-element@0.12.0

@@ -77,7 +77,7 @@
     "pivotkit-xlsx": "^0.10.0"
   },
   "peerDependencies": {
-    "pivotkit-element": "^0.13.0"
+    "pivotkit-element": "^0.13.1"
   },
   "peerDependenciesMeta": {
     "pivotkit-element": {
