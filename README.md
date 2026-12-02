@@ -11,11 +11,11 @@
 without reading a manual first. Put it into the app you have, open it filtered from your dashboards, and let your
 own server feed it live data per person.</p>
 
-<a href="https://pivotkit.eize.dev/demo/"><picture>
+<p><a href="https://pivotkit.eize.dev/demo/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme-weather-dark.png">
   <img src="docs/assets/screenshots/readme-weather-light.png" width="100%"
     alt="Table and chart side by side: the average temperature of six cities by month as a colour scale, and a line per city">
-</picture></a>
+</picture></a></p>
 
 <p align="center"><a href="https://pivotkit.eize.dev/demo/"><b>Try pivotkit</b></a> ·
 <a href="https://pivotkit.eize.dev/">Documentation</a> ·
