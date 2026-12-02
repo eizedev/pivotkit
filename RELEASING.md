@@ -80,8 +80,8 @@ Release packages in this order. It follows their run-time dependencies.
 - Wait for CI on main. The `build` job needs a green CI run of the push to main for the tagged commit.
   A CI run that is still going or that someone cancelled fails it: re-run the job once CI is green.
   Check it before you tag: `gh api "repos/eizedev/pivotkit/actions/workflows/ci.yml/runs?head_sha=<sha>&event=push&status=success" --jq .total_count`
-  must print more than 0. When GitHub started no run for the merge commit, there is nothing to re-run:
-  merge the next pull request and tag that commit.
+  must print more than 0. GitHub's search can lag behind a finished run: when it prints 0 although
+  Actions shows the run green, wait and ask again before you tag, or re-run the failed `build` job later.
 - Tag the merge commit with an annotated tag: `git tag -a <package>@<version> -m "<package> <version>" <sha>`.
 - Push one tag at a time, in publish order. Push the next only after the previous one is live.
 - Push the pivotkit-server tag right after the release pull request is merged. The docs site deploys
