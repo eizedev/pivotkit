@@ -74,6 +74,6 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }
