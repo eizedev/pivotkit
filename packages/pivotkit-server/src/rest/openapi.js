@@ -30,11 +30,13 @@ const PROBLEMS = Object.freeze({
     401: "No token, or one the service does not accept (INVALID_TOKEN).",
     403: "Not allowed: a scope missing, files by path, a host or origin refused, or (rows) no person, no right or a field below show.",
     404: "No such source or route.",
+    405: "The HTTP method is not allowed for this route.",
     409: "The server cannot do this: no output directory, no link page, not schedulable.",
     413: "A limit: the body, the file, the data sent, the result or (rows) the rows or cells are too large.",
     415: "The body is not JSON (or multipart/form-data with data, where allowed), or the file's format is not read.",
     422: "The file cannot be read, or (file route) the view has errors.",
     429: "Too many requests: wait as Retry-After says.",
+    500: "An unexpected internal server error occurred.",
     502: "A source failed or took too long, or an html report's print template cannot be read: SOURCE_UNAVAILABLE. A report could not be stored (render and draft only): UPLOAD_FAILED. retryable says whether to try again; Retry-After says when, if known. Give the operator the request id.",
     503: "Busy or not ready: try again as Retry-After says.",
     504: "The report took longer than the server allows."
@@ -177,7 +179,7 @@ const multipartBody = (name, offers, fileRoute = false) => ({
  * @property {string} [publicUrl]  the server's origin as clients reach it (only its origin is used)
  * @property {any} [issuer]  OAuth: the issuer's metadata (its endpoints)
  * @property {string} [resource]  OAuth: the REST resource
- * @property {string[]} [requiredScopes]  OAuth: the scopes every call needs
+ * @property {string[]} [requiredScopes]  the scopes every call needs
  * @property {import("../sources/input.js").SurfaceOffers} [offers]  the extra inputs the service offers (context.offers.rest; none by default)
  * @property {{ name: string, docs: string | null }} [branding]  the name in the title and the documentation's base (branding.js; default pivotkit's)
  */
@@ -255,11 +257,27 @@ export function openApiDocument(options = {}) {
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
         // 502 on every route that reads a source; test/openapi.test.js checks it against the answers
-        const errors = withoutUnread(route, route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504]);
+        const errors = withoutUnread(
+            route,
+            [
+                ...(route.method === "GET"
+                    ? (route.path.includes("{")
+                        ? [400, 401, 403, 404, 422, 429, 502, 503, 504]
+                        : [401, 403, 429, 503])
+                    : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504]),
+                405,
+                500
+            ].filter((status) =>
+                status !== 409 ||
+                ["render_view", "create_link", "draft_schedule"].includes(route.operation)
+            )
+        );
+
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
                 : { "application/json": { schema: { $ref: `#/components/schemas/${outputSchemaOf(route)}` }, example: route.example.output } };
+
         paths[`${REST_BASE}${route.path}`] ??= {};
         paths[`${REST_BASE}${route.path}`][route.method.toLowerCase()] = {
             operationId: route.id,
@@ -271,15 +289,15 @@ export function openApiDocument(options = {}) {
             ...pathParametersOf(route),
             ...(route.method === "POST"
                 ? {
-                      requestBody: {
-                          required: true,
-                          content: {
-                              "application/json": { schema: { $ref: `#/components/schemas/${pascal(route.answer === "file" ? route.id : route.operation)}Input` }, example: route.example.input },
-                              // data as a file, for callers whose profile has data: true
-                              ...(options.offers?.data && /** @type {any} */ (op.input).properties?.source ? { "multipart/form-data": multipartBody(route.operation, options.offers, route.answer === "file") } : {})
-                          }
-                      }
-                  }
+                    requestBody: {
+                        required: true,
+                        content: {
+                            "application/json": { schema: { $ref: `#/components/schemas/${pascal(route.answer === "file" ? route.id : route.operation)}Input` }, example: route.example.input },
+                            // data as a file, for callers whose profile has data: true
+                            ...(options.offers?.data && /** @type {any} */ (op.input).properties?.source ? { "multipart/form-data": multipartBody(route.operation, options.offers, route.answer === "file") } : {})
+                        }
+                    }
+                }
                 : {}),
             responses: {
                 200: route.answer === "file" ? { description: `The file (${Object.keys(RENDER_FORMATS).join(", ")}), as an attachment.`, headers: { "Content-Disposition": { schema: { type: "string" } } }, content: okContent } : { description: okTextOf(route), content: okContent },
