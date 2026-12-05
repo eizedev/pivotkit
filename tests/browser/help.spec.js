@@ -294,6 +294,9 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await expect(page.locator("[data-pk-guided], [data-pk-guide-origin]")).toHaveCount(0);
     await expect(page.locator('[data-testid="help-dim"], [data-testid="help-origin"]')).toHaveCount(0);
     await expect(chip).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(chip).toBeFocused();
     await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
     // by the keyboard: Enter on each marked control takes the step, to the values; Done ends it
     await page.getByTestId("help").click();
