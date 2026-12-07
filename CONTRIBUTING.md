@@ -39,7 +39,7 @@ Every change:
 ```bash
 npm run lint
 npm run types
-npm test
+npm test -w <package>   # the package you changed; CI runs every package and tests/
 npm run growth
 ```
 
@@ -68,9 +68,9 @@ Then, depending on what you changed:
 | the XLSX export | open an exported `.xlsx` in Excel or LibreOffice |
 | a package's files, exports or `package.json` | `npm run pack:check` |
 
-Locally, run the browser specs your change touches, in Chromium. CI runs every spec in Chromium,
-Firefox and WebKit after the push. Run them all locally only for a change that reaches many views
-(shared styles, the menus, the layout), or when CI fails in one browser:
+Locally, run the browser specs your change touches, in Chromium. After the push, CI runs every
+package's tests, every spec in Chromium, Firefox and WebKit, and the node, cli and server tests on
+Windows and macOS. Run more locally only to reproduce a CI job that failed:
 
 ```bash
 npm run test:browser -- tests/browser/<spec> --project=chromium   # builds the playground, then the spec
