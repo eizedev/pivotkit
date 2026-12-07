@@ -546,7 +546,8 @@ export const quickZone = (type) => (type === "number" ? "values" : "rows");
 export function fieldAction(field, type, zones, labels) {
     const zone = quickZone(type);
     const kind = zones.includes(zone) ? null : zone !== "values" && zones.some((z) => z === "cols" || z === "filters") ? "move" : "add";
-    const name = zones.length ? `${field}, ${fill(zones.length > 1 ? labels.inZones : labels.inZone, { zone: zones.map((z) => labels.zones[z] ?? z).join(", ") })}` : field;
+    // a second zone: inZones where the language has it (German declines), else inZone
+    const name = zones.length ? `${field}, ${fill((zones[1] && labels.inZones) || labels.inZone, { zone: zones.map((z) => labels.zones[z] ?? z).join(", ") })}` : field;
     const description = kind === null ? "" : fill(kind === "move" ? labels.moveTo : labels.addTo, { zone: labels.zones[zone] });
     return { zone, kind, name, description };
 }

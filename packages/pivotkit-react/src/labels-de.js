@@ -7,7 +7,7 @@
 
 import { GROUPING_NAMES, REPORT_LABELS, ROW_COUNT_TEXTS } from "pivotkit-core";
 
-/** @type {typeof import("./labels.js").en} */
+/** @type {typeof import("./labels.js").en & import("./labels.js").FirstLoadExtras} */
 export const de = {
     lang: "de",
     dateYearsCombined: "{years} zusammengefasst",
@@ -215,7 +215,7 @@ export const de = {
         stackedTotal: "{value} lässt sich nicht addieren, die Höhe eines Stapels ist also keine Summe. Balken zeigen die Teile nebeneinander.",
         pieColumns: "Ein Kreis zeigt ein Stück je Zeile und addiert dafür die Spalten ({fields}). Balken zeigen die Spalten nebeneinander.",
         colSubtotals: "Eine Spalte „… gesamt“ addiert die Spalten der Gruppe davor; sie ist kein eigener Eintrag.",
-        chartDates: "Die Daten liegen in Spalten, so wird jedes Datum eine eigene Linie. Zeilen und Spalten tauschen, um die Daten entlang der Achse zu zeichnen.",
+        chartDates: "Die Daten liegen im Bereich Spalten, so wird jedes Datum eine eigene Linie. Zeilen und Spalten tauschen, um die Daten entlang der Achse zu zeichnen.",
         chartTrend: "Linien verbinden Punkte zu einem Verlauf. Für Kategorien wie Länder passen Balken besser.",
         chartSeries: "{count} Reihen sind schwer zu unterscheiden. Zeilen und Spalten tauschen oder Spalten auf weniger Einträge filtern.",
         textValue: "{field} ist Text, darum werden seine Einträge gezählt. Für Summen ein Zahlenfeld verwenden.",
