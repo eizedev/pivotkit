@@ -305,7 +305,7 @@ test("a total that would change nothing is off and says why, in English and in G
     await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Needs two or more fields in Columns.");
     await page.goto("?data=sales&lang=de");
     await toolbar(page, "table-settings");
-    await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Braucht zwei oder mehr Felder in Spalten.");
+    await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Braucht zwei oder mehr Felder im Bereich Spalten.");
     await expect(page.getByText("Teilergebnisse der Spalten")).toBeVisible();
 });
 
@@ -341,7 +341,7 @@ test.describe("sort, top N and value conditions by a chosen value", () => {
         await expect(menu.getByTestId("sort-value-desc-1")).toHaveText("Largest Sum of Revenue first");
         await expect(menu.getByTestId("sort-value-asc-1")).toHaveText("Smallest Sum of Revenue first");
         await menu.getByTestId("sort-value-asc-1").click();
-        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted Smallest Sum of Revenue first");
+        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted smallest Sum of Revenue first");
         const rows = await regionRows(page);
         const revenues = rows.map((r) => r[2]);
         expect(revenues).toEqual([...revenues].sort((a, b) => a - b));

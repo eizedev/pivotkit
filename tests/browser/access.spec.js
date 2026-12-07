@@ -158,7 +158,7 @@ test.describe("names, roles and sizes", () => {
     test("where a field is and what is set on a chip is in its accessible name", async ({ page }) => {
         await page.goto("?data=sales");
         await expect(page.locator('.pk-field[data-field="Region"] .pk-field-name')).toHaveAccessibleName("Region, in Rows");
-        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted Largest Sum of Revenue first");
+        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted largest Sum of Revenue first");
         await chipMenu(page, "Region", "filter");
         const total = await page.locator(".pk-value").count();
         // applied at once: the chip's name says it while the level is still open

@@ -27,6 +27,37 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   them to the pivotkit docs, so return `null` there to keep them without a link
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 
+### Fixed
+
+- A sort by a value of a field in Rows outside the innermost one, or of a field in Columns, shows on
+  the field's name in the table's header, with `aria-sort="other"` (its labels are not in that
+  order) and the order in words for a screen reader. Before, every name stayed grey and only the
+  field's chip showed the sort. When an outer and an inner field are both sorted, each name carries
+  `aria-sort`. A sort by a value has a mark of its own on the header, on the chip and in the field's
+  menu: bars beside the arrow, read like the rows, so largest first no longer looks like Z to A. The
+  tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
+  Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
+  case after "sorted" ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+- **Show me**'s card at a number in the table stands above the table, over the tip line and the
+  tabs, its arrow pointing down to the number's column. Where there is no room above the table, it
+  stands at the number. Before, it stood under the number and covered the numbers below it
+  ([#1162](https://github.com/eizedev/pivotkit/issues/1162)).
+- **Show me**'s card beside a menu keeps clear of the toolbar and the zones. Before, in a short
+  window, it covered "Fields in the report" and the top of the zones
+  ([#1171](https://github.com/eizedev/pivotkit/issues/1171)).
+- While a live report tries again, automatically or after **Try again**, the line "Trying again in
+  0 s." no longer stands above "Loading again…" ([#1153](https://github.com/eizedev/pivotkit/issues/1153),
+  [#1205](https://github.com/eizedev/pivotkit/pull/1205), thanks @Yurii201811).
+- German texts name a zone after "Bereich", so its name needs no declension and a zone a host
+  renames fits as well: "Zum Bereich Werte hinzufügen", "Region ist bereits im Bereich Filter",
+  "In den Bereich Zeilen verschieben". Before, they read "Zu Werte hinzufügen" or "ist bereits in
+  Werte". Two or more zones read "in den Bereichen Zeilen oder Spalten". This covers the field
+  list, "+ Hinzufügen", the menus' reasons and explanations, the steps of Undo, the announcements
+  while dragging, the empty report's steps, the zones' descriptions, the messages at a limit, the
+  list of unused parts of a view and the help. A field in two or more zones takes the new optional
+  label `inZones` ("in den Bereichen Werte, Zeilen"); a language without it keeps `inZone`, so
+  English and a host's own language read as before ([#1146](https://github.com/eizedev/pivotkit/issues/1146)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Fixed
