@@ -21,8 +21,8 @@ pivotkit is 0.x and under active development.
   breaks of the newest release, with what to do.
 
 In a project's `package.json`, a caret range on a 0.x release covers patch releases only. `npm update`
-in that project therefore stays on the same minor release. pivotkit's packages take such a range on
-pivotkit-core. A host that uses pivotkit-core directly must stay inside that range.
+in that project therefore stays on the same minor release. The pivotkit packages that depend on
+pivotkit-core take such a range on it. A host that uses pivotkit-core directly must stay inside that range.
 
 ### From 1.0.0
 
