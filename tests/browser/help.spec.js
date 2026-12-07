@@ -1046,7 +1046,7 @@ test("own questions named like the help's own parts: their rows are help-own-<id
     await expect(host.getByTestId("help-all")).toBeFocused();
 });
 
-test("Documentation below the list: the pivotkit docs by default, the page's address and text, none with false, else docs-url's; Tab reaches it (#1132)", async ({ page }) => {
+test("Documentation below the list: the pivotkit docs by default, the page's address and text, none with false, else docs-url's; \"(Englisch)\" only on the pivotkit docs; Tab reaches it (#1132)", async ({ page }) => {
     await page.goto("pages/element-views.html");
     const host = page.locator("#views");
     await expect(host.locator(".pk-root")).toBeVisible();
@@ -1091,7 +1091,8 @@ test("Documentation below the list: the pivotkit docs by default, the page's add
         el.setAttribute("docs-url", "https://intranet.example/pivot/");
     });
     await expect(link).toHaveAttribute("href", "https://intranet.example/pivot/");
-    await expect(link).toHaveText("Dokumentation (Englisch) ↗ (öffnet in einem neuen Tab)");
+    // the host's own docs: not marked as English
+    await expect(link).toHaveText("Dokumentation ↗ (öffnet in einem neuen Tab)");
     await page.evaluate(() => document.getElementById("views").setAttribute("docs-url", "false"));
     await expect(link).toHaveCount(0);
 });

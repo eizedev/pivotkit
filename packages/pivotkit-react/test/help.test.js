@@ -575,8 +575,12 @@ test("the link to the documentation below the list: the pivotkit docs, the host'
     assert.equal(helpLinkOf(false, undefined, "en", site), null);
     // without helpLink, the address follows docsUrl, with the default text: unset or a function
     // the pivotkit docs, a base URL that base, false none
-    assert.deepEqual(helpLinkOf(undefined, (id) => `https://wiki.example/${id}`, "en", site), { href: site, text: "Documentation", lang: undefined });
-    assert.deepEqual(helpLinkOf(undefined, " https://intranet.example/pivot/ ", "de", site), { href: "https://intranet.example/pivot/", text: "Dokumentation (Englisch)", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, (id) => `https://wiki.example/${id}`, "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
+    // the host's own base is the host's docs: "Dokumentation", not marked as English; the site's base is still the site
+    assert.deepEqual(helpLinkOf(undefined, " https://intranet.example/pivot/ ", "de", site), { href: "https://intranet.example/pivot/", text: "Dokumentation", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, "https://docs.example", "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
+    // an address that only begins like the site's is not the site
+    assert.deepEqual(helpLinkOf(undefined, "https://docs.example.other/", "de", "https://docs.example"), { href: "https://docs.example.other/", text: "Dokumentation", lang: undefined });
     assert.equal(helpLinkOf(undefined, false, "en", site), null);
     // a base without its trailing slash gets one, as the answers' links (#1132)
     assert.deepEqual(helpLinkOf(undefined, "https://intranet.example/pivot", "en", site), { href: "https://intranet.example/pivot/", text: "Documentation", lang: undefined });
@@ -589,7 +593,8 @@ test("the link to the documentation below the list: the pivotkit docs, the host'
     assert.equal(helpLinkOf(false, "https://intranet.example/pivot/", "en", site), null);
     // true, null or an empty address: the default, as without it
     assert.deepEqual([true, null, "", { url: "" }].map((v) => helpLinkOf(v, undefined, "en", site)), Array(4).fill({ href: site, text: "Documentation", lang: undefined }));
-    // the host's address: its own text, else "Documentation" without "(Englisch)"
+    // the host's address: its own text, else "Documentation" without "(Englisch)"; a page of the site is the site
+    assert.deepEqual(helpLinkOf(`${site}use/help/`, undefined, "de", site), { href: `${site}use/help/`, text: "Dokumentation (Englisch)", lang: undefined });
     assert.deepEqual(helpLinkOf("https://intranet.example/reports", undefined, "de", site), { href: "https://intranet.example/reports", text: "Dokumentation", lang: undefined });
     assert.deepEqual(helpLinkOf({ url: "/wiki/reports" }, undefined, "en", site), { href: "/wiki/reports", text: "Documentation", lang: undefined });
     assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki", de: "Team-Wiki" } }, undefined, "de", site), { href: "https://intranet.example/", text: "Team-Wiki", lang: undefined });

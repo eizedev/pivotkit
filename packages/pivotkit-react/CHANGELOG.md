@@ -9,8 +9,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Added
 
 - The help's list ends with a link to the documentation, below **All questions**: **Documentation**,
-  in German **Dokumentation (Englisch)**. Without the new prop `helpLink` it follows `docsUrl`: its
-  base URL, none with `false`, else the pivotkit docs. `helpLink` points it to other documentation
+  in German **Dokumentation (Englisch)** where it points to the pivotkit docs, else **Dokumentation**.
+  Without the new prop `helpLink` it follows `docsUrl`: its base URL, none with `false`, else the
+  pivotkit docs. `helpLink` points it to other documentation
   (an address, or `{ url, text }` with a text of its own in one or both languages) or leaves it
   out (`false`). A wrong address or text gives no link and a console warning ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
 

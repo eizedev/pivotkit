@@ -893,7 +893,8 @@ function linkable(href) {
  * The link to the documentation below the help's list (#1132): the host's `helpLink` - an address,
  * or `{ url, text }` with a text of its own - or false for none. Without its address it follows
  * `docsUrl`: a base URL is that base, false none, else the pivotkit docs site. Without its own text:
- * "Documentation", in German marked as English docs where the address is docsUrl's or the site's.
+ * "Documentation", in German marked as English docs only where the address is on the pivotkit docs
+ * site; the host's own address (its docsUrl base or helpLink's) is just "Dokumentation".
  * A wrong address or text gives none, said once in the console.
  * @param {unknown} value  the host's helpLink
  * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
@@ -908,8 +909,9 @@ export function helpLinkOf(value, docsUrl, lang, site) {
     if (value === false || !href) {
         return null;
     }
-    // the default's text is a string (no lang), the host's { en, de } (textLang)
-    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][given.url ? "docs" : "site"] : hostText(given.text, OWN_LIMITS.question));
+    // the default's text is a string (no lang), the host's { en, de } (textLang); "(Englisch)" only on the site
+    const onSite = typeof href === "string" && href.startsWith(baseOf(undefined, site));
+    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][onSite ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question));
     if (!linkable(href) || !text) {
         // a bad docsUrl gives no link quietly, as docsHref; only the host's helpLink is said
         if (given.url || !text) {
