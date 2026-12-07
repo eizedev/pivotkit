@@ -15,6 +15,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - **Show me**'s card beside a menu keeps clear of the toolbar and the zones. Before, in a short
   window, it covered "Fields in the report" and the top of the zones
   ([#1171](https://github.com/eizedev/pivotkit/issues/1171)).
+- While a live report tries again, automatically or after **Try again**, the line "Trying again in
+  0 s." no longer stands above "Loading again…" ([#1153](https://github.com/eizedev/pivotkit/issues/1153),
+  [#1205](https://github.com/eizedev/pivotkit/pull/1205), thanks @Yurii201811).
 
 ## [0.13.1] - 2026-12-02
 
