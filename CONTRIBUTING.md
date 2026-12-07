@@ -83,6 +83,7 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 
 - The [hard rules](AGENTS.md#hard-rules) on tests apply: a fix with a test that fails without it,
   no test weakened or deleted, files on disk only in a `tempDir()`.
+- If a test fails, the code or the test is wrong. Say which in the pull request.
 - UI logic lives in plain `.js` modules, tested with `node --test`.
 - What needs a browser is a Playwright test in `tests/browser/`.
   It fails on any console error or warning.

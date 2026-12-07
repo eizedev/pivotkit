@@ -23,6 +23,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
+import { isSitePage } from "../tests/markdown-files.js";
 import { isMain } from "./is-main.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -55,7 +56,7 @@ export const DOCS_LIMITS = Object.freeze({ "": 400, use: 300, concepts: 300, emb
  */
 export const DOCS_TOTAL_MARGIN = 1;
 
-/** The folders under docs/ that hold build output, not pages. */
+/** The folders under docs/ that hold build output, not pages; isSitePage leaves out the other files that are no pages. */
 const DOCS_BUILD_OUTPUT = new Set(["playground", "schema", "assets"]);
 
 /**
@@ -168,7 +169,7 @@ export function measureUnused() {
 }
 
 /**
- * Lines of every docs page (docs/**\/*.md outside build output), as path -> lines.
+ * Lines of every docs page (docs/**\/*.md outside build output, as isSitePage says), as path -> lines.
  * @param {string} [dir]
  * @returns {Record<string, number>}
  */
@@ -177,7 +178,7 @@ export function docsPages(dir = `${root}docs`) {
     for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
         if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
         const path = relative(dir, `${entry.parentPath}${sep}${entry.name}`).split(sep).join("/");
-        if (DOCS_BUILD_OUTPUT.has(path.split("/")[0])) continue;
+        if (DOCS_BUILD_OUTPUT.has(path.split("/")[0]) || !isSitePage(path)) continue;
         const text = readFileSync(`${entry.parentPath}${sep}${entry.name}`, "utf8");
         pages[`docs/${path}`] = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
     }

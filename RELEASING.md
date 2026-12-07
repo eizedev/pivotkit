@@ -62,7 +62,8 @@ Release packages in this order. It follows their run-time dependencies.
   the minor release before; their breaks stay in the changelogs.
   For a patch release, name it "From 0.y.z to 0.y.(z+1)" and remove nothing: the sections of the
   current minor release stay until the next minor release.
-  Its anchor names the version it starts from: "From 0.13 to 0.14" is `{ #from-0-13 }`.
+  Its anchor names the version it starts from: "From 0.13 to 0.14" is `{ #from-0-13 }`,
+  "From 0.13.0 to 0.13.1" is `{ #from-0-13-0 }`.
   Point the changelogs' `upgrading/#next` links in the released sections at that anchor.
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.

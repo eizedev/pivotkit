@@ -29,7 +29,7 @@ npm run bench:records -w pivotkit-server   # memory and CPU of the rows route, f
   `secretValue` there is the one normaliser.
 - Code that creates a missing secret uses `placeSecret` in `src/secret-file.js`.
   It never replaces a file without `replace`.
-- `src/secret-rules.js` alone decides whether the server can use a secret's value.
+- `src/secret-rules.js` has `tokenProblem` and `keyProblem`: whether the server can use a value.
 - A message that tells how to make a token or a key names the command through `MAKE_TOKEN` or `makeKey` in `auth.js`.
 - The credential commands' `--json` follows pivotkit-cli's contract.
 - Which file holds which command, and how a secret's file is read and written: the header comments of

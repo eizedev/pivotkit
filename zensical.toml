@@ -10,7 +10,8 @@ repo_name = "eizedev/pivotkit"
 edit_uri = "edit/main/docs/"
 copyright = "MIT licensed"
 extra_css = ["assets/site.css"]
-# docs/AGENTS.md holds the rules for writing these pages; it is not a page of the site
+# docs/AGENTS.md holds the rules for writing these pages; it is not a page of the site.
+# The repository checks leave it out too: isSitePage in tests/markdown-files.js.
 exclude_docs = """
 /AGENTS.md
 """
