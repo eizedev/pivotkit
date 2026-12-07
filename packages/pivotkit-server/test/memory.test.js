@@ -108,12 +108,15 @@ test("a kept data set of a CSV holds only its own values, not the file's text: t
         assert.ok(full.fileBytes > 5_000_000 && full.fileBytes > 4 * shown.fileBytes, JSON.stringify([full.fileBytes, shown.fileBytes]));
         // the measure counts the shown data: 40,000 rows of three columns take more than 2 MB
         assert.ok(shown.retained > 2_000_000, `${mode}: the twin kept only ${shown.retained} bytes`);
-        // with the hidden column the same is kept, within 1 % and 128 KiB: the hidden column's text is
-        // 14 MB, 360 bytes a row, and a kept data set that points into the file's text holds all of it.
-        // The measure leaves out compiled code (read-probe.mjs says why): runs differ by a few KB then,
-        // a run with --always-sparkplug and one with --stress-flush-code by about 110 KB
-        const allowed = shown.retained * 1.01 + 131_072;
+        // with the hidden column the same is kept, within 1 MiB. A kept data set that points into the
+        // file's text holds all of it: 16 MB, of which the hidden column is 14 MB (360 bytes a row);
+        // with ownTexts left out of remember() it keeps 14.5 MB more than the twin. Runs of the same
+        // file differ by up to 70 KB under load, and by about 110 KB between a run with
+        // --always-sparkplug and one with --stress-flush-code. The measure leaves out compiled code
+        // (read-probe.mjs says why)
+        const allowed = shown.retained + 1_048_576;
         const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
-        assert.ok(full.retained <= allowed, `${mode}: ${mb(full.retained)} kept with the hidden column, ${mb(shown.retained)} without it (compiled code, not counted: ${mb(full.code)} and ${mb(shown.code)})`);
+        const parts = (run) => `heap ${mb(run.heap)}, external ${mb(run.external)}, compiled code not counted ${mb(run.code)}`;
+        assert.ok(full.retained <= allowed, `${mode}: ${mb(full.retained)} kept with the hidden column (${parts(full)}), ${mb(shown.retained)} without it (${parts(shown)})`);
     }
 });

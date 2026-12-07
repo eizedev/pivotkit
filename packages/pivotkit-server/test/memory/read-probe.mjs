@@ -4,9 +4,9 @@
 // source's CSV answer). It measures the heap spaces that hold data, plus external memory, after a GC,
 // before and after the read, with nothing of the read kept here: what is left is what pivotkit keeps.
 // The spaces of compiled code and bytecode are left out: they hold about 280 KB after the read, and
-// how much depends on which tier V8 compiled the reader's functions to by then (with
-// --always-sparkplug about 260 KB more, with --stress-flush-code about 270 KB less), which is the size
-// by which a run differed from its twin when this test failed in CI. A kept data set that still
+// how much depends on which tier V8 compiled the reader's functions to by then (about 200 KB more
+// with --always-sparkplug, about 210 KB less with --stress-flush-code), not on what is kept. A kept
+// data set that still
 // pointed into the text it was read from (a slice's parent, or the subject V8 keeps of the last
 // regular expression run) would hold the whole file, the hidden column included.
 //
@@ -27,10 +27,10 @@ const twin = process.argv[3] === "twin";
 const CODE_SPACE = /code|trusted/;
 
 /**
- * The bytes in the heap spaces that hold data (strings, arrays, objects) plus external memory (the
- * buffers), after collecting what can be collected: a freed buffer's memory is given back after a
- * turn of the event loop, so a few rounds of a GC and a turn.
- * @returns {Promise<{ data: number, code: number }>}
+ * The bytes in the heap spaces that hold data (strings, arrays, objects), in external memory (the
+ * buffers) and in the spaces of code, after collecting what can be collected: a freed buffer's
+ * memory is given back after a turn of the event loop, so a few rounds of a GC and a turn.
+ * @returns {Promise<{ heap: number, external: number, code: number }>}
  */
 async function used() {
     for (let i = 0; i < 5; i++) {
@@ -42,7 +42,7 @@ async function used() {
         throw new Error(`unknown heap spaces: ${spaces.map((s) => s.space_name).join(", ")}`);
     }
     const sum = (code) => spaces.filter((s) => CODE_SPACE.test(s.space_name) === code).reduce((n, s) => n + s.space_used_size, 0);
-    return { data: sum(false) + process.memoryUsage().external, code: sum(true) };
+    return { heap: sum(false), external: process.memoryUsage().external, code: sum(true) };
 }
 
 /**
@@ -79,7 +79,8 @@ async function read() {
 }
 const { columns } = await read();
 const after = await used();
-const retained = after.data - before.data;
-// the code the read compiled, not counted: for the message of a failing test
+const heap = after.heap - before.heap;
+const external = after.external - before.external;
+// the code the read compiled, not counted in what is retained: for the message of a failing test
 const code = after.code - before.code;
-console.log(JSON.stringify({ mode, twin, version: process.version, fileBytes: statSync(path).size, retained, code, columns }));
+console.log(JSON.stringify({ mode, twin, version: process.version, fileBytes: statSync(path).size, retained: heap + external, heap, external, code, columns }));
