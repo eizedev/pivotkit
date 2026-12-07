@@ -1,0 +1,126 @@
+name: Docs screenshots
+
+# Finds docs screenshots that no longer show the current UI (#1201) and keeps one issue about them.
+# The committed pictures are taken on a maintainer's machine; the runner has other fonts, so its
+# pictures cannot be compared with them. The runner takes each picture twice instead: at its baseline
+# and at main. The baseline is the commit that last took the picture again after the newest release
+# tag, else the tag, where the release took them all (RELEASING.md, "1. Walk through the docs").
+# scripts/screenshot-changes.js plans the baselines and compares, with a pixel tolerance. It takes at
+# most 5 baselines (MAX_BASELINES): beyond that, the pictures of the smallest retakes are compared with
+# the tag, and the issue says so. A picture the
+# issue lists stays listed until a commit after its baseline takes it again, also across releases; the
+# issue closes when none is left. A changed picture never fails the run; a failing install or download
+# (npm, Playwright's browser, apt) still can.
+#
+# Not in the pinned Playwright container of ci.yml: a baseline's lock file can name another Playwright,
+# whose browser that image lacks. Each checkout installs its own browser; both pictures of a pair are
+# taken on the same runner, so they share its fonts.
+on:
+  schedule:
+    # Mondays, 05:17 UTC
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  # pictures committed again: the issue may close
+  push:
+    branches: ["main"]
+    paths: ["docs/assets/screenshots/**"]
+
+permissions:
+  contents: read
+
+env:
+  TITLE: "Docs screenshots no longer show the current UI"
+
+concurrency:
+  group: docs-screenshots
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    # installs and runs the dependencies and a browser: no write permission; it reads the open issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      count: ${{ steps.compare.outputs.count }}
+      body: ${{ steps.compare.outputs.body }}
+      number: ${{ steps.open.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the release tags and the history back to them
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: The open issue
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # only the issue this workflow opened: anyone can open one with the same title, and its body is
+          # read back (scripts/screenshot-changes.js takes only the names and baselines it writes itself)
+          gh issue list --state open --author app/github-actions --search "in:title $TITLE" --json number,title,body,author > "$RUNNER_TEMP/issues.json"
+          mine='[.[] | select(.title == $title and .author.is_bot and .author.login == "app/github-actions")][0]'
+          number="$(jq -r --arg title "$TITLE" "$mine.number // empty" "$RUNNER_TEMP/issues.json")"
+          jq -r --arg title "$TITLE" "$mine.body // \"\"" "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/open-issue.md"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - name: Baselines
+        id: baseline
+        run: |
+          tag="$(git describe --tags --abbrev=0 --match '*@*' HEAD)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          node scripts/screenshot-changes.js plan "$tag" > "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt"
+      - name: Pictures at the baselines
+        # each baseline's own lock file, Playwright and screenshot script, only the shots it is the baseline of
+        run: |
+          # the loop reads the plan from stdin; the installs get none
+          while read -r commit shots; do
+            git worktree add --detach "$RUNNER_TEMP/at/$commit" "$commit"
+            (
+              cd "$RUNNER_TEMP/at/$commit"
+              npm ci --no-audit --no-fund --ignore-scripts
+              npx playwright install --with-deps chromium
+              SHOTS="$shots" npm run docs:screenshots
+            ) < /dev/null
+          done < "$RUNNER_TEMP/plan.txt"
+      - name: Pictures at this commit
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm run docs:screenshots
+      - name: Compare
+        id: compare
+        env:
+          TAG: ${{ steps.baseline.outputs.tag }}
+        run: node scripts/screenshot-changes.js compare "$TAG" "$RUNNER_TEMP/at" "$RUNNER_TEMP/open-issue.md"
+
+  issue:
+    # only this job may write, and only issues; it runs no code of the repository
+    needs: compare
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.compare.outputs.number }}
+          COUNT: ${{ needs.compare.outputs.count }}
+          BODY: ${{ needs.compare.outputs.body }}
+        run: |
+          if [ "$COUNT" -gt 0 ] && [ -n "$NUMBER" ]; then
+            gh issue edit "$NUMBER" --body "$BODY"
+          elif [ "$COUNT" -gt 0 ]; then
+            gh issue create --title "$TITLE" --body "$BODY"
+          elif [ -n "$NUMBER" ]; then
+            gh issue close "$NUMBER" --comment "Every picture shows the current UI again."
+          fi

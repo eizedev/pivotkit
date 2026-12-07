@@ -1,13 +1,16 @@
 // Row labels and field names take the room the report has (#584). When the table fits, a row label,
 // a field name in the corner and a value's name keep their natural width, on one line. Only a table
-// wider than the report caps them, and then they share the room the value columns leave. A word
-// breaks only when it alone is wider than that cap. A virtual table (300 body rows and more) cuts a
-// label instead of wrapping it, so there the check is that nothing is cut while the table fits.
+// wider than the report caps them, and then they share the room the value columns leave. A row
+// label's word stays whole while a value column still shows beside the labels: its column takes the
+// word's width (#1088). A virtual table (300 body rows and more) cuts a label instead of wrapping it,
+// so there the check is that nothing is cut while the table fits, and that a phone still cuts it.
 //
 // The data is a CSV with camelCase column names, as a service's export has them, dropped onto the
 // playground. The fields go into the zones through their menus, as a person does it. The report's
 // font is Arial, or Liberation Sans, which has Arial's widths (Linux CI): the widths the cases are
 // sized for are the same on every machine.
+import { toViewFile } from "pivotkit-core";
+import { encodeViewLink } from "pivotkit-core/link";
 import { chips, expect, pinFont, test } from "./fixtures.js";
 import { dropFiles } from "./import-helpers.js";
 
@@ -102,6 +105,14 @@ function tableBox(page) {
     });
 }
 
+/** Whether the first value column (a body row's first value cell) lies whole inside the table's box. */
+const firstValueInBox = (page) =>
+    page.evaluate(() => {
+        const wrap = document.querySelector(".pk-table-wrap").getBoundingClientRect();
+        const cell = document.querySelector(".pk-table tbody td").getBoundingClientRect();
+        return cell.left >= wrap.left - 0.5 && cell.right <= wrap.right + 0.5;
+    });
+
 test.describe("at 1440 x 900", () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -162,8 +173,11 @@ test.describe("at 1440 x 900", () => {
         expect(labelsWide).toBeLessThanOrEqual(box.wrap * 0.45);
         const labels = await labelLayout(page);
         expect(labels.filter((l) => l.broken.length > 0).map((l) => `${l.text}: ${l.broken}`)).toEqual([]);
-        // the cap bites: a long service name gets less than its natural width and wraps
-        expect(labels.filter((l) => LONG_SERVICES.includes(l.text) && l.lines > 1).length).toBeGreaterThan(0);
+        // a value column still shows beside the labels, so a long one-word service name stays whole
+        // instead of breaking inside the word (#1088); the cap is the 45 % above
+        const services = labels.filter((l) => LONG_SERVICES.includes(l.text));
+        expect(services.length).toBeGreaterThan(0);
+        expect(services.filter((l) => l.lines > 1 || l.cut).map((l) => l.text)).toEqual([]);
     });
 });
 
@@ -181,6 +195,47 @@ test.describe("at 390 x 844 (a phone)", () => {
         expect(box.table).toBeGreaterThan(box.wrap - 24);
         const labels = await labelLayout(page);
         expect(labels.filter((l) => l.broken.length > 0).map((l) => `${l.text}: ${l.broken}`)).toEqual([]);
+    });
+
+    test("a row label's word longer than its share stays whole: the column takes the word's width (#1088)", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const view = { version: 2, rows: ["Team", "Category"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }] };
+        await page.goto(`?data=tickets&lang=de#pivot-playground=${encodeViewLink(toViewFile(view, {}, { link: true }))}`);
+        await pinFont(page);
+        await expect(page.locator(".pk-table tbody th.pk-rowHeader").first()).toBeVisible();
+        await settled(page);
+        // capped: the table is wider than the phone, and the cap is narrower than "Applications"
+        const box = await tableBox(page);
+        expect(box.table).toBeGreaterThan(box.wrap);
+        const label = (await labelLayout(page)).find((l) => l.text === "Applications");
+        expect(label).toMatchObject({ lines: 1, cut: false });
+        expect(await firstValueInBox(page)).toBe(true);
+    });
+
+    // the fallback of #1088; main passes it too, a whole word without the condition fails it
+    test("a row label's word so long that whole it would push the first value column out: it breaks, and the value stays in view (#1088)", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await report(page, servicesCsv(48, 24, 4, LONG_SERVICES), { rows: ["serviceName", "deploymentRegion"] });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await settled(page);
+        await expect(page.locator(".pk-table[data-pk-words]")).toHaveCount(0);
+        const labels = await labelLayout(page);
+        expect(labels.filter((l) => LONG_SERVICES.includes(l.text) && l.lines > 1).length).toBeGreaterThan(0);
+        expect(await firstValueInBox(page)).toBe(true);
+    });
+
+    // a guard: main passes it too; a min-content width for every table would fail it
+    test("guard: a virtual table on a phone keeps a row label on one line, cut with an ellipsis, not widened to its word", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const view = { version: 2, rows: ["Team", "Ticket"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }] };
+        await page.goto(`?data=tickets&lang=de#pivot-playground=${encodeViewLink(toViewFile(view, {}, { link: true }))}`);
+        await pinFont(page);
+        await expect(page.locator(".pk-table.pk-virtual")).toHaveCount(1);
+        await settled(page);
+        const label = page.locator(".pk-table tbody th.pk-rowHeader .pk-th-text", { hasText: "Applications" }).first();
+        const shown = await label.evaluate((el) => ({ overflow: getComputedStyle(el).textOverflow, cut: el.scrollWidth > el.clientWidth + 1, title: el.closest("th").getAttribute("title") }));
+        expect(shown).toEqual({ overflow: "ellipsis", cut: true, title: "Applications" });
+        expect((await labelLayout(page)).find((l) => l.text === "Applications").lines).toBe(1);
     });
 
     test("one short row field and a long value name: the name wraps only between words and takes the room the table has", async ({ page }) => {
@@ -224,7 +279,7 @@ test("the choice settles at every width: no state flips back and forth while the
                     const table = document.querySelector(".pk-table");
                     let changes = 0;
                     const mo = new MutationObserver((list) => (changes += list.length));
-                    mo.observe(table, { attributes: true, attributeFilter: ["data-pk-labels", "style"] });
+                    mo.observe(table, { attributes: true, attributeFilter: ["data-pk-labels", "data-pk-words", "style"] });
                     setTimeout(() => {
                         mo.disconnect();
                         done({ changes, state: table.getAttribute("data-pk-labels") ?? "capped" });

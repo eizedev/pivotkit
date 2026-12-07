@@ -6,11 +6,27 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The attribute `help-link` and the property `helpLink`, as pivotkit-react's prop: the link to the
+  documentation below the help's list, an address or `"false"`, as a property also `{ url, text }`.
+  Without it the link follows `docs-url`
+  ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+
 ### Changed
 
+- **Breaking:** the help's own questions of the page have the test id `help-own-<id>`, no longer
+  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+- **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link;
+  `null` gives none. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 - The first load's budget rises from 182.5 to 182.7 KiB gzip: CI measures 182.6 KiB with
   pivotkit-react's mark for a sort by a value on the sorted field's name
   ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+- The first load's budget rises from 182.7 to 182.8 KiB and the help's from 20.2 to 20.3 KiB gzip:
+  CI measures both with the help's Documentation link and settings
+  ([#1132](https://github.com/eizedev/pivotkit/issues/1132), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+- The first load's budget rises from 182.8 to 182.9 KiB gzip: CI measures just over 182.8 KiB with
+  pivotkit-react's row labels that keep their words whole ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
 
 ## [0.13.1] - 2026-12-02
 
