@@ -47,8 +47,10 @@ Release packages in this order. It follows their run-time dependencies.
   Look at each changed picture. A UI change it shows may need words on its page too.
   Take them on the machine that took the committed ones: other fonts change every picture.
   The changed pictures go into the release pull request.
-- Between releases, `.github/workflows/screenshots.yml` keeps one issue open while pictures differ from
-  the last release. The run after the release pull request closes it.
+- Between releases, `.github/workflows/screenshots.yml` keeps one issue open on pictures that differ
+  from their baseline: the commit that last took them after the newest release tag, else the tag.
+  A listed picture stays listed, also across releases, until a commit after its baseline takes it again.
+  The issue closes when none is left.
 
 ### 2. Prepare one pull request
 
@@ -88,14 +90,19 @@ Release packages in this order. It follows their run-time dependencies.
 ```markdown
 ## Release checklist (RELEASING.md)
 
-- [ ] 1. Every package packed, installed in a fresh project, its getting-started page and the CLI's "Try it" followed
-- [ ] 1. Docs reviewed against the release by someone who did not write them
-- [ ] 1. Screenshots taken again: `node scripts/screenshot-changes.js` counted <n> changed pictures, each looked at
-- [ ] 2. The upgrading page's text says what changed (CI checks only its headings)
-- [ ] 2. `NPM_VERSION` in `release.yml` checked against `npm view npm dist-tags.latest`
-- [ ] 2. Release summary written for the maintainer, with screenshots
-- [ ] 3. Before each tag: the CI run of the merge commit on main is green (the `gh api` call)
-- [ ] 3. Tags pushed one at a time, in publish order; pivotkit-server's right after the merge
+Before the merge:
+
+- [ ] 1. Docs walked through with the packed packages
+- [ ] 1. Docs reviewed by someone who did not write them
+- [ ] 1. Screenshots taken again: <n> changed, each looked at
+- [ ] 2. Upgrading page's text, npm pin, release summary
+
+After the merge:
+
+- [ ] 3. CI green on the merge commit; tags pushed one at a time, in publish order
+- [ ] 4. Each package approved on npm
+- [ ] 5. GitHub releases with contributors, then the round's discussion
+- [ ] Image approved after pivotkit-server and pivotkit-mcp
 ```
 
 ### 3. Tag

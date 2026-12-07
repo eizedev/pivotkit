@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { decodePng, differingPixels } from "../scripts/png.js";
-import { changedPictures, issueBody } from "../scripts/screenshot-changes.js";
+import { baselines, changedPictures, issueBody, mergeEntries, planLine, stillListed } from "../scripts/screenshot-changes.js";
 
 /** CRC-32 of the PNG specification, for the chunks written below. */
 function crc32(bytes) {
@@ -100,13 +100,42 @@ test("changedPictures reports a changed icon and a new shade, and lets antialias
     const before = { "a.png": png(40, 3, rows), "b.png": png(40, 3, rows), "c.png": png(40, 3, rows), "d.png": png(40, 3, rows), "e.png": png(40, 3, rows) };
     // c.png the same bytes, d.png gone after the run
     const after = { "a.png": png(40, 3, noise, { filters: [1] }), "b.png": png(40, 3, changed), "c.png": before["c.png"], "e.png": png(40, 3, shaded) };
-    assert.deepEqual(changedPictures(Object.keys(before), (name) => before[name], (name) => after[name]), ["b.png", "e.png"]);
+    assert.deepEqual(changedPictures(Object.keys(before), (name) => before[name], (name) => after[name]), [{ name: "b.png" }, { name: "e.png" }]);
 });
 
-test("the issue lists every changed picture and the release to compare with", () => {
-    const body = issueBody({ tag: "pivotkit-react@0.13.1", changed: ["chart-dark.png", "chart-light.png"], run: "https://github.com/o/r/actions/runs/1" });
-    assert.match(body, /`pivotkit-react@0\.13\.1`/);
+test("a picture that cannot be read counts as changed, with the reason, instead of failing the run", () => {
+    const good = png(4, 3, gradient(4, 4));
+    const pictures = { "cut.png": good.subarray(0, good.length - 30), "palette.png": png(2, 1, [[0, 1]], { colour: 3 }) };
+    const found = changedPictures(Object.keys(pictures), () => good, (name) => pictures[name]);
+    assert.deepEqual(found.map((f) => f.name), ["cut.png", "palette.png"]);
+    for (const { reason } of found) assert.match(reason, /^cannot be read: /);
+    assert.match(found[1].reason, /only 8-bit RGB or RGBA/);
+});
+
+test("each picture's baseline is the commit that last took it after the tag, else the tag; a plan line names its shots once", () => {
+    const retaken = { "help-list-light.png": "c1", "help-list-dark.png": "c1" };
+    const plan = baselines(["chart-dark.png", "chart-light.png", "help-list-dark.png", "help-list-light.png"], (name) => retaken[name], "tag");
+    assert.deepEqual([...plan], [["tag", ["chart-dark.png", "chart-light.png"]], ["c1", ["help-list-dark.png", "help-list-light.png"]]]);
+    assert.equal(planLine("c1", plan.get("c1")), "c1 help-list");
+});
+
+test("a listed picture stays listed across releases until a commit after its baseline takes it again", () => {
+    const body = issueBody({ entries: [{ name: "a-light.png", since: "pivotkit-core@0.13.0" }, { name: "b-dark.png", since: "abc123", reason: "cannot be read: not a PNG" }, { name: "c-dark.png", since: "pivotkit-core@0.13.0" }] });
+    // b-dark taken again since abc123; a-light and c-dark not, though a newer tag exists
+    const listed = stillListed(body, (name) => name === "b-dark.png");
+    assert.deepEqual(listed, [{ name: "a-light.png", since: "pivotkit-core@0.13.0" }, { name: "c-dark.png", since: "pivotkit-core@0.13.0" }]);
+    // found again against the newer tag: the first baseline stays; a new finding joins, sorted
+    assert.deepEqual(mergeEntries(listed, [{ name: "c-dark.png", since: "pivotkit-core@0.14.0" }, { name: "b-light.png", since: "pivotkit-core@0.14.0" }]), [
+        { name: "a-light.png", since: "pivotkit-core@0.13.0" },
+        { name: "b-light.png", since: "pivotkit-core@0.14.0" },
+        { name: "c-dark.png", since: "pivotkit-core@0.13.0" }
+    ]);
+    assert.deepEqual(stillListed("no list here", () => false), []);
+});
+
+test("the issue lists every picture with its baseline and the run", () => {
+    const body = issueBody({ entries: [{ name: "chart-dark.png", since: "pivotkit-react@0.13.1" }, { name: "chart-light.png", since: "abc123", reason: "cannot be read: x" }], run: "https://github.com/o/r/actions/runs/1" });
     assert.match(body, /^2 pictures in `docs\/assets\/screenshots\/`:$/m);
-    assert.match(body, /^- `chart-dark\.png`\n- `chart-light\.png`$/m);
+    assert.match(body, /^- `chart-dark\.png` against `pivotkit-react@0\.13\.1`\n- `chart-light\.png` against `abc123` \(cannot be read: x\)$/m);
     assert.match(body, /Found by https:\/\/github\.com\/o\/r\/actions\/runs\/1\.$/);
 });

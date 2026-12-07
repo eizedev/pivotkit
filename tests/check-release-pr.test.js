@@ -30,10 +30,7 @@ const RELEASED = {
     [UPGRADING]: "# Upgrading\n\n### From 0.13 to 0.14 { #from-0-13 }\n"
 };
 
-const reader = (files) => (file) => {
-    if (!Object.hasOwn(files, file)) throw new Error(`ENOENT ${file}`);
-    return files[file];
-};
+const reader = (files) => (file) => (Object.hasOwn(files, file) ? files[file] : undefined);
 const problems = (after, before = BEFORE) => releasePrProblems(reader(before), reader(after));
 
 test("a pull request that releases nothing passes with unreleased entries and the next release's section", () => {
@@ -86,4 +83,11 @@ test("a new package is not a release; a CHANGELOG behind its version fails on an
 test("this repository's CHANGELOGs end at the versions of its package.json files", () => {
     const read = (file) => readFileSync(new URL(file, root), "utf8");
     assert.deepEqual(releasePrProblems(read, read), []);
+});
+
+test("a base package.json that is not JSON, or a missing CHANGELOG, is named, not a stack trace", () => {
+    assert.throws(() => problems(RELEASED, { ...BEFORE, "packages/pivotkit-react/package.json": "{ version" }), /^Error: packages\/pivotkit-react\/package\.json \(base\) is not JSON: /);
+    const without = { ...RELEASED };
+    delete without["packages/pivotkit-core/CHANGELOG.md"];
+    assert.deepEqual(problems(without), ["packages/pivotkit-core/CHANGELOG.md is missing: every package has one"]);
 });

@@ -2,12 +2,17 @@ name: Docs screenshots
 
 # Finds docs screenshots that no longer show the current UI (#1201) and keeps one issue about them.
 # The committed pictures are taken on a maintainer's machine; the runner has other fonts, so its
-# pictures cannot be compared with them. The runner takes the pictures twice instead: at the last
-# release tag, where the release took them all (RELEASING.md, "1. Walk through the docs"), and at main.
-# A picture that differs between the two and was not committed again since the tag is out of date.
-# scripts/screenshot-changes.js compares them, with a pixel tolerance. The run never fails for a
-# changed picture: the issue lists them, and the run after the release, which took them again,
-# closes it.
+# pictures cannot be compared with them. The runner takes each picture twice instead: at its baseline
+# and at main. The baseline is the commit that last took the picture again after the newest release
+# tag, else the tag, where the release took them all (RELEASING.md, "1. Walk through the docs").
+# scripts/screenshot-changes.js plans the baselines and compares, with a pixel tolerance. A picture the
+# issue lists stays listed until a commit after its baseline takes it again, also across releases; the
+# issue closes when none is left. A changed picture never fails the run; a failing install or download
+# (npm, Playwright's browser, apt) still can.
+#
+# Not in the pinned Playwright container of ci.yml: a baseline's lock file can name another Playwright,
+# whose browser that image lacks. Each checkout installs its own browser; both pictures of a pair are
+# taken on the same runner, so they share its fonts.
 on:
   schedule:
     # Mondays, 05:17 UTC
@@ -21,18 +26,25 @@ on:
 permissions:
   contents: read
 
+env:
+  TITLE: "Docs screenshots no longer show the current UI"
+
 concurrency:
   group: docs-screenshots
   cancel-in-progress: true
 
 jobs:
   compare:
-    # installs and runs the dependencies and a browser: no write permission
+    # installs and runs the dependencies and a browser: no write permission; it reads the open issue
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
     outputs:
       count: ${{ steps.compare.outputs.count }}
       body: ${{ steps.compare.outputs.body }}
+      number: ${{ steps.open.outputs.number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,19 +54,36 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
-      - name: Last release
+      - name: The open issue
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue list --state open --search "in:title $TITLE" --json number,title,body > "$RUNNER_TEMP/issues.json"
+          number="$(jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty' "$RUNNER_TEMP/issues.json")"
+          jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].body // ""' "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/open-issue.md"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - name: Baselines
         id: baseline
         run: |
           tag="$(git describe --tags --abbrev=0 --match '*@*' HEAD)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          git worktree add --detach "$RUNNER_TEMP/baseline" "$tag"
-      - name: Pictures at the last release
-        # the tag's own lock file, Playwright and screenshot script
-        working-directory: ${{ runner.temp }}/baseline
+          node scripts/screenshot-changes.js plan "$tag" > "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt"
+      - name: Pictures at the baselines
+        # each baseline's own lock file, Playwright and screenshot script, only the shots it is the baseline of
         run: |
-          npm ci --no-audit --no-fund --ignore-scripts
-          npx playwright install --with-deps chromium
-          npm run docs:screenshots
+          # the loop reads the plan from stdin; the installs get none
+          while read -r commit shots; do
+            git worktree add --detach "$RUNNER_TEMP/at/$commit" "$commit"
+            (
+              cd "$RUNNER_TEMP/at/$commit"
+              npm ci --no-audit --no-fund --ignore-scripts
+              npx playwright install --with-deps chromium
+              SHOTS="$shots" npm run docs:screenshots
+            ) < /dev/null
+          done < "$RUNNER_TEMP/plan.txt"
       - name: Pictures at this commit
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
@@ -64,7 +93,7 @@ jobs:
         id: compare
         env:
           TAG: ${{ steps.baseline.outputs.tag }}
-        run: node scripts/screenshot-changes.js "$RUNNER_TEMP/baseline/docs/assets/screenshots" "$TAG"
+        run: node scripts/screenshot-changes.js compare "$TAG" "$RUNNER_TEMP/at" "$RUNNER_TEMP/open-issue.md"
 
   issue:
     # only this job may write, and only issues; it runs no code of the repository
@@ -79,15 +108,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: "Docs screenshots no longer show the current UI"
+          NUMBER: ${{ needs.compare.outputs.number }}
           COUNT: ${{ needs.compare.outputs.count }}
           BODY: ${{ needs.compare.outputs.body }}
         run: |
-          number="$(gh issue list --state open --search "in:title $TITLE" --json number,title --jq '.[] | "\(.number)\t\(.title)"' | awk -F '\t' -v title="$TITLE" '$2 == title { print $1; exit }')"
-          if [ "$COUNT" -gt 0 ] && [ -n "$number" ]; then
-            gh issue edit "$number" --body "$BODY"
+          if [ "$COUNT" -gt 0 ] && [ -n "$NUMBER" ]; then
+            gh issue edit "$NUMBER" --body "$BODY"
           elif [ "$COUNT" -gt 0 ]; then
             gh issue create --title "$TITLE" --body "$BODY"
-          elif [ -n "$number" ]; then
-            gh issue close "$number" --comment "Every picture shows the current UI again."
+          elif [ -n "$NUMBER" ]; then
+            gh issue close "$NUMBER" --comment "Every picture shows the current UI again."
           fi

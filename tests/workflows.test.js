@@ -445,7 +445,7 @@ test("the whole-change check runs on every pull request event that can fix it, r
 });
 
 // The docs screenshots (#1201, screenshots.yml): the job that installs the dependencies and runs a
-// browser holds no write permission. The one job that may write, and only issues, runs no code of the
+// browser holds no write permission; it reads the open issue, whose list it carries on. The one job that may write, and only issues, runs no code of the
 // repository and gets the list only through env. A changed picture opens or updates the issue and never
 // fails the run, and no pull request starts it
 test("the screenshot comparison writes only issues, from a job that runs no code of the repository", () => {
@@ -455,11 +455,14 @@ test("the screenshot comparison writes only issues, from a job that runs no code
     assert.deepEqual(shots.permissions, { contents: "read" });
     assert.deepEqual(Object.keys(shots.jobs).sort(), ["compare", "issue"]);
     const compare = jobOf("screenshots.yml", "compare");
-    assert.equal(compare.permissions, undefined, "the job that runs the dependencies asks for more permissions");
+    assert.deepEqual(compare.permissions, { contents: "read", issues: "read" }, "the job that runs the dependencies may only read");
     const checkout = compare.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
     assert.equal(checkout.with["persist-credentials"], false);
     assert.equal(checkout.with["fetch-depth"], 0, "without the history the last release tag is not found");
-    assert.ok(stepRunning(compare.steps, 'node scripts/screenshot-changes.js "$RUNNER_TEMP/baseline/docs/assets/screenshots" "$TAG"') !== -1, "no step compares the two sets of pictures");
+    const plan = stepRunning(compare.steps, 'node scripts/screenshot-changes.js plan "$tag" > "$RUNNER_TEMP/plan.txt"');
+    const baselines = stepRunning(compare.steps, 'done < "$RUNNER_TEMP/plan.txt"');
+    const comparison = stepRunning(compare.steps, 'node scripts/screenshot-changes.js compare "$TAG" "$RUNNER_TEMP/at" "$RUNNER_TEMP/open-issue.md"');
+    assert.ok(plan !== -1 && plan < baselines && baselines < comparison, "the baselines are planned, taken, then compared");
     const issue = jobOf("screenshots.yml", "issue");
     assert.deepEqual(issue.permissions, { issues: "write" });
     assert.equal(issue.needs, "compare");

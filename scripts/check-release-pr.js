@@ -11,7 +11,7 @@
 //
 //   node scripts/check-release-pr.js     # compares HEAD with its first parent, HEAD^1
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { releaseProblems, unreleasedEntries } from "./check-release.js";
 import { isMain } from "./is-main.js";
@@ -19,11 +19,28 @@ import { isMain } from "./is-main.js";
 const root = new URL("../", import.meta.url);
 const UPGRADING = "docs/getting-started/upgrading.md";
 
-/** @typedef {(file: string) => string} Read  reads a file relative to the repository root; throws when it is missing */
+/** @typedef {(file: string) => string | undefined} Read  reads a file relative to the repository root; undefined when it is missing */
 
 const minorOf = (version) => version.split(".").slice(0, 2).join(".");
-const workspaces = (read) => JSON.parse(read("package.json")).workspaces.map((w) => w.split("/").pop());
-const versionOf = (name, read) => JSON.parse(read(`packages/${name}/package.json`)).version;
+
+/**
+ * A JSON file, or undefined when it is missing. Throws with the file's name when it is not JSON.
+ * @param {Read} read
+ * @param {string} file
+ * @param {string} side  "base" or "pull request", for the message
+ */
+function readJson(read, file, side) {
+    const text = read(file);
+    if (text === undefined) return undefined;
+    try {
+        return JSON.parse(text);
+    } catch (error) {
+        throw new Error(`${file} (${side}) is not JSON: ${error.message}`, { cause: error });
+    }
+}
+
+const workspaces = (read) => readJson(read, "package.json", "pull request").workspaces.map((w) => w.split("/").pop());
+const versionOf = (name, read, side) => readJson(read, `packages/${name}/package.json`, side)?.version;
 
 /**
  * The version of the newest dated section of a CHANGELOG, such as "## [0.13.1] - 2026-12-02".
@@ -41,13 +58,9 @@ const newestSection = (changelog) => /^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2
 function releasedPackages(before, after) {
     const released = new Map();
     for (const name of workspaces(after)) {
-        let old;
-        try {
-            old = versionOf(name, before);
-        } catch {
-            continue;
-        }
-        const version = versionOf(name, after);
+        const old = versionOf(name, before, "base");
+        if (old === undefined) continue;
+        const version = versionOf(name, after, "pull request");
         if (version !== old) released.set(name, version);
     }
     return released;
@@ -84,18 +97,27 @@ function upgradingProblems(page, versions) {
  */
 export function releasePrProblems(before, after) {
     const problems = [];
+    const missing = new Set();
     for (const name of workspaces(after)) {
-        const version = versionOf(name, after);
-        const newest = newestSection(after(`packages/${name}/CHANGELOG.md`));
+        const version = versionOf(name, after, "pull request");
+        const changelog = after(`packages/${name}/CHANGELOG.md`);
+        if (changelog === undefined) {
+            missing.add(name);
+            problems.push(`packages/${name}/CHANGELOG.md is missing: every package has one`);
+            continue;
+        }
+        const newest = newestSection(changelog);
         if (newest !== version) problems.push(`packages/${name}/CHANGELOG.md: the newest section is ${newest ?? "missing"}, package.json has ${version}: write "## [${version}] - <date>"`);
     }
     const released = releasedPackages(before, after);
-    for (const name of released.keys()) {
-        const left = unreleasedEntries(after(`packages/${name}/CHANGELOG.md`)).length;
+    // a missing CHANGELOG is reported above; check-release.js reads it as one without entries
+    const readAfter = (file) => after(file) ?? "";
+    for (const name of [...released.keys()].filter((n) => !missing.has(n))) {
+        const left = unreleasedEntries(readAfter(`packages/${name}/CHANGELOG.md`)).length;
         if (left > 0) problems.push(`packages/${name}/CHANGELOG.md: ${left} ${left === 1 ? "entry" : "entries"} left under [Unreleased]: move ${left === 1 ? "it" : "them"} under [${released.get(name)}]`);
-        problems.push(...releaseProblems(name, after));
+        problems.push(...releaseProblems(name, readAfter));
     }
-    if (released.size > 0) problems.push(...upgradingProblems(after(UPGRADING), [...released.values()]));
+    if (released.size > 0) problems.push(...upgradingProblems(readAfter(UPGRADING), [...released.values()]));
     return problems;
 }
 
@@ -104,13 +126,29 @@ if (isMain(import.meta.url)) {
     const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
     let base;
     try {
+        // the base only in CI, where HEAD is the pull request's merge commit; locally, the commit before
         base = git("rev-parse", "--verify", "HEAD^1").trim();
     } catch {
         // without the base no release can be seen: fail rather than pass unchecked
         console.error("check-release-pr: HEAD has no first parent to compare with; check out with fetch-depth 2");
         process.exit(1);
     }
-    const problems = releasePrProblems((file) => git("show", `${base}:${file}`), (file) => readFileSync(new URL(file, root), "utf8"));
+    const exists = (file) => {
+        try {
+            git("cat-file", "-e", `${base}:${file}`);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    const before = (file) => (exists(file) ? git("show", `${base}:${file}`) : undefined);
+    const after = (file) => (existsSync(new URL(file, root)) ? readFileSync(new URL(file, root), "utf8") : undefined);
+    let problems;
+    try {
+        problems = releasePrProblems(before, after);
+    } catch (error) {
+        problems = [`check-release-pr: ${error.message}`];
+    }
     for (const p of problems) console.error(p);
     process.exit(problems.length > 0 ? 1 : 0);
 }
