@@ -10,11 +10,11 @@ import { chartSummary } from "../src/chart-summary.js";
 import { LABELS, errorText, fill, hostFailure, plural, removedLabels, resolveLabels, rowCount } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
-import { HELP_TEXTS, HELP_TOPICS } from "../src/help-topics.js";
+import { HELP_TEXTS, HELP_TOPICS, helpNames, helpText } from "../src/help-topics.js";
 import { de as menuDe } from "../src/menu-labels-de.js";
 import { addMenuTexts, en as menuEn, menuLabels } from "../src/menu-labels.js";
 import { de as unusedDe } from "../src/unused-texts-de.js";
-import { keys } from "./helpers.js";
+import { MENU, keys } from "./helpers.js";
 
 /** The menus' texts of both languages (German is a chunk of its own in the package). */
 const MENU_LABELS = { en: menuEn, de: menuDe };
@@ -182,7 +182,10 @@ test("German texts put a zone's name after „Bereich“: it needs no declension
     // ziehen"); "in Spalten eingefügt" is a spreadsheet's columns, not a zone
     const zone = "(?:Zeilen|Spalten|Werte|Filter)";
     const allowed = [/\bin Spalten eingefügt\b/g];
-    const german = [...strings(de), ...strings(menuDe), ...strings(unusedDe), ...strings(HELP_TEXTS.de), ...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s.de))];
+    // the help's texts filled in as the help shows them, so "{rows}" reads "Zeilen" here
+    const names = helpNames(MENU.de, "Datum", "Summe von Menge");
+    const help = [...strings(HELP_TEXTS.de), ...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s.de))].map((t) => helpText(t, names));
+    const german = [...strings(de), ...strings(menuDe), ...strings(unusedDe), ...help];
     for (const text of german) {
         const rest = allowed.reduce((t, re) => t.replace(re, ""), text);
         assert.doesNotMatch(rest, new RegExp(`\\b(?:in|im|aus|neben|zu|nach|von) ${zone}\\b`), text);

@@ -78,14 +78,7 @@ test("a step names each control by the label it shows, in the report's language:
     assert.deepEqual(["sort-value", "group-dates"].map((id) => HELP_TOPICS.find((t) => t.id === id).question.de), ["Wie sortiere ich nach den Zahlen?", "Wie gruppiere ich Daten nach Monat oder Jahr?"]);
 });
 
-test("German help names a zone after „Bereich“ wherever a preposition comes before it, so the name needs no declension (#1146)", () => {
-    // into a zone (accusative) takes the name as it is
-    const into = new Set(["Ziehe ein Feld aus der Feldliste in {rows}, {columns} oder {values}."]);
-    const texts = [...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s.de)), ...Object.values(HELP_TEXTS.de).filter((v) => typeof v === "string")];
-    const before = /\b(?:in|im|zu|zum|aus|neben|nach|von|über|bei|mit)\s+\{(?:rows|columns|values|filters)\}/i;
-    for (const text of texts.filter((t) => !into.has(t))) {
-        assert.doesNotMatch(text, before, text);
-    }
+test("German help names a zone after „Bereich“, filled in as the help shows it (#1146; labels.test.js checks every German text)", () => {
     const de = helpNames(MENU.de, "Datum", "Summe von Menge");
     assert.equal(helpText(HELP_TEXTS.de.noValue, de), "Im Bereich Werte steht noch kein Wert. Füge zuerst einen hinzu.");
     assert.equal(helpText(HELP_TEXTS.de.noAxis, de), "In den Bereichen Zeilen oder Spalten steht noch kein Feld. Füge zuerst eines hinzu.");
