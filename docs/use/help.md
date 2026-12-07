@@ -29,8 +29,12 @@ fields, filtering and sorting, the table, charts, values, export and more.
     - The control a menu opens from, such as the field's chip, keeps its ring to the end. The rest
       of the report is dimmed. Where the menu covers the chip, on a phone or in a short window, the
       menu's head carries the ring and names the zone, such as "Team · Rows". The card stays off
-      that ring and the chip. On a phone it stands above the menu. Where the window is too short
-      for that, it stands over the end of the menu's list.
+      that ring and the chip, and beside a menu off the toolbar and the zones too. On a phone it
+      stands above the menu. Where the window is too short for that, it stands over the end of the
+      menu's list.
+    - At a number in the table, the card stands above the table, over the tip line and the tabs,
+      its arrow pointing down to the number's column, so it covers no number. Where there is no
+      room above the table, it stands at the number.
     - What has to open first is a step of its own: on a phone the zones or the field list, the tab
       **Chart** for a question about the chart, or **More** for a button that is in it.
     - Where a question needs a field that is in the data but not in the report, such as a date to

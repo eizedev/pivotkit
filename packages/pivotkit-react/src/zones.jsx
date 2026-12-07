@@ -79,7 +79,7 @@ function stateWords(state, view, labels, locale) {
         words.push(valueConditionText(view, state.condition, labels, locale));
     }
     if (state.sort) {
-        words.push(fill(labels.stateSorted, { order: sortText(view, state.sort, labels, state.sortColumn) }));
+        words.push(fill(labels.stateSorted, { order: sortText(view, state.sort, labels, state.sortColumn, { state: true }) }));
     }
     return words.join(", ");
 }
