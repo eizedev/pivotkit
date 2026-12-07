@@ -106,7 +106,7 @@ npm run bench:browser                                     # benchmark, 100k to 1
 ## Browser benchmark
 
 - `bench/browser/` drives the report by real clicks in three engines. It has no pass or fail.
-- Its numbers go into `docs/concepts/limits.md` with the machine they were taken on.
+- Its numbers go into `docs/concepts/limits.md` with the machine and the date they were taken on.
 
 ## Repository checks
 
