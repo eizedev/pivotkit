@@ -142,7 +142,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I add a field?", de: "Wie füge ich ein Feld hinzu?" },
         keywords: { en: "drag drop place put field list", de: "ziehen ablegen platzieren feldliste" },
         steps: [
-            { en: "Drag a field from the field list into {rows}, {columns} or {values}.", de: "Ziehe ein Feld aus der Feldliste in {rows}, {columns} oder {values}." },
+            { en: "Drag a field from the field list into {rows}, {columns} or {values}.", de: "Ziehe ein Feld aus der Feldliste in einen der Bereiche {rows}, {columns} oder {values}." },
             { en: "Without dragging: open “{optionsFor}” (⋯) next to the field and choose “{addToRows}”.", de: "Ohne Ziehen: Öffne „{optionsFor}“ (⋯) neben dem Feld und wähle „{addToRows}“." }
         ],
         docs: "use/fields.md#adding-fields"
