@@ -39,6 +39,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A screen reader no longer reads the arrow "↗" after the help's links **Read more in the docs** and
+  **Documentation**. It reads the link's text and "(opens in a new tab)"; the arrow still shows
+  ([#1244](https://github.com/eizedev/pivotkit/pull/1244)).
 - In a narrow host card on a phone, the table's first value column shows whole next to one or two
   levels of row labels. When the labels' least width (5.5em) pushes that column out of the report,
   the label columns share what it leaves, and the value's name wraps under its icon, as a field's
@@ -55,7 +58,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
   Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
   case after "sorted". A host with its own language adds the new texts `stateValueDesc`,
-  `stateValueAsc`, `stateCustom`, `stateCustomDesc` and `headerSortedHint`
+  `stateValueAsc`, `stateCustom`, `stateCustomDesc` and `headerSortedHint`. A language typed as the
+  full `UiLabels` needs them to compile; one passed as `labels` (`PartialLabels`) does not
   ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
 - **Show me**'s card at a number in the table stands above the table, over the tip line and the
   tabs, its arrow pointing down to the number's column. Where there is no room above the table, it
@@ -74,8 +78,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   "+ Hinzufügen", the menus' reasons and explanations, the steps of Undo, the announcements while
   dragging, the empty report's steps, the zones' descriptions, the tips, the messages at a limit,
   the list of unused parts of a view and the help. A field in two or more zones takes the new
-  optional label `inZones` ("in den Bereichen Werte, Zeilen"); a language without it keeps `inZone`,
-  so English and a host's own language read as before
+  optional label `inZones` ("in den Bereichen Werte, Zeilen"); a host's own language may give it too.
+  A language without it keeps `inZone`, so English and a host's own language read as before
   ([#1146](https://github.com/eizedev/pivotkit/issues/1146)).
 
 ## [0.13.1] - 2026-12-02

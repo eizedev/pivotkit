@@ -135,7 +135,9 @@ function Row({ text, onOpen, testId, lang }) {
 const DocsLink = ({ href, t, text = t[onSite(href, __PIVOTKIT_DOCS__) ? "readMoreSite" : "readMore"], lang, testId = "help-docs" }) =>
     href ? (
         <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" lang={lang} data-testid={testId}>
-            {`${text} ↗`}
+            {text}
+            {/* the arrow is for the eye; a screen reader hears "opens in a new tab" instead */}
+            <span aria-hidden="true"> ↗</span>
             <span className="pk-sr"> {t.newTab}</span>
         </a>
     ) : null;
