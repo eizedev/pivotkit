@@ -84,7 +84,8 @@ const widthOf = (/** @type {Element} */ el) => el.getBoundingClientRect().width;
  * - "natural": each at its natural width, on one line;
  * - "share": the table as wide as its box, every label and name wraps between words as needed;
  * - no attribute: the caps, with --pk-row-room the widest a row label may be for the table to fit
- *   beside its value columns.
+ *   beside its value columns. data-pk-words keeps each row label's words whole (#1088) while the first
+ *   value column still shows whole beside the labels; without it a word longer than its cap breaks.
  * Each step is measured from the same start, so the outcome never depends on the last one: the
  * states cannot take turns. Set on the element, not rendered, before the first paint. The box keeps
  * its scroll bar's gutter (styles.css), so its width does not change with the state.
@@ -98,6 +99,7 @@ function fitLabels(table, box, columns) {
     }
     const over = () => box.scrollWidth - box.clientWidth;
     table.setAttribute("data-pk-labels", "natural");
+    table.removeAttribute("data-pk-words");
     table.style.removeProperty("--pk-row-room");
     const head = table.tHead ? table.tHead.rows : [];
     const last = head[head.length - 1];
@@ -130,6 +132,24 @@ function fitLabels(table, box, columns) {
     // Infinity: every label fits beside the capped value names at its natural width. That width, not
     // rounded, makes the table fit by construction: the labels take at most the room they were given
     table.style.setProperty("--pk-row-room", `${Number.isFinite(room) ? Math.floor(room) : Math.max(0, ...widths)}px`);
+    // whole words while the first value column still shows whole; a virtual table cuts its labels instead
+    if (!table.classList.contains("pk-virtual")) {
+        table.setAttribute("data-pk-words", "");
+        if (!valueInView(table, box)) {
+            table.removeAttribute("data-pk-words");
+        }
+    }
+}
+
+/**
+ * Whether the first value column shows whole beside the row labels while the box is scrolled to its
+ * start; for a table of labels alone, whether it fits its box.
+ * @param {HTMLTableElement} table
+ * @param {HTMLElement} box the table's scroll box
+ */
+function valueInView(table, box) {
+    const end = (table.tBodies[0]?.querySelector("td") ?? table).getBoundingClientRect().right;
+    return end - table.getBoundingClientRect().left <= box.clientWidth + 0.5;
 }
 
 /** What the labels' width depends on besides the grid: the table's font and size. */

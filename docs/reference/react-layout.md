@@ -61,9 +61,12 @@ layout that fits:
 Under the cap:
 
 - Each row label column is at least 5.5em wide, so a common word such as "Central" never breaks.
-- A word with a hyphen of its own can break there. A word longer than the column breaks between two
-  letters, without a hyphen (`overflow-wrap: break-word`, `hyphens: manual`). Labels are data, not
-  text in the report's language, so no language's hyphenation applies to them.
+- A word with a hyphen of its own can break there.
+- A row label column widens to its labels' longest word, so "Applications" stays whole on a phone,
+  as long as the first value column still shows whole beside the labels. Otherwise, and always in a
+  field name or a value's name, a word longer than the column breaks between two letters, without a
+  hyphen (`overflow-wrap: break-word`, `hyphens: manual`). Labels are data, not text in the report's
+  language, so no language's hyphenation applies to them.
 
 In every layout:
 

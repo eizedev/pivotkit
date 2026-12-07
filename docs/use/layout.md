@@ -88,8 +88,9 @@ The report adapts to its own width, not the window's.
     - **Notes above the result**: on a narrow report one note shows at a time; a notice, such as the
       one about a top N, takes a tip's place.
     - **The table**: row labels wrap between words when the table is wider than the phone. A word
-      longer than its column, such as "Applications" on a phone, breaks between two letters, without
-      a hyphen. A table that is still too wide scrolls sideways.
+      such as "Applications" stays whole while a value column still fits beside the labels; otherwise
+      it breaks between two letters, without a hyphen. A table that is still too wide scrolls
+      sideways.
 
 ??? info "What moves into More"
     **More** is always at the end of the toolbar, before **How do I…?** ([Help](help.md)). Its first

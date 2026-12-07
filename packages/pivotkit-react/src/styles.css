@@ -3021,6 +3021,13 @@
     max-width: var(--pk-label-max, max(calc(5.5em + var(--pk-th-extra, 0px)), calc(var(--pk-row-share, 40cqi) / var(--pk-row-cols, 1)), var(--pk-row-room, 0px)));
 }
 
+/* under the caps, a row label's column is at least as wide as its longest word, so the label wraps
+   only between words, as long as the first value column still shows whole beside the labels
+   (table.jsx: fitLabels sets data-pk-words, never in a virtual table, #1088) */
+.pk-table[data-pk-words] tbody th.pk-rowHeader .pk-th-content {
+    min-width: min-content;
+}
+
 /* labels without a value column next to them (fields in Rows alone) take the report's width */
 .pk-table.pk-labels-only {
     --pk-row-share: 85cqi;
@@ -3060,7 +3067,8 @@
 }
 
 /* a label wraps between words; at least 5.5em wide, so a common word ("Central", "Bangladesh") never
-   breaks; a longer one breaks at a hyphen of its own, and only a word longer than the column inside */
+   breaks; a longer one breaks at a hyphen of its own, and only a word longer than the column inside:
+   a row label's word only when keeping it whole would push the values out of view (data-pk-words) */
 .pk-table :is(tbody th.pk-rowHeader, thead th.pk-corner, thead tr:last-child th.pk-colHeader) .pk-th-text {
     min-width: 0;
     white-space: normal;
