@@ -198,6 +198,29 @@ function firstValueCell(grid) {
     return null;
 }
 
+/**
+ * The tooltip of a header that sorts, also the button's description once it is sorted: a sorted
+ * header says its order, then what the next click does ("Sorted: largest Units first. Click: A to
+ * Z"), the same for every kind of sort; any other header what a click does.
+ * @param {any} view
+ * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
+ * @param {any} next  nextHeaderSort's: the sort entry the click sets, null for the field's own order
+ * @param {boolean} sorted  whether the header shows the order in use
+ * @param {{ labels: any, field: string, column?: string, words: (s: any, options?: { state?: boolean }) => string }} texts
+ *   the field's and the column's names; `words` says a sort in words (sortText), null the field's own order
+ * @returns {string}
+ */
+function sortHint(view, target, next, sorted, { labels, field, column, words }) {
+    if (sorted) {
+        return fill(labels.headerSortedHint, { order: words(sortOf(view, target.field), { state: true }), next: words(next, { state: true }) });
+    }
+    if (target.ref && next) {
+        const value = refLabel(view, target.ref, labels);
+        return fill(next.order === "desc" ? labels.headerSortDesc : labels.headerSortAsc, { value: column ? fill(labels.valueInColumn, { value, column }) : value });
+    }
+    return fill(labels.headerSort, { field, order: words(next) });
+}
+
 /** A header cell that can be dragged into a zone: a field name in the corner or a value name. */
 function DraggableHeader({ cell, source, children, className, style, colSpan, rowSpan, scope, description, tooltip = true, sort }) {
     const { setNodeRef, isDragging, itemProps } = useDragSource(`table:${source.zone}:${source.index}:${source.field ?? ""}`, source);
@@ -511,34 +534,37 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         }
     };
 
-    /** The text of a sortable header: a button with the arrow of its order (null: not sortable). */
+    /** The text of a sortable header: a button with the mark of its order (null: not sortable). */
     const sortButton = (cell, target) => {
         const state = headerSortState(view, target);
         const next = nextHeaderSort(view, target, hostOrdered(target.field));
         const field = fieldLabel(target.field, labels.core);
         const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
         // a sort in words; no entry is the field's default order
-        const words = (s) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined);
-        // a header keeps its width: its arrow follows the last word but takes no room, hanging into
+        const words = (s, options) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined, options);
+        // a header keeps its width: its mark follows the last word but takes no room, hanging into
         // the cell's end padding (styles.css .pk-th-arrow), so twelve months do not widen the table
-        // (#70) and a word that fits the header is not broken for the arrow's room ("Categor" over "y")
+        // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y")
         // every sortable header shows a mark, so a reader sees that it sorts (#920): the glyph of the
-        // order in use (a sort chosen here, or a custom order), in the sort colour; else up and down
+        // order in use (a sort by label, a field's name sorted by a value, a custom order), in the sort
+        // colour; else up and down
         const sorted = state.chosen || state.order === "other";
         const glyph = sorted ? sortGlyph(sortOf(view, target.field)) : "arrowUpDown";
         const click = () => {
             onSort?.(target.field, next);
             setSortNote(fill(labels.headerSorted, { field, order: words(next) }));
         };
-        // what the next click does: the tooltip, and after the order in use what a screen reader hears
-        const hint = target.ref && next ? fill(next.order === "desc" ? labels.headerSortDesc : labels.headerSortAsc, { value: column ? fill(labels.valueInColumn, { value: refLabel(view, target.ref, labels), column }) : refLabel(view, target.ref, labels) }) : fill(labels.headerSort, { field, order: words(next) });
+        const hint = sortHint(view, target, next, sorted, { labels, field, column, words });
         return {
-            // aria-sort only on the header whose sort was chosen (a custom order too): one at a time (WAI-ARIA APG)
+            // aria-sort on each header whose sort is in use: ascending or descending for a sort by label
+            // or a value's name, "other" for a field's name sorted by a value or in a custom order.
+            // With an outer and an inner field both sorted, several headers carry it (the WAI-ARIA APG
+            // assumes one sorted column; a pivot table sorts each field of Rows on its own)
             sort: sorted ? state.order : null,
             content: (
-                // the order in use, then the next click's, as the button's description (it replaces the
+                // the order in use and the next click's as the button's description (it replaces the
                 // title's), not its name: the name heads every cell below
-                <button type="button" className={`pk-th-sort${sorted ? " pk-sorted" : ""}`} aria-description={sorted ? `${fill(labels.stateSorted, { order: words(sortOf(view, target.field)) })}. ${hint}` : undefined} title={hint} onClick={click}>
+                <button type="button" className={`pk-th-sort${sorted ? " pk-sorted" : ""}`} aria-description={sorted ? hint : undefined} title={hint} onClick={click}>
                     <span className="pk-th-text">{cell.text}</span>
                     <Icon name={glyph} size={14} className="pk-th-arrow" />
                 </button>

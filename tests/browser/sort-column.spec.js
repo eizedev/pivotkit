@@ -27,7 +27,7 @@ test("a column's header sorts the rows by that column: largest first, smallest f
     const desc = await columnValues(page, "Online");
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
     await expect(page.getByTestId("sort-status")).toContainText("Largest Sum of Revenue in Online first");
-    await expect(page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-chip-label')).toHaveAttribute("title", /sorted Largest Sum of Revenue in Online first/);
+    await expect(page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-chip-label')).toHaveAttribute("title", /sorted largest Sum of Revenue in Online first/);
     await online.click();
     const asc = await columnValues(page, "Online");
     expect(asc).toEqual([...asc].sort((a, b) => a - b));

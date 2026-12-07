@@ -45,6 +45,10 @@ export const de = {
     inZone: "in {zone}",
     stateFiltered: "gefiltert",
     stateSorted: "sortiert {order}",
+    stateValueDesc: "größte {value} zuerst",
+    stateValueAsc: "kleinste {value} zuerst",
+    stateCustom: "Eigene Reihenfolge",
+    stateCustomDesc: "Eigene Reihenfolge, umgekehrt",
     toolbar: "Werkzeugleiste des Berichts",
     table: "Tabelle",
     chart: "Diagramm",
@@ -98,6 +102,7 @@ export const de = {
     headerSortDesc: "Nach {value} sortieren: größte zuerst",
     headerSortAsc: "Nach {value} sortieren: kleinste zuerst",
     headerSorted: "{field} sortiert: {order}",
+    headerSortedHint: "Sortiert: {order}. Klick: {next}",
     units: {
         year: "Jahr", yearQuarter: "Quartal", yearMonth: "Monat", yearWeek: "Woche", day: "Tag",
         quarter: "Quartal im Jahr", month: "Monat im Jahr", week: "Woche im Jahr", weekday: "Wochentag", hour: "Stunde am Tag",
