@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { decodePng, differingPixels } from "../scripts/png.js";
-import { baselines, changedPictures, issueBody, mergeEntries, planLine, stillListed } from "../scripts/screenshot-changes.js";
+import { baselines, changedPictures, issueBody, MAX_BASELINES, mergeEntries, planLine, stillListed } from "../scripts/screenshot-changes.js";
 
 /** CRC-32 of the PNG specification, for the chunks written below. */
 function crc32(bytes) {
@@ -108,20 +108,55 @@ test("a picture that cannot be read counts as changed, with the reason, instead 
     const pictures = { "cut.png": good.subarray(0, good.length - 30), "palette.png": png(2, 1, [[0, 1]], { colour: 3 }) };
     const found = changedPictures(Object.keys(pictures), () => good, (name) => pictures[name]);
     assert.deepEqual(found.map((f) => f.name), ["cut.png", "palette.png"]);
-    for (const { reason } of found) assert.match(reason, /^cannot be read: /);
-    assert.match(found[1].reason, /only 8-bit RGB or RGBA/);
+    for (const { reason } of found) assert.equal(reason, "cannot be read");
 });
 
 test("each picture's baseline is the commit that last took it after the tag, else the tag; a plan line names its shots once", () => {
     const retaken = { "help-list-light.png": "c1", "help-list-dark.png": "c1" };
-    const plan = baselines(["chart-dark.png", "chart-light.png", "help-list-dark.png", "help-list-light.png"], (name) => retaken[name], "tag");
+    const { plan, toTag } = baselines(["chart-dark.png", "chart-light.png", "help-list-dark.png", "help-list-light.png"], (name) => retaken[name], "tag");
     assert.deepEqual([...plan], [["tag", ["chart-dark.png", "chart-light.png"]], ["c1", ["help-list-dark.png", "help-list-light.png"]]]);
+    assert.deepEqual(toTag, []);
     assert.equal(planLine("c1", plan.get("c1")), "c1 help-list");
 });
 
+test("beyond MAX_BASELINES the smallest retakes are compared with the tag, and the issue says so", () => {
+    assert.equal(MAX_BASELINES, 5);
+    // six retake commits: r1 took three pictures, r2 to r6 one each
+    const retaken = { "a-dark.png": "r1", "a-light.png": "r1", "b-dark.png": "r1", "c-dark.png": "r2", "d-dark.png": "r3", "e-dark.png": "r4", "f-dark.png": "r5", "g-dark.png": "r6", "h-dark.png": undefined };
+    const { plan, toTag } = baselines(Object.keys(retaken), (name) => retaken[name], "tag");
+    assert.deepEqual([...plan.keys()], ["tag", "r1", "r2", "r3", "r4"]);
+    assert.deepEqual(toTag, ["f-dark.png", "g-dark.png"]);
+    assert.deepEqual(plan.get("tag"), ["h-dark.png", "f-dark.png", "g-dark.png"]);
+    assert.match(issueBody({ entries: [], toTag: 2 }), /2 retaken pictures were compared with the release tag, not with their retake: this run takes at most 5 baselines\./);
+    assert.doesNotMatch(issueBody({ entries: [] }), /at most/);
+});
+
+test("the issue's body is read back as data: only names, baselines and the reason this script writes", () => {
+    const body = [
+        "- `a-light.png` against `--output=/tmp/x`",
+        "- `b-light.png` against `HEAD~1`",
+        "- `c-light.png` against `pivotkit-core@0.13.0` (<img src=x onerror=alert(1)>)",
+        "- `../../d.png` against `pivotkit-core@0.13.0`",
+        "- `e-light.png` against `abc1234` (cannot be read)",
+        "- `f-light.png` against `0123456789abcdef0123456789abcdef01234567`"
+    ].join("\n");
+    const asked = [];
+    const listed = stillListed(body, (name, since) => {
+        asked.push(since);
+        return false;
+    });
+    // an option, another revision syntax and a path never reach git; a foreign reason is dropped
+    assert.deepEqual(asked, ["pivotkit-core@0.13.0", "abc1234", "0123456789abcdef0123456789abcdef01234567"]);
+    assert.deepEqual(listed, [
+        { name: "c-light.png", since: "pivotkit-core@0.13.0" },
+        { name: "e-light.png", since: "abc1234", reason: "cannot be read" },
+        { name: "f-light.png", since: "0123456789abcdef0123456789abcdef01234567" }
+    ]);
+});
+
 test("a listed picture stays listed across releases until a commit after its baseline takes it again", () => {
-    const body = issueBody({ entries: [{ name: "a-light.png", since: "pivotkit-core@0.13.0" }, { name: "b-dark.png", since: "abc123", reason: "cannot be read: not a PNG" }, { name: "c-dark.png", since: "pivotkit-core@0.13.0" }] });
-    // b-dark taken again since abc123; a-light and c-dark not, though a newer tag exists
+    const body = issueBody({ entries: [{ name: "a-light.png", since: "pivotkit-core@0.13.0" }, { name: "b-dark.png", since: "abc1234", reason: "cannot be read" }, { name: "c-dark.png", since: "pivotkit-core@0.13.0" }] });
+    // b-dark taken again since abc1234; a-light and c-dark not, though a newer tag exists
     const listed = stillListed(body, (name) => name === "b-dark.png");
     assert.deepEqual(listed, [{ name: "a-light.png", since: "pivotkit-core@0.13.0" }, { name: "c-dark.png", since: "pivotkit-core@0.13.0" }]);
     // found again against the newer tag: the first baseline stays; a new finding joins, sorted
@@ -134,8 +169,8 @@ test("a listed picture stays listed across releases until a commit after its bas
 });
 
 test("the issue lists every picture with its baseline and the run", () => {
-    const body = issueBody({ entries: [{ name: "chart-dark.png", since: "pivotkit-react@0.13.1" }, { name: "chart-light.png", since: "abc123", reason: "cannot be read: x" }], run: "https://github.com/o/r/actions/runs/1" });
+    const body = issueBody({ entries: [{ name: "chart-dark.png", since: "pivotkit-react@0.13.1" }, { name: "chart-light.png", since: "abc1234", reason: "cannot be read" }], run: "https://github.com/o/r/actions/runs/1" });
     assert.match(body, /^2 pictures in `docs\/assets\/screenshots\/`:$/m);
-    assert.match(body, /^- `chart-dark\.png` against `pivotkit-react@0\.13\.1`\n- `chart-light\.png` against `abc123` \(cannot be read: x\)$/m);
+    assert.match(body, /^- `chart-dark\.png` against `pivotkit-react@0\.13\.1`\n- `chart-light\.png` against `abc1234` \(cannot be read\)$/m);
     assert.match(body, /Found by https:\/\/github\.com\/o\/r\/actions\/runs\/1\.$/);
 });

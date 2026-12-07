@@ -459,6 +459,10 @@ test("the screenshot comparison writes only issues, from a job that runs no code
     const checkout = compare.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
     assert.equal(checkout.with["persist-credentials"], false);
     assert.equal(checkout.with["fetch-depth"], 0, "without the history the last release tag is not found");
+    // only the issue the workflow opened: anyone can open one with the same title
+    const open = compare.steps.find((step) => step.id === "open");
+    assert.ok(commandsOf(open).some((line) => line.includes("gh issue list --state open --author app/github-actions ")), "the issue is looked up without its author");
+    assert.ok(commandsOf(open).some((line) => line.includes('.author.is_bot and .author.login == "app/github-actions"')), "an issue of another author could be taken");
     const plan = stepRunning(compare.steps, 'node scripts/screenshot-changes.js plan "$tag" > "$RUNNER_TEMP/plan.txt"');
     const baselines = stepRunning(compare.steps, 'done < "$RUNNER_TEMP/plan.txt"');
     const comparison = stepRunning(compare.steps, 'node scripts/screenshot-changes.js compare "$TAG" "$RUNNER_TEMP/at" "$RUNNER_TEMP/open-issue.md"');

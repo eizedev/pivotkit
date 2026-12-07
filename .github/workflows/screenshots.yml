@@ -5,7 +5,9 @@ name: Docs screenshots
 # pictures cannot be compared with them. The runner takes each picture twice instead: at its baseline
 # and at main. The baseline is the commit that last took the picture again after the newest release
 # tag, else the tag, where the release took them all (RELEASING.md, "1. Walk through the docs").
-# scripts/screenshot-changes.js plans the baselines and compares, with a pixel tolerance. A picture the
+# scripts/screenshot-changes.js plans the baselines and compares, with a pixel tolerance. It takes at
+# most 5 baselines (MAX_BASELINES): beyond that, the pictures of the smallest retakes are compared with
+# the tag, and the issue says so. A picture the
 # issue lists stays listed until a commit after its baseline takes it again, also across releases; the
 # issue closes when none is left. A changed picture never fails the run; a failing install or download
 # (npm, Playwright's browser, apt) still can.
@@ -60,9 +62,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh issue list --state open --search "in:title $TITLE" --json number,title,body > "$RUNNER_TEMP/issues.json"
-          number="$(jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty' "$RUNNER_TEMP/issues.json")"
-          jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].body // ""' "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/open-issue.md"
+          # only the issue this workflow opened: anyone can open one with the same title, and its body is
+          # read back (scripts/screenshot-changes.js takes only the names and baselines it writes itself)
+          gh issue list --state open --author app/github-actions --search "in:title $TITLE" --json number,title,body,author > "$RUNNER_TEMP/issues.json"
+          mine='[.[] | select(.title == $title and .author.is_bot and .author.login == "app/github-actions")][0]'
+          number="$(jq -r --arg title "$TITLE" "$mine.number // empty" "$RUNNER_TEMP/issues.json")"
+          jq -r --arg title "$TITLE" "$mine.body // \"\"" "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/open-issue.md"
           echo "number=$number" >> "$GITHUB_OUTPUT"
       - name: Baselines
         id: baseline

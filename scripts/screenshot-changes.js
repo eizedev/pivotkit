@@ -16,6 +16,11 @@
 //       open issue lists stays listed until a commit after its baseline takes it again, also across
 //       releases. With GITHUB_OUTPUT set, it writes `count` and the issue's `body` there.
 //
+// At most MAX_BASELINES baselines: beyond that, the pictures of the smallest retakes are compared with
+// the tag, and the issue says so. The open issue's body is data anyone with access can edit: only the
+// names, baselines and reason this script writes are read back, and a baseline reaches git only as
+// the sha it resolves to.
+//
 // Pictures taken on another system differ in every line of text (the pages use the system's fonts):
 // compare only pictures taken on the same machine.
 import { execFileSync } from "node:child_process";
@@ -40,6 +45,15 @@ const SHADE_TOLERANCE = 200;
 
 /** @typedef {{ name: string, since: string, reason?: string }} Entry  a picture to take again, against its baseline */
 
+/** The one reason an entry carries: written here, and the only one read back from the issue. */
+const UNREADABLE = "cannot be read";
+/** At most this many baselines, the tag included: each costs an install and a run of the browser. */
+export const MAX_BASELINES = 5;
+/** A picture's name as docs-screenshots.js writes it. */
+const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*\.png$/;
+/** A baseline as this script writes it: a commit's sha, short or full, or a release tag such as pivotkit-core@0.13.0. */
+const SINCE = /^(?:[0-9a-f]{7,40}|[a-z][a-z0-9-]*@\d+\.\d+\.\d+)$/;
+
 /**
  * The pictures that differ beyond the tolerance. A name that one side lacks is left out. A picture that
  * cannot be read counts as changed, with the reason, so the run lists it instead of failing.
@@ -54,8 +68,8 @@ export function changedPictures(names, before, after) {
         if (!a || !b || Buffer.from(a).equals(b)) return [];
         try {
             return differingPixels(a, b, CHANNEL_TOLERANCE) > PIXEL_TOLERANCE || differingPixels(a, b, 0) > SHADE_TOLERANCE ? [{ name }] : [];
-        } catch (error) {
-            return [{ name, reason: `cannot be read: ${error.message}` }];
+        } catch {
+            return [{ name, reason: UNREADABLE }];
         }
     });
 }
@@ -64,28 +78,35 @@ export function changedPictures(names, before, after) {
 const shotOf = (name) => name.replace(/-(light|dark)\.png$/, "");
 
 /**
- * The baseline of each picture, as the commits to take which shots at.
+ * The baseline of each picture, as the commits to take which shots at. Beyond MAX_BASELINES, the
+ * commits that took the fewest pictures give way: their pictures are compared with the tag.
  * @param {string[]} names
  * @param {(name: string) => string | undefined} retakenAt  the last commit after the tag that changed the picture
  * @param {string} tag  the release tag's commit
- * @returns {Map<string, string[]>} commit -> picture names
+ * @returns {{ plan: Map<string, string[]>, toTag: string[] }} commit -> picture names; the pictures moved to the tag
  */
 export function baselines(names, retakenAt, tag) {
-    const plan = new Map();
+    const byCommit = new Map();
     for (const name of names) {
         const commit = retakenAt(name) ?? tag;
-        plan.set(commit, [...(plan.get(commit) ?? []), name]);
+        byCommit.set(commit, [...(byCommit.get(commit) ?? []), name]);
     }
-    return plan;
+    const retakes = [...byCommit].filter(([commit]) => commit !== tag).sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
+    const kept = retakes.slice(0, MAX_BASELINES - 1);
+    const toTag = retakes.slice(MAX_BASELINES - 1).flatMap(([, group]) => group);
+    const atTag = [...(byCommit.get(tag) ?? []), ...toTag];
+    return { plan: new Map([...(atTag.length ? [[tag, atTag]] : []), ...kept]), toTag };
 }
 
 /** One line of the plan: "<commit> <shot>,<shot>". */
 export const planLine = (commit, names) => `${commit} ${[...new Set(names.map(shotOf))].join(",")}`;
 
-const ENTRY = /^- `([^`]+\.png)` against `([^`]+)`(?: \((.+)\))?$/;
+const ENTRY = /^- `([^`]+)` against `([^`]+)`(?: \((.+)\))?$/;
 
 /**
- * The entries of an issue's body that no commit after their baseline took again: they stay listed.
+ * The entries of the workflow's own issue that no commit after their baseline took again: they stay
+ * listed. The body is read back as data: a name or baseline this script does not write drops the
+ * entry, and a reason other than its own is dropped.
  * @param {string} body
  * @param {(name: string, since: string) => boolean} retakenSince
  * @returns {Entry[]}
@@ -93,7 +114,8 @@ const ENTRY = /^- `([^`]+\.png)` against `([^`]+)`(?: \((.+)\))?$/;
 export function stillListed(body, retakenSince) {
     return body.split("\n").flatMap((line) => {
         const m = ENTRY.exec(line.trim());
-        return m && !retakenSince(m[1], m[2]) ? [{ name: m[1], since: m[2], ...(m[3] ? { reason: m[3] } : {}) }] : [];
+        if (!m || !NAME.test(m[1]) || !SINCE.test(m[2]) || retakenSince(m[1], m[2])) return [];
+        return [{ name: m[1], since: m[2], ...(m[3] === UNREADABLE ? { reason: UNREADABLE } : {}) }];
     });
 }
 
@@ -115,9 +137,9 @@ export function mergeEntries(listed, found) {
 
 /**
  * The text of the issue that lists the pictures to take again.
- * @param {{ entries: Entry[], run?: string }} found
+ * @param {{ entries: Entry[], toTag?: number, run?: string }} found  toTag: pictures compared with the tag for the cap
  */
-export function issueBody({ entries, run }) {
+export function issueBody({ entries, toTag = 0, run }) {
     return [
         "These docs screenshots look different when taken at the current main than at their baseline: the release tag or the commit that last took them, as named. Nobody has taken them again since.",
         "",
@@ -126,6 +148,7 @@ export function issueBody({ entries, run }) {
         `${entries.length} ${entries.length === 1 ? "picture" : "pictures"} in \`${DIR}\`:`,
         "",
         ...entries.map(({ name, since, reason }) => `- \`${name}\` against \`${since}\`${reason ? ` (${reason})` : ""}`),
+        ...(toTag ? ["", `${toTag} retaken ${toTag === 1 ? "picture was" : "pictures were"} compared with the release tag, not with ${toTag === 1 ? "its" : "their"} retake: this run takes at most ${MAX_BASELINES} baselines.`] : []),
         ...(run ? ["", `Found by ${run}.`] : [])
     ].join("\n");
 }
@@ -135,12 +158,14 @@ if (isMain(import.meta.url)) {
     const git = (...args) => execFileSync("git", args, { cwd, encoding: "buffer", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
     const own = (name) => (existsSync(new URL(DIR + name, root)) ? readFileSync(new URL(DIR + name, root)) : undefined);
     const lines = (buffer) => buffer.toString("utf8").split("\n").filter(Boolean);
+    /** The commit a revision names; --end-of-options: never read as an option of git. Throws when unknown. */
+    const commitOf = (revision) => lines(git("rev-parse", "--verify", "--end-of-options", `${revision}^{commit}`))[0];
     /** The committed pictures by their baseline commit, after the release tag `tag`. */
     const baselinesAt = (tag) => {
-        const tagCommit = lines(git("rev-parse", `${tag}^{commit}`))[0];
+        const tagCommit = commitOf(tag);
         const names = lines(git("-c", "core.quotepath=off", "ls-files", "--", `${DIR}*.png`)).map((f) => f.slice(DIR.length));
-        const retakenAt = (name) => lines(git("log", "-1", "--format=%H", `${tag}..HEAD`, "--", DIR + name))[0];
-        return { tagCommit, plan: baselines(names, retakenAt, tagCommit) };
+        const retakenAt = (name) => lines(git("log", "-1", "--format=%H", `${tagCommit}..HEAD`, "--", DIR + name))[0];
+        return { tagCommit, ...baselines(names, retakenAt, tagCommit) };
     };
     const [mode, tag, directory, previous] = process.argv.slice(2);
     if (!mode) {
@@ -155,25 +180,28 @@ if (isMain(import.meta.url)) {
         const { plan } = baselinesAt(tag);
         for (const [commit, group] of plan) console.log(planLine(commit, group));
     } else if (mode === "compare" && tag && directory && previous) {
-        const { tagCommit, plan } = baselinesAt(tag);
+        const { tagCommit, plan, toTag } = baselinesAt(tag);
         const found = [];
         for (const [commit, group] of plan) {
             const read = (name) => (existsSync(`${directory}/${commit}/${DIR}${name}`) ? readFileSync(`${directory}/${commit}/${DIR}${name}`) : undefined);
             const since = commit === tagCommit ? tag : commit.slice(0, 12);
             found.push(...changedPictures(group, read, own).map((entry) => ({ ...entry, since })));
         }
-        // a picture changed by a commit after its baseline was taken again; an unknown baseline keeps it
+        // a picture changed by a commit after its baseline was taken again. A baseline git does not know
+        // keeps the entry (RELEASING.md); the diff gets the resolved sha, never the issue's text
         const retakenSince = (name, since) => {
+            let commit;
             try {
-                return lines(git("diff", "--name-only", since, "HEAD", "--", DIR + name)).length > 0;
+                commit = commitOf(since);
             } catch {
                 return false;
             }
+            return lines(git("diff", "--name-only", commit, "HEAD", "--", DIR + name)).length > 0;
         };
         const entries = mergeEntries(stillListed(readFileSync(previous, "utf8"), retakenSince), found);
         const { GITHUB_OUTPUT, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
         const run = GITHUB_RUN_ID ? `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` : undefined;
-        const body = issueBody({ entries, run });
+        const body = issueBody({ entries, toTag: toTag.length, run });
         console.log(entries.length ? body : "Every picture shows what its baseline shows.");
         if (GITHUB_OUTPUT) {
             const end = `EOF_${randomUUID()}`;

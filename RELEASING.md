@@ -50,6 +50,7 @@ Release packages in this order. It follows their run-time dependencies.
 - Between releases, `.github/workflows/screenshots.yml` keeps one issue open on pictures that differ
   from their baseline: the commit that last took them after the newest release tag, else the tag.
   A listed picture stays listed, also across releases, until a commit after its baseline takes it again.
+  An entry whose baseline git cannot find stays listed until someone edits the issue's body.
   The issue closes when none is left.
 
 ### 2. Prepare one pull request
