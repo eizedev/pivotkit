@@ -4286,6 +4286,7 @@
 
 /* the link to the documentation: last, below a rule like All questions (#1132) */
 .pk-help > .pk-link {
+    padding-left: 0.45em;
     border-top: 1px solid var(--pk-border);
 }
 

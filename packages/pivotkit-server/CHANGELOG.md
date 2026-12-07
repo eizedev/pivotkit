@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- The viewer page's report shows the help's new **Documentation** link to `branding.docsUrl`,
+  none with `null`. It follows the page's `docs-url` ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+
 ### Changed
 
 - Takes `pivotkit-element` `^0.13.1` as an optional peer dependency (was `^0.13.0`), the version

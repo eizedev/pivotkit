@@ -1,9 +1,9 @@
 /*
  * The help's list ("How do I…?"), in its popover (a dialog): a search over the questions and a list
  * box of them in their groups, the keyboard shortcuts as its last row, and below a rule "All
- * questions", which opens every question in its group as a level of its own, and last the link to the
- * documentation (`helpLink`). A question opens its
- * answer as a level in place, as a menu's topic does, with Back (to the list, or to All questions):
+ * questions", which opens every question in its group as a level of its own, then the link to the
+ * documentation (`helpLink`, else `docsUrl`'s base). A question opens its answer as a level in
+ * place, as a menu's topic does, with Back (to the list, or to All questions):
  * its steps, "Show me" (help-guide.jsx) and the docs page that owns the topic. Where the report has
  * nothing to show for it, one sentence says so instead of "Show me". A question of the host's own
  * (`helpTopics`) shows its answer and its link, and "Show me" where it names an element of the page

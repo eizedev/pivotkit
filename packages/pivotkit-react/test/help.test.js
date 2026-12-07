@@ -5,6 +5,7 @@
 // question's Show me finds the page's element by its id only, in the report's tree and outwards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
 import { CARD, HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpLinkOf, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "../src/help-topics.js";
@@ -397,6 +398,16 @@ test("helpTopics: an own group named like a built-in one joins it, in either lan
     assert.deepEqual(sections.map((s) => [s.key, ids(s.topics)]), [["fields", ["vpn", "add-field"]]]);
 });
 
+test("no built-in question's id is one of the help's own parts: their test ids help-<part> stay apart", () => {
+    // every help-<part> the help's code writes as a literal test id
+    const src = new URL("../src/", import.meta.url);
+    const code = readdirSync(src).filter((f) => /^help-.*\.jsx?$/.test(f)).map((f) => readFileSync(new URL(f, src), "utf8")).join("\n");
+    // and the shortcuts' row, help-${SHORTCUTS}
+    const parts = new Set(["shortcuts", ...[...code.matchAll(/["'`]help-([a-z][a-z-]*)["'`]/g)].map((m) => m[1])]);
+    assert.ok(["link", "search", "panel", "all", "docs", "card"].every((p) => parts.has(p)), [...parts].join(", "));
+    assert.deepEqual(HELP_TOPICS.map((t) => t.id).filter((id) => parts.has(id)), []);
+});
+
 test("helpTopics: an own id may be a word the help uses for its parts; only a built-in question's id is taken (#1147)", () => {
     // own rows have the test id help-own-<id>, so they cannot meet the help's own test ids
     const parts = ["shortcuts", "all", "search", "docs", "card"];
@@ -561,6 +572,11 @@ test("the link to the documentation below the list: the pivotkit docs, the host'
     assert.deepEqual(helpLinkOf(undefined, (id) => `https://wiki.example/${id}`, "en", site), { href: site, text: "Documentation", lang: undefined });
     assert.deepEqual(helpLinkOf(undefined, " https://intranet.example/pivot/ ", "de", site), { href: "https://intranet.example/pivot/", text: "Dokumentation (Englisch)", lang: undefined });
     assert.equal(helpLinkOf(undefined, false, "en", site), null);
+    // a base without its trailing slash gets one, as the answers' links (#1132)
+    assert.deepEqual(helpLinkOf(undefined, "https://intranet.example/pivot", "en", site), { href: "https://intranet.example/pivot/", text: "Documentation", lang: undefined });
+    // a bad docsUrl gives no link and says nothing about helpLink, which the host never set
+    const inherited = warnings(() => helpLinkOf(undefined, "javascript:alert(1)//", "en", site));
+    assert.deepEqual(inherited, { value: null, said: [] });
     // helpLink wins over docsUrl, its address and its text; its false hides the link whatever docsUrl says
     assert.deepEqual(helpLinkOf({ url: "https://wiki.example/", text: "Team wiki" }, false, "en", site), { href: "https://wiki.example/", text: "Team wiki", lang: undefined });
     assert.deepEqual(helpLinkOf("https://wiki.example/", "https://intranet.example/pivot/", "en", site), { href: "https://wiki.example/", text: "Documentation", lang: undefined });

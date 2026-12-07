@@ -865,10 +865,17 @@ export function docsHref(topic, docsUrl, site) {
         const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
         // a function's undefined keeps the default link; null or false is none (#1181)
         const given = typeof docsUrl === "function" ? fromHost() : undefined;
-        href = given === undefined ? `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}` : given;
+        href = given === undefined ? baseOf(docsUrl, site) + path : given;
     }
     return linkable(href) ? /** @type {string} */ (href) : null;
 }
+
+/**
+ * The docs' base with a trailing slash: the host's base URL in `docsUrl`, else the pivotkit docs site.
+ * @param {unknown} docsUrl
+ * @param {string} site
+ */
+const baseOf = (docsUrl, site) => ((typeof docsUrl === "string" && docsUrl.trim()) || site).replace(/\/?$/, "/");
 
 /**
  * Whether an address may be a link: http(s), or relative to the page; anything else (javascript:) not.
@@ -897,14 +904,17 @@ function linkable(href) {
 export function helpLinkOf(value, docsUrl, lang, site) {
     // an empty address is the default
     const given = /** @type {any} */ (typeof value === "string" ? { url: value } : (value ?? {}));
-    const href = given.url || (docsUrl === false ? "" : (typeof docsUrl === "string" && docsUrl.trim()) || site);
+    const href = given.url || (docsUrl !== false && baseOf(docsUrl, site));
     if (value === false || !href) {
         return null;
     }
     // the default's text is a string (no lang), the host's { en, de } (textLang)
     const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][given.url ? "docs" : "site"] : hostText(given.text, OWN_LIMITS.question));
     if (!linkable(href) || !text) {
-        warnOnce("pivotkit: helpLink must be false, an address or { url, text }");
+        // a bad docsUrl gives no link quietly, as docsHref; only the host's helpLink is said
+        if (given.url || !text) {
+            warnOnce("pivotkit: helpLink must be false, an address or { url, text }");
+        }
         return null;
     }
     return { href, text: text[lang] ?? text, lang: textLang(text, lang) };
