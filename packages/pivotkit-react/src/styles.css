@@ -3158,7 +3158,7 @@
 }
 
 /* the ring hugs the button's box: with the usual offset it would cross into the next cell, the
-   arrow ending 0.2em before the cell's edge */
+   mark ending 0.2em before the cell's edge */
 .pk-root .pk-th-sort:focus-visible {
     outline-offset: 0;
 }
@@ -3175,7 +3175,7 @@
 
 /* a field's name in the table: its zone's icon before it and, but for a value name repeated over the
    columns, its zone's fill; the corner of a chip, so the reader ties the two together. The fill
-   reaches into the cell's padding (the negative margin), and the arrow hangs into the cell's end
+   reaches into the cell's padding (the negative margin), and the mark hangs into the cell's end
    padding as on every header (#70): only the icon widens a column. The field's name is text, never
    in the zone's colour. The icon stays beside the name's first line, on its baseline (sort button or
    not, any height of the button): a long name wraps beside the icon, never below it.

@@ -15,8 +15,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `aria-sort`. A sort by a value has a mark of its own on the header, on the chip and in the field's
   menu: bars beside the arrow, read like the rows, so largest first no longer looks like Z to A. The
   tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
-  Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value in lower case after
-  "sorted" ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+  Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
+  case after "sorted" ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
 
 ## [0.13.1] - 2026-12-02
 
