@@ -113,7 +113,9 @@ test("a kept data set of a CSV holds only its own values, not the file's text: t
         // with ownTexts left out of remember() it keeps 14.5 MB more than the twin. Runs of the same
         // file differ by up to 70 KB under load, and by about 110 KB between a run with
         // --always-sparkplug and one with --stress-flush-code. The measure leaves out compiled code
-        // (read-probe.mjs says why)
+        // (read-probe.mjs says why). 1 MiB is about four times the largest gap CI showed (#1131) and
+        // a fourteenth of a leak; a smaller partial leak is the first test's job, which checks the
+        // hidden values themselves
         const allowed = shown.retained + 1_048_576;
         const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
         const parts = (run) => `heap ${mb(run.heap)}, external ${mb(run.external)}, compiled code not counted ${mb(run.code)}`;

@@ -6,9 +6,8 @@
 // The spaces of compiled code and bytecode are left out: they hold about 280 KB after the read, and
 // how much depends on which tier V8 compiled the reader's functions to by then (about 200 KB more
 // with --always-sparkplug, about 210 KB less with --stress-flush-code), not on what is kept. A kept
-// data set that still
-// pointed into the text it was read from (a slice's parent, or the subject V8 keeps of the last
-// regular expression run) would hold the whole file, the hidden column included.
+// data set that still pointed into the text it was read from (a slice's parent, or the subject V8
+// keeps of the last regular expression run) would hold the whole file, the hidden column included.
 //
 // No regular expression runs here between the read and the measure, so the last one the read ran
 // is the one V8 still holds.
