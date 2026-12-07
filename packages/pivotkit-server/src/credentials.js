@@ -20,6 +20,11 @@
  * missing or unusable, 2 a usage or configuration error. --json writes one object on stdout, as
  * pivotkit-cli's: { ok, exitCode, command, ..., error?: { kind, code, message } }; the value is in it
  * only where it would be printed. No message and no error holds a value.
+ *
+ * plannedOf resolves the configuration and the state for every token command; configuredToken is the
+ * one lookup of `token show`. --add changes the configuration through changedConfig (checked by
+ * validateOptions) and writeConfig (a backup first, the file read again right before the replace, no
+ * lock); with --if-missing an entry that is there already is done and nothing is written.
  */
 
 import { CodedError } from "pivotkit-core/internal";

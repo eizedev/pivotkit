@@ -25,7 +25,10 @@
  * - The temporary file is removed when SIGINT or SIGTERM comes during the write.
  * - On Windows the mode bits do not apply: the file takes the permissions of its folder.
  *
- * No message holds the value; a path is named as the caller labels it.
+ * No message holds the value; a path is named as the caller labels it. newSecret draws a value
+ * again until the caller's `usable` check (secret-rules.js) takes it. replaceFile and writeBackup write
+ * a configuration file (credentials.js --add); secretFileMeans lets tests replace link(), rename()
+ * and the user.
  *
  * Why not writeSafe of pivotkit-node/files: it writes a file and refuses or replaces
  * what is there, which is right for a report. A secret needs more: keeping the file that is there and
