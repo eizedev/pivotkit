@@ -86,7 +86,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "pivotkit-cli": "0.9.0",
     "pivotkit-mcp": "0.8.0"
   },
