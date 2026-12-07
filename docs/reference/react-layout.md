@@ -58,14 +58,18 @@ layout that fits:
    at least an equal part of 40 % of the main area. A value's name wraps beyond 30 %. So a phone
    still shows values next to two levels of row labels. In a host's narrow card, where even the
    least width below leaves the first value column no room, two levels of row labels share what
-   that column leaves, and their words break. More levels keep that width, and the table scrolls.
+   that column leaves. More levels keep that width, and the table scrolls.
 
 Under the cap:
 
 - Each row label column is at least 5.5em wide, so a common word such as "Central" never breaks.
-- A word with a hyphen of its own can break there. A word longer than the column breaks between two
-  letters, without a hyphen (`overflow-wrap: break-word`, `hyphens: manual`). Labels are data, not
-  text in the report's language, so no language's hyphenation applies to them.
+- A word with a hyphen of its own can break there.
+- A row label column widens to its labels' longest word while the first value column still fits
+  beside the labels, so "Applications" stays whole on a phone. A virtual table keeps its cut instead.
+- A word longer than its column breaks between two letters, without a hyphen
+  (`overflow-wrap: break-word`, `hyphens: manual`): always in a field name or a value's name, and
+  in a row label when its whole word would push the first value column out of view. Labels are
+  data, not text in the report's language, so no language's hyphenation applies to them.
 
 In every layout:
 
@@ -315,13 +319,15 @@ The help **How do I…?** ([Help](../use/help.md)) is a button after More and th
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
 It shows the first 12 questions: the host's own, then the built-in ones asked most (where `builtIn`
 lists none of those, its first ones). Below it, after a
-rule, **All questions** opens a level with every question in its group. The search finds every
-question, by its words and by more words of a built-in question ("pdf", "undo").
+rule, **All questions** opens a level with every question in its group, and last a link opens the
+documentation (`helpLink`). The search finds every question, by its words and by more words of a
+built-in question ("pdf", "undo").
 
 | Prop | Values |
 | --- | --- |
 | `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
-| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing (one that throws gives no link, said once in the console); `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
+| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL, `undefined` for that question's default link, or `null` or `false` for none (one that throws gives no link, said once in the console); or `false` for no links. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
+| `helpLink` | The link below the list and All questions: an address; `{ url, text }`, with `text` one text for every language or `{ en, de }`, at most 200 characters; `false` for none. Without it, or without `url`, the address follows `docsUrl`: a base URL is that base, `false` none, else the pivotkit docs. Its text is then "Documentation" ("Dokumentation (Englisch)" in German); an address of `helpLink`'s without `text` reads "Documentation". Only an http(s) or a relative address becomes a link. A wrong address or text gives none, said once in the console. |
 | `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
 
 The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-range`, `top-n`, `sort-value`, `group-dates`, `filter-rule`,
@@ -335,10 +341,8 @@ The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-ran
 `date-range`, `group-dates` and `number-ranges` only where the data has a date or a number field. To
 leave one out, list the others. An own question is an object:
 
-- `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
-  help's own parts: `shortcuts`, `search`, `list`, `all`, `clear`, `more`, `nothing`, `panel`, `title`, `back`,
-  `steps`, `answer`, `none`, `note`, `notice`, `show`, `card`, `card-count`, `card-text`, `do`, `done`,
-  `dim`, `origin`, `moved`, `in-toolbar`, `ring` and `docs`.
+- `id`: 1 to 64 letters, digits, `-` or `_`, not a built-in question's id. Its row's test id is
+  `help-own-<id>`, so it never meets one of the help's own test ids.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
   `{ en, de }`. Without `de`, a German report shows `en`, marked `lang="en"`. One text counts as
   every language's. Give English text as `{ en }`, and a German report marks it English. A line break in the answer starts a paragraph.
@@ -437,7 +441,7 @@ the layout:
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
 | `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
-| `help`, `help-<topic>`, `help-all`, `help-show`, `help-notice`, `help-note`, `help-none` | the help's button, a question of its list, All questions, Show me, what Show me adds first, what it leaves out, why there is nothing to show |
+| `help`, `help-<topic>`, `help-own-<id>`, `help-all`, `help-link`, `help-show`, `help-notice`, `help-note`, `help-none` | the help's button, a built-in question of its list, a host's own question, All questions, the link to the documentation, Show me, what Show me adds first, what it leaves out, why there is nothing to show |
 | `help-card`, `help-card-count`, `help-card-text`, `help-do`, `help-done`, `help-dim`, `help-origin`, `help-ring` | Show me's card at the control it marks (`[data-pk-guided]`), its count and step, Do it for me, Done, the dimming, the origin's ring, the ring over a page's element |
 
 ## Popovers and the host page

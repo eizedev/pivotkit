@@ -84,7 +84,8 @@ const widthOf = (/** @type {Element} */ el) => el.getBoundingClientRect().width;
  * - "natural": each at its natural width, on one line;
  * - "share": the table as wide as its box, every label and name wraps between words as needed;
  * - no attribute: the caps, with --pk-row-room the widest a row label may be for the table to fit
- *   beside its value columns.
+ *   beside its value columns. data-pk-words keeps each row label's words whole (#1088) while the first
+ *   value column still fits beside the labels; without it a word longer than its cap breaks.
  * Each step is measured from the same start, so the outcome never depends on the last one: the
  * states cannot take turns. Set on the element, not rendered, before the first paint. The box keeps
  * its scroll bar's gutter (styles.css), so its width does not change with the state.
@@ -99,6 +100,7 @@ function fitLabels(table, box, columns) {
     table.removeAttribute("data-pk-tight");
     const over = () => box.scrollWidth - box.clientWidth;
     table.setAttribute("data-pk-labels", "natural");
+    table.removeAttribute("data-pk-words");
     table.style.removeProperty("--pk-row-room");
     const head = table.tHead ? table.tHead.rows : [];
     const last = head[head.length - 1];
@@ -128,6 +130,11 @@ function fitLabels(table, box, columns) {
     table.removeAttribute("data-pk-labels");
     const values = widthOf(table) - cells.reduce((sum, cell) => sum + widthOf(cell), 0);
     labelRoom(table, box, widths, extras.reduce((a, b) => a + b, 0), values);
+    // whole words while the first value column still fits; a virtual table cuts its labels instead
+    if (!table.classList.contains("pk-virtual")) {
+        table.setAttribute("data-pk-words", "");
+        table.toggleAttribute("data-pk-words", valueInView(table, box));
+    }
 }
 
 /**
@@ -165,15 +172,15 @@ const TIGHT_LEVELS = 2;
 function labelRoom(table, box, widths, extra, values) {
     const capped = () => rowRoom(table, widths, box.clientWidth - values - extra);
     let room = capped();
-    // whether an element ends past the box, from the table's start; and how far before its end
+    // how far before the box's end an element ends, from the table's start
     const free = (/** @type {Element} */ el) => box.clientWidth - (el.getBoundingClientRect().right - table.getBoundingClientRect().left);
     const first = table.tBodies[0]?.querySelector("td");
     let last = /** @type {Element} */ (table);
-    if (first && widths.length <= TIGHT_LEVELS && free(first) < -0.5) {
+    if (first && widths.length <= TIGHT_LEVELS && !valueInView(table, box)) {
         table.setAttribute("data-pk-tight", "");
         room = rowRoom(table, widths, box.clientWidth - widthOf(first) - extra);
         last = first;
-        if (free(first) < -0.5) {
+        if (!valueInView(table, box)) {
             table.removeAttribute("data-pk-tight");
             capped();
             return;
@@ -182,6 +189,17 @@ function labelRoom(table, box, widths, extra, values) {
     if (Number.isFinite(room) && free(last) >= 1) {
         rowRoom(table, widths, widths.reduce((sum, w) => sum + Math.min(w, room), 0) + free(last));
     }
+}
+
+/**
+ * Whether the first value column shows whole beside the row labels while the box is scrolled to its
+ * start; for a table of labels alone, whether it fits its box.
+ * @param {HTMLTableElement} table
+ * @param {HTMLElement} box the table's scroll box
+ */
+function valueInView(table, box) {
+    const end = (table.tBodies[0]?.querySelector("td") ?? table).getBoundingClientRect().right;
+    return end - table.getBoundingClientRect().left <= box.clientWidth + 0.5;
 }
 
 /** What the labels' width depends on besides the grid: the table's font and size. */

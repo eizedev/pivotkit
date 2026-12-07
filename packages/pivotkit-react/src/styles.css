@@ -3013,12 +3013,20 @@
    beside the value columns. A value's name wraps beyond 30 %. A virtual table needs rows of one
    height (2.45em, too low for two lines of 1.45), so there a row label is cut with an ellipsis; its
    full text is the cell's title and, for a tapped label or a focused value, the status line
-   (table.jsx: onRowLabel). */
+   (table.jsx: onRowLabel). Under the caps, a row label's column takes its longest word while the
+   first value column still fits ([data-pk-words], below). */
 /* width: max-content keeps a label on one line when the table is merely wider than the report (its
    columns would shrink to the longest word otherwise); only the cap makes it wrap */
 .pk-table :is(tbody th.pk-rowHeader, thead th.pk-corner) .pk-th-content {
     width: var(--pk-label-w, max-content);
     max-width: var(--pk-label-max, max(calc(5.5em + var(--pk-th-extra, 0px)), calc(var(--pk-row-share, 40cqi) / var(--pk-row-cols, 1)), var(--pk-row-room, 0px)));
+}
+
+/* under the caps, a row label's column is at least as wide as its longest word, so the label wraps
+   only between words, while the first value column still fits beside the labels (table.jsx:
+   fitLabels sets data-pk-words, never in a virtual table, #1088) */
+.pk-table[data-pk-words] tbody th.pk-rowHeader .pk-th-content {
+    min-width: min-content;
 }
 
 /* labels without a value column next to them (fields in Rows alone) take the report's width */
@@ -3048,7 +3056,8 @@
 }
 
 /* --pk-label-w and --pk-label-max are internal switches that fitLabels sets through data-pk-labels,
-   not theme tokens: a host that sets them turns the fit off. */
+   not theme tokens: a host that sets them turns the fit off. data-pk-words is the third switch, for
+   the min-content rule of the row labels above. */
 /* a table that fits its box without the caps (table.jsx: fitLabels): "natural" keeps every label and
    name at its natural width, "share" lets them wrap between words to the box's width */
 .pk-table[data-pk-labels] {
@@ -3066,7 +3075,8 @@
 }
 
 /* a label wraps between words; at least 5.5em wide, so a common word ("Central", "Bangladesh") never
-   breaks; a longer one breaks at a hyphen of its own, and only a word longer than the column inside */
+   breaks; a longer one breaks at a hyphen of its own, and only a word longer than the column inside:
+   a row label's word only when the first value column would no longer fit (data-pk-words) */
 .pk-table :is(tbody th.pk-rowHeader, thead th.pk-corner, thead tr:last-child th.pk-colHeader) .pk-th-text {
     min-width: 0;
     white-space: normal;
@@ -4288,6 +4298,12 @@
 
 .pk-help .pk-level-nothing .pk-link {
     margin: 4px 8px;
+}
+
+/* the link to the documentation: last, below a rule like All questions (#1132) */
+.pk-help > .pk-link {
+    padding-left: 0.45em;
+    border-top: 1px solid var(--pk-border);
 }
 
 .pk-note {

@@ -23,6 +23,8 @@ el.dismissedTips = ["top"];
 const help: HelpTopicsInput = { builtIn: ["filter", "export"], own: [{ id: "vpn", question: { en: "How do I reach the VPN?", de: "Wie erreiche ich das VPN?" }, answer: "Open the portal.", group: "Network", docs: "https://intranet.example/vpn", show: { target: "vpn-portal", text: { en: "The portal is here.", de: "Hier ist das Portal." } } }] };
 el.helpTopics = help;
 el.helpTopics = { builtIn: false };
+el.helpLink = { url: "https://intranet.example/reports", text: { en: "Team wiki" } };
+el.helpLink = false;
 // @ts-expect-error an own question needs its answer
 el.helpTopics = { own: [{ id: "vpn", question: "Where?" }] };
 // @ts-expect-error Show me names its element by the id in target
