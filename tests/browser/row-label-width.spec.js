@@ -375,10 +375,13 @@ test.describe("in a narrow host card on a phone", () => {
         await expect.poll(() => narrowestCap(table)).toBeGreaterThanOrEqual(5.5 - 0.05);
     });
 
-    // at 240 px the first value column would leave the labels less than 2em: unreadable, so they keep
-    // their least width and the table scrolls
-    test("a card of 240 px: the row labels keep their least width of 5.5em", async ({ page }) => {
-        const table = await card(page, ["Team", "Customer"], 240);
+    // at 220 px the first value column would leave the labels less than 2em: unreadable, so they keep
+    // their least width and the table scrolls. The room depends on the scroll bar's gutter: 15 px where
+    // scroll bars take room (Chromium here), none with overlay scroll bars (Firefox and WebKit here and
+    // in CI). At 240 px the latter leave the labels exactly 2em, so the labels rightly share the room
+    // there; at 220 px every engine leaves them less
+    test("a card of 220 px: the row labels keep their least width of 5.5em", async ({ page }) => {
+        const table = await card(page, ["Team", "Customer"], 220);
         await expect.poll(() => narrowestCap(table)).toBeGreaterThanOrEqual(5.5 - 0.05);
         expect(await stateOf(table)).toEqual({ labels: "capped", tight: false });
         expect(await firstValueInside(table)).toBe(false);

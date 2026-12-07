@@ -27,6 +27,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   ([#1132](https://github.com/eizedev/pivotkit/issues/1132), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 - The first load's budget rises from 182.8 to 182.9 KiB gzip: CI measures just over 182.8 KiB with
   pivotkit-react's row labels that keep their words whole ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
+- The first load's budget rises from 182.9 to 183.1 KiB gzip: CI measures 183.0 KiB with
+  pivotkit-react's row labels that share the room beside the first value column in a narrow host
+  card ([#1223](https://github.com/eizedev/pivotkit/issues/1223)).
 
 ## [0.13.1] - 2026-12-02
 
