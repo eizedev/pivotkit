@@ -22,6 +22,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - The first load's budget rises from 182.5 to 182.7 KiB gzip: CI measures 182.6 KiB with
   pivotkit-react's mark for a sort by a value on the sorted field's name
   ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+- The first load's budget rises from 182.7 to 182.8 KiB and the help's from 20.2 to 20.3 KiB gzip:
+  CI measures both with the help's Documentation link and settings
+  ([#1132](https://github.com/eizedev/pivotkit/issues/1132), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 
 ## [0.13.1] - 2026-12-02
 
