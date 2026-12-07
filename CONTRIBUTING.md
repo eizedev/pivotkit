@@ -26,7 +26,7 @@ npx playwright install   # once, for the browser tests
 ## Make a change
 
 1. Fork the repository.
-2. Create a branch named after the change: `feat/...`, `fix/...` or `docs/...`.
+2. Create a branch named after the change's Conventional Commits type: `feat/...`, `fix/...`, `docs/...` and so on.
 3. Write the test first for a fix. Watch it fail, then fix the code.
 4. Run the checks below.
 5. Update the docs. A changelog entry is welcome (see below).
@@ -81,10 +81,8 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 
 ## Tests
 
-- A fix comes with a test that fails without it.
-- Never weaken or delete a test to get green.
-- If a test fails, the code or the test is wrong. Say which in the pull request.
-- Files on disk go into a directory from `tempDir()` ([tests/AGENTS.md](tests/AGENTS.md)).
+- The [hard rules](AGENTS.md#hard-rules) on tests apply: a fix with a test that fails without it,
+  no test weakened, files on disk only in a `tempDir()`.
 - UI logic lives in plain `.js` modules, tested with `node --test`.
 - What needs a browser is a Playwright test in `tests/browser/`.
   It fails on any console error or warning.
@@ -134,12 +132,8 @@ After `uvx zensical@<version> build --strict`, `node scripts/check-readme-links.
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
-- Pin every third-party package to an exact version.
-- A package of this repository takes a caret range on another one: `^<its version>`.
-- A devDependency on one takes its exact version. `tests/ci.test.js` checks both.
-- In 0.x a caret range spans patch versions only. `^0.y.z` matches later 0.y patches.
-- A host that uses pivotkit-core directly must stay inside that range.
-- `pivotkit-core` has no runtime dependency except `fflate`. Keep it that way.
+- Pins, the ranges between this repository's packages and pivotkit-core's one dependency follow
+  [AGENTS.md](AGENTS.md#dependencies). [Versioning](docs/versioning.md) says what a caret range admits in 0.x.
 
 ### Bundles
 

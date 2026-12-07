@@ -126,7 +126,8 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 ### Dependencies
 
 - Pin every third-party package exactly. CI runs `npm ci --ignore-scripts`.
-- A package of this repository takes a caret range on another one. `tests/ci.test.js` checks it.
+- A package of this repository takes a caret range `^<its version>` on another one, a devDependency
+  its exact version. `tests/ci.test.js` checks both.
 - Prefer a small wrapper of our own over a chart wrapper package. Those have been hijacked on npm.
 - Licences and the rest: [CONTRIBUTING.md](CONTRIBUTING.md#dependencies).
 

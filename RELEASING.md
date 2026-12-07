@@ -9,7 +9,7 @@ A maintainer approves the staged version with two-factor authentication. Then it
 
 Release packages in this order. It follows their run-time dependencies.
 
-1. `pivotkit-core` - no dependency of its own
+1. `pivotkit-core` - no pivotkit dependency
 2. `pivotkit-xlsx` - core
 3. `pivotkit-report` - core
 4. `pivotkit-react` - core, report
@@ -252,7 +252,6 @@ For the container image:
 - No npm token is stored in GitHub.
 - The `build` job has no publishing right. Only `publish` holds the OIDC token.
 - Provenance attests the workflow and the commit. It does not prove `dist/` is unaltered.
-- `build` packs before lint, types and tests run. Only tsc and the package's own build run before the pack.
 - `publish` checks the tarball's integrity, and that its name and version match the tag.
 - `publish` installs npm only from a tarball whose sha512 is committed in `release.yml`. Node comes from `setup-node`.
 - No check compares a package's imports with the lowest core version its range admits.
