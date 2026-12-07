@@ -156,6 +156,21 @@ test("a limit of the core is a message in words with what to change, any other e
     }
 });
 
+test("German texts put a zone's name after „Bereich“: it needs no declension, and a zone a host renames fits too (#1146)", () => {
+    const de = LABELS.de;
+    // first-load texts and the menus' texts that name a zone
+    const texts = [de.addTo, de.addAgain, de.alreadyIn, de.addFieldTo, de.moveTo, de.inZone, de.viewTrimmed, de.steps.added, de.steps.moved, de.steps.reordered, de.dragOverAt, de.dragOverEnd, de.dragEndAt, de.dragEndEnd, menuDe.addAlready, menuDe.addMoves];
+    for (const zone of [...Object.values(de.zones), "Kennzahlen"]) {
+        for (const text of texts) {
+            assert.match(fill(text, { zone, field: "Region", name: "Start", max: 3, position: 1, count: 2 }), new RegExp(`\\bBereichs? ${zone}\\b`), text);
+        }
+        // a move names both zones
+        assert.match(fill(de.movedFrom, { field: "Region", from: "Kennzahlen", zone }), new RegExp(`aus dem Bereich Kennzahlen in den Bereich ${zone} `));
+    }
+    assert.equal(fill(de.addTo, { zone: de.zones.values }), "Zum Bereich Werte hinzufügen");
+    assert.equal(fill(de.alreadyIn, { field: "Region", zone: de.zones.filters }), "Region ist bereits im Bereich Filter");
+});
+
 test("labels the report no longer shows: each named with what replaces it, others ignored (#580 review)", () => {
     assert.deepEqual(removedLabels({ layout: "Anordnung", undo: "Back", options: "Optionen", showLayout: "x", chartDisplay: "y" }), [
         ["layout", "zonesTitle"],

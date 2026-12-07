@@ -19,7 +19,7 @@ test.describe("identifier fields (#113)", () => {
             await expect.poll(() => chips(page, "values")).toEqual([count, lang === "de" ? "Summe von Memory GB" : "Sum of Memory GB"]);
             // ID on Rows: its items as they are, 109400 and not 109,400 / 109.400
             await page.getByTestId("field-menu-ID").click();
-            await page.getByRole("menuitem", { name: lang === "de" ? "Zu Zeilen hinzufügen" : "Add to Rows" }).click();
+            await page.getByRole("menuitem", { name: lang === "de" ? "Zum Bereich Zeilen hinzufügen" : "Add to Rows" }).click();
             await expect.poll(() => chips(page, "rows")).toEqual(["ID"]);
             const labels = await page.locator(".pk-table tbody th.pk-rowHeader .pk-th-text").evaluateAll((els) => els.slice(0, 5).map((e) => e.textContent));
             expect(labels).toEqual(["109400", "109401", "109402", "109403", "109404"]);

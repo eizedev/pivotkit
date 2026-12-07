@@ -6,6 +6,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- German texts name a zone after "Bereich", so its name needs no declension and a zone a host
+  renames fits as well: "Zum Bereich Werte hinzufügen", "Region ist bereits im Bereich Filter",
+  "In den Bereich Zeilen verschieben". Before, they read "Zu Werte hinzufügen" or "ist bereits in
+  Werte". This covers the field list, "+ Hinzufügen", the menus' reasons, the steps of Undo, the
+  announcements while dragging, the help and the tips ([#1146](https://github.com/eizedev/pivotkit/issues/1146)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Fixed

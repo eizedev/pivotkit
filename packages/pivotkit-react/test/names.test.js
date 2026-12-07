@@ -39,8 +39,8 @@ test("a field of the field list says where it is and what a click on it does", (
     assert.deepEqual(at("number", ["rows"]), ["add", "values", "Priority, in Rows", "Add to Values"]);
     assert.deepEqual(at("number", ["cols"]), ["add", "values", "Priority, in Columns", "Add to Values"]);
     assert.deepEqual(at("number", ["values", "rows"]), [null, "values", "Priority, in Values, Rows", ""]);
-    assert.deepEqual(at("number", ["values"], LABELS.de), [null, "values", "Priority, in Werte", ""]);
-    assert.deepEqual(at("string", ["cols"], LABELS.de), ["move", "rows", "Priority, in Spalten", "Nach Zeilen verschieben"]);
+    assert.deepEqual(at("number", ["values"], LABELS.de), [null, "values", "Priority, im Bereich Werte", ""]);
+    assert.deepEqual(at("string", ["cols"], LABELS.de), ["move", "rows", "Priority, im Bereich Spalten", "In den Bereich Zeilen verschieben"]);
 });
 
 test("the compact layout's one line names every zone with fields, rows first", () => {
