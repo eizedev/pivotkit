@@ -42,17 +42,17 @@ menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' sta
 `inZone` for one zone, and `inZones`, optional, for two or more, falling back to `inZone`. German
 uses it for the plural ("in den Bereichen Werte, Zeilen").
 
-A sort reads in words in two places: a chip's name for a screen reader, `stateSorted` ("sorted
-{order}"), and the tooltip of a sorted table header, `headerSortedHint` ("Sorted: {order}. Click:
-{next}"). Their `{order}` and `{next}` take `stateValueDesc` and `stateValueAsc` ("largest {value}
-first") for a sort by a value, `stateCustom` and `stateCustomDesc` ("custom order") for a custom
-order, and `sortLabelAsc` or `sortLabelDesc` ("A to Z") for the labels' order. The four `state`
-texts stand mid-sentence, so English writes them in lower case. A host's `labels` without one of these
-keys keep the text of the language the locale picks, English or German, as any key left out does.
+A sort in use reads in words in two places. A chip's name and tooltip say `stateSorted` ("sorted
+{order}"). A sorted table header's tooltip and description say `headerSortedHint` ("Sorted:
+{order}. Click: {next}"). Their `{order}` and `{next}` take `stateValueDesc` and `stateValueAsc`
+("largest {value} first") for a sort by a value, `stateCustom` and `stateCustomDesc` ("custom
+order", "custom order, reversed") for a custom order, and `sortLabelAsc` or `sortLabelDesc` ("A to
+Z") for the labels' order. The four `state` texts stand mid-sentence, so English writes them in
+lower case. A host's `labels` without one of these keys keep the text of the language the locale
+picks, English or German, as any key left out does.
 
-The help's button is `helpButton`; its
-built-in questions and answers are English and German only. A host's own questions ([`helpTopics`](react-layout.md#help))
-take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`,
+The help's button is `helpButton`; its built-in questions and answers are English and German only.
+A host's own questions ([`helpTopics`](react-layout.md#help)) take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`,
 `helpAndShortcuts`, `help`,
 `chartShowEach`, `chartShowOnly`, `chartShowDetails`, `chartShowTotals`, `chartFoldEach`,
 `chartFoldOnly` and `chartFoldSome`. `LABELS.en` lists them all.

@@ -52,8 +52,8 @@ fields, filtering and sorting, the table, charts, values, export and more.
 ??? info "More about the help"
     - When no question matches the search, **Clear the search to see all questions** empties it.
       The search finds the start of a word, and "ae", "oe", "ue" and "ss" for "ä", "ö", "ü" and "ß".
-    - **Read more in the docs** opens the page about the question. **Documentation**, below the
-      first list, opens these docs. An application may link to its own docs instead, or leave the links out. Saving, sharing and your own files show where the
+    - **Read more in the docs** opens the page about the question. **Documentation**, at the end of
+      the first page of the help, opens these docs. An application may link to its own docs instead, or leave the links out. Saving, sharing and your own files show where the
       application offers them.
     - An application may add questions of its own, which come first, and leave some of these out.
       Its own questions have an answer, and **Show me** where they are about a place on the

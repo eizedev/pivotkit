@@ -251,7 +251,7 @@ applies.
 | Table settings | Totals, Rows (Expand all, Collapse all with what it keeps: "Show Region only") | |
 | Chart settings | the chart types, then Value labels, Legend, Title, Axis, Tooltip, Reference lines, Entries, Layout | each Display topic. Layout ends with "Show each Country" and "Show Region only" |
 | More | Tips and help (How do I…?, Help button in the toolbar, Show tips, Show explanations, Show dismissed tips again), then the toolbar's buttons that do not fit. With `help={false}`: Help, then the buttons | With `help={false}`: Help (the switches, Keyboard shortcuts), Keyboard shortcuts |
-| How do I…? | the questions asked most in their groups and Keyboard shortcuts, a list box with a search; below it All questions ([Help](../use/help.md)) | All questions, each question's answer, Keyboard shortcuts |
+| How do I…? | the questions asked most in their groups and Keyboard shortcuts, a list box with a search; below it All questions, then Documentation ([Help](../use/help.md)) | All questions, each question's answer, Keyboard shortcuts |
 | Views | This view (Save "…", Save as…), Shared views, My views (each entry with its Publish and Delete as items next to it), Share this view (Copy link, Copy view as JSON, Download view, Open view file…) | Save as, Open view file, the question before a delete, a publish or a Save over a shared view |
 
 The chip menus have a search above their first level, and `/` focuses it.
