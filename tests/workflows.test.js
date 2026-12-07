@@ -487,7 +487,7 @@ test("the release pull request check runs on every pull request, reads only, and
     assert.deepEqual(Object.keys(check.on), ["pull_request"], "pull_request_target would hold a write token");
     assert.equal(check.on.pull_request?.paths ?? check.on.pull_request?.["paths-ignore"] ?? check.on.pull_request?.branches, undefined, "a release pull request changes the paths it chooses");
     assert.deepEqual(check.permissions, { contents: "read" });
-    const job = jobOf("release-pr.yml", "check");
+    const job = jobOf("release-pr.yml", "release-pr");
     assert.equal(job.permissions, undefined);
     const checkout = job.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
     assert.deepEqual(checkout.with, { "persist-credentials": false, "fetch-depth": 2 });
