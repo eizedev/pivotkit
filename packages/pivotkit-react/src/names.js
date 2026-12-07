@@ -108,8 +108,8 @@ export function sortGlyph(sort) {
 }
 
 /**
- * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order"; with `state`, a sort by
- * a value as the state after "sorted" ("largest Sum of Revenue first"), for a screen reader.
+ * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order"; with `state`, as the state
+ * after "sorted", mid-sentence ("largest Sum of Revenue first", "custom order").
  * @param {any} view
  * @param {{ by: string, order: string, value?: { field: string | null, agg: string }, column?: any[] }} sort
  * @param {import("./labels.js").UiLabels} labels
@@ -126,7 +126,7 @@ export function sortText(view, sort, labels, columnText, { state = false } = {})
         return fill(desc ? words[0] : words[1], { value });
     }
     if (sort.by === "custom") {
-        return desc ? labels.sortCustomDesc : labels.sortCustom;
+        return state ? (desc ? labels.stateCustomDesc : labels.stateCustom) : desc ? labels.sortCustomDesc : labels.sortCustom;
     }
     return desc ? labels.sortLabelDesc : labels.sortLabelAsc;
 }

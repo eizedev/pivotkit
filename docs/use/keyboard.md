@@ -93,9 +93,10 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
     Escape works when the report sits in a dialog of the host page. `label` names the report's
     region, so several reports on a page can be told apart. The region is not a
     `<main>`, so it fits inside the host page's own main landmark. Each sorted header carries
-    `aria-sort`, as [Sort](filters.md#sort-with-a-click-on-a-header) says. The view loaded in the Views menu carries `aria-current`. Table and Chart are ARIA
-    tabs with manual activation, and the result is their tab panel. The text sizes and the touch
-    targets in px are `--pk-*` tokens: see [theming](../reference/theming.md#sizes-and-motion).
+    `aria-sort`, as [Sort](filters.md#sort-with-a-click-on-a-header) says. The view loaded in the
+    Views menu carries `aria-current`. Table and Chart are ARIA tabs with manual activation, and the
+    result is their tab panel. The text sizes and the touch targets in px are `--pk-*` tokens: see
+    [theming](../reference/theming.md#sizes-and-motion).
 
 What is tested, the known limitations and how to report a barrier are in
 [ACCESSIBILITY.md](https://github.com/eizedev/pivotkit/blob/main/ACCESSIBILITY.md).

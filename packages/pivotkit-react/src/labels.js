@@ -68,6 +68,8 @@ export const en = {
     // a sort by a value as stateSorted's order, mid-sentence
     stateValueDesc: "largest {value} first",
     stateValueAsc: "smallest {value} first",
+    stateCustom: "custom order",
+    stateCustomDesc: "custom order, reversed",
     toolbar: "Report toolbar",
     table: "Table",
     chart: "Chart",

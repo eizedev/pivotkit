@@ -163,14 +163,17 @@ export function axisTopics({ view, zone, index, field, types, labels, locale, st
     });
     const byValue = measures.flatMap((m, i) => {
         const value = refLabel(view, m, labels);
-        // the glyph of the chip and the table's header for the same order (#1087)
+        // every sort choice and topic: the glyph of the chip and the table's header for its order (#1087)
         return [
             sortChoice(`value-desc-${i}`, fill(labels.sortValueDesc, { value }), "value", "desc", m, sortGlyph({ by: "value", order: "desc" })),
             sortChoice(`value-asc-${i}`, fill(labels.sortValueAsc, { value }), "value", "asc", m, sortGlyph({ by: "value", order: "asc" }))
         ];
     });
     if (customItems) {
-        byValue.push(sortChoice("custom", labels.sortCustom, "custom", "asc", null, "sortAsc"), sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, "sortDesc"));
+        byValue.push(
+            sortChoice("custom", labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })),
+            sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, sortGlyph({ by: "custom", order: "desc" }))
+        );
     }
     const otherSort = sort && sort.by !== "label" ? sortText(view, sort, labels, sort.column && encoded ? columnText(view, sort.column, encoded, labels, locale, limits) : undefined) : null;
     /** @type {Topic[]} */
@@ -179,7 +182,7 @@ export function axisTopics({ view, zone, index, field, types, labels, locale, st
             id: "sort",
             title: labels.sort,
             kind: "segmented",
-            icon: "sortAsc",
+            icon: sortGlyph({ by: "label", order: "asc" }),
             // a sort by a value (or a custom order) is said here too: the segments then show none
             state: otherSort,
             changed: Boolean(otherSort),

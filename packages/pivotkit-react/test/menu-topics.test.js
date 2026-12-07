@@ -55,13 +55,18 @@ test("a choice changes the view as the menu did: sort, and the history's note", 
     assert.deepEqual([byId(topics, "sortValue").state, byId(topics, "sortValue").changed], ["Largest Sum of Units first", true]);
 });
 
-test("a sort by a value has the same glyph in the field's menu as on its chip and the table's header (#1087)", () => {
-    const topic = byId(axis(norm({ rows: ["Region"], values: [units] })), "sortValue");
-    for (const id of ["sort-value-desc-0", "sort-value-asc-0"]) {
+test("every sort in the field's menu has the glyph of its chip and the table's header: by a value, a custom order, by label (#1087)", () => {
+    // a custom order in use: its two choices join the ones by the value
+    const view = norm({ rows: ["Region"], values: [units], sort: [{ field: "Region", by: "custom", order: "asc", items: ["West", "North", "South"] }] });
+    const topics = axis(view);
+    const topic = byId(topics, "sortValue");
+    for (const id of ["sort-value-desc-0", "sort-value-asc-0", "sort-custom", "sort-custom-desc"]) {
         const c = choice(topic, id);
         assert.equal(c.icon, sortGlyph(c.change().view.sort[0]), id);
     }
     assert.equal(topic.icon, sortGlyph({ by: "value", order: "desc" }));
+    // the segments A to Z and Z to A have no icon; their topic shows A to Z's
+    assert.equal(byId(topics, "sort").icon, sortGlyph({ by: "label", order: "asc" }));
 });
 
 test("Default order takes the field back to the order of a new view, from a sort by a value, by one column or by label; greyed out with the reason while it is in it (#917)", () => {

@@ -203,7 +203,8 @@ Type numbers the way the report's own language writes them: "1.000,5" in a Germa
 The **Grand Total** column's name sorts by the whole row. A value's name does nothing while Rows is
 empty. Every name that sorts has a mark behind it, so you see that it sorts:
 
-- The sorted header shows the mark of its order, bold and in the sort colour (blue by default), the same mark as on the field's chip and in its menu.
+- The sorted header shows the mark of its order, bold and in the sort colour (blue by default), the same mark as on the field's chip.
+- The field's menu shows the same mark beside each sort by a value and each custom order.
 - A to Z and Z to A show an arrow up or down.
 - A sort by a value shows bars beside the arrow, read like the rows: largest first has the longest bar on top.
 - A custom order shows a list beside the arrow of its direction: up as listed, down reversed.

@@ -2,10 +2,10 @@
 // the compact layout's line and a date grouping in words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LABELS } from "../src/labels.js";
+import { LABELS, fill } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
-import { fieldAction, groupingName, layoutSummary, sortGlyph, valueLabel } from "../src/names.js";
+import { fieldAction, groupingName, layoutSummary, sortGlyph, sortText, valueLabel } from "../src/names.js";
 
 const en = LABELS.en;
 
@@ -74,4 +74,22 @@ test("one glyph for one order: up and down for A to Z and Z to A; a sort by a va
     ].map(sortGlyph);
     // each order a glyph of its own: largest first does not read as Z to A
     assert.deepEqual(glyphs, ["arrowUp", "arrowUp", "arrowDown", "valueAsc", "valueDesc", "customAsc", "customDesc"]);
+});
+
+test("a sort in words, and as the state after sorted, mid-sentence: lower case in English, the German noun stays (#1087)", () => {
+    const view = { rows: ["Team"], cols: [], values: [{ field: "Ticket", agg: "count" }], filters: [] };
+    const count = { field: "Ticket", agg: "count" };
+    const sorts = [
+        { by: "value", order: "desc", value: count },
+        { by: "value", order: "asc", value: count },
+        { by: "custom", order: "asc" },
+        { by: "custom", order: "desc" },
+        { by: "label", order: "desc" }
+    ];
+    const say = (labels, state) => sorts.map((s) => sortText(view, s, labels, undefined, { state }));
+    assert.deepEqual(say(LABELS.en, false), ["Largest Count of Ticket first", "Smallest Count of Ticket first", "Custom order", "Custom order, reversed", "Z to A"]);
+    assert.deepEqual(say(LABELS.en, true), ["largest Count of Ticket first", "smallest Count of Ticket first", "custom order", "custom order, reversed", "Z to A"]);
+    assert.deepEqual(say(LABELS.de, true), ["größte Anzahl von Ticket zuerst", "kleinste Anzahl von Ticket zuerst", "Eigene Reihenfolge", "Eigene Reihenfolge, umgekehrt", "Z bis A"]);
+    // the chip's name: "Team, sortiert größte Anzahl von Ticket zuerst"
+    assert.equal(fill(LABELS.de.stateSorted, { order: say(LABELS.de, true)[0] }), "sortiert größte Anzahl von Ticket zuerst");
 });

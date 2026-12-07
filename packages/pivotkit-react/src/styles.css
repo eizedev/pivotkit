@@ -3103,9 +3103,9 @@
 }
 
 /* the text of a header that sorts (table.jsx): a button as large as the text, so the cell's edges stay
-   free; its arrow shows the order in use, or an up-down mark that it sorts */
-/* a block of text, so its arrow runs on right after the last word, on a name in two lines too, and
-   the text stands in the middle of the button's least height. Its box reaches over the arrow (the
+   free; its mark shows the order in use, or an up-down mark that it sorts */
+/* a block of text, so its mark runs on right after the last word, on a name in two lines too, and
+   the text stands in the middle of the button's least height. Its box reaches over the mark (the
    end padding) and a little before the text, so the focus ring goes round both; the negative margins
    take that room back, so the button is as wide in the layout as its text */
 .pk-th-sort {
@@ -3143,15 +3143,15 @@
     transition: color var(--pk-duration);
 }
 
-/* a header that sorts has room for its arrow at its end, and a gap to the cell's edge after it: 1.1em
-   for the 0.9em the arrow hangs out of its text. More specific than the narrow report's padding
+/* a header that sorts has room for its mark at its end, and a gap to the cell's edge after it: 1.1em
+   for the 0.9em the mark hangs out of its text. More specific than the narrow report's padding
    (0.6em), so it holds there too */
 .pk-root .pk-table thead th:has(.pk-th-sort) {
     padding-inline-end: 1.1em;
 }
 
-/* the drag grip after such a name moves past the arrow by the arrow's 0.9em, into that padding too,
-   so it does not cover the arrow on hover and a tap on the arrow reaches the sort button */
+/* the drag grip after such a name moves past the mark by the mark's 0.9em, into that padding too,
+   so it does not cover the mark on hover and a tap on the mark reaches the sort button */
 .pk-root .pk-table thead th:has(.pk-th-sort) > .pk-th-grip {
     position: relative;
     inset-inline-start: 0.9em;

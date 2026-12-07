@@ -578,7 +578,8 @@ export function headerSortTarget(view, cell, typeOf) {
 const sameColumn = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
 
 /**
- * The sort a header shows (aria-sort): "ascending", "descending", "other" (a custom order), or null
+ * The sort a header shows (aria-sort): "ascending", "descending", "other" (a custom order, or a
+ * field's name sorted by a value), or null
  * when the rows are not in its order; `chosen` when a sort entry of the view puts them in it (the
  * default A to Z of a field without an entry is not chosen). A field's name shows its sort by label,
  * and its sort by a value unless it is the innermost field in Rows, whose sort by a value the value's

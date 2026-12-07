@@ -44,8 +44,6 @@ const PATHS = {
     more: "M12 6h.01M12 12h.01M12 18h.01",
     plus: "M12 5v14M5 12h14",
     check: "m5 12 5 5 9-10",
-    sortAsc: "M7 4v16M3 8l4-4 4 4M14 6h7M14 12h5M14 18h3",
-    sortDesc: "M7 4v16M3 16l4 4 4-4M14 6h3M14 12h5M14 18h7",
     // a custom order as listed and reversed: the arrow of its direction beside a list of equal lines
     customAsc: "M7 20V4M3 8l4-4 4 4M14 6h7M14 12h7M14 18h7",
     customDesc: "M7 4v16M3 16l4 4 4-4M14 6h7M14 12h7M14 18h7",

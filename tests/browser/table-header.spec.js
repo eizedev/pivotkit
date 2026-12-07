@@ -2,7 +2,7 @@
 // over the columns its icon alone), in the same fill as its chip and its mark in the field list; the
 // values stay the lowest column level; the header cells keep their scope, the empty corner names the
 // fields on each axis; a sort mark stands behind the name of every header that sorts: on the sorted
-// header (a custom order too) the sorted chip's mark in --pk-sort-arrow (the accent), on the others
+// header (a custom order and a field's name sorted by a value too) the sorted chip's mark in --pk-sort-arrow (the accent), on the others
 // an up-down mark in --pk-sort-arrow-rest. The zones' colours keep 4.6:1 on the header and 3:1 on
 // their fills, a chip's controls 3:1 on its fill: measured as the browser draws them, light and dark, wide and narrow,
 // in English and German.
@@ -301,9 +301,9 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         expect(glyphs.get("by a value")).not.toBe(glyphs.get("Z to A"));
         expect(glyphs.get("custom reversed")).not.toBe(glyphs.get("custom"));
         // the custom order says so to a screen reader, on the chip, on the header cell and on its button
-        await expect(page.getByTestId("chip-menu-Team")).toHaveAccessibleName(/sorted Custom order, reversed/);
+        await expect(page.getByTestId("chip-menu-Team")).toHaveAccessibleName(/sorted custom order, reversed/);
         await expect(table.locator("thead th", { has: page.locator(".pk-th-sort") }).filter({ hasText: "Team" })).toHaveAttribute("aria-sort", "other");
-        await expect(sorted).toHaveAccessibleDescription("Sorted: Custom order, reversed. Click: A to Z");
+        await expect(sorted).toHaveAccessibleDescription("Sorted: custom order, reversed. Click: A to Z");
     });
 
     test("a zone's fill is one colour in the field area, the field list and the table; a filter's chip and the type icons stay neutral", async ({ page }) => {

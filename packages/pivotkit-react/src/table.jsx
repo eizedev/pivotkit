@@ -528,7 +528,8 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         // the cell's end padding (styles.css .pk-th-arrow), so twelve months do not widen the table
         // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y")
         // every sortable header shows a mark, so a reader sees that it sorts (#920): the glyph of the
-        // order in use (a sort chosen here, or a custom order), in the sort colour; else up and down
+        // order in use (a sort by label, a field's name sorted by a value, a custom order), in the sort
+        // colour; else up and down
         const sorted = state.chosen || state.order === "other";
         const glyph = sorted ? sortGlyph(sortOf(view, target.field)) : "arrowUpDown";
         const click = () => {
