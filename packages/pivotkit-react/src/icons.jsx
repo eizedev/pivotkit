@@ -17,6 +17,10 @@ const PATHS = {
     chevronRight: "m9 6 6 6-6 6",
     arrowUp: "M12 19V5M6 11l6-6 6 6",
     arrowDown: "M12 5v14M6 13l6 6 6-6",
+    // a sort by a value: the arrow of its direction beside bars read top down as the rows are, the
+    // longest first for largest first (#1087)
+    valueDesc: "M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3",
+    valueAsc: "M7 4v16M3 8l4-4 4 4M14 6h3M14 12h5M14 18h7",
     // a header that sorts but is not sorted (#920): up and down, as tall as an arrow, as heavy as one
     arrowUpDown: "M7 9l5-5 5 5M7 15l5 5 5-5",
     undo: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
@@ -40,8 +44,6 @@ const PATHS = {
     more: "M12 6h.01M12 12h.01M12 18h.01",
     plus: "M12 5v14M5 12h14",
     check: "m5 12 5 5 9-10",
-    sortAsc: "M7 4v16M3 8l4-4 4 4M14 6h7M14 12h5M14 18h3",
-    sortDesc: "M7 4v16M3 16l4 4 4-4M14 6h3M14 12h5M14 18h7",
     // a custom order as listed and reversed: the arrow of its direction beside a list of equal lines
     customAsc: "M7 20V4M3 8l4-4 4 4M14 6h7M14 12h7M14 18h7",
     customDesc: "M7 4v16M3 16l4 4 4-4M14 6h7M14 12h7M14 18h7",

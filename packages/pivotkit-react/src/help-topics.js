@@ -79,15 +79,15 @@ export const HELP_TEXTS = Object.freeze({
         showMe: "Zeig es mir",
         readMore: "Mehr in der Doku (Englisch)",
         newTab: "(öffnet in einem neuen Tab)",
-        noAxis: "In {rows} oder {columns} steht noch kein Feld. Füge zuerst eines hinzu.",
-        noRows: "In {rows} steht noch kein Feld. Füge zuerst eines hinzu.",
-        noValue: "In {values} steht noch kein Wert. Füge zuerst einen hinzu.",
-        needDate: "In {rows} oder {columns} steht noch kein Datumsfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zu {rows} hinzufügst.",
-        needNumber: "In {rows} oder {columns} steht noch kein Zahlenfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zu {rows} hinzufügst.",
+        noAxis: "In den Bereichen {rows} oder {columns} steht noch kein Feld. Füge zuerst eines hinzu.",
+        noRows: "Im Bereich {rows} steht noch kein Feld. Füge zuerst eines hinzu.",
+        noValue: "Im Bereich {values} steht noch kein Wert. Füge zuerst einen hinzu.",
+        needDate: "In den Bereichen {rows} oder {columns} steht noch kein Datumsfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zum Bereich {rows} hinzufügst.",
+        needNumber: "In den Bereichen {rows} oder {columns} steht noch kein Zahlenfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zum Bereich {rows} hinzufügst.",
         noField: "Dieser Bericht hat keine Felder.",
         noLink: "Dieser Bericht bietet keinen Link zum Teilen einer Ansicht.",
-        noSubtotals: "Gerade gibt es keine Teilergebnisse: Es gibt sie erst mit zwei oder mehr Feldern in {rows} oder {columns}.",
-        noGroups: "Gerade gibt es nichts auf- oder zuzuklappen: Dafür braucht es zwei oder mehr Felder in {rows}.",
+        noSubtotals: "Gerade gibt es keine Teilergebnisse: Es gibt sie erst mit zwei oder mehr Feldern in den Bereichen {rows} oder {columns}.",
+        noGroups: "Gerade gibt es nichts auf- oder zuzuklappen: Dafür braucht es zwei oder mehr Felder im Bereich {rows}.",
         atStart: "Der Bericht zeigt gerade seine Startansicht, „{reset}“ hat also nichts zu tun.",
         nothingToUndo: "Noch gibt es nichts rückgängig zu machen: „{undo}“ geht, sobald sich der Bericht geändert hat.",
         stepOf: "Schritt {n} von {m}",
@@ -101,8 +101,8 @@ export const HELP_TEXTS = Object.freeze({
 /** The first step of a question about a field's menu where the zones are folded away (a phone). */
 const ZONES_FOLDED = Object.freeze({ en: "{rows}, {columns} and {values} are folded away now: open “{zonesTitle}” first.", de: "{rows}, {columns} und {values} sind gerade eingeklappt: Öffne zuerst „{zonesTitle}“.", needs: "zonesFolded" });
 /** A field's menu, and a value's. */
-const AXIS_MENU = Object.freeze({ en: "Click a field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Feld in {rows} oder {columns}: Sein Menü öffnet sich." });
-const VALUE_MENU = Object.freeze({ en: "Click a value in {values}: its menu opens.", de: "Klicke auf einen Wert in {values}: Sein Menü öffnet sich." });
+const AXIS_MENU = Object.freeze({ en: "Click a field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Feld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." });
+const VALUE_MENU = Object.freeze({ en: "Click a value in {values}: its menu opens.", de: "Klicke auf einen Wert im Bereich {values}: Sein Menü öffnet sich." });
 /** The tab to show first where the other one shows. */
 const TABLE_FIRST = Object.freeze({ en: "The table is not shown now: switch to the tab “{table}” first.", de: "Die Tabelle ist gerade nicht zu sehen: Wechsle zuerst zum Tab „{table}“.", needs: "tableHidden" });
 const CHART_FIRST = Object.freeze({ en: "The chart is not shown now: switch to the tab “{chart}” first.", de: "Das Diagramm ist gerade nicht zu sehen: Wechsle zuerst zum Tab „{chart}“.", needs: "chartHidden" });
@@ -165,7 +165,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "dates period month year last days", de: "datum periode monat jahr letzte tage" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
+            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{filter}”, then a choice under “{quickChoices}”, such as the last 3 months.", de: "Wähle „{filter}“ und dann unter „{quickChoices}“ etwa die letzten 3 Monate." },
             { en: "Is the date not in the report? Open “{optionsFor}” (⋯) in the field list and choose “{addToFilters}”.", de: "Steht das Datum nicht im Bericht? Öffne „{optionsFor}“ (⋯) in der Feldliste und wähle „{addToFilters}“." }
         ],
@@ -180,7 +180,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "best largest highest ranking bottom", de: "top zehn beste größte höchste rangliste unterste" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a field in {rows}: its menu opens.", de: "Klicke auf ein Feld in {rows}: Sein Menü öffnet sich." },
+            { en: "Click a field in {rows}: its menu opens.", de: "Klicke auf ein Feld im Bereich {rows}: Sein Menü öffnet sich." },
             { en: "Choose “{topItems}”, then “{top10}” or a count of your own.", de: "Wähle „{topItems}“ und dann „{top10}“ oder eine eigene Anzahl." }
         ],
         docs: "use/filters.md#top-n"
@@ -206,7 +206,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "group dates month year quarter week day", de: "gruppieren datum monat jahr quartal woche tag" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
+            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{group}”.", de: "Wähle „{group}“." },
             { en: "Choose a unit, such as months or years.", de: "Wähle eine Einheit, etwa Monate oder Jahre." }
         ],
@@ -233,7 +233,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "bins buckets intervals histogram group numbers", de: "klassen intervalle histogramm gruppieren zahlen" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a number field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Zahlenfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
+            { en: "Click a number field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Zahlenfeld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{bins}” and set “{binSize}”: how wide each range is.", de: "Wähle „{bins}“ und gib „{binSize}“ an: wie breit jeder Bereich ist." }
         ],
         docs: "use/values.md#number-ranges",
@@ -260,7 +260,7 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             TABLE_FIRST,
             TABLE_SETTINGS,
-            { en: "Untick “{rowSubtotals}” or “{colSubtotals}”. They show only with two or more fields in {rows} or {columns}.", de: "Entferne den Haken bei „{rowSubtotals}“ oder „{colSubtotals}“. Es gibt sie nur mit zwei oder mehr Feldern in {rows} oder {columns}." }
+            { en: "Untick “{rowSubtotals}” or “{colSubtotals}”. They show only with two or more fields in {rows} or {columns}.", de: "Entferne den Haken bei „{rowSubtotals}“ oder „{colSubtotals}“. Es gibt sie nur mit zwei oder mehr Feldern in den Bereichen {rows} oder {columns}." }
         ],
         docs: "use/fields.md#the-table"
     },
@@ -280,7 +280,7 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             TABLE_FIRST,
             TABLE_SETTINGS,
-            { en: "Choose “{collapseAll}” or “{expandAll}”. Both need two or more fields in {rows}. The arrow next to a group in the table expands or collapses that group alone.", de: "Wähle „{collapseAll}“ oder „{expandAll}“. Beide brauchen zwei oder mehr Felder in {rows}. Der Pfeil neben einer Gruppe in der Tabelle klappt nur diese Gruppe auf oder zu." }
+            { en: "Choose “{collapseAll}” or “{expandAll}”. Both need two or more fields in {rows}. The arrow next to a group in the table expands or collapses that group alone.", de: "Wähle „{collapseAll}“ oder „{expandAll}“. Beide brauchen zwei oder mehr Felder im Bereich {rows}. Der Pfeil neben einer Gruppe in der Tabelle klappt nur diese Gruppe auf oder zu." }
         ],
         docs: "use/fields.md#the-table"
     },
@@ -396,7 +396,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "rename name label title caption", de: "umbenennen name bezeichnung titel" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a field or a value in {rows}, {columns} or {values}: its menu opens.", de: "Klicke auf ein Feld oder einen Wert in {rows}, {columns} oder {values}: Sein Menü öffnet sich." },
+            { en: "Click a field or a value in {rows}, {columns} or {values}: its menu opens.", de: "Klicke auf ein Feld oder einen Wert in den Bereichen {rows}, {columns} oder {values}: Sein Menü öffnet sich." },
             { en: "Choose “{rename}” and type the new name.", de: "Wähle „{rename}“ und tippe den neuen Namen ein." }
         ],
         docs: "use/values.md#name"
