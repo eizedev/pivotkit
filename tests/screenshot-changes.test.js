@@ -88,17 +88,19 @@ test("differingPixels counts the pixels beyond the channel tolerance; another si
     assert.equal(differingPixels(png(4, 3, rows), png(4, 3, rows.slice(0, 3)), 16), 16);
 });
 
-test("changedPictures reports a picture that changed and lets antialiasing noise pass", () => {
+test("changedPictures reports a changed icon and a new shade, and lets antialiasing noise pass", () => {
     const rows = gradient(40, 40);
     const noise = rows.map((row) => [...row]);
     for (let y = 0; y < 15; y++) noise[y][y * 3] = (noise[y][y * 3] + 12) % 256;
     const changed = rows.map((row) => [...row]);
     // a 6 x 6 box of another colour, as a changed icon
     for (let y = 10; y < 16; y++) for (let x = 30; x < 48; x++) changed[y][x] = 255 - changed[y][x];
-    const before = { "a.png": png(40, 3, rows), "b.png": png(40, 3, rows), "c.png": png(40, 3, rows), "d.png": png(40, 3, rows) };
+    // a new shade: every pixel of the lower half a little lighter, each within the channel tolerance
+    const shaded = rows.map((row, y) => (y < 20 ? [...row] : row.map((v) => Math.min(255, v + 8))));
+    const before = { "a.png": png(40, 3, rows), "b.png": png(40, 3, rows), "c.png": png(40, 3, rows), "d.png": png(40, 3, rows), "e.png": png(40, 3, rows) };
     // c.png the same bytes, d.png gone after the run
-    const after = { "a.png": png(40, 3, noise, { filters: [1] }), "b.png": png(40, 3, changed), "c.png": before["c.png"] };
-    assert.deepEqual(changedPictures(Object.keys(before), (name) => before[name], (name) => after[name]), ["b.png"]);
+    const after = { "a.png": png(40, 3, noise, { filters: [1] }), "b.png": png(40, 3, changed), "c.png": before["c.png"], "e.png": png(40, 3, shaded) };
+    assert.deepEqual(changedPictures(Object.keys(before), (name) => before[name], (name) => after[name]), ["b.png", "e.png"]);
 });
 
 test("the issue lists every changed picture and the release to compare with", () => {

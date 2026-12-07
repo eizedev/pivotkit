@@ -81,8 +81,8 @@ Release packages in this order. It follows their run-time dependencies.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
 - Paste the checklist below into the pull request's description and tick it.
-- CI checks the rest (`.github/workflows/release-pr.yml`, `scripts/check-release-pr.js`, `tests/ci.test.js`):
-  CHANGELOG sections, the upgrading page's headings, versions and ranges, and unreleased dependencies.
+- CI checks the CHANGELOG sections, the upgrading page's headings and unreleased dependencies
+  (`scripts/check-release-pr.js`), and the versions, ranges and version statements (`tests/ci.test.js`).
 - Merge the pull request.
 
 ```markdown

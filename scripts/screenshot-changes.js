@@ -23,11 +23,14 @@ const root = new URL("../", import.meta.url);
 const DIR = "docs/assets/screenshots/";
 
 // Measured on one Mac, chart-tooltip in six runs: two variants per theme, 28 to 34 pixels apart, none
-// by more than 16 in a channel. A changed word or icon moves hundreds of pixels by far more.
-/** A pixel differs when a channel moves by more than this (0-255). */
+// by more than 16 in a channel. A changed word or icon moves hundreds of pixels by far more; a new
+// shade of a colour moves every pixel that has it, by little.
+/** A pixel differs clearly when a channel moves by more than this (0-255). */
 const CHANNEL_TOLERANCE = 16;
-/** A picture changed when more pixels than this differ. */
+/** A picture changed when more pixels than this differ clearly... */
 const PIXEL_TOLERANCE = 20;
+/** ...or when more pixels than this differ at all. */
+const SHADE_TOLERANCE = 200;
 
 /**
  * The names whose pictures differ beyond the tolerance. A name that one side lacks is left out.
@@ -39,7 +42,7 @@ const PIXEL_TOLERANCE = 20;
 export function changedPictures(names, before, after) {
     return names.filter((name) => {
         const [a, b] = [before(name), after(name)];
-        return a && b && !Buffer.from(a).equals(b) && differingPixels(a, b, CHANNEL_TOLERANCE) > PIXEL_TOLERANCE;
+        return a && b && !Buffer.from(a).equals(b) && (differingPixels(a, b, CHANNEL_TOLERANCE) > PIXEL_TOLERANCE || differingPixels(a, b, 0) > SHADE_TOLERANCE);
     });
 }
 
