@@ -39,7 +39,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 - A screen reader no longer reads the arrow "↗" after the help's links **Read more in the docs** and
   **Documentation**. It reads the link's text and "(opens in a new tab)"; the arrow still shows
-  (PR_LINK).
+  ([#1244](https://github.com/eizedev/pivotkit/pull/1244)).
 - In a narrow host card on a phone, the table's first value column shows whole next to one or two
   levels of row labels. When the labels' least width (5.5em) pushes that column out of the report,
   the label columns share what it leaves, and the value's name wraps under its icon, as a field's
