@@ -236,7 +236,8 @@ test("a question opens its answer as a level with Back: steps, Show me, the docs
     const docs = page.getByTestId("help-docs");
     await expect(docs).toHaveAttribute("href", /\/use\/filters\/#top-n$/);
     await expect(docs).toHaveAttribute("target", "_blank");
-    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ↗ ${HELP_TEXTS.en.newTab}`);
+    // the arrow is hidden from screen readers: the name says the new tab in words
+    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ${HELP_TEXTS.en.newTab}`);
     // Escape: back to the list, the focus on the question; again: closed, the focus on the button
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("help-top-n")).toBeFocused();
@@ -1062,6 +1063,7 @@ test("Documentation below the list: the pivotkit docs by default, the page's add
     // last, after All questions; a new tab without a referrer, as Read more in the docs
     await expect(link).toHaveAttribute("href", /^https:\/\/pivotkit\.eize\.dev\/?$/);
     await expect(link).toHaveText("Documentation ↗ (opens in a new tab)");
+    await expect(link).toHaveAccessibleName("Documentation (opens in a new tab)");
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(await host.getByTestId("help-panel").evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("help-link");
