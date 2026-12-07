@@ -25,10 +25,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   ([#1087](https://github.com/eizedev/pivotkit/issues/1087), [#1132](https://github.com/eizedev/pivotkit/issues/1132),
   [#1181](https://github.com/eizedev/pivotkit/issues/1181), [#1088](https://github.com/eizedev/pivotkit/issues/1088),
   [#1223](https://github.com/eizedev/pivotkit/issues/1223)).
-- The help's budget rises from 20.1 to 20.3 KiB gzip, with **Show me**'s card kept off the table's
-  numbers and off the toolbar and zones, and the help's Documentation link and settings
+- The help's budget rises from 20.1 to 20.4 KiB gzip, with **Show me**'s card kept off the table's
+  numbers and off the toolbar and zones, the help's Documentation link and settings, and its docs links
+  marked as English only on the pivotkit docs
   ([#1162](https://github.com/eizedev/pivotkit/issues/1162), [#1171](https://github.com/eizedev/pivotkit/issues/1171),
-  [#1132](https://github.com/eizedev/pivotkit/issues/1132), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+  [#1132](https://github.com/eizedev/pivotkit/issues/1132), [#1181](https://github.com/eizedev/pivotkit/issues/1181),
+  [#1242](https://github.com/eizedev/pivotkit/pull/1242)).
 
 ## [0.13.1] - 2026-12-02
 
