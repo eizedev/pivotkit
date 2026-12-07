@@ -351,16 +351,17 @@ function keepInView(el) {
 }
 
 /**
- * Where the card goes for a marked control: beside its menu, not over it; a bottom sheet's full width
- * leaves room only above it, over the dimmed report, so the card covers none of its entries; else at
- * the control. Never over the origin nor its ring (on the menu's head, Back and title, where the menu
- * covers the origin): beside them, else at the window's top or bottom edge without an arrow (placeCard).
- * With the control's box and what the card stands beside.
+ * Where the card goes for a marked control: beside its menu, not over it nor the report's toolbar and
+ * zones; a bottom sheet's full width leaves room only above it, over the dimmed report, so the card
+ * covers none of its entries; else at the control. Never over the origin nor its ring (on the menu's
+ * head, Back and title, where the menu covers the origin): beside them, else at the window's top or
+ * bottom edge without an arrow (placeCard). With the control's box and what the card stands beside.
  * @param {HTMLElement} marked
  * @param {HTMLElement} card
  * @param {DOMRect[]} avoid  the origin, then its ring
+ * @param {HTMLElement} root  the report, with its toolbar and zones
  */
-function cardSpot(marked, card, avoid) {
+function cardSpot(marked, card, avoid, root) {
     const menu = marked.closest(".pk-popover");
     const box = marked.getBoundingClientRect();
     const sheet = Boolean(menu?.classList.contains("pk-sheet"));
@@ -368,19 +369,25 @@ function cardSpot(marked, card, avoid) {
     const viewport = viewportOf(card.ownerDocument);
     if (menu) {
         const beside = menu.getBoundingClientRect();
-        // a bottom sheet's scrim dims the origin outside it: only its ring on the sheet's head counts
-        return { box, beside, sheet, at: placeCard(box, beside, size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"], sheet ? avoid.slice(1) : avoid) };
+        // a bottom sheet's scrim dims the origin outside it: only its ring on the sheet's head counts;
+        // beside a menu, the toolbar and the zones stay clear too: dimmed, but where the reader works
+        // (a hidden one's empty box covers nothing)
+        return { box, beside, sheet, at: placeCard(box, beside, size, viewport, sheet ? ["above"] : ["right", "left", "below", "above"], sheet ? avoid.slice(1) : [...avoid, ...[...root.querySelectorAll(HEADS)].map((h) => h.getBoundingClientRect())]) };
     }
     // outside a menu, beside the group of controls it is one of, not over its neighbours: the field
-    // list (right of it), the zones, the toolbar, the tabs (below them); else at the control
+    // list (right of it), the table (above it, not over its numbers), the zones, the toolbar, the tabs
+    // (below them); else at the control
     const group = /** @type {HTMLElement | null} */ (marked.closest(GROUPS));
     const beside = group?.getBoundingClientRect();
-    const at = beside && placeCard(box, beside, size, viewport, group?.matches('[data-testid="field-list"]') ? ["right", "left"] : ["below", "above"], avoid);
+    const at = beside && placeCard(box, beside, size, viewport, group?.matches('[data-testid="field-list"]') ? ["right", "left"] : group?.matches('[data-testid="pivot-table"]') ? ["above"] : ["below", "above"], avoid);
     return at?.side && beside ? { box, beside, sheet, at } : { box, beside: box, sheet, at: placeCard(box, box, size, viewport, ["below", "above", "right", "left"], avoid) };
 }
 
-/** The groups of controls the card stands beside, not over: the field list, the zones, the toolbar, the tabs. */
-const GROUPS = '[data-testid="field-list"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs';
+/** What a card beside a menu stays clear of: the report's toolbar and zones. */
+const HEADS = '.pk-toolbar, [data-testid="zone-section"]';
+
+/** The groups of controls the card stands beside, not over: the field list, the table, the tabs, the toolbar, the zones. */
+const GROUPS = `[data-testid="field-list"], [data-testid="pivot-table"], .pk-tabs, ${HEADS}`;
 
 /** The words a control shows (its first line), else its name for a screen reader. @param {HTMLElement} el */
 const nameOf = (el) => (el.innerText || el.textContent || "").trim().split("\n")[0] || el.getAttribute("aria-label") || el.title;
@@ -421,7 +428,7 @@ function usePlace(marked, root, layer, card, origin, zones, hostTarget, act) {
                 keepInView(marked);
             }
             const from = originBox(marked, origin.current, zones);
-            const { box, beside, sheet, at } = cardSpot(marked, el, from && origin.current ? [origin.current.el.getBoundingClientRect(), from.box] : []);
+            const { box, beside, sheet, at } = cardSpot(marked, el, from && origin.current ? [origin.current.el.getBoundingClientRect(), from.box] : [], root);
             const probe = el.hasAttribute("popover") ? null : layer?.querySelector(".pk-origin");
             const zero = probe ? probe.getBoundingClientRect() : { top: 0, left: 0 };
             const report = root.getBoundingClientRect();

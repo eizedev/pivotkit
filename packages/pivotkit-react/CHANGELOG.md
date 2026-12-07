@@ -6,6 +6,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Show me**'s card at a number in the table stands above the table, its arrow pointing down to
+  the number's column. Before, it stood under the number and covered the numbers below it
+  ([#1162](https://github.com/eizedev/pivotkit/issues/1162)).
+- **Show me**'s card beside a menu keeps clear of the toolbar and the zones. Before, in a short
+  window, it covered "Fields in the report" and the top of the zones
+  ([#1171](https://github.com/eizedev/pivotkit/issues/1171)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Fixed

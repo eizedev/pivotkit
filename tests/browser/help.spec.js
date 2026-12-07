@@ -41,7 +41,8 @@ async function openHelp(page) {
  * Whether the marked control is in the window and not under anything else of the page, and the card
  * is in the window, covering neither the control nor the origin, nor the menu the control is in (a
  * bottom sheet's full width leaves room above it only: there, when the window has it), nor ever that
- * menu's head (Back, the title, the field's name).
+ * menu's head (Back, the title, the field's name); beside a menu, nor the report's toolbar and zones;
+ * outside a menu, nor the controls around the marked one, nor the table's cells.
  */
 function judge(page) {
     return page.evaluate(() => {
@@ -66,11 +67,14 @@ function judge(page) {
         const head = menu ? [...menu.querySelectorAll('[data-testid="level-back"], [data-testid="level-title"], [data-testid="menu-head"]')].filter((h) => h.getClientRects().length) : [];
         if (head.some((h) => over(h.getBoundingClientRect()))) return "the card covers the menu's head";
         if (menu && over(menu.getBoundingClientRect()) && !(menu.classList.contains("pk-sheet") && menu.getBoundingClientRect().top < c.height + 24)) return "the card covers the menu";
-        // outside a menu, not over its neighbours: the field list, the zones, the toolbar, the tabs
-        // (in a drawer too narrow to stand beside, at the control)
-        const group = menu ? null : marked.closest('[data-testid="field-list"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs');
+        // beside a menu (not a bottom sheet), not over the report's toolbar and zones either (#1171)
+        const heads = menu && !menu.classList.contains("pk-sheet") ? [...document.querySelectorAll('.pk-toolbar, [data-testid="zone-section"]')].filter((h) => h.getClientRects().length) : [];
+        if (heads.some((h) => over(h.getBoundingClientRect()))) return "the card beside the menu covers the toolbar or the zones";
+        // outside a menu, not over its neighbours: the field list, the table's cells (#1162), the zones,
+        // the toolbar, the tabs (in a drawer too narrow to stand beside, at the control)
+        const group = menu ? null : marked.closest('[data-testid="field-list"], [data-testid="pivot-table"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs');
         const drawer = group?.matches('[data-testid="field-list"]') && innerWidth - group.getBoundingClientRect().right < c.width + 24;
-        const neighbours = group && !drawer ? [...group.querySelectorAll("button, input, select")].filter((b) => !b.contains(marked) && !marked.contains(b) && !(origin && origin.contains(b)) && b.getClientRects().length) : [];
+        const neighbours = group && !drawer ? [...group.querySelectorAll("button, input, select, td, th")].filter((b) => !b.contains(marked) && !marked.contains(b) && !(origin && origin.contains(b)) && b.getClientRects().length) : [];
         if (neighbours.some((b) => over(b.getBoundingClientRect()))) return "the card covers the controls around it";
         return "ok";
     });
@@ -423,10 +427,11 @@ async function toUnits(page) {
 }
 
 // a short window, the units' level as tall as the window: the card beside the menu slides clear of the
-// chip the menu opened from (#1166); above a bottom sheet with too little room for card and arrow, the
-// card goes over the page's top edge without its arrow, never over the sheet's Back and title (#1167)
+// chip the menu opened from (#1166), of the toolbar and the zones (#1171); above a bottom sheet with
+// too little room for card and arrow, the card goes over the page's top edge without its arrow, never
+// over the sheet's Back and title (#1167)
 for (const viewport of [{ width: 1280, height: 500 }, { width: 390, height: 640 }]) {
-    test(`Show me's card at a date's units covers neither the origin nor the menu's head, ${viewport.width} x ${viewport.height} (#1166, #1167)`, async ({ page }) => {
+    test(`Show me's card at a date's units covers neither the origin nor the menu's head, ${viewport.width} x ${viewport.height} (#1166, #1167, #1171)`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await open(page, "", "tickets");
         await openHelp(page);
