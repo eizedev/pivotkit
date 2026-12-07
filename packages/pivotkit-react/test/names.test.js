@@ -93,7 +93,7 @@ test("a sort in words, and as the state after sorted, mid-sentence: lower case i
     const say = (labels, state) => sorts.map((s) => sortText(view, s, labels, undefined, { state }));
     assert.deepEqual(say(LABELS.en, false), ["Largest Count of Ticket first", "Smallest Count of Ticket first", "Custom order", "Custom order, reversed", "Z to A"]);
     assert.deepEqual(say(LABELS.en, true), ["largest Count of Ticket first", "smallest Count of Ticket first", "custom order", "custom order, reversed", "Z to A"]);
-    assert.deepEqual(say(LABELS.de, true), ["größte Anzahl von Ticket zuerst", "kleinste Anzahl von Ticket zuerst", "Eigene Reihenfolge", "Eigene Reihenfolge, umgekehrt", "Z bis A"]);
+    assert.deepEqual(say(LABELS.de, true), ["größte Anzahl von Ticket zuerst", "kleinste Anzahl von Ticket zuerst", "eigene Reihenfolge", "eigene Reihenfolge, umgekehrt", "Z bis A"]);
     // the chip's name: "Team, sortiert größte Anzahl von Ticket zuerst"
     assert.equal(fill(LABELS.de.stateSorted, { order: say(LABELS.de, true)[0] }), "sortiert größte Anzahl von Ticket zuerst");
 });
