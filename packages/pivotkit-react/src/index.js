@@ -203,7 +203,11 @@
  *   switches and the keyboard shortcuts)
  * @property {string | ((topic: string) => string | null | false | undefined) | false} [docsUrl]  where the
  *   help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), a
- *   function of the topic's id, or false for no link (default: the pivotkit docs site)
+ *   function of the topic's id (undefined: that question's default link, null or false: none), or
+ *   false for no link (default: the pivotkit docs site)
+ * @property {string | { url?: string, text?: HelpText } | false} [helpLink]  the link to the
+ *   documentation below the help's list: an address, `{ url, text }` with a text of its own, or false
+ *   for none (default: docsUrl's base, none with false, else the pivotkit docs site; "Documentation")
  * @property {HelpTopicsInput} [helpTopics]  the help's questions: `builtIn` true (default) all
  *   built-in ones, false none, a list of ids only those; `own` the host's own questions, listed
  *   first. A wrong entry is left out with a console warning

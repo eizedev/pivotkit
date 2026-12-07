@@ -925,7 +925,7 @@ test.describe("a page's own questions", () => {
         await expect(options).toHaveCount(HELP_LIST + 1);
         await expect(list.getByRole("group").first()).toHaveText(/^Network/);
         await expect(host.getByTestId("help-all")).toBeVisible();
-        await expect(host.getByTestId("help-q12")).toHaveCount(0);
+        await expect(host.getByTestId("help-own-q12")).toHaveCount(0);
         await expect(host.getByTestId("help-export")).toHaveCount(0);
         // the built-in question left out is not found either; the others are, by the search
         await host.getByTestId("help-search").fill("percentages");
@@ -942,23 +942,23 @@ test.describe("a page's own questions", () => {
         // All questions: the own ones in their own group first, then the built-in ones; the one left out is not there
         await host.getByTestId("help-all").click();
         await expect(list.getByRole("group").first()).toHaveText(/^Network/);
-        await expect(host.getByTestId("help-q12")).toBeVisible();
+        await expect(host.getByTestId("help-own-q12")).toBeVisible();
         await expect(host.getByTestId("help-percent")).toHaveCount(0);
         await host.getByTestId("help-back").click();
         // an own question: its answer as text, a paragraph per line (none for the last line break), its own link, no Show me
-        await host.getByTestId("help-vpn").click();
+        await host.getByTestId("help-own-vpn").click();
         await expect(host.getByTestId("help-answer").locator("p")).toHaveText(["Open the portal.", "Sign in with your account."]);
         await expect(host.getByTestId("help-show")).toHaveCount(0);
         await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://intranet.example/vpn");
         await host.getByTestId("help-back").click();
         // without a link of its own: the page's docsUrl function, else none
-        await host.getByTestId("help-q2").click();
+        await host.getByTestId("help-own-q2").click();
         await expect(host.getByTestId("help-docs")).toHaveCount(0);
         await host.getByTestId("help-back").click();
         await page.evaluate(() => {
             document.getElementById("views").docsUrl = (topic) => `https://wiki.example/${topic}`;
         });
-        await host.getByTestId("help-q2").click();
+        await host.getByTestId("help-own-q2").click();
         await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://wiki.example/q2");
         expect(warnings.filter((w) => w.startsWith("pivotkit: helpTopics"))).toEqual([expect.stringMatching(/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/)]);
     });
@@ -974,7 +974,7 @@ test.describe("a page's own questions", () => {
                 document.getElementById("views").helpTopics = { own: [{ id: "long", question: "How do I ask about something that needs a long answer with many words?", answer }] };
             });
             await host.getByTestId("help").click();
-            await host.getByTestId("help-long").click();
+            await host.getByTestId("help-own-long").click();
             // each paragraph inside the help's box, none cut off at its right
             const cut = await host.getByTestId("help-answer").evaluate((answer) => {
                 const box = answer.closest(".pk-popover").getBoundingClientRect();
@@ -1006,16 +1006,94 @@ test.describe("a page's own questions", () => {
         await expect(list.getByRole("group")).toHaveText([/^Allgemein/, /^Felder/, /Tastenkürzel/]);
         await expect(list.getByRole("group").nth(1).getByRole("option")).toHaveText(["Where is the VPN?", "Wie füge ich ein Feld hinzu?"]);
         // English alone: its row, title and answer say so; German text and one text for both do not
-        await expect(host.getByTestId("help-english").locator(".pk-option-text")).toHaveAttribute("lang", "en");
-        await expect(host.getByTestId("help-both").locator(".pk-option-text")).not.toHaveAttribute("lang");
-        await host.getByTestId("help-english").click();
+        await expect(host.getByTestId("help-own-english").locator(".pk-option-text")).toHaveAttribute("lang", "en");
+        await expect(host.getByTestId("help-own-both").locator(".pk-option-text")).not.toHaveAttribute("lang");
+        await host.getByTestId("help-own-english").click();
         await expect(host.getByTestId("help-title")).toHaveAttribute("lang", "en");
         await expect(host.getByTestId("help-answer")).toHaveAttribute("lang", "en");
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-both").click();
+        await host.getByTestId("help-own-both").click();
         await expect(host.getByTestId("help-title")).not.toHaveAttribute("lang");
         await expect(host.getByTestId("help-answer")).not.toHaveAttribute("lang");
     });
+});
+
+test("own questions named like the help's own parts: their rows are help-own-<id>, and All questions and the shortcuts stay the help's (#1147)", async ({ page }) => {
+    await page.goto("pages/element-views.html");
+    const host = page.locator("#views");
+    await expect(host.locator(".pk-root")).toBeVisible();
+    await page.evaluate(() => {
+        const own = ["all", "shortcuts", "docs"].map((id) => ({ id, question: `Own ${id}?`, answer: `Answer ${id}.`, docs: `https://intranet.example/${id}` }));
+        document.getElementById("views").helpTopics = { own };
+    });
+    await host.getByTestId("help").click();
+    for (const id of ["all", "shortcuts", "docs"]) {
+        await host.getByTestId(`help-own-${id}`).click();
+        await expect(host.getByTestId("help-title")).toHaveText(`Own ${id}?`);
+        await expect(host.getByTestId("help-docs")).toHaveAttribute("href", `https://intranet.example/${id}`);
+        // Back: to the list, the focus on the row it came from
+        await host.getByTestId("help-back").click();
+        await expect(host.getByTestId(`help-own-${id}`)).toBeFocused();
+    }
+    // the help's own rows open what they did
+    await host.getByTestId("help-shortcuts").click();
+    await expect(host.getByTestId("help-title")).toHaveText("Keyboard shortcuts");
+    await host.getByTestId("help-back").click();
+    await expect(host.getByTestId("help-shortcuts")).toBeFocused();
+    await host.getByTestId("help-all").click();
+    await expect(host.getByTestId("help-title")).toHaveText("All questions");
+    await host.getByTestId("help-back").click();
+    await expect(host.getByTestId("help-all")).toBeFocused();
+});
+
+test("Documentation below the list: the pivotkit docs by default, the page's address and text, none with false, else docs-url's; Tab reaches it (#1132)", async ({ page }) => {
+    await page.goto("pages/element-views.html");
+    const host = page.locator("#views");
+    await expect(host.locator(".pk-root")).toBeVisible();
+    await host.getByTestId("help").click();
+    const link = host.getByTestId("help-link");
+    // last, after All questions; a new tab without a referrer, as Read more in the docs
+    await expect(link).toHaveAttribute("href", /^https:\/\/pivotkit\.eize\.dev\/?$/);
+    await expect(link).toHaveText("Documentation ↗ (opens in a new tab)");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await host.getByTestId("help-panel").evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("help-link");
+    // a Tab stop after the search (the list and All questions take the arrow keys)
+    await host.getByTestId("help-search").focus();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    // a level holds no footer
+    await host.getByTestId("help-all").click();
+    await expect(link).toHaveCount(0);
+    await host.getByTestId("help-back").click();
+    // the page's own address and text, in a German report; an English text alone is marked English
+    await page.evaluate(() => {
+        const el = document.getElementById("views");
+        el.setAttribute("locale", "de-DE");
+        el.helpLink = { url: "https://intranet.example/reports", text: { en: "Team wiki" } };
+    });
+    await expect(link).toHaveAttribute("href", "https://intranet.example/reports");
+    await expect(link).toHaveText("Team wiki ↗ (öffnet in einem neuen Tab)");
+    await expect(link).toHaveAttribute("lang", "en");
+    // the attribute: an address without text, then "false" for none
+    await page.evaluate(() => document.getElementById("views").setAttribute("help-link", "/wiki/"));
+    await expect(link).toHaveAttribute("href", "/wiki/");
+    await expect(link).toHaveText("Dokumentation ↗ (öffnet in einem neuen Tab)");
+    await page.evaluate(() => document.getElementById("views").removeAttribute("help-link"));
+    await expect(link).toHaveText("Dokumentation (Englisch) ↗ (öffnet in einem neuen Tab)");
+    await page.evaluate(() => document.getElementById("views").setAttribute("help-link", "false"));
+    await expect(link).toHaveCount(0);
+    await expect(host.getByTestId("help-all")).toBeVisible();
+    // without help-link it follows docs-url: a base is that base, "false" none
+    await page.evaluate(() => {
+        const el = document.getElementById("views");
+        el.removeAttribute("help-link");
+        el.setAttribute("docs-url", "https://intranet.example/pivot/");
+    });
+    await expect(link).toHaveAttribute("href", "https://intranet.example/pivot/");
+    await expect(link).toHaveText("Dokumentation (Englisch) ↗ (öffnet in einem neuen Tab)");
+    await page.evaluate(() => document.getElementById("views").setAttribute("docs-url", "false"));
+    await expect(link).toHaveCount(0);
 });
 
 test.describe("an own question's Show me on an element of the page", () => {
@@ -1027,7 +1105,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await toolbar(host, "more");
         await page.keyboard.press("Escape");
         await host.getByTestId("help").click();
-        await host.getByTestId(`help-${id}`).click();
+        await host.getByTestId(`help-own-${id}`).click();
         return host;
     }
 
@@ -1066,7 +1144,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-ring")).toHaveCount(0);
         // a press anywhere ends it too; a question's own card text, in German as well
         await host.getByTestId("help").click();
-        await host.getByTestId("help-request-text").click();
+        await host.getByTestId("help-own-request-text").click();
         await host.getByTestId("help-show").click();
         await expect(host.getByTestId("help-card")).toHaveText("The form is here.");
         await expect(host.getByTestId("help-ring")).toBeVisible();
@@ -1075,7 +1153,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-ring")).toHaveCount(0);
         await page.evaluate(() => document.getElementById("report").setAttribute("lang", "de-DE"));
         await host.getByTestId("help").click();
-        await host.getByTestId("help-request-text").click();
+        await host.getByTestId("help-own-request-text").click();
         await host.getByTestId("help-show").click();
         await expect(host.getByTestId("help-card")).toHaveText("Hier ist das Formular.");
     });
@@ -1085,17 +1163,17 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-show")).toHaveCount(0);
         await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-folded").click();
+        await host.getByTestId("help-own-folded").click();
         await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
         // without show: no Show me and no sentence
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-plain").click();
+        await host.getByTestId("help-own-plain").click();
         await expect(host.getByTestId("help-answer")).toHaveText("Your team lead.");
         await expect(host.getByTestId("help-show")).toHaveCount(0);
         await expect(host.getByTestId("help-none")).toHaveCount(0);
         // taken away while the answer shows: Show me says so instead of pointing at nothing
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-request").click();
+        await host.getByTestId("help-own-request").click();
         await page.evaluate(() => document.getElementById("access-form").remove());
         await host.getByTestId("help-show").click();
         await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
@@ -1130,7 +1208,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await toolbar(inner, "more");
         await page.keyboard.press("Escape");
         await inner.getByTestId("help").click();
-        await inner.getByTestId("help-inner").click();
+        await inner.getByTestId("help-own-inner").click();
         await expect(inner.getByTestId("help-none")).toHaveCount(0);
         await inner.getByTestId("help-show").click();
         await expect(inner.getByTestId("help-card")).toHaveText("Next to the report.");

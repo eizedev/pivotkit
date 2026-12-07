@@ -19,7 +19,7 @@
  * - "session": "session" (any case, trimmed) keeps the view for the tab; anything else is off.
  * - "on-unless-false-or-more": absent is the report's default (on), "false" off, "more" (any case,
  *   trimmed) that word, any other value on (help).
- * - "url-or-false": a URL, "false" for none, absent or empty the report's default (docs-url).
+ * - "url-or-false": a URL, "false" for none, absent or empty the report's default (docs-url, help-link).
  * - "json": the attribute is parsed into the property (a view); setting the property does not write
  *   the attribute back, since a view is an object.
  */
@@ -54,6 +54,7 @@ export const ATTRIBUTES = Object.freeze([
     { attr: "setting-info", prop: "settingInfo", kind: "on-off" },
     { attr: "help", prop: "help", kind: "on-unless-false-or-more" },
     { attr: "docs-url", prop: "docsUrl", kind: "url-or-false" },
+    { attr: "help-link", prop: "helpLink", kind: "url-or-false" },
     { attr: "source-id", prop: "sourceId", kind: "string" },
     { attr: "source-name", prop: "sourceName", kind: "string" },
     { attr: "schema-url", prop: "schemaUrl", kind: "string" },
