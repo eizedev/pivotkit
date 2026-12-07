@@ -547,16 +547,20 @@ test("a click on a value's header: largest first, smallest first, the default or
 
 test("a sort by a value shows on the field's name when no value's name can show it: an outer row field, a column field (#1087)", () => {
     const units = { field: "Units", agg: "sum" };
-    // Region outside Product: a value's name sorts Product, so Region's name shows Region's sort
+    // Region outside Product: a value's name sorts Product, so Region's name shows Region's sort, as
+    // "other": its labels are not in that order
     let v = norm({ rows: ["Region", "Product"], cols: ["Date"], values: [units], sort: [{ field: "Region", by: "value", order: "desc" }] });
-    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: "descending", chosen: true });
+    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: "other", chosen: true });
     assert.deepEqual(headerSortState(v, { field: "Product" }), { order: "ascending", chosen: false });
     assert.deepEqual(headerSortState(v, { field: "Product", ref: units }), { order: null, chosen: false });
     v = setSort(v, "Region", { by: "value", order: "asc" });
-    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: "ascending", chosen: true });
+    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: "other", chosen: true });
     // a column field sorted by a value: its name in the corner
     v = setSort(v, "Date", { by: "value", order: "desc" });
-    assert.deepEqual(headerSortState(v, { field: "Date" }), { order: "descending", chosen: true });
+    assert.deepEqual(headerSortState(v, { field: "Date" }), { order: "other", chosen: true });
+    // with Product sorted Z to A too, both names show a sort: Region "other", Product descending
+    v = setSort(v, "Product", { by: "label", order: "desc" });
+    assert.deepEqual([headerSortState(v, { field: "Region" }), headerSortState(v, { field: "Product" })], [{ order: "other", chosen: true }, { order: "descending", chosen: true }]);
     // the innermost row field's sort by a value stays on the value's name, not on the field's
     v = norm({ rows: ["Region"], values: [units], sort: [{ field: "Region", by: "value", order: "desc", value: units }] });
     assert.deepEqual(headerSortState(v, { field: "Region" }), { order: null, chosen: false });

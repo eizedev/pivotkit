@@ -135,6 +135,8 @@ export const en = {
     headerSortDesc: "Sort by {value}: largest first",
     headerSortAsc: "Sort by {value}: smallest first",
     headerSorted: "{field} sorted: {order}",
+    // the tooltip of a sorted header: its order, then the next click's (stateValueDesc's wording)
+    headerSortedHint: "Sorted: {order}. Click: {next}",
     units: {
         year: "Year", yearQuarter: "Quarter", yearMonth: "Month", yearWeek: "Week", day: "Day",
         quarter: "Quarter of year", month: "Month of year", week: "Week of year", weekday: "Weekday", hour: "Hour of day",

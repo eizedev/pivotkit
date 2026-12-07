@@ -45,8 +45,8 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
       changed". A level's title names the field, such as "Month › Group". A level with fields is a group
       with that heading. A level of choices is a menu. The Filter level says how many items it keeps as
       it changes.
-    - The header whose sort you chose says its order and what the next click does: "sorted largest
-      Sum of Revenue first. Sort by Sum of Revenue: smallest first". A field's name in the header
+    - The header whose sort you chose says its order and what the next click does: "Sorted: largest
+      Sum of Revenue first. Click: smallest Sum of Revenue first". A field's name in the header
       heads its labels or items, and the empty corner names the fields in Rows and Columns. After a
       click on a header, a screen reader reads out the new order: "Region sorted: Z to A".
     - The chart has a text alternative: type, values, counts, highest and lowest value.
@@ -92,8 +92,8 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
     The [layout reference](../reference/react-layout.md#escape-and-the-host-page) explains how
     Escape works when the report sits in a dialog of the host page. `label` names the report's
     region, so several reports on a page can be told apart. The region is not a
-    `<main>`, so it fits inside the host page's own main landmark. The sorted header carries
-    `aria-sort`. The view loaded in the Views menu carries `aria-current`. Table and Chart are ARIA
+    `<main>`, so it fits inside the host page's own main landmark. Each sorted header carries
+    `aria-sort`, as [Sort](filters.md#sort-with-a-click-on-a-header) says. The view loaded in the Views menu carries `aria-current`. Table and Chart are ARIA
     tabs with manual activation, and the result is their tab panel. The text sizes and the touch
     targets in px are `--pk-*` tokens: see [theming](../reference/theming.md#sizes-and-motion).
 

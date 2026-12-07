@@ -217,7 +217,13 @@ that field's own name:
 
 A click on that name sorts the field A to Z.
 
-The tooltip says what the next click does.
+A screen reader hears each sorted name's order: ascending or descending on a value's name and for
+A to Z or Z to A; "other" on a field's name sorted by a value or in a custom order, with the order
+in words.
+
+The tooltip of a sorted name says its order, then what the next click does, such as "Sorted:
+largest Sum of Revenue first. Click: smallest Sum of Revenue first". On any other name it says what
+a click does.
 The keyboard reaches every name with Tab, then Enter.
 
 ### In the field's menu

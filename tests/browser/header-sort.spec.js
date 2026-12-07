@@ -45,12 +45,14 @@ test.describe("sorting by a click on a header", () => {
         await expect(page.getByTestId("sort-status")).toHaveText("Region sorted: Largest Sum of Units first");
         // the same sort entry the chip menu writes: its name says so
         await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted largest Sum of Units first");
-        await expect(button).toHaveAttribute("title", "Sort by Sum of Units: smallest first");
+        // a sorted header's tooltip: its order, then what the next click does
+        await expect(button).toHaveAttribute("title", "Sorted: largest Sum of Units first. Click: smallest Sum of Units first");
 
         await button.click();
         await expect(header).toHaveAttribute("aria-sort", "ascending");
         await expect.poll(() => units(page)).toEqual(ascending(await units(page)));
         await expect(page.getByTestId("sort-status")).toHaveText("Region sorted: Smallest Sum of Units first");
+        await expect(button).toHaveAttribute("title", "Sorted: smallest Sum of Units first. Click: A to Z");
 
         await button.click();
         await expect(header).not.toHaveAttribute("aria-sort");
@@ -61,7 +63,7 @@ test.describe("sorting by a click on a header", () => {
         await expect(button).toHaveAttribute("title", "Sort by Sum of Units: largest first");
         await button.click();
         await button.click();
-        await expect(button).toHaveAttribute("title", "Sort Region: A to Z");
+        await expect(button).toHaveAttribute("title", "Sorted: smallest Sum of Units first. Click: A to Z");
     });
 
     test("the table's tip says that a header sorts", async ({ page }) => {
@@ -94,6 +96,9 @@ test.describe("sorting by a click on a header", () => {
         await expect(header).toHaveAttribute("aria-sort", "descending");
         await expect.poll(() => names(page)).toEqual([...start].reverse());
         await expect(page.getByTestId("sort-status")).toHaveText("Region sorted: Z to A");
+        // a sort by label reads the same way as a sort by a value
+        await expect(button).toHaveAttribute("title", "Sorted: Z to A. Click: A to Z");
+        await expect(button).toHaveAccessibleDescription("Sorted: Z to A. Click: A to Z");
         await button.click();
         await expect(header).not.toHaveAttribute("aria-sort");
         await expect.poll(() => names(page)).toEqual(start);
@@ -122,9 +127,11 @@ test.describe("sorting by a click on a header", () => {
         const table = page.getByTestId("pivot-table");
         const header = table.getByRole("columnheader", { name: "Team", exact: true });
         const button = header.locator(".pk-th-sort");
-        await expect(header).toHaveAttribute("aria-sort", "descending");
+        // "other": Team's labels are not in that order; the description says the order
+        await expect(header).toHaveAttribute("aria-sort", "other");
         await expect(button).toHaveClass(/pk-sorted/);
-        await expect(button).toHaveAccessibleDescription("sorted largest Count of Ticket first. Sort Team: A to Z");
+        await expect(button).toHaveAccessibleDescription("Sorted: largest Count of Ticket first. Click: A to Z");
+        await expect(button).toHaveAttribute("title", "Sorted: largest Count of Ticket first. Click: A to Z");
         await expect(button.locator(".pk-th-arrow")).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
         // the same glyph as Team's chip
         const chip = page.locator('[data-zone="rows"] .pk-chip[data-chip="Team"] .pk-sort-glyph path');
@@ -132,6 +139,20 @@ test.describe("sorting by a click on a header", () => {
         // Category keeps its default order: no mark of a chosen sort
         await expect(table.getByRole("columnheader", { name: "Category", exact: true })).not.toHaveAttribute("aria-sort");
         await expect(table.locator("thead th[aria-sort]")).toHaveCount(1);
+        // in German
+        await page.goto(`?data=tickets&lang=de&empty#pivot-playground=${encodeViewLink(view)}`);
+        await expect(page.getByTestId("pivot-table").getByRole("columnheader", { name: "Team", exact: true }).locator(".pk-th-sort")).toHaveAttribute("title", "Sortiert: größte Anzahl von Ticket zuerst. Klick: A bis Z");
+    });
+
+    test("an outer and an inner field both sorted: each name carries aria-sort, the outer by a value as other (#1087)", async ({ page }) => {
+        const view = { rows: ["Team", "Category"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }], sort: [{ field: "Team", by: "value", order: "desc" }, { field: "Category", by: "label", order: "desc" }] };
+        await page.goto(`?data=tickets&lang=en&empty#pivot-playground=${encodeViewLink(view)}`);
+        const table = page.getByTestId("pivot-table");
+        await expect(table.getByRole("columnheader", { name: "Team", exact: true })).toHaveAttribute("aria-sort", "other");
+        await expect(table.getByRole("columnheader", { name: "Category", exact: true })).toHaveAttribute("aria-sort", "descending");
+        await expect(table.locator("thead th[aria-sort]")).toHaveCount(2);
+        await expect(table.locator("thead .pk-th-sort.pk-sorted")).toHaveCount(2);
+        await expect(table.getByRole("columnheader", { name: "Category", exact: true }).locator(".pk-th-sort")).toHaveAccessibleDescription("Sorted: Z to A. Click: A to Z");
     });
 
     test("a header with its button still drags into a zone, and the drag does not sort", async ({ page }) => {

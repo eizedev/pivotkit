@@ -174,9 +174,9 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         await expect(sorted).toHaveText("Count of Ticket");
         // the order in words is the button's description, not its name: the name heads every cell below
         await expect(sorted).toHaveAccessibleName("Count of Ticket");
-        // and, as the tooltip says, what the next click does
-        await expect(sorted).toHaveAccessibleDescription("sorted largest Count of Ticket first. Sort by Count of Ticket: smallest first");
-        await expect(sorted).toHaveAttribute("title", "Sort by Count of Ticket: smallest first");
+        // its order, then what the next click does: the same text as the tooltip
+        await expect(sorted).toHaveAccessibleDescription("Sorted: largest Count of Ticket first. Click: smallest Count of Ticket first");
+        await expect(sorted).toHaveAttribute("title", "Sorted: largest Count of Ticket first. Click: smallest Count of Ticket first");
         // a reader that skips aria-description still hears the order from the header cell itself
         await expect(table.locator("thead th", { has: page.locator(".pk-th-sort.pk-sorted") })).toHaveAttribute("aria-sort", "descending");
         const arrow = sorted.locator(".pk-th-arrow");
@@ -303,7 +303,7 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         // the custom order says so to a screen reader, on the chip, on the header cell and on its button
         await expect(page.getByTestId("chip-menu-Team")).toHaveAccessibleName(/sorted Custom order, reversed/);
         await expect(table.locator("thead th", { has: page.locator(".pk-th-sort") }).filter({ hasText: "Team" })).toHaveAttribute("aria-sort", "other");
-        await expect(sorted).toHaveAccessibleDescription("sorted Custom order, reversed. Sort Team: A to Z");
+        await expect(sorted).toHaveAccessibleDescription("Sorted: Custom order, reversed. Click: A to Z");
     });
 
     test("a zone's fill is one colour in the field area, the field list and the table; a filter's chip and the type icons stay neutral", async ({ page }) => {
