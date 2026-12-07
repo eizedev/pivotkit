@@ -442,6 +442,29 @@ for (const viewport of [{ width: 1280, height: 500 }, { width: 390, height: 640 
     });
 }
 
+// drill-down's one step marks a number: the card stands above the table, over the tip line and the
+// tabs, its arrow inside the number's column, so it covers no number nor row label (#1162)
+test("Show me's card at a number in the table stands above the table, its arrow in the number's column (#1162)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await openHelp(page);
+    await page.getByTestId("help-drill-down").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.locator('[data-testid="pivot-table"] td[data-pk-guided]')).toHaveCount(1);
+    await animationsSettled(page);
+    await expect.poll(() => judge(page)).toBe("ok");
+    const at = await page.evaluate(() => {
+        const card = document.querySelector('[data-testid="help-card"]').getBoundingClientRect();
+        const arrow = document.querySelector('[data-testid="help-card"] .pk-guide-arrow').getBoundingClientRect();
+        const cell = document.querySelector("[data-pk-guided]").getBoundingClientRect();
+        const wrap = document.querySelector('[data-testid="pivot-table"]').getBoundingClientRect();
+        return { cardBottom: card.bottom, wrapTop: wrap.top, arrowX: (arrow.left + arrow.right) / 2, cellLeft: cell.left, cellRight: cell.right };
+    });
+    expect(at.cardBottom).toBeLessThanOrEqual(at.wrapTop);
+    expect(at.arrowX).toBeGreaterThanOrEqual(at.cellLeft);
+    expect(at.arrowX).toBeLessThanOrEqual(at.cellRight);
+});
+
 // a window too short for the whole Group level: Show me's last step marks the level for its units,
 // and the level stays at its top, so the line "Data before filters" stays whole under the head (#1163)
 // (German at 1280 x 900: the range line takes two lines there)

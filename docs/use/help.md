@@ -32,8 +32,9 @@ fields, filtering and sorting, the table, charts, values, export and more.
       that ring and the chip, and beside a menu off the toolbar and the zones too. On a phone it
       stands above the menu. Where the window is too short for that, it stands over the end of the
       menu's list.
-    - At a number in the table, where the window has room, the card stands above the table, its
-      arrow pointing down to the number's column, and covers none of the numbers.
+    - At a number in the table, the card stands above the table, over the tip line and the tabs,
+      its arrow pointing down to the number's column, so it covers no number. Where there is no
+      room above the table, it stands at the number.
     - What has to open first is a step of its own: on a phone the zones or the field list, the tab
       **Chart** for a question about the chart, or **More** for a button that is in it.
     - Where a question needs a field that is in the data but not in the report, such as a date to
