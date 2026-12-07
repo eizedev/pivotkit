@@ -21,8 +21,8 @@
  * pivotkit-cli's: { ok, exitCode, command, ..., error?: { kind, code, message } }; the value is in it
  * only where it would be printed. No message and no error holds a value.
  *
- * plannedOf resolves the configuration and the state for every token command; configuredToken is the
- * one lookup of `token show`. --add changes the configuration through changedConfig (checked by
+ * plannedOf resolves the configuration and the state for `token show` and the commands of
+ * token-admin.js; configuredToken is the one lookup of `token show`. --add changes the configuration through changedConfig (checked by
  * validateOptions) and writeConfig (a backup first, the file read again right before the replace, no
  * lock); with --if-missing an entry that is there already is done and nothing is written.
  */

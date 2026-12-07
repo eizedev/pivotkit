@@ -88,7 +88,7 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 ## Hard rules
 
 - **Data stays protected.** What a policy hides reaches no report, log, error or model answer.
-- **Never weaken a test to get green.** Say whether the code or the test is wrong.
+- **Never weaken or delete a test to get green.** Say whether the code or the test is wrong.
 - **A fix comes with a test that fails without it.**
 - **CI is green on the exact head** before anything is merged, dependency updates included.
 - **Clean up.** Temporary directories only through `tempDir()` ([tests/AGENTS.md](tests/AGENTS.md)).
@@ -129,7 +129,7 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 - A package of this repository takes a caret range `^<its version>` on another one, a devDependency
   its exact version. `tests/ci.test.js` checks both.
 - Prefer a small wrapper of our own over a chart wrapper package. Those have been hijacked on npm.
-- Licences and the rest: [CONTRIBUTING.md](CONTRIBUTING.md#dependencies).
+- Licences and bundles: [CONTRIBUTING.md](CONTRIBUTING.md#dependencies).
 
 ### Never
 

@@ -82,7 +82,7 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 ## Tests
 
 - The [hard rules](AGENTS.md#hard-rules) on tests apply: a fix with a test that fails without it,
-  no test weakened, files on disk only in a `tempDir()`.
+  no test weakened or deleted, files on disk only in a `tempDir()`.
 - UI logic lives in plain `.js` modules, tested with `node --test`.
 - What needs a browser is a Playwright test in `tests/browser/`.
   It fails on any console error or warning.
@@ -132,8 +132,9 @@ After `uvx zensical@<version> build --strict`, `node scripts/check-readme-links.
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
-- Pins, the ranges between this repository's packages and pivotkit-core's one dependency follow
-  [AGENTS.md](AGENTS.md#dependencies). [Versioning](docs/versioning.md) says what a caret range admits in 0.x.
+- Pins and the ranges between this repository's packages follow [AGENTS.md](AGENTS.md#dependencies).
+  What pivotkit-core may depend on is in AGENTS.md's [Never](AGENTS.md#never) list.
+  [Versioning](docs/versioning.md) says what a caret range admits in 0.x.
 
 ### Bundles
 

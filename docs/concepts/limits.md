@@ -220,7 +220,7 @@ count against two limits of their own:
 
 ### Why the defaults are what they are
 
-Measured in Node 26 on arm64; the numbers are from 2026-11-07. Other engines and machines differ.
+The numbers of `rows` to `cacheEntries` are from 2026-11-07, in Node 26 on arm64. Other engines and machines differ.
 
 - `rows`: The encoded columns take about 4 to 12 bytes per row and column. The host's row objects
   take more. A million rows is the largest size [measured in the browser](#measured-in-the-browser).
