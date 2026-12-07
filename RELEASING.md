@@ -62,6 +62,8 @@ Release packages in this order. It follows their run-time dependencies.
   the minor release before; their breaks stay in the changelogs.
   For a patch release, name it "From 0.y.z to 0.y.(z+1)" and remove nothing: the sections of the
   current minor release stay until the next minor release.
+  Its anchor names the version it starts from: "From 0.13 to 0.14" is `{ #from-0-13 }`.
+  Point the changelogs' `upgrading/#next` links in the released sections at that anchor.
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.
 - Update the caret range or devDependency of every package that uses it.
@@ -86,7 +88,7 @@ Release packages in this order. It follows their run-time dependencies.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
 - Paste the checklist below into the pull request's description and tick it.
-- CI checks the CHANGELOG sections, the upgrading page's headings and unreleased dependencies
+- CI checks the CHANGELOG sections and their `#next` links, the upgrading page's headings and unreleased dependencies
   (`scripts/check-release-pr.js`), and the versions, ranges and version statements (`tests/ci.test.js`).
 - Merge the pull request.
 

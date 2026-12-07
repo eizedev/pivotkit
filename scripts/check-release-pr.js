@@ -2,7 +2,8 @@
 // (.github/workflows/release-pr.yml). A package whose version the pull request moves is released by it.
 // Every pull request: the newest dated section of each package's CHANGELOG is its version.
 // A pull request that releases packages, also:
-// - each released package has no entry left under [Unreleased];
+// - each released package has no entry left under [Unreleased], and its released section links no
+//   `upgrading/#next`: the release renames that section of the upgrading page;
 // - no package it needs at run time keeps unreleased entries (check-release.js, which the release's
 //   build job runs again at the tag);
 // - the upgrading page has no "In the next release" left, its newest "From … to …" section names a
@@ -47,6 +48,20 @@ const versionOf = (name, read, side) => readJson(read, `packages/${name}/package
  * @param {string} changelog
  */
 const newestSection = (changelog) => /^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$/m.exec(changelog)?.[1];
+
+/**
+ * The lines of a CHANGELOG's section `## [version]`, up to the next section.
+ * @param {string} changelog
+ * @param {string} version
+ */
+function sectionOf(changelog, version) {
+    const lines = changelog.split("\n");
+    const start = lines.findIndex((line) => line.startsWith(`## [${version}]`));
+    if (start === -1) return [];
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((line) => /^## /.test(line));
+    return end === -1 ? rest : rest.slice(0, end);
+}
 
 /**
  * The packages whose version moves from `before` to `after`, with their new version. A package that
@@ -115,6 +130,8 @@ export function releasePrProblems(before, after) {
     for (const name of [...released.keys()].filter((n) => !missing.has(n))) {
         const left = unreleasedEntries(readAfter(`packages/${name}/CHANGELOG.md`)).length;
         if (left > 0) problems.push(`packages/${name}/CHANGELOG.md: ${left} ${left === 1 ? "entry" : "entries"} left under [Unreleased]: move ${left === 1 ? "it" : "them"} under [${released.get(name)}]`);
+        const next = sectionOf(readAfter(`packages/${name}/CHANGELOG.md`), released.get(name)).filter((line) => line.includes("upgrading/#next")).length;
+        if (next > 0) problems.push(`packages/${name}/CHANGELOG.md: [${released.get(name)}] links upgrading/#next ${next === 1 ? "once" : `${next} times`}: link the renamed section's anchor instead (RELEASING.md)`);
         problems.push(...releaseProblems(name, readAfter));
     }
     if (released.size > 0) problems.push(...upgradingProblems(readAfter(UPGRADING), [...released.values()]));

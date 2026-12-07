@@ -69,6 +69,23 @@ test("a release pull request that forgot a step fails, naming it", () => {
     ]);
 });
 
+test("a released section that still links upgrading/#next fails; one under [Unreleased] or an older section passes", () => {
+    const next = "- a break ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next))";
+    const released = (section, unreleased = "") => `# Changelog\n\n## [Unreleased]\n${unreleased}\n## [0.14.0] - 2026-12-08\n\n${section}\n\n## [0.13.0] - 2026-12-01\n\n${next}\n`;
+    assert.deepEqual(problems({ ...RELEASED, "packages/pivotkit-react/CHANGELOG.md": released(next) }), ["packages/pivotkit-react/CHANGELOG.md: [0.14.0] links upgrading/#next once: link the renamed section's anchor instead (RELEASING.md)"]);
+    assert.deepEqual(problems({ ...RELEASED, "packages/pivotkit-react/CHANGELOG.md": released(next.replace("#next", "#from-0-13")) }), []);
+    // a patch release of react: the link in its released section fails, the same link before any release passes
+    const patch = {
+        ...BEFORE,
+        "packages/pivotkit-core/CHANGELOG.md": changelog([], "0.13.0", "0.12.0"),
+        "packages/pivotkit-react/package.json": JSON.stringify({ version: "0.13.2", dependencies: { "pivotkit-core": "^0.13.0" } }),
+        "packages/pivotkit-react/CHANGELOG.md": `# Changelog\n\n## [Unreleased]\n\n## [0.13.2] - 2026-12-08\n\n${next}\n${next}\n\n## [0.13.1] - 2026-12-01\n\n- old\n`,
+        [UPGRADING]: "# Upgrading\n\n### From 0.13.1 to 0.13.2 { #from-0-13-1 }\n\n### From 0.13.0 to 0.13.1 { #from-0-13-0 }\n\n### From 0.12 to 0.13 { #from-0-12 }\n"
+    };
+    assert.deepEqual(problems(patch), ["packages/pivotkit-react/CHANGELOG.md: [0.13.2] links upgrading/#next 2 times: link the renamed section's anchor instead (RELEASING.md)"]);
+    assert.deepEqual(problems({ ...BEFORE, "packages/pivotkit-react/CHANGELOG.md": `# Changelog\n\n## [Unreleased]\n\n${next}\n\n## [0.13.1] - 2026-12-01\n\n- old\n` }), []);
+});
+
 test("a new package is not a release; a CHANGELOG behind its version fails on any pull request", () => {
     const added = {
         ...BEFORE,
