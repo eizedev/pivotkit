@@ -11,9 +11,15 @@
 import { GROUPING_NAMES, PLURAL_CATEGORIES, PivotkitError, REPORT_LABELS, ROW_COUNT_TEXTS, pluralForm } from "pivotkit-core";
 
 /**
+ * First-load texts a language may leave out; the report then uses another one.
+ * @typedef {object} FirstLoadExtras
+ * @property {string} [inZones]  a field in two or more zones, {zone} their names joined; without it `inZone`
+ */
+
+/**
  * Every text of the UI: these and the menus' (menu-labels.js, loaded with the menus; a type import
  * only, so they stay out of the first load).
- * @typedef {typeof en & import("./menu-labels.js").MenuTexts & { unused?: import("./unused-texts.js").UnusedTexts, dataImport?: import("./import-labels.js").ImportTexts, server?: import("./server-labels.js").ServerTexts }} UiLabels
+ * @typedef {typeof en & FirstLoadExtras & import("./menu-labels.js").MenuTexts & { unused?: import("./unused-texts.js").UnusedTexts, dataImport?: import("./import-labels.js").ImportTexts, server?: import("./server-labels.js").ServerTexts }} UiLabels
  *   `unused`: the texts of a view's unused parts (unused-texts.js), loaded when a view has such parts;
  *   `dataImport`: those of loading data (import-labels.js), loaded with the import UI; a host's of
  *   both are kept aside as the menus' are; `server`: those of a report with a server (server-labels.js),

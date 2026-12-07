@@ -10,8 +10,10 @@ import { chartSummary } from "../src/chart-summary.js";
 import { LABELS, errorText, fill, hostFailure, plural, removedLabels, resolveLabels, rowCount } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
+import { HELP_TEXTS, HELP_TOPICS } from "../src/help-topics.js";
 import { de as menuDe } from "../src/menu-labels-de.js";
 import { addMenuTexts, en as menuEn, menuLabels } from "../src/menu-labels.js";
+import { de as unusedDe } from "../src/unused-texts-de.js";
 import { keys } from "./helpers.js";
 
 /** The menus' texts of both languages (German is a chunk of its own in the package). */
@@ -19,13 +21,16 @@ const MENU_LABELS = { en: menuEn, de: menuDe };
 
 const en = LABELS.en;
 
+/** First-load texts a language may leave out (FirstLoadExtras in labels.js): German has them, English not. */
+const OPTIONAL = ["inZones"];
+
 test("labels: the locale picks the language, partial labels merge deeply, en and de have the same keys", () => {
     assert.equal(resolveLabels("de-AT").zones.rows, "Zeilen");
     assert.equal(resolveLabels("fr-FR").zones.rows, "Rows");
     const custom = resolveLabels("de-DE", { zones: { rows: "Reihen" }, core: { grandTotal: "Summe" } });
     assert.deepEqual([custom.zones.rows, custom.zones.cols, custom.core.grandTotal, custom.core.blank], ["Reihen", "Spalten", "Summe", "(Leer)"]);
     assert.equal(resolveLabels("en", JSON.parse('{"__proto__": {"polluted": 1}}')).polluted, undefined);
-    assert.deepEqual(keys(LABELS.de), keys(LABELS.en));
+    assert.deepEqual(keys(LABELS.de).filter((k) => !OPTIONAL.includes(k)), keys(LABELS.en));
     // the menus' texts (loaded with the menus): the same keys too, none of them in the first load's
     assert.deepEqual(keys(MENU_LABELS.de), keys(MENU_LABELS.en));
     assert.deepEqual(Object.keys(MENU_LABELS.en).filter((k) => Object.hasOwn(LABELS.en, k)), []);
@@ -154,6 +159,36 @@ test("a limit of the core is a message in words with what to change, any other e
     for (const key of ["tooManyGroups", "tooManyCells", "tooManyRows", "tooMuchWork", "zoneFull", "viewTrimmed"]) {
         assert.equal(typeof LABELS.de[key], "string", key);
     }
+});
+
+test("German texts put a zone's name after „Bereich“: it needs no declension, and a zone a host renames fits too (#1146)", () => {
+    const de = LABELS.de;
+    // first-load texts and the menus' texts that name a zone
+    const texts = [de.addTo, de.addAgain, de.alreadyIn, de.addFieldTo, de.moveTo, de.inZone, de.viewTrimmed, de.steps.added, de.steps.moved, de.steps.reordered, de.dragOverAt, de.dragOverEnd, de.dragEndAt, de.dragEndEnd, menuDe.addAlready, menuDe.addMoves];
+    for (const zone of [...Object.values(de.zones), "Kennzahlen"]) {
+        for (const text of texts) {
+            assert.match(fill(text, { zone, field: "Region", name: "Start", max: 3, position: 1, count: 2 }), new RegExp(`\\bBereichs? ${zone}\\b`), text);
+        }
+        // a move names both zones
+        assert.match(fill(de.movedFrom, { field: "Region", from: "Kennzahlen", zone }), new RegExp(`aus dem Bereich Kennzahlen in den Bereich ${zone} `));
+    }
+    // no German text puts a zone's name right after a preposition, so the next one fails here too
+    const strings = (v) => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : []);
+    for (const text of [...strings(de), ...strings(menuDe)].filter((t) => /\{(?:zone|from)\}/.test(t) && !/\{to\}/.test(t))) {
+        assert.doesNotMatch(text, /\b(?:in|im|zu|zum|aus|neben|nach|von|über|bei|mit|am Ende von)\s+\{(?:zone|from)\}/i, text);
+    }
+    assert.equal(fill(de.inZones, { zone: "Werte, Zeilen" }), "in den Bereichen Werte, Zeilen");
+    // a zone's name typed into a text: after "Bereich" too. Into a zone (accusative, "ziehen") takes
+    // the name as it is, and "in Spalten eingefügt" is a spreadsheet's columns, not a zone
+    const zone = "(?:Zeilen|Spalten|Werte|Filter)";
+    const allowed = [new RegExp(`\\bin ${zone}(?:, ${zone})*(?: (?:oder|und) ${zone})? ziehen\\b`, "g"), /\bin Spalten eingefügt\b/g];
+    const german = [...strings(de), ...strings(menuDe), ...strings(unusedDe), ...strings(HELP_TEXTS.de), ...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s.de))];
+    for (const text of german) {
+        const rest = allowed.reduce((t, re) => t.replace(re, ""), text);
+        assert.doesNotMatch(rest, new RegExp(`\\b(?:in|im|aus|neben|zu|nach|von) ${zone}\\b`), text);
+    }
+    assert.equal(fill(de.addTo, { zone: de.zones.values }), "Zum Bereich Werte hinzufügen");
+    assert.equal(fill(de.alreadyIn, { field: "Region", zone: de.zones.filters }), "Region ist bereits im Bereich Filter");
 });
 
 test("labels the report no longer shows: each named with what replaces it, others ignored (#580 review)", () => {

@@ -305,7 +305,7 @@ test("a total that would change nothing is off and says why, in English and in G
     await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Needs two or more fields in Columns.");
     await page.goto("?data=sales&lang=de");
     await toolbar(page, "table-settings");
-    await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Braucht zwei oder mehr Felder in Spalten.");
+    await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Braucht zwei oder mehr Felder im Bereich Spalten.");
     await expect(page.getByText("Teilergebnisse der Spalten")).toBeVisible();
 });
 
