@@ -52,8 +52,8 @@ Release packages in this order. It follows their run-time dependencies.
   A listed picture stays listed, also across releases, until a commit after its baseline takes it again.
   An entry whose baseline git cannot find stays listed until someone edits the issue's body.
   The issue closes when none is left.
-- `node scripts/docs-drift.js` lists the UI commits since the clips were last checked.
-  If it lists any, record them again (`npm run docs:clips`), watch each clip and record the check as it says.
+- Read each commit `node scripts/clips-drift.js` lists. If a clip may show something different,
+  run `npm run docs:clips`, watch each clip, then run `node scripts/clips-drift.js --checked`.
 
 ### 2. Prepare one pull request
 

@@ -1,14 +1,15 @@
 {
     "checked": "125c0fe0ccdf546c9b07460b9c58cd1c975359ad",
     "watch": [
+        "packages/pivotkit-core/src/",
         "packages/pivotkit-react/src/",
-        ":(glob)packages/pivotkit-core/src/chart*.js",
         "examples/playground/src/",
+        "examples/playground/data/",
         "scripts/docs-clips.js",
-        "scripts/docs-playground.js"
+        "scripts/docs-playground.js",
+        "tests/playground-server.js"
     ],
     "covers": [
         "docs/assets/clips/"
-    ],
-    "how": "npm run docs:clips, then watch each clip"
+    ]
 }

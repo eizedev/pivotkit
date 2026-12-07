@@ -34,7 +34,7 @@
     "docs:screenshots": "npm run build:playground && node scripts/docs-screenshots.js",
     "docs:clips": "npm run build:playground && node scripts/docs-clips.js",
     "docs:data": "node scripts/docs-data.js",
-    "docs:drift": "node scripts/docs-drift.js"
+    "clips:drift": "node scripts/clips-drift.js"
   },
   "devDependencies": {
     "@cfworker/json-schema": "4.1.6",
