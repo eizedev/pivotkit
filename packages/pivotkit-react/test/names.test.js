@@ -72,7 +72,6 @@ test("one glyph for one order: up and down for A to Z and Z to A; a sort by a va
         { by: "custom", order: "asc" },
         { by: "custom", order: "desc" }
     ].map(sortGlyph);
+    // each order a glyph of its own: largest first does not read as Z to A
     assert.deepEqual(glyphs, ["arrowUp", "arrowUp", "arrowDown", "valueAsc", "valueDesc", "customAsc", "customDesc"]);
-    // each order has a glyph of its own: largest first does not read as Z to A
-    assert.equal(new Set(glyphs.slice(1)).size, 6);
 });

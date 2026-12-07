@@ -45,7 +45,7 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
       changed". A level's title names the field, such as "Month › Group". A level with fields is a group
       with that heading. A level of choices is a menu. The Filter level says how many items it keeps as
       it changes.
-    - The header whose sort you chose says its order and what the next click does: "sorted Largest
+    - The header whose sort you chose says its order and what the next click does: "sorted largest
       Sum of Revenue first. Sort by Sum of Revenue: smallest first". A field's name in the header
       heads its labels or items, and the empty corner names the fields in Rows and Columns. After a
       click on a header, a screen reader reads out the new order: "Region sorted: Z to A".

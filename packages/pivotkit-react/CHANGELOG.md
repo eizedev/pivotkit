@@ -11,8 +11,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A sort by a value of a field in Rows outside the innermost one, or of a field in Columns, shows on
   the field's name in the table's header, with `aria-sort` and the order in words for a screen
   reader. Before, every name stayed grey and only the field's chip showed the sort. A sort by a value
-  has a mark of its own on the header and on the chip: bars beside the arrow, read like the rows, so
-  largest first no longer looks like Z to A ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+  has a mark of its own on the header, on the chip and in the field's menu: bars beside the arrow,
+  read like the rows, so largest first no longer looks like Z to A. A screen reader hears the order in
+  lower case after "sorted" ("sorted largest Sum of Revenue first", "sortiert größte … zuerst")
+  ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
 
 ## [0.13.1] - 2026-12-02
 

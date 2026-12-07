@@ -108,19 +108,22 @@ export function sortGlyph(sort) {
 }
 
 /**
- * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order".
+ * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order"; with `state`, a sort by
+ * a value as the state after "sorted" ("largest Sum of Revenue first"), for a screen reader.
  * @param {any} view
  * @param {{ by: string, order: string, value?: { field: string | null, agg: string }, column?: any[] }} sort
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} [columnText]  the column of a sort by one column, as the table names it ("Jul",
  *   "2025 › Jul"); default its items as text
+ * @param {{ state?: boolean }} [options]
  */
-export function sortText(view, sort, labels, columnText) {
+export function sortText(view, sort, labels, columnText, { state = false } = {}) {
     const desc = sort.order === "desc";
     if (sort.by === "value") {
         const name = refLabel(view, sort.value, labels);
         const value = sort.column ? fill(labels.valueInColumn, { value: name, column: columnText ?? sort.column.map(String).join(" › ") }) : name;
-        return fill(desc ? labels.sortValueDesc : labels.sortValueAsc, { value });
+        const words = state ? [labels.stateValueDesc, labels.stateValueAsc] : [labels.sortValueDesc, labels.sortValueAsc];
+        return fill(desc ? words[0] : words[1], { value });
     }
     if (sort.by === "custom") {
         return desc ? labels.sortCustomDesc : labels.sortCustom;

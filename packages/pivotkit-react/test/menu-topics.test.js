@@ -8,6 +8,7 @@ import "../src/deferred.js";
 import { setItemFilter, setTopFilter, setValueFilter } from "../src/menu-ops.js";
 import { setSort, withHostOrders } from "../src/view-ops.js";
 import { afterDelete, axisTopics, entryIds, formatLabel, moreTopics, rowFoldTexts, rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, tableTopics, TOP_COUNTS, topText, typeAheadIndex, valueTopics } from "../src/menu-topics.js";
+import { sortGlyph } from "../src/names.js";
 import { MENU } from "./helpers.js";
 
 const data = encode([
@@ -52,6 +53,15 @@ test("a choice changes the view as the menu did: sort, and the history's note", 
     assert.equal(choice(byId(topics, "sortValue"), "sort-value-desc-0").checked, true);
     assert.equal(choice(byId(topics, "sort"), "sort-label-asc").checked, false);
     assert.deepEqual([byId(topics, "sortValue").state, byId(topics, "sortValue").changed], ["Largest Sum of Units first", true]);
+});
+
+test("a sort by a value has the same glyph in the field's menu as on its chip and the table's header (#1087)", () => {
+    const topic = byId(axis(norm({ rows: ["Region"], values: [units] })), "sortValue");
+    for (const id of ["sort-value-desc-0", "sort-value-asc-0"]) {
+        const c = choice(topic, id);
+        assert.equal(c.icon, sortGlyph(c.change().view.sort[0]), id);
+    }
+    assert.equal(topic.icon, sortGlyph({ by: "value", order: "desc" }));
 });
 
 test("Default order takes the field back to the order of a new view, from a sort by a value, by one column or by label; greyed out with the reason while it is in it (#917)", () => {

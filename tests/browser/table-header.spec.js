@@ -175,7 +175,7 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         // the order in words is the button's description, not its name: the name heads every cell below
         await expect(sorted).toHaveAccessibleName("Count of Ticket");
         // and, as the tooltip says, what the next click does
-        await expect(sorted).toHaveAccessibleDescription("sorted Largest Count of Ticket first. Sort by Count of Ticket: smallest first");
+        await expect(sorted).toHaveAccessibleDescription("sorted largest Count of Ticket first. Sort by Count of Ticket: smallest first");
         await expect(sorted).toHaveAttribute("title", "Sort by Count of Ticket: smallest first");
         // a reader that skips aria-description still hears the order from the header cell itself
         await expect(table.locator("thead th", { has: page.locator(".pk-th-sort.pk-sorted") })).toHaveAttribute("aria-sort", "descending");

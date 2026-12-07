@@ -3126,7 +3126,7 @@
 }
 
 /* the mark behind the name, on every header that sorts, so a reader sees that it sorts (#920): on
-   the header the table is sorted by (a custom order too) the arrow of its order, bold, in the sort
+   the header the table is sorted by (a custom order too) the mark of its order, bold, in the sort
    colour; on any other an up-down mark in a quiet grey, in the text's colour while it is pointed at
    or focused */
 /* it takes no room: its end margin takes back its gap and width (0.9em), so it hangs into the cell's
@@ -4730,7 +4730,7 @@
 
     /* the sort marks: an svg keeps its author colour in forced colours (preserve-parent-color), so the
        grey and the sort colour would stay; the system's text colour instead. The glyph (up-down or
-       the arrow of the order) and the bold stroke still tell a sorted header apart. As specific as
+       the mark of the order) and the bold stroke still tell a sorted header apart. As specific as
        the hover rule above (four classes), so it wins at rest, sorted and on hover */
     .pk-root .pk-th-sort.pk-th-sort .pk-th-arrow,
     .pk-root .pk-chip.pk-chip .pk-sort-glyph {

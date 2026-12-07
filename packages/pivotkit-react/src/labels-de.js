@@ -45,6 +45,8 @@ export const de = {
     inZone: "in {zone}",
     stateFiltered: "gefiltert",
     stateSorted: "sortiert {order}",
+    stateValueDesc: "größte {value} zuerst",
+    stateValueAsc: "kleinste {value} zuerst",
     toolbar: "Werkzeugleiste des Berichts",
     table: "Tabelle",
     chart: "Diagramm",

@@ -44,7 +44,7 @@ test.describe("sorting by a click on a header", () => {
         await expect(button.locator(".pk-th-arrow")).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
         await expect(page.getByTestId("sort-status")).toHaveText("Region sorted: Largest Sum of Units first");
         // the same sort entry the chip menu writes: its name says so
-        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted Largest Sum of Units first");
+        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted largest Sum of Units first");
         await expect(button).toHaveAttribute("title", "Sort by Sum of Units: smallest first");
 
         await button.click();
@@ -124,7 +124,7 @@ test.describe("sorting by a click on a header", () => {
         const button = header.locator(".pk-th-sort");
         await expect(header).toHaveAttribute("aria-sort", "descending");
         await expect(button).toHaveClass(/pk-sorted/);
-        await expect(button).toHaveAccessibleDescription("sorted Largest Count of Ticket first. Sort Team: A to Z");
+        await expect(button).toHaveAccessibleDescription("sorted largest Count of Ticket first. Sort Team: A to Z");
         await expect(button.locator(".pk-th-arrow")).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
         // the same glyph as Team's chip
         const chip = page.locator('[data-zone="rows"] .pk-chip[data-chip="Team"] .pk-sort-glyph path');

@@ -493,17 +493,17 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         }
     };
 
-    /** The text of a sortable header: a button with the arrow of its order (null: not sortable). */
+    /** The text of a sortable header: a button with the mark of its order (null: not sortable). */
     const sortButton = (cell, target) => {
         const state = headerSortState(view, target);
         const next = nextHeaderSort(view, target, hostOrdered(target.field));
         const field = fieldLabel(target.field, labels.core);
         const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
         // a sort in words; no entry is the field's default order
-        const words = (s) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined);
-        // a header keeps its width: its arrow follows the last word but takes no room, hanging into
+        const words = (s, options) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined, options);
+        // a header keeps its width: its mark follows the last word but takes no room, hanging into
         // the cell's end padding (styles.css .pk-th-arrow), so twelve months do not widen the table
-        // (#70) and a word that fits the header is not broken for the arrow's room ("Categor" over "y")
+        // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y")
         // every sortable header shows a mark, so a reader sees that it sorts (#920): the glyph of the
         // order in use (a sort chosen here, or a custom order), in the sort colour; else up and down
         const sorted = state.chosen || state.order === "other";
@@ -520,7 +520,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
             content: (
                 // the order in use, then the next click's, as the button's description (it replaces the
                 // title's), not its name: the name heads every cell below
-                <button type="button" className={`pk-th-sort${sorted ? " pk-sorted" : ""}`} aria-description={sorted ? `${fill(labels.stateSorted, { order: words(sortOf(view, target.field)) })}. ${hint}` : undefined} title={hint} onClick={click}>
+                <button type="button" className={`pk-th-sort${sorted ? " pk-sorted" : ""}`} aria-description={sorted ? `${fill(labels.stateSorted, { order: words(sortOf(view, target.field), { state: true }) })}. ${hint}` : undefined} title={hint} onClick={click}>
                     <span className="pk-th-text">{cell.text}</span>
                     <Icon name={glyph} size={14} className="pk-th-arrow" />
                 </button>

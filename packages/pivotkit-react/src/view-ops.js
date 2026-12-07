@@ -536,6 +536,9 @@ export function sortEntry(spec, hostOrdered) {
     return spec.by === "label" && spec.order === "asc" && !hostOrdered ? null : spec;
 }
 
+/** The innermost field in Rows: the one a value's name sorts (undefined while Rows is empty). */
+const innermostRow = (view) => view.rows[view.rows.length - 1];
+
 /**
  * What a click on a header of the table sorts: a field's name in the corner sorts that field by label
  * (a row field or a column field); a value's name sorts the innermost row field by that value, over
@@ -567,7 +570,7 @@ export function headerSortTarget(view, cell, typeOf) {
     if (!spec || !view.rows.length || !numericResult(spec, spec.field ? typeOf(spec.field) ?? "string" : "number")) {
         return null;
     }
-    const target = { field: view.rows[view.rows.length - 1], ref: { field: spec.field ?? null, agg: spec.agg } };
+    const target = { field: innermostRow(view), ref: { field: spec.field ?? null, agg: spec.agg } };
     return column.length ? { ...target, column } : target;
 }
 
@@ -595,7 +598,7 @@ export function headerSortState(view, target) {
     }
     // a sort by a value that no value's name can show (a field in Rows outside the innermost one, a
     // field in Columns) shows on the field's own name (#1087)
-    const shown = s.by === "label" || (s.by === "value" && !same(target.field, view.rows[view.rows.length - 1]));
+    const shown = s.by === "label" || (s.by === "value" && !same(target.field, innermostRow(view)));
     return { order: shown ? word(s.order) : s.by === "custom" ? "other" : null, chosen: shown };
 }
 

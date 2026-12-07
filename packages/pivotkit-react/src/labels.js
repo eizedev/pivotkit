@@ -65,6 +65,9 @@ export const en = {
     // screen reader text after a chip's name
     stateFiltered: "filtered",
     stateSorted: "sorted {order}",
+    // a sort by a value as stateSorted's order, mid-sentence
+    stateValueDesc: "largest {value} first",
+    stateValueAsc: "smallest {value} first",
     toolbar: "Report toolbar",
     table: "Table",
     chart: "Chart",
