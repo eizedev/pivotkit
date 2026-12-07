@@ -57,7 +57,8 @@ The configuration, `D:\pivotkit\pivotkit.json`:
 {
   "sources": { "sales": { "file": "data/sales.csv", "link": "https://psu.example.com/reports/sales" } },
   "output": { "dir": "out" },
-  "auth": { "mode": "token", "tokens": [{ "name": "psu", "file": "secrets/psu-token" }] },
+  "auth": { "mode": "token", "tokens": [{ "name": "psu", "file": "secrets/psu-token", "profile": "psu" }] },
+  "policy": { "profiles": { "psu": { "results": true } } },
   "http": { "host": "127.0.0.1", "port": 3333, "publicUrl": "https://reports.example.com" }
 }
 ```

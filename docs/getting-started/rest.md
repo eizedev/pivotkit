@@ -128,8 +128,8 @@ With the name fixed, render the report into the output folder:
     ```
 
 The answer names the file in `output.filename`, here `sales.xlsx`. The file is in the `reports`
-folder as `sales.pivotkit-out.xlsx`. The answer's `message` says "The report is saved on the server;
-ask the operator how to open it."
+folder as `sales.pivotkit-out.xlsx`. The answer's `message` begins with "The report is saved on the
+server; ask the operator how to open it."
 
 You get this answer with the default policy. A program does not get the server's path. A source with
 `summary` or `values` fields is [closed](../reference/delivery.md) and gets no plain link. The next steps get you the report:
