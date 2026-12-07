@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-07
+
 ### Added
 
 - The attribute `help-link` and the property `helpLink`, as pivotkit-react's prop: the link to the
@@ -15,10 +17,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- Bundles pivotkit-react 0.14.0.
 - **Breaking:** the help's own questions of the page have the test id `help-own-<id>`, no longer
-  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
 - **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link;
-  `null` gives none. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+  `null` gives none. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 - The first load's budget rises from 182.5 to 183.1 KiB gzip, with pivotkit-react's mark for a sort
   by a value on the sorted field's name, the help's Documentation link and settings, and row labels
   that keep their words whole and share the room beside the first value column in a narrow host card
@@ -822,7 +825,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...pivotkit-element@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...pivotkit-element@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...pivotkit-element@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.0...pivotkit-element@0.12.1

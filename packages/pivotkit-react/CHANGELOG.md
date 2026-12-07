@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-07
+
 ### Added
 
 - The help's list ends with a link to the documentation, below **All questions**: **Documentation**,
@@ -21,12 +23,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `help-<id>`, so it never meets one of the help's own test ids. An own question may now take an id
   such as `all`, `shortcuts` or `docs`; only a built-in question's id stays taken. Tests that select
   an own question by `help-<id>` select `help-own-<id>` instead
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
 - **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link,
   the pivotkit docs page or the base URL's. `null` and `false` still give none. Before, `undefined`
   gave none as well: a function that returns nothing for the questions it has no page for now links
   them to the pivotkit docs, so return `null` there to keep them without a link
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 - A row label keeps its words whole while the first value column still fits beside the labels:
   "Applications" stays on one line on a phone instead of breaking inside the word. Where a whole
   word would push the first value column out of view, it breaks as before. A virtual table (300
@@ -1833,7 +1835,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...pivotkit-react@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.0...pivotkit-react@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...pivotkit-react@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.0...pivotkit-react@0.12.1
