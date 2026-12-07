@@ -56,7 +56,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
   Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
   case after "sorted". A host with its own language adds the new texts `stateValueDesc`,
-  `stateValueAsc`, `stateCustom`, `stateCustomDesc` and `headerSortedHint`
+  `stateValueAsc`, `stateCustom`, `stateCustomDesc` and `headerSortedHint`. A language typed as the
+  full `UiLabels` needs them to compile; one passed as `labels` (`PartialLabels`) does not
   ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
 - **Show me**'s card at a number in the table stands above the table, over the tip line and the
   tabs, its arrow pointing down to the number's column. Where there is no room above the table, it
