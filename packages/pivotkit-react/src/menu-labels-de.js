@@ -31,7 +31,7 @@ export const de = {
         zoom: "Ein Schieber unter der Achse zeigt einen Teil der Kategorien. Automatisch: bei mehr als 20 Kategorien, oder wenn die Achse 3 Namen oder mehr zwischen zweien auslassen müsste. Mit dem Fokus darauf bewegen ihn die Pfeiltasten. Aus zeigt alle Kategorien. Dateien und Drucke zeigen alle Kategorien.",
         labelPosition: "Außen: Name und Zahl jedes Segments daneben. Innen: die Zahl auf dem Segment, die Namen in der Legende; außen, wenn der Ring eines Donuts dafür zu schmal ist.",
         sharedView: "Nur Admins können gemeinsame Ansichten ändern.",
-        valuesFilter: "Werte werden hier nicht gefiltert: Ein Feld in den Bereichen Zeilen oder Spalten über sein Menü filtern oder ein Feld in Filter ziehen."
+        valuesFilter: "Werte werden hier nicht gefiltert: Ein Feld in den Bereichen Zeilen oder Spalten über sein Menü filtern oder ein Feld in den Bereich Filter ziehen."
     },
     back: "Zurück",
     backTo: "Zurück zum Menü von {name}",

@@ -25,7 +25,7 @@ export const de = {
         filters: "Ein Feld hinzufügen oder hierher ziehen, um zu filtern"
     },
     fields: "Felder",
-    fieldsHint: "Ein Feld in Zeilen, Spalten, Werte oder Filter ziehen oder sein Menü öffnen.",
+    fieldsHint: "Ein Feld in einen der Bereiche Zeilen, Spalten, Werte oder Filter ziehen oder sein Menü öffnen.",
     searchFields: "Felder suchen",
     fieldListKeys: "Pfeiltasten auf und ab wechseln zwischen den Feldern, links und rechts zum Anfasser, zum „i“ und zum Menü eines Felds. Eingabe fügt das Feld hinzu, Umschalt+F10 öffnet sein Menü.",
     noFieldMatch: "Kein Feld passt zu „{query}“.",
@@ -74,7 +74,7 @@ export const de = {
     unsavedChanges: "Nicht gespeicherte Änderungen",
     swap: "Zeilen und Spalten tauschen",
     zonesTitle: "Felder im Bericht",
-    zonesHint: "Felder in Filter, Spalten, Zeilen und Werte ziehen oder in jedem Bereich Hinzufügen nutzen.",
+    zonesHint: "Felder in die Bereiche Filter, Spalten, Zeilen und Werte ziehen oder in jedem Bereich Hinzufügen nutzen.",
     layoutEmpty: "Noch keine Felder angeordnet",
     more: "Mehr",
     helpButton: "Wie geht …?",
@@ -125,7 +125,7 @@ export const de = {
     emptySteps: [
         "Neben dem Bereich Zeilen auf + Hinzufügen klicken oder ein Feld wie Team oder Region hineinziehen.",
         "Eine Zahl genauso zum Bereich Werte hinzufügen: Sie wird summiert, Text wird gezählt.",
-        "Ein Feld in Spalten ziehen, zum Diagramm wechseln oder nach Excel exportieren."
+        "Ein Feld in den Bereich Spalten ziehen, zum Diagramm wechseln oder nach Excel exportieren."
     ],
     emptyFields: "Die Daten haben keine Spalten.",
     tryView: "Mit „{name}“ beginnen",
@@ -226,7 +226,7 @@ export const de = {
         textValue: "{field} ist Text, darum werden seine Einträge gezählt. Für Summen ein Zahlenfeld verwenden.",
         dateUngrouped: "{field} macht für jedes Datum eine Zeile oder Spalte. Nach {unit} gruppiert ist es leichter zu lesen.",
         manyColumns: "{count} Spalten nebeneinander sind schwer zu lesen. Zeilen und Spalten tauschen, um sie untereinander aufzulisten.",
-        values: "Eine Zahl in Werte ziehen, um neben den Beschriftungen Summen oder Anzahlen zu sehen.",
+        values: "Eine Zahl in den Bereich Werte ziehen, um neben den Beschriftungen Summen oder Anzahlen zu sehen.",
         afterDrag: "Rückgängig nimmt den letzten Schritt zurück. Jedes Feld und jeder Chip hat auch ein Menü mit denselben Schritten.",
         saveTemplate: "Diese Ansicht speichern, um sie später wieder zu öffnen?",
         menus: "Ziehen ist nicht nötig: Nimm + Hinzufügen oder das Menü (⋮) eines Felds.",

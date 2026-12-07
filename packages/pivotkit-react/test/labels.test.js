@@ -178,10 +178,10 @@ test("German texts put a zone's name after „Bereich“: it needs no declension
         assert.doesNotMatch(text, /\b(?:in|im|zu|zum|aus|neben|nach|von|über|bei|mit|am Ende von)\s+\{(?:zone|from)\}/i, text);
     }
     assert.equal(fill(de.inZones, { zone: "Werte, Zeilen" }), "in den Bereichen Werte, Zeilen");
-    // a zone's name typed into a text: after "Bereich" too. Into a zone (accusative, "ziehen") takes
-    // the name as it is, and "in Spalten eingefügt" is a spreadsheet's columns, not a zone
+    // a zone's name typed into a text: after "Bereich" too, also into a zone ("in den Bereich Werte
+    // ziehen"); "in Spalten eingefügt" is a spreadsheet's columns, not a zone
     const zone = "(?:Zeilen|Spalten|Werte|Filter)";
-    const allowed = [new RegExp(`\\bin ${zone}(?:, ${zone})*(?: (?:oder|und) ${zone})? ziehen\\b`, "g"), /\bin Spalten eingefügt\b/g];
+    const allowed = [/\bin Spalten eingefügt\b/g];
     const german = [...strings(de), ...strings(menuDe), ...strings(unusedDe), ...strings(HELP_TEXTS.de), ...HELP_TOPICS.flatMap((t) => t.steps.map((s) => s.de))];
     for (const text of german) {
         const rest = allowed.reduce((t, re) => t.replace(re, ""), text);
