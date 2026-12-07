@@ -75,8 +75,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   "+ Hinzufügen", the menus' reasons and explanations, the steps of Undo, the announcements while
   dragging, the empty report's steps, the zones' descriptions, the tips, the messages at a limit,
   the list of unused parts of a view and the help. A field in two or more zones takes the new
-  optional label `inZones` ("in den Bereichen Werte, Zeilen"); a language without it keeps `inZone`,
-  so English and a host's own language read as before
+  optional label `inZones` ("in den Bereichen Werte, Zeilen"); a host's own language may give it too.
+  A language without it keeps `inZone`, so English and a host's own language read as before
   ([#1146](https://github.com/eizedev/pivotkit/issues/1146)).
 
 ## [0.13.1] - 2026-12-02

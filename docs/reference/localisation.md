@@ -40,15 +40,15 @@ menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' sta
 `steps.added` is a key inside `steps`, the texts of "Undone: …": set it as
 `labels: { steps: { added: "…" } }`. A field list entry names the zones its field is in:
 `inZone` for one zone, and `inZones`, optional, for two or more, falling back to `inZone`. German
-uses it for the plural ("in den Bereichen Werte, Zeilen").
+uses it for the plural ("in den Bereichen Werte, Zeilen"); a host's own language may give it too.
 
 A sort in use reads in words in two places. A chip's name and tooltip say `stateSorted` ("sorted
 {order}"). A sorted table header's tooltip and description say `headerSortedHint` ("Sorted:
 {order}. Click: {next}"). Their `{order}` and `{next}` take `stateValueDesc` and `stateValueAsc`
 ("largest {value} first") for a sort by a value, `stateCustom` and `stateCustomDesc` ("custom
 order", "custom order, reversed") for a custom order, and `sortLabelAsc` or `sortLabelDesc` ("A to
-Z") for the labels' order. The four `state` texts stand mid-sentence, so English writes them in
-lower case. A host's `labels` without one of these keys keep the text of the language the locale
+Z") for the labels' order. The four `state` texts stand mid-sentence, so English and German write
+them in lower case. A host's `labels` without one of these keys keep the text of the language the locale
 picks, English or German, as any key left out does.
 
 The help's button is `helpButton`; its built-in questions and answers are English and German only.

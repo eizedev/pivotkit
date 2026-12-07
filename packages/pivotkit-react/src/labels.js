@@ -700,5 +700,11 @@ export function resolveLabels(locale, custom) {
     const own = withLegacyTips(custom);
     // the host's entries this language has no text for here (the menus' texts): kept aside under
     // MENU_TEXTS, merged and checked when the menus load (menu-labels.js)
-    return /** @type {UiLabels} */ ({ ...merge(base, own), [MENU_TEXTS]: isObject(own) ? own : {} });
+    const out = merge(base, own);
+    // a text a language may leave out (FirstLoadExtras): merge() keeps only the base's keys, so a
+    // host's own language on English keeps its inZones here (#1146)
+    if (isObject(own) && typeof own.inZones === "string") {
+        out.inZones = own.inZones;
+    }
+    return /** @type {UiLabels} */ ({ ...out, [MENU_TEXTS]: isObject(own) ? own : {} });
 }

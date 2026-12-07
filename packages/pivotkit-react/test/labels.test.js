@@ -178,6 +178,13 @@ test("German texts put a zone's name after „Bereich“: it needs no declension
         assert.doesNotMatch(text, /\b(?:in|im|zu|zum|aus|neben|nach|von|über|bei|mit|am Ende von)\s+\{(?:zone|from)\}/i, text);
     }
     assert.equal(fill(de.inZones, { zone: "Werte, Zeilen" }), "in den Bereichen Werte, Zeilen");
+    // inZones is optional: a host's own language on English keeps its text, though English has none
+    const fr = resolveLabels("fr-FR", { ...LABELS.en, lang: "fr", inZone: "dans la zone {zone}", inZones: "dans les zones {zone}" });
+    assert.equal(fr.inZones, "dans les zones {zone}");
+    assert.equal(resolveLabels("fr-FR", { lang: "fr", inZones: 5 }).inZones, undefined);
+    assert.equal(resolveLabels("en-US").inZones, undefined);
+    assert.equal(resolveLabels("de-DE").inZones, "in den Bereichen {zone}");
+    assert.equal(resolveLabels("de-DE", { inZones: "in den Zonen {zone}" }).inZones, "in den Zonen {zone}");
     // a zone's name typed into a text: after "Bereich" too, also into a zone ("in den Bereich Werte
     // ziehen"); "in Spalten eingefügt" is a spreadsheet's columns, not a zone
     const zone = "(?:Zeilen|Spalten|Werte|Filter)";
