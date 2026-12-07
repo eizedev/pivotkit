@@ -2,7 +2,7 @@
 // over the columns its icon alone), in the same fill as its chip and its mark in the field list; the
 // values stay the lowest column level; the header cells keep their scope, the empty corner names the
 // fields on each axis; a sort mark stands behind the name of every header that sorts: on the sorted
-// header (a custom order too) the sorted chip's arrow in --pk-sort-arrow (the accent), on the others
+// header (a custom order too) the sorted chip's mark in --pk-sort-arrow (the accent), on the others
 // an up-down mark in --pk-sort-arrow-rest. The zones' colours keep 4.6:1 on the header and 3:1 on
 // their fills, a chip's controls 3:1 on its fill: measured as the browser draws them, light and dark, wide and narrow,
 // in English and German.
@@ -128,8 +128,9 @@ test.describe("the table's header names its fields by zone (#920)", () => {
             expect(least.arrowAtRest).toBeGreaterThanOrEqual(3);
             expect(least.arrowAtRest).toBeLessThan(Infinity);
             expect(least.arrowSorted).toBeGreaterThanOrEqual(3);
-            // with two row fields a header sorts the innermost one, so Team's sort by the value is no header's
-            if (layout.view.rows.length === 1) expect(least.arrowSorted).toBeLessThan(Infinity);
+            // Team's sort by the value shows on a header in every layout: on the value's name with Team
+            // alone in Rows, on Team's own name with Category inside it (#1087)
+            expect(least.arrowSorted).toBeLessThan(Infinity);
             test.info().annotations.push({ type: "contrast", description: JSON.stringify(Object.fromEntries(Object.entries(least).map(([k, v]) => [k, Number(v.toFixed(2))]))) });
         });
     }
@@ -294,9 +295,10 @@ test.describe("the table's header names its fields by zone (#920)", () => {
             expect(await glyph.locator("path").getAttribute("d"), name).toBe(d);
             glyphs.set(name, d);
         }
-        // A to Z and a value's smallest first share a glyph, as Z to A and largest first do; a custom
-        // order either way round has a glyph of its own
-        expect(new Set(glyphs.values()).size).toBe(4);
+        // one glyph for one order: a sort by a value has bars beside its arrow, so largest first does
+        // not read as Z to A (#1087); a custom order either way round has a glyph of its own
+        expect(new Set(glyphs.values()).size).toBe(5);
+        expect(glyphs.get("by a value")).not.toBe(glyphs.get("Z to A"));
         expect(glyphs.get("custom reversed")).not.toBe(glyphs.get("custom"));
         // the custom order says so to a screen reader, on the chip, on the header cell and on its button
         await expect(page.getByTestId("chip-menu-Team")).toHaveAccessibleName(/sorted Custom order, reversed/);

@@ -194,7 +194,7 @@
     --pk-zone-tint-base: var(--pk-surface);
     /* the small controls on a chip (its grip, the arrow of its menu, its x): 3:1 on every fill */
     --pk-control-icon: var(--pk-muted);
-    /* the arrow of a sorted header and of a sorted chip: one glyph for one order, in the accent; a host
+    /* the mark of a sorted header and of a sorted chip: one glyph for one order, in the accent; a host
        sets its own colour here (red, say). 3:1 on the header and on every zone's fill */
     --pk-sort-arrow: var(--pk-accent);
     /* the up-down mark of every other header that sorts, at rest: it says the header sorts; 3:1 on
@@ -3167,7 +3167,7 @@
     color: var(--pk-text);
 }
 
-/* one glyph for one order: the sorted header's arrow and the sorted chip's */
+/* one glyph for one order (names.js sortGlyph): the sorted header's mark and the sorted chip's */
 :is(.pk-th-sort.pk-sorted .pk-th-arrow, .pk-chip .pk-sort-glyph) {
     color: var(--pk-sort-arrow);
     stroke-width: 2.75;

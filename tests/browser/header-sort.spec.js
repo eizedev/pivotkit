@@ -1,6 +1,8 @@
 // Sorting by a click on a table header (#55): a value's name sorts the innermost row field by it
 // (largest first, smallest first, off), a row field's name toggles A to Z and Z to A; aria-sort, the
-// arrow, the keyboard, Undo, and the same in the web component.
+// arrow, the keyboard, Undo, and the same in the web component. An outer field's sort by a value
+// shows on its own name (#1087).
+import { encodeViewLink } from "pivotkit-core/link";
 import { test, expect, chips, drag, tableRows, tokenColor } from "./fixtures.js";
 
 /** Region in Rows, Units in Values. */
@@ -111,6 +113,25 @@ test.describe("sorting by a click on a header", () => {
         await page.getByRole("columnheader", { name: "Sum of Units" }).getByRole("button").click();
         await expect(page.locator('[data-testid="pivot-table"] thead th[aria-sort]')).toHaveCount(1);
         await expect(page.getByRole("columnheader", { name: "Sum of Units" })).toHaveAttribute("aria-sort", "descending");
+    });
+
+    test("a sort by a value of a field outside the innermost one shows on the field's name, with the chip's glyph (#1087)", async ({ page }) => {
+        // Team sorted by the count; a value's name sorts Category, the innermost field, so none shows Team's sort
+        const view = { rows: ["Team", "Category"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }], sort: [{ field: "Team", by: "value", order: "desc" }] };
+        await page.goto(`?data=tickets&lang=en&empty#pivot-playground=${encodeViewLink(view)}`);
+        const table = page.getByTestId("pivot-table");
+        const header = table.getByRole("columnheader", { name: "Team", exact: true });
+        const button = header.locator(".pk-th-sort");
+        await expect(header).toHaveAttribute("aria-sort", "descending");
+        await expect(button).toHaveClass(/pk-sorted/);
+        await expect(button).toHaveAccessibleDescription("sorted Largest Count of Ticket first. Sort Team: A to Z");
+        await expect(button.locator(".pk-th-arrow")).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
+        // the same glyph as Team's chip
+        const chip = page.locator('[data-zone="rows"] .pk-chip[data-chip="Team"] .pk-sort-glyph path');
+        expect(await button.locator(".pk-th-arrow path").getAttribute("d")).toBe(await chip.getAttribute("d"));
+        // Category keeps its default order: no mark of a chosen sort
+        await expect(table.getByRole("columnheader", { name: "Category", exact: true })).not.toHaveAttribute("aria-sort");
+        await expect(table.locator("thead th[aria-sort]")).toHaveCount(1);
     });
 
     test("a header with its button still drags into a zone, and the drag does not sort", async ({ page }) => {

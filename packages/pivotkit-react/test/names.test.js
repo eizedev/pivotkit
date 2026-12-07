@@ -62,7 +62,7 @@ test("a date grouping is named in words: Date by month, Datum nach Monat", () =>
     assert.equal(groupingName("Date", "year", { ...LABELS.en, unitInName: undefined }), "Date by Year");
 });
 
-test("one glyph for one order: up and down for A to Z, Z to A and by a value; a custom order a list beside its direction (#920)", () => {
+test("one glyph for one order: up and down for A to Z and Z to A; a sort by a value bars beside its direction (#1087), a custom order a list (#920)", () => {
     const glyphs = [
         null,
         { by: "label", order: "asc" },
@@ -72,5 +72,7 @@ test("one glyph for one order: up and down for A to Z, Z to A and by a value; a 
         { by: "custom", order: "asc" },
         { by: "custom", order: "desc" }
     ].map(sortGlyph);
-    assert.deepEqual(glyphs, ["arrowUp", "arrowUp", "arrowDown", "arrowUp", "arrowDown", "customAsc", "customDesc"]);
+    assert.deepEqual(glyphs, ["arrowUp", "arrowUp", "arrowDown", "valueAsc", "valueDesc", "customAsc", "customDesc"]);
+    // each order has a glyph of its own: largest first does not read as Z to A
+    assert.equal(new Set(glyphs.slice(1)).size, 6);
 });

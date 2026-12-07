@@ -88,15 +88,21 @@ export function columnText(view, column, encoded, labels, locale, limits) {
 
 /**
  * The glyph of a sort, one for one order, on a chip and on a table's header (icons.jsx): an arrow up
- * for A to Z and smallest first, down for Z to A and largest first, and for a custom order a list
- * beside the arrow of its direction (as listed: up, reversed: down). No entry is the field's own order.
+ * for A to Z, down for Z to A; for a sort by a value bars beside the arrow, read top down as the rows
+ * are (largest first: the longest on top, arrow down; smallest first: the shortest on top, arrow up,
+ * #1087); for a custom order a list beside the arrow of its direction (as listed: up, reversed:
+ * down). No entry is the field's own order.
  * @param {{ by: string, order: string } | null | undefined} sort
- * @returns {"arrowUp" | "arrowDown" | "customAsc" | "customDesc"}
+ * @returns {"arrowUp" | "arrowDown" | "valueAsc" | "valueDesc" | "customAsc" | "customDesc"}
  */
 export function sortGlyph(sort) {
     const desc = sort?.order === "desc";
     if (sort?.by === "custom") {
         return desc ? "customDesc" : "customAsc";
+    }
+    // a sort by a value: its own glyph, so largest first does not read as Z to A (#1087)
+    if (sort?.by === "value") {
+        return desc ? "valueDesc" : "valueAsc";
     }
     return desc ? "arrowDown" : "arrowUp";
 }
