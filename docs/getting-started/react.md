@@ -305,6 +305,10 @@ pivotkit-react fits that model:
 - The report follows the `data-theme="light|dark"` attribute that PowerShell Universal sets on
   `<html>`.
 - The report keeps its undo history when the host renders it again on every change.
+- Dragging a field can make the browser report "ResizeObserver loop completed with undelivered
+  notifications" as an error, once per drag. Dragging works and nothing is lost. It comes from
+  @dnd-kit/core 6 under React 18's legacy `ReactDOM.render`, which PowerShell Universal uses
+  ([#1130](https://github.com/eizedev/pivotkit/issues/1130)).
 
 The browser tests run it on a host page that takes React from an import map and renders again all
 the time, the way PowerShell Universal does.
