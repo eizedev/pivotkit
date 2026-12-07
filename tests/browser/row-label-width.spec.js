@@ -105,6 +105,14 @@ function tableBox(page) {
     });
 }
 
+/** Whether the first value column (a body row's first value cell) lies whole inside the table's box. */
+const firstValueInBox = (page) =>
+    page.evaluate(() => {
+        const wrap = document.querySelector(".pk-table-wrap").getBoundingClientRect();
+        const cell = document.querySelector(".pk-table tbody td").getBoundingClientRect();
+        return cell.left >= wrap.left - 0.5 && cell.right <= wrap.right + 0.5;
+    });
+
 test.describe("at 1440 x 900", () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -201,9 +209,23 @@ test.describe("at 390 x 844 (a phone)", () => {
         expect(box.table).toBeGreaterThan(box.wrap);
         const label = (await labelLayout(page)).find((l) => l.text === "Applications");
         expect(label).toMatchObject({ lines: 1, cut: false });
+        expect(await firstValueInBox(page)).toBe(true);
     });
 
-    test("a virtual table on a phone keeps a row label on one line, cut with an ellipsis, not widened to its word", async ({ page }) => {
+    // the fallback of #1088; main passes it too, a whole word without the condition fails it
+    test("a row label's word so long that whole it would push the first value column out: it breaks, and the value stays in view (#1088)", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await report(page, servicesCsv(48, 24, 4, LONG_SERVICES), { rows: ["serviceName", "deploymentRegion"] });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await settled(page);
+        await expect(page.locator(".pk-table[data-pk-words]")).toHaveCount(0);
+        const labels = await labelLayout(page);
+        expect(labels.filter((l) => LONG_SERVICES.includes(l.text) && l.lines > 1).length).toBeGreaterThan(0);
+        expect(await firstValueInBox(page)).toBe(true);
+    });
+
+    // a guard: main passes it too; a min-content width for every table would fail it
+    test("guard: a virtual table on a phone keeps a row label on one line, cut with an ellipsis, not widened to its word", async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         const view = { version: 2, rows: ["Team", "Ticket"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }] };
         await page.goto(`?data=tickets&lang=de#pivot-playground=${encodeViewLink(toViewFile(view, {}, { link: true }))}`);
@@ -257,7 +279,7 @@ test("the choice settles at every width: no state flips back and forth while the
                     const table = document.querySelector(".pk-table");
                     let changes = 0;
                     const mo = new MutationObserver((list) => (changes += list.length));
-                    mo.observe(table, { attributes: true, attributeFilter: ["data-pk-labels", "style"] });
+                    mo.observe(table, { attributes: true, attributeFilter: ["data-pk-labels", "data-pk-words", "style"] });
                     setTimeout(() => {
                         mo.disconnect();
                         done({ changes, state: table.getAttribute("data-pk-labels") ?? "capped" });

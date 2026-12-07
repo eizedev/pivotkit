@@ -8,10 +8,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
-- A row label keeps its words whole while the first value column still shows whole beside the
-  labels: "Applications" stays on one line on a phone instead of breaking inside the word. Where a
-  whole word would push the values out of view, it breaks as before. A virtual table (300 rows and
-  more) still cuts a label with "…" ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
+- A row label keeps its words whole while the first value column still fits beside the labels:
+  "Applications" stays on one line on a phone instead of breaking inside the word. Where a whole
+  word would push the first value column out of view, it breaks as before. A virtual table (300
+  rows and more) still cuts a label with "…" ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
 
 ## [0.13.1] - 2026-12-02
 

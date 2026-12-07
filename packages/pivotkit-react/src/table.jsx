@@ -85,7 +85,7 @@ const widthOf = (/** @type {Element} */ el) => el.getBoundingClientRect().width;
  * - "share": the table as wide as its box, every label and name wraps between words as needed;
  * - no attribute: the caps, with --pk-row-room the widest a row label may be for the table to fit
  *   beside its value columns. data-pk-words keeps each row label's words whole (#1088) while the first
- *   value column still shows whole beside the labels; without it a word longer than its cap breaks.
+ *   value column still fits beside the labels; without it a word longer than its cap breaks.
  * Each step is measured from the same start, so the outcome never depends on the last one: the
  * states cannot take turns. Set on the element, not rendered, before the first paint. The box keeps
  * its scroll bar's gutter (styles.css), so its width does not change with the state.
@@ -132,12 +132,10 @@ function fitLabels(table, box, columns) {
     // Infinity: every label fits beside the capped value names at its natural width. That width, not
     // rounded, makes the table fit by construction: the labels take at most the room they were given
     table.style.setProperty("--pk-row-room", `${Number.isFinite(room) ? Math.floor(room) : Math.max(0, ...widths)}px`);
-    // whole words while the first value column still shows whole; a virtual table cuts its labels instead
+    // whole words while the first value column still fits; a virtual table cuts its labels instead
     if (!table.classList.contains("pk-virtual")) {
         table.setAttribute("data-pk-words", "");
-        if (!valueInView(table, box)) {
-            table.removeAttribute("data-pk-words");
-        }
+        table.toggleAttribute("data-pk-words", valueInView(table, box));
     }
 }
 
