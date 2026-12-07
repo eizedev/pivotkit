@@ -17,6 +17,16 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
   Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
   case after "sorted" ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+- **Show me**'s card at a number in the table stands above the table, over the tip line and the
+  tabs, its arrow pointing down to the number's column. Where there is no room above the table, it
+  stands at the number. Before, it stood under the number and covered the numbers below it
+  ([#1162](https://github.com/eizedev/pivotkit/issues/1162)).
+- **Show me**'s card beside a menu keeps clear of the toolbar and the zones. Before, in a short
+  window, it covered "Fields in the report" and the top of the zones
+  ([#1171](https://github.com/eizedev/pivotkit/issues/1171)).
+- While a live report tries again, automatically or after **Try again**, the line "Trying again in
+  0 s." no longer stands above "Loading again…" ([#1153](https://github.com/eizedev/pivotkit/issues/1153),
+  [#1205](https://github.com/eizedev/pivotkit/pull/1205), thanks @Yurii201811).
 
 ## [0.13.1] - 2026-12-02
 
