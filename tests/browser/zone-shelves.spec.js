@@ -185,10 +185,10 @@ test.describe("+ Add in each zone", () => {
 
     test("German: its name and text", async ({ page }) => {
         await open(page, { url: "?data=sales&lang=de" });
-        await expect(page.getByTestId("add-field-rows")).toHaveAccessibleName("Ein Feld zu Zeilen hinzufügen");
+        await expect(page.getByTestId("add-field-rows")).toHaveAccessibleName("Ein Feld zum Bereich Zeilen hinzufügen");
         const menu = await addMenu(page, "rows");
-        await expect(menu.getByTestId("menu-head")).toHaveText("Zu Zeilen hinzufügen");
-        await expect(menu.getByTestId("add-pick-Region-reason")).toHaveText("Bereits in Zeilen.");
+        await expect(menu.getByTestId("menu-head")).toHaveText("Zum Bereich Zeilen hinzufügen");
+        await expect(menu.getByTestId("add-pick-Region-reason")).toHaveText("Bereits im Bereich Zeilen.");
     });
 
     test.describe("a touch screen", () => {

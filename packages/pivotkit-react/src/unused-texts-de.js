@@ -49,8 +49,8 @@ export const de = {
         other: "Einstellung"
     },
     dropped: {
-        rows: "es wird in Zeilen weggelassen",
-        cols: "es wird in Spalten weggelassen",
+        rows: "es wird im Bereich Zeilen weggelassen",
+        cols: "es wird im Bereich Spalten weggelassen",
         values: "dieser Wert wird weggelassen",
         filters: "dieser Filter wird weggelassen",
         sort: "die übliche Reihenfolge gilt",
@@ -73,7 +73,7 @@ export const de = {
         itemCase: "die Daten haben keinen Eintrag „{value}“, aber „{suggestion}“ - der Filter behält den Eintrag, wie er geschrieben ist",
         unknownField: "die Daten haben kein Feld „{field}“ - {dropped}",
         unknownFieldHere: "die Daten haben kein Feld mit diesem Namen - {dropped}",
-        placedTwice: "das Feld steht zweimal in Zeilen oder Spalten - nur sein erster Platz gilt",
+        placedTwice: "das Feld steht zweimal in den Bereichen Zeilen oder Spalten - nur sein erster Platz gilt",
         groupingNoName: "die Gruppierung hat keinen Namen - sie wird weggelassen",
         groupingNameTaken: "die Daten haben schon ein Feld mit diesem Namen - die Gruppierung wird weggelassen",
         groupingNoSource: "die Daten haben kein Feld „{field}“ zum Gruppieren - die Gruppierung wird weggelassen",

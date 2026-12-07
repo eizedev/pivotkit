@@ -12,7 +12,7 @@ import { CATALOG, COLOR_SCALES, aggregatorsFor, fieldLabel, formatter, isFormat,
 import { fill, plural } from "./labels.js";
 import { dateRangeText, dateDisplayLocale } from "./date-context.js";
 import { calendarDays, groupHint, groupStats } from "./group-context.js";
-import { columnText, groupingName, refLabel, relativeText, sortText, valueLabels } from "./names.js";
+import { columnText, groupingName, refLabel, relativeText, sortGlyph, sortText, valueLabels } from "./names.js";
 import { ZONES, dateSpan, filterZoneFields, filtersOf, groupField, groupingOf, hiddenAfter, isFiltered, moveField, numericResult, reorder, sameRef, setSort, sortEntry, sortOf, sourceOf } from "./view-ops.js";
 import { CHART_TYPES, SLICE_TYPES } from "./chart-types.js";
 import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind, setQuickRange, setRule, setTopFilter, totalNoEffect, updateValue, withMeasure } from "./menu-ops.js";
@@ -163,10 +163,17 @@ export function axisTopics({ view, zone, index, field, types, labels, locale, st
     });
     const byValue = measures.flatMap((m, i) => {
         const value = refLabel(view, m, labels);
-        return [sortChoice(`value-desc-${i}`, fill(labels.sortValueDesc, { value }), "value", "desc", m, "sortDesc"), sortChoice(`value-asc-${i}`, fill(labels.sortValueAsc, { value }), "value", "asc", m, "sortAsc")];
+        // every sort choice and topic: the glyph of the chip and the table's header for its order (#1087)
+        return [
+            sortChoice(`value-desc-${i}`, fill(labels.sortValueDesc, { value }), "value", "desc", m, sortGlyph({ by: "value", order: "desc" })),
+            sortChoice(`value-asc-${i}`, fill(labels.sortValueAsc, { value }), "value", "asc", m, sortGlyph({ by: "value", order: "asc" }))
+        ];
     });
     if (customItems) {
-        byValue.push(sortChoice("custom", labels.sortCustom, "custom", "asc", null, "sortAsc"), sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, "sortDesc"));
+        byValue.push(
+            sortChoice("custom", labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })),
+            sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, sortGlyph({ by: "custom", order: "desc" }))
+        );
     }
     const otherSort = sort && sort.by !== "label" ? sortText(view, sort, labels, sort.column && encoded ? columnText(view, sort.column, encoded, labels, locale, limits) : undefined) : null;
     /** @type {Topic[]} */
@@ -175,14 +182,14 @@ export function axisTopics({ view, zone, index, field, types, labels, locale, st
             id: "sort",
             title: labels.sort,
             kind: "segmented",
-            icon: "sortAsc",
+            icon: sortGlyph({ by: "label", order: "asc" }),
             // a sort by a value (or a custom order) is said here too: the segments then show none
             state: otherSort,
             changed: Boolean(otherSort),
             groups: [{ choices: [sortChoice("label-asc", date ? labels.sortOldestShort : labels.sortLabelAsc, "label", "asc", null), sortChoice("label-desc", date ? labels.sortNewestShort : labels.sortLabelDesc, "label", "desc", null)] }]
         },
         // one value: largest and smallest first right here; more: a level of their own
-        { id: "sortValue", title: labels.sortByValue, kind: byValue.length <= 2 ? "inline" : "menu", icon: "sortDesc", state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
+        { id: "sortValue", title: labels.sortByValue, kind: byValue.length <= 2 ? "inline" : "menu", icon: sortGlyph({ by: "value", order: "desc" }), state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
         defaultOrderTopic(view, field, name, sort, hosted, hostOrder, labels),
         filterTopic({ view, field, labels, locale, state, encoded })
     ];
