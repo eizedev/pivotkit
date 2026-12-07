@@ -319,8 +319,8 @@ export function HelpPanel({ labels, ctx, close }) {
     const shown = topics.filter((x) => "own" in x || offered(x, features));
     const list = helpList(shown, query, lang);
     const shortcutsShown = helpMatch(labels.shortcutsTitle, query, lang);
-    // the link to the documentation below the list (#1132)
-    const link = helpLinkOf(ctx.props.help.link, lang, __PIVOTKIT_DOCS__);
+    // the link to the documentation below the list, by helpLink, else docsUrl (#1132)
+    const link = helpLinkOf(ctx.props.help.link, report.docsUrl, lang, __PIVOTKIT_DOCS__);
     const topic = topics.find((x) => levelOf(x) === level);
     // a question the host took away while it was open: back to the list
     if (level && level !== SHORTCUTS && level !== ALL && !topic) {

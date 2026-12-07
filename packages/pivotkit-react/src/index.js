@@ -207,7 +207,7 @@
  *   false for no link (default: the pivotkit docs site)
  * @property {string | { url?: string, text?: HelpText } | false} [helpLink]  the link to the
  *   documentation below the help's list: an address, `{ url, text }` with a text of its own, or false
- *   for none (default: the pivotkit docs site, "Documentation")
+ *   for none (default: docsUrl's base, none with false, else the pivotkit docs site; "Documentation")
  * @property {HelpTopicsInput} [helpTopics]  the help's questions: `builtIn` true (default) all
  *   built-in ones, false none, a list of ids only those; `own` the host's own questions, listed
  *   first. A wrong entry is left out with a console warning

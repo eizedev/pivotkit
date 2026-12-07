@@ -8,11 +8,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Added
 
-- The help's list ends with a link to the documentation, below **All questions**: **Documentation**
-  to the pivotkit docs by default, in German **Dokumentation (Englisch)**. The new prop `helpLink`
-  points it to the host's own documentation (an address, or `{ url, text }` with a text of its
-  own in one or both languages) or leaves it out (`false`). A wrong address or text gives no link
-  and a console warning ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+- The help's list ends with a link to the documentation, below **All questions**: **Documentation**,
+  in German **Dokumentation (Englisch)**. Without the new prop `helpLink` it follows `docsUrl`: its
+  base URL, none with `false`, else the pivotkit docs. `helpLink` points it to other documentation
+  (an address, or `{ url, text }` with a text of its own in one or both languages) or leaves it
+  out (`false`). A wrong address or text gives no link and a console warning ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
 
 ### Changed
 
@@ -21,7 +21,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   such as `all`, `shortcuts` or `docs`; only a built-in question's id stays taken. Tests that select
   an own question by `help-<id>` select `help-own-<id>` instead
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
-- A `docsUrl` function that returns `undefined` for a built-in question gives it its default link,
+- **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link,
   the pivotkit docs page or the base URL's. `null` and `false` still give none. Before, `undefined`
   gave none as well: a function that returns nothing for the questions it has no page for now links
   them to the pivotkit docs, so return `null` there to keep them without a link

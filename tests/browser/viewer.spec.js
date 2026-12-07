@@ -463,7 +463,7 @@ test("the operator's colours and support link: the page and its report take the 
     }
 });
 
-test("the report's help links to the operator's documentation (branding.docsUrl), and nowhere with null, under the same policy; its Documentation below the list too (#1132)", async ({ page }) => {
+test("the report's help links to the operator's documentation (branding.docsUrl), and nowhere with null, under the same policy; its Documentation below the list follows docs-url (#1132)", async ({ page }) => {
     const topic = HELP_TOPICS.find((t) => t.id === "export");
     const [file, anchor] = topic.docs.split("#");
     for (const docsUrl of ["https://docs.intranet.example/pivot", null]) {

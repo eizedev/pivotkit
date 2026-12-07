@@ -524,7 +524,7 @@ export class PivotReportElement extends Base {
     /**
      * The link to the documentation below the help's list: an address, false for none (attribute
      * help-link, "false" for none), or as a property `{ url, text }` with a text of its own (default:
-     * the pivotkit docs site, "Documentation").
+     * docsUrl's base, none with false, else the pivotkit docs site; "Documentation").
      */
     get helpLink() {
         return /** @type {string | false | { url?: string, text?: HelpText } | undefined} */ (this.#values.helpLink ?? this.#read("help-link"));

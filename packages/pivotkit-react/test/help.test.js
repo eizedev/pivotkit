@@ -552,24 +552,33 @@ test("an own question's link: its own address, else the host's function, never t
 test("the link to the documentation below the list: the pivotkit docs, the host's address and text, or none (#1132)", () => {
     const site = "https://docs.example/";
     // the default: the pivotkit docs, in German marked as English docs
-    assert.deepEqual(helpLinkOf(undefined, "en", site), { href: site, text: "Documentation", lang: undefined });
-    assert.deepEqual(helpLinkOf(undefined, "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, undefined, "en", site), { href: site, text: "Documentation", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, undefined, "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
     // switched off: no footer
-    assert.equal(helpLinkOf(false, "en", site), null);
+    assert.equal(helpLinkOf(false, undefined, "en", site), null);
+    // without helpLink, the address follows docsUrl, with the default text: unset or a function
+    // the pivotkit docs, a base URL that base, false none
+    assert.deepEqual(helpLinkOf(undefined, (id) => `https://wiki.example/${id}`, "en", site), { href: site, text: "Documentation", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, " https://intranet.example/pivot/ ", "de", site), { href: "https://intranet.example/pivot/", text: "Dokumentation (Englisch)", lang: undefined });
+    assert.equal(helpLinkOf(undefined, false, "en", site), null);
+    // helpLink wins over docsUrl, its address and its text; its false hides the link whatever docsUrl says
+    assert.deepEqual(helpLinkOf({ url: "https://wiki.example/", text: "Team wiki" }, false, "en", site), { href: "https://wiki.example/", text: "Team wiki", lang: undefined });
+    assert.deepEqual(helpLinkOf("https://wiki.example/", "https://intranet.example/pivot/", "en", site), { href: "https://wiki.example/", text: "Documentation", lang: undefined });
+    assert.equal(helpLinkOf(false, "https://intranet.example/pivot/", "en", site), null);
     // true, null or an empty address: the default, as without it
-    assert.deepEqual([true, null, "", { url: "" }].map((v) => helpLinkOf(v, "en", site)), Array(4).fill({ href: site, text: "Documentation", lang: undefined }));
+    assert.deepEqual([true, null, "", { url: "" }].map((v) => helpLinkOf(v, undefined, "en", site)), Array(4).fill({ href: site, text: "Documentation", lang: undefined }));
     // the host's address: its own text, else "Documentation" without "(Englisch)"
-    assert.deepEqual(helpLinkOf("https://intranet.example/reports", "de", site), { href: "https://intranet.example/reports", text: "Dokumentation", lang: undefined });
-    assert.deepEqual(helpLinkOf({ url: "/wiki/reports" }, "en", site), { href: "/wiki/reports", text: "Documentation", lang: undefined });
-    assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki", de: "Team-Wiki" } }, "de", site), { href: "https://intranet.example/", text: "Team-Wiki", lang: undefined });
+    assert.deepEqual(helpLinkOf("https://intranet.example/reports", undefined, "de", site), { href: "https://intranet.example/reports", text: "Dokumentation", lang: undefined });
+    assert.deepEqual(helpLinkOf({ url: "/wiki/reports" }, undefined, "en", site), { href: "/wiki/reports", text: "Documentation", lang: undefined });
+    assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki", de: "Team-Wiki" } }, undefined, "de", site), { href: "https://intranet.example/", text: "Team-Wiki", lang: undefined });
     // a text in English alone is marked English in a German report, as an own question's
-    assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki" } }, "de", site), { href: "https://intranet.example/", text: "Team wiki", lang: "en" });
-    assert.deepEqual(helpLinkOf({ text: "Read the pivotkit docs" }, "en", site), { href: site, text: "Read the pivotkit docs", lang: undefined });
+    assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki" } }, undefined, "de", site), { href: "https://intranet.example/", text: "Team wiki", lang: "en" });
+    assert.deepEqual(helpLinkOf({ text: "Read the pivotkit docs" }, undefined, "en", site), { href: site, text: "Read the pivotkit docs", lang: undefined });
     // never a script; a wrong address or text gives no link, said once
     const wrong = warnings(() => [
-        helpLinkOf("javascript:alert(1)", "en", site),
-        helpLinkOf({ url: 3 }, "en", site),
-        helpLinkOf({ url: "https://intranet.example/", text: "<b>Docs</b>" }, "en", site)
+        helpLinkOf("javascript:alert(1)", undefined, "en", site),
+        helpLinkOf({ url: 3 }, undefined, "en", site),
+        helpLinkOf({ url: "https://intranet.example/", text: "<b>Docs</b>" }, undefined, "en", site)
     ]);
     assert.deepEqual(wrong.value, [null, null, null]);
     assert.deepEqual(wrong.said, ["pivotkit: helpLink must be false, an address or { url, text }"]);

@@ -883,24 +883,26 @@ function linkable(href) {
 }
 
 /**
- * The link to the documentation below the help's list (`helpLink`, #1132): the pivotkit docs site
- * (default), the host's address - a string, or `{ url, text }` with a text of its own - or none
- * (false). Without its own text: "Documentation", in German marked as English docs for the pivotkit
- * site. A wrong one gives none, said once in the console.
+ * The link to the documentation below the help's list (#1132): the host's `helpLink` - an address,
+ * or `{ url, text }` with a text of its own - or false for none. Without its address it follows
+ * `docsUrl`: a base URL is that base, false none, else the pivotkit docs site. Without its own text:
+ * "Documentation", in German marked as English docs where the address is docsUrl's or the site's.
+ * A wrong address or text gives none, said once in the console.
  * @param {unknown} value  the host's helpLink
+ * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @param {"en" | "de"} lang
  * @param {string} site  the pivotkit docs site
  * @returns {{ href: string, text: string, lang?: "en" } | null}
  */
-export function helpLinkOf(value, lang, site) {
-    if (value === false) {
-        return null;
-    }
+export function helpLinkOf(value, docsUrl, lang, site) {
     // an empty address is the default
     const given = /** @type {any} */ (typeof value === "string" ? { url: value } : (value ?? {}));
-    const href = given.url || site;
+    const href = given.url || (docsUrl === false ? "" : (typeof docsUrl === "string" && docsUrl.trim()) || site);
+    if (value === false || !href) {
+        return null;
+    }
     // the default's text is a string (no lang), the host's { en, de } (textLang)
-    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][href === site ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question));
+    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][given.url ? "docs" : "site"] : hostText(given.text, OWN_LIMITS.question));
     if (!linkable(href) || !text) {
         warnOnce("pivotkit: helpLink must be false, an address or { url, text }");
         return null;
