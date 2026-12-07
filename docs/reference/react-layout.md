@@ -321,16 +321,17 @@ says why:
 The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
 It shows the first 12 questions: the host's own, then the built-in ones asked most (where `builtIn`
-lists none of those, its first ones). Below it, after a
-rule, **All questions** opens a level with every question in its group, and last a link opens the
-documentation (`helpLink`). The search finds every question, by its words and by more words of a
-built-in question ("pdf", "undo").
+lists none of those, its first ones). Below it, after a rule, **All questions** opens a level with
+every question in its group, where the list does not hold them all; a search hides it. The search
+finds every question, by its words and by more words of a built-in question ("pdf", "undo"). Last
+on this first level, also during a search, a link opens the documentation (`helpLink`). The levels
+of All questions, of a question and of the shortcuts do not show it.
 
 | Prop | Values |
 | --- | --- |
 | `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
 | `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL, `undefined` for that question's default link, or `null` or `false` for none (one that throws gives no link, said once in the console); or `false` for no links. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. The link reads "Read more in the docs"; in German "Mehr in der Doku (Englisch)" where it points to the pivotkit docs, else "Mehr in der Doku". |
-| `helpLink` | The link below the list and All questions: an address; `{ url, text }`, with `text` one text for every language or `{ en, de }`, at most 200 characters; `false` for none. Without it, or without `url`, the address follows `docsUrl`: a base URL is that base, `false` none, else the pivotkit docs. Without `text` it reads "Documentation"; in German "Dokumentation (Englisch)" where it points to the pivotkit docs, else "Dokumentation". Only an http(s) or a relative address becomes a link. A wrong address or text gives none, said once in the console. |
+| `helpLink` | The link last on the help's first level, below the list and All questions: an address; `{ url, text }`, with `text` one text for every language or `{ en, de }`, at most 200 characters; `false` for none. Without it, or without `url`, the address follows `docsUrl`: a base URL is that base, `false` none, else the pivotkit docs. Without `text` it reads "Documentation"; in German "Dokumentation (Englisch)" where it points to the pivotkit docs, else "Dokumentation". Only an http(s) or a relative address becomes a link. A wrong address or text gives none, said once in the console. |
 | `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
 
 The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-range`, `top-n`, `sort-value`, `group-dates`, `filter-rule`,
