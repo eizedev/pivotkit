@@ -443,3 +443,46 @@ test("the whole-change check runs on every pull request event that can fix it, r
     assert.equal(checkout.with["persist-credentials"], false);
     assert.equal(checkout.with["fetch-depth"], 2, "without the merge commit's parent there is nothing to compare with");
 });
+
+// The docs screenshots (#1201, screenshots.yml): the job that installs the dependencies and runs a
+// browser holds no write permission. The one job that may write, and only issues, runs no code of the
+// repository and gets the list only through env. A changed picture opens or updates the issue and never
+// fails the run, and no pull request starts it
+test("the screenshot comparison writes only issues, from a job that runs no code of the repository", () => {
+    const shots = workflow("screenshots.yml");
+    assert.deepEqual(Object.keys(shots.on).sort(), ["push", "schedule", "workflow_dispatch"]);
+    assert.deepEqual(shots.on.push, { branches: ["main"], paths: ["docs/assets/screenshots/**"] }, "a push runs it only when pictures were committed again");
+    assert.deepEqual(shots.permissions, { contents: "read" });
+    assert.deepEqual(Object.keys(shots.jobs).sort(), ["compare", "issue"]);
+    const compare = jobOf("screenshots.yml", "compare");
+    assert.equal(compare.permissions, undefined, "the job that runs the dependencies asks for more permissions");
+    const checkout = compare.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
+    assert.equal(checkout.with["persist-credentials"], false);
+    assert.equal(checkout.with["fetch-depth"], 0, "without the history the last release tag is not found");
+    assert.ok(stepRunning(compare.steps, 'node scripts/screenshot-changes.js "$RUNNER_TEMP/baseline/docs/assets/screenshots" "$TAG"') !== -1, "no step compares the two sets of pictures");
+    const issue = jobOf("screenshots.yml", "issue");
+    assert.deepEqual(issue.permissions, { issues: "write" });
+    assert.equal(issue.needs, "compare");
+    assert.equal(issue.if, "github.ref == 'refs/heads/main'", "a run of another branch would write the issue");
+    for (const job of [compare, issue]) {
+        for (const step of job.steps) assert.doesNotMatch(String(step.run ?? ""), /\$\{\{/, `"${step.name ?? step.uses}" has an expression in its run`);
+    }
+    for (const step of issue.steps) {
+        assert.equal(step.uses, undefined, "the issue job uses an action");
+        assert.doesNotMatch(String(step.run), /\b(npm|npx|node|git)\b/, "the issue job runs code of the repository");
+    }
+});
+
+// The release pull request's checks (#1202, release-pr.yml, scripts/check-release-pr.js) compare the
+// merge commit with its first parent: without it they could not see what the pull request releases
+test("the release pull request check runs on every pull request, reads only, and has the base to compare with", () => {
+    const check = workflow("release-pr.yml");
+    assert.deepEqual(Object.keys(check.on), ["pull_request"], "pull_request_target would hold a write token");
+    assert.equal(check.on.pull_request?.paths ?? check.on.pull_request?.["paths-ignore"] ?? check.on.pull_request?.branches, undefined, "a release pull request changes the paths it chooses");
+    assert.deepEqual(check.permissions, { contents: "read" });
+    const job = jobOf("release-pr.yml", "check");
+    assert.equal(job.permissions, undefined);
+    const checkout = job.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
+    assert.deepEqual(checkout.with, { "persist-credentials": false, "fetch-depth": 2 });
+    assert.ok(stepRunning(job.steps, "node scripts/check-release-pr.js") !== -1, "no step runs scripts/check-release-pr.js");
+});

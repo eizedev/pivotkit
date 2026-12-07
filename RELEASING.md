@@ -42,6 +42,13 @@ Release packages in this order. It follows their run-time dependencies.
 - Follow each getting-started page and the CLI's "Try it" exactly as written.
 - Fix what does not run.
 - Have someone who did not write it review the whole documentation against the release: READMEs, package READMEs, the docs site and the changelogs.
+- Take the docs screenshots again: `npm run docs:screenshots`. Then `node scripts/screenshot-changes.js`
+  counts the pictures that changed. It names those that changed only within its pixel tolerance: `git restore` them.
+  Look at each changed picture. A UI change it shows may need words on its page too.
+  Take them on the machine that took the committed ones: other fonts change every picture.
+  The changed pictures go into the release pull request.
+- Between releases, `.github/workflows/screenshots.yml` keeps one issue open while pictures differ from
+  the last release. The run after the release pull request closes it.
 
 ### 2. Prepare one pull request
 
@@ -73,7 +80,23 @@ Release packages in this order. It follows their run-time dependencies.
   `npm stage`: read its release notes first.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
+- Paste the checklist below into the pull request's description and tick it.
+- CI checks the rest (`.github/workflows/release-pr.yml`, `scripts/check-release-pr.js`, `tests/ci.test.js`):
+  CHANGELOG sections, the upgrading page's headings, versions and ranges, and unreleased dependencies.
 - Merge the pull request.
+
+```markdown
+## Release checklist (RELEASING.md)
+
+- [ ] 1. Every package packed, installed in a fresh project, its getting-started page and the CLI's "Try it" followed
+- [ ] 1. Docs reviewed against the release by someone who did not write them
+- [ ] 1. Screenshots taken again: `node scripts/screenshot-changes.js` counted <n> changed pictures, each looked at
+- [ ] 2. The upgrading page's text says what changed (CI checks only its headings)
+- [ ] 2. `NPM_VERSION` in `release.yml` checked against `npm view npm dist-tags.latest`
+- [ ] 2. Release summary written for the maintainer, with screenshots
+- [ ] 3. Before each tag: the CI run of the merge commit on main is green (the `gh api` call)
+- [ ] 3. Tags pushed one at a time, in publish order; pivotkit-server's right after the merge
+```
 
 ### 3. Tag
 

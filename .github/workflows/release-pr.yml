@@ -1,0 +1,31 @@
+name: Release pull request
+
+# What CI can check of a release pull request (RELEASING.md, "2. Prepare one pull request"): a pull
+# request that moves a package's version releases it, and scripts/check-release-pr.js says what it
+# checks then. It needs no install. The versions and ranges are tests/ci.test.js in ci.yml.
+on:
+  # every base branch, as ci.yml
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the merge commit and its first parent, the base: a version that differs is a release
+          fetch-depth: 2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Release checks
+        run: node scripts/check-release-pr.js

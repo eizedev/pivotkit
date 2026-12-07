@@ -1,0 +1,93 @@
+name: Docs screenshots
+
+# Finds docs screenshots that no longer show the current UI (#1201) and keeps one issue about them.
+# The committed pictures are taken on a maintainer's machine; the runner has other fonts, so its
+# pictures cannot be compared with them. The runner takes the pictures twice instead: at the last
+# release tag, where the release took them all (RELEASING.md, "1. Walk through the docs"), and at main.
+# A picture that differs between the two and was not committed again since the tag is out of date.
+# scripts/screenshot-changes.js compares them, with a pixel tolerance. The run never fails for a
+# changed picture: the issue lists them, and the run after the release, which took them again,
+# closes it.
+on:
+  schedule:
+    # Mondays, 05:17 UTC
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  # pictures committed again: the issue may close
+  push:
+    branches: ["main"]
+    paths: ["docs/assets/screenshots/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-screenshots
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    # installs and runs the dependencies and a browser: no write permission
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      count: ${{ steps.compare.outputs.count }}
+      body: ${{ steps.compare.outputs.body }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the release tags and the history back to them
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Last release
+        id: baseline
+        run: |
+          tag="$(git describe --tags --abbrev=0 --match '*@*' HEAD)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git worktree add --detach "$RUNNER_TEMP/baseline" "$tag"
+      - name: Pictures at the last release
+        # the tag's own lock file, Playwright and screenshot script
+        working-directory: ${{ runner.temp }}/baseline
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm run docs:screenshots
+      - name: Pictures at this commit
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm run docs:screenshots
+      - name: Compare
+        id: compare
+        env:
+          TAG: ${{ steps.baseline.outputs.tag }}
+        run: node scripts/screenshot-changes.js "$RUNNER_TEMP/baseline/docs/assets/screenshots" "$TAG"
+
+  issue:
+    # only this job may write, and only issues; it runs no code of the repository
+    needs: compare
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Docs screenshots no longer show the current UI"
+          COUNT: ${{ needs.compare.outputs.count }}
+          BODY: ${{ needs.compare.outputs.body }}
+        run: |
+          number="$(gh issue list --state open --search "in:title $TITLE" --json number,title --jq '.[] | "\(.number)\t\(.title)"' | awk -F '\t' -v title="$TITLE" '$2 == title { print $1; exit }')"
+          if [ "$COUNT" -gt 0 ] && [ -n "$number" ]; then
+            gh issue edit "$number" --body "$BODY"
+          elif [ "$COUNT" -gt 0 ]; then
+            gh issue create --title "$TITLE" --body "$BODY"
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Every picture shows the current UI again."
+          fi
