@@ -167,6 +167,12 @@ test("German texts put a zone's name after „Bereich“: it needs no declension
         // a move names both zones
         assert.match(fill(de.movedFrom, { field: "Region", from: "Kennzahlen", zone }), new RegExp(`aus dem Bereich Kennzahlen in den Bereich ${zone} `));
     }
+    // no German text puts a zone's name right after a preposition, so the next one fails here too
+    const strings = (v) => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : []);
+    for (const text of [...strings(de), ...strings(menuDe)].filter((t) => /\{(?:zone|from)\}/.test(t) && !/\{to\}/.test(t))) {
+        assert.doesNotMatch(text, /\b(?:in|im|zu|zum|aus|neben|nach|von|über|bei|mit|am Ende von)\s+\{(?:zone|from)\}/i, text);
+    }
+    assert.equal(fill(de.inZones, { zone: "Werte, Zeilen" }), "in den Bereichen Werte, Zeilen");
     assert.equal(fill(de.addTo, { zone: de.zones.values }), "Zum Bereich Werte hinzufügen");
     assert.equal(fill(de.alreadyIn, { field: "Region", zone: de.zones.filters }), "Region ist bereits im Bereich Filter");
 });

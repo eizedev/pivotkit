@@ -10,8 +10,8 @@ export const de = {
     settingInfo: {
         grandTotalRow: "Eine letzte Zeile mit der Summe jeder Spalte.",
         grandTotalColumn: "Eine letzte Spalte mit der Summe jeder Zeile.",
-        rowSubtotals: "Mit zwei oder mehr Feldern in Zeilen: eine Zeile mit dem Teilergebnis („Nord gesamt“) unter jeder Gruppe des äußeren Felds, die mehr als einen Eintrag hat.",
-        colSubtotals: "Mit zwei oder mehr Feldern in Spalten: eine Spalte mit dem Teilergebnis („Nord gesamt“) nach jeder Gruppe des äußeren Felds, die mehr als einen Eintrag hat.",
+        rowSubtotals: "Mit zwei oder mehr Feldern im Bereich Zeilen: eine Zeile mit dem Teilergebnis („Nord gesamt“) unter jeder Gruppe des äußeren Felds, die mehr als einen Eintrag hat.",
+        colSubtotals: "Mit zwei oder mehr Feldern im Bereich Spalten: eine Spalte mit dem Teilergebnis („Nord gesamt“) nach jeder Gruppe des äußeren Felds, die mehr als einen Eintrag hat.",
         along: "Die Richtung der Berechnung: Zeilen geht die Zeilen jeder Spalte hinunter, Spalten über die Spalten jeder Zeile. Eine laufende Summe addiert entlang, eine Differenz vergleicht mit dem Eintrag davor.",
         showAs: "Zeigt jeden Wert als Anteil, Differenz, laufende Summe oder Rang statt der Zahl selbst. Bei Prozenten sagt ein Tipp über dem Ergebnis, was 100 % ist.",
         exportXlsx: "Jede Zahl mit allen Nachkommastellen, Formate bleiben, bereit zum Rechnen.",
@@ -24,7 +24,7 @@ export const de = {
         copyDataJson: "Die Zahlen der Tabelle mit ihren Beschriftungen als JSON, für ein Programm. Nicht die Ansicht selbst: Das ist Ansichten → Ansicht als JSON kopieren.",
         drillCopy: "Die Zeilen wie im Bereich angezeigt, mit einer Überschriftenzeile: tabulatorgetrennt, wird in Excel oder Google Sheets in Spalten eingefügt.",
         drillJson: "Die Zeilen als JSON-Objekte, mit den Feldnamen und Rohwerten der Daten, für ein Programm.",
-        groupLabels: "Mit zwei oder mehr Feldern in Zeilen: die Einträge des äußeren Felds einmal unter der Achse, unter ihren Kategorien.",
+        groupLabels: "Mit zwei oder mehr Feldern im Bereich Zeilen: die Einträge des äußeren Felds einmal unter der Achse, unter ihren Kategorien.",
         chartColors: "Ein Schalter blendet jede Reihe oder jedes Segment ein oder aus. Die Farbe daneben legt seine Farbe nach dem Namen fest, in der Ansicht und in jedem Diagramm mit diesem Namen.",
         tooltip: "Automatisch: Ein Balken, Segment oder Punkt zeigt nur seinen Wert. Dazwischen erscheinen alle Reihen. Gestapelte Summen und Anzahlen zeigen auch den Gesamtwert. Alle Reihen: immer alle Reihen dieser Kategorie. Anteil im Tooltip ergänzt bei Summen und Anzahlen den Anteil: an der Summe der Reihe bei einer Reihe, an der Summe der Kategorie bei mehreren. Nicht bei Mittelwerten, Werten unter null oder einer Kategorie mit nur einem Wert.",
         stackPercent: "Jeder Stapel füllt die Achse; jeder Teil zeigt seinen Anteil. Auch die Wertbeschriftungen zeigen den Anteil. Nur für Summen und Anzahlen. Ein Stapel mit Teilen unter null füllt die Achse nicht, einer mit der Summe null fehlt.",
@@ -378,7 +378,7 @@ export const de = {
         noTotal: "Diese Linien brauchen eine Summe. Zum Zeichnen auf Balken wechseln, nicht gestapelt.",
         negative: "Ein Stapel mit Werten unter null hat keine einzelne Summe, daher keinen Durchschnitt und keinen Trend.",
         percentStack: "Jeder Stapel auf 100 % ist gleich hoch, daher gibt es keine Linien.",
-        noTime: "Ein Trend braucht Datumswerte in Zeilen, nach Datum geordnet.",
+        noTime: "Ein Trend braucht Datumswerte im Bereich Zeilen, nach Datum geordnet.",
         byIndex: "Manche Kategorien haben kein Datum, daher zählt der Trend sie als gleichmäßig verteilt.",
         mixedUnits: "Die Werte haben verschiedene Einheiten, daher passt kein gemeinsames Ziel.",
         table: "Die Linien erscheinen hier, sobald das Diagramm gezeichnet ist."

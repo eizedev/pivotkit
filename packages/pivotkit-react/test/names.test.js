@@ -40,6 +40,8 @@ test("a field of the field list says where it is and what a click on it does", (
     assert.deepEqual(at("number", ["cols"]), ["add", "values", "Priority, in Columns", "Add to Values"]);
     assert.deepEqual(at("number", ["values", "rows"]), [null, "values", "Priority, in Values, Rows", ""]);
     assert.deepEqual(at("number", ["values"], LABELS.de), [null, "values", "Priority, im Bereich Werte", ""]);
+    // a field in two zones: the zones in the plural (#1146); English keeps "in Values, Rows" above
+    assert.deepEqual(at("number", ["values", "rows"], LABELS.de), [null, "values", "Priority, in den Bereichen Werte, Zeilen", ""]);
     assert.deepEqual(at("string", ["cols"], LABELS.de), ["move", "rows", "Priority, im Bereich Spalten", "In den Bereich Zeilen verschieben"]);
 });
 

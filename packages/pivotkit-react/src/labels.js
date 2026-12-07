@@ -62,6 +62,8 @@ export const en = {
     removeField: "Remove {field}",
     types: { string: "Text", number: "Number", date: "Date", boolean: "Yes/No", null: "Empty" },
     inZone: "in {zone}",
+    // the same for a field in two or more zones, {zone} their names joined
+    inZones: "in {zone}",
     // screen reader text after a chip's name
     stateFiltered: "filtered",
     stateSorted: "sorted {order}",

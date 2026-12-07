@@ -43,6 +43,7 @@ export const de = {
     removeField: "{field} entfernen",
     types: { string: "Text", number: "Zahl", date: "Datum", boolean: "Ja/Nein", null: "Leer" },
     inZone: "im Bereich {zone}",
+    inZones: "in den Bereichen {zone}",
     stateFiltered: "gefiltert",
     stateSorted: "sortiert {order}",
     toolbar: "Werkzeugleiste des Berichts",
@@ -117,7 +118,7 @@ export const de = {
     condition: "Der Name …",
     emptyTitle: "Den Bericht in drei Schritten bauen",
     emptySteps: [
-        "Neben Zeilen auf + Hinzufügen klicken oder ein Feld wie Team oder Region hineinziehen.",
+        "Neben dem Bereich Zeilen auf + Hinzufügen klicken oder ein Feld wie Team oder Region hineinziehen.",
         "Eine Zahl genauso zum Bereich Werte hinzufügen: Sie wird summiert, Text wird gezählt.",
         "Ein Feld in Spalten ziehen, zum Diagramm wechseln oder nach Excel exportieren."
     ],
@@ -125,10 +126,10 @@ export const de = {
     tryView: "Mit „{name}“ beginnen",
     error: "Der Bericht kann nicht angezeigt werden: {message}",
     tooLarge: "Diese Anordnung ergibt {value} Zellen, mehr als die Grenze von {max}. Ein Feld mit vielen Werten in den Bereich Filter verschieben oder filtern.",
-    tooManyGroups: "Diese Anordnung ergibt mehr als {max} Gruppen in Zeilen und Spalten. Ein Feld mit vielen Werten aus Zeilen oder Spalten entfernen oder filtern.",
-    tooManyCells: "Diese Anordnung ergibt mit ihren Teilergebnissen mehr als {max} Zellen. Ein Feld aus Zeilen oder Spalten entfernen oder filtern.",
+    tooManyGroups: "Diese Anordnung ergibt mehr als {max} Gruppen in den Bereichen Zeilen und Spalten. Ein Feld mit vielen Werten aus dem Bereich Zeilen oder Spalten entfernen oder filtern.",
+    tooManyCells: "Diese Anordnung ergibt mit ihren Teilergebnissen mehr als {max} Zellen. Ein Feld aus dem Bereich Zeilen oder Spalten entfernen oder filtern.",
     tooManyRows: "Die Daten haben {value} Zeilen, mehr als die Grenze von {max}.",
-    tooMuchWork: "Diese Anordnung braucht {value} Zellberechnungen, mehr als die Grenze von {max}. Ein Feld aus Zeilen oder Spalten entfernen oder einen Wert wie Median oder Anzahl eindeutiger Werte.",
+    tooMuchWork: "Diese Anordnung braucht {value} Zellberechnungen, mehr als die Grenze von {max}. Ein Feld aus dem Bereich Zeilen oder Spalten entfernen oder einen Wert wie Median oder Anzahl eindeutiger Werte.",
     zoneFull: "{zone} nimmt höchstens {max} Felder auf. Zuerst eines entfernen.",
     viewTrimmed: "„{name}“ hat mehr als {max} Felder im Bereich {zone}; der Bericht zeigt die ersten {max}.",
     unusedParts: { one: "{count} Teil dieser Ansicht konnte nicht verwendet werden", other: "{count} Teile dieser Ansicht konnten nicht verwendet werden" },
@@ -315,8 +316,8 @@ export const de = {
     noData: { one: "{range} hat keine Daten", other: "{range} haben keine Daten" },
     compareShort: { "=": "{value}", "!=": "nicht {value}", ">": "nach {value}", ">=": "ab {value}", "<": "vor {value}", "<=": "bis {value}", between: "{from} bis {to}", notBetween: "nicht {from} bis {to}" },
     zoneInfo: {
-        rows: "Zeilen gruppieren den Bericht nach einem Feld: Jeder Eintrag bekommt eine Zeile. Beispiel: Region in Zeilen listet Nord, Süd und West untereinander.",
-        cols: "Spalten teilen jede Zeile nach einem Feld: Jeder Eintrag bekommt eine Spalte. Beispiel: Jahr in Spalten stellt 2024 und 2025 nebeneinander.",
+        rows: "Zeilen gruppieren den Bericht nach einem Feld: Jeder Eintrag bekommt eine Zeile. Beispiel: Region im Bereich Zeilen listet Nord, Süd und West untereinander.",
+        cols: "Spalten teilen jede Zeile nach einem Feld: Jeder Eintrag bekommt eine Spalte. Beispiel: Jahr im Bereich Spalten stellt 2024 und 2025 nebeneinander.",
         values: "Werte sind die Zahlen in den Zellen, summiert, gezählt oder gemittelt für jede Zeile und Spalte. Beispiel: Umsatz im Bereich Werte zeigt den Umsatz jeder Region.",
         filters: "Filter behalten nur einige Einträge eines Felds im ganzen Bericht, ohne Zeile oder Spalte dafür. Beispiel: Land im Bereich Filter mit nur Deutschland ausgewählt."
     },

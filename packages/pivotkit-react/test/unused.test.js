@@ -76,7 +76,7 @@ test("an issue's line names the value, the field or the part of the view it is a
         "Chart: the legend position “left” is unknown - the default is used"
     ]);
     assert.equal(line(issues[1], raw, LABELS.de, de), "Quakes: die Farbskala braucht zwei oder drei Farben - die Standardfarben werden verwendet");
-    assert.equal(line(issues[0], raw, LABELS.de, de), "Planet: die Daten haben kein Feld mit diesem Namen - es wird in Zeilen weggelassen");
+    assert.equal(line(issues[0], raw, LABELS.de, de), "Planet: die Daten haben kein Feld mit diesem Namen - es wird im Bereich Zeilen weggelassen");
 });
 
 test("a target line that is no number has its line: the setting by name, in English and German (#48)", () => {
