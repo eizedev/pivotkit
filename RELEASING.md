@@ -9,7 +9,7 @@ A maintainer approves the staged version with two-factor authentication. Then it
 
 Release packages in this order. It follows their run-time dependencies.
 
-1. `pivotkit-core` - no dependency of its own
+1. `pivotkit-core` - no pivotkit dependency
 2. `pivotkit-xlsx` - core
 3. `pivotkit-report` - core
 4. `pivotkit-react` - core, report
@@ -62,6 +62,9 @@ Release packages in this order. It follows their run-time dependencies.
   the minor release before; their breaks stay in the changelogs.
   For a patch release, name it "From 0.y.z to 0.y.(z+1)" and remove nothing: the sections of the
   current minor release stay until the next minor release.
+  Its anchor names the version it starts from: "From 0.13 to 0.14" is `{ #from-0-13 }`,
+  "From 0.13.0 to 0.13.1" is `{ #from-0-13-0 }`.
+  Point the changelogs' `upgrading/#next` links in the released sections at that anchor.
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.
 - Update the caret range or devDependency of every package that uses it.
@@ -86,7 +89,7 @@ Release packages in this order. It follows their run-time dependencies.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
 - Paste the checklist below into the pull request's description and tick it.
-- CI checks the CHANGELOG sections, the upgrading page's headings and unreleased dependencies
+- CI checks the CHANGELOG sections and their `#next` links, the upgrading page's headings and unreleased dependencies
   (`scripts/check-release-pr.js`), and the versions, ranges and version statements (`tests/ci.test.js`).
 - Merge the pull request.
 
@@ -250,7 +253,6 @@ For the container image:
 - No npm token is stored in GitHub.
 - The `build` job has no publishing right. Only `publish` holds the OIDC token.
 - Provenance attests the workflow and the commit. It does not prove `dist/` is unaltered.
-- `build` packs before lint, types and tests run. Only tsc and the package's own build run before the pack.
 - `publish` checks the tarball's integrity, and that its name and version match the tag.
 - `publish` installs npm only from a tarball whose sha512 is committed in `release.yml`. Node comes from `setup-node`.
 - No check compares a package's imports with the lowest core version its range admits.

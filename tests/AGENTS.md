@@ -106,38 +106,14 @@ npm run bench:browser                                     # benchmark, 100k to 1
 ## Browser benchmark
 
 - `bench/browser/` drives the report by real clicks in three engines. It has no pass or fail.
-- Its numbers go into `docs/concepts/limits.md` with the machine they were taken on.
+- Its numbers go into `docs/concepts/limits.md` with the machine and the date they were taken on.
 
 ## Repository checks
 
-- `tests/browser-sleeps.test.js` checks that every fixed sleep of the browser tests has a comment.
-- `tests/ci.test.js` checks pins, caret ranges, lock files, check-release and version statements in the docs.
+- Each `tests/*.test.js` says in its header what it checks.
 - `tests/markdown-files.js` defines the docs pages and the current-state Markdown that these checks read.
 - `tests/workflows.test.js` checks the workflows as parsed YAML: jobs, steps and their order, events, permissions.
   It also checks that the Playwright image matches the locked `@playwright/test`.
 - A check of a docs page names the facts, not the words: `assertStates` in `tests/docs-facts.js`.
   The page passes when one sentence or table row holds every part.
-- `tests/examples.test.js` fails until `node scripts/examples.js` has run.
-- `tests/schemas.test.js` fails until `node scripts/schemas.js` has run.
-- `tests/decisions.test.js` checks the decision records, and the index `node scripts/decisions.js` writes.
-- `tests/deprecations.test.js` checks that every `PK-DEP-NNNN` in `packages/*/src` is in the register.
-- `tests/llms-sections.test.js` checks that every docs page is in one `llmstxt` section.
-- `tests/growth.test.js` checks how `scripts/growth.js` reads ESLint, knip and the docs, and its baseline's format.
-- `tests/docs-lists.test.js` checks that every list in the docs starts after a blank line.
-- `tests/compatibility.test.js` checks the lowest versions in `docs/compatibility.md` against `package.json`,
-  `docs/browser-support.md` and the CI matrix.
-- `tests/learn.test.js` checks every number `docs/learn.md` states against the playground's data.
-- `tests/docs-facts.test.js` checks where `assertStates` finds a fact in Markdown, and what does not count.
-- `tests/view-file-schema.test.js` checks the view-file JSON Schemas against pivotkit-core's writer.
-- `tests/npm-pack.test.js` checks how `scripts/npm-pack.js` reads the output of `npm pack`.
-- `tests/reader-plugin.test.js` checks the docs' example reader plugin against pivotkit-core's contract.
-- `tests/serve.test.js` checks the playground's static server. `tests/playground-server.js` starts it for tests and the docs scripts.
-- `tests/help-docs.test.js` checks that each topic of the report's help links to a docs page and heading that exist, and the docs' statements of its limits.
-- `tests/screenshots.test.js` and `tests/docs-clips.test.js` check how the docs show screenshots and clips.
-- `tests/encode-callers.test.js` checks that every call of pivotkit-core's `encode()` in a package names what bounds its data.
-- `tests/audit-signatures.test.js` checks when `scripts/audit-signatures.js` tries the registry signature check again.
-- `tests/until.test.js` checks `until()` from `tests/until.js`.
-- `tests/clips-drift.test.js` checks which commits `scripts/clips-drift.js` lists since the clips were last checked.
-- `tests/check-pack.test.js`, `tests/docs-demo.test.js` and `tests/check-readme-links.test.js` check the parts of those scripts that decide what they check or copy.
-- `tests/check-release-pr.test.js` checks what `scripts/check-release-pr.js` finds wrong in a release pull request.
-- `tests/screenshot-changes.test.js` checks the PNG reader and the pixel tolerance of `scripts/screenshot-changes.js`.
+- `tests/playground-server.js` starts the playground's static server for tests and the docs scripts.

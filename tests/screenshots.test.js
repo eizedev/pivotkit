@@ -1,6 +1,6 @@
 // The docs' screenshots (docs/assets/screenshots): every picture is shown somewhere, comes as a light
 // and a dark one, and is shown with alt text and the fragment that picks it for its theme
-// (#only-light, #only-dark), so the site shows one of the two (AGENTS.md, "Pages and screenshots").
+// (#only-light, #only-dark), so the site shows one of the two (docs/AGENTS.md, "Pages and screenshots").
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";

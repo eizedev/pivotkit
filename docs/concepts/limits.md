@@ -220,7 +220,7 @@ count against two limits of their own:
 
 ### Why the defaults are what they are
 
-Measured in Node 26 on arm64. Other engines and machines differ.
+Measured in Node 26 on arm64. Numbers of `rows` to `cacheEntries` added on 2026-11-07. Other engines and machines differ.
 
 - `rows`: The encoded columns take about 4 to 12 bytes per row and column. The host's row objects
   take more. A million rows is the largest size [measured in the browser](#measured-in-the-browser).
@@ -295,7 +295,7 @@ measures, in the page, the time from the data handed over to the first table on 
 covers `encode`, `computePivot`, `toGrid` and React's render together. Each number is the median of
 5 runs, each in a new page of the same browser process.
 
-The setup:
+The setup, for the numbers added on 2026-11-12:
 
 - one Mac (Apple M4, 10 cores, 16 GB, macOS 27)
 - the browsers of Playwright 1.64.1 (Chromium 156, Firefox 157, WebKit 27.2), headless

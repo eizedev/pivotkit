@@ -877,7 +877,7 @@ latest release, from the reader's browser. pivotkit in your app makes no such re
 ## Dependencies
 
 - pivotkit-core has one runtime dependency: [fflate](https://github.com/101arrowz/fflate) for the XLSX
-  zip.
+  zip and the compressed view links.
 - pivotkit-xlsx depends on pivotkit-core, fflate and [read-excel-file](https://www.npmjs.com/package/read-excel-file)
   (MIT); `dist/` bundles read-excel-file, saxen and fflate, licenses in `dist/THIRD_PARTY_LICENSES.txt`.
   It reads with read-excel-file's universal entry, not the ones that bring worker-f and unzipper-esm.

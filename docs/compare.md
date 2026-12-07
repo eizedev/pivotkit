@@ -41,10 +41,10 @@ pivotkit is MIT-licensed. The others in short:
 
 ## What you can do
 
-The table was checked on 2026-11-14 in each project's own documentation, README, wiki or npm entry.
-Cells marked ¹ were checked on 2026-11-12 or 2026-11-13 and not again. "Not found" means not found
-in the pages looked at, on that date. It is not proof of absence. Paid features say so. The table
-scrolls sideways on a small screen.
+The pivotkit column follows each change to pivotkit. The other projects were checked on 2026-11-14
+in each project's own documentation, README, wiki or npm entry. Cells marked ¹ were checked on
+2026-11-12 or 2026-11-13 and not again. "Not found" means not found in the pages looked at, on that
+date. It is not proof of absence. Paid features say so. The table scrolls sideways on a small screen.
 
 | | pivotkit | Perspective | Graphic Walker | PivotTable.js / react-pivottable | AG Grid Enterprise | Flexmonster | WebDataRocks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -81,8 +81,9 @@ scrolls sideways on a small screen.
 This table shows the licence, the release, where the pivot is computed and how many rows each
 project's own docs name.
 
-- Checked on 2026-11-12. Flexmonster and WebDataRocks were checked again on 2026-11-13. The releases
-  were checked again on 2026-11-14 on npm and GitHub.
+- The pivotkit row's release is updated with each release, the rest with each change to pivotkit.
+  The other projects were checked on 2026-11-12. Flexmonster and WebDataRocks were checked again on
+  2026-11-13. Their releases were checked again on 2026-11-14 on npm and GitHub.
 - [Each in detail](#each-in-detail) quotes the projects' own words.
 - The Frameworks column and "in the browser" come from the pages linked in the same row and in each
   in detail. They are not linked cell by cell.

@@ -6,9 +6,10 @@
  * path; nothing here logs. check-config warns of a secret file other users can read
  * (secretFileWarning). readSecretFile is the one read of a secret's file (static tokens too): a
  * regular file only (a FIFO or a device is never waited for), at most MAX_SECRET_BYTES, and a file
- * in UTF-16 (PowerShell 5.1's ">") named as such. A key's file that starts with a UTF-8 byte order
- * mark is refused (UTF8_BOM_TEXT): the mark would be part of the key, unseen. A token is trimmed,
- * which removes it.
+ * in UTF-16 (PowerShell 5.1's ">") named as such (UTF16_TEXT). A kept secret (secret-file.js) reads
+ * its open file through readSecretHandle. secretValue is the one normaliser of a value. A key's file
+ * that starts with a UTF-8 byte order mark is refused (UTF8_BOM_TEXT): the mark would be part of the
+ * key, unseen. A token is trimmed, which removes it.
  */
 
 import { CodedError } from "pivotkit-core/internal";
