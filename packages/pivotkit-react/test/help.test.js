@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { CARD, HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpLinkOf, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "../src/help-topics.js";
+import { CARD, HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpLinkOf, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, onSite, ownCardText, textLang } from "../src/help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan } from "../src/help-show.js";
 import { dimHoles, dimPath, placeCard } from "../src/help-place.js";
 import { MENU } from "./helpers.js";
@@ -358,6 +358,20 @@ test("the docs links: the pivotkit site, the host's base URL or function, or non
     };
     const thrown = warnings(() => [docsHref(topic, broken, site), docsHref({ id: "vpn", own: true }, broken, site)]);
     assert.deepEqual(thrown, { value: [null, null], said: ["pivotkit: docsUrl threw: no docs link"] });
+});
+
+test("a docs link's German text says English only on the pivotkit docs site: the default and a function's pivotkit page, not the host's base or pages", () => {
+    const topic = HELP_TOPICS.find((t) => t.id === "top-n");
+    const site = "https://docs.example";
+    const on = (docsUrl) => onSite(docsHref(topic, docsUrl, site), site);
+    assert.equal(on(undefined), true);
+    assert.equal(on(() => "https://docs.example/use/filters/"), true);
+    assert.equal(on("https://intranet.example/pivot/"), false);
+    assert.equal(on((id) => `https://wiki.example/pivot/${id}`), false);
+    // relative, a look-alike host, no address; unusual spellings of the site (case, a port) only lose the mark
+    assert.deepEqual(["/docs/x", "https://docs.example.other/", null, 3, "HTTPS://DOCS.EXAMPLE/"].map((href) => onSite(href, site)), [false, false, false, false, false]);
+    // the texts: "(Englisch)" only in the site's German one
+    assert.deepEqual([HELP_TEXTS.de.readMoreSite, HELP_TEXTS.de.readMore, HELP_TEXTS.en.readMoreSite, HELP_TEXTS.en.readMore], ["Mehr in der Doku (Englisch)", "Mehr in der Doku", "Read more in the docs", "Read more in the docs"]);
 });
 
 /** Runs `fn` with console.warn caught: what it returned, and the warnings. */

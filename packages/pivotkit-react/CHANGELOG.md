@@ -31,6 +31,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   "Applications" stays on one line on a phone instead of breaking inside the word. Where a whole
   word would push the first value column out of view, it breaks as before. A virtual table (300
   rows and more) still cuts a label with "…" ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
+- A help question's link reads **Mehr in der Doku (Englisch)** in German only where it points to the
+  pivotkit docs. A link to the host's own docs (a `docsUrl` base URL or a page its function returns)
+  reads **Mehr in der Doku** ([#1242](https://github.com/eizedev/pivotkit/pull/1242)).
 
 ### Fixed
 

@@ -52,6 +52,7 @@ export const HELP_TEXTS = Object.freeze({
         all: "All questions",
         showMe: "Show me",
         readMore: "Read more in the docs",
+        readMoreSite: "Read more in the docs",
         newTab: "(opens in a new tab)",
         docs: "Documentation",
         site: "Documentation",
@@ -79,7 +80,8 @@ export const HELP_TEXTS = Object.freeze({
         groups: { general: "Allgemein", fields: "Felder", filter: "Filtern und sortieren", table: "Tabelle", chart: "Diagramm", values: "Werte", export: "Export und mehr" },
         all: "Alle Fragen",
         showMe: "Zeig es mir",
-        readMore: "Mehr in der Doku (Englisch)",
+        readMore: "Mehr in der Doku",
+        readMoreSite: "Mehr in der Doku (Englisch)",
         newTab: "(öffnet in einem neuen Tab)",
         docs: "Dokumentation",
         site: "Dokumentation (Englisch)",
@@ -878,6 +880,15 @@ export function docsHref(topic, docsUrl, site) {
 const baseOf = (docsUrl, site) => ((typeof docsUrl === "string" && docsUrl.trim()) || site).replace(/\/?$/, "/");
 
 /**
+ * Whether a docs link points to the pivotkit docs site, so its German text says the docs are English
+ * ("site", "readMoreSite"); a host's own docs are not marked. An address spelled unlike the site's
+ * base (case, a port) only loses that mark.
+ * @param {unknown} href
+ * @param {string} site
+ */
+export const onSite = (href, site) => typeof href === "string" && href.startsWith(baseOf(undefined, site));
+
+/**
  * Whether an address may be a link: http(s), or relative to the page; anything else (javascript:) not.
  * @param {unknown} href
  */
@@ -910,8 +921,7 @@ export function helpLinkOf(value, docsUrl, lang, site) {
         return null;
     }
     // the default's text is a string (no lang), the host's { en, de } (textLang); "(Englisch)" only on the site
-    const onSite = typeof href === "string" && href.startsWith(baseOf(undefined, site));
-    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][onSite ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question));
+    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][onSite(href, site) ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question));
     if (!linkable(href) || !text) {
         // a bad docsUrl gives no link quietly, as docsHref; only the host's helpLink is said
         if (given.url || !text) {

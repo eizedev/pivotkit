@@ -20,7 +20,7 @@ import { useMoreBelow } from "./levels.jsx";
 import { refLabel } from "./names.js";
 import { sourceOf } from "./view-ops.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_TEXTS, docsHref, helpLinkOf, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "./help-topics.js";
+import { HELP_TEXTS, docsHref, helpLinkOf, onSite, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "./help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan, shows } from "./help-show.js";
 
 /** The levels of the keyboard shortcuts and of All questions, beside the questions' (levelOf). */
@@ -127,11 +127,12 @@ function Row({ text, onOpen, testId, lang }) {
 }
 
 /**
- * A link to docs in a new tab: "Read more in the docs" where the topic has a link, or the link below
- * the list (`text`, `lang` where its text's differs from the report's, `testId`).
+ * A link to docs in a new tab: "Read more in the docs" where the topic has a link (in German marked as
+ * English on the pivotkit docs, onSite), or the link below the list (`text`, `lang` where its text's
+ * differs from the report's, `testId`).
  * @param {{ href?: string | null, t: any, text?: string, lang?: string, testId?: string }} props
  */
-const DocsLink = ({ href, t, text = t.readMore, lang, testId = "help-docs" }) =>
+const DocsLink = ({ href, t, text = t[onSite(href, __PIVOTKIT_DOCS__) ? "readMoreSite" : "readMore"], lang, testId = "help-docs" }) =>
     href ? (
         <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" lang={lang} data-testid={testId}>
             {`${text} ↗`}

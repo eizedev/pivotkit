@@ -1046,6 +1046,13 @@ test("own questions named like the help's own parts: their rows are help-own-<id
     await expect(host.getByTestId("help-all")).toBeFocused();
 });
 
+/** Opens the question about the top 10, checks its docs link's text and goes back to the list. */
+async function readMore(host, text) {
+    await host.getByTestId("help-top-n").click();
+    await expect(host.getByTestId("help-docs")).toHaveText(text);
+    await host.getByTestId("help-back").click();
+}
+
 test("Documentation below the list: the pivotkit docs by default, the page's address and text, none with false, else docs-url's; \"(Englisch)\" only on the pivotkit docs; Tab reaches it (#1132)", async ({ page }) => {
     await page.goto("pages/element-views.html");
     const host = page.locator("#views");
@@ -1081,6 +1088,8 @@ test("Documentation below the list: the pivotkit docs by default, the page's add
     await expect(link).toHaveText("Dokumentation ↗ (öffnet in einem neuen Tab)");
     await page.evaluate(() => document.getElementById("views").removeAttribute("help-link"));
     await expect(link).toHaveText("Dokumentation (Englisch) ↗ (öffnet in einem neuen Tab)");
+    // a question's link to the pivotkit docs says so too
+    await readMore(host, "Mehr in der Doku (Englisch) ↗ (öffnet in einem neuen Tab)");
     await page.evaluate(() => document.getElementById("views").setAttribute("help-link", "false"));
     await expect(link).toHaveCount(0);
     await expect(host.getByTestId("help-all")).toBeVisible();
@@ -1091,8 +1100,9 @@ test("Documentation below the list: the pivotkit docs by default, the page's add
         el.setAttribute("docs-url", "https://intranet.example/pivot/");
     });
     await expect(link).toHaveAttribute("href", "https://intranet.example/pivot/");
-    // the host's own docs: not marked as English
+    // the host's own docs: not marked as English, below the list nor in a question
     await expect(link).toHaveText("Dokumentation ↗ (öffnet in einem neuen Tab)");
+    await readMore(host, "Mehr in der Doku ↗ (öffnet in einem neuen Tab)");
     await page.evaluate(() => document.getElementById("views").setAttribute("docs-url", "false"));
     await expect(link).toHaveCount(0);
 });
