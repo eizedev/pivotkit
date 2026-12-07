@@ -56,7 +56,9 @@ layout that fits:
 2. The labels and names wrap between words until the table is as wide as the report.
 3. The labels are capped. The row label columns share the room the value columns leave. Each gets
    at least an equal part of 40 % of the main area. A value's name wraps beyond 30 %. So a phone
-   still shows values next to two levels of row labels.
+   still shows values next to two levels of row labels. In a host's narrow card, where even the
+   least width below leaves the first value column no room, two levels of row labels share what
+   that column leaves, and their words break. More levels keep that width, and the table scrolls.
 
 Under the cap:
 

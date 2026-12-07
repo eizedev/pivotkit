@@ -10,6 +10,7 @@
 // sized for are the same on every machine.
 import { chips, expect, pinFont, test } from "./fixtures.js";
 import { dropFiles } from "./import-helpers.js";
+import { mountReport } from "./chart/report.js";
 
 const SERVICES = ["paymentGateway", "customerPortal", "inventorySync", "notificationHub", "identityProvider", "searchIndex"];
 /** Longer service names: with them the five label columns are wider than the report at 1440 px. */
@@ -256,4 +257,50 @@ test("a new font size alone (a host's --pk-font-size) decides again: natural or 
     // back: natural again
     await style.evaluate((el) => el.remove());
     await expect.poll(state).toEqual({ labels: "natural", scrolls: false });
+});
+
+// A host card narrower than the window (#1223): PowerShell Universal's card of about 307 px in a 390 px
+// window, its text 14px. Up to two levels of capped row labels share what the first value column
+// leaves, also when that is less than their least width: the first value column lies whole inside the
+// scroll box. More levels keep the least width, and the table scrolls sideways.
+test.describe("in a host card of 307 px on a phone", () => {
+    const teams = ["Service Desk", "Workplace", "Network", "Server", "Database", "Security", "Applications"];
+    const customers = ["Harbor Clinic", "Northfield Logistics", "Riverside Retail", "Summit Airlines", "Lakeside Bank", "Meadow Works"];
+    const priorities = ["P1 Critical", "P2 High", "P3 Medium", "P4 Low"];
+    const rows = Array.from({ length: 420 }, (_, i) => ({ Ticket: `INC-${100000 + i}`, Team: teams[i % teams.length], Customer: customers[(i * 5) % customers.length], Priority: priorities[(i * 3) % priorities.length] }));
+
+    /** Mounts the report of Count of Ticket by `fields` in the card; returns its table. */
+    async function card(page, fields) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("pages/host.html");
+        await pinFont(page);
+        await page.addStyleTag({ content: "#card { width: 307px; font-size: 14px; }" });
+        await mountReport(page, { id: "card", rows, view: { rows: fields, values: [{ field: "Ticket", agg: "count" }] }, height: 700 });
+        const table = page.locator("#card .pk-table");
+        await expect(table.locator("tbody td").first()).toBeVisible();
+        await settled(page);
+        return table;
+    }
+
+    test("rows Team and Customer: the first value column lies whole inside the scroll box (#1223)", async ({ page }) => {
+        const table = await card(page, ["Team", "Customer"]);
+        // the scroll box's visible width: its client width, without the scroll bar's gutter
+        const firstValue = () =>
+            table.evaluate((t) => {
+                const box = t.closest(".pk-table-wrap");
+                const left = box.getBoundingClientRect().left;
+                const cell = t.tBodies[0].querySelector("td").getBoundingClientRect();
+                return { state: t.getAttribute("data-pk-labels") ?? "capped", inside: cell.left >= left - 0.5 && cell.right <= left + box.clientWidth + 0.5 };
+            });
+        await expect.poll(firstValue).toEqual({ state: "capped", inside: true });
+    });
+
+    // a guard: main passes it too; labels that give up their least width at any depth would fail it
+    test("guard: three levels of row labels keep their least width of 5.5em", async ({ page }) => {
+        const table = await card(page, ["Team", "Customer", "Priority"]);
+        // each row label's cap in em: a label shorter than it keeps its natural width
+        const narrowest = () =>
+            table.evaluate((t) => Math.min(...[...t.tBodies[0].rows[0].querySelectorAll("th.pk-rowHeader .pk-th-content")].map((el) => parseFloat(getComputedStyle(el).maxWidth) / parseFloat(getComputedStyle(el).fontSize))));
+        await expect.poll(narrowest).toBeGreaterThanOrEqual(5.5 - 0.05);
+    });
 });

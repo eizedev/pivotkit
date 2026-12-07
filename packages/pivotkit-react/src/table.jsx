@@ -96,6 +96,7 @@ function fitLabels(table, box, columns) {
     if (box.clientWidth === 0) {
         return;
     }
+    table.removeAttribute("data-pk-tight");
     const over = () => box.scrollWidth - box.clientWidth;
     table.setAttribute("data-pk-labels", "natural");
     table.style.removeProperty("--pk-row-room");
@@ -126,10 +127,61 @@ function fitLabels(table, box, columns) {
     // the caps; the value columns' width with their names capped too: what they leave the labels
     table.removeAttribute("data-pk-labels");
     const values = widthOf(table) - cells.reduce((sum, cell) => sum + widthOf(cell), 0);
-    const room = commonCap(widths, box.clientWidth - values - extras.reduce((a, b) => a + b, 0));
-    // Infinity: every label fits beside the capped value names at its natural width. That width, not
-    // rounded, makes the table fit by construction: the labels take at most the room they were given
-    table.style.setProperty("--pk-row-room", `${Number.isFinite(room) ? Math.floor(room) : Math.max(0, ...widths)}px`);
+    labelRoom(table, box, widths, extras.reduce((a, b) => a + b, 0), values);
+}
+
+/**
+ * Sets --pk-row-room, the widest a row label may be: the labels share `room` (commonCap). Infinity,
+ * every label fits at its natural width: that width, not rounded, makes the table fit by
+ * construction, as the labels take at most the room they were given.
+ * @param {HTMLTableElement} table
+ * @param {number[]} widths each label column's natural width
+ * @param {number} room what the label columns may take together
+ * @returns {number} the width set, in px; Infinity when every label keeps its natural width
+ */
+function rowRoom(table, widths, room) {
+    const cap = commonCap(widths, room);
+    const px = Number.isFinite(cap) ? Math.floor(cap) : Math.max(0, ...widths);
+    table.style.setProperty("--pk-row-room", `${px}px`);
+    return Number.isFinite(cap) ? px : Infinity;
+}
+
+/** The levels of row labels a phone still shows values beside (docs/reference/react-layout.md, #584). */
+const TIGHT_LEVELS = 2;
+
+/**
+ * The room of the capped row labels: what the value columns leave. When the labels' least width
+ * (styles.css) pushes the first value column out of the box, as in a host's narrow card (#1223), up
+ * to TIGHT_LEVELS label columns give it up (data-pk-tight) and share what that column leaves; if the
+ * column still does not fit, they keep it. The room counts each column's header padding and grip,
+ * more than a row label's cell takes: a second step gives the labels what is still free in the box,
+ * no more.
+ * @param {HTMLTableElement} table
+ * @param {HTMLElement} box the table's scroll box
+ * @param {number[]} widths each label column's natural width
+ * @param {number} extra the label columns' header padding, borders and grips together
+ * @param {number} values the value columns' width
+ */
+function labelRoom(table, box, widths, extra, values) {
+    const capped = () => rowRoom(table, widths, box.clientWidth - values - extra);
+    let room = capped();
+    // whether an element ends past the box, from the table's start; and how far before its end
+    const free = (/** @type {Element} */ el) => box.clientWidth - (el.getBoundingClientRect().right - table.getBoundingClientRect().left);
+    const first = table.tBodies[0]?.querySelector("td");
+    let last = /** @type {Element} */ (table);
+    if (first && widths.length <= TIGHT_LEVELS && free(first) < -0.5) {
+        table.setAttribute("data-pk-tight", "");
+        room = rowRoom(table, widths, box.clientWidth - widthOf(first) - extra);
+        last = first;
+        if (free(first) < -0.5) {
+            table.removeAttribute("data-pk-tight");
+            capped();
+            return;
+        }
+    }
+    if (Number.isFinite(room) && free(last) >= 1) {
+        rowRoom(table, widths, widths.reduce((sum, w) => sum + Math.min(w, room), 0) + free(last));
+    }
 }
 
 /** What the labels' width depends on besides the grid: the table's font and size. */
