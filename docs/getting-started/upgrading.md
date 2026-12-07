@@ -115,6 +115,16 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| **Breaking:** a host's own help question has the test id `help-own-<id>`, no longer `help-<id>` | your tests select an own question of `helpTopics` by its test id | select `help-own-<id>` ([test ids](../reference/react-layout.md#test-ids)) |
+| A `docsUrl` function that returns `undefined` for a built-in question gives it its default link to the pivotkit docs. Before, it gave none | your `docsUrl` function returns nothing for some questions, and they should have no link | return `null` for them ([`docsUrl`](../reference/react-layout.md#help)) |
+| The help's list ends with **Documentation**, a link to the pivotkit docs | your users read docs of your own, or you set `docsUrl` to `false` | set `helpLink` (`help-link`) to your docs, or `false` for none ([`helpLink`](../reference/react-layout.md#help)). The viewer page of pivotkit-server sets it from `branding.docsUrl` |
+
 ### From 0.13.0 to 0.13.1 { #from-0-13-0 }
 
 A patch release: pivotkit-react and pivotkit-element move from 0.13.0 to 0.13.1. The other

@@ -111,8 +111,9 @@ if (data.step === "start") {
  * so the report says that the sign-in ended, and its button loads this page again.
  * A refused person's page names neither the source nor its parameters: the report then takes the
  * source from the link they opened, and shows the refusal.
- * The help's "Read more in the docs" links follow the operator's documentation (branding.docsUrl):
- * the page names its base, or false for none; without it they go to pivotkit's site.
+ * The help's "Read more in the docs" links and its Documentation below the list follow the
+ * operator's documentation (branding.docsUrl): the page names its base, or false for none; without
+ * it they go to pivotkit's site.
  * @param {{ to: string, source?: string, params?: string[], lang: string, docs?: string | false, texts?: object, token?: unknown, problem?: unknown, failed?: boolean }} page
  */
 async function showReport(page) {
@@ -135,6 +136,7 @@ async function showReport(page) {
     }
     if (page.docs !== undefined) {
         report.setAttribute("docs-url", page.docs === false ? "false" : page.docs);
+        report.setAttribute("help-link", page.docs === false ? "false" : page.docs);
     }
     // the sign-in that ended says "Sign in again", as this page does
     if (page.texts) {

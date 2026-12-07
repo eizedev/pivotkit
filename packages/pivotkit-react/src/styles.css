@@ -4284,6 +4284,11 @@
     margin: 4px 8px;
 }
 
+/* the link to the documentation: last, below a rule like All questions (#1132) */
+.pk-help > .pk-link {
+    border-top: 1px solid var(--pk-border);
+}
+
 .pk-note {
     display: flex;
     align-items: center;

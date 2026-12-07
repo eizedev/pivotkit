@@ -70,7 +70,8 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 | `zoneInfo` | `zone-info` | `"on"` or `"off"` |  | The same for the "i" next to the zone titles. |
 | `settingInfo` | `setting-info` | `"on"` or `"off"` |  | The same for the "i" next to the settings that need explaining ("Show explanations"). |
 | `help` | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More. `"more"`: the entry in More only. `"false"`: none, and More keeps Help with the tips' switches and the keyboard shortcuts. As the React prop [`help`](react-layout.md#help). |
-| `docsUrl` | `docs-url` | `string`, `false` or a function | the pivotkit docs | Where the help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), `"false"` for none, or as a property a function of the topic's id that returns the URL. An own question's `docs` wins over it. |
+| `docsUrl` | `docs-url` | `string`, `false` or a function | the pivotkit docs | Where the help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), `"false"` for none, or as a property a function of the topic's id that returns the URL, `undefined` for that question's default link, or `null` for none. An own question's `docs` wins over it. |
+| `helpLink` | `help-link` | `string`, `false` or `{ url?, text? }` | the pivotkit docs | The link to the documentation below the help's list: an address, `"false"` for none, or as a property `{ url, text }` with a text of its own. As the React prop [`helpLink`](react-layout.md#help). |
 | `helpTopics` |  | `{ builtIn?, own? }` | every built-in question | The help's questions: `builtIn` `true`, `false` or a list of ids, `own` the page's own questions, listed first. An own question's `show: { target, text? }` gives it Show me, which rings the page's element with the id `target`: in the page around the element, or in the shadow root that holds it, not in another shadow root ([the rule](react-layout.md#help)). As the React prop [`helpTopics`](react-layout.md#help). |
 | `sourceId` | `source-id` | `string` |  | The id of the data shown ("sales"): it goes into the [view files](view-file.md) and links the report shares, and a view made for another source asks before it loads ([Sharing](../concepts/sharing.md#the-source-of-a-view-for-developers)). [More](#prop-sourceid) |
 | `sourceName` | `source-name` | `string` |  | The name of the data for people ("Sales 2026"), with `source-id`. |
@@ -106,7 +107,7 @@ writes a console warning. Setting the property does not write the attribute.
 
 These are properties only: `data`, `dataKey`, `templates`, `sources`, `labels`, `fieldDefaults`,
 `limits`, `importLimits`, `plugins`, `dismissedTips`, `chartOptions`, `colorMap`, `importWorkerUrl`,
-`getToken`, `helpTopics`, and `docsUrl` as a function. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
+`getToken`, `helpTopics`, `docsUrl` as a function and `helpLink` as an object. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
 
 A view is user input either way. pivotkit-core normalizes it against the data, and it cannot run code.
 

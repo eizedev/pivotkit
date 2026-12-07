@@ -182,6 +182,13 @@ test('every boolean attribute reads "false" as off, in any case and with spaces 
     }
 });
 
+test("help-link: a URL, or false for no link below the help's list (#1132)", () => {
+    const link = /** @type {any} */ (ATTRIBUTES.find((d) => d.attr === "help-link"));
+    assert.deepEqual([link?.prop, link?.kind], ["helpLink", "url-or-false"]);
+    assert.deepEqual([null, " ", " https://intranet.example/reports ", "FALSE"].map((v) => fromAttribute(link, v)), [undefined, undefined, "https://intranet.example/reports", false]);
+    assert.deepEqual(["https://intranet.example/", false, null].map((v) => toAttribute(link, v)), ["https://intranet.example/", "false", null]);
+});
+
 test("help: on unless false, or the word more; docs-url: a URL or false (#919)", () => {
     const help = /** @type {any} */ (ATTRIBUTES.find((d) => d.attr === "help"));
     const docs = /** @type {any} */ (ATTRIBUTES.find((d) => d.attr === "docs-url"));

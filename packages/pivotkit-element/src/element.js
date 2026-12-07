@@ -285,9 +285,10 @@ export class PivotReportElement extends Base {
      */
     attributeChangedCallback(name, _old, value) {
         const def = BY_ATTR.get(name);
-        // an address set as the attribute takes the place of a function set as the property
-        if (name === "docs-url" && value !== null) {
-            this.#values.docsUrl = undefined;
+        // an address set as the attribute takes the place of a function or an object set as the property
+        const kept = name === "docs-url" ? "docsUrl" : name === "help-link" ? "helpLink" : null;
+        if (kept && value !== null) {
+            this.#values[kept] = undefined;
         }
         if (def?.kind === "json") {
             const parsed = fromAttribute(def, value);
@@ -517,6 +518,22 @@ export class PivotReportElement extends Base {
         // a function is no attribute: it is kept as the property
         this.#values.docsUrl = typeof value === "function" ? value : undefined;
         this.#write("docs-url", typeof value === "function" ? null : value);
+        this.#update();
+    }
+
+    /**
+     * The link to the documentation below the help's list: an address, false for none (attribute
+     * help-link, "false" for none), or as a property `{ url, text }` with a text of its own (default:
+     * the pivotkit docs site, "Documentation").
+     */
+    get helpLink() {
+        return /** @type {string | false | { url?: string, text?: HelpText } | undefined} */ (this.#values.helpLink ?? this.#read("help-link"));
+    }
+    set helpLink(value) {
+        // an object is no attribute: it is kept as the property
+        const object = typeof value === "object" && value !== null;
+        this.#values.helpLink = object ? value : undefined;
+        this.#write("help-link", object ? null : value);
         this.#update();
     }
 
@@ -924,6 +941,7 @@ export class PivotReportElement extends Base {
             settingInfo: this.settingInfo,
             help: this.help,
             docsUrl: this.docsUrl,
+            helpLink: this.helpLink,
             helpTopics: v.helpTopics,
             source: this.sourceId ? { id: this.sourceId, name: this.sourceName } : undefined,
             sources: Array.isArray(v.sources) ? v.sources : undefined,

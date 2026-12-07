@@ -51,6 +51,7 @@ Installation and a first example are in [Getting started with React](../getting-
 | `tips` | `"on"` or `"off"` or `string` or `string[]` | `"on"` | The [tips](#tips) above the result: `"on"`, `"off"` (none, and no switch in More), or the ids of the tips allowed, as an array or a comma-separated text. |
 | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More, only the entry (`"more"`), or none (`false`). [More](react-layout.md#help) |
 | `docsUrl` | `string`, `(topic) => string` or `false` | the pivotkit docs | Where the help's links go. [More](react-layout.md#help) |
+| `helpLink` | `string`, `{ url?, text? }` or `false` | the pivotkit docs | The link to the documentation below the help's list. [More](react-layout.md#help) |
 | `helpTopics` | `{ builtIn?, own? }` | every built-in question | The help's built-in questions to list, and the host's own. [More](react-layout.md#help) |
 | `storageKey` | `string` |  | Remembers the dismissed tips and the help switches in the browser's `localStorage` under `pivotkit:tips:<storageKey>`. [More](#prop-storagekey) |
 | `dismissedTips` | `string[]` |  | Dismissed tip ids from the host's own storage. [More](#prop-dismissedtips) |

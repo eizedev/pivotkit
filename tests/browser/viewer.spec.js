@@ -463,7 +463,7 @@ test("the operator's colours and support link: the page and its report take the 
     }
 });
 
-test("the report's help links to the operator's documentation (branding.docsUrl), and nowhere with null, under the same policy", async ({ page }) => {
+test("the report's help links to the operator's documentation (branding.docsUrl), and nowhere with null, under the same policy; its Documentation below the list too (#1132)", async ({ page }) => {
     const topic = HELP_TOPICS.find((t) => t.id === "export");
     const [file, anchor] = topic.docs.split("#");
     for (const docsUrl of ["https://docs.intranet.example/pivot", null]) {
@@ -476,6 +476,14 @@ test("the report's help links to the operator's documentation (branding.docsUrl)
             await toolbar(report, "more");
             await page.keyboard.press("Escape");
             await report.getByTestId("help").click();
+            // the link below the list: the operator's documentation, or none
+            if (docsUrl) {
+                await expect(report.getByTestId("help-link")).toHaveAttribute("href", `${docsUrl}/`);
+            } else {
+                await expect(report.getByTestId("help-search")).toBeVisible();
+                await expect(report.getByTestId("help-link")).toHaveCount(0);
+                await expect(report.locator('a[href*="pivotkit.eize.dev"]')).toHaveCount(0);
+            }
             await report.getByTestId("help-export").click();
             await expect(report.getByTestId("help-back")).toBeVisible();
             if (docsUrl) {

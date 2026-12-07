@@ -6,6 +6,19 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The attribute `help-link` and the property `helpLink`, as pivotkit-react's prop: the link to the
+  documentation below the help's list, an address or `"false"`, as a property also `{ url, text }`
+  ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+
+### Changed
+
+- **Breaking:** the help's own questions of the page have the test id `help-own-<id>`, no longer
+  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+- A `docsUrl` function that returns `undefined` for a built-in question gives it its default link;
+  `null` gives none. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Changed

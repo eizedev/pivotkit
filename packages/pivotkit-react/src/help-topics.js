@@ -53,6 +53,8 @@ export const HELP_TEXTS = Object.freeze({
         showMe: "Show me",
         readMore: "Read more in the docs",
         newTab: "(opens in a new tab)",
+        docs: "Documentation",
+        site: "Documentation",
         noAxis: "There is no field in {rows} or {columns} yet. Add one first.",
         noRows: "There is no field in {rows} yet. Add one first.",
         noValue: "There is no value in {values} yet. Add one first.",
@@ -79,6 +81,8 @@ export const HELP_TEXTS = Object.freeze({
         showMe: "Zeig es mir",
         readMore: "Mehr in der Doku (Englisch)",
         newTab: "(öffnet in einem neuen Tab)",
+        docs: "Dokumentation",
+        site: "Dokumentation (Englisch)",
         noAxis: "In {rows} oder {columns} steht noch kein Feld. Füge zuerst eines hinzu.",
         noRows: "In {rows} steht noch kein Feld. Füge zuerst eines hinzu.",
         noValue: "In {values} steht noch kein Wert. Füge zuerst einen hinzu.",
@@ -609,9 +613,6 @@ export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answ
  * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false, show?: OwnShow }} OwnTopic
  */
 
-/** The help's own test ids after "help-" (help-*.jsx), which no question may take. */
-export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "all", "clear", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "note", "notice", "show", "card", "card-count", "card-text", "do", "done", "dim", "origin", "moved", "in-toolbar", "ring", "docs"]);
-
 /** Markup in a host's text ("<" and a letter, "/", "!" or "?"): the help shows text as it is, so a tag would show as written. */
 const MARKUP = /<[a-z!/?]/i;
 
@@ -683,7 +684,7 @@ function ownTopic(entry, taken) {
         return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_"`;
     }
     if (taken.has(id)) {
-        return `id "${id}" is taken: by a built-in question, a part of the help or an own question before it`;
+        return `id "${id}" is taken: by a built-in question or an own question before it`;
     }
     const topic = {
         id,
@@ -755,8 +756,8 @@ export function helpTopicsOf(input) {
     if (own.length > OWN_LIMITS.count) {
         warn(`.own holds more than ${OWN_LIMITS.count} questions; the first ${OWN_LIMITS.count} show`);
     }
-    // the built-in ids, and the help's own parts: a row's test id is help-<id>
-    const taken = new Set([...HELP_RESERVED, ...HELP_TOPICS.map((t) => t.id)]);
+    // the built-in ids: an own row's test id is help-own-<id>, so the help's own parts take none (#1147)
+    const taken = new Set(HELP_TOPICS.map((t) => t.id));
     /** @type {OwnTopic[]} */
     const mine = [];
     own.slice(0, OWN_LIMITS.count).forEach((entry, i) => {
@@ -837,8 +838,8 @@ export function helpList(topics, query, lang) {
 
 /**
  * The address of a topic's docs. A built-in topic: the host's `docsUrl` - a base address (the page's
- * path and anchor follow it), a function of the topic's id, or false for none - else the pivotkit
- * docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
+ * path and anchor follow it), a function of the topic's id (undefined: the default link, null or
+ * false: none), or false for none - else the pivotkit docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
  * address, or one relative to the page, is a link; anything else (javascript:) gives none. A function
  * that throws gives none, said once in the console.
  * @param {HelpTopic | OwnTopic} topic
@@ -862,14 +863,45 @@ export function docsHref(topic, docsUrl, site) {
     } else if (docsUrl !== false) {
         const [page, anchor] = topic.docs.split("#");
         const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
-        href = typeof docsUrl === "function" ? fromHost() : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
+        // a function's undefined keeps the default link; null or false is none (#1181)
+        const given = typeof docsUrl === "function" ? fromHost() : undefined;
+        href = given === undefined ? `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}` : given;
     }
-    if (typeof href !== "string") {
-        return null;
-    }
+    return linkable(href) ? /** @type {string} */ (href) : null;
+}
+
+/**
+ * Whether an address may be a link: http(s), or relative to the page; anything else (javascript:) not.
+ * @param {unknown} href
+ */
+function linkable(href) {
     try {
-        return /^https?:$/.test(new URL(href, "https://relative.invalid/").protocol) ? href : null;
+        return typeof href === "string" && /^https?:$/.test(new URL(href, "https://relative.invalid/").protocol);
     } catch {
+        return false;
+    }
+}
+
+/**
+ * The link to the documentation below the help's list (`helpLink`, #1132): the pivotkit docs site
+ * (default), the host's address - a string, or `{ url, text }` with a text of its own - or none
+ * (false). Without its own text: "Documentation", in German marked as English docs for the pivotkit
+ * site. A wrong one gives none, said once in the console.
+ * @param {unknown} value  the host's helpLink
+ * @param {"en" | "de"} lang
+ * @param {string} site  the pivotkit docs site
+ * @returns {{ href: string, text: string, lang?: "en" } | null}
+ */
+export function helpLinkOf(value, lang, site) {
+    if (value === false) {
         return null;
     }
+    const given = /** @type {any} */ (typeof value === "string" ? { url: value } : (value ?? {}));
+    const href = given.url ?? site;
+    const text = given.text === undefined ? HELP_TEXTS[lang][href === site ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question);
+    if (!linkable(href) || !text) {
+        warnOnce("pivotkit: helpLink must be false, an address or { url, text }");
+        return null;
+    }
+    return typeof text === "string" ? { href, text } : { href, text: text[lang], lang: textLang(text, lang) };
 }
