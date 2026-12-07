@@ -351,19 +351,23 @@ test.describe("in a narrow host card on a phone", () => {
     const narrowestCap = (table) =>
         table.evaluate((t) => Math.min(...[...t.tBodies[0].rows[0].querySelectorAll("th.pk-rowHeader .pk-th-content")].map((el) => parseFloat(getComputedStyle(el).maxWidth) / parseFloat(getComputedStyle(el).fontSize))));
 
-    test("rows Team and Customer in a card of 307 px: capped, the first value column lies whole inside the scroll box (#1223)", async ({ page }) => {
-        const table = await card(page, ["Team", "Customer"]);
-        await expect.poll(() => firstValueInside(table)).toBe(true);
-        expect(await table.getAttribute("data-pk-labels")).toBeNull();
-    });
+    /** The table's state: data-pk-labels ("capped" without it), and whether data-pk-tight is set. */
+    const stateOf = (table) => table.evaluate((t) => ({ labels: t.getAttribute("data-pk-labels") ?? "capped", tight: t.hasAttribute("data-pk-tight") }));
 
-    // 320 px: the labels give up their least width; 360 px: the table fits with its labels wrapped
-    for (const width of [320, 360]) {
-        test(`rows Team and Customer in a card of ${width} px: the first value column lies whole inside the scroll box`, async ({ page }) => {
+    // 307 and 320 px: the labels give up their least width (tight); 360 px: the table fits with its
+    // labels wrapped between words ("share"), no caps needed
+    for (const [width, state] of [[307, { labels: "capped", tight: true }], [320, { labels: "capped", tight: true }], [360, { labels: "share", tight: false }]]) {
+        test(`rows Team and Customer in a card of ${width} px: the first value column lies whole inside the scroll box (#1223)`, async ({ page }) => {
             const table = await card(page, ["Team", "Customer"], width);
             await expect.poll(() => firstValueInside(table)).toBe(true);
+            expect(await stateOf(table)).toEqual(state);
         });
     }
+
+    test("one level, rows Team in a card of 307 px: the first value column lies whole inside the scroll box", async ({ page }) => {
+        const table = await card(page, ["Team"]);
+        await expect.poll(() => firstValueInside(table)).toBe(true);
+    });
 
     // a guard: main passes it too; labels that give up their least width at any depth would fail it
     test("guard: three levels of row labels keep their least width of 5.5em", async ({ page }) => {
@@ -376,6 +380,7 @@ test.describe("in a narrow host card on a phone", () => {
     test("a card of 240 px: the row labels keep their least width of 5.5em", async ({ page }) => {
         const table = await card(page, ["Team", "Customer"], 240);
         await expect.poll(() => narrowestCap(table)).toBeGreaterThanOrEqual(5.5 - 0.05);
+        expect(await stateOf(table)).toEqual({ labels: "capped", tight: false });
         expect(await firstValueInside(table)).toBe(false);
     });
 });

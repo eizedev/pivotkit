@@ -185,7 +185,8 @@ function labelRoom(table, box, widths, extra, values) {
         return;
     }
     // first the attribute: a value's name then wraps under its icon (styles.css), and the first value
-    // column is measured at that width; the labels' room changes no value column's width
+    // column is measured at that width. Its width is taken not to change with the labels' room:
+    // valueInView below checks that it fits
     table.setAttribute("data-pk-tight", "");
     let room = rowRoom(table, widths, box.clientWidth - widthOf(first) - extra);
     const free = box.clientWidth - (first.getBoundingClientRect().right - table.getBoundingClientRect().left);
