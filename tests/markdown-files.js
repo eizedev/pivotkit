@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { filesUnder, root } from "./source-files.js";
 
-/** The docs site's source; docs/playground/ is the built live demo, not pages. */
+/** The docs site's source; docs/playground/ is the built live demo and docs/AGENTS.md the rules for its pages (exclude_docs in zensical.toml), not pages. */
 export const DOCS = join(root, "docs");
 
 /** A path relative to `base`, with forward slashes. */
@@ -20,7 +20,7 @@ const posix = (base, path) => relative(base, path).split(sep).join("/");
 export function sitePages(docs = DOCS) {
     return filesUnder(docs, (name) => name.endsWith(".md"))
         .map((path) => posix(docs, path))
-        .filter((path) => !path.startsWith("playground/"))
+        .filter((path) => !path.startsWith("playground/") && path !== "AGENTS.md")
         .sort();
 }
 

@@ -10,6 +10,10 @@ repo_name = "eizedev/pivotkit"
 edit_uri = "edit/main/docs/"
 copyright = "MIT licensed"
 extra_css = ["assets/site.css"]
+# docs/AGENTS.md holds the rules for writing these pages; it is not a page of the site
+exclude_docs = """
+/AGENTS.md
+"""
 nav = [
   { "Home" = "index.md" },
   { "Features" = "features.md" },

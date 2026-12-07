@@ -93,7 +93,7 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 
 Describe what people see on the [documentation site](https://pivotkit.eize.dev/). Its pages are in `docs/`.
 
-The rules for pages, screenshots and overview pages are in [AGENTS.md](AGENTS.md#docs-and-changelogs).
+The rules for overview pages are in [AGENTS.md](AGENTS.md#docs-and-changelogs), those for pages and screenshots in [docs/AGENTS.md](docs/AGENTS.md).
 
 Preview the site:
 
