@@ -6,6 +6,69 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- The help's list ends with a link to the documentation, below **All questions**: **Documentation**,
+  in German **Dokumentation (Englisch)**. Without the new prop `helpLink` it follows `docsUrl`: its
+  base URL, none with `false`, else the pivotkit docs. `helpLink` points it to other documentation
+  (an address, or `{ url, text }` with a text of its own in one or both languages) or leaves it
+  out (`false`). A wrong address or text gives no link and a console warning ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+
+### Changed
+
+- **Breaking:** a host's own help question has the test id `help-own-<id>` in the list, no longer
+  `help-<id>`, so it never meets one of the help's own test ids. An own question may now take an id
+  such as `all`, `shortcuts` or `docs`; only a built-in question's id stays taken. Tests that select
+  an own question by `help-<id>` select `help-own-<id>` instead
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+- **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link,
+  the pivotkit docs page or the base URL's. `null` and `false` still give none. Before, `undefined`
+  gave none as well: a function that returns nothing for the questions it has no page for now links
+  them to the pivotkit docs, so return `null` there to keep them without a link
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+- A row label keeps its words whole while the first value column still fits beside the labels:
+  "Applications" stays on one line on a phone instead of breaking inside the word. Where a whole
+  word would push the first value column out of view, it breaks as before. A virtual table (300
+  rows and more) still cuts a label with "…" ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
+
+### Fixed
+
+- In a narrow host card on a phone, the table's first value column shows whole next to one or two
+  levels of row labels. When the labels' least width (5.5em) pushes that column out of the report,
+  the label columns share what it leaves, and the value's name wraps under its icon, as a field's
+  name in the corner does. The labels keep their least width when they would get less than 2em, and
+  with three levels or more. A field's name in the header, such as "Customer", still breaks inside
+  the word, as it does in every capped table. Before, in a card about 307 px wide, the first value
+  column was cut at the table's edge ([#1223](https://github.com/eizedev/pivotkit/issues/1223)).
+- A sort by a value of a field in Rows outside the innermost one, or of a field in Columns, shows on
+  the field's name in the table's header, with `aria-sort="other"` (its labels are not in that
+  order) and the order in words for a screen reader. Before, every name stayed grey and only the
+  field's chip showed the sort. When an outer and an inner field are both sorted, each name carries
+  `aria-sort`. A sort by a value has a mark of its own on the header, on the chip and in the field's
+  menu: bars beside the arrow, read like the rows, so largest first no longer looks like Z to A. The
+  tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
+  Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
+  case after "sorted" ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+- **Show me**'s card at a number in the table stands above the table, over the tip line and the
+  tabs, its arrow pointing down to the number's column. Where there is no room above the table, it
+  stands at the number. Before, it stood under the number and covered the numbers below it
+  ([#1162](https://github.com/eizedev/pivotkit/issues/1162)).
+- **Show me**'s card beside a menu keeps clear of the toolbar and the zones. Before, in a short
+  window, it covered "Fields in the report" and the top of the zones
+  ([#1171](https://github.com/eizedev/pivotkit/issues/1171)).
+- While a live report tries again, automatically or after **Try again**, the line "Trying again in
+  0 s." no longer stands above "Loading again…" ([#1153](https://github.com/eizedev/pivotkit/issues/1153),
+  [#1205](https://github.com/eizedev/pivotkit/pull/1205), thanks @Yurii201811).
+- German texts name a zone after "Bereich", so its name needs no declension and a zone a host
+  renames fits as well: "Zum Bereich Werte hinzufügen", "Region ist bereits im Bereich Filter",
+  "In den Bereich Zeilen verschieben". Before, they read "Zu Werte hinzufügen" or "ist bereits in
+  Werte". Two or more zones read "in den Bereichen Zeilen oder Spalten". This covers the field
+  list, "+ Hinzufügen", the menus' reasons and explanations, the steps of Undo, the announcements
+  while dragging, the empty report's steps, the zones' descriptions, the messages at a limit, the
+  list of unused parts of a view and the help. A field in two or more zones takes the new optional
+  label `inZones` ("in den Bereichen Werte, Zeilen"); a language without it keeps `inZone`, so
+  English and a host's own language read as before ([#1146](https://github.com/eizedev/pivotkit/issues/1146)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Fixed

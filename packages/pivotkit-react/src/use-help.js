@@ -1,5 +1,5 @@
 /*
- * The report's "How do I…?" help (`help`, `docsUrl`): where it is (its button after More, or only in
+ * The report's "How do I…?" help (`help`, `docsUrl`, `helpLink`): where it is (its button after More, or only in
  * More), whether the reader took the button out of the toolbar (kept with the tips, tip-state.js),
  * the request of More's "How do I…?", the note on More the first time the button left, and the control "Show
  * me" marks with the step its card says. The help's list, its topics and "Show me" load on first use
@@ -66,6 +66,7 @@ export function useHelp(props, dismissed) {
         mode,
         inToolbar,
         docsUrl: props.docsUrl,
+        link: props.helpLink,
         topics: props.helpTopics,
         drillDown: props.drillDown !== false,
         // the report offers Full screen (use-big-result.js): its question only then

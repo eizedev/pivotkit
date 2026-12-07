@@ -84,7 +84,12 @@ const widthOf = (/** @type {Element} */ el) => el.getBoundingClientRect().width;
  * - "natural": each at its natural width, on one line;
  * - "share": the table as wide as its box, every label and name wraps between words as needed;
  * - no attribute: the caps, with --pk-row-room the widest a row label may be for the table to fit
- *   beside its value columns.
+ *   beside its value columns;
+ * - the caps with data-pk-tight (labelRoom, #1223): when the caps' least width pushes the first value
+ *   column out of the box, up to two label columns share what that column leaves, the room still
+ *   free beside it included;
+ * - with the caps, data-pk-words keeps each row label's words whole (#1088) while the first value
+ *   column still fits beside the labels; without it a word longer than its cap breaks.
  * Each step is measured from the same start, so the outcome never depends on the last one: the
  * states cannot take turns. Set on the element, not rendered, before the first paint. The box keeps
  * its scroll bar's gutter (styles.css), so its width does not change with the state.
@@ -96,8 +101,10 @@ function fitLabels(table, box, columns) {
     if (box.clientWidth === 0) {
         return;
     }
+    table.removeAttribute("data-pk-tight");
     const over = () => box.scrollWidth - box.clientWidth;
     table.setAttribute("data-pk-labels", "natural");
+    table.removeAttribute("data-pk-words");
     table.style.removeProperty("--pk-row-room");
     const head = table.tHead ? table.tHead.rows : [];
     const last = head[head.length - 1];
@@ -126,10 +133,81 @@ function fitLabels(table, box, columns) {
     // the caps; the value columns' width with their names capped too: what they leave the labels
     table.removeAttribute("data-pk-labels");
     const values = widthOf(table) - cells.reduce((sum, cell) => sum + widthOf(cell), 0);
-    const room = commonCap(widths, box.clientWidth - values - extras.reduce((a, b) => a + b, 0));
-    // Infinity: every label fits beside the capped value names at its natural width. That width, not
-    // rounded, makes the table fit by construction: the labels take at most the room they were given
-    table.style.setProperty("--pk-row-room", `${Number.isFinite(room) ? Math.floor(room) : Math.max(0, ...widths)}px`);
+    labelRoom(table, box, widths, extras.reduce((a, b) => a + b, 0), values);
+    // whole words while the first value column still fits; a virtual table cuts its labels instead
+    if (!table.classList.contains("pk-virtual")) {
+        table.setAttribute("data-pk-words", "");
+        table.toggleAttribute("data-pk-words", valueInView(table, box));
+    }
+}
+
+/**
+ * Sets --pk-row-room, the widest a row label may be: the labels share `room` (commonCap). Infinity,
+ * every label fits at its natural width: that width, not rounded, makes the table fit by
+ * construction, as the labels take at most the room they were given.
+ * @param {HTMLTableElement} table
+ * @param {number[]} widths each label column's natural width
+ * @param {number} room what the label columns may take together
+ * @returns {number} the width set, in px; Infinity when every label keeps its natural width
+ */
+function rowRoom(table, widths, room) {
+    const cap = commonCap(widths, room);
+    const px = Number.isFinite(cap) ? Math.floor(cap) : Math.max(0, ...widths);
+    table.style.setProperty("--pk-row-room", `${px}px`);
+    return Number.isFinite(cap) ? px : Infinity;
+}
+
+/** The levels of row labels a phone still shows values beside (docs/reference/react-layout.md, #584). */
+const TIGHT_LEVELS = 2;
+/** The least room, in em of the table's text, that labels give up their least width for (#1223). */
+const TIGHT_LEAST_EM = 2;
+
+/**
+ * The room of the capped row labels: what the value columns leave. When the labels' least width
+ * (styles.css) pushes the first value column out of the box, as in a host's narrow card (#1223), up
+ * to TIGHT_LEVELS label columns give it up (data-pk-tight) and share what that column leaves. The
+ * room counts each column's header padding and grip, more than a row label's cell takes: a second
+ * step gives the labels what is still free beside the first value column, no more. If that room is
+ * under TIGHT_LEAST_EM or the column still does not fit, the labels keep their least width.
+ * A virtual table may be tight too: its labels are cut with "…" and shown whole in the cell's title
+ * and the status line, so a value in view is worth the narrower cut.
+ * @param {HTMLTableElement} table
+ * @param {HTMLElement} box the table's scroll box
+ * @param {number[]} widths each label column's natural width
+ * @param {number} extra the label columns' header padding, borders and grips together
+ * @param {number} values the value columns' width
+ */
+function labelRoom(table, box, widths, extra, values) {
+    const capped = () => rowRoom(table, widths, box.clientWidth - values - extra);
+    capped();
+    const first = table.tBodies[0]?.querySelector("td");
+    if (!first || widths.length === 0 || widths.length > TIGHT_LEVELS || valueInView(table, box)) {
+        return;
+    }
+    // first the attribute: a value's name then wraps under its icon (styles.css), and the first value
+    // column is measured at that width. Its width is taken not to change with the labels' room:
+    // valueInView below checks that it fits
+    table.setAttribute("data-pk-tight", "");
+    let room = rowRoom(table, widths, box.clientWidth - widthOf(first) - extra);
+    const free = box.clientWidth - (first.getBoundingClientRect().right - table.getBoundingClientRect().left);
+    if (Number.isFinite(room) && free >= 1) {
+        room = rowRoom(table, widths, widths.reduce((sum, w) => sum + Math.min(w, room), 0) + free);
+    }
+    if (room < TIGHT_LEAST_EM * parseFloat(getComputedStyle(first).fontSize) || !valueInView(table, box)) {
+        table.removeAttribute("data-pk-tight");
+        capped();
+    }
+}
+
+/**
+ * Whether the first value column shows whole beside the row labels while the box is scrolled to its
+ * start; for a table of labels alone, whether it fits its box.
+ * @param {HTMLTableElement} table
+ * @param {HTMLElement} box the table's scroll box
+ */
+function valueInView(table, box) {
+    const end = (table.tBodies[0]?.querySelector("td") ?? table).getBoundingClientRect().right;
+    return end - table.getBoundingClientRect().left <= box.clientWidth + 0.5;
 }
 
 /** What the labels' width depends on besides the grid: the table's font and size. */
@@ -178,6 +256,29 @@ function firstValueCell(grid) {
         }
     }
     return null;
+}
+
+/**
+ * The tooltip of a header that sorts, also the button's description once it is sorted: a sorted
+ * header says its order, then what the next click does ("Sorted: largest Units first. Click: A to
+ * Z"), the same for every kind of sort; any other header what a click does.
+ * @param {any} view
+ * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
+ * @param {any} next  nextHeaderSort's: the sort entry the click sets, null for the field's own order
+ * @param {boolean} sorted  whether the header shows the order in use
+ * @param {{ labels: any, field: string, column?: string, words: (s: any, options?: { state?: boolean }) => string }} texts
+ *   the field's and the column's names; `words` says a sort in words (sortText), null the field's own order
+ * @returns {string}
+ */
+function sortHint(view, target, next, sorted, { labels, field, column, words }) {
+    if (sorted) {
+        return fill(labels.headerSortedHint, { order: words(sortOf(view, target.field), { state: true }), next: words(next, { state: true }) });
+    }
+    if (target.ref && next) {
+        const value = refLabel(view, target.ref, labels);
+        return fill(next.order === "desc" ? labels.headerSortDesc : labels.headerSortAsc, { value: column ? fill(labels.valueInColumn, { value, column }) : value });
+    }
+    return fill(labels.headerSort, { field, order: words(next) });
 }
 
 /** A header cell that can be dragged into a zone: a field name in the corner or a value name. */
@@ -493,34 +594,37 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         }
     };
 
-    /** The text of a sortable header: a button with the arrow of its order (null: not sortable). */
+    /** The text of a sortable header: a button with the mark of its order (null: not sortable). */
     const sortButton = (cell, target) => {
         const state = headerSortState(view, target);
         const next = nextHeaderSort(view, target, hostOrdered(target.field));
         const field = fieldLabel(target.field, labels.core);
         const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
         // a sort in words; no entry is the field's default order
-        const words = (s) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined);
-        // a header keeps its width: its arrow follows the last word but takes no room, hanging into
+        const words = (s, options) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined, options);
+        // a header keeps its width: its mark follows the last word but takes no room, hanging into
         // the cell's end padding (styles.css .pk-th-arrow), so twelve months do not widen the table
-        // (#70) and a word that fits the header is not broken for the arrow's room ("Categor" over "y")
+        // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y")
         // every sortable header shows a mark, so a reader sees that it sorts (#920): the glyph of the
-        // order in use (a sort chosen here, or a custom order), in the sort colour; else up and down
+        // order in use (a sort by label, a field's name sorted by a value, a custom order), in the sort
+        // colour; else up and down
         const sorted = state.chosen || state.order === "other";
         const glyph = sorted ? sortGlyph(sortOf(view, target.field)) : "arrowUpDown";
         const click = () => {
             onSort?.(target.field, next);
             setSortNote(fill(labels.headerSorted, { field, order: words(next) }));
         };
-        // what the next click does: the tooltip, and after the order in use what a screen reader hears
-        const hint = target.ref && next ? fill(next.order === "desc" ? labels.headerSortDesc : labels.headerSortAsc, { value: column ? fill(labels.valueInColumn, { value: refLabel(view, target.ref, labels), column }) : refLabel(view, target.ref, labels) }) : fill(labels.headerSort, { field, order: words(next) });
+        const hint = sortHint(view, target, next, sorted, { labels, field, column, words });
         return {
-            // aria-sort only on the header whose sort was chosen (a custom order too): one at a time (WAI-ARIA APG)
+            // aria-sort on each header whose sort is in use: ascending or descending for a sort by label
+            // or a value's name, "other" for a field's name sorted by a value or in a custom order.
+            // With an outer and an inner field both sorted, several headers carry it (the WAI-ARIA APG
+            // assumes one sorted column; a pivot table sorts each field of Rows on its own)
             sort: sorted ? state.order : null,
             content: (
-                // the order in use, then the next click's, as the button's description (it replaces the
+                // the order in use and the next click's as the button's description (it replaces the
                 // title's), not its name: the name heads every cell below
-                <button type="button" className={`pk-th-sort${sorted ? " pk-sorted" : ""}`} aria-description={sorted ? `${fill(labels.stateSorted, { order: words(sortOf(view, target.field)) })}. ${hint}` : undefined} title={hint} onClick={click}>
+                <button type="button" className={`pk-th-sort${sorted ? " pk-sorted" : ""}`} aria-description={sorted ? hint : undefined} title={hint} onClick={click}>
                     <span className="pk-th-text">{cell.text}</span>
                     <Icon name={glyph} size={14} className="pk-th-arrow" />
                 </button>

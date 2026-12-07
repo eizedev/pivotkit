@@ -139,3 +139,5 @@ npm run bench:browser                                     # benchmark, 100k to 1
 - `tests/until.test.js` checks `until()` from `tests/until.js`.
 - `tests/docs-drift.test.js` checks which commits `scripts/docs-drift.js` lists since an area's last check.
 - `tests/check-pack.test.js`, `tests/docs-demo.test.js` and `tests/check-readme-links.test.js` check the parts of those scripts that decide what they check or copy.
+- `tests/check-release-pr.test.js` checks what `scripts/check-release-pr.js` finds wrong in a release pull request.
+- `tests/screenshot-changes.test.js` checks the PNG reader and the pixel tolerance of `scripts/screenshot-changes.js`.

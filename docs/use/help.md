@@ -29,8 +29,12 @@ fields, filtering and sorting, the table, charts, values, export and more.
     - The control a menu opens from, such as the field's chip, keeps its ring to the end. The rest
       of the report is dimmed. Where the menu covers the chip, on a phone or in a short window, the
       menu's head carries the ring and names the zone, such as "Team · Rows". The card stays off
-      that ring and the chip. On a phone it stands above the menu. Where the window is too short
-      for that, it stands over the end of the menu's list.
+      that ring and the chip, and beside a menu off the toolbar and the zones too. On a phone it
+      stands above the menu. Where the window is too short for that, it stands over the end of the
+      menu's list.
+    - At a number in the table, the card stands above the table, over the tip line and the tabs,
+      its arrow pointing down to the number's column, so it covers no number. Where there is no
+      room above the table, it stands at the number.
     - What has to open first is a step of its own: on a phone the zones or the field list, the tab
       **Chart** for a question about the chart, or **More** for a button that is in it.
     - Where a question needs a field that is in the data but not in the report, such as a date to
@@ -48,8 +52,8 @@ fields, filtering and sorting, the table, charts, values, export and more.
 ??? info "More about the help"
     - When no question matches the search, **Clear the search to see all questions** empties it.
       The search finds the start of a word, and "ae", "oe", "ue" and "ss" for "ä", "ö", "ü" and "ß".
-    - **Read more in the docs** opens the page about the question. An application may link to its
-      own docs instead, or leave the link out. Saving, sharing and your own files show where the
+    - **Read more in the docs** opens the page about the question. **Documentation**, below the
+      list, opens these docs. An application may link to its own docs instead, or leave the links out. Saving, sharing and your own files show where the
       application offers them.
     - An application may add questions of its own, which come first, and leave some of these out.
       Its own questions have an answer, and **Show me** where they are about a place on the
@@ -69,4 +73,4 @@ the switches and **Keyboard shortcuts**.
 - **Show dismissed tips again** is greyed out until you dismiss a tip. It keeps the switches.
 
 !!! note "For developers"
-    `help`, `docsUrl` and `helpTopics`: [the help](../reference/react-layout.md#help).
+    `help`, `docsUrl`, `helpLink` and `helpTopics`: [the help](../reference/react-layout.md#help).

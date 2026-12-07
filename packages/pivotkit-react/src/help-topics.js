@@ -53,6 +53,8 @@ export const HELP_TEXTS = Object.freeze({
         showMe: "Show me",
         readMore: "Read more in the docs",
         newTab: "(opens in a new tab)",
+        docs: "Documentation",
+        site: "Documentation",
         noAxis: "There is no field in {rows} or {columns} yet. Add one first.",
         noRows: "There is no field in {rows} yet. Add one first.",
         noValue: "There is no value in {values} yet. Add one first.",
@@ -79,15 +81,17 @@ export const HELP_TEXTS = Object.freeze({
         showMe: "Zeig es mir",
         readMore: "Mehr in der Doku (Englisch)",
         newTab: "(öffnet in einem neuen Tab)",
-        noAxis: "In {rows} oder {columns} steht noch kein Feld. Füge zuerst eines hinzu.",
-        noRows: "In {rows} steht noch kein Feld. Füge zuerst eines hinzu.",
-        noValue: "In {values} steht noch kein Wert. Füge zuerst einen hinzu.",
-        needDate: "In {rows} oder {columns} steht noch kein Datumsfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zu {rows} hinzufügst.",
-        needNumber: "In {rows} oder {columns} steht noch kein Zahlenfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zu {rows} hinzufügst.",
+        docs: "Dokumentation",
+        site: "Dokumentation (Englisch)",
+        noAxis: "In den Bereichen {rows} oder {columns} steht noch kein Feld. Füge zuerst eines hinzu.",
+        noRows: "Im Bereich {rows} steht noch kein Feld. Füge zuerst eines hinzu.",
+        noValue: "Im Bereich {values} steht noch kein Wert. Füge zuerst einen hinzu.",
+        needDate: "In den Bereichen {rows} oder {columns} steht noch kein Datumsfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zum Bereich {rows} hinzufügst.",
+        needNumber: "In den Bereichen {rows} oder {columns} steht noch kein Zahlenfeld. Diese Daten haben eines: „{field}“. „{showMe}“ zeigt dir zuerst, wie du es zum Bereich {rows} hinzufügst.",
         noField: "Dieser Bericht hat keine Felder.",
         noLink: "Dieser Bericht bietet keinen Link zum Teilen einer Ansicht.",
-        noSubtotals: "Gerade gibt es keine Teilergebnisse: Es gibt sie erst mit zwei oder mehr Feldern in {rows} oder {columns}.",
-        noGroups: "Gerade gibt es nichts auf- oder zuzuklappen: Dafür braucht es zwei oder mehr Felder in {rows}.",
+        noSubtotals: "Gerade gibt es keine Teilergebnisse: Es gibt sie erst mit zwei oder mehr Feldern in den Bereichen {rows} oder {columns}.",
+        noGroups: "Gerade gibt es nichts auf- oder zuzuklappen: Dafür braucht es zwei oder mehr Felder im Bereich {rows}.",
         atStart: "Der Bericht zeigt gerade seine Startansicht, „{reset}“ hat also nichts zu tun.",
         nothingToUndo: "Noch gibt es nichts rückgängig zu machen: „{undo}“ geht, sobald sich der Bericht geändert hat.",
         stepOf: "Schritt {n} von {m}",
@@ -101,8 +105,8 @@ export const HELP_TEXTS = Object.freeze({
 /** The first step of a question about a field's menu where the zones are folded away (a phone). */
 const ZONES_FOLDED = Object.freeze({ en: "{rows}, {columns} and {values} are folded away now: open “{zonesTitle}” first.", de: "{rows}, {columns} und {values} sind gerade eingeklappt: Öffne zuerst „{zonesTitle}“.", needs: "zonesFolded" });
 /** A field's menu, and a value's. */
-const AXIS_MENU = Object.freeze({ en: "Click a field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Feld in {rows} oder {columns}: Sein Menü öffnet sich." });
-const VALUE_MENU = Object.freeze({ en: "Click a value in {values}: its menu opens.", de: "Klicke auf einen Wert in {values}: Sein Menü öffnet sich." });
+const AXIS_MENU = Object.freeze({ en: "Click a field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Feld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." });
+const VALUE_MENU = Object.freeze({ en: "Click a value in {values}: its menu opens.", de: "Klicke auf einen Wert im Bereich {values}: Sein Menü öffnet sich." });
 /** The tab to show first where the other one shows. */
 const TABLE_FIRST = Object.freeze({ en: "The table is not shown now: switch to the tab “{table}” first.", de: "Die Tabelle ist gerade nicht zu sehen: Wechsle zuerst zum Tab „{table}“.", needs: "tableHidden" });
 const CHART_FIRST = Object.freeze({ en: "The chart is not shown now: switch to the tab “{chart}” first.", de: "Das Diagramm ist gerade nicht zu sehen: Wechsle zuerst zum Tab „{chart}“.", needs: "chartHidden" });
@@ -165,7 +169,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "dates period month year last days", de: "datum periode monat jahr letzte tage" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
+            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{filter}”, then a choice under “{quickChoices}”, such as the last 3 months.", de: "Wähle „{filter}“ und dann unter „{quickChoices}“ etwa die letzten 3 Monate." },
             { en: "Is the date not in the report? Open “{optionsFor}” (⋯) in the field list and choose “{addToFilters}”.", de: "Steht das Datum nicht im Bericht? Öffne „{optionsFor}“ (⋯) in der Feldliste und wähle „{addToFilters}“." }
         ],
@@ -180,7 +184,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "best largest highest ranking bottom", de: "top zehn beste größte höchste rangliste unterste" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a field in {rows}: its menu opens.", de: "Klicke auf ein Feld in {rows}: Sein Menü öffnet sich." },
+            { en: "Click a field in {rows}: its menu opens.", de: "Klicke auf ein Feld im Bereich {rows}: Sein Menü öffnet sich." },
             { en: "Choose “{topItems}”, then “{top10}” or a count of your own.", de: "Wähle „{topItems}“ und dann „{top10}“ oder eine eigene Anzahl." }
         ],
         docs: "use/filters.md#top-n"
@@ -206,7 +210,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "group dates month year quarter week day", de: "gruppieren datum monat jahr quartal woche tag" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
+            { en: "Click a date field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Datumsfeld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{group}”.", de: "Wähle „{group}“." },
             { en: "Choose a unit, such as months or years.", de: "Wähle eine Einheit, etwa Monate oder Jahre." }
         ],
@@ -233,7 +237,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "bins buckets intervals histogram group numbers", de: "klassen intervalle histogramm gruppieren zahlen" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a number field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Zahlenfeld in {rows} oder {columns}: Sein Menü öffnet sich." },
+            { en: "Click a number field in {rows} or {columns}: its menu opens.", de: "Klicke auf ein Zahlenfeld in den Bereichen {rows} oder {columns}: Sein Menü öffnet sich." },
             { en: "Choose “{bins}” and set “{binSize}”: how wide each range is.", de: "Wähle „{bins}“ und gib „{binSize}“ an: wie breit jeder Bereich ist." }
         ],
         docs: "use/values.md#number-ranges",
@@ -260,7 +264,7 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             TABLE_FIRST,
             TABLE_SETTINGS,
-            { en: "Untick “{rowSubtotals}” or “{colSubtotals}”. They show only with two or more fields in {rows} or {columns}.", de: "Entferne den Haken bei „{rowSubtotals}“ oder „{colSubtotals}“. Es gibt sie nur mit zwei oder mehr Feldern in {rows} oder {columns}." }
+            { en: "Untick “{rowSubtotals}” or “{colSubtotals}”. They show only with two or more fields in {rows} or {columns}.", de: "Entferne den Haken bei „{rowSubtotals}“ oder „{colSubtotals}“. Es gibt sie nur mit zwei oder mehr Feldern in den Bereichen {rows} oder {columns}." }
         ],
         docs: "use/fields.md#the-table"
     },
@@ -280,7 +284,7 @@ export const HELP_TOPICS = Object.freeze([
         steps: [
             TABLE_FIRST,
             TABLE_SETTINGS,
-            { en: "Choose “{collapseAll}” or “{expandAll}”. Both need two or more fields in {rows}. The arrow next to a group in the table expands or collapses that group alone.", de: "Wähle „{collapseAll}“ oder „{expandAll}“. Beide brauchen zwei oder mehr Felder in {rows}. Der Pfeil neben einer Gruppe in der Tabelle klappt nur diese Gruppe auf oder zu." }
+            { en: "Choose “{collapseAll}” or “{expandAll}”. Both need two or more fields in {rows}. The arrow next to a group in the table expands or collapses that group alone.", de: "Wähle „{collapseAll}“ oder „{expandAll}“. Beide brauchen zwei oder mehr Felder im Bereich {rows}. Der Pfeil neben einer Gruppe in der Tabelle klappt nur diese Gruppe auf oder zu." }
         ],
         docs: "use/fields.md#the-table"
     },
@@ -396,7 +400,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "rename name label title caption", de: "umbenennen name bezeichnung titel" },
         steps: [
             ZONES_FOLDED,
-            { en: "Click a field or a value in {rows}, {columns} or {values}: its menu opens.", de: "Klicke auf ein Feld oder einen Wert in {rows}, {columns} oder {values}: Sein Menü öffnet sich." },
+            { en: "Click a field or a value in {rows}, {columns} or {values}: its menu opens.", de: "Klicke auf ein Feld oder einen Wert in den Bereichen {rows}, {columns} oder {values}: Sein Menü öffnet sich." },
             { en: "Choose “{rename}” and type the new name.", de: "Wähle „{rename}“ und tippe den neuen Namen ein." }
         ],
         docs: "use/values.md#name"
@@ -609,9 +613,6 @@ export const OWN_LIMITS = Object.freeze({ count: 50, id: 64, question: 200, answ
  * @typedef {{ id: string, own: true, group: string | Text, question: Text, answer: Text, docs?: string | false, show?: OwnShow }} OwnTopic
  */
 
-/** The help's own test ids after "help-" (help-*.jsx), which no question may take. */
-export const HELP_RESERVED = Object.freeze(["shortcuts", "search", "list", "all", "clear", "more", "nothing", "panel", "title", "back", "steps", "answer", "none", "note", "notice", "show", "card", "card-count", "card-text", "do", "done", "dim", "origin", "moved", "in-toolbar", "ring", "docs"]);
-
 /** Markup in a host's text ("<" and a letter, "/", "!" or "?"): the help shows text as it is, so a tag would show as written. */
 const MARKUP = /<[a-z!/?]/i;
 
@@ -683,7 +684,7 @@ function ownTopic(entry, taken) {
         return `id must be 1 to ${OWN_LIMITS.id} letters, digits, "-" or "_"`;
     }
     if (taken.has(id)) {
-        return `id "${id}" is taken: by a built-in question, a part of the help or an own question before it`;
+        return `id "${id}" is taken: by a built-in question or an own question before it`;
     }
     const topic = {
         id,
@@ -755,8 +756,8 @@ export function helpTopicsOf(input) {
     if (own.length > OWN_LIMITS.count) {
         warn(`.own holds more than ${OWN_LIMITS.count} questions; the first ${OWN_LIMITS.count} show`);
     }
-    // the built-in ids, and the help's own parts: a row's test id is help-<id>
-    const taken = new Set([...HELP_RESERVED, ...HELP_TOPICS.map((t) => t.id)]);
+    // the built-in ids: an own row's test id is help-own-<id>, so the help's own parts take none (#1147)
+    const taken = new Set(HELP_TOPICS.map((t) => t.id));
     /** @type {OwnTopic[]} */
     const mine = [];
     own.slice(0, OWN_LIMITS.count).forEach((entry, i) => {
@@ -837,8 +838,8 @@ export function helpList(topics, query, lang) {
 
 /**
  * The address of a topic's docs. A built-in topic: the host's `docsUrl` - a base address (the page's
- * path and anchor follow it), a function of the topic's id, or false for none - else the pivotkit
- * docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
+ * path and anchor follow it), a function of the topic's id (undefined: the default link, null or
+ * false: none), or false for none - else the pivotkit docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
  * address, or one relative to the page, is a link; anything else (javascript:) gives none. A function
  * that throws gives none, said once in the console.
  * @param {HelpTopic | OwnTopic} topic
@@ -862,14 +863,59 @@ export function docsHref(topic, docsUrl, site) {
     } else if (docsUrl !== false) {
         const [page, anchor] = topic.docs.split("#");
         const path = `${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "/")}#${anchor}`;
-        href = typeof docsUrl === "function" ? fromHost() : `${(typeof docsUrl === "string" && docsUrl.trim() ? docsUrl.trim() : site).replace(/\/?$/, "/")}${path}`;
+        // a function's undefined keeps the default link; null or false is none (#1181)
+        const given = typeof docsUrl === "function" ? fromHost() : undefined;
+        href = given === undefined ? baseOf(docsUrl, site) + path : given;
     }
-    if (typeof href !== "string") {
-        return null;
-    }
+    return linkable(href) ? /** @type {string} */ (href) : null;
+}
+
+/**
+ * The docs' base with a trailing slash: the host's base URL in `docsUrl`, else the pivotkit docs site.
+ * @param {unknown} docsUrl
+ * @param {string} site
+ */
+const baseOf = (docsUrl, site) => ((typeof docsUrl === "string" && docsUrl.trim()) || site).replace(/\/?$/, "/");
+
+/**
+ * Whether an address may be a link: http(s), or relative to the page; anything else (javascript:) not.
+ * @param {unknown} href
+ */
+function linkable(href) {
     try {
-        return /^https?:$/.test(new URL(href, "https://relative.invalid/").protocol) ? href : null;
+        return typeof href === "string" && /^https?:$/.test(new URL(href, "https://relative.invalid/").protocol);
     } catch {
+        return false;
+    }
+}
+
+/**
+ * The link to the documentation below the help's list (#1132): the host's `helpLink` - an address,
+ * or `{ url, text }` with a text of its own - or false for none. Without its address it follows
+ * `docsUrl`: a base URL is that base, false none, else the pivotkit docs site. Without its own text:
+ * "Documentation", in German marked as English docs where the address is docsUrl's or the site's.
+ * A wrong address or text gives none, said once in the console.
+ * @param {unknown} value  the host's helpLink
+ * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
+ * @param {"en" | "de"} lang
+ * @param {string} site  the pivotkit docs site
+ * @returns {{ href: string, text: string, lang?: "en" } | null}
+ */
+export function helpLinkOf(value, docsUrl, lang, site) {
+    // an empty address is the default
+    const given = /** @type {any} */ (typeof value === "string" ? { url: value } : (value ?? {}));
+    const href = given.url || (docsUrl !== false && baseOf(docsUrl, site));
+    if (value === false || !href) {
         return null;
     }
+    // the default's text is a string (no lang), the host's { en, de } (textLang)
+    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][given.url ? "docs" : "site"] : hostText(given.text, OWN_LIMITS.question));
+    if (!linkable(href) || !text) {
+        // a bad docsUrl gives no link quietly, as docsHref; only the host's helpLink is said
+        if (given.url || !text) {
+            warnOnce("pivotkit: helpLink must be false, an address or { url, text }");
+        }
+        return null;
+    }
+    return { href, text: text[lang] ?? text, lang: textLang(text, lang) };
 }
