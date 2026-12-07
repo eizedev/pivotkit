@@ -896,12 +896,14 @@ export function helpLinkOf(value, lang, site) {
     if (value === false) {
         return null;
     }
+    // an empty address is the default
     const given = /** @type {any} */ (typeof value === "string" ? { url: value } : (value ?? {}));
-    const href = given.url ?? site;
-    const text = given.text === undefined ? HELP_TEXTS[lang][href === site ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question);
+    const href = given.url || site;
+    // the default's text is a string (no lang), the host's { en, de } (textLang)
+    const text = /** @type {any} */ (given.text === undefined ? HELP_TEXTS[lang][href === site ? "site" : "docs"] : hostText(given.text, OWN_LIMITS.question));
     if (!linkable(href) || !text) {
         warnOnce("pivotkit: helpLink must be false, an address or { url, text }");
         return null;
     }
-    return typeof text === "string" ? { href, text } : { href, text: text[lang], lang: textLang(text, lang) };
+    return { href, text: text[lang] ?? text, lang: textLang(text, lang) };
 }

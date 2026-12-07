@@ -403,6 +403,8 @@ test("helpTopics: an own id may be a word the help uses for its parts; only a bu
     const { value, said } = warnings(() => helpTopicsOf({ builtIn: false, own: parts.map((id) => own({ id })) }));
     assert.deepEqual(ids(value), parts);
     assert.deepEqual(said, []);
+    // help-own-<id> meets no built-in row (help-<id>) while no built-in id starts with "own-"
+    assert.deepEqual(HELP_TOPICS.filter((t) => t.id.startsWith("own-")), []);
 });
 
 test("helpTopics: a wrong entry is left out with a warning that names it and why; the rest show", () => {
@@ -550,15 +552,15 @@ test("an own question's link: its own address, else the host's function, never t
 test("the link to the documentation below the list: the pivotkit docs, the host's address and text, or none (#1132)", () => {
     const site = "https://docs.example/";
     // the default: the pivotkit docs, in German marked as English docs
-    assert.deepEqual(helpLinkOf(undefined, "en", site), { href: site, text: "Documentation" });
-    assert.deepEqual(helpLinkOf(undefined, "de", site), { href: site, text: "Dokumentation (Englisch)" });
+    assert.deepEqual(helpLinkOf(undefined, "en", site), { href: site, text: "Documentation", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
     // switched off: no footer
     assert.equal(helpLinkOf(false, "en", site), null);
-    // true or null: the default, as without it
-    assert.deepEqual([true, null].map((v) => helpLinkOf(v, "en", site)), [{ href: site, text: "Documentation" }, { href: site, text: "Documentation" }]);
+    // true, null or an empty address: the default, as without it
+    assert.deepEqual([true, null, "", { url: "" }].map((v) => helpLinkOf(v, "en", site)), Array(4).fill({ href: site, text: "Documentation", lang: undefined }));
     // the host's address: its own text, else "Documentation" without "(Englisch)"
-    assert.deepEqual(helpLinkOf("https://intranet.example/reports", "de", site), { href: "https://intranet.example/reports", text: "Dokumentation" });
-    assert.deepEqual(helpLinkOf({ url: "/wiki/reports" }, "en", site), { href: "/wiki/reports", text: "Documentation" });
+    assert.deepEqual(helpLinkOf("https://intranet.example/reports", "de", site), { href: "https://intranet.example/reports", text: "Dokumentation", lang: undefined });
+    assert.deepEqual(helpLinkOf({ url: "/wiki/reports" }, "en", site), { href: "/wiki/reports", text: "Documentation", lang: undefined });
     assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki", de: "Team-Wiki" } }, "de", site), { href: "https://intranet.example/", text: "Team-Wiki", lang: undefined });
     // a text in English alone is marked English in a German report, as an own question's
     assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki" } }, "de", site), { href: "https://intranet.example/", text: "Team wiki", lang: "en" });
