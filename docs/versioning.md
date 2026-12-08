@@ -15,7 +15,8 @@ asks you to change.
 
 pivotkit is 0.x and under active development.
 
-- A minor release, from 0.y to 0.(y+1), can break things.
+- A minor release, from 0.y to 0.(y+1), can break things. A patch release does not, except under
+  [the security exception](#the-security-exception).
 - pivotkit breaks as little as possible.
 - Each break is marked **Breaking** in the package's changelog. The upgrading page lists the
   breaks of the newest release, with what to do.

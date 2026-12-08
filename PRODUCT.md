@@ -114,8 +114,8 @@ same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
   function read whole, and how the change reshaped it instead of appending.
 - Strongly recommended: an independent review before you open the pull request. Have code an AI
   assistant wrote reviewed by a reviewer that did not write it (a person or a separate AI session),
-  and read, run and understand it yourself. The maintainer reviews every pull request neutrally
-  anyway. What your own review would have found comes back as questions and change requests, and
-  it delays the merge.
+  and read, run and understand it yourself. Every pull request gets an independent review before
+  the merge anyway ([AGENTS.md](AGENTS.md#merging)). What your own review would have found comes
+  back as questions and change requests, and it delays the merge.
 - Green CI on the commit that gets merged. On a growth check that fails on a known entry, the
   maintainer decides ([CONTRIBUTING.md](CONTRIBUTING.md#check-your-change)).

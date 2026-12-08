@@ -44,7 +44,8 @@ npm run growth
 ```
 
 `npm run growth` checks that functions, unused exports, duplicated code and docs pages do not grow;
-the header of `scripts/growth.js` explains each check. If it fails:
+the header of `scripts/growth.js` explains each check. A small raise of a size budget or the docs
+total is within the [growth tolerance](AGENTS.md#commands) and yours to make. If it fails otherwise:
 
 - on a function or docs page that is already in `scripts/growth-baseline.json` under the same file
   and name, also when your change made it bigger, or on the total of all docs pages: name it in the
@@ -84,6 +85,9 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 - The [hard rules](AGENTS.md#hard-rules) on tests apply: a fix with a test that fails without it,
   no test weakened or deleted, files on disk only in a `tempDir()`.
 - If a test fails, the code or the test is wrong. Say which in the pull request.
+- A test checks what people see or get: the visible result, with data shaped like real data, driven
+  as a person drives it (mouse and keyboard in a browser test). It checks values and types, not the
+  wording of a message.
 - UI logic lives in plain `.js` modules, tested with `node --test`.
 - What needs a browser is a Playwright test in `tests/browser/`.
   It fails on any console error or warning.
@@ -133,6 +137,9 @@ After `uvx zensical@<version> build --strict`, `node scripts/check-readme-links.
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
+- Check that it is maintained: its last release, whether its repository is archived, whether npm
+  marks it deprecated, and whether a successor is announced. Maintainers check the same for every
+  dependency in each release round ([RELEASING.md](RELEASING.md#2-prepare-one-pull-request)).
 - Pins and the ranges between this repository's packages follow [AGENTS.md](AGENTS.md#dependencies).
   What pivotkit-core may depend on is in AGENTS.md's [Never](AGENTS.md#never) list.
   [Versioning](docs/versioning.md) says what a caret range admits in 0.x.

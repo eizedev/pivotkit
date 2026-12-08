@@ -86,6 +86,8 @@ Release packages in this order. It follows their run-time dependencies.
   one commit. `npm view npm@<version> dist.integrity` prints the integrity. Take it on a machine you
   trust, not in a CI run: CI compares against it and cannot check it. A new major of npm can change
   `npm stage`: read its release notes first.
+- Check that every dependency is still maintained: its last release, an archived repository, an npm
+  deprecation, an announced successor. Name what you find in the pull request.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
 - Paste the checklist below into the pull request's description and tick it.
@@ -101,13 +103,13 @@ Before the merge:
 - [ ] 1. Docs walked through with the packed packages
 - [ ] 1. Docs reviewed by someone who did not write them
 - [ ] 1. Screenshots taken again: <n> changed, each looked at
-- [ ] 2. Upgrading page's text, npm pin, release summary
+- [ ] 2. Upgrading page's text, dependencies maintained, npm pin, release summary
 
 After the merge:
 
 - [ ] 3. CI green on the merge commit; tags pushed one at a time, in publish order
 - [ ] 4. Each package approved on npm
-- [ ] 5. GitHub releases with contributors, then the round's discussion
+- [ ] 5. GitHub releases with contributors, then the round's discussion; entry pages looked at
 - [ ] Image approved after pivotkit-server and pivotkit-mcp
 ```
 
@@ -188,6 +190,9 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
   ```
 
 - A release also publishes the documentation site (`.github/workflows/docs.yml`).
+- Once it is published, look at the entry pages in light and dark, wide and at phone width: the
+  README, the docs start page and the package READMEs on npm. Each image must show, in the theme it
+  was made for. A problem here is fixed in the docs, or with a patch release.
 - The site build uses the newest release tag on main, whichever release started it.
 - To publish the site by hand: Actions, Docs site, Run workflow, input `tag`.
 - The input `tag` may be any release tag, or `main` for a preview.

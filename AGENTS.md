@@ -18,6 +18,7 @@ pivotkit is one product. Judge code, tests, docs and these rules as a whole.
 - **Smallest fix first, judged as a user.** For a defect, start from the smallest change that fixes
   it, and name a larger rework as an option with its cost. When users see the problem, in the report UI,
   in messages or in exports, judge the fix as they would: switching something off is not the smallest fix.
+- **A refactor keeps behaviour.** It changes no output, and you check that against the output before it.
 - **One place per fact.** A rule, a fact or a piece of logic lives in one place. Others link or import it.
 - **Small units.** A file holds one concept, a function one job. When a second place needs
   something, build the shared piece first.
@@ -48,7 +49,9 @@ The root `package.json` lists the workspaces in build order. `npm run types` and
 
 ## Commands
 
-Set up and check, as CI does:
+Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change):
+lint, types, growth, the unit tests of the package you changed and the browser specs your change
+touches, in Chromium. CI runs the rest. What CI runs, for reference:
 
 ```bash
 npm ci                 # install every workspace from the lock file
@@ -59,8 +62,18 @@ npm run coverage       # the tests with a coverage report
 npm run pack:check     # what npm pack would publish, checked
 npm run growth         # functions, unused exports, duplication, docs pages may not grow
 ```
+
 `npm run growth` compares with `scripts/growth-baseline.json`; when an offender shrinks, `node scripts/growth.js --update` lowers it.
-When it fails, [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change) says what to do; a raised baseline needs its reason in the pull request's whole-change check.
+When it fails, [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change) says what to do.
+
+**Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
+cut words only to pass a number. A pull request may raise these two limits itself, after measuring,
+and names the raise with its measurement in the whole-change check:
+
+- a size budget (`SIZE_BUDGET_KIB` in a package's `build.js`) by up to 0.2 KiB
+- the docs total in `scripts/growth-baseline.json` by up to 2 %
+
+Any other raised baseline entry or budget, or a larger raise, waits for a maintainer's decision.
 
 One package, the UI and the browser tests. A package's `AGENTS.md` lists its size and benchmark commands:
 
@@ -91,6 +104,8 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 - **Never weaken or delete a test to get green.** Say in the pull request whether the code or the test is wrong.
 - **A fix comes with a test that fails without it.**
 - **CI is green on the exact head** before anything is merged, dependency updates included.
+- **A vulnerability is fixed before it is named in public.** No issue, commit or pull request text
+  describes it until the fixed release is out; then the changelog does ([SECURITY.md](SECURITY.md)).
 - **Clean up.** Temporary directories only through `tempDir()` ([tests/AGENTS.md](tests/AGENTS.md)).
 - **Commit no `node_modules/` and no build output.**
 - **No secrets, host names or real data** in code, examples or tests.
@@ -140,7 +155,9 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 ## Docs and changelogs
 
 - Docs describe the current state. History goes into changelogs, commits and pull requests.
-- Add an `[Unreleased]` entry to the `CHANGELOG.md` of each package you change. An entry from a
+- A maintainer's change adds an `[Unreleased]` entry to the `CHANGELOG.md` of each package it changes.
+  From outside contributors an entry is welcome, not required; the maintainer adds a missing one
+  before the merge ([CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits)). An entry from a
   contributor's pull request ends with the pull request and the name, after any issue link:
   `([#787](<issue link>), [#801](<pull request link>), thanks @login)`.
 - Use Conventional Commits with the package as scope: `feat(core): ...`.
@@ -154,16 +171,32 @@ Audiences, pages, screenshots and READMEs: [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Working rules
 
-For agents and the maintainer. See also [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers).
+For agents and maintainers. See also [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers).
 
 ### Reviews
 
 - A review judges the product after the change, not the diff: whole files, pages and flows.
+  It also asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
 - Whoever wrote a change does not review it. AI-written changes get an independent review before
-  the pull request. The maintainer reviews every pull request; findings come back as change requests.
+  the pull request. Findings come back as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed packages.
 - A change to what a caller may see gets an adversarial privacy review until it finds nothing new.
   Limits that cannot be closed go into `docs/privacy.md`.
+
+### Merging
+
+Every pull request needs green CI on its exact head and an independent review before the merge.
+
+- `fix`, `docs`, `test` and `ci` pull requests, Dependabot updates, and small outside pull requests
+  that break nothing are merged once both are there.
+- A maintainer merges features, releases and changes to rule files: `AGENTS.md` files, `PRODUCT.md`,
+  `CONTRIBUTING.md`, `RELEASING.md` and the decision records.
+
+### Issues
+
+- An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
+- A design decision on an issue is written as a comment there. A lasting one becomes a
+  [decision record](CONTRIBUTING.md#record-a-decision).
 
 ### Pull requests and interfaces
 
@@ -171,6 +204,11 @@ For agents and the maintainer. See also [PRODUCT.md](PRODUCT.md#what-a-contribut
 - A changed MCP tool description or schema: the upgrading page says clients must reconnect.
 - A public interface change follows [docs/versioning.md](docs/versioning.md). Deprecate as [CONTRIBUTING.md](CONTRIBUTING.md#deprecate-something) says.
 - A product decision that changes PRODUCT.md updates it in the same pull request.
+- A far-reaching change to pivotkit-react or pivotkit-element is also checked in the PowerShell
+  Universal pivot module before a maintainer merges it. The criteria and the check:
+  [A pivotkit change on PSU](https://github.com/eizedev/powershell-universal-components/blob/main/docs/development/pivotkit-changes.md).
+  A maintainer's pull request says in one line whether it needs the check, and why.
+  Outside contributors need not do this.
 
 ## Where details live
 
