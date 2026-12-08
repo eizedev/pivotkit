@@ -4638,9 +4638,9 @@
     border-radius: var(--pk-radius);
 }
 
-/* the zones folded: the section's one line */
+/* the zones folded: the section's one line with its block padding and its two rules */
 .pk-skel-fold {
-    height: var(--pk-target);
+    height: calc(var(--pk-target) + 2 * var(--pk-section-space) + 2px);
 }
 
 .pk-skel-cell {

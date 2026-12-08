@@ -268,8 +268,8 @@ function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto",
     const themeName = useResolvedTheme(theme, root);
     const { size, short } = useSizeClass(root);
     // the zones folded where the report will start them folded (use-zone-fold.js): the host's
-    // `zones`, else a low report whose start view places a field (a view from a link or the
-    // browser's store is not known yet)
+    // `zones`, else a low report whose start view places a field. A guess: a view from a link or the
+    // browser's store, fields the data lacks, and open zones too high for the box are not known yet
     const start = view ?? defaultView;
     const placed = ["rows", "cols", "values"].some((zone) => Array.isArray(start?.[zone]) && start[zone].length > 0);
     const folded = zonesStart(zones) ?? (short && placed);
