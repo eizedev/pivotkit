@@ -347,11 +347,15 @@ function lineLabels(series, { width, height, grid, fontSize, pixelOf }) {
 }
 
 /**
- * The chart's animation from --pk-duration: with reduced motion (0ms) neither the first draw nor a
- * later update animates (#891); otherwise the first draw takes 400 ms and an update ECharts' own length.
+ * The chart's animation from --pk-duration: with reduced motion (0ms) nothing moves, neither the
+ * first draw, a later update (#891) nor a mark's hover or highlight (stateAnimation); otherwise the
+ * first draw takes 400 ms, an update and a hover ECharts' own length.
  * @param {{ getPropertyValue(name: string): string }} style
  */
-const motionOf = (style) => (style.getPropertyValue("--pk-duration").trim() === "0ms" ? { animationDuration: 0, animationDurationUpdate: 0 } : { animationDuration: 400 });
+const motionOf = (style) =>
+    style.getPropertyValue("--pk-duration").trim() === "0ms"
+        ? { animationDuration: 0, animationDurationUpdate: 0, stateAnimation: { duration: 0 } }
+        : { animationDuration: 400 };
 
 /**
  * Mark styles on top of the core's option: rounded bar ends, 2 px lines, tooltips in the theme, built
