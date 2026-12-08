@@ -39,7 +39,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 - A help link address starting with `//` or holding a backslash is no longer taken: `docsUrl`,
   `helpLink` and an own question's `docs` give no link for it. A relative address now stays on the
-  page's host ([#1246](https://github.com/eizedev/pivotkit/pull/1246)).
+  page's host ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1246](https://github.com/eizedev/pivotkit/pull/1246)).
 - A screen reader no longer reads the arrow "↗" after the help's links **Read more in the docs** and
   **Documentation**. It reads the link's text and "(opens in a new tab)"; the arrow still shows
   ([#1244](https://github.com/eizedev/pivotkit/pull/1244)).
