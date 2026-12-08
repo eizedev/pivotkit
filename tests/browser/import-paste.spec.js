@@ -156,7 +156,7 @@ test("the element: cells pasted in its shadow root under a strict CSP, pivot-dat
     await expect.poll(() => fieldNames(report)).toEqual(["Region", "Datum", "Umsatz"]);
     const loads = await page.evaluate(() => window.__loads);
     expect(loads).toHaveLength(1);
-    expect(loads[0]).toMatchObject({ cause: "load", rows: 2, file: { name: importEn.pastedName, size: new TextEncoder().encode(CELLS).length, type: "text/plain" } });
+    expect(loads[0]).toMatchObject({ cause: "load", rows: 2, file: { name: importEn.pastedName, size: new TextEncoder().encode(CELLS).length, type: "text/plain", pasted: true } });
     expect(loads[0].columns.map((c) => c.type)).toEqual(["string", "date", "number"]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
 });

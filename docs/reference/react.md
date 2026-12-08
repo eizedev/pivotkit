@@ -681,7 +681,7 @@ The report calls it when the data shown changed. It gets what the data is now:
 | --- | --- |
 | `cause` | `"load"`: a file, before it is shown (returning `false` refuses it; the data stays), also another sheet of the workbook shown that a saved view opened (refused, the view is not opened and a note says so); `"original"`: the host's data again; `"undo"`, `"redo"`: one of those undone or redone; `"restore"`: the report was mounted again and shows the file it had ([`allowImport`](#prop-allowimport)). |
 | `source` | `{ id, name }` of the data shown: the file's, or the host's `source` (`null` without one). |
-| `file` | `{ name, size, type }` of the file shown, or `null` for the host's data. Pasted data is a file named "Pasted data" in the report's language, of type `text/plain` (`application/json` for a JSON list). |
+| `file` | `{ name, size, type }` of the file shown, or `null` for the host's data. Pasted data is a file named "Pasted data" in the report's language, of type `text/plain` (`application/json` for a JSON list), with `pasted: true`. |
 | `sheet` | The sheet of a workbook, else `null`. |
 | `rows`, `columns` | The rows, and `[{ name, type }]` per column. |
 | `notes` | For `"load"`: the readers' notes `[{ code, params, message }]` ([the codes](import.md#the-table)). |

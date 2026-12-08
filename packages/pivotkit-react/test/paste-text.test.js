@@ -19,9 +19,11 @@ test("cells copied in a spreadsheet are read with a tab between values; lines of
 
 test("a view or a link is no data, and white space is nothing", () => {
     assert.deepEqual(pastedKind('  {"format":"pivotkit-view","view":{}}\n'), { kind: "view" });
-    for (const link of ["https://example.com/report#pivot=1.abc", "#pivot=1.abc", "#pivot-sales=1.abc", "1.eJyrVkrOz0nVUQ"]) {
+    for (const link of ["https://example.com/report#pivot=1.abc", "#pivot=1.abc", "#pivot-sales=1.abc", "1.eJyrVkrOz0nVUQ8x"]) {
         assert.deepEqual(pastedKind(link), { kind: "link" }, link);
     }
+    // one number pasted is data, not the encoded view of a link
+    assert.deepEqual(pastedKind("1.5"), { kind: "data", type: "text/plain" });
     // a column of addresses is data
     assert.deepEqual(pastedKind("Site\nhttps://example.com\nhttps://example.org\n"), { kind: "data", type: "text/plain" });
     assert.deepEqual(pastedKind(" \r\n\t "), { kind: "none" });

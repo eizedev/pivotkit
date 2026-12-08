@@ -39,7 +39,7 @@ import { fill, messageOf, plural } from "./labels.js";
  * @typedef {object} DataLoad  what onDataLoad gets
  * @property {"load" | "original" | "undo" | "redo" | "restore"} cause  a file loaded (refuse it with false), the host's data shown again, Undo or Redo of one of those, or a file's data shown again by a report mounted again (data-keep.js)
  * @property {{ id?: string, name?: string } | null} source  the data shown now: the file's (its id names its saved views), or the host's `source`
- * @property {{ name: string, size: number, type: string } | null} file  the file, for "load" and when a step shows a file's data
+ * @property {{ name: string, size: number, type: string, pasted?: true } | null} file  the file, for "load" and when a step shows a file's data; `pasted` for pasted text ("Pasted data")
  * @property {string | null} sheet  the sheet of a workbook
  * @property {number} rows
  * @property {Array<{ name: string, type: string }>} columns
@@ -52,7 +52,7 @@ function describe(ctx, data, cause, notes = []) {
     return /** @type {DataLoad} */ ({
         cause,
         source: data ? { ...data.source } : ctx.hostSource ? { ...ctx.hostSource } : null,
-        file: data ? { ...data.file } : null,
+        file: data ? { ...data.file, ...(data.pasted ? { pasted: true } : {}) } : null,
         sheet: data ? data.sheet : null,
         rows: encoded.length,
         columns: encoded.schema.fields.map((f) => ({ name: f.name, type: f.type })),

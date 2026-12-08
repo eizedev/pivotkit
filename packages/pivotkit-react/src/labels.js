@@ -121,7 +121,7 @@ export const en = {
     loadData: "Load data…",
     emptyLoad: "Or load your own data: drop a file onto the report, or",
     emptyDrop: "Drop a file onto the report, or",
-    emptyPaste: "You can also paste cells from Excel or Google Sheets here.",
+    emptyPaste: "To paste cells from Excel or Google Sheets, click the report and press Ctrl+V (⌘V on a Mac).",
     emptyNoData: "Load data to start",
     exportLabel: "Export",
     // the button beside the tabs Table and Chart: the settings of the view shown

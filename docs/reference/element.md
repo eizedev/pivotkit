@@ -395,7 +395,7 @@ to a report as its start view, which normalizes it. Never run or render anything
 The other keys describe the data shown now:
 
 - `source`: its `{ id, name }`. That is the file's, or the element's `source-id` and `source-name`.
-- `file`: its `{ name, size, type }`, or `null` for the page's data.
+- `file`: its `{ name, size, type }`, or `null` for the page's data. Pasted cells carry `pasted: true`.
 - `sheet`: a workbook's sheet.
 - `rows` and `columns` (`[{ name, type }]`): what it holds.
 - `notes`: the readers' notes for `"load"` ([codes](import.md#the-table)).

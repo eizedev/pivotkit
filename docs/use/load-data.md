@@ -149,9 +149,8 @@ other reason is in the words of the reader, in English.
 | "Drop one file at a time." | You dropped more than one file. |
 
 An empty report of an application without data of its own says "Load data to start", with "Drop a
-file onto the report, or", **Load data…** and "You can also paste cells from Excel or Google Sheets
-here."
-
+file onto the report, or", **Load data…** and how to paste cells: click the report, then press
+Ctrl+V (⌘V on a Mac).
 
 When the report cannot read a sheet of a workbook, it says why above the sheet list. Pick another
 sheet, or **Cancel**. A note about a file that could not be loaded closes when you drop or pick the
@@ -165,7 +164,8 @@ next file.
 - **Data** is a toolbar button like the others. Tab to it, and Enter opens it. **Load data…** is the
   first entry, **Paste data…** the second. On a narrow report it is under **More**, which then
   carries the dot.
-- Ctrl+V works wherever the focus is in the report, outside its text fields. **Paste data…** puts
+- Ctrl+V works when the focus is in the report, outside its text fields. A click on the report puts
+  the focus there. **Paste data…** puts
   the focus in its field. A screen reader reads the field's hint as its description. Tab goes to the
   field's "×", then to **Show preview**.
 - The preview is a dialog. The focus moves in, Tab stays inside, and Escape cancels. Afterwards the

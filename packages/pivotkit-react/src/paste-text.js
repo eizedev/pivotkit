@@ -12,8 +12,11 @@
  *   cells (a tab), which the CSV reader then does not guess
  */
 
-/** A link of a view: an address, its "#pivot=" part, or the encoded view alone ("1.abc"). */
-const LINK = /^(?:https?:\/\/\S+|\S*#pivot(?:-[\w-]+)?=\S+|1\.[\w-]+)$/i;
+/**
+ * A link of a view: an address, its "#pivot=" part, or the encoded view alone ("1." and at least 16
+ * characters of base64url, so a pasted number such as 1.5 is data).
+ */
+const LINK = /^(?:https?:\/\/\S+|\S*#pivot(?:-[\w-]+)?=\S+|1\.[\w-]{16,})$/i;
 
 /**
  * What a pasted text is. Cells are read with a tab between values even where commas would split the
