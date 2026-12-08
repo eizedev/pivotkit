@@ -81,7 +81,9 @@ test("takes the marker's checked commit only as a commit id, never as a revision
         assert.throws(() => run([], cwd), /is no commit id/, checked);
     }
     assert.equal(unusable(base.slice(0, 7), cwd), null);
-    assert.ok(!existsSync(join(dir, "x")));
+    // git reads a value after --end-of-options as a revision, never as an option that writes a file
+    assert.throws(() => driftOf(marker("--output=x"), cwd));
+    assert.ok(!existsSync(join(dir, "x")) && !existsSync(join(dir, "x..HEAD")));
 });
 
 test("names a shallow clone when the checked commit is not in it", () => {
