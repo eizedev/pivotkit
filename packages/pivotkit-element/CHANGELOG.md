@@ -6,6 +6,18 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- With `allow-import`, people load data by pasting cells or lines with Ctrl+V or Cmd+V on the
+  report, or under **Data**, **Paste data…**, as pivotkit-react does
+  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+
+### Changed
+
+- The size budgets of the import UI (25.0 KiB), the menus (63.8 KiB), the menus' German texts
+  (9.1 KiB), the German first-load texts (6.3 KiB) and the help (20.5 KiB) are raised for pasting
+  data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added

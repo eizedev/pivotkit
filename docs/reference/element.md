@@ -85,7 +85,7 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 | `shareLink` | `share-link` | `boolean` or `string` | off | "Copy link" and opening shared links: the attribute alone (or `"true"`) links to the page's address without its query, a value is the base URL as it is, `"false"` is off ([Sharing](../concepts/sharing.md)). |
 | `persistView` | `persist-view` | `"session"` |  | `"session"` keeps the view for this tab (`sessionStorage`, per `storage-key`). |
 | `loading` | `loading` (boolean) | `boolean` | `false` | The page is loading the data: the skeleton before the first data, the result covered on later loads. |
-| `allowImport` | `allow-import` (boolean) | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped onto the report, a preview first. Nothing is uploaded. [More](#prop-allowimport) |
+| `allowImport` | `allow-import` (boolean) | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped or cells pasted onto the report, a preview first. Nothing is uploaded. [More](#prop-allowimport) |
 | `importLimits` |  | `Partial<Limits>` | `limits` | The limits of a file loaded with `allow-import`, merged key by key over `limits`. The page's data keeps `limits`. As the [`importLimits`](react.md#prop-importlimits) prop. |
 | `plugins` |  | `ReaderPlugin[]` |  | Reader plugins for more formats with `allow-import`: [pivotkit-xlsx](plugins.md#pivotkit-xlsx) for Excel. CSV, TSV, text and JSON are built in. |
 | `importWorkerUrl` |  | `string \| URL \| null` | `null`: next to the element's code | Where the import worker of `allow-import` (`dist/import-worker.js`) is served, relative to the page and of the page's origin: for an app that bundles the element and serves the file at a path of its own. A URL of another origin is refused (said once in the console), and files are read on the page. [More](#prop-allowimport) |
@@ -197,8 +197,8 @@ Attribute: `allow-import`. Type: `boolean`; default: `false`.
 People may load a CSV, TSV, text or JSON file into the report. With `plugins`, other formats work
 too. The report offers:
 
-- a **Data** button with the data source and **Load data…**
-- dropping a file onto the report
+- a **Data** button with the data source, **Load data…** and **Paste data…**
+- dropping a file onto the report, or pasting cells with Ctrl+V or Cmd+V
 - a preview before the data is replaced
 
 The browser reads the file, and nothing is uploaded. Undo and "Back to original data" bring the
@@ -550,7 +550,7 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 | Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 6 | 194 KiB | 63.5 KiB |
 | With the menus, for a German report only (the menus' German texts) | 1 | 26 KiB | 9 KiB |
 | When a view has unused parts (their plain words: English, and German for a German report) | 2 | 18 KiB | 6 KiB |
-| With `allow-import`, on the first use of the Data menu, a drop or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 60 KiB | 23.7 KiB |
+| With `allow-import`, on the first use of the Data menu, a drop, a paste or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 60 KiB | 23.7 KiB |
 | With `allow-import`, the worker of a CSV or JSON file (`dist/import-worker.js`, one file; measured on a local build, as CI does not print it) | 1 | 30 KiB | 12 KiB |
 | With `server-url`, before the first read (the rows' state, the network code, the states with their English and German texts) | 1 | 25 KiB | 8.4 KiB |
 

@@ -1,13 +1,14 @@
 ---
 title: Load your own data
-description: Load a CSV, TSV, text, JSON or Excel file into a pivotkit report in the browser - drop it onto the report or pick it from the Data menu, check the preview and the column types, go back to the original data.
+description: Load a CSV, TSV, text, JSON or Excel file into a pivotkit report in the browser - drop it onto the report, pick it from the Data menu or paste cells from Excel or Google Sheets, check the preview and the column types, go back to the original data.
 ---
 
 # Load your own data
 
 Where the application allows it, the report reads a file of yours. Drop it onto the report, or pick
-it under **Data**, **Load data…**. Before the report replaces its data, a preview shows what it read.
-The file stays on your computer:
+it under **Data**, **Load data…**. Cells you copied in Excel or Google Sheets work too: paste them
+into the report. Before the report replaces its data, a preview shows what it read.
+The data stays on your computer:
 
 - Your browser reads it, and nothing is uploaded.
 - After a reload, the application's own data is back.
@@ -32,6 +33,21 @@ The file stays on your computer:
 
 The Data menu says which formats the report reads, for example
 "Reads Excel workbook, CSV or text, and JSON".
+
+## Paste cells
+
+1. Copy cells in Excel, Google Sheets or LibreOffice, with the row of column names. Lines of a CSV or
+   text file work too.
+2. Click the report and press Ctrl+V (⌘V on a Mac). Or open **Data**, pick **Paste data…**, paste
+   into the field and click **Show preview**.
+3. The preview "Load pasted data" opens, as for a file. Check it and click **Load data**.
+
+- The report reads cells with a tab between them. So a German number such as `1,5` stays one value,
+  and so does a date such as `10.11.2026`.
+- The data is called "Pasted data": "Pasted data, only in this browser" under the result. Views you
+  save on it come back when you paste cells with the same column names.
+- A view or a link is no data. The report says to open it under **Views**, **Open view file…**.
+- A paste into a text field of the report, such as the field search, stays in that field.
 
 ![A file dragged over the report: a dashed box says to let go and which formats the report reads](../assets/screenshots/import-drop-light.png#only-light)
 ![A file dragged over the report: a dashed box says to let go and which formats the report reads](../assets/screenshots/import-drop-dark.png#only-dark)
@@ -130,19 +146,25 @@ other reason is in the words of the reader, in English.
 | "Drop one file at a time." | You dropped more than one file. |
 
 An empty report of an application without data of its own says "Load data to start", with "Drop a
-file onto the report, or" and **Load data…**.
+file onto the report, or", **Load data…** and "You can also paste cells from Excel or Google Sheets
+here."
+
 
 When the report cannot read a sheet of a workbook, it says why above the sheet list. Pick another
 sheet, or **Cancel**. A note about a file that could not be loaded closes when you drop or pick the
 next file.
 
-![The empty report: the three steps, and below them "Or load your own data: drop a file onto the report, or" with Load data…](../assets/screenshots/import-empty-light.png#only-light)
-![The empty report: the three steps, and below them "Or load your own data: drop a file onto the report, or" with Load data…](../assets/screenshots/import-empty-dark.png#only-dark)
+![The empty report: the three steps, and below them "Or load your own data: drop a file onto the report, or" with Load data… and the line about pasting cells](../assets/screenshots/import-empty-light.png#only-light)
+![The empty report: the three steps, and below them "Or load your own data: drop a file onto the report, or" with Load data… and the line about pasting cells](../assets/screenshots/import-empty-dark.png#only-dark)
 
 ## Keyboard, screen readers, phones
 
 - **Data** is a toolbar button like the others. Tab to it, and Enter opens it. **Load data…** is the
-  first entry. On a narrow report it is under **More**, which then carries the dot.
+  first entry, **Paste data…** the second. On a narrow report it is under **More**, which then
+  carries the dot.
+- Ctrl+V works wherever the focus is in the report, outside its text fields. **Paste data…** puts
+  the focus in its field. A screen reader reads the field's hint as its description. Tab goes to the
+  field's "×", then to **Show preview**.
 - The preview is a dialog. The focus moves in, Tab stays inside, and Escape cancels. Afterwards the
   focus goes back to where it was.
 - When the first rows are there, the focus is on **Load data**, so Enter loads. Tab from there goes
@@ -160,7 +182,7 @@ next file.
 
 !!! note "For developers"
     Loading data is off by default. `allowImport` (React) or the attribute `allow-import` (the web
-    component) turns it on. Excel needs the [pivotkit-xlsx plugin](../reference/plugins.md#pivotkit-xlsx)
+    component) turns it on, pasting included. Excel needs the [pivotkit-xlsx plugin](../reference/plugins.md#pivotkit-xlsx)
     in `plugins`. `onDataLoad` (React) or the event `pivot-data-load` reports every change of the data
     shown and can refuse a file. A file comes back after a new mount of the report only with a
     `storageKey`: see the [details](../reference/react.md#prop-allowimport). A file's limits are

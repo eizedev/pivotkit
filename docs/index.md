@@ -55,7 +55,7 @@ MIT · the report runs in the browser, nothing uploaded
 ## What it does well
 
 1. **Bring your own file.** Where the application allows it, drop a CSV, JSON or Excel file onto
-   the report. A preview shows a type under each column. You can change the type and pick the sheet
+   the report, or paste cells from Excel or Google Sheets. A preview shows a type under each column. You can change the type and pick the sheet
    of a workbook. pivotkit reads German numbers and dates, title lines above the header and leading
    zeros ("01067") correctly. Undo brings the application's data back. Nothing is uploaded. See
    [load your own data](use/load-data.md).
