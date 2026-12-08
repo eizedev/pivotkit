@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The budget of the HTML report, SVG and printing group rises from 30.2 to 30.3 KiB gzip, with
+  pivotkit-core's fixed dates inside an XLSX file ([#163](https://github.com/eizedev/pivotkit/issues/163)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added
