@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The first load's budget rises from 183.1 to 183.2 KiB gzip, with pivotkit-react's warning that
+  lists an unused part of a view once ([#729](https://github.com/eizedev/pivotkit/issues/729)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added
