@@ -34,8 +34,9 @@ export function useFits(box, text, key) {
             if (text.current) {
                 need.current = text.current.getBoundingClientRect().width;
             }
-            // half a pixel for rounding: clientWidth is whole pixels
-            const now = need.current <= el.clientWidth + 0.5;
+            // both widths from their boxes, so they scale alike under a host's transform; half a
+            // pixel for rounding
+            const now = need.current <= el.getBoundingClientRect().width + 0.5;
             setState((old) => (old.key === key && old.fits === now ? old : { key, fits: now }));
         };
         check();
