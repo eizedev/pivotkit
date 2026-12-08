@@ -9,8 +9,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 ### Added
 
 - With `allow-import`, people load data by pasting cells or lines with Ctrl+V or Cmd+V on the
-  report, or under **Data**, **Paste data…**, as pivotkit-react does
-  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+  report, or under **Data**, **Paste data…**, as pivotkit-react does. `pivot-data-load` gets
+  `file.pasted: true` for it ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 
 ### Changed
 
