@@ -115,6 +115,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| The same file can read differently: a CSV file whose first rows hold one row wider than the others, such as `a,b` then `1,2,3,4,5,6` then `7,8`, keeps `a,b` as its column names, and an empty JSON object `{}` is a blank cell instead of the text `{}` | you load such files and rely on the old columns or values | check the loaded table and its notes ([how a CSV file is read](../reference/import.md#how-a-csv-file-is-read)) |
+
 ### From 0.13 to 0.14 { #from-0-13 }
 
 pivotkit-react and pivotkit-element move from 0.13 to 0.14, pivotkit-server and pivotkit-mcp from

@@ -42,6 +42,7 @@ export const IMPORT_NOTE_CODES = Object.freeze([
     "NUMBERS_ROUNDED",
     "JSON_PROPERTY",
     "JSON_FLATTENED",
+    "JSON_KEYS_MERGED",
     "SHEET",
     "USED_RANGE",
     "ERROR_CELLS"
@@ -225,6 +226,8 @@ export function noteMessage(code, p) {
             return `The rows were read from "${p.property}".`;
         case "JSON_FLATTENED":
             return `Nested values became columns named with a dot ("${p.example}").`;
+        case "JSON_KEYS_MERGED":
+            return `A key with a dot and a nested key both give the column "${p.column}"; where a row has both, the later value is kept.`;
         case "SHEET":
             return Number(p.count) > 1 ? `Read sheet "${p.sheet}" of ${n(p.count)} sheets.` : `Read sheet "${p.sheet}".`;
         case "USED_RANGE":
@@ -621,7 +624,9 @@ function cleanValue(v, max, counts) {
         case "object":
             if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
             try {
-                return cleanString(JSON.stringify(v) ?? "", max, counts);
+                const json = JSON.stringify(v) ?? "";
+                // an empty object holds no value: a blank cell, as an empty text is
+                return json === "{}" ? null : cleanString(json, max, counts);
             } catch {
                 return null;
             }
@@ -663,7 +668,8 @@ export function tableHints(given, locale) {
 /**
  * Builds a table row by row. A reader calls `header()` when its format names the columns (JSON),
  * else the header is found in the first rows: the first row with at least half as many values as the
- * fullest of the first 50 rows; the rows above it are a title block and are skipped.
+ * typical width of the first 50 rows, the width more than a quarter of them reach (so one wide row
+ * does not take the header's place); the rows above it are a title block and are skipped.
  *
  * @param {object} options
  * @param {string} options.file  the file name for messages
@@ -748,15 +754,16 @@ export function createTable(options) {
         const rows = sample ?? [];
         sample = null;
         if (header === null) {
-            let max = 0;
             /** @type {number[]} */
             const width = rows.map((r) => {
                 let filled = 0;
                 for (const v of r) if (cleanValue(v, limits.textLength, { removed: 0, cut: 0 }) !== null) filled++;
                 return filled;
             });
-            for (const w of width) max = Math.max(max, w);
-            let at = width.findIndex((w) => w > 0 && w * 2 >= max);
+            // the width more than a quarter of the non-empty rows reach: a few wide rows do not count
+            const widest = width.filter((w) => w > 0).sort((a, b) => b - a);
+            const typical = widest[Math.min(widest.length - 1, Math.ceil(widest.length / 4))] ?? 0;
+            let at = width.findIndex((w) => w > 0 && w * 2 >= typical);
             if (at < 0) at = rows.length;
             const skipped = width.slice(0, at).filter((w) => w > 0).length;
             if (skipped > 0) notes.push(note("LINES_SKIPPED", { count: at }));

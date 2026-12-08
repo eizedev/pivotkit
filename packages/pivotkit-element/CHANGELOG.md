@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- The import reads JSON and CSV files as pivotkit-core's import now does. See pivotkit-core's and
+  pivotkit-react's changelogs. The new note's texts raise the import group's budget to 24.1 KiB gzip
+  ([#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added
