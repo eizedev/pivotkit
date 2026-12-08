@@ -842,8 +842,8 @@ export function helpList(topics, query, lang) {
  * The address of a topic's docs. A built-in topic: the host's `docsUrl` - a base address (the page's
  * path and anchor follow it), a function of the topic's id (undefined: the default link, null or
  * false: none), or false for none - else the pivotkit docs site. An own topic: its own `docs`, else the host's function, else none. Only an http(s)
- * address, or one relative to the page, is a link; anything else (javascript:) gives none. A function
- * that throws gives none, said once in the console.
+ * address, or one relative to the page that stays on its host, is a link; anything else (javascript:,
+ * //host) gives none. A function that throws gives none, said once in the console.
  * @param {HelpTopic | OwnTopic} topic
  * @param {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @param {string} site  the pivotkit docs site, with a trailing slash
@@ -889,12 +889,15 @@ const baseOf = (docsUrl, site) => ((typeof docsUrl === "string" && docsUrl.trim(
 export const onSite = (href, site) => typeof href === "string" && href.startsWith(baseOf(undefined, site));
 
 /**
- * Whether an address may be a link: http(s), or relative to the page; anything else (javascript:) not.
+ * Whether an address may be a link: http(s) with its host, or relative to the page and so on its host;
+ * anything else (javascript:, //host, a backslash before the query) not.
  * @param {unknown} href
  */
 function linkable(href) {
     try {
-        return typeof href === "string" && /^https?:$/.test(new URL(href, "https://relative.invalid/").protocol);
+        // the parser drops spaces and tabs and reads "\" as "/": judge where the address leads
+        const { host } = new URL(/** @type {string} */ (href), "https://relative.invalid/");
+        return typeof href === "string" && !/^[^?#]*\\/.test(href) && (/^https?:\/\//i.test(href) || (host === "relative.invalid" && !/^[^/?#]*:/.test(href)));
     } catch {
         return false;
     }
