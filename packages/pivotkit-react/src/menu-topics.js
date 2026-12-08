@@ -81,8 +81,11 @@ function offeredAs(format, example) {
 
 /** The calculations offered first; the others are under "More calculations". */
 const COMMON_SHOW_AS = CATALOG.showAs.filter((s) => ["percentOfGrandTotal", "percentOfRowTotal", "percentOfColumnTotal"].includes(s));
-/** The number a format's example shows, by the kind of number the format is for. */
-const EXAMPLE = Object.freeze({ percent: 0.25, bytes: 1536000, "duration:h": 1.5, "duration:s": 3725 });
+/**
+ * The number a format's example shows, by the kind of number the format is for. Compact's is in the
+ * millions: German and Japanese do not shorten thousands, so 1234.5 would show as a plain number (#773).
+ */
+const EXAMPLE = Object.freeze({ percent: 0.25, compact: 1234567, bytes: 1536000, "duration:h": 1.5, "duration:s": 3725 });
 
 /** The quick choices of Top items, besides Off and a count of one's own. */
 export const TOP_COUNTS = Object.freeze([3, 5, 10]);

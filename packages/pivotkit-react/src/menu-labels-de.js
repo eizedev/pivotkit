@@ -244,7 +244,7 @@ export const de = {
         integer: "Ganze Zahl",
         currency: "Währung",
         percent: "Prozent",
-        compact: "Kompakt (1,2 Tsd.)",
+        compact: "Kompakt (1,2 Mio.)",
         bytes: "Bytes (KB, MB)",
         "duration:h": "Dauer aus Stunden",
         "duration:s": "Dauer aus Sekunden"
