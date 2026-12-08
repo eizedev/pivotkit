@@ -86,8 +86,8 @@ Release packages in this order. It follows their run-time dependencies.
   one commit. `npm view npm@<version> dist.integrity` prints the integrity. Take it on a machine you
   trust, not in a CI run: CI compares against it and cannot check it. A new major of npm can change
   `npm stage`: read its release notes first.
-- Check that every dependency is still maintained: its last release, an archived repository, an npm
-  deprecation, an announced successor. Name what you find in the pull request.
+- Check that every dependency is still maintained, as [CONTRIBUTING.md](CONTRIBUTING.md#dependencies)
+  says for a new one. Name what you find in the pull request.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
 - Paste the checklist below into the pull request's description and tick it.

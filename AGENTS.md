@@ -49,9 +49,8 @@ The root `package.json` lists the workspaces in build order. `npm run types` and
 
 ## Commands
 
-Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change):
-lint, types, growth, the unit tests of the package you changed and the browser specs your change
-touches, in Chromium. CI runs the rest. What CI runs, for reference:
+Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change).
+CI runs the rest. What CI runs, for reference:
 
 ```bash
 npm ci                 # install every workspace from the lock file
@@ -71,7 +70,9 @@ cut words only to pass a number. A pull request may raise these two limits itsel
 and names the raise with its measurement in the whole-change check:
 
 - a size budget (`SIZE_BUDGET_KIB` in a package's `build.js`) by up to 0.2 KiB
-- the docs total in `scripts/growth-baseline.json` by up to 2 %
+- the docs total (`docs.totalLines` in `scripts/growth-baseline.json`, written by
+  `node scripts/growth.js --update --accept-growth`) by up to 2 % over its value on main.
+  `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
 
 Any other raised baseline entry or budget, or a larger raise, waits for a maintainer's decision.
 
@@ -156,10 +157,8 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 
 - Docs describe the current state. History goes into changelogs, commits and pull requests.
 - A maintainer's change adds an `[Unreleased]` entry to the `CHANGELOG.md` of each package it changes.
-  From outside contributors an entry is welcome, not required; the maintainer adds a missing one
-  before the merge ([CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits)). An entry from a
-  contributor's pull request ends with the pull request and the name, after any issue link:
-  `([#787](<issue link>), [#801](<pull request link>), thanks @login)`.
+  From outside contributors an entry is welcome, not required. Format and what happens without one:
+  [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
 - Use Conventional Commits with the package as scope: `feat(core): ...`.
 - Describe a change people see on the one page that owns its topic. Rewrite that page's
   section instead of adding a paragraph beside the old one.
@@ -177,20 +176,24 @@ For agents and maintainers. See also [PRODUCT.md](PRODUCT.md#what-a-contribution
 
 - A review judges the product after the change, not the diff: whole files, pages and flows.
   It also asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
-- Whoever wrote a change does not review it. AI-written changes get an independent review before
-  the pull request. Findings come back as change requests.
+- Whoever wrote a change does not review it. An independent review is done by a person or a
+  separate AI session that did not write the change. A maintainer's AI-written change gets one
+  before the pull request; for outside contributors it is strongly recommended
+  ([PRODUCT.md](PRODUCT.md#what-a-contribution-delivers)). Findings come back as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed packages.
 - A change to what a caller may see gets an adversarial privacy review until it finds nothing new.
   Limits that cannot be closed go into `docs/privacy.md`.
 
 ### Merging
 
-Every pull request needs green CI on its exact head and an independent review before the merge.
+Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact head
+and an independent review before the merge.
 
 - `fix`, `docs`, `test` and `ci` pull requests, Dependabot updates, and small outside pull requests
-  that break nothing are merged once both are there.
-- A maintainer merges features, releases and changes to rule files: `AGENTS.md` files, `PRODUCT.md`,
-  `CONTRIBUTING.md`, `RELEASING.md` and the decision records.
+  that break nothing: a maintainer, or an agent working for one, merges them once both are there.
+- Features, releases and changes to rule files wait for a maintainer's own merge. Rule files are the
+  `AGENTS.md` files, `PRODUCT.md`, `CONTRIBUTING.md`, `RELEASING.md`, the pull request template and
+  the decision records.
 
 ### Issues
 
@@ -204,8 +207,8 @@ Every pull request needs green CI on its exact head and an independent review be
 - A changed MCP tool description or schema: the upgrading page says clients must reconnect.
 - A public interface change follows [docs/versioning.md](docs/versioning.md). Deprecate as [CONTRIBUTING.md](CONTRIBUTING.md#deprecate-something) says.
 - A product decision that changes PRODUCT.md updates it in the same pull request.
-- A far-reaching change to pivotkit-react or pivotkit-element is also checked in the PowerShell
-  Universal pivot module before a maintainer merges it. The criteria and the check:
+- A far-reaching change to pivotkit-react is also checked in the PowerShell Universal pivot module
+  (a host integration in its own repository) before a maintainer merges it. The criteria and the check:
   [A pivotkit change on PSU](https://github.com/eizedev/powershell-universal-components/blob/main/docs/development/pivotkit-changes.md).
   A maintainer's pull request says in one line whether it needs the check, and why.
   Outside contributors need not do this.

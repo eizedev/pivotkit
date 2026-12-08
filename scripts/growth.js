@@ -64,7 +64,7 @@ const DOCS_BUILD_OUTPUT = new Set(["playground", "schema", "assets"]);
  * look at the whole, and squeezing lines or cutting words to pass it makes the code or page worse.
  */
 const STOP = `Stop and read the whole of it; write what you found in the pull request's whole-change check (.github/PULL_REQUEST_TEMPLATE.md, "Whole-change check").`;
-const OR_RAISE = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the whole-change check and the maintainer's approval. Never merge lines or cut words only to pass the number.`;
+const OR_RAISE = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the whole-change check; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
 
 /** What to do when a guard fails, said once per guard. */
 const ADVICE = {
