@@ -347,6 +347,13 @@ function lineLabels(series, { width, height, grid, fontSize, pixelOf }) {
 }
 
 /**
+ * The chart's animation from --pk-duration: with reduced motion (0ms) neither the first draw nor a
+ * later update animates (#891); otherwise the first draw takes 400 ms and an update ECharts' own length.
+ * @param {{ getPropertyValue(name: string): string }} style
+ */
+const motionOf = (style) => (style.getPropertyValue("--pk-duration").trim() === "0ms" ? { animationDuration: 0, animationDurationUpdate: 0 } : { animationDuration: 400 });
+
+/**
  * Mark styles on top of the core's option: rounded bar ends, 2 px lines, tooltips in the theme, built
  * as DOM nodes (chart-tooltip.js) so a strict Content-Security-Policy allows them.
  * @param {any} option  toEChartsOption()'s
@@ -557,5 +564,5 @@ export function decorateOption(option, style, { height = 480, width = 800, categ
         }
     }
     const visualMap = readColor && Array.isArray(option.visualMap?.inRange?.color) ? { visualMap: { ...option.visualMap, inRange: { ...option.visualMap.inRange, color: heatmapColors(option.visualMap.inRange.color, readColor) } } } : {};
-    return { ...option, ...title, ...visualMap, tooltip, series, ...(axes.xAxis ? { xAxis: axes.xAxis } : {}), ...(axes.yAxis ? { yAxis: axes.yAxis } : {}), ...(legend ? { legend } : {}), ...(grid ? { grid } : {}), ...(slider ? { dataZoom: [slider] } : {}), animationDuration: style.getPropertyValue("--pk-duration").trim() === "0ms" ? 0 : 400, axisEvery };
+    return { ...option, ...title, ...visualMap, tooltip, series, ...(axes.xAxis ? { xAxis: axes.xAxis } : {}), ...(axes.yAxis ? { yAxis: axes.yAxis } : {}), ...(legend ? { legend } : {}), ...(grid ? { grid } : {}), ...(slider ? { dataZoom: [slider] } : {}), ...motionOf(style), axisEvery };
 }

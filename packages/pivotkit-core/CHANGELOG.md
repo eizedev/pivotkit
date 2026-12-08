@@ -6,6 +6,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Fixed
+
+- With reduced motion (`--pk-duration: 0ms`), `decorateOption` also sets `animationDurationUpdate: 0`,
+  so a chart that changes after its first draw no longer animates, for example a donut drawn anew
+  ([#891](https://github.com/eizedev/pivotkit/issues/891)).
+
 ## [0.13.0] - 2026-12-01
 
 ### Changed

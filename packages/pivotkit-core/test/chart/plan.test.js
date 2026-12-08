@@ -57,6 +57,18 @@ test("chartThemeFrom: the axis line takes --pk-chart-axis, else --pk-border, so 
     assert.equal(themeOf({ "--pk-border": "#444444", "--pk-chart-axis": "#222222" }).gridColor, "#444444", "the grid keeps its own tokens");
 });
 
+test("decorateOption: with --pk-duration 0ms (reduced motion) neither the first draw nor an update animates (#891)", () => {
+    const result = computePivot(data, view({ rows: ["Region"], values: [{ field: "Units", agg: "sum" }], chart: { type: "pie" } }));
+    const optionWith = (duration) => decorateOption(toEChartsOption(result, { theme: DEFAULT_THEME }), { getPropertyValue: (n) => (n === "--pk-duration" ? duration : "") });
+    const still = optionWith("0ms");
+    assert.equal(still.animationDuration, 0);
+    assert.equal(still.animationDurationUpdate, 0);
+    // with motion: the first draw's length, an update ECharts' own
+    const moving = optionWith("180ms");
+    assert.equal(moving.animationDuration, 400);
+    assert.equal(moving.animationDurationUpdate, undefined);
+});
+
 test("decorateOption: readColor keeps a heatmap's colours ECharts can mix; an end it reads no colour for takes DEFAULT_THEME's (#386)", () => {
     const tokens = { "--pk-heat-low": "oklch(0.95 0.03 250)", "--pk-heat-high": "#003366" };
     const style = { getPropertyValue: (n) => tokens[n] ?? "" };
