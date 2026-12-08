@@ -6,7 +6,8 @@
  * value with the colour scale that did not fit is gone, the legend has a place of the user's choice.
  * Undo back to the loaded view brings the line back. Pure, tested without a DOM.
  *
- * The lines come from the issues normalize() reported for that view (unusedNotes).
+ * The lines come from the issues normalize() reported for that view (unusedNotes), then from what
+ * computePivot() reported for the view shown (warningLines).
  */
 
 const PATH = /^([A-Za-z]+)(?:\[(\d+)\])?(?:\.([A-Za-z]+))?/;
@@ -69,3 +70,22 @@ export function stillApplies(note, loaded, shown) {
  * @returns {{ issue: import("pivotkit-core").Issue, raw: unknown }[]}
  */
 export const unusedNotes = (issues, raw) => issues.filter((i) => (i.code ?? (i.message === "unknown key" ? "unknownKey" : "")) !== "unknownKey" || !["name", "description"].includes(i.path)).map((issue) => ({ issue, raw }));
+
+/** An issue's identity in the warning: the part it names and what it says. */
+const issueKey = (/** @type {{ path?: string, message: string }} */ issue) => JSON.stringify([issue.path ?? "", issue.message]);
+
+/**
+ * The warning's lines: those of the view given that still apply to the view shown, then the issues
+ * computePivot() reported for the view shown that are not among them already. A warning whose part
+ * stays in the view (a name of fieldLabels that another field has too) is reported for the view
+ * given and again for the view shown: it is one line (#729).
+ * @param {{ notes: import("./unused.jsx").UnusedNote[], loaded: Record<string, any> | null }} given  the view given's lines and that view, normalized
+ * @param {Record<string, any>} shown  the view shown, normalized
+ * @param {import("pivotkit-core").Issue[]} resultIssues  computePivot()'s for the view shown
+ * @returns {import("./unused.jsx").UnusedNote[]}
+ */
+export function warningLines(given, shown, resultIssues) {
+    const lines = given.notes.filter((n) => stillApplies(n, given.loaded, shown));
+    const said = new Set(lines.flatMap((n) => ("issue" in n ? [issueKey(n.issue)] : [])));
+    return [...lines, ...resultIssues.filter((issue) => !said.has(issueKey(issue))).map((issue) => ({ issue, raw: shown }))];
+}

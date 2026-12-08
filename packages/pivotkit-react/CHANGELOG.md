@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
+  the warning's heading counts it once. The report listed it for the view as given and again for the
+  view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added
