@@ -5,7 +5,7 @@
  */
 
 import React from "react";
-import { SHORTCUTS } from "./tip-state.js";
+import { SHORTCUTS } from "./shortcut-keys.js";
 
 /**
  * "Ctrl + Z" (⌘ on a Mac) and what each shortcut does; pasting data only where the report loads data.
