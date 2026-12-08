@@ -84,7 +84,7 @@ Every decision is measured against these. When two conflict, the earlier one win
   [docs/browser-support.md](docs/browser-support.md).
 - pivotkit puts building a report on a desktop screen with a mouse or trackpad first. It also runs
   on tablets and phones, for example to look at a finished report. Every change keeps working on
-  narrow screens; [browser support](docs/browser-support.md#phones-and-touch) has the details. When
+  narrow screens. [Browser support](docs/browser-support.md#phones-and-touch) has the details. When
   one layout cannot serve both well, the desktop layout wins, but nothing breaks on a narrow
   screen and every action stays reachable.
 - This page changes through an issue first. The maintainer decides. An idea that does not fit may
