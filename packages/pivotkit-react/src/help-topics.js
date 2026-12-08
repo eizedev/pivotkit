@@ -897,7 +897,7 @@ function linkable(href) {
     try {
         // the parser drops spaces and tabs and reads "\" as "/": judge where the address leads
         const { host } = new URL(/** @type {string} */ (href), "https://relative.invalid/");
-        return typeof href === "string" && !/^[^?#]*\\/.test(href) && (/^https?:\/\//i.test(href) || (host === "relative.invalid" && !/^[^/?#]*:/.test(href)));
+        return typeof href === "string" && !/^[^?#]*\\/.test(href) && (/^\s*https?:\/\//i.test(href) || (host === "relative.invalid" && !/^[^/?#]*:/.test(href)));
     } catch {
         return false;
     }

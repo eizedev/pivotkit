@@ -376,7 +376,7 @@ test("a relative docs address stays on the page's host: one starting with // or 
         assert.equal(warnings(() => helpLinkOf(undefined, href, "en", site)).value, null, href);
     }
     // on the page's host, or http(s) with a host: still links
-    assert.deepEqual(["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", "http://wiki.example/a\\b?c\\d"].map((href) => docsHref({ ...vpn, docs: href }, undefined, site)), ["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", null]);
+    assert.deepEqual(["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", " https://wiki.example/vpn", "http://wiki.example/a\\b?c\\d"].map((href) => docsHref({ ...vpn, docs: href }, undefined, site)), ["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", " https://wiki.example/vpn", null]);
 });
 
 test("a docs link's German text says English only on the pivotkit docs site: the default and a function's pivotkit page, not the host's base or pages", () => {
