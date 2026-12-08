@@ -1,19 +1,21 @@
 /*
  * Whether a line of text fits its box whole: the zones' folded summary shows its list of fields where
- * it fits, else a count (zones.jsx). The text is measured whole each time it changes, before the
- * first paint; a resize of the box compares the width it needed with the width the box has now.
+ * it fits, else a count (zones.jsx). The text's own width is measured each time it shows whole, before
+ * the first paint; a resize of the box compares that width with the width the box has now.
  */
 
 import { useRef, useState } from "react";
 import { useIsoLayoutEffect } from "./iso.js";
 
 /**
- * @param {React.RefObject<HTMLElement | null>} box  the line, one line high (white-space: nowrap) and
- *   as wide as its place gives it, not as its text
+ * @param {React.RefObject<HTMLElement | null>} box  the line: one line high, as wide as its place
+ *   gives it (so its own widths say nothing about the text)
+ * @param {React.RefObject<HTMLElement | null>} text  the whole text inside it, inline, as wide as the
+ *   text; there while the text shows
  * @param {string} key  the text: a new one is shown and measured whole first
  * @returns {boolean}  true while the whole text fits
  */
-export function useFits(box, key) {
+export function useFits(box, text, key) {
     const [state, setState] = useState({ key, fits: true });
     // the width the whole text needs, measured while it showed
     const need = useRef(0);
@@ -23,11 +25,12 @@ export function useFits(box, key) {
         if (!el) {
             return undefined;
         }
-        if (fits) {
-            need.current = el.scrollWidth;
+        if (fits && text.current) {
+            need.current = text.current.getBoundingClientRect().width;
         }
         const check = () => {
-            const now = need.current <= el.clientWidth;
+            // half a pixel for rounding: clientWidth is whole pixels
+            const now = need.current <= el.clientWidth + 0.5;
             setState((old) => (old.key === key && old.fits === now ? old : { key, fits: now }));
         };
         check();

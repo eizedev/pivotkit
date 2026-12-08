@@ -164,8 +164,8 @@ body {
     }
 
     /* the choices in two rows, not three, so the report starts higher on a phone: Data and Rows a
-       quarter each, Start, Language and Theme a half, so "Empty report" fits in its select. A row
-       without Rows lets Data take the rest. */
+       quarter each, Start, Language and Theme a half, so "Empty report" fits in its select. Without
+       Rows (a real data set), Data and Start share the quarter left. */
     .pg-controls {
         gap: 8px;
         width: 100%;

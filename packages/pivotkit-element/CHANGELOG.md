@@ -10,8 +10,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - The folded line beside **Fields in the report** shows a count of fields where the list would be
   cut. See pivotkit-react's changelog ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
-- The first load's budget rises from 183.1 to 183.3 KiB gzip, for the count and the narrow skeleton
-  ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+- The first load's budget rises from 183.1 to 183.3 KiB gzip. The count adds 0.2 KiB (182.8 to
+  183.0 KiB), and the narrow skeleton of [#683](https://github.com/eizedev/pivotkit/issues/683)
+  about as much.
 
 ## [0.14.0] - 2026-12-07
 

@@ -301,7 +301,9 @@ function SectionHead({ entries, labels, locale, id, open, onFold, onSwap, canSwa
     const parts = layoutSummary(entries, labels);
     const text = parts.length ? parts.map((p) => `${p.title}: ${p.fields}`).join(" · ") : labels.layoutEmpty;
     const line = useRef(/** @type {HTMLSpanElement | null} */ (null));
-    const fits = useFits(line, open ? "" : text);
+    const whole = useRef(/** @type {HTMLSpanElement | null} */ (null));
+    // the empty sentence stays a sentence, cut with "…"; only a list of fields becomes a count
+    const fits = useFits(line, whole, open || !parts.length ? "" : text);
     return (
         <div className="pk-section-row">
             <button
@@ -326,21 +328,25 @@ function SectionHead({ entries, labels, locale, id, open, onFold, onSwap, canSwa
                 <span className="pk-grow" />
             ) : (
                 // the button's description and a larger target for the pointer; the keys use the button
-                <span ref={line} id={`${own}-s`} className="pk-section-sub" onClick={onFold} data-testid="zones-sub">
+                <span ref={line} id={`${own}-s`} className="pk-section-sub" title={text} onClick={onFold} data-testid="zones-sub">
                     {!fits ? (
-                        // the count shows, the whole summary stays the button's description
+                        // the count shows, the whole summary stays the button's description and the tooltip
                         <>
                             <span className="pk-sr">{text}</span>
-                            <span aria-hidden="true">{layoutCount(entries, labels, locale)}</span>
+                            <span aria-hidden="true" data-testid="zones-count">
+                                {layoutCount(entries, labels, locale)}
+                            </span>
                         </>
                     ) : parts.length ? (
-                        parts.map((p, i) => (
-                            <React.Fragment key={p.zone}>
-                                {/* read too: the description is the line as it shows */}
-                                {i ? " · " : null}
-                                <span className="pk-zones-summary-zone">{p.title}:</span> {p.fields}
-                            </React.Fragment>
-                        ))
+                        <span ref={whole}>
+                            {parts.map((p, i) => (
+                                <React.Fragment key={p.zone}>
+                                    {/* read too: the description is the line as it shows */}
+                                    {i ? " · " : null}
+                                    <span className="pk-zones-summary-zone">{p.title}:</span> {p.fields}
+                                </React.Fragment>
+                            ))}
+                        </span>
                     ) : (
                         labels.layoutEmpty
                     )}

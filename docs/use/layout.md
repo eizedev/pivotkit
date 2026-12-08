@@ -120,7 +120,8 @@ The report adapts to its own width, not the window's.
 A low report, such as one in a small card or on a phone, starts with its zones folded. The heading
 **Fields in the report** stays, and next to it, in the same line, what is placed: "Rows: Team ·
 Columns: Priority · Values: Count of Ticket". Where that line would be cut, such as on a phone, it
-says how many fields are placed, "3 fields"; pointing at it shows the whole line. At most one tip shows.
+says how many fields are placed instead, "3 fields". With a mouse, point at it to read the whole line;
+on a touch screen, open the zones. At most one tip shows.
 
 A click on the heading opens the zones again.
 
@@ -130,8 +131,8 @@ A click on the heading opens the zones again.
     - A click on the heading or on what is placed folds or opens the zones. The chevron on its left
       turns.
     - The **i** next to the heading says what the section is for.
-    - The heading row is one line on every screen. On a phone, what is placed is cut with "…"; point at
-      the heading to read it whole.
+    - The heading row is one line on every screen. Where what is placed does not fit, it shows as a
+      count of fields.
     - **Swap rows and columns** sits at the right end of the heading row. It works while the zones are
       folded too.
     - A drag from the field list or the table opens the zones while it lasts.

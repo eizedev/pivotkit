@@ -443,7 +443,7 @@ test("a narrow report: the same single row, the count of fields in place of a cu
     const summary = "Rows: Region, Country · Columns: Category · Values: Sum of Revenue";
     const sub = page.getByTestId("zones-sub");
     // what shows: the count, whole, on one line
-    await expect(sub.locator('[aria-hidden="true"]')).toHaveText(TEXTS.layoutCount.other.replace("{count}", "4"));
+    await expect(page.getByTestId("zones-count")).toHaveText(TEXTS.layoutCount.other.replace("{count}", "4"));
     const line = await sub.evaluate((el) => ({ lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), cut: el.scrollWidth > el.clientWidth }));
     expect(line).toEqual({ lines: 1, cut: false });
     // the whole summary stays the button's description and title
@@ -456,11 +456,16 @@ test("a narrow report: the same single row, the count of fields in place of a cu
     expect(row.height).toBeLessThanOrEqual(36);
     // in German too, in its plural form
     await page.getByTestId("pg-lang").selectOption("de");
-    await expect(sub.locator('[aria-hidden="true"]')).toHaveText(de.layoutCount.other.replace("{count}", "4"));
+    await expect(page.getByTestId("zones-count")).toHaveText(de.layoutCount.other.replace("{count}", "4"));
     // where the whole summary fits (a wide report, low, so its zones stay folded), it shows in place of the count
     await page.setViewportSize({ width: 1440, height: 560 });
     await expect(sub).toContainText(`${de.zones.rows}: Region, Country · ${de.zones.cols}: Category`);
-    await expect(sub.locator('[aria-hidden="true"]')).toHaveCount(0);
+    await expect(page.getByTestId("zones-count")).toHaveCount(0);
+    // narrower, where the line still fits: it stays whole (the width it needs, not the box it had)
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await expect(sub).toContainText(`${de.zones.rows}: Region, Country`);
+    await expect(page.getByTestId("zones-count")).toHaveCount(0);
+    expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test("the host's zones start state: folded or open over the report's height; the user's click wins until the start state changes", async ({ page }) => {

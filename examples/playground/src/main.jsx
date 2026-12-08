@@ -43,7 +43,8 @@ const IMPORT = params.get("import") !== "off"
 const LINK_PARAM = `pivot-${STORAGE_KEY}`;
 
 // the page's own texts in the report's two languages (the report has its own); the data sets' names
-// and the start questions stay English: they are the data's, and the questions' slugs are in the address
+// and the start questions stay English (lang="en"): they are the data's, and the questions' slugs are
+// in the address
 const TEXTS = {
     en: {
         data: "Data",
@@ -270,7 +271,7 @@ function App() {
                     <div>
                         <h1>pivotkit playground</h1>
                         {file !== null ? (
-                            <p data-testid="pg-file">{t.file.replace("{file}", file)}</p>
+                            <p data-testid="pg-file">{t.file.replace("{file}", () => file)}</p>
                         ) : source ? (
                             <p data-testid="pg-source">
                                 {t.source} <a href={source.href} target="_blank" rel="noopener">{source.text}</a>, <a href={source.licenceHref} target="_blank" rel="noopener">{source.licence}</a>
@@ -288,10 +289,10 @@ function App() {
                         <select value={file !== null ? "" : dataset} onChange={(e) => { history.replaceState(history.state, "", address({ data: e.target.value, start: null, preset: null, rows: null, empty: null }, { keepView: false })); setDataset(e.target.value); setPreset(0); setSwitched(null); setPublished(stored(`pivotkit-published-${e.target.value}`, [])); setFile(null); }} data-testid="pg-dataset">
                             {file !== null ? <option value="" disabled>{file}</option> : null}
                             <optgroup label={t.real}>
-                                {Object.keys(REAL).map((k) => <option key={k} value={k}>{DATASETS[k].label}</option>)}
+                                {Object.keys(REAL).map((k) => <option key={k} value={k} lang="en">{DATASETS[k].label}</option>)}
                             </optgroup>
                             <optgroup label={t.generated}>
-                                {["tickets", "sales", "assets"].map((k) => <option key={k} value={k}>{DATASETS[k].label}</option>)}
+                                {["tickets", "sales", "assets"].map((k) => <option key={k} value={k} lang="en">{DATASETS[k].label}</option>)}
                             </optgroup>
                         </select>
                     </label>
@@ -307,7 +308,7 @@ function App() {
                         {t.start}
                         <select value={preset} onChange={(e) => { const p = Number(e.target.value); history.replaceState(history.state, "", address({ start: p < 0 ? "empty" : slug(presets[p].name), preset: null, empty: null }, { keepView: false })); setPreset(p); setSwitched(null); }} data-testid="pg-preset">
                             <option value={-1}>{t.empty}</option>
-                            {presets.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+                            {presets.map((p, i) => <option key={p.name} value={i} lang="en">{p.name}</option>)}
                         </select>
                     </label>}
                     <label className="pg-wide">
