@@ -360,3 +360,20 @@ test("a date value before year 0 or after 9999 is written in its signed ISO form
     const plain = computePivot(encode([{ D: "0002-01-08T10:30" }]), { values: [{ field: "D", agg: "max" }] });
     assert.equal(toCsv(toGrid(plain)).split(/\r?\n/)[1], "Grand Total,0002-01-08 10:30:00");
 });
+
+test("toXlsx gives the same bytes for the same grid at any time of day and on any day (#163)", (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-03-01T08:00:00Z") });
+    const first = toXlsx(grid, { sheetName: "Sales" });
+    t.mock.timers.setTime(new Date("2026-11-15T17:42:13Z").getTime());
+    const later = toXlsx(grid, { sheetName: "Sales" });
+    assert.deepEqual(later, first);
+    // every entry is dated 1980-01-01 00:00: DOS date 0x21 (year 0 from 1980, month 1, day 1), time 0.
+    // The local file headers are read; the central directory repeats their dates
+    const view = new DataView(first.buffer, first.byteOffset, first.byteLength);
+    const dates = [];
+    for (let at = 0; at + 30 <= first.length && view.getUint32(at, true) === 0x04034b50; at += 30 + view.getUint16(at + 26, true) + view.getUint16(at + 28, true) + view.getUint32(at + 18, true)) {
+        dates.push([view.getUint16(at + 12, true), view.getUint16(at + 10, true)]);
+    }
+    assert.equal(dates.length, Object.keys(unzipSync(first)).length);
+    assert.ok(dates.every(([date, time]) => date === 0x21 && time === 0));
+});

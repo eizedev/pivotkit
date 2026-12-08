@@ -137,7 +137,14 @@ function sqref(cells) {
 }
 
 /**
- * The grid as an .xlsx workbook.
+ * The modification time of every entry of the workbook: 1980-01-01 00:00, the earliest a ZIP holds.
+ * The time of the call would make the same grid a different file on every call (#163). Made from
+ * local fields, as fflate writes the local ones: the same bytes in every time zone.
+ */
+const entryTime = () => new Date(1980, 0, 1);
+
+/**
+ * The grid as an .xlsx workbook, the same bytes for the same grid and options.
  * @param {import("./grid.js").Grid} grid  from toGrid()
  * @param {{ sheetName?: string, theme?: { colorScale?: string[], dataBar?: string }, dataAsOf?: string }} [options]
  *   theme: colours (#rgb or #rrggbb) for conditional formats whose view names none; colorScale two or
@@ -276,6 +283,6 @@ export function toXlsx(grid, options) {
     for (const [path, content] of Object.entries(files)) {
         zipped[path] = strToU8(content);
     }
-    return zipSync(zipped, { level: 6 });
+    return zipSync(zipped, { level: 6, mtime: entryTime() });
 }
 

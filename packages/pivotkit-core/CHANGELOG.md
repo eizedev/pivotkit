@@ -6,6 +6,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Fixed
+
+- `toXlsx` and `rowsToXlsx` give the same bytes for the same grid and options on every call. Every
+  file in the workbook is dated 1980-01-01, the earliest date a ZIP file holds, not the time of the call, so
+  a workbook can be compared by its hash ([#163](https://github.com/eizedev/pivotkit/issues/163)).
+
 ## [0.13.0] - 2026-12-01
 
 ### Changed
