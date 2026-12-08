@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A field description's **Learn more**, in the field's "i" and at the top of a chip's menu, tells a
+  screen reader that it opens a new tab, as the help's links do: its name ends in "(opens in a new tab)",
+  in German "(öffnet in einem neuen Tab)". The text is the new label `newTab`, which the help's links
+  use as well ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added

@@ -237,7 +237,7 @@ test("a question opens its answer as a level with Back: steps, Show me, the docs
     await expect(docs).toHaveAttribute("href", /\/use\/filters\/#top-n$/);
     await expect(docs).toHaveAttribute("target", "_blank");
     // the arrow is hidden from screen readers: the name says the new tab in words
-    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ${HELP_TEXTS.en.newTab}`);
+    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ${TEXTS.newTab}`);
     // Escape: back to the list, the focus on the question; again: closed, the focus on the button
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("help-top-n")).toBeFocused();

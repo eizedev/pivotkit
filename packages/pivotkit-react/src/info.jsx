@@ -24,6 +24,22 @@ const LEAVE_DELAY = 250;
 const WAY_TIME = 1500;
 
 /**
+ * A description's "Learn more", after a space: it opens a new tab, and a screen reader hears so.
+ * @param {{ href?: string, labels: import("./labels.js").UiLabels }} props
+ */
+export function LearnMore({ href, labels }) {
+    return href ? (
+        <>
+            {" "}
+            <a href={href} target="_blank" rel="noopener noreferrer" className="pk-learn-more">
+                {labels.learnMore}
+                <span className="pk-sr"> {labels.newTab}</span>
+            </a>
+        </>
+    ) : null;
+}
+
+/**
  * The description and its link.
  * @param {{ info: { description: string, href?: string }, labels: import("./labels.js").UiLabels, link?: boolean, className?: string }} props
  */
@@ -31,14 +47,7 @@ export function FieldDescription({ info, labels, link = true, className = "pk-fi
     return (
         <p className={className}>
             <span>{info.description}</span>
-            {link && info.href ? (
-                <>
-                    {" "}
-                    <a href={info.href} target="_blank" rel="noopener noreferrer" className="pk-learn-more">
-                        {labels.learnMore}
-                    </a>
-                </>
-            ) : null}
+            {link ? <LearnMore href={info.href} labels={labels} /> : null}
         </p>
     );
 }
