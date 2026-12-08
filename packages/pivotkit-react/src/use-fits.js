@@ -1,7 +1,8 @@
 /*
  * Whether a line of text fits its box whole: the zones' folded summary shows its list of fields where
- * it fits, else a count (zones.jsx). The text's own width is measured each time it shows whole, before
- * the first paint; a resize of the box compares that width with the width the box has now.
+ * it fits, else a count (zones.jsx). The text's own width is measured while it shows whole, before the
+ * first paint and whenever it changes (a font that loads); a resize of the box compares that width
+ * with the width the box has now. use-tabs-fit.js measures the tabs' long form the same way.
  */
 
 import { useRef, useState } from "react";
@@ -25,10 +26,14 @@ export function useFits(box, text, key) {
         if (!el) {
             return undefined;
         }
-        if (fits && text.current) {
-            need.current = text.current.getBoundingClientRect().width;
+        // no text to measure (the key of a line that never turns into a count): it always fits
+        if (fits) {
+            need.current = text.current ? text.current.getBoundingClientRect().width : 0;
         }
         const check = () => {
+            if (text.current) {
+                need.current = text.current.getBoundingClientRect().width;
+            }
             // half a pixel for rounding: clientWidth is whole pixels
             const now = need.current <= el.clientWidth + 0.5;
             setState((old) => (old.key === key && old.fits === now ? old : { key, fits: now }));
@@ -39,6 +44,9 @@ export function useFits(box, text, key) {
         }
         const ro = new ResizeObserver(check);
         ro.observe(el);
+        if (text.current) {
+            ro.observe(text.current);
+        }
         return () => ro.disconnect();
     }, [key, fits]);
     return fits;

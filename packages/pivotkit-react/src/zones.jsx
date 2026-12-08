@@ -302,8 +302,9 @@ function SectionHead({ entries, labels, locale, id, open, onFold, onSwap, canSwa
     const text = parts.length ? parts.map((p) => `${p.title}: ${p.fields}`).join(" · ") : labels.layoutEmpty;
     const line = useRef(/** @type {HTMLSpanElement | null} */ (null));
     const whole = useRef(/** @type {HTMLSpanElement | null} */ (null));
-    // the empty sentence stays a sentence, cut with "…"; only a list of fields becomes a count
-    const fits = useFits(line, whole, open || !parts.length ? "" : text);
+    // the empty sentence has no measured text, so it stays a sentence, cut with "…"; only a list of
+    // fields becomes a count
+    const fits = useFits(line, whole, open ? "" : text);
     return (
         <div className="pk-section-row">
             <button

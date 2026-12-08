@@ -435,6 +435,7 @@ the layout:
 | `zone-section` | the section "Fields in the report" |
 | `layout-summary` | its fold button, with `aria-expanded` |
 | `zones-sub` | what is placed, after the heading while folded |
+| `zones-count` | in its place, the count of fields where the line would be cut |
 | `zones-info` | the section's "i" |
 | `swap` | Swap rows and columns, at the end of the heading row |
 | `add-field-<zone>` | "+ Add" of a zone: `add-field-filters`, `add-field-cols`, `add-field-rows`, `add-field-values` |

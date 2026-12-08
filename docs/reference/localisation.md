@@ -35,8 +35,8 @@ source, they live in `src/labels.js`, `src/labels-de.js`, `src/menu-labels.js`,
 
 The texts of the tabs and the zones' section are `table`, `chart`, `tableSettings`, `chartSettings`,
 `zonesTitle`, `zonesHint` and `more`. The folded line says `layoutEmpty` with no field placed, and
-`layoutCount` where the line of fields would be cut, a count with plural forms like `rowsCount`. "+ Add" in each zone is `addField`, named by `addFieldTo`; its
-menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' status line says
+`layoutCount` where the line of fields would be cut, a count with plural forms like `rowsCount`.
+"+ Add" in each zone is `addField`, named by `addFieldTo`; its menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' status line says
 `steps.added` ("{field} added to {zone}") or `movedFrom` ("{field} moved from {from} to {zone}").
 `steps.added` is a key inside `steps`, the texts of "Undone: …": set it as
 `labels: { steps: { added: "…" } }`. A field list entry names the zones its field is in:

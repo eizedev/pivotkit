@@ -466,6 +466,22 @@ test("a narrow report: the same single row, the count of fields in place of a cu
     await expect(sub).toContainText(`${de.zones.rows}: Region, Country`);
     await expect(page.getByTestId("zones-count")).toHaveCount(0);
     expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // a phone again: the count again
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId("zones-count")).toHaveText(de.layoutCount.other.replace("{count}", "4"));
+});
+
+test("a narrow report emptied after its count showed: folded, it says no field is placed, never a count of none (#1177)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("?data=sales&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    await expect(page.getByTestId("zones-count")).toBeVisible();
+    await toolbar(page, "new-report");
+    const fold = page.getByTestId("layout-summary");
+    if ((await fold.getAttribute("aria-expanded")) === "true") await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("zones-sub")).toHaveText(TEXTS.layoutEmpty);
+    await expect(page.getByTestId("zones-count")).toHaveCount(0);
 });
 
 test("the host's zones start state: folded or open over the report's height; the user's click wins until the start state changes", async ({ page }) => {

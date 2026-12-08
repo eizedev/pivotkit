@@ -11,7 +11,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - The folded line beside **Fields in the report** shows how many fields are placed ("4 fields",
   "4 Felder") where the list of zones and fields would be cut, such as on a phone. Where the list
   fits, it shows as before. The whole list is the line's tooltip and what a screen reader reads.
-  New label `layoutCount` with plural forms ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+  New label `layoutCount` with plural forms, and the count's test id `zones-count` ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
 
 ## [0.14.0] - 2026-12-07
 
