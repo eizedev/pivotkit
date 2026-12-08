@@ -189,9 +189,8 @@ For agents and maintainers. See also [PRODUCT.md](PRODUCT.md#what-a-contribution
 Maintainers are listed in `.github/CODEOWNERS`. Every pull request needs green CI on its exact head
 and an independent review before the merge.
 
-- `fix`, `docs`, `test` and `ci` pull requests, Dependabot updates, and small outside pull requests
-  that break nothing: a maintainer, or an agent working for one, merges them once both are there.
-- Features, releases and changes to rule files wait for a maintainer's own merge. Rule files are the
+- A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
+- Releases and changes to rule files wait for a maintainer's own merge. Rule files are the
   `AGENTS.md` files, `PRODUCT.md`, `CONTRIBUTING.md`, `RELEASING.md`, the pull request template and
   the decision records.
 
