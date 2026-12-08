@@ -6,6 +6,7 @@
  * busy one: aria-busy would hold the announcement back); the shapes are hidden from assistive technology.
  * Its frame has the report's width class (data-pk-size), so it lays out as the report at that width:
  * on a phone no field list (a closed drawer there), the zones in one column, the toolbar wrapping.
+ * Where the report will start with its zones folded, one line takes their place.
  */
 
 import React from "react";
@@ -15,9 +16,9 @@ const ROWS = 6;
 
 /**
  * The whole report waiting (`full`), or only its result area (the report is there, its data reloads).
- * @param {{ text: string, full?: boolean }} props
+ * @param {{ text: string, full?: boolean, folded?: boolean }} props  folded: the zones as one line
  */
-export function Skeleton({ text, full = false }) {
+export function Skeleton({ text, full = false, folded = false }) {
     const rows = (
         <div className="pk-skel-table" aria-hidden="true">
             {Array.from({ length: ROWS }, (_, i) => (
@@ -50,9 +51,7 @@ export function Skeleton({ text, full = false }) {
                             <span className="pk-skel pk-skel-btn" />
                         </div>
                         <div className="pk-skel-zones">
-                            {Array.from({ length: 4 }, (_, i) => (
-                                <span key={i} className="pk-skel pk-skel-zone" />
-                            ))}
+                            {folded ? <span className="pk-skel pk-skel-fold" /> : Array.from({ length: 4 }, (_, i) => <span key={i} className="pk-skel pk-skel-zone" />)}
                         </div>
                         {rows}
                     </div>

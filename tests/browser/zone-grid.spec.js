@@ -215,29 +215,51 @@ test("1440: the skeleton's places of the zones take the same 2×2 grid", async (
     for (const place of b) expect(Math.abs(place.w - b[0].w)).toBeLessThan(0.5);
 });
 
-test("390: the skeleton lays out as the narrow report: no field list, the zones' places in one column across its width (#683)", async ({ page }) => {
+/** The skeleton at 390 px on the host page, held on the page's clock: its frame, main column, toolbar and zone places. */
+async function phoneSkeleton(page, query) {
     await page.setViewportSize({ width: 390, height: 844 });
     // the host's 800 ms run on the page's clock: the skeleton stays until the test lets them pass
     await page.clock.install();
-    await page.goto("pages/host.html?loading");
+    await page.goto(`pages/host.html?loading${query}`);
     const skeleton = page.getByTestId("skeleton");
     await expect(skeleton).toBeVisible();
     await expect(page.locator(".pk-root", { has: skeleton })).toHaveAttribute("data-pk-size", "narrow");
     await expect(page.locator(".pk-skel-panel")).toBeHidden();
-    const { frame, main, places } = await skeleton.evaluate((el) => {
-        const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; };
-        return { frame: box(el), main: box(el.querySelector(".pk-skel-main")), places: [...el.querySelectorAll(".pk-skel-zone")].map(box) };
+    return skeleton.evaluate((el) => {
+        const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, right: r.right }; };
+        const all = (q) => [...el.querySelectorAll(q)].map(box);
+        return { frame: box(el), main: box(el.querySelector(".pk-skel-main")), buttons: all(".pk-skel-toolbar .pk-skel"), places: all(".pk-skel-zone"), folds: all(".pk-skel-fold") };
     });
-    // the main column takes the report's width, less its narrow padding
+}
+
+/** No field list beside the main column, and the toolbar wraps inside the frame. */
+function expectNarrow({ frame, main, buttons }) {
     expect(main.w).toBeGreaterThan(frame.w - 1);
+    for (const b of buttons) expect(b.right).toBeLessThanOrEqual(frame.right + 0.5);
+    expect(new Set(buttons.map((b) => Math.round(b.y))).size).toBeGreaterThan(1);
+}
+
+test("390: the skeleton lays out as the narrow report: no field list, the toolbar wrapping, the zones folded to one line as the low report starts them (#683)", async ({ page }) => {
+    const shapes = await phoneSkeleton(page, "");
+    expectNarrow(shapes);
+    expect(shapes.places).toHaveLength(0);
+    expect(shapes.folds).toHaveLength(1);
+    expect(shapes.folds[0].w).toBeGreaterThan(shapes.frame.w - 20);
+    // the report it waits for: the same width class, its zones folded
+    await page.clock.runFor(1000);
+    await expect(page.getByTestId("skeleton")).toHaveCount(0);
+    await expect(page.locator(".pk-root")).toHaveAttribute("data-pk-size", "narrow");
+    await expect(page.getByTestId("layout-summary")).toHaveAttribute("aria-expanded", "false");
+});
+
+test("390, zones open by the host: the skeleton's zone places in one column across its width (#683)", async ({ page }) => {
+    const shapes = await phoneSkeleton(page, "&zonesopen");
+    expectNarrow(shapes);
+    const { frame, places } = shapes;
     expect(places).toHaveLength(4);
     for (const [i, place] of places.entries()) {
         expect(Math.abs(place.x - places[0].x)).toBeLessThan(0.5);
         expect(place.w).toBeGreaterThan(frame.w - 20);
         if (i) expect(place.y).toBeGreaterThan(places[i - 1].y);
     }
-    // the report it waits for has the same width class
-    await page.clock.runFor(1000);
-    await expect(skeleton).toHaveCount(0);
-    await expect(page.locator(".pk-root")).toHaveAttribute("data-pk-size", "narrow");
 });

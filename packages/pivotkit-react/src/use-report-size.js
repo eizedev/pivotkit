@@ -2,7 +2,7 @@
  * The report's size classes, from its own box, not the window: the width class ("narrow", "medium",
  * "wide", data-pk-size) and whether it is low (short), which folds the zones (use-zone-fold.js). Also
  * the report's least height (useFitHeight) and Enlarge and Full screen (useBigResult), which the
- * height check reads. The skeleton's frame takes the width class alone (useSizeClass).
+ * height check reads. The skeleton's frame takes the classes alone (useSizeClass).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -127,27 +127,35 @@ function watchSize(el, { fit, checkLow, setSize, setMeasuredShort, setShort }) {
 }
 
 /**
- * The width class alone, for the report's frame while it waits (the skeleton): the same classes as
- * the report, set before the first paint and on every resize, so the skeleton lays out as the report
- * will at that width.
+ * The size classes alone, for the report's frame while it waits (the skeleton): the width class and
+ * whether the report is low, by the same rules as the report, set before the first paint and on every
+ * resize, so the skeleton lays out as the report will. watchSize does more for the report itself (what
+ * the open zones need, waiting while the user works in them), so it keeps its own observer.
  * @param {React.RefObject<HTMLElement | null>} root  the frame's root
+ * @returns {{ size: "narrow" | "medium" | "wide", short: boolean }}
  */
 export function useSizeClass(root) {
-    const [size, setSize] = useState("wide");
+    const [classes, setClasses] = useState(/** @type {{ size: "narrow" | "medium" | "wide", short: boolean }} */ ({ size: "wide", short: false }));
     useIsoLayoutEffect(() => {
         const el = root.current;
         if (!el) {
             return undefined;
         }
-        setSize(sizeOf(el.getBoundingClientRect().width));
+        const measure = () => {
+            const box = el.getBoundingClientRect();
+            const size = sizeOf(box.width);
+            const short = compactAt(size, box.height);
+            setClasses((old) => (old.size === size && old.short === short ? old : { size, short }));
+        };
+        measure();
         if (typeof ResizeObserver !== "function") {
             return undefined;
         }
-        const ro = new ResizeObserver(([entry]) => setSize(sizeOf(entry.contentRect.width)));
+        const ro = new ResizeObserver(measure);
         ro.observe(el);
         return () => ro.disconnect();
     }, []);
-    return size;
+    return classes;
 }
 
 /**
