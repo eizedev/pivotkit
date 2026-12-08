@@ -25,8 +25,9 @@ async function pasteOn(target, text, html = "") {
             clipboard.setData("text/html", h);
         }
         const event = new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true, composed: true });
-        // an engine whose ClipboardEvent constructor leaves clipboardData out gets it set
-        if (!event.clipboardData) {
+        // an engine whose ClipboardEvent constructor leaves clipboardData out, or (Firefox) hands the
+        // page an empty copy of it, gets it set
+        if (event.clipboardData?.getData("text/plain") !== t) {
             Object.defineProperty(event, "clipboardData", { value: clipboard });
         }
         el.dispatchEvent(event);
