@@ -166,9 +166,10 @@ test("JSON: a key with a dot and a nested key that give one name share its colum
     // in different rows: one column holds both
     const rows = await readFile(text("r.json", '[{"a":{"b":1}},{"a.b":2}]'));
     assert.deepEqual([rows.columns, rows.data, merged(rows)], [["a.b"], [[1, 2]], [{ column: "a.b" }]]);
-    // in one row: the later value is kept
+    // in one row: the later value is kept, unless it is blank
     const one = await readFile(text("o.json", '[{"a.b":1,"a":{"b":2}}]'));
     assert.deepEqual([one.data, merged(one)], [[[2]], [{ column: "a.b" }]]);
+    assert.deepEqual((await readFile(text("e.json", '[{"a.b":5,"a":{"b":{}}},{"a.b":6,"a":{"b":null}}]'))).data, [[5, 6]]);
     // a listed column is a key of its own
     const listed = await readFile(text("l.json", '{"columns":["a.b"],"rows":[{"a":{"b":1}}]}'));
     assert.deepEqual(merged(listed), [{ column: "a.b" }]);
@@ -209,23 +210,32 @@ test("rows with more values than names get columns named Column N", async () => 
 });
 
 test("the header: a wide row in the first rows leaves the first row the header; a title block above it is still skipped", async () => {
-    const skippedOf = (t) => t.notes.find((n) => n.code === "LINES_SKIPPED")?.params.count ?? 0;
+    const shape = async (csv) => {
+        const t = await readFile(text("h.csv", csv));
+        return { columns: t.columns, rows: t.rowCount, skipped: t.notes.find((n) => n.code === "LINES_SKIPPED")?.params.count ?? 0 };
+    };
     // one wide row: its extra values go to "Column …" columns
     const wide = await readFile(text("w.csv", "a,b\n1,2,3,4,5,6\n7,8\n"));
     assert.deepEqual(wide.columns, ["a", "b", "Column 3", "Column 4", "Column 5", "Column 6"]);
     assert.deepEqual([col(wide, "a"), col(wide, "Column 6")], [[1, 7], [6, null]]);
-    assert.deepEqual([skippedOf(wide), wide.notes.find((n) => n.code === "COLUMNS_ADDED")?.params.rows], [0, 1]);
+    assert.ok(!codes(wide).includes("LINES_SKIPPED"));
+    assert.equal(wide.notes.find((n) => n.code === "COLUMNS_ADDED")?.params.rows, 1);
     // two wide rows among a few more
-    assert.deepEqual((await readFile(text("w2.csv", "a,b\n1,2,3,4,5,6\n1,2,3,4,5,6\n7,8\n9,10\n"))).columns.slice(0, 2), ["a", "b"]);
-    // the header narrower than most data rows
-    const narrow = await readFile(text("n.csv", "a,b\n1,2,3\n4,5,6\n7,8,9\n"));
-    assert.deepEqual([narrow.columns, skippedOf(narrow)], [["a", "b", "Column 3"], 0]);
-    // a title block longer than the data below it
-    const title = await readFile(text("t.csv", "Report\nAs of 2026\nSource: x\nLicence: y\nA,B,C,D\n1,2,3,4\n5,6,7,8\n"));
-    assert.deepEqual([title.columns, skippedOf(title), title.rowCount], [["A", "B", "C", "D"], 4, 2]);
+    assert.deepEqual(await shape("a,b\n1,2,3,4,5,6\n1,2,3,4,5,6\n7,8\n9,10\n"), { columns: ["a", "b", "Column 3", "Column 4", "Column 5", "Column 6"], rows: 4, skipped: 0 });
+    // a header narrower than most data rows
+    assert.deepEqual(await shape("a,b\n1,2,3\n4,5,6\n7,8,9\n"), { columns: ["a", "b", "Column 3"], rows: 3, skipped: 0 });
+    // title blocks of one to seven lines, with no, one and two data rows below the header
+    for (const lines of [1, 2, 3, 4, 7]) {
+        for (const data of [0, 1, 2]) {
+            const csv = `${Array.from({ length: lines }, (_, i) => `Title ${i}`).join("\n")}\nA,B,C,D\n${"1,2,3,4\n".repeat(data)}`;
+            assert.deepEqual(await shape(csv), { columns: ["A", "B", "C", "D"], rows: data, skipped: lines }, `${lines} title line(s), ${data} row(s)`);
+        }
+    }
+    // title lines with a few values above sparse rows that keep their separators
+    assert.deepEqual(await shape("Report,2026,x\nA,B,C,D,E,F,G,H\n1,,,,,,,\n2,,,,,,,\n"), { columns: ["A", "B", "C", "D", "E", "F", "G", "H"], rows: 2, skipped: 1 });
     // a title block above rows of different widths
-    const ragged = await readFile(text("r.csv", "Title\nx\ny\nA,B,C,D,E\n1,2,3,4\n1,2,3\n1,2\n1,2,3,4,5,6\n"));
-    assert.deepEqual([ragged.columns.slice(0, 5), skippedOf(ragged)], [["A", "B", "C", "D", "E"], 3]);
+    const ragged = await shape("Title\nx\ny\nA,B,C,D,E\n1,2,3,4\n1,2,3\n1,2\n1,2,3,4,5,6\n");
+    assert.deepEqual([ragged.columns, ragged.skipped], [["A", "B", "C", "D", "E", "Column 6"], 3]);
 });
 
 test("unnamed lists the columns the file gives no name: a blank header cell and a row longer than the header, not a renamed repeat", async () => {

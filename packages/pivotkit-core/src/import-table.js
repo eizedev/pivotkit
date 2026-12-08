@@ -666,10 +666,35 @@ export function tableHints(given, locale) {
 }
 
 /**
+ * The position of the header among the first rows: the first row with at least half as many values as
+ * the fullest row that is not wide. A row is wide when most rows below it have less than half as many
+ * cells; one wide row near the top does not take the header's place, while a title block (rows
+ * narrower than those below them) is still skipped. `rows.length` when no row has a value.
+ * @param {number[]} width  each row's count of values
+ * @param {number[]} cells  each row's count of cells, empty ones included
+ * @returns {number}
+ */
+function headerAt(width, cells) {
+    let max = 0;
+    for (let i = 0; i < width.length; i++) {
+        if (width[i] === 0) continue;
+        let below = 0;
+        let narrow = 0;
+        for (let j = i + 1; j < width.length; j++) {
+            if (width[j] === 0) continue;
+            below++;
+            if (cells[j] * 2 < cells[i]) narrow++;
+        }
+        if (narrow * 2 <= below) max = Math.max(max, width[i]);
+    }
+    const at = width.findIndex((w) => w > 0 && w * 2 >= max);
+    return at < 0 ? width.length : at;
+}
+
+/**
  * Builds a table row by row. A reader calls `header()` when its format names the columns (JSON),
- * else the header is found in the first rows: the first row with at least half as many values as the
- * typical width of the first 50 rows, the width more than a quarter of them reach (so one wide row
- * does not take the header's place); the rows above it are a title block and are skipped.
+ * else the header is found in the first 50 rows (`headerAt`); the rows above it are a title block and
+ * are skipped.
  *
  * @param {object} options
  * @param {string} options.file  the file name for messages
@@ -754,17 +779,12 @@ export function createTable(options) {
         const rows = sample ?? [];
         sample = null;
         if (header === null) {
-            /** @type {number[]} */
             const width = rows.map((r) => {
                 let filled = 0;
                 for (const v of r) if (cleanValue(v, limits.textLength, { removed: 0, cut: 0 }) !== null) filled++;
                 return filled;
             });
-            // the width more than a quarter of the non-empty rows reach: a few wide rows do not count
-            const widest = width.filter((w) => w > 0).sort((a, b) => b - a);
-            const typical = widest[Math.min(widest.length - 1, Math.ceil(widest.length / 4))] ?? 0;
-            let at = width.findIndex((w) => w > 0 && w * 2 >= typical);
-            if (at < 0) at = rows.length;
+            const at = headerAt(width, rows.map((r) => r.length));
             const skipped = width.slice(0, at).filter((w) => w > 0).length;
             if (skipped > 0) notes.push(note("LINES_SKIPPED", { count: at }));
             setHeader(at < rows.length ? rows[at] : []);

@@ -17,6 +17,8 @@ import { decodeText } from "./import-text.js";
 const FLATTEN_DEPTH = 4;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** null, or an empty object, which the table reads as a blank cell too */
+const isBlank = (v) => v === null || v === undefined || (isObject(v) && Object.keys(v).length === 0);
 
 /** The rows of a parsed JSON document as one of the shapes, or null. */
 function shapeOf(doc) {
@@ -128,7 +130,8 @@ function fillRow(obj, prefix, depth, names, cells) {
             fillRow(v, `${name}.`, depth + 1, names, cells);
         } else {
             const at = names.get(name);
-            if (at !== undefined) cells[at] = v;
+            // of two keys for one cell the later value is kept; a blank one keeps the earlier
+            if (at !== undefined && (cells[at] === null || !isBlank(v))) cells[at] = v;
         }
     }
 }

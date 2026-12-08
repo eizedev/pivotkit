@@ -8,14 +8,15 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Fixed
 
-- The import finds the header by the typical width of the first 50 rows, the width more than a
-  quarter of them reach, instead of the widest row. One wide row near the top no longer takes the
-  header's place: `a,b` then `1,2,3,4,5,6` then `7,8` keeps `a,b` as the column names, and the extra
-  values go to columns named "Column …" with the note `COLUMNS_ADDED`. A title block above the header
-  is still skipped ([#898](https://github.com/eizedev/pivotkit/issues/898)).
+- One wide row near the top of a file no longer takes the header's place. A row whose cells are more
+  than twice as many as those of most rows below it no longer sets the width the header needs: `a,b`
+  then `1,2,3,4,5,6` then `7,8` keeps `a,b` as the column names, and the extra values go to columns
+  named "Column …" with the note `COLUMNS_ADDED`. A title block above the header is still skipped.
+  This holds for CSV and text files, workbooks, and reader plugins that use `createTable`
+  ([#898](https://github.com/eizedev/pivotkit/issues/898)).
 - The JSON import reads an empty object `{}` as a blank cell, not as the text `{}`. A key with a dot
   (`"a.b"`) and a nested key (`{"a":{"b":…}}`) that give the same column name now come with the new
-  note `JSON_KEYS_MERGED`; where a row has both, the later value is kept, as before
+  note `JSON_KEYS_MERGED`; where a row has both, the later value is kept unless it is blank
   ([#899](https://github.com/eizedev/pivotkit/issues/899)).
 
 ## [0.13.0] - 2026-12-01

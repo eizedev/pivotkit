@@ -74,10 +74,11 @@ the first file of their kind is read. So `pivotkit-core/import` itself stays sma
   `.tsv` it tries a tab first.
 - **Quotes**: a value in double quotes may hold the separator, line breaks and doubled quotes (`""`).
   A quote that is never closed stops the read with the line it opened in.
-- **The header**: the first row with at least half as many values as the typical row of the first
-  50 rows. Typical is the width that more than a quarter of them reach, so a single wide row does not
-  count. The reader skips the lines above the header, with a note. Official exports often have a
-  title, a date or a licence line there.
+- **The header**: the first of the first 50 rows with at least half as many values as the fullest
+  row. A row does not count as the fullest when most rows below it have less than half as many
+  cells, so one wide row near the top does not take the header's place. The reader skips the lines
+  above the header, with a note. Official exports often have a title, a date or a licence line
+  there. A workbook's sheet and a reader plugin that uses `createTable` find their header the same way.
 
 ## Column names and values
 
@@ -92,7 +93,7 @@ and one shared part (`createTable`) does the rest.
   `{ "meta": { "Secret": 1 } }` becomes the column `meta.Secret`, with the note `JSON_FLATTENED`.
   It flattens four levels. A deeper object stays JSON text in one column. An empty object `{}` is a
   blank cell. A key with a dot, `"meta.Secret"`, gives the same name and shares the column, with the
-  note `JSON_KEYS_MERGED`. Where a row has both, the later value is kept.
+  note `JSON_KEYS_MERGED`. Where a row has both, the later value is kept unless it is blank.
 - **Values**: `createTable` takes out control and direction characters. Tabs and line breaks become a
   space. It trims text and cuts it at `limits.textLength` characters. Text that looks like a formula
   (`=`, `+`, `-`, `@`) stays as it is: the [exports](../security.md#exports) guard it.
