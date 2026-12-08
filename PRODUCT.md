@@ -82,6 +82,9 @@ Every decision is measured against these. When two conflict, the earlier one win
   fix, marked as such. [Versioning](docs/versioning.md) has the details.
 - It runs on Node.js 24 or later and in the browsers listed in
   [docs/browser-support.md](docs/browser-support.md).
+- pivotkit puts building a report on a desktop screen with a mouse or trackpad first. It also runs
+  on tablets and phones, for example to look at a finished report, and every change keeps working
+  on narrow screens. When one layout cannot serve both well, the desktop layout wins.
 - This page changes through an issue first. The maintainer decides. An idea that does not fit may
   still work as a plugin or in the host.
 - Lasting decisions and their reasons are [decision records](docs/decisions/index.md).
