@@ -82,7 +82,9 @@ the first file of their kind is read. So `pivotkit-core/import` itself stays sma
   as the fullest. So `a,b` then `1,2,3,4,5,6` then `7,8` keeps `a,b` as the header. The reader
   cannot tell this from a title line above a long header with short rows below:
   `Report,2026` then `A,B,C,D,E` then `1,2` makes `Report,2026` the header too. Rows that keep
-  their separators (`1,,,,`) count with their full length and avoid this.
+  their separators (`1,,,,`) count with their full length and avoid this. A wide row with no
+  shorter rows below it, such as the last line of a short file, still counts as the fullest: in
+  `a,b` then `1,2,3,4,5,6` it is the header, as `A,B,C,D` is below a title line `Report`.
 
 ## Column names and values
 
