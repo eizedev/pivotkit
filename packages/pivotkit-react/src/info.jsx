@@ -5,6 +5,7 @@
  * click or tap opens it as a small dialog whose link Tab reaches. Escape, a click outside and the
  * focus leaving close it. The button is described by the text for screen readers. A field without a
  * description has no button at all. FieldDescription is the same text at the top of a chip's menu.
+ * LearnMore is a description's link, also at the top of a chip's menu (chip-menus.jsx).
  */
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
