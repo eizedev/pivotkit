@@ -1,7 +1,7 @@
 /*
  * Loading data in the browser (allowImport). The import UI (import-host.jsx) loads on first use (the
- * Data menu, a file dragged over the report, the empty report's button) and renders the file input,
- * the drop overlay and the preview; "Load data" there replaces the data shown (import-steps.js). The
+ * Data menu, a file dragged over the report, a paste on it, the empty report's button) and renders the
+ * file input, the drop overlay and the preview; "Load data" there replaces the data shown (import-steps.js). The
  * report keeps only the state, which the import UI works on through one object (`api`, ImportApi):
  * useImport holds that state, useImportApi builds the object once the report's other parts are there.
  */
@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { importNow, loadImport } from "./lazy-import.js";
+import { keepsOwnKeys } from "./report-keys.js";
 
 /**
  * @param {object | null} imported  the file's data shown (use-shown-data.js), null for the host's
@@ -48,6 +49,23 @@ export function useImport(imported) {
             load().then((m) => files && m.startFiles(apiNow.current, files), () => undefined);
         }
     };
+    /**
+     * Ctrl+V or Cmd+V on the report: the clipboard's text opens the preview, as a file does
+     * (import-host.jsx: startText). A field or the preview keeps its paste (keepsOwnKeys); the
+     * clipboard is read now, as it is empty once the event is over.
+     */
+    const paste = (/** @type {React.ClipboardEvent} */ e) => {
+        const text = e.clipboardData?.getData("text/plain") ?? "";
+        if (e.defaultPrevented || keepsOwnKeys(e.target) || text.trim() === "") {
+            return;
+        }
+        e.preventDefault();
+        const html = e.clipboardData.getData("text/html");
+        load().then(
+            (m) => m.startText(apiNow.current, text, html),
+            () => apiNow.current?.announce(apiNow.current.labels.menuFailed, { tone: "error" })
+        );
+    };
     return {
         mod,
         job,
@@ -61,6 +79,7 @@ export function useImport(imported) {
         /** The import UI's view of the report from this render on (useImportApi). */
         keepApi: (/** @type {any} */ api) => void (apiNow.current = api),
         fileDrag,
+        paste,
         /** Undo (true) or Redo of a data step, once the import UI is loaded. */
         moveData: mod ? (/** @type {boolean} */ back) => mod.moveData(apiNow.current, back) : null,
         /**

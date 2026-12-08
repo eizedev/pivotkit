@@ -77,7 +77,9 @@ export const SHORTCUTS = Object.freeze([
     { keys: ["Space"], text: "drag" },
     { keys: ["Escape"], text: "close" },
     { keys: ["Arrow keys"], text: "fields" },
-    { keys: ["Shift", "F10"], text: "fieldMenu" }
+    { keys: ["Shift", "F10"], text: "fieldMenu" },
+    // only where the report loads data (allowImport): Shortcuts' `paste`
+    { keys: ["Mod", "V"], text: "paste" }
 ]);
 
 /**

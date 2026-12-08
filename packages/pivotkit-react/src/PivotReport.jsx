@@ -395,6 +395,7 @@ function Report(props) {
             onDragOver={onDrag}
             onDragLeave={onDrag}
             onDrop={onDrag}
+            onPaste={allowImport ? imp.paste : undefined}
         >
             <LiveBanner live={props.live} labels={labels} locale={locale} />
             <LayerContext.Provider value={layerValue}>

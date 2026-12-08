@@ -20,6 +20,7 @@ import { fill, messageOf, plural } from "./labels.js";
  * @property {readonly string[]} [sheets]  the workbook's sheets (names)
  * @property {File} [blob]  the file, to read another of its sheets
  * @property {{ name: string, size: number, type: string }} file
+ * @property {boolean} [pasted]  pasted text, not a file (its texts: import-labels.js textsOf)
  *
  * @typedef {object} ImportContext
  * @property {ShownData | null} imported  the file's data shown, null for the host's
@@ -90,7 +91,7 @@ function tell(ctx, detail) {
  * @param {import("./import-ui.jsx").LoadedData} loaded
  */
 export function loadData(ctx, loaded) {
-    const data = { key: ++keys, encoded: loaded.encoded, source: loaded.source, sheet: loaded.sheet, sheets: loaded.sheets, blob: loaded.blob, file: loaded.file };
+    const data = { key: ++keys, encoded: loaded.encoded, source: loaded.source, sheet: loaded.sheet, sheets: loaded.sheets, blob: loaded.blob, file: loaded.file, ...(loaded.pasted ? { pasted: true } : {}) };
     const t = importLabels(ctx.labels);
     const told = tell(ctx, describe(ctx, data, "load", loaded.notes));
     if (told.refused) {

@@ -357,7 +357,8 @@ export const de = {
         drag: "Ein Feld oder einen Chip aufnehmen und ablegen",
         close: "Ein Menü, ein Fenster oder einen Tipp schließen",
         fields: "In der Feldliste: auf und ab zwischen den Feldern, links und rechts zum Anfasser, zum „i“ und zum Menü eines Felds",
-        fieldMenu: "Das Menü des Felds im Fokus öffnen"
+        fieldMenu: "Das Menü des Felds im Fokus öffnen",
+        paste: "Zellen oder Zeilen, kopiert aus Excel, Google Sheets oder einer Textdatei, als Daten des Berichts einfügen"
     },
     valueLabels: "Wertbeschriftung",
     valueLabelNames: { auto: "Automatisch", off: "Aus", value: "Wert", percent: "Prozent", both: "Wert und Prozent" },

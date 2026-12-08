@@ -20,6 +20,7 @@ import { MenuPanel } from "./lazy-menus.jsx";
 import { Group, MenuButton, Option, Popover } from "./popover.jsx";
 import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, toolbarTexts } from "./overflow.js";
 import { HelpButton, HelpLater } from "./help-button.jsx";
+import { modKey } from "./dom.js";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string }} props */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut }) {
@@ -216,7 +217,7 @@ export function Toolbar(props) {
     const data = props.data;
     // every text a part of the toolbar can show in the report's language
     const texts = useMemo(() => toolbarTexts(labels), [labels]);
-    const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+";
+    const mod = modKey();
     const panels = {
         // the panels load with the chip menus (menus.js), on demand
         views: (close) => <MenuPanel name="ViewsPanel" loadingText={labels.loadingMenu} props={{ templates, labels, onLoad: onLoadTemplate, actions: templateActions, close, share }} />,
@@ -358,7 +359,7 @@ export function Toolbar(props) {
             </MenuButton>
             {/* always here: Help first (a level), then what moved; it loads with the menus */}
             <MenuButton label={labels.more} icon="more" text={labels.more} role="dialog" align="end" testId="more" buttonRef={more} arrowOpens mark={hidden.has("views") && loadedView?.changed ? changedMark("more-changed") : hidden.has("data") ? loadedMark("more-loaded") : null}>
-                {(close) => <MenuPanel name="MorePanel" loadingText={labels.loadingMenu} props={{ labels, tips, mod, explain: props.explain, help: help.more, close, foot: hidden.size > 0 ? moreGroups : undefined }} />}
+                {(close) => <MenuPanel name="MorePanel" loadingText={labels.loadingMenu} props={{ labels, tips, mod, paste: Boolean(data), explain: props.explain, help: help.more, close, foot: hidden.size > 0 ? moreGroups : undefined }} />}
             </MenuButton>
             {help.inToolbar ? <HelpButton labels={labels} short={fit.short} ctx={helpCtx} /> : null}
             <HelpLater ctx={helpCtx} />

@@ -145,6 +145,7 @@ function inWorker(start, file, options, signal, onProgress, readyMs = WORKER_REA
  * @property {any[]} [plugins]  the host's reader plugins
  * @property {(() => Worker) | undefined} [worker]  starts the host's import worker
  * @property {string | number} [sheet]
+ * @property {string} [separator]  the CSV reader's separator, for pasted cells (paste-text.js); else it guesses
  * @property {string} [locale]
  * @property {object} [limits]
  * @property {AbortSignal} [signal]
@@ -159,8 +160,8 @@ function inWorker(start, file, options, signal, onProgress, readyMs = WORKER_REA
  * @param {ImportRead} options
  * @returns {Promise<import("pivotkit-core/import").ImportTable>}
  */
-export async function readImport(file, { plugins = [], worker, sheet, locale, limits, signal, onProgress, readyMs } = {}) {
-    const plain = { name: file.name, ...(sheet !== undefined ? { sheet } : {}), ...(locale ? { locale } : {}), ...(limits ? { limits } : {}) };
+export async function readImport(file, { plugins = [], worker, sheet, separator, locale, limits, signal, onProgress, readyMs } = {}) {
+    const plain = { name: file.name, ...(sheet !== undefined ? { sheet } : {}), ...(separator ? { separator } : {}), ...(locale ? { locale } : {}), ...(limits ? { limits } : {}) };
     const reader = readerFor(file, plugins);
     if (worker && reader && BUILT_IN_READERS.includes(reader)) {
         const table = await inWorker(worker, file, plain, signal, onProgress, readyMs);

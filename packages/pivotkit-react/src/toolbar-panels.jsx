@@ -269,7 +269,7 @@ export function TableSettingsPanel({ view, labels, onTotal, onExpand, onCollapse
  * switch keeps More open; taking the help's button out of the toolbar closes it, so the note on More
  * shows (help-button.jsx).
  */
-export function MorePanel({ labels, tips, mod, explain, help, close, foot }) {
+export function MorePanel({ labels, tips, mod, paste, explain, help, close, foot }) {
     const topics = moreTopics({
         labels,
         tips,
@@ -277,7 +277,7 @@ export function MorePanel({ labels, tips, mod, explain, help, close, foot }) {
         help: help ? { inToolbar: help.inToolbar } : null,
         act: { tipsOn: (on) => tips.onOn(on), resetTips: () => tips.onReset(), explain: (on) => explain?.explanations?.set(on), openHelp: help?.open, helpInToolbar: help?.setInToolbar }
     });
-    return <LevelMenu name={labels.more} labels={labels} topics={topics} close={close} onPick={runChoice(close)} foot={foot?.(close)} panel={(id) => (id === "shortcuts" ? <Shortcuts labels={labels} mod={mod} /> : null)} />;
+    return <LevelMenu name={labels.more} labels={labels} topics={topics} close={close} onPick={runChoice(close)} foot={foot?.(close)} panel={(id) => (id === "shortcuts" ? <Shortcuts labels={labels} mod={mod} paste={paste} /> : null)} />;
 }
 
 /** What a choice of a toolbar menu in levels does: closes the menu first when it says so, then runs. */

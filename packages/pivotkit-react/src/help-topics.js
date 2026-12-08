@@ -457,10 +457,11 @@ export const HELP_TOPICS = Object.freeze([
         group: "export",
         top: true,
         question: { en: "How do I use my own file?", de: "Wie nutze ich meine eigene Datei?" },
-        keywords: { en: "load import open upload csv json excel file data", de: "laden importieren öffnen hochladen csv json excel datei daten" },
+        keywords: { en: "load import open upload csv json excel file data paste clipboard cells google sheets", de: "laden importieren öffnen hochladen csv json excel datei daten einfügen zwischenablage zellen google sheets" },
         steps: [
             { en: "“{data}” is under “{more}” now: open “{more}”, then “{data}…”.", de: "„{data}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{data}…“.", needs: "dataInMore" },
-            { en: "Drop a CSV, JSON or Excel file onto the report, or open “{data}” and choose “{loadData}”. The file is read in this browser. Nothing is uploaded.", de: "Ziehe eine CSV-, JSON- oder Excel-Datei auf den Bericht, oder öffne „{data}“ und wähle „{loadData}“. Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen." }
+            { en: "Drop a CSV, JSON or Excel file onto the report, or open “{data}” and choose “{loadData}”. The file is read in this browser. Nothing is uploaded.", de: "Ziehe eine CSV-, JSON- oder Excel-Datei auf den Bericht, oder öffne „{data}“ und wähle „{loadData}“. Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen." },
+            { en: "Cells copied in Excel or Google Sheets: click the report and press {pasteKeys}.", de: "In Excel oder Google Sheets kopierte Zellen: Klicke in den Bericht und drücke {pasteKeys}." }
         ],
         docs: "use/load-data.md#load-a-file",
         needs: "import"
@@ -501,7 +502,7 @@ export const HELP_TOPICS = Object.freeze([
  * @param {any} labels
  * @param {string} field  the field a step is about, for "Options for {field}"
  * @param {string} [value]  the value a sort goes by, for "Largest {value} first"
- * @param {string} [mod]  "⌘" on a Mac, else "Ctrl+": the keys of Undo
+ * @param {string} [mod]  "⌘" on a Mac, else "Ctrl+": the keys of Undo and of pasting data
  */
 export function helpNames(labels, field, value = "…", mod = "Ctrl+") {
     const zone = (z) => fill(labels.addTo, { zone: labels.zones[z] });
@@ -523,6 +524,7 @@ export function helpNames(labels, field, value = "…", mod = "Ctrl+") {
         undo: labels.undo,
         redo: labels.redo,
         undoKeys: `${mod}Z`,
+        pasteKeys: `${mod}V`,
         quickChoices: labels.quickTitle,
         topItems: labels.topN,
         top10: fill(labels.topBadge, { count: 10 }),

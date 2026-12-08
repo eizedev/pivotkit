@@ -1,7 +1,7 @@
 /*
  * Loading data in the browser (allowImport): the Data menu (where the data shown comes from, Load
- * data…, Back to original data), the overlay while a file is dragged over the report, the dialog that
- * reads the file (progress, Cancel) and previews it before it replaces the data (the sheet of a
+ * data…, Paste data…, Back to original data), the overlay while a file is dragged over the report, the
+ * dialog that reads the file or pasted text (progress, Cancel) and previews it before it replaces the data (the sheet of a
  * workbook, the first rows, a type per column, the readers' notes), and the source line under the
  * result. Loaded on first use (lazy-import.js), with its texts (import-labels.js); the report itself
  * keeps only the button, the drop handlers and the file input.
@@ -15,9 +15,10 @@ import React, { useContext, useEffect, useId, useMemo, useRef, useState } from "
 import { createPortal } from "react-dom";
 import { encode } from "pivotkit-core";
 import { IMPORT_TYPES, fileName, retype, shownName, sourceIdOf } from "pivotkit-core/import";
-import { useFormName, useModal } from "./dom.js";
+import { ClearInput } from "./clear-input.jsx";
+import { modKey, useFormName, useModal } from "./dom.js";
 import { Icon } from "./icons.jsx";
-import { errorText, importLabels, markTexts, noteText } from "./import-labels.js";
+import { errorText, importLabels, markTexts, noteText, textsOf } from "./import-labels.js";
 import { formatsOf, readImport, sheetsOf } from "./import-run.js";
 import { fill, messageOf, plural } from "./labels.js";
 import { Group, LayerContext, Option, hasTopLayer, useTopLayer } from "./popover.jsx";
@@ -48,13 +49,65 @@ function sizeText(bytes, locale) {
 }
 
 /**
- * The Data menu: where the data shown comes from, and loading.
- * @param {{ labels: any, locale: string, source: { name: string | null, rows: number, columns: number, imported: boolean },
- *   plugins: any[], onPick: () => void, onBack: () => void, close: () => void }} props
+ * The Data menu's "Paste data…": a field to paste cells or lines into, and "Show preview". The field
+ * takes the focus; a paste into it notes the clipboard's HTML, which says whether the text is cells.
+ * @param {{ labels: any, t: import("./import-labels.js").ImportTexts, onPaste: (text: string, html: string) => void }} props
  */
-export function DataPanel({ labels, locale, source, plugins, onPick, onBack, close }) {
-    const t = importLabels(labels);
+function PasteForm({ labels, t, onPaste }) {
+    const [text, setText] = useState("");
+    const html = useRef("");
+    const field = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
+    const hintId = useId();
+    useEffect(() => field.current?.focus({ preventScroll: true }), []);
+    return (
+        <form
+            className="pk-inline-form pk-paste"
+            onSubmit={(e) => {
+                e.preventDefault();
+                onPaste(text, html.current);
+            }}
+            data-testid="paste-form"
+        >
+            <p id={hintId} className="pk-hint">
+                {fill(t.pasteHint, { keys: modKey() === "⌘" ? "⌘V" : t.ctrlV })}
+            </p>
+            <ClearInput
+                multiline
+                value={text}
+                onChange={(v) => {
+                    setText(v);
+                    html.current = v === "" ? "" : html.current;
+                }}
+                onPaste={(e) => void (html.current = e.clipboardData.getData("text/html"))}
+                clearLabel={labels.clearText}
+                aria-label={t.pasteField}
+                aria-describedby={hintId}
+                placeholder={t.pasteField}
+                rows={6}
+                spellCheck={false}
+                data-testid="paste-text"
+                inputRef={field}
+            />
+            <button type="submit" className="pk-btn pk-primary" disabled={text.trim() === ""} data-testid="paste-preview">
+                {t.pastePreview}
+            </button>
+        </form>
+    );
+}
+
+/**
+ * The Data menu: where the data shown comes from, and loading. "Paste data…" turns it into a field to
+ * paste into (PasteForm).
+ * @param {{ labels: any, locale: string, source: { name: string | null, rows: number, columns: number, imported: boolean, pasted: boolean },
+ *   plugins: any[], onPick: () => void, onPaste: (text: string, html: string) => void, onBack: () => void, close: () => void }} props
+ */
+export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, onBack, close }) {
+    const t = textsOf(importLabels(labels), source.pasted);
     const where = { lang: labels.lang, locale };
+    const [pasting, setPasting] = useState(false);
+    if (pasting) {
+        return <PasteForm labels={labels} t={t} onPaste={(text, html) => { close(); onPaste(text, html); }} />;
+    }
     return (
         <div className="pk-data-menu" data-testid="data-menu">
             <Group title={t.dataSource} testId="data-source">
@@ -67,6 +120,9 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onBack, clo
             <Group title={t.load}>
                 <Option icon="upload" onSelect={() => { close(); onPick(); }} testId="load-file">
                     {t.loadFile}
+                </Option>
+                <Option icon="copy" onSelect={() => setPasting(true)} testId="paste-data">
+                    {t.pasteData}
                 </Option>
                 {source.imported ? (
                     <Option icon="reset" hint={t.backHint} onSelect={() => { close(); onBack(); }} testId="back-to-original">
@@ -228,6 +284,7 @@ function ColumnHead({ name, index, type, mark, t, formName, onType, onMark }) {
  * @property {number} rows
  * @property {Array<{ name: string, type: string }>} columns
  * @property {Array<{ code: string, params: Record<string, unknown>, message: string }>} notes
+ * @property {boolean} [pasted]  pasted text, not a file
  */
 
 /**
@@ -239,12 +296,14 @@ function ColumnHead({ name, index, type, mark, t, formName, onType, onMark }) {
  * (a saved view opened on another sheet of the file shown: the person asked for that sheet already),
  * unless the reader has notes about it or it has no rows: then the preview stays, as for a file, and
  * says which view needs that sheet (`view`); another sheet picked there never loads by itself.
- * @param {{ job: { file: File, n: number, sheet?: string, auto?: boolean, view?: string }, labels: any, locale: string, plugins: any[], worker?: () => Worker,
+ * Pasted text (`pasted`) comes as a file named "Pasted data" and is said as pasted data; cells come
+ * with their `separator`, a tab, which the CSV reader then does not guess.
+ * @param {{ job: { file: File, n: number, sheet?: string, auto?: boolean, view?: string, separator?: string, pasted?: boolean }, labels: any, locale: string, plugins: any[], worker?: () => Worker,
  *   limits?: object, timeZone?: string, onApply: (data: LoadedData) => void, onClose: () => void,
  *   announce: (text: string, extra?: { tone?: "error" }) => void }} props
  */
 export function ImportDialog({ job, labels, locale, plugins, worker, limits, timeZone, onApply, onClose, announce }) {
-    const t = importLabels(labels);
+    const t = textsOf(importLabels(labels), job.pasted);
     const where = { lang: labels.lang, locale };
     const { layer } = useContext(LayerContext);
     const file = job.file;
@@ -265,9 +324,9 @@ export function ImportDialog({ job, labels, locale, plugins, worker, limits, tim
     const reading = !current && failed !== sheet;
     // what a read takes from the report, read when it starts: a host that passes new plugins or a new
     // worker function on every render does not start the read again
-    const latest = useRef({ onClose, announce, t, name, plugins, worker, locale, limits, where });
+    const latest = useRef({ onClose, announce, t, name, plugins, worker, locale, limits, where, separator: job.separator });
     useEffect(() => {
-        latest.current = { onClose, announce, t, name, plugins, worker, locale, limits, where };
+        latest.current = { onClose, announce, t, name, plugins, worker, locale, limits, where, separator: job.separator };
     });
 
     // the file, and again for another sheet; Cancel or a new file stops it
@@ -279,6 +338,7 @@ export function ImportDialog({ job, labels, locale, plugins, worker, limits, tim
             plugins: now.plugins,
             worker: now.worker,
             sheet,
+            separator: now.separator,
             locale: now.locale,
             limits: now.limits,
             signal: controller.signal,
@@ -381,7 +441,8 @@ export function ImportDialog({ job, labels, locale, plugins, worker, limits, tim
                 blob: file,
                 rows: shown.rowCount,
                 columns: shown.columns.map((c, i) => ({ name: c, type: shown.types[i] })),
-                notes: shown.notes.map((n) => ({ code: n.code, params: { ...n.params }, message: n.message }))
+                notes: shown.notes.map((n) => ({ code: n.code, params: { ...n.params }, message: n.message })),
+                ...(job.pasted ? { pasted: true } : {})
             });
         } catch (e) {
             if (live.current) {
