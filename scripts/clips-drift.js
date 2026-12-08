@@ -12,8 +12,8 @@
 //                                                 HEAD and origin/main, so it survives a squash merge
 //
 // The list is candidates to read: many commits on a watched path change nothing a clip shows. It exits
-// 2 on a wrong argument and when the checked commit is not in this clone or not an ancestor of HEAD,
-// so a shallow clone never reports "nothing changed".
+// 2 on a wrong argument, on a "checked" that is no commit id, and when the checked commit is not in
+// this clone or not an ancestor of HEAD, so a shallow clone never reports "nothing changed".
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isMain } from "./is-main.js";
@@ -31,19 +31,21 @@ const USAGE = "usage: node scripts/clips-drift.js [--checked [<rev>]]";
 const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
 
 /**
- * Why `rev` cannot be the checked commit in the clone at `cwd`, or null when it can.
+ * Why `rev` cannot be the checked commit in the clone at `cwd`, or null when it can. The marker file is
+ * data: only a commit id is taken, never another revision or an option of git.
  * @param {string} rev
  * @param {string | URL} cwd
  */
 export function unusable(rev, cwd) {
+    if (!/^[0-9a-f]{7,40}$/.test(rev)) return `checked ${JSON.stringify(rev)} is no commit id`;
     const shallow = git(["rev-parse", "--is-shallow-repository"], cwd) === "true" ? " (a shallow clone: fetch the full history)" : "";
     try {
-        git(["cat-file", "-e", `${rev}^{commit}`], cwd);
+        git(["cat-file", "-e", "--end-of-options", `${rev}^{commit}`], cwd);
     } catch {
         return `commit ${rev} is not in this clone${shallow}`;
     }
     try {
-        git(["merge-base", "--is-ancestor", rev, "HEAD"], cwd);
+        git(["merge-base", "--is-ancestor", "--end-of-options", rev, "HEAD"], cwd);
     } catch {
         return `commit ${rev} is not an ancestor of HEAD: merge origin/main first${shallow}`;
     }
@@ -59,7 +61,7 @@ export function unusable(rev, cwd) {
  * @returns {{ sha: string, date: string, subject: string }[]}
  */
 function commitsOf(from, to, paths, cwd) {
-    return git(["log", "--reverse", "--format=%H%x09%cs%x09%s", `${from}..${to}`, "--", ...paths], cwd)
+    return git(["log", "--reverse", "--format=%H%x09%cs%x09%s", "--end-of-options", `${from}..${to}`, "--", ...paths], cwd)
         .split("\n").filter(Boolean).map((line) => {
             const [sha, date, ...subject] = line.split("\t");
             return { sha, date, subject: subject.join("\t") };
@@ -117,7 +119,7 @@ export function recordCheck(rev, cwd) {
     if (rev?.startsWith("-")) throw new Error(USAGE);
     let sha;
     try {
-        sha = git(["rev-parse", "--verify", `${rev ?? git(["merge-base", "HEAD", "origin/main"], cwd)}^{commit}`], cwd);
+        sha = git(["rev-parse", "--verify", "--end-of-options", `${rev ?? git(["merge-base", "HEAD", "origin/main"], cwd)}^{commit}`], cwd);
     } catch {
         throw new Error(rev ? `clips-drift: ${rev} is no commit` : "clips-drift: no merge base of HEAD and origin/main: name the commit, --checked <rev>");
     }

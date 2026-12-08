@@ -360,6 +360,25 @@ test("the docs links: the pivotkit site, the host's base URL or function, or non
     assert.deepEqual(thrown, { value: [null, null], said: ["pivotkit: docsUrl threw: no docs link"] });
 });
 
+// addresses that lead off the page's host: the URL parser drops leading spaces and every tab or line
+// break, and reads a backslash as a slash
+const OFF_HOST = ["//evil.example/x", "/\\evil.example", "\\\\evil", "https:\\\\evil", " //evil.example", "/\t/evil.example", "https:evil.example"];
+
+test("a relative docs address stays on the page's host: one starting with // or holding a backslash is no link", () => {
+    const topic = HELP_TOPICS.find((t) => t.id === "top-n");
+    const site = "https://docs.example";
+    const [vpn] = helpTopicsOf({ builtIn: false, own: [own()] });
+    for (const href of OFF_HOST) {
+        assert.equal(docsHref(topic, href, site), null, href);
+        assert.equal(docsHref(topic, () => href, site), null, href);
+        assert.equal(docsHref({ ...vpn, docs: href }, undefined, site), null, href);
+        // docsUrl's base: a bad one gives no link and says nothing; helpLink's address is in the test of #1132
+        assert.equal(warnings(() => helpLinkOf(undefined, href, "en", site)).value, null, href);
+    }
+    // on the page's host, or http(s) with a host: still links
+    assert.deepEqual(["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", " https://wiki.example/vpn", "http://wiki.example/a\\b?c\\d"].map((href) => docsHref({ ...vpn, docs: href }, undefined, site)), ["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", " https://wiki.example/vpn", null]);
+});
+
 test("a docs link's German text says English only on the pivotkit docs site: the default and a function's pivotkit page, not the host's base or pages", () => {
     const topic = HELP_TOPICS.find((t) => t.id === "top-n");
     const site = "https://docs.example";
@@ -619,9 +638,10 @@ test("the link to the documentation below the list: the pivotkit docs, the host'
     const wrong = warnings(() => [
         helpLinkOf("javascript:alert(1)", undefined, "en", site),
         helpLinkOf({ url: 3 }, undefined, "en", site),
-        helpLinkOf({ url: "https://intranet.example/", text: "<b>Docs</b>" }, undefined, "en", site)
+        helpLinkOf({ url: "https://intranet.example/", text: "<b>Docs</b>" }, undefined, "en", site),
+        ...OFF_HOST.map((url) => helpLinkOf({ url }, undefined, "en", site))
     ]);
-    assert.deepEqual(wrong.value, [null, null, null]);
+    assert.deepEqual(wrong.value, Array(3 + OFF_HOST.length).fill(null));
     assert.deepEqual(wrong.said, ["pivotkit: helpLink must be false, an address or { url, text }"]);
 });
 

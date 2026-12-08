@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { MARKER, driftOf, readMarker, recordCheck, report, run, unusable } from "../scripts/clips-drift.js";
@@ -72,6 +72,18 @@ test("refuses a commit that is not in the clone or not an ancestor of HEAD, also
     writeMarker(side);
     assert.throws(() => run([], cwd), /not an ancestor of HEAD/);
     assert.throws(() => recordCheck(side, cwd), /not an ancestor of HEAD/);
+});
+
+test("takes the marker's checked commit only as a commit id, never as a revision or an option of git", () => {
+    for (const checked of ["main", "HEAD~1", "--output=x", `${base}^`, base.toUpperCase(), base.slice(0, 6)]) {
+        assert.match(unusable(checked, cwd), /is no commit id/, checked);
+        writeMarker(checked);
+        assert.throws(() => run([], cwd), /is no commit id/, checked);
+    }
+    assert.equal(unusable(base.slice(0, 7), cwd), null);
+    // git reads a value after --end-of-options as a revision, never as an option that writes a file
+    assert.throws(() => driftOf(marker("--output=x"), cwd));
+    assert.ok(!existsSync(join(dir, "x")) && !existsSync(join(dir, "x..HEAD")));
 });
 
 test("names a shallow clone when the checked commit is not in it", () => {

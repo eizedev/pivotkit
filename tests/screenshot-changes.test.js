@@ -119,6 +119,14 @@ test("each picture's baseline is the commit that last took it after the tag, els
     assert.equal(planLine("c1", plan.get("c1")), "c1 help-list");
 });
 
+test("a committed file named unlike a picture of docs-screenshots.js reaches neither the plan nor the issue", () => {
+    const odd = ["a b-dark.png", "x\nevil-dark.png", "`x`-dark.png", "Chart-dark.png", "chart-dark.png.txt", "../chart-dark.png"];
+    const { plan, toTag } = baselines(["chart-dark.png", ...odd], () => undefined, "tag");
+    assert.deepEqual([...plan], [["tag", ["chart-dark.png"]]]);
+    assert.deepEqual(toTag, []);
+    assert.deepEqual([...baselines(odd, () => "c1", "tag").plan], []);
+});
+
 test("beyond MAX_BASELINES the smallest retakes are compared with the tag, and the issue says so", () => {
     assert.equal(MAX_BASELINES, 5);
     // six retake commits: r1 took three pictures, r2 to r6 one each

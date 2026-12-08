@@ -63,6 +63,10 @@ The configuration, `D:\pivotkit\pivotkit.json`:
 }
 ```
 
+The profile `psu` has `results: true`: PSU's token may download results as files, with every value
+of every field that is not hidden, whatever level the field has
+([profiles](../reference/rest.md#profiles)).
+
 Relative paths start at the configuration file's folder. `pivotkit-server check-config --config
 D:\pivotkit\pivotkit.json` prints what the server would expose. It also says which file or folder is
 missing.
