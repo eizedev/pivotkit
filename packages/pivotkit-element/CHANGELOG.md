@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The first load's budget rises from 183.1 to 183.3 KiB gzip: CI measures it at 183.3 KiB with the
+  narrow skeleton ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+
 ### Fixed
 
 - The loading skeleton on a phone lays out as the report will. See pivotkit-react's
