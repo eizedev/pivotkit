@@ -519,6 +519,41 @@ test("at 390 px the page does not scroll sideways with a real data set", async (
     }
 });
 
+/** The playground's own words beside its choices, without the choices' options. */
+const choiceNames = (page) => page.locator(".pg-controls label").evaluateAll((els) => els.map((el) => el.firstChild.textContent.trim()));
+
+/**
+ * Whether the start choice shows its picked option whole: the option's text, measured in the select's
+ * own font on the page, against the select's inner width less room for the browser's arrow.
+ */
+const startFits = (page) =>
+    page.getByTestId("pg-preset").evaluate((el) => {
+        const s = getComputedStyle(el);
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.font = s.font;
+        const text = ctx.measureText(el.selectedOptions[0].text).width;
+        const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 24;
+        return { text: Math.round(text), room: Math.round(room), fits: text <= room };
+    });
+
+test("the playground's own header follows the German mode, and at 390 px the start choice shows the empty report whole (#1177)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, "data=sales&start=empty&lang=en");
+    const english = await choiceNames(page);
+    expect((await startFits(page)).fits).toBe(true);
+    await page.getByTestId("pg-lang").selectOption("de");
+    await expect(page.locator(".pg")).toHaveAttribute("lang", "de");
+    const german = await choiceNames(page);
+    expect(german).toHaveLength(english.length);
+    // every name but Start (the same word in both) changes with the language
+    expect(german.filter((name, i) => name !== english[i])).toHaveLength(english.length - 1);
+    await expect(page.getByTestId("pg-preset").locator("option").first()).not.toHaveText("Empty report");
+    expect(await startFits(page)).toMatchObject({ fits: true });
+    // the choices still take two rows, so the report starts no lower than before
+    const rows = await page.locator(".pg-controls label").evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size);
+    expect(rows).toBe(2);
+});
+
 test.describe("what the real data showed (#21 to #26)", () => {
     test("ranges of years read 1900 – 1910, in English and German", async ({ page }) => {
         for (const lang of ["en", "de"]) {

@@ -76,6 +76,7 @@ export const de = {
     zonesTitle: "Felder im Bericht",
     zonesHint: "Felder in die Bereiche Filter, Spalten, Zeilen und Werte ziehen oder in jedem Bereich Hinzufügen nutzen.",
     layoutEmpty: "Noch keine Felder angeordnet",
+    layoutCount: { one: "{count} Feld", other: "{count} Felder" },
     more: "Mehr",
     helpButton: "Wie geht …?",
     views: "Ansichten",

@@ -119,7 +119,8 @@ The report adapts to its own width, not the window's.
 
 A low report, such as one in a small card or on a phone, starts with its zones folded. The heading
 **Fields in the report** stays, and next to it, in the same line, what is placed: "Rows: Team ·
-Columns: Priority · Values: Count of Ticket". At most one tip shows.
+Columns: Priority · Values: Count of Ticket". Where that line would be cut, such as on a phone, it
+says how many fields are placed, "3 fields"; pointing at it shows the whole line. At most one tip shows.
 
 A click on the heading opens the zones again.
 

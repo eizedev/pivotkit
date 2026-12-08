@@ -16,12 +16,13 @@ import React, { useCallback, useContext, useEffect, useId, useMemo, useRef, useS
 import { fieldLabel } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { MenuPanel } from "./lazy-menus.jsx";
-import { columnText, itemRuleText, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
+import { columnText, itemRuleText, layoutCount, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
 import { ChipList, useActiveDrag, useChip, useDropTarget } from "./dnd.jsx";
 import { Icon, TYPE_ICON, ZONE_ICON } from "./icons.jsx";
 import { InfoButton } from "./info.jsx";
 import { fill } from "./labels.js";
 import { MenuButton } from "./popover.jsx";
+import { useFits } from "./use-fits.js";
 import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, removeAt, selectedItems, sortOf, sourceOf } from "./view-ops.js";
 
 /**
@@ -289,15 +290,18 @@ export function zoneEntries(view, types, labels) {
 /**
  * The section's heading row, one line in every state and size: the fold button (a chevron and the
  * heading), the section's "i" (the zones' own InfoButton: what the section is for, while
- * explanations show), the summary while folded (what is placed, cut with "…"; a click on it folds or
- * opens too) and Swap rows and columns at the end. The fold button is named by its heading and,
- * folded, described by the summary, which is its tooltip too. Three buttons side by side, none
+ * explanations show), the summary while folded (what is placed; where that would be cut, such as on
+ * a phone, how many fields are placed; a click on it folds or opens too) and Swap rows and columns at
+ * the end. The fold button is named by its heading and, folded, described by the whole summary, which
+ * is its tooltip too. Three buttons side by side, none
  * inside another; the Tab order is fold, "i", Swap. In the narrow layout Swap shows its icon only.
  */
-function SectionHead({ entries, labels, id, open, onFold, onSwap, canSwap, buttonRef, explain }) {
+function SectionHead({ entries, labels, locale, id, open, onFold, onSwap, canSwap, buttonRef, explain }) {
     const own = useId();
     const parts = layoutSummary(entries, labels);
     const text = parts.length ? parts.map((p) => `${p.title}: ${p.fields}`).join(" · ") : labels.layoutEmpty;
+    const line = useRef(/** @type {HTMLSpanElement | null} */ (null));
+    const fits = useFits(line, open ? "" : text);
     return (
         <div className="pk-section-row">
             <button
@@ -322,16 +326,24 @@ function SectionHead({ entries, labels, id, open, onFold, onSwap, canSwap, butto
                 <span className="pk-grow" />
             ) : (
                 // the button's description and a larger target for the pointer; the keys use the button
-                <span id={`${own}-s`} className="pk-section-sub" onClick={onFold} data-testid="zones-sub">
-                    {parts.length
-                        ? parts.map((p, i) => (
-                              <React.Fragment key={p.zone}>
-                                  {/* read too: the description is the line as it shows */}
-                                  {i ? " · " : null}
-                                  <span className="pk-zones-summary-zone">{p.title}:</span> {p.fields}
-                              </React.Fragment>
-                          ))
-                        : labels.layoutEmpty}
+                <span ref={line} id={`${own}-s`} className="pk-section-sub" onClick={onFold} data-testid="zones-sub">
+                    {!fits ? (
+                        // the count shows, the whole summary stays the button's description
+                        <>
+                            <span className="pk-sr">{text}</span>
+                            <span aria-hidden="true">{layoutCount(entries, labels, locale)}</span>
+                        </>
+                    ) : parts.length ? (
+                        parts.map((p, i) => (
+                            <React.Fragment key={p.zone}>
+                                {/* read too: the description is the line as it shows */}
+                                {i ? " · " : null}
+                                <span className="pk-zones-summary-zone">{p.title}:</span> {p.fields}
+                            </React.Fragment>
+                        ))
+                    ) : (
+                        labels.layoutEmpty
+                    )}
                 </span>
             )}
             {/* the text goes in the narrow layout (styles.css): the title keeps it as a tooltip */}
@@ -458,7 +470,7 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
     const open = !folded || dragging;
     return (
         <div className="pk-zone-section" data-pk-open={open ? "" : undefined} data-testid="zone-section">
-            <SectionHead entries={entries} labels={labels} id={id} open={open} onFold={onFold} onSwap={onSwap} canSwap={view.rows.length + view.cols.length > 0} buttonRef={summary} explain={explain} />
+            <SectionHead entries={entries} labels={labels} locale={locale} id={id} open={open} onFold={onFold} onSwap={onSwap} canSwap={view.rows.length + view.cols.length > 0} buttonRef={summary} explain={explain} />
             {/* what "+ Add" did, for screen readers: the chip shows it on screen */}
             <span className="pk-sr" role="status" data-testid="zones-status">
                 {said}
