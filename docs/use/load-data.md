@@ -13,8 +13,8 @@ The data stays on your computer:
 - Your browser reads it, and nothing is uploaded.
 - After a reload, the application's own data is back.
 
-![The Data menu: the data source with its name, rows and columns; Load data… and the hint to drop a file](../assets/screenshots/data-menu-light.png#only-light)
-![The Data menu: the data source with its name, rows and columns; Load data… and the hint to drop a file](../assets/screenshots/data-menu-dark.png#only-dark)
+![The Data menu: the data source with its name, rows and columns; Load data…, Paste data… and the hint to drop a file](../assets/screenshots/data-menu-light.png#only-light)
+![The Data menu: the data source with its name, rows and columns; Load data…, Paste data… and the hint to drop a file](../assets/screenshots/data-menu-dark.png#only-dark)
 
 ## Load a file
 
@@ -41,6 +41,9 @@ The Data menu says which formats the report reads, for example
 2. Click the report and press Ctrl+V (⌘V on a Mac). Or open **Data**, pick **Paste data…**, paste
    into the field and click **Show preview**.
 3. The preview "Load pasted data" opens, as for a file. Check it and click **Load data**.
+
+![Data, Paste data…: a hint on what to paste, a field with rows of tickets copied from a spreadsheet, and Show preview](../assets/screenshots/import-paste-light.png#only-light)
+![Data, Paste data…: a hint on what to paste, a field with rows of tickets copied from a spreadsheet, and Show preview](../assets/screenshots/import-paste-dark.png#only-dark)
 
 - The report reads cells with a tab between them. So a German number such as `1,5` stays one value,
   and so does a date such as `10.11.2026`.

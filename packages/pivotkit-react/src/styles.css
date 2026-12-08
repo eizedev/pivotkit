@@ -4518,6 +4518,21 @@
     flex-basis: 100%;
 }
 
+/* the Data menu's "Paste data…": the hint and the field on lines of their own, a row of cells on one
+   line of the field, "Show preview" at the end */
+.pk-paste > :not(button) {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+.pk-paste textarea {
+    white-space: pre;
+}
+
+.pk-paste > button {
+    margin-left: auto;
+}
+
 .pk-chart-menu {
     width: 340px;
 }

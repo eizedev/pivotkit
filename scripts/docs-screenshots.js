@@ -856,9 +856,28 @@ const SHOTS = [
         }
     },
     { name: "german", query: "data=sales&lang=de", size: WIDE },
-    // loading data (allowImport, on in the playground; the other shots turn it off): the Data menu, a file dragged over the
-    // report, its preview, the report on it, the empty report's place to drop, the preview on a phone
+    // loading data (allowImport, on in the playground; the other shots turn it off): the Data menu, its field for pasted
+    // cells, a file dragged over the report, its preview, the report on it, the empty report's place to drop, the
+    // preview on a phone
     { name: "data-menu", query: "data=sales&import", size: WIDE, open: (page) => toolbar(page, "data") },
+    {
+        name: "import-paste",
+        query: "data=sales&import",
+        size: WIDE,
+        open: async (page) => {
+            await toolbar(page, "data");
+            await page.getByTestId("paste-data").click();
+            // the tickets' first rows as a spreadsheet copies them: the column names, cells between tabs
+            const field = page.getByTestId("paste-text");
+            await field.fill(TICKETS_CSV.split("\n").slice(1, 7).join("\n").replaceAll(";", "\t"));
+            // the field from its first column, as after a paste the person scrolled back
+            await field.evaluate((el) => {
+                el.setSelectionRange(0, 0);
+                el.scrollLeft = 0;
+                el.scrollTop = 0;
+            });
+        }
+    },
     { name: "import-drop", query: "data=sales&import", size: WIDE, open: (page) => dragTickets(page, false) },
     { name: "import-preview", query: "data=sales&import", size: WIDE, open: (page) => dragTickets(page, true) },
     {
