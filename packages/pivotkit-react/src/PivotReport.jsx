@@ -370,7 +370,6 @@ function Report(props) {
     const results = resultSteps({ view, commit, announce, labels, locale, result: pivot.result, outer: pivot.outer, folding: pivot.folding });
     const layerValue = useMemo(() => ({ layer, size }), [layer, size]);
     const focusReport = () => root.current?.focus({ preventScroll: true });
-    const onDrag = allowImport ? imp.fileDrag : undefined;
     // the start screen of an empty view: saved views to try and, with allowImport, a file to load
     const startScreen = { templates: saved.entries, onTemplate: loads.openTemplate, onLoad: allowImport ? () => imp.pickLater(() => announce(labels.menuFailed, { tone: "error" })) : undefined, noData: allowImport && fields.fields.length === 0 };
     return (
@@ -391,11 +390,8 @@ function Report(props) {
             // a click anywhere in the report focuses it, so the undo and redo shortcuts work
             tabIndex={-1}
             onKeyDown={reportKeys({ big, layer, open: drawer.open || Boolean(drill.drill) || Boolean(placing.filterTarget), undo: steps.undo, redo: steps.redo })}
-            onDragEnter={onDrag}
-            onDragOver={onDrag}
-            onDragLeave={onDrag}
-            onDrop={onDrag}
-            onPaste={allowImport ? imp.paste : undefined}
+            // a file dropped on the report, data pasted on it
+            {...(allowImport ? imp.rootEvents : null)}
         >
             <LiveBanner live={props.live} labels={labels} locale={locale} />
             <LayerContext.Provider value={layerValue}>

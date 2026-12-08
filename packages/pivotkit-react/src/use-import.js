@@ -78,8 +78,8 @@ export function useImport(imported) {
         afterData: (/** @type {(() => void) | null} */ run) => void (afterSheet.current = run),
         /** The import UI's view of the report from this render on (useImportApi). */
         keepApi: (/** @type {any} */ api) => void (apiNow.current = api),
-        fileDrag,
-        paste,
+        /** The report root's handlers of a file dragged over it and of a paste on it (allowImport). */
+        rootEvents: { onDragEnter: fileDrag, onDragOver: fileDrag, onDragLeave: fileDrag, onDrop: fileDrag, onPaste: paste },
         /** Undo (true) or Redo of a data step, once the import UI is loaded. */
         moveData: mod ? (/** @type {boolean} */ back) => mod.moveData(apiNow.current, back) : null,
         /**

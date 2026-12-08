@@ -274,6 +274,23 @@ function ColumnHead({ name, index, type, mark, t, formName, onType, onMark }) {
 }
 
 /**
+ * While the file is read: what is read, the phase the reader reports in words (a phase this version
+ * has no words for reads as "Reading the file") and how far it is.
+ * @param {{ t: import("./import-labels.js").ImportTexts, name: string, progress: import("pivotkit-core/import").ImportProgress | null }} props
+ */
+function ReadProgress({ t, name, progress }) {
+    const phase = progress && Object.hasOwn(t.phases, String(progress.phase)) ? /** @type {any} */ (t.phases)[String(progress.phase)] : t.phases.read;
+    const percent = progress && progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : null;
+    return (
+        <div data-testid="import-progress">
+            <p>{fill(t.reading, { name })}</p>
+            <progress max={100} value={percent ?? undefined} aria-label={phase} />
+            <p className="pk-hint">{`${phase}${percent !== null ? ` · ${percent} %` : ""}`}</p>
+        </div>
+    );
+}
+
+/**
  * @typedef {object} LoadedData  what "Load data" hands the report
  * @property {import("pivotkit-core").Encoded} encoded
  * @property {{ id: string, name: string }} source  the id for the saved views (pivotkit-core/import's sourceIdOf), the name shown
@@ -469,9 +486,6 @@ export function ImportDialog({ job, labels, locale, plugins, worker, limits, tim
     const inTop = /** @type {any} */ (top ? { popover: "manual" } : {});
     const cols = shown ? shown.columns.slice(0, PREVIEW_COLUMNS) : [];
     const rows = shown ? Math.min(PREVIEW_ROWS, shown.rowCount) : 0;
-    // the phase a reader reports, in words; a phase this version has no words for reads as "Reading the file"
-    const phase = progress && Object.hasOwn(t.phases, String(progress.phase)) ? /** @type {any} */ (t.phases)[String(progress.phase)] : t.phases.read;
-    const percent = progress && progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : null;
     const meta = shown && !reading ? `${plural(t.rows, shown.rowCount, where)} · ${plural(t.columns, shown.columns.length, where)} · ${sizeText(file.size, locale)}` : sizeText(file.size, locale);
     return createPortal(
         <>
@@ -516,11 +530,7 @@ export function ImportDialog({ job, labels, locale, plugins, worker, limits, tim
                         </p>
                     ) : null}
                     {reading ? (
-                        <div data-testid="import-progress">
-                            <p>{fill(t.reading, { name })}</p>
-                            <progress max={100} value={percent ?? undefined} aria-label={phase} />
-                            <p className="pk-hint">{`${phase}${percent !== null ? ` · ${percent} %` : ""}`}</p>
-                        </div>
+                        <ReadProgress t={t} name={name} progress={progress} />
                     ) : shown ? (
                         <>
                             {shown.rowCount === 0 ? <p data-testid="import-empty">{t.noRows}</p> : null}
