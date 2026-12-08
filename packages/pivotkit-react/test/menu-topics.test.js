@@ -292,7 +292,9 @@ test("search: every choice of every level with its path, and the panels; all wor
     const entries = searchEntries(valueTopics({ view, index: 0, types, labels: MENU.en, locale: "en-US" }));
     const hit = (q) => searchHits(entries, q, "en-US").hits.map((e) => `${e.text} | ${e.path}`);
     assert.deepEqual(hit("currency"), ["Currency | Number format"]);
-    assert.deepEqual(hit("compact"), ["Compact (1.2M) | Number format › More formats"]);
+    assert.deepEqual(hit("compact"), ["Compact | Number format › More formats"]);
+    // its name has no example: the search finds it by the short forms' words too
+    assert.deepEqual(hit("million"), ["Compact | Number format › More formats"]);
     // the path counts: "format" finds the formats, the words in any order
     assert.ok(hit("format whole").includes("Number, no decimals | Number format"));
     assert.deepEqual(hit("name"), ["Name | "]);

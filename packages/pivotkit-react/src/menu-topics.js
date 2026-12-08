@@ -83,7 +83,8 @@ function offeredAs(format, example) {
 const COMMON_SHOW_AS = CATALOG.showAs.filter((s) => ["percentOfGrandTotal", "percentOfRowTotal", "percentOfColumnTotal"].includes(s));
 /**
  * The number a format's example shows, by the kind of number the format is for. Compact's is in the
- * millions: German and Japanese do not shorten thousands, so 1234.5 would show as a plain number (#773).
+ * millions: German and Japanese do not shorten thousands, so 1234.5 would show as a plain number
+ * (#773). Its label names no example: the hint shows the one of the report's locale.
  */
 const EXAMPLE = Object.freeze({ percent: 0.25, compact: 1234567, bytes: 1536000, "duration:h": 1.5, "duration:s": 3725 });
 
