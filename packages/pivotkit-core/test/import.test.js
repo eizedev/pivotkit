@@ -233,6 +233,8 @@ test("the header: a wide row in the first rows leaves the first row the header; 
     }
     // title lines with a few values above sparse rows that keep their separators
     assert.deepEqual(await shape("Report,2026,x\nA,B,C,D,E,F,G,H\n1,,,,,,,\n2,,,,,,,\n"), { columns: ["A", "B", "C", "D", "E", "F", "G", "H"], rows: 2, skipped: 1 });
+    // a title line above a long header with short rows below reads as #898's wide row: the documented limit
+    assert.deepEqual((await shape("Report,2026\nA,B,C,D,E\n1,2\n3,4\n")).columns, ["Report", "2026", "Column 3", "Column 4", "Column 5"]);
     // a title block above rows of different widths
     const ragged = await shape("Title\nx\ny\nA,B,C,D,E\n1,2,3,4\n1,2,3\n1,2\n1,2,3,4,5,6\n");
     assert.deepEqual([ragged.columns, ragged.skipped], [["A", "B", "C", "D", "E", "Column 6"], 3]);

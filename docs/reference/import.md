@@ -75,10 +75,14 @@ the first file of their kind is read. So `pivotkit-core/import` itself stays sma
 - **Quotes**: a value in double quotes may hold the separator, line breaks and doubled quotes (`""`).
   A quote that is never closed stops the read with the line it opened in.
 - **The header**: the first of the first 50 rows with at least half as many values as the fullest
-  row. A row does not count as the fullest when most rows below it have less than half as many
-  cells, so one wide row near the top does not take the header's place. The reader skips the lines
-  above the header, with a note. Official exports often have a title, a date or a licence line
-  there. A workbook's sheet and a reader plugin that uses `createTable` find their header the same way.
+  row. The reader skips the lines above the header, with a note. Official exports often have a
+  title, a date or a licence line there. A workbook's sheet and a reader plugin that uses
+  `createTable` find their header the same way.
+- **A wide row near the top**: a row more than twice as long as most rows below it does not count
+  as the fullest. So `a,b` then `1,2,3,4,5,6` then `7,8` keeps `a,b` as the header. The reader
+  cannot tell this from a title line above a long header with short rows below:
+  `Report,2026` then `A,B,C,D,E` then `1,2` makes `Report,2026` the header too. Rows that keep
+  their separators (`1,,,,`) count with their full length and avoid this.
 
 ## Column names and values
 

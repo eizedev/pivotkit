@@ -70,19 +70,19 @@ function findRows(doc) {
  * @param {Map<string, number>} names
  * @param {() => void} grow  checks the columns limit before a name is added
  * @param {Seen} seen  what the notes need
- * @param {string} [path]  the keys that lead to `obj`, joined by "\u0000"
+ * @param {string | null} [path]  the keys that lead to `obj`, each followed by "\u0000"; null while
+ *   none of them has a dot, as `prefix` then spells them
  */
-function collectNames(obj, prefix, depth, names, grow, seen, path = "") {
+function collectNames(obj, prefix, depth, names, grow, seen, path = null) {
     for (const key of Object.keys(obj)) {
         const name = prefix + key;
-        const keys = depth > 0 ? `${path}\u0000${key}` : key;
+        // only a key with a dot can give a name that other keys give too: then the keys behind the name
+        const dotted = path !== null || key.includes(".") ? `${path ?? prefix.replaceAll(".", "\u0000")}${key}` : null;
         const v = obj[key];
         if (isObject(v) && depth < FLATTEN_DEPTH && Object.keys(v).length > 0) {
-            collectNames(/** @type {Record<string, unknown>} */ (v), `${name}.`, depth + 1, names, grow, seen, keys);
+            collectNames(/** @type {Record<string, unknown>} */ (v), `${name}.`, depth + 1, names, grow, seen, dotted === null ? null : `${dotted}\u0000`);
             continue;
         }
-        // only a key with a dot can give a name that other keys give too
-        const dotted = keys.includes(".") ? keys : null;
         if (!names.has(name)) {
             if (depth > 0) seen.nested ??= name;
             grow();

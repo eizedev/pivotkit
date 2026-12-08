@@ -8,7 +8,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
-- The import reads JSON, CSV and workbook files as pivotkit-core's import now does. See pivotkit-core's and
+- The import keeps the first row as the header when one wide row follows it, in CSV, text and
+  workbook files, and reads an empty JSON object as a blank cell. See pivotkit-core's and
   pivotkit-react's changelogs. The new note's texts raise the import group's budget to 24.1 KiB gzip
   ([#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
 
