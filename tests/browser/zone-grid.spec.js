@@ -214,3 +214,30 @@ test("1440: the skeleton's places of the zones take the same 2×2 grid", async (
     expect(Math.abs(b[1].x - b[3].x)).toBeLessThan(0.5);
     for (const place of b) expect(Math.abs(place.w - b[0].w)).toBeLessThan(0.5);
 });
+
+test("390: the skeleton lays out as the narrow report: no field list, the zones' places in one column across its width (#683)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // the host's 800 ms run on the page's clock: the skeleton stays until the test lets them pass
+    await page.clock.install();
+    await page.goto("pages/host.html?loading");
+    const skeleton = page.getByTestId("skeleton");
+    await expect(skeleton).toBeVisible();
+    await expect(page.locator(".pk-root", { has: skeleton })).toHaveAttribute("data-pk-size", "narrow");
+    await expect(page.locator(".pk-skel-panel")).toBeHidden();
+    const { frame, main, places } = await skeleton.evaluate((el) => {
+        const box = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; };
+        return { frame: box(el), main: box(el.querySelector(".pk-skel-main")), places: [...el.querySelectorAll(".pk-skel-zone")].map(box) };
+    });
+    // the main column takes the report's width, less its narrow padding
+    expect(main.w).toBeGreaterThan(frame.w - 1);
+    expect(places).toHaveLength(4);
+    for (const [i, place] of places.entries()) {
+        expect(Math.abs(place.x - places[0].x)).toBeLessThan(0.5);
+        expect(place.w).toBeGreaterThan(frame.w - 20);
+        if (i) expect(place.y).toBeGreaterThan(places[i - 1].y);
+    }
+    // the report it waits for has the same width class
+    await page.clock.runFor(1000);
+    await expect(skeleton).toHaveCount(0);
+    await expect(page.locator(".pk-root")).toHaveAttribute("data-pk-size", "narrow");
+});

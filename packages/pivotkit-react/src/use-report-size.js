@@ -2,7 +2,7 @@
  * The report's size classes, from its own box, not the window: the width class ("narrow", "medium",
  * "wide", data-pk-size) and whether it is low (short), which folds the zones (use-zone-fold.js). Also
  * the report's least height (useFitHeight) and Enlarge and Full screen (useBigResult), which the
- * height check reads.
+ * height check reads. The skeleton's frame takes the width class alone (useSizeClass).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -124,6 +124,30 @@ function watchSize(el, { fit, checkLow, setSize, setMeasuredShort, setShort }) {
         release();
         ro.disconnect();
     };
+}
+
+/**
+ * The width class alone, for the report's frame while it waits (the skeleton): the same classes as
+ * the report, set before the first paint and on every resize, so the skeleton lays out as the report
+ * will at that width.
+ * @param {React.RefObject<HTMLElement | null>} root  the frame's root
+ */
+export function useSizeClass(root) {
+    const [size, setSize] = useState("wide");
+    useIsoLayoutEffect(() => {
+        const el = root.current;
+        if (!el) {
+            return undefined;
+        }
+        setSize(sizeOf(el.getBoundingClientRect().width));
+        if (typeof ResizeObserver !== "function") {
+            return undefined;
+        }
+        const ro = new ResizeObserver(([entry]) => setSize(sizeOf(entry.contentRect.width)));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    return size;
 }
 
 /**

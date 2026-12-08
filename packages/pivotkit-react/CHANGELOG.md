@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- On a narrow report, such as on a phone, the skeleton that shows while the report waits for its data
+  or its German texts lays out as the report does at that width: no field list beside it, the
+  toolbar wrapping, the zones' places in one column across the width. Before, it kept the desktop
+  layout and squeezed the rest into a narrow column ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added

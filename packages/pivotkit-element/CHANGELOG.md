@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- On a narrow report the skeleton lays out as the report does at that width. See pivotkit-react's
+  changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+
 ## [0.14.0] - 2026-12-07
 
 ### Added

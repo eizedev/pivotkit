@@ -65,7 +65,7 @@ import { useMenus } from "./use-menus.js";
 import { usePivotResult } from "./use-pivot-result.js";
 import { usePlacing } from "./use-placing.js";
 import { useReportLabels } from "./use-report-labels.js";
-import { useReportSize } from "./use-report-size.js";
+import { useReportSize, useSizeClass } from "./use-report-size.js";
 import { useSavedViews } from "./use-saved-views.js";
 import { useShareLink } from "./use-share-link.js";
 import { useKeepData, useShownData } from "./use-shown-data.js";
@@ -266,8 +266,10 @@ function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto",
     const labelsKey = JSON.stringify(customLabels ?? null);
     const labels = useMemo(() => resolveLabels(locale, JSON.parse(labelsKey)), [locale, labelsKey]);
     const themeName = useResolvedTheme(theme, root);
+    // the report's width class: on a phone the skeleton takes the narrow layout, as the report will
+    const size = useSizeClass(root);
     return (
-        <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
+        <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} data-pk-size={size} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
             {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full text={silent ? "" : labels.loadingReport} />}
             {slow && !silent && !failed ? <slow.SlowLine labels={labels} /> : null}
         </div>

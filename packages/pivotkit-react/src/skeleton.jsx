@@ -4,6 +4,8 @@
  * a few table rows will be, in the theme's tokens; their shimmer runs through --pk-duration, so
  * reduced motion stops it. One status message names what it waits for, once (a status region, not a
  * busy one: aria-busy would hold the announcement back); the shapes are hidden from assistive technology.
+ * Its frame has the report's width class (data-pk-size), so it lays out as the report at that width:
+ * on a phone no field list (a closed drawer there), the zones in one column, the toolbar wrapping.
  */
 
 import React from "react";
