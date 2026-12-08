@@ -79,7 +79,8 @@ const shotOf = (name) => name.replace(/-(light|dark)\.png$/, "");
 
 /**
  * The baseline of each picture, as the commits to take which shots at. Beyond MAX_BASELINES, the
- * commits that took the fewest pictures give way: their pictures are compared with the tag.
+ * commits that took the fewest pictures give way: their pictures are compared with the tag. A name
+ * docs-screenshots.js does not write (NAME) is left out: the plan and the issue carry only names.
  * @param {string[]} names
  * @param {(name: string) => string | undefined} retakenAt  the last commit after the tag that changed the picture
  * @param {string} tag  the release tag's commit
@@ -87,7 +88,7 @@ const shotOf = (name) => name.replace(/-(light|dark)\.png$/, "");
  */
 export function baselines(names, retakenAt, tag) {
     const byCommit = new Map();
-    for (const name of names) {
+    for (const name of names.filter((n) => NAME.test(n))) {
         const commit = retakenAt(name) ?? tag;
         byCommit.set(commit, [...(byCommit.get(commit) ?? []), name]);
     }
