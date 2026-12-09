@@ -22,6 +22,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
   the warning's heading counts it once. The report listed it for the view as given and again for the
   view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).
+- The field list's note that no field matches the search ends in "…" after three lines. A long
+  search, such as a pasted JSON array, printed the whole text and ran past the bottom of the panel
+  ([#1271](https://github.com/eizedev/pivotkit/issues/1271)).
 
 ## [0.14.0] - 2026-12-07
 

@@ -638,6 +638,17 @@
     padding-right: 4px;
 }
 
+/* the note under the list that no field matches: it repeats the search, so a long one (a pasted text)
+   ends in "…" after three lines, a word longer than the line broken anywhere */
+.pk-field-list ~ .pk-hint {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
 .pk-search {
     display: flex;
     align-items: center;
