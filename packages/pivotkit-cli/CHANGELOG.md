@@ -6,6 +6,12 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Fixed
+
+- `pivotkit render` with `--now` writes the same XLSX file on every run, as it does for HTML, CSV and
+  SVG. Before, the files inside the workbook carried the time of the run
+  ([#808](https://github.com/eizedev/pivotkit/issues/808)).
+
 ## [0.9.0] - 2026-12-01
 
 ### Changed
