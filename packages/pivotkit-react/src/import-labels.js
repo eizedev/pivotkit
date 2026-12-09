@@ -18,7 +18,7 @@ export const en = {
     backToOriginal: "Back to original data",
     backHint: "Undo brings the file back",
     // under Load; {keys} here and in pasteHint is ctrlV, or ⌘V on a Mac
-    dropHint: "or drop a file onto the report or paste cells with {keys}",
+    dropHint: "or drop a file onto the report, or paste cells with {keys}",
     // pasting data (Ctrl+V on the report, the Data menu's "Paste data…", with its keys on the right)
     pasteData: "Paste data…",
     pasteHint: "Cells from Excel or Google Sheets, or lines of a CSV or text file. {keys} on the report pastes them too.",

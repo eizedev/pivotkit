@@ -217,7 +217,7 @@ test("the Data menu by keyboard: where the data comes from, Load data… opens t
     await expect(page.getByTestId("data-menu")).toBeVisible();
     await expect(page.getByTestId("data-name")).toHaveText("Sales");
     await expect(page.getByTestId("data-size")).toHaveText(/^4,000 rows × \d+ columns$/);
-    await expect(page.getByTestId("drop-hint")).toHaveText(`or drop a file onto the report or paste cells with ${await pasteKey(page)}. Reads Excel workbook, CSV or text, and JSON`);
+    await expect(page.getByTestId("drop-hint")).toHaveText(`or drop a file onto the report, or paste cells with ${await pasteKey(page)}. Reads Excel workbook, CSV or text, and JSON`);
     // the first entry takes the focus once the menu is there; no Back while the playground's data is shown
     await expect(page.getByTestId("load-file")).toBeFocused();
     await expect(page.getByTestId("back-to-original")).toHaveCount(0);

@@ -49,8 +49,8 @@ function sizeText(bytes, locale) {
 }
 
 /**
- * The paste key as the import UI writes it: ⌘V on a Mac, else the language's Ctrl+V (`ctrlV`). The
- * empty report, in the first load, writes the modifier as the help does.
+ * The paste key as the import UI writes it: ⌘V on a Mac, else the language's Ctrl+V (`ctrlV`, "Strg+V"
+ * in German). The empty report, in the first load, has no such text and writes "Ctrl+V" in every language.
  * @param {import("./import-labels.js").ImportTexts} t
  */
 const pasteKeys = (t) => (modKey() === "⌘" ? "⌘V" : t.ctrlV);

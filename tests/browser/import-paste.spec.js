@@ -113,6 +113,26 @@ test("the first paste shows the report's skeleton while the import UI loads; ano
     expect((await preview(dialog)).columns).toEqual(["Team", "Hours"]);
 });
 
+test.describe(() => {
+    // the browser logs the failed request of the import UI
+    test.use({ ignoreConsole: [/import-ui-\w+\.js|^Failed to load resource: net::ERR_FAILED$/] });
+    test("the first paste when the import UI cannot load: the skeleton goes, the report says so, the next paste tries again", async ({ page }) => {
+        let fail = true;
+        await page.route(/\/import-ui(-\w+)?\.js$/, (route) => (fail ? route.abort() : route.continue()));
+        await page.goto("?data=sales&import");
+        const table = page.getByTestId("pivot-table");
+        await expect(table).toBeVisible();
+        await pasteOn(table, CELLS, CELLS_HTML);
+        await expect(page.locator(".pk-toast").last()).toContainText(textOf("menuFailed"));
+        await expect(page.getByTestId("skeleton")).toHaveCount(0);
+        await expect(table).toBeVisible();
+        fail = false;
+        await pasteOn(table, CELLS, CELLS_HTML);
+        const dialog = page.getByRole("dialog", { name: importEn.paste.previewTitle });
+        expect((await preview(dialog)).columns).toEqual(["Region", "Datum", "Umsatz"]);
+    });
+});
+
 test("a paste into a field, a view or a link, or a report without allowImport opens no preview", async ({ page }) => {
     await page.goto("?data=sales&import");
     await expect(page.getByTestId("pivot-table")).toBeVisible();
