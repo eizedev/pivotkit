@@ -6,6 +6,12 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- The reader keeps a workbook's first row as the header when one wide row follows it, as
+  pivotkit-core's import does. Its budget is 33.7 KiB gzip
+  ([#898](https://github.com/eizedev/pivotkit/issues/898)).
+
 ## [0.10.0] - 2026-12-01
 
 ### Changed

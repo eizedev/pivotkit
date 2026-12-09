@@ -8,6 +8,17 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Fixed
 
+- One wide row near the top of a file no longer takes the header's place, when most rows below it
+  are less than half as long: `a,b` then `1,2,3,4,5,6` then `7,8` keeps `a,b` as the column names,
+  and the extra values go to columns named "Column …" with the note `COLUMNS_ADDED`. A title block
+  above the header is still skipped, except above a long header whose rows below are less than
+  half as long and drop their empty cells.
+  This holds for CSV and text files, workbooks, and reader plugins that use `createTable`
+  ([#898](https://github.com/eizedev/pivotkit/issues/898)).
+- The JSON import reads an empty object `{}` as a blank cell, not as the text `{}`. A key with a dot
+  (`"a.b"`) and a nested key (`{"a":{"b":…}}`) that give the same column name now come with the new
+  note `JSON_KEYS_MERGED`; where a row has both, the later value is kept unless it is blank
+  ([#899](https://github.com/eizedev/pivotkit/issues/899)).
 - With reduced motion (`--pk-duration: 0ms`), `decorateOption` also sets `animationDurationUpdate: 0`
   and `stateAnimation: { duration: 0 }`, so a chart that changes after its first draw no longer
   animates (for example a donut drawn anew), and a mark under the pointer changes at once ([#891](https://github.com/eizedev/pivotkit/issues/891)).

@@ -74,9 +74,17 @@ the first file of their kind is read. So `pivotkit-core/import` itself stays sma
   `.tsv` it tries a tab first.
 - **Quotes**: a value in double quotes may hold the separator, line breaks and doubled quotes (`""`).
   A quote that is never closed stops the read with the line it opened in.
-- **The header**: the first row with at least half as many values as the fullest of the first 50
-  rows. The reader skips the lines above it, with a note. Official exports often have a title, a
-  date or a licence line there.
+- **The header**: the first of the first 50 rows with at least half as many values as the fullest
+  row. The reader skips the lines above the header, with a note. Official exports often have a
+  title, a date or a licence line there. A workbook's sheet and a reader plugin that uses
+  `createTable` find their header the same way.
+- **A wide row near the top**: a row more than twice as long as most rows below it does not count
+  as the fullest. So `a,b` then `1,2,3,4,5,6` then `7,8` keeps `a,b` as the header. The reader
+  cannot tell this from a title line above a long header with short rows below:
+  `Report,2026` then `A,B,C,D,E` then `1,2` makes `Report,2026` the header too. Rows that keep
+  their separators (`1,,,,`) count with their full length and avoid this. A wide row with no
+  shorter rows below it, such as the last line of a short file, still counts as the fullest: in
+  `a,b` then `1,2,3,4,5,6` it is the header, as `A,B,C,D` is below a title line `Report`.
 
 ## Column names and values
 
@@ -89,7 +97,9 @@ and one shared part (`createTable`) does the rest.
   change is a note.
 - **Nested JSON**: the JSON reader flattens a nested object into columns with dotted names.
   `{ "meta": { "Secret": 1 } }` becomes the column `meta.Secret`, with the note `JSON_FLATTENED`.
-  It flattens four levels. A deeper object stays JSON text in one column.
+  It flattens four levels. A deeper object stays JSON text in one column. An empty object `{}` is a
+  blank cell. A key with a dot, `"meta.Secret"`, gives the same name and shares the column, with the
+  note `JSON_KEYS_MERGED`. Where a row has both, the later value is kept unless it is blank.
 - **Values**: `createTable` takes out control and direction characters. Tabs and line breaks become a
   space. It trims text and cuts it at `limits.textLength` characters. Text that looks like a formula
   (`=`, `+`, `-`, `@`) stays as it is: the [exports](../security.md#exports) guard it.
@@ -266,6 +276,7 @@ file had it. A field that is given must be right. This holds for `hints` too: `d
 | `NUMBERS_ROUNDED` | Whole numbers over 2^53 and under 1e21 from JSON or a workbook, which may have lost digits | `column`, `count` |
 | `JSON_PROPERTY` | The rows were under a property | `property` |
 | `JSON_FLATTENED` | Nested objects became `a.b` columns | `example` |
+| `JSON_KEYS_MERGED` | A key `"a.b"` and a nested `{ "a": { "b": … } }` share the column `a.b` | `column` |
 | `SHEET` | A workbook: the sheet read | `sheet`, `count`, `visible` |
 | `USED_RANGE` | A workbook's used range reaches far below its values | `usedRow`, `lastRow` |
 | `ERROR_CELLS` | Cells with an Excel error (`#N/A`) | `count` |

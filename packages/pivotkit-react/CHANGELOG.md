@@ -31,6 +31,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- The import preview has English and German texts for pivotkit-core's new note `JSON_KEYS_MERGED`:
+  a key with a dot and a nested key in a JSON file give the same column
+  ([#899](https://github.com/eizedev/pivotkit/issues/899)).
 - The number format menu's **Compact** shows an example in the millions, such as "1.2M", in German
   "1,2 Mio.". German does not shorten thousands, so the old example showed "1234,5", like a plain
   number. The entry is now called **Compact**, in German **Kompakt**, without an example in its name:
@@ -45,6 +48,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
   the warning's heading counts it once. The report listed it for the view as given and again for the
   view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).
+- The innermost field in Rows shows its sort by a value on its own name in the table's header, as
+  every other field does since 0.14.0: the value sort's mark in the sort colour, `aria-sort="other"`
+  and the order in words. The value's name still shows the sort as well. Before, only the value's
+  name showed it. No header showed the sort when a filter hid the sorted column, when two values
+  had no Grand Total column, or when the value gives no number
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+- The field list's note that no field matches the search ends in "…" after three lines. A long
+  search, such as a pasted JSON array, printed the whole text and ran past the bottom of the panel
+  ([#1271](https://github.com/eizedev/pivotkit/issues/1271)).
 
 ## [0.14.0] - 2026-12-07
 

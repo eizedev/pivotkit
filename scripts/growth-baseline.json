@@ -28,7 +28,6 @@
             "packages/pivotkit-core/src/chart.js Function 'toEChartsOption'": [88],
             "packages/pivotkit-core/src/filters.js Function 'relativeDateRange'": [30],
             "packages/pivotkit-core/src/import-csv.js Function 'splitRows'": [29],
-            "packages/pivotkit-core/src/import-json.js Async function 'read'": [29],
             "packages/pivotkit-core/src/import-table.js Function 'inferText'": [33],
             "packages/pivotkit-core/src/import.js Function 'checkTable'": [41],
             "packages/pivotkit-core/src/view-file-write.js Function 'toViewFile'": [32],

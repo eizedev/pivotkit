@@ -5,7 +5,8 @@
  * Shapes: an array of objects (one per row); an array of arrays (the first holds the names);
  * `{ columns, rows }` (rows as arrays or objects); the columnar `{ columns, types?, data }` of
  * `encode`; or an object with one such value under a property (`{ "data": [...] }`), which a note
- * names. Nested objects become columns named with a dot ("birth.place"); arrays stay JSON text.
+ * names. Nested objects become columns named with a dot ("birth.place"); arrays stay JSON text, an
+ * empty object is a blank cell. A key with a dot and a nested key that give one name share its column.
  * Strings stay text unless they are ISO dates, as in `encode`: JSON says what is a number.
  */
 
@@ -16,6 +17,8 @@ import { decodeText } from "./import-text.js";
 const FLATTEN_DEPTH = 4;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** null, or an empty object, which the table reads as a blank cell too */
+const isBlank = (v) => v === null || v === undefined || (isObject(v) && Object.keys(v).length === 0);
 
 /** The rows of a parsed JSON document as one of the shapes, or null. */
 function shapeOf(doc) {
@@ -53,26 +56,70 @@ function findRows(doc) {
 }
 
 /**
+ * @typedef {object} Seen
+ * @property {string | null} nested  the first name made from a nested object
+ * @property {string | null} merged  the first name two different keys give ("a.b" and a nested a, b)
+ * @property {Map<string, string>} dotted  the keys behind each name that has a key with a dot
+ */
+
+/**
  * Adds the dotted names of an object's values to `names` (first seen first).
  * @param {Record<string, unknown>} obj
  * @param {string} prefix
  * @param {number} depth
  * @param {Map<string, number>} names
  * @param {() => void} grow  checks the columns limit before a name is added
- * @param {{ nested: string | null }} seen  the first name made from a nested object, for the note
+ * @param {Seen} seen  what the notes need
+ * @param {string | null} [path]  the keys that lead to `obj`, each followed by "\u0000"; null while
+ *   none of them has a dot, as `prefix` then spells them
  */
-function collectNames(obj, prefix, depth, names, grow, seen) {
+function collectNames(obj, prefix, depth, names, grow, seen, path = null) {
     for (const key of Object.keys(obj)) {
         const name = prefix + key;
+        // only a key with a dot can give a name that other keys give too: then the keys behind the name
+        const dotted = path !== null || key.includes(".") ? `${path ?? prefix.replaceAll(".", "\u0000")}${key}` : null;
         const v = obj[key];
         if (isObject(v) && depth < FLATTEN_DEPTH && Object.keys(v).length > 0) {
-            collectNames(/** @type {Record<string, unknown>} */ (v), `${name}.`, depth + 1, names, grow, seen);
-        } else if (!names.has(name)) {
+            collectNames(/** @type {Record<string, unknown>} */ (v), `${name}.`, depth + 1, names, grow, seen, dotted === null ? null : `${dotted}\u0000`);
+            continue;
+        }
+        if (!names.has(name)) {
             if (depth > 0) seen.nested ??= name;
             grow();
             names.set(name, names.size);
+            if (dotted) seen.dotted.set(name, dotted);
+        } else if ((dotted || seen.dotted.size > 0) && (seen.dotted.get(name) ?? null) !== dotted) {
+            seen.merged ??= name;
         }
     }
+}
+
+/**
+ * The column names of rows of objects: the listed columns first, then each name as first seen, with
+ * the notes on flattened and merged names.
+ * @param {Array<Record<string, unknown> | null>} rows
+ * @param {unknown} columns  the document's own list of columns, if any
+ * @param {{ note(code: string, params: Record<string, string | number>): void }} table
+ * @param {(count: number) => void} check  checks the columns limit for a count of names
+ * @returns {Map<string, number>} each name's position
+ */
+function namesOf(rows, columns, table, check) {
+    /** @type {Map<string, number>} */
+    const names = new Map();
+    if (Array.isArray(columns)) {
+        for (const c of columns) if (typeof c === "string" && !names.has(c)) names.set(c, names.size);
+    }
+    /** @type {Seen} */
+    const seen = { nested: null, merged: null, dotted: new Map() };
+    // a listed column is a key of its own, as a key "a.b" of a row is
+    for (const c of names.keys()) if (c.includes(".")) seen.dotted.set(c, c);
+    const grow = () => check(names.size + 1);
+    for (const row of rows) {
+        if (row) collectNames(row, "", 0, names, grow, seen);
+    }
+    if (seen.nested) table.note("JSON_FLATTENED", { example: seen.nested });
+    if (seen.merged) table.note("JSON_KEYS_MERGED", { column: seen.merged });
+    return names;
 }
 
 function fillRow(obj, prefix, depth, names, cells) {
@@ -83,7 +130,8 @@ function fillRow(obj, prefix, depth, names, cells) {
             fillRow(v, `${name}.`, depth + 1, names, cells);
         } else {
             const at = names.get(name);
-            if (at !== undefined) cells[at] = v;
+            // of two keys for one cell the later value is kept; a blank one keeps the earlier
+            if (at !== undefined && (cells[at] === null || !isBlank(v))) cells[at] = v;
         }
     }
 }
@@ -158,17 +206,7 @@ export async function read(file, options) {
     } else {
         const rows = shape.rows;
         checkFileLimit("rows", rows.length, limits.rows, name, "rows");
-        /** @type {Map<string, number>} */
-        const names = new Map();
-        if (Array.isArray(shape.columns)) {
-            for (const c of shape.columns) if (typeof c === "string" && !names.has(c)) names.set(c, names.size);
-        }
-        const grow = () => checkFileLimit("columns", names.size + 1, limits.columns, name, "columns");
-        const seen = { nested: null };
-        for (const row of rows) {
-            if (row) collectNames(/** @type {Record<string, unknown>} */ (row), "", 0, names, grow, seen);
-        }
-        if (seen.nested) table.note("JSON_FLATTENED", { example: seen.nested });
+        const names = namesOf(rows, shape.columns, table, (count) => checkFileLimit("columns", count, limits.columns, name, "columns"));
         table.header([...names.keys()]);
         for (const row of rows) {
             const cells = new Array(names.size).fill(null);
