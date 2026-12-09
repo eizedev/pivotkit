@@ -210,13 +210,10 @@ empty. Every name that sorts has a mark behind it, so you see that it sorts:
 - A custom order shows a list beside the arrow of its direction: up as listed, down reversed.
 - Any other header shows a grey up-down mark (↕). On hover and on focus it takes the text's colour.
 
-A value's name sorts only the innermost field in Rows. A sort by a value of another field shows on
-that field's own name:
-
-- a field in Rows outside the innermost one, such as Team with Category inside it
-- a field in Columns
-
-A click on that name sorts the field A to Z.
+A sort by a value shows on the sorted field's own name, for a field in Rows or in Columns. A value's
+name sorts only the innermost field in Rows and shows that sort as well. Where no value's name shows
+it, such as when a filter hides the sorted column, the field's name still does. A click on the
+field's name sorts the field A to Z.
 
 A screen reader hears each sorted name's order: ascending or descending on a value's name and for
 A to Z or Z to A; "other" on a field's name sorted by a value or in a custom order, with the order
