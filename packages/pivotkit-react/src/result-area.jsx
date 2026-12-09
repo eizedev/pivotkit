@@ -1,7 +1,7 @@
 /*
  * The result with its tabs Table and Chart (view-tabs.jsx) and the status line under it: the table,
  * the chart, or both side by side (#51), in the tabs' panel. In their place the skeleton while the
- * data or a link loads, the error when the pivot failed, or the start screen of an empty view.
+ * data or a link loads (or the import UI, for a paste), the error when the pivot failed, or the start screen of an empty view.
  */
 
 import React, { useState } from "react";
@@ -18,8 +18,8 @@ import { ViewTabs, tabId } from "./view-tabs.jsx";
 
 /**
  * @param {{ id: string, shown: "table" | "chart" | "both", waiting: boolean, error: unknown, start: boolean, labels: any, locale: string,
- *   table: React.ReactNode, chart: React.ReactNode, empty: Omit<Parameters<typeof EmptyState>[0], "labels"> }} props  waiting: the data or a
- *   link loads; start: the start screen shows (an empty view, with the table); table, chart: null when there is none;
+ *   table: React.ReactNode, chart: React.ReactNode, empty: Omit<Parameters<typeof EmptyState>[0], "labels"> }} props  waiting: the data, a
+ *   link or the import UI for a paste loads; start: the start screen shows (an empty view, with the table); table, chart: null when there is none;
  *   empty: the start screen's props but its labels
  */
 function ResultSection({ id, shown, waiting, error, start, labels, locale, table, chart, empty }) {
@@ -54,8 +54,8 @@ function ResultSection({ id, shown, waiting, error, start, labels, locale, table
  *   chartHost: { chartOptions: any, colorMap: any }, drill: ReturnType<typeof import("./use-drill.js").useDrill>,
  *   fields: ReturnType<typeof import("./use-fields.js").useFields>, showInfo: boolean, onSort: (field: string, sort: any) => boolean,
  *   steps: ReturnType<typeof import("./result-steps.js").resultSteps>, empty: Omit<Parameters<typeof EmptyState>[0], "labels">,
- *   source: React.ReactNode }} props  id: the tabs' panel; hintId: the cells' hint (above-result.jsx); waiting: the data or
- *   a link loads; viewKey: the view as the history keeps it; chartHost: the host's chartOptions and colorMap, compared by
+ *   source: React.ReactNode }} props  id: the tabs' panel; hintId: the cells' hint (above-result.jsx); waiting: the data, a
+ *   link or the import UI for a paste loads; viewKey: the view as the history keeps it; chartHost: the host's chartOptions and colorMap, compared by
  *   value; showInfo: the fields' "i"; onSort: a table header's sort; empty: the start screen's props but its labels;
  *   source: the import UI's line of the data shown, or null
  */
