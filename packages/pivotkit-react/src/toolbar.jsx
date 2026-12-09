@@ -20,7 +20,7 @@ import { MenuPanel } from "./lazy-menus.jsx";
 import { Group, MenuButton, Option, Popover } from "./popover.jsx";
 import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, toolbarTexts } from "./overflow.js";
 import { HelpButton, HelpLater } from "./help-button.jsx";
-import { modKey } from "./dom.js";
+import { ariaModKey, modKey } from "./dom.js";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string }} props  `shortcut` as shown, `keys` as aria-keyshortcuts names them */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) {
@@ -218,8 +218,6 @@ export function Toolbar(props) {
     // every text a part of the toolbar can show in the report's language
     const texts = useMemo(() => toolbarTexts(labels), [labels]);
     const mod = modKey(labels.ctrlKey);
-    // aria-keyshortcuts names keys as ARIA does, in every language: Control, or Meta on a Mac
-    const ariaMod = mod === "⌘" ? "Meta+" : "Control+";
     const panels = {
         // the panels load with the chip menus (menus.js), on demand
         views: (close) => <MenuPanel name="ViewsPanel" loadingText={labels.loadingMenu} props={{ templates, labels, onLoad: onLoadTemplate, actions: templateActions, close, share }} />,
@@ -347,8 +345,8 @@ export function Toolbar(props) {
             ) : null}
             {/* Undo and Redo stay together, also when the toolbar wraps */}
             <span className="pk-toolbar-pair">
-                <TextButton icon="undo" label={labels.undo} onClick={onUndo} disabled={!canUndo} testId="undo" shortcut={`${mod}Z`} keys={`${ariaMod}Z`} />
-                <TextButton icon="redo" label={labels.redo} onClick={onRedo} disabled={!canRedo} testId="redo" shortcut={`${mod}⇧Z`} keys={`${ariaMod}Shift+Z`} />
+                <TextButton icon="undo" label={labels.undo} onClick={onUndo} disabled={!canUndo} testId="undo" shortcut={`${mod}Z`} keys={`${ariaModKey()}Z`} />
+                <TextButton icon="redo" label={labels.redo} onClick={onRedo} disabled={!canRedo} testId="redo" shortcut={`${mod}⇧Z`} keys={`${ariaModKey()}Shift+Z`} />
             </span>
             {buttons("history")}
             <span className="pk-grow" />
