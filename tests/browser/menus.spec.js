@@ -3,7 +3,7 @@
 // Collapse all only when they change something, the grip of a field, sort, top N and value conditions by a
 // chosen value. Every test fails without its feature.
 import { decodeViewLink, encodeViewLink } from "pivotkit-core/link";
-import { chipMenu, chips, expect, openLevel, openRules, openSaveAs, openZones, tableRows, test, textOf, toolbar } from "./fixtures.js";
+import { animationsSettled, chipMenu, chips, expect, openLevel, openRules, openSaveAs, openZones, tableRows, test, textOf, toolbar } from "./fixtures.js";
 
 /**
  * Picks only the given item in an open filter (the popover or a menu's Filter level): "Only" shows on
@@ -204,10 +204,13 @@ test("a long text pasted into the field search: the search field and its no-matc
         return box.left >= outer.left && box.right <= outer.right && box.bottom <= outer.bottom && panel.scrollHeight <= panel.clientHeight;
     };
     /** The note's height in lines, and whether it and the search field stay inside the panel. */
-    const measure = async () => ({
-        lines: await hint.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))),
-        inside: (await hint.evaluate(inPanel)) && (await search.evaluate(inPanel)),
-    });
+    const measure = async () => {
+        await animationsSettled(page);
+        return {
+            lines: await hint.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))),
+            inside: (await hint.evaluate(inPanel)) && (await search.evaluate(inPanel)),
+        };
+    };
     // a short search: the whole note, on one line
     await search.fill("zzz");
     await expect(hint).toHaveText(textOf("noFieldMatch", { query: "zzz" }));
