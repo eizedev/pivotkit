@@ -144,6 +144,8 @@ These texts are part of the first load:
 - the empty report's lines and button: `emptyLoad`, `emptyNoData`, `emptyDrop`, `emptyPaste`, `loadData`
 - the Ctrl key in the shortcuts the report writes, `ctrlKey` ("Ctrl+", German "Strg+"), such as
   on **Undo** and in `emptyPaste`. On a Mac they show ⌘.
+- the note after a link that opens a new tab, `newTab` ("(opens in a new tab)"): the help's links
+  and a field's **Learn more** end in it for screen readers.
 
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
 state, the buttons, and the lines for IT support

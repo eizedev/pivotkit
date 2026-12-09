@@ -63,8 +63,8 @@ report shows up.
 
 ## Drop in your own file
 
-No upload. Where your app allows it, people drag a file onto the report, check a preview and work
-with the data a moment later.
+No upload. Where your app allows it, people drag a file onto the report or paste cells copied in
+Excel, check a preview and work with the data a moment later.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/own-file-phone-dark.svg">
