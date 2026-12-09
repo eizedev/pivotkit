@@ -26,9 +26,9 @@ export function useFits(box, text, key) {
         if (!el) {
             return undefined;
         }
-        // no text to measure (the key of a line that never turns into a count): it always fits
-        if (fits) {
-            need.current = text.current ? text.current.getBoundingClientRect().width : 0;
+        // shown whole but nothing to measure (a line that never turns into a count): it always fits
+        if (fits && !text.current) {
+            need.current = 0;
         }
         const check = () => {
             if (text.current) {
