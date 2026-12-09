@@ -42,6 +42,46 @@ const IMPORT = params.get("import") !== "off"
     : {};
 const LINK_PARAM = `pivot-${STORAGE_KEY}`;
 
+// the page's own texts in the report's two languages (the report has its own); the data sets' names
+// and the start questions stay English (lang="en"): they are the data's, and the questions' slugs are
+// in the address
+const TEXTS = {
+    en: {
+        data: "Data",
+        rows: "Rows",
+        start: "Start",
+        language: "Language",
+        theme: "Theme",
+        real: "Real data",
+        generated: "Generated data",
+        empty: "Empty report",
+        themes: { auto: "Auto", light: "Light", dark: "Dark" },
+        file: "Your file {file}, read in this browser: nothing is uploaded. Data → Back to original data shows the playground's again.",
+        source: "Data:",
+        asOf: ", as of {date}",
+        pick: "Pick a question under Start, then change it.",
+        generatedIntro: "Generated data with a fixed seed. Drag fields, click values, export.",
+        help: "The report’s help (How do I…?, or only ? where its toolbar is short of room) shows each step."
+    },
+    de: {
+        data: "Daten",
+        rows: "Zeilen",
+        start: "Start",
+        language: "Sprache",
+        theme: "Design",
+        real: "Echte Daten",
+        generated: "Erzeugte Daten",
+        empty: "Leerer Bericht",
+        themes: { auto: "Auto", light: "Hell", dark: "Dunkel" },
+        file: "Die Datei {file}, in diesem Browser gelesen: nichts wird hochgeladen. Daten → Zurück zu den Originaldaten zeigt wieder die des Playgrounds.",
+        source: "Daten:",
+        asOf: ", Stand {date}",
+        pick: "Unter Start eine Frage wählen, dann ändern.",
+        generatedIntro: "Erzeugte Daten, fester Startwert. Felder ziehen, Werte anklicken, exportieren.",
+        help: "Die Hilfe des Berichts (Wie geht …?, bei wenig Platz nur ?) zeigt jeden Schritt."
+    }
+};
+
 /** A template's name as it stands in the address: "Which teams are slowest?" -> "which-teams-are-slowest". */
 const slug = (name) => name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -220,68 +260,68 @@ function App() {
         }
     };
     const ms = (k) => (timings[k] === undefined ? "–" : `${timings[k].toFixed(1)} ms`);
+    const t = TEXTS[lang];
+    const locale = lang === "de" ? "de-DE" : "en-US";
 
     return (
-        <div className={source?.credit && file === null ? "pg pg-has-credit" : "pg"}>
+        <div className={source?.credit && file === null ? "pg pg-has-credit" : "pg"} lang={lang}>
             <header className="pg-head">
                 <div className="pg-title">
                     <img className="pg-logo" src="./icon.svg" alt="" width="34" height="34" />
                     <div>
                         <h1>pivotkit playground</h1>
                         {file !== null ? (
-                            <p data-testid="pg-file">Your file {file}, read in this browser: nothing is uploaded. Data → Back to original data shows the playground's again.</p>
+                            <p data-testid="pg-file">{t.file.replace("{file}", () => file)}</p>
                         ) : source ? (
                             <p data-testid="pg-source">
-                                Data: <a href={source.href} target="_blank" rel="noopener">{source.text}</a>, <a href={source.licenceHref} target="_blank" rel="noopener">{source.licence}</a>
-                                {fetched ? <span data-testid="pg-as-of">, as of {fetched}</span> : null}. Pick a question under Start, then change it. The report’s help (How do I…?, or only ? where its toolbar is short of room) shows each step.
+                                {t.source} <a href={source.href} target="_blank" rel="noopener">{source.text}</a>, <a href={source.licenceHref} target="_blank" rel="noopener">{source.licence}</a>
+                                {fetched ? <span data-testid="pg-as-of">{t.asOf.replace("{date}", fetched)}</span> : null}. {t.pick} {t.help}
                                 {source.credit ? <small className="pg-credit" data-testid="pg-credit">{source.credit}</small> : null}
                             </p>
                         ) : (
-                            <p>Generated data with a fixed seed. Drag fields, click values, export. The report’s help (How do I…?, or only ? where its toolbar is short of room) shows each step.</p>
+                            <p>{t.generatedIntro} {t.help}</p>
                         )}
                     </div>
                 </div>
                 <div className="pg-controls">
                     <label>
-                        Data
+                        {t.data}
                         <select value={file !== null ? "" : dataset} onChange={(e) => { history.replaceState(history.state, "", address({ data: e.target.value, start: null, preset: null, rows: null, empty: null }, { keepView: false })); setDataset(e.target.value); setPreset(0); setSwitched(null); setPublished(stored(`pivotkit-published-${e.target.value}`, [])); setFile(null); }} data-testid="pg-dataset">
                             {file !== null ? <option value="" disabled>{file}</option> : null}
-                            <optgroup label="Real data">
-                                {Object.keys(REAL).map((k) => <option key={k} value={k}>{DATASETS[k].label}</option>)}
+                            <optgroup label={t.real}>
+                                {Object.keys(REAL).map((k) => <option key={k} value={k} lang="en">{DATASETS[k].label}</option>)}
                             </optgroup>
-                            <optgroup label="Generated data">
-                                {["tickets", "sales", "assets"].map((k) => <option key={k} value={k}>{DATASETS[k].label}</option>)}
+                            <optgroup label={t.generated}>
+                                {["tickets", "sales", "assets"].map((k) => <option key={k} value={k} lang="en">{DATASETS[k].label}</option>)}
                             </optgroup>
                         </select>
                     </label>
                     {DATASETS[dataset].make && file === null ? (
                         <label>
-                            Rows
+                            {t.rows}
                             <select value={size} onChange={(e) => { history.replaceState(history.state, "", address({ rows: e.target.value }, { keepView: false })); setSize(Number(e.target.value)); }} data-testid="pg-size">
-                                {SIZES.map((s) => <option key={s} value={s}>{s.toLocaleString("en-US")}</option>)}
+                                {SIZES.map((s) => <option key={s} value={s}>{s.toLocaleString(locale)}</option>)}
                             </select>
                         </label>
                     ) : null}
-                    {file !== null ? null : <label>
-                        Start
+                    {file !== null ? null : <label className="pg-wide">
+                        {t.start}
                         <select value={preset} onChange={(e) => { const p = Number(e.target.value); history.replaceState(history.state, "", address({ start: p < 0 ? "empty" : slug(presets[p].name), preset: null, empty: null }, { keepView: false })); setPreset(p); setSwitched(null); }} data-testid="pg-preset">
-                            <option value={-1}>Empty report</option>
-                            {presets.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}
+                            <option value={-1}>{t.empty}</option>
+                            {presets.map((p, i) => <option key={p.name} value={i} lang="en">{p.name}</option>)}
                         </select>
                     </label>}
-                    <label>
-                        Language
+                    <label className="pg-wide">
+                        {t.language}
                         <select value={lang} onChange={(e) => setLang(e.target.value)} data-testid="pg-lang">
                             <option value="en">English</option>
                             <option value="de">Deutsch</option>
                         </select>
                     </label>
-                    <label>
-                        Theme
+                    <label className="pg-wide">
+                        {t.theme}
                         <select value={theme} onChange={(e) => setTheme(e.target.value)} data-testid="pg-theme">
-                            <option value="auto">Auto</option>
-                            <option value="light">Light</option>
-                            <option value="dark">Dark</option>
+                            {Object.entries(t.themes).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                         </select>
                     </label>
                 </div>
@@ -313,7 +353,7 @@ function App() {
                 help={HELP}
                 docsUrl={DOCS_URL}
                 onCellClick={(c) => setLastClick({ row: c.row, col: c.col, count: c.count })}
-                locale={lang === "de" ? "de-DE" : "en-US"}
+                locale={locale}
                 height={fixedHeight ?? "calc(100vh - var(--pg-head-h))"}
                 grow={grow}
                 className={fixedHeight ? "pg-fixed" : undefined}

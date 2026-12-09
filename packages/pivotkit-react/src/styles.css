@@ -638,6 +638,17 @@
     padding-right: 4px;
 }
 
+/* the note under the list (fields.jsx): no field matches, or the data has no columns. The first repeats
+   the search, so a long one (a pasted text) ends in "…" after three lines; a word longer than the line breaks */
+.pk-field-list ~ .pk-hint {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
 .pk-search {
     display: flex;
     align-items: center;
@@ -1014,7 +1025,8 @@
     flex: none;
 }
 
-/* folded: what is placed, after the heading in the same line, cut with "…" */
+/* folded: what is placed, after the heading in the same line; where the list of fields would be cut,
+   a count in its place (use-fits.js); the empty sentence is cut with "…" */
 .pk-section-sub {
     flex: 1 1 auto;
     min-width: 0;
