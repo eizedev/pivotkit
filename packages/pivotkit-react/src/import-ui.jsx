@@ -294,14 +294,13 @@ function ReadProgress({ t, name, progress }) {
  * @typedef {object} LoadedData  what "Load data" hands the report
  * @property {import("pivotkit-core").Encoded} encoded
  * @property {{ id: string, name: string }} source  the id for the saved views (pivotkit-core/import's sourceIdOf), the name shown
- * @property {{ name: string, size: number, type: string }} file
+ * @property {{ name: string, size: number, type: string, pasted?: true }} file  `pasted`: pasted text, not a file
  * @property {string | null} sheet
  * @property {readonly string[]} sheets  the names of the workbook's sheets ([] for a file with one table)
  * @property {File} blob  the file itself, to read another of its sheets (a view made on it, sheet-views.js)
  * @property {number} rows
  * @property {Array<{ name: string, type: string }>} columns
  * @property {Array<{ code: string, params: Record<string, unknown>, message: string }>} notes
- * @property {boolean} [pasted]  pasted text, not a file
  */
 
 /**
@@ -452,14 +451,13 @@ export function ImportDialog({ job, labels, locale, plugins, worker, limits, tim
             onApply({
                 encoded,
                 source: { id, name: shownName(name) },
-                file: { name, size: file.size, type: file.type },
+                file: { name, size: file.size, type: file.type, ...(job.pasted ? { pasted: true } : {}) },
                 sheet: sheetName,
                 sheets: sheets.map((s) => s.name),
                 blob: file,
                 rows: shown.rowCount,
                 columns: shown.columns.map((c, i) => ({ name: c, type: shown.types[i] })),
-                notes: shown.notes.map((n) => ({ code: n.code, params: { ...n.params }, message: n.message })),
-                ...(job.pasted ? { pasted: true } : {})
+                notes: shown.notes.map((n) => ({ code: n.code, params: { ...n.params }, message: n.message }))
             });
         } catch (e) {
             if (live.current) {

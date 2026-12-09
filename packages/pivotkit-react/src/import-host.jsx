@@ -212,7 +212,7 @@ export function ImportLayer({ api, input }) {
  * @param {{ api: ImportApi, close: () => void }} props
  */
 export function DataMenuPanel({ api, close }) {
-    const source = { name: api.sourceName ?? null, rows: api.encoded.length, columns: api.encoded.schema.fields.length, imported: Boolean(api.imported), pasted: Boolean(api.imported?.pasted) };
+    const source = { name: api.sourceName ?? null, rows: api.encoded.length, columns: api.encoded.schema.fields.length, imported: Boolean(api.imported), pasted: Boolean(api.imported?.file.pasted) };
     return <DataPanel labels={api.labels} locale={api.locale} source={source} plugins={api.plugins} close={close} onPick={api.pick} onPaste={(text, html) => startText(api, text, html)} onBack={() => backToOriginal(api)} />;
 }
 

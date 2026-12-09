@@ -19,8 +19,7 @@ import { fill, messageOf, plural } from "./labels.js";
  * @property {string | null} sheet
  * @property {readonly string[]} [sheets]  the workbook's sheets (names)
  * @property {File} [blob]  the file, to read another of its sheets
- * @property {{ name: string, size: number, type: string }} file
- * @property {boolean} [pasted]  pasted text, not a file (its texts: import-labels.js textsOf)
+ * @property {{ name: string, size: number, type: string, pasted?: true }} file  `pasted`: pasted text, not a file
  *
  * @typedef {object} ImportContext
  * @property {ShownData | null} imported  the file's data shown, null for the host's
@@ -52,7 +51,7 @@ function describe(ctx, data, cause, notes = []) {
     return /** @type {DataLoad} */ ({
         cause,
         source: data ? { ...data.source } : ctx.hostSource ? { ...ctx.hostSource } : null,
-        file: data ? { ...data.file, ...(data.pasted ? { pasted: true } : {}) } : null,
+        file: data ? { ...data.file } : null,
         sheet: data ? data.sheet : null,
         rows: encoded.length,
         columns: encoded.schema.fields.map((f) => ({ name: f.name, type: f.type })),
@@ -91,7 +90,7 @@ function tell(ctx, detail) {
  * @param {import("./import-ui.jsx").LoadedData} loaded
  */
 export function loadData(ctx, loaded) {
-    const data = { key: ++keys, encoded: loaded.encoded, source: loaded.source, sheet: loaded.sheet, sheets: loaded.sheets, blob: loaded.blob, file: loaded.file, ...(loaded.pasted ? { pasted: true } : {}) };
+    const data = { key: ++keys, encoded: loaded.encoded, source: loaded.source, sheet: loaded.sheet, sheets: loaded.sheets, blob: loaded.blob, file: loaded.file };
     const t = importLabels(ctx.labels);
     const told = tell(ctx, describe(ctx, data, "load", loaded.notes));
     if (told.refused) {
