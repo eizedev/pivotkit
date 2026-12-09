@@ -33,6 +33,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- **Undo** and **Redo** name their keys for assistive technology as ARIA does: `aria-keyshortcuts`
+  is `Control+Z` (`Meta+Z` on a Mac). See pivotkit-react's changelog.
 - **Breaking:** the innermost field in Rows, sorted by a value, shows the sort on its name in the
   header too, with `aria-sort="other"`. See pivotkit-react's changelog
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
