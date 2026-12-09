@@ -12,6 +12,13 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   pivotkit-core's fixed dates inside an XLSX file ([#163](https://github.com/eizedev/pivotkit/issues/163)).
 - The first load's budget rises from 183.1 to 183.2 KiB gzip, with pivotkit-react's "(opens in a new
   tab)" for a field's **Learn more** ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
+- The first load's budget rises from 183.2 to 183.4 KiB gzip, with pivotkit-react's narrow loading
+  skeleton ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+
+### Fixed
+
+- The loading skeleton on a phone lays out as the report will. See pivotkit-react's
+  changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).
 
 ## [0.14.0] - 2026-12-07
 

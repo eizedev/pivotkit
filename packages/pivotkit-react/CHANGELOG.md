@@ -16,6 +16,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   screen reader that it opens a new tab, as the help's links do: its name ends in "(opens in a new tab)",
   in German "(öffnet in einem neuen Tab)". The text is the new label `newTab`, which the help's links
   use as well; a host with its own language sets it there ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
+- The loading skeleton on a phone lays out as the report will: no field list beside it, the toolbar
+  wrapping, the zones in one column or folded to one line where the report starts them folded.
+  Before, it kept the desktop layout ([#683](https://github.com/eizedev/pivotkit/issues/683)).
 - A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
   the warning's heading counts it once. The report listed it for the view as given and again for the
   view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).
