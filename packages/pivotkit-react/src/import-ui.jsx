@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import { encode } from "pivotkit-core";
 import { IMPORT_TYPES, fileName, retype, shownName, sourceIdOf } from "pivotkit-core/import";
 import { ClearInput } from "./clear-input.jsx";
-import { modKey, useFormName, useModal } from "./dom.js";
+import { pasteKeys, useFormName, useModal } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { errorText, importLabels, markTexts, noteText, textsOf } from "./import-labels.js";
 import { formatsOf, readImport, sheetsOf } from "./import-run.js";
@@ -51,9 +51,9 @@ function sizeText(bytes, locale) {
 /**
  * The Data menu's "Paste data…": a field to paste cells or lines into, and "Show preview". The field
  * takes the focus; a paste into it notes the clipboard's HTML, which says whether the text is cells.
- * @param {{ labels: any, t: import("./import-labels.js").ImportTexts, onPaste: (text: string, html: string) => void }} props
+ * @param {{ labels: any, t: import("./import-labels.js").ImportTexts, keys: string, onPaste: (text: string, html: string) => void }} props  `keys`: the paste key
  */
-function PasteForm({ labels, t, onPaste }) {
+function PasteForm({ labels, t, keys, onPaste }) {
     const [text, setText] = useState("");
     const html = useRef("");
     const field = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
@@ -69,7 +69,7 @@ function PasteForm({ labels, t, onPaste }) {
             data-testid="paste-form"
         >
             <p id={hintId} className="pk-hint">
-                {fill(t.pasteHint, { keys: modKey() === "⌘" ? "⌘V" : t.ctrlV })}
+                {fill(t.pasteHint, { keys })}
             </p>
             <ClearInput
                 multiline
@@ -107,8 +107,9 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
     const t = textsOf(importLabels(labels), source.pasted);
     const where = { lang: labels.lang, locale };
     const [pasting, setPasting] = useState(false);
+    const keys = pasteKeys(t.ctrlV);
     if (pasting) {
-        return <PasteForm labels={labels} t={t} onPaste={(text, html) => { close(); onPaste(text, html); }} />;
+        return <PasteForm labels={labels} t={t} keys={keys.text} onPaste={(text, html) => { close(); onPaste(text, html); }} />;
     }
     return (
         <div className="pk-data-menu" data-testid="data-menu">
@@ -123,7 +124,7 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
                 <Option icon="upload" onSelect={() => { close(); onPick(); }} testId="load-file">
                     {t.loadFile}
                 </Option>
-                <Option icon="copy" onSelect={() => setPasting(true)} testId="paste-data">
+                <Option icon="copy" onSelect={() => setPasting(true)} keys={keys} testId="paste-data">
                     {t.pasteData}
                 </Option>
                 {source.imported ? (
@@ -131,7 +132,7 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
                         {t.backToOriginal}
                     </Option>
                 ) : null}
-                <p className="pk-hint" data-testid="drop-hint">{`${t.dropHint}. ${fill(t.formats, { formats: listOf(formatsOf(plugins, t.formatNames), locale) })}`}</p>
+                <p className="pk-hint" data-testid="drop-hint">{`${fill(t.dropHint, { keys: keys.text })}. ${fill(t.formats, { formats: listOf(formatsOf(plugins, t.formatNames), locale) })}`}</p>
             </Group>
         </div>
     );

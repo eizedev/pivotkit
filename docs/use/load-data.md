@@ -13,8 +13,8 @@ The data stays on your computer:
 - Your browser reads it, and nothing is uploaded.
 - After a reload, the application's own data is back.
 
-![The Data menu: the data source with its name, rows and columns; Load data…, Paste data… and the hint to drop a file](../assets/screenshots/data-menu-light.png#only-light)
-![The Data menu: the data source with its name, rows and columns; Load data…, Paste data… and the hint to drop a file](../assets/screenshots/data-menu-dark.png#only-dark)
+![The Data menu: the data source with its name, rows and columns; Load data…, Paste data… with its keys, and the hint to drop a file or paste cells](../assets/screenshots/data-menu-light.png#only-light)
+![The Data menu: the data source with its name, rows and columns; Load data…, Paste data… with its keys, and the hint to drop a file or paste cells](../assets/screenshots/data-menu-dark.png#only-dark)
 
 ## Load a file
 
@@ -38,9 +38,11 @@ The Data menu says which formats the report reads, for example
 
 1. Copy cells in Excel, Google Sheets or LibreOffice, with the row of column names. Lines of a CSV or
    text file work too.
-2. Click the report and press Ctrl+V (⌘V on a Mac). Or open **Data**, pick **Paste data…**, paste
-   into the field and click **Show preview**.
-3. The preview "Load pasted data" opens, as for a file. Check it and click **Load data**.
+2. Click the report and press Ctrl+V (⌘V on a Mac). **Paste data…** under **Data** shows these keys
+   on its right. Or pick it, paste into its field and click **Show preview**.
+3. The preview "Load pasted data" opens, as for a file. Check it and click **Load data**. The first
+   paste can take a moment while the report loads what reads it. Meanwhile the result shows grey
+   rows, a screen reader hears "Loading the report…", and another paste does nothing.
 
 ![Data, Paste data…: a hint on what to paste, a field with rows of tickets copied from a spreadsheet, and Show preview](../assets/screenshots/import-paste-light.png#only-light)
 ![Data, Paste data…: a hint on what to paste, a field with rows of tickets copied from a spreadsheet, and Show preview](../assets/screenshots/import-paste-dark.png#only-dark)

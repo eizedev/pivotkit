@@ -13,7 +13,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   and a JSON list open the same preview as a file, as "Pasted data". Cells are read with a tab
   between them, so German numbers such as `1,5` stay one value. A view or a link pasted on the
   report loads nothing and says to open it under Views. `onDataLoad` gets `file.pasted: true` for
-  it. The empty report and the keyboard shortcuts of the help say so ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+  it. The empty report, the keyboard shortcuts of the help and the Data menu say so: **Paste data…**
+  shows Ctrl+V or ⌘V on its right. The first paste shows the result's skeleton while the import
+  UI loads, and another paste then does nothing ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 
 ### Changed
 

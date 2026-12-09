@@ -17,8 +17,9 @@ export const en = {
     loadFile: "Load data…",
     backToOriginal: "Back to original data",
     backHint: "Undo brings the file back",
-    dropHint: "or drop a file onto the report",
-    // pasting data (Ctrl+V on the report, the Data menu's "Paste data…"); {keys} is ctrlV, or ⌘V on a Mac
+    // under Load; {keys} here and in pasteHint is ctrlV, or ⌘V on a Mac
+    dropHint: "or drop a file onto the report or paste cells with {keys}",
+    // pasting data (Ctrl+V on the report, the Data menu's "Paste data…", with its keys on the right)
     pasteData: "Paste data…",
     pasteHint: "Cells from Excel or Google Sheets, or lines of a CSV or text file. {keys} on the report pastes them too.",
     ctrlV: "Ctrl+V",
@@ -117,7 +118,7 @@ export const de = {
     loadFile: "Daten laden…",
     backToOriginal: "Zurück zu den Originaldaten",
     backHint: "Rückgängig holt die Datei zurück",
-    dropHint: "oder eine Datei auf den Bericht ziehen",
+    dropHint: "oder eine Datei auf den Bericht ziehen oder Zellen mit {keys} einfügen",
     pasteData: "Daten einfügen…",
     pasteHint: "Zellen aus Excel oder Google Sheets, oder Zeilen einer CSV- oder Textdatei. {keys} auf dem Bericht fügt sie auch ein.",
     ctrlV: "Strg+V",

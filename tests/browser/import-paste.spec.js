@@ -8,7 +8,7 @@
 // A paste is a ClipboardEvent whose DataTransfer holds what Excel and Google Sheets put on the
 // clipboard: the cells as tab-separated text/plain and as a text/html table.
 import { chips, expect, test, textOf, toolbar } from "./fixtures.js";
-import { dataMenu, fieldNames } from "./import-helpers.js";
+import { dataMenu, fieldNames, pasteKey } from "./import-helpers.js";
 import { en as importEn } from "../../packages/pivotkit-react/src/import-labels.js";
 import { fill } from "../../packages/pivotkit-react/src/labels.js";
 
@@ -68,10 +68,49 @@ test("cells pasted on the report open the preview as pasted data; Load data repl
     await expect(page.getByTestId("data-menu")).toContainText(importEn.paste.fromFile);
     await expect(page.getByTestId("back-to-original")).toContainText(importEn.paste.backHint);
     await page.keyboard.press("Escape");
-    // Undo: the playground's data again
+    // Undo: the playground's data again; Redo: the pasted data again
     await page.getByTestId("undo").click();
     await expect.poll(() => fieldNames(page)).toEqual(before);
     await expect(page.getByTestId("source-line")).toHaveCount(0);
+    await page.getByTestId("redo").click();
+    await expect.poll(() => fieldNames(page)).toEqual(["Region", "Datum", "Umsatz"]);
+});
+
+test("the first paste shows the report's skeleton while the import UI loads; another paste meanwhile, or while the preview is open, does nothing", async ({ page }) => {
+    // the import UI arrives late, as on a slow connection; the route lets it through when the test says so
+    let release;
+    const late = new Promise((resolve) => (release = resolve));
+    await page.route(/\/import-ui(-\w+)?\.js$/, async (route) => {
+        await late;
+        await route.continue();
+    });
+    await page.goto("?data=sales&import");
+    const table = page.getByTestId("pivot-table");
+    await expect(table).toBeVisible();
+    // a focus in the result goes to the report, as the skeleton takes the result's place
+    await table.locator("[tabindex]").first().focus();
+    await pasteOn(table, CELLS, CELLS_HTML);
+    const skeleton = page.getByTestId("skeleton");
+    await expect(skeleton).toBeVisible();
+    await expect(skeleton).toHaveRole("status");
+    await expect(skeleton).toHaveText(textOf("loadingReport"));
+    await expect(page.locator(".pk-root")).toBeFocused();
+    // a second paste while it loads
+    await pasteOn(page.locator(".pk-root"), "Team\tHours\nNetwork\t2\n");
+    release();
+    const dialog = page.getByRole("dialog", { name: importEn.paste.previewTitle });
+    expect((await preview(dialog)).columns).toEqual(["Region", "Datum", "Umsatz"]);
+    await expect(page.getByTestId("import-dialog")).toHaveCount(1);
+    await expect(skeleton).toHaveCount(0);
+    // a paste on the report behind the open preview
+    await pasteOn(page.locator(".pk-root"), "Team\tHours\nNetwork\t2\n");
+    expect((await preview(dialog)).columns).toEqual(["Region", "Datum", "Umsatz"]);
+    // Cancel: the table again, the focus back on the report; the next paste opens the preview at once
+    await dialog.getByTestId("import-cancel").click();
+    await expect(table).toBeVisible();
+    await expect(page.locator(".pk-root")).toBeFocused();
+    await pasteOn(page.locator(".pk-root"), "Team\tHours\nNetwork\t2\n");
+    expect((await preview(dialog)).columns).toEqual(["Team", "Hours"]);
 });
 
 test("a paste into a field, a view or a link, or a report without allowImport opens no preview", async ({ page }) => {
@@ -108,7 +147,17 @@ test("by keyboard alone: Data, Paste data…, the field, Show preview, Load data
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("load-file")).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByTestId("paste-data")).toBeFocused();
+    const option = page.getByTestId("paste-data");
+    await expect(option).toBeFocused();
+    // its key on the right, as desktop menus show it, for a screen reader as aria-keyshortcuts
+    const keys = await pasteKey(page);
+    await expect(option.locator(".pk-option-keys")).toHaveText(keys);
+    await expect(option).toHaveAttribute("aria-keyshortcuts", keys === "⌘V" ? "Meta+V" : "Control+V");
+    await expect(option).toHaveAccessibleName(importEn.pasteData);
+    const [text, key] = [await option.locator(".pk-option-text").boundingBox(), await option.locator(".pk-option-keys").boundingBox()];
+    const box = await option.boundingBox();
+    expect(key.x).toBeGreaterThan(text.x + text.width);
+    expect(Math.abs(key.x + key.width - (box.x + box.width))).toBeLessThan(16);
     await page.keyboard.press("Enter");
     const field = page.getByTestId("paste-text");
     await expect(field).toBeFocused();
@@ -140,7 +189,7 @@ test("the empty report says cells can be pasted, and Ctrl+V on its Load data… 
     await page.goto("?data=sales&empty&import");
     const load = page.getByTestId("empty-load");
     // with the key of the platform, as the help writes it
-    const keys = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘V" : "Ctrl+V"));
+    const keys = await pasteKey(page);
     await expect(page.getByTestId("empty-paste")).toHaveText(fill(textOf("emptyPaste"), { keys }));
     await expect(load).toHaveAccessibleDescription(fill(textOf("emptyPaste"), { keys }));
     await load.focus();
