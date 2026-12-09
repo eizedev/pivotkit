@@ -19,6 +19,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   (`"a.b"`) and a nested key (`{"a":{"b":…}}`) that give the same column name now come with the new
   note `JSON_KEYS_MERGED`; where a row has both, the later value is kept unless it is blank
   ([#899](https://github.com/eizedev/pivotkit/issues/899)).
+- With reduced motion (`--pk-duration: 0ms`), `decorateOption` also sets `animationDurationUpdate: 0`
+  and `stateAnimation: { duration: 0 }`, so a chart that changes after its first draw no longer
+  animates (for example a donut drawn anew), and a mark under the pointer changes at once ([#891](https://github.com/eizedev/pivotkit/issues/891)).
+- `toXlsx` and `rowsToXlsx` give the same bytes for the same grid and options on every call. Every
+  file in the workbook is dated 1980-01-01, the earliest date a ZIP file holds, not the time of the call, so
+  a workbook can be compared by its hash ([#163](https://github.com/eizedev/pivotkit/issues/163)).
 
 ## [0.13.0] - 2026-12-01
 
