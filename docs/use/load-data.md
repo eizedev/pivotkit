@@ -149,8 +149,8 @@ other reason is in the words of the reader, in English.
 | "Drop one file at a time." | You dropped more than one file. |
 
 An empty report of an application without data of its own says "Load data to start", with "Drop a
-file onto the report, or", **Load data…** and how to paste cells: click the report, then press
-Ctrl+V (⌘V on a Mac).
+file onto the report, or", **Load data…** and "Or copy cells in Excel, click the report and press
+Ctrl+V" (⌘V on a Mac).
 
 When the report cannot read a sheet of a workbook, it says why above the sheet list. Pick another
 sheet, or **Cancel**. A note about a file that could not be loaded closes when you drop or pick the

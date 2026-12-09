@@ -11,7 +11,7 @@ import { layerOpen } from "./dom.js";
  * pastes: the report's shortcuts and its paste of data leave them alone.
  * @param {EventTarget | null} target
  */
-export const keepsOwnKeys = (target) => typeof (/** @type {any} */ (target)?.closest) === "function" && Boolean(/** @type {Element} */ (target).closest("input, textarea, select, [contenteditable], [aria-modal='true']"));
+export const keepsOwnKeys = (target) => Boolean(/** @type {any} */ (target)?.closest?.("input, textarea, select, [contenteditable], [aria-modal='true']"));
 
 /**
  * The root's keydown handler.

@@ -84,7 +84,7 @@ export const de = {
     loadData: "Daten laden…",
     emptyLoad: "Oder eigene Daten laden: eine Datei auf den Bericht ziehen, oder",
     emptyDrop: "Eine Datei auf den Bericht ziehen, oder",
-    emptyPaste: "Zellen aus Excel oder Google Sheets fügst du ein, indem du in den Bericht klickst und Strg+V drückst (⌘V am Mac).",
+    emptyPaste: "Oder kopiere Zellen in Excel, klicke in den Bericht und drücke {keys}.",
     emptyNoData: "Daten laden, um zu beginnen",
     exportLabel: "Export",
     tableSettings: "Tabelleneinstellungen",

@@ -84,6 +84,8 @@ function PasteForm({ labels, t, onPaste }) {
                 aria-describedby={hintId}
                 placeholder={t.pasteField}
                 rows={6}
+                // a row of cells on one line; an attribute of the field, not a style rule in the first load
+                wrap="off"
                 spellCheck={false}
                 data-testid="paste-text"
                 inputRef={field}

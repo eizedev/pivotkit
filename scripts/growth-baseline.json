@@ -122,7 +122,7 @@
             "packages/pivotkit-react/src/filter-level.jsx Function 'FilterLevel'": [256],
             "packages/pivotkit-react/src/filter-level.jsx Function 'ItemRule'": [136],
             "packages/pivotkit-react/src/filter-level.jsx Function 'RuleEditor'": [209],
-            "packages/pivotkit-react/src/import-ui.jsx Function 'ImportDialog'": [258],
+            "packages/pivotkit-react/src/import-ui.jsx Function 'ImportDialog'": [257],
             "packages/pivotkit-react/src/info.jsx Function 'InfoButton'": [145],
             "packages/pivotkit-react/src/levels.jsx Function 'LevelMenu'": [157],
             "packages/pivotkit-react/src/popover.jsx Function 'Popover'": [205],

@@ -56,7 +56,7 @@ export function useImport(imported) {
      */
     const paste = (/** @type {React.ClipboardEvent} */ e) => {
         const text = e.clipboardData?.getData("text/plain") ?? "";
-        if (e.defaultPrevented || keepsOwnKeys(e.target) || text.trim() === "") {
+        if (e.defaultPrevented || keepsOwnKeys(e.target) || !text.trim()) {
             return;
         }
         e.preventDefault();

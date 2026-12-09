@@ -4,6 +4,7 @@
  */
 
 import React, { useId } from "react";
+import { modKey } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 
@@ -40,9 +41,9 @@ export function EmptyState({ labels, templates, onTemplate, onLoad, noData }) {
                         <Icon name="upload" />
                         <span className="pk-btn-text">{labels.loadData}</span>
                     </button>
-                    {/* Ctrl+V on the report, the button focused too (use-import.js: paste) */}
+                    {/* Ctrl+V on the report, the button focused too (use-import.js: paste); the key as the help writes it */}
                     <p id={pasteId} className="pk-hint" data-testid="empty-paste">
-                        {labels.emptyPaste}
+                        {fill(labels.emptyPaste, { keys: `${modKey()}V` })}
                     </p>
                 </div>
             ) : null}

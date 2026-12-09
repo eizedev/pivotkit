@@ -115,6 +115,8 @@ test("by keyboard alone: Data, Paste data…, the field, Show preview, Load data
     // the hint is the field's description, with the keys of the platform
     const hint = fill(importEn.pasteHint, { keys: "(Ctrl\\+V|⌘V)" }).replace(/[.]/g, "\\.");
     await expect(field).toHaveAccessibleDescription(new RegExp(`^${hint}$`));
+    // a row of cells stays on one line
+    await expect(field).toHaveCSS("white-space", /^pre/);
     await expect(page.getByTestId("paste-preview")).toBeDisabled();
     // lines of a semicolon CSV, typed: the reader finds the separator
     await page.keyboard.insertText("Team;Hours\nNetwork;1,5\nServer;2\n");
@@ -137,8 +139,10 @@ test("by keyboard alone: Data, Paste data…, the field, Show preview, Load data
 test("the empty report says cells can be pasted, and Ctrl+V on its Load data… opens the preview", async ({ page }) => {
     await page.goto("?data=sales&empty&import");
     const load = page.getByTestId("empty-load");
-    await expect(page.getByTestId("empty-paste")).toHaveText(textOf("emptyPaste"));
-    await expect(load).toHaveAccessibleDescription(textOf("emptyPaste"));
+    // with the key of the platform, as the help writes it
+    const keys = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘V" : "Ctrl+V"));
+    await expect(page.getByTestId("empty-paste")).toHaveText(fill(textOf("emptyPaste"), { keys }));
+    await expect(load).toHaveAccessibleDescription(fill(textOf("emptyPaste"), { keys }));
     await load.focus();
     await pasteOn(load, "Team\tHours\nNetwork\t1,5\n");
     const dialog = page.getByRole("dialog", { name: importEn.paste.previewTitle });
