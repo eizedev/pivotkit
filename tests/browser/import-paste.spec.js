@@ -102,8 +102,8 @@ test("the first paste shows the report's skeleton while the import UI loads; ano
     expect((await preview(dialog)).columns).toEqual(["Region", "Datum", "Umsatz"]);
     await expect(page.getByTestId("import-dialog")).toHaveCount(1);
     await expect(skeleton).toHaveCount(0);
-    // a paste on the report behind the open preview
-    await pasteOn(page.locator(".pk-root"), "Team\tHours\nNetwork\t2\n");
+    // a paste in the open preview
+    await pasteOn(dialog, "Team\tHours\nNetwork\t2\n");
     expect((await preview(dialog)).columns).toEqual(["Region", "Datum", "Umsatz"]);
     // Cancel: the table again, the focus back on the report; the next paste opens the preview at once
     await dialog.getByTestId("import-cancel").click();

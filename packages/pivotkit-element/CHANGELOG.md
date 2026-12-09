@@ -14,7 +14,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- The size budgets of the first load (183.5 KiB), the import UI (25.0 KiB), the menus (63.8 KiB),
+- The size budgets of the first load (183.8 KiB), the import UI (25.0 KiB), the menus (63.8 KiB),
   the menus' German texts (9.1 KiB), the German first-load texts (6.3 KiB) and the help (20.5 KiB)
   are raised for pasting data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 - The budget of the HTML report, SVG and printing group rises from 30.2 to 30.3 KiB gzip, with

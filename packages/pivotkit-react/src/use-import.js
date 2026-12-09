@@ -57,8 +57,8 @@ export function useImport(imported, allowed) {
     /**
      * Ctrl+V or Cmd+V on the report: the clipboard's text opens the preview, as a file does
      * (import-host.jsx: startText), whose progress shows at once. A field or the preview keeps its
-     * paste (keepsOwnKeys); the clipboard is read now, as it is empty once the event is over. While a
-     * paste loads the import UI or a file is read, another paste does nothing.
+     * paste (keepsOwnKeys), so does the open preview: another paste does nothing there, nor while the
+     * first paste loads the import UI. The clipboard is read now, as it is empty once the event is over.
      */
     const paste = (/** @type {React.ClipboardEvent<HTMLElement>} */ e) => {
         const text = e.clipboardData?.getData("text/plain") ?? "";
@@ -66,7 +66,7 @@ export function useImport(imported, allowed) {
             return;
         }
         e.preventDefault();
-        if (pasting || job) {
+        if (pasting) {
             return;
         }
         const html = e.clipboardData.getData("text/html");

@@ -1670,7 +1670,6 @@
 /* an option's shortcut, on its right as in desktop menus */
 .pk-option-keys {
     margin-inline-start: auto;
-    padding-inline-start: 1.5em;
     color: var(--pk-muted);
     font: inherit;
 }
