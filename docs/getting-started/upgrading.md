@@ -115,6 +115,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| The innermost field in Rows, sorted by a value, carries `aria-sort="other"` and the sorted mark on its name in the header, as every other field does. A click on a value's name therefore marks two headers: the value's name and the field's ([sort with a click on a header](../use/filters.md#sort-with-a-click-on-a-header)) | your tests count the headers with `aria-sort` or the class `pk-sorted` | expect the field's name too ([pivotkit-react's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)) |
+
 ### From 0.13 to 0.14 { #from-0-13 }
 
 pivotkit-react and pivotkit-element move from 0.13 to 0.14, pivotkit-server and pivotkit-mcp from

@@ -579,12 +579,12 @@ const sameColumn = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
 
 /**
  * The sort a header shows (aria-sort): "ascending", "descending", "other" (a custom order, or a
- * field's name sorted by a value), or null
- * when the rows are not in its order; `chosen` when a sort entry of the view puts them in it (the
- * default A to Z of a field without an entry is not chosen). A field's name shows its sort by label
- * and its sort by a value, as "other": its labels are not in that order (#1087). The innermost field
- * in Rows too, whose sort the value's name also shows when that name is on screen: it may not be,
- * such as a sort over the whole row with several values and no Grand Total column (#1219).
+ * field's name sorted by a value), or null when the rows are not in its order; `chosen` when a sort
+ * entry of the view puts them in it (the default A to Z of a field without an entry is not chosen).
+ * A field's name shows its sort by label and its sort by a value, as "other": its labels are not in
+ * that order (#1087). The innermost field in Rows too, whose sort the value's name also shows when
+ * that name is on screen: it may not be, such as a sort over the whole row with several values and
+ * no Grand Total column (#1219).
  * @param {any} view
  * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
  * @returns {{ order: "ascending" | "descending" | "other" | null, chosen: boolean }}
