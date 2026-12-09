@@ -34,6 +34,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- **Undo** and **Redo** name their keys for assistive technology as ARIA does: `aria-keyshortcuts`
+  is `Control+Z` (`Meta+Z` on a Mac), no longer the shown text such as "Ctrl+Z" or, in German, "Strg+Z".
 - The import preview has English and German texts for pivotkit-core's new note `JSON_KEYS_MERGED`:
   a key with a dot and a nested key in a JSON file give the same column
   ([#899](https://github.com/eizedev/pivotkit/issues/899)).
