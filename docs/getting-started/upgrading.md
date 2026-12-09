@@ -122,6 +122,7 @@ These changes are on `main` and come with the next release.
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | The same file can read differently: a file whose first rows hold one row much wider than the others, such as `a,b` then `1,2,3,4,5,6` then `7,8`, keeps `a,b` as its column names, and an empty JSON object `{}` is a blank cell instead of the text `{}` | you load such CSV, text or workbook files, or a reader plugin of yours uses `createTable`, and you rely on the old columns or values | check the loaded table and its notes ([how a CSV file is read](../reference/import.md#how-a-csv-file-is-read)) |
+| The innermost field in Rows, sorted by a value, carries `aria-sort="other"` and the sorted mark on its name in the header, as every other field does. A click on a value's name therefore marks two headers: the value's name and the field's ([sort with a click on a header](../use/filters.md#sort-with-a-click-on-a-header)) | your tests count the headers with `aria-sort` or the class `pk-sorted` | expect the field's name too ([pivotkit-react's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)) |
 
 ### From 0.13 to 0.14 { #from-0-13 }
 

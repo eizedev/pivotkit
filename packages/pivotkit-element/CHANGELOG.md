@@ -14,12 +14,16 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   tab)" for a field's **Learn more** ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
 - The first load's budget rises from 183.2 to 183.4 KiB gzip, with pivotkit-react's narrow loading
   skeleton ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+- The first load's budget rises from 183.4 to 183.7 KiB gzip, with pivotkit-react's count of
+  fields on a folded zone line that would be cut ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+- The folded line beside **Fields in the report** shows a count of fields where the list would be
+  cut. See pivotkit-react's changelog ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
 
 ### Fixed
 
 - The import keeps the first row as the header when one wide row follows it, in CSV, text and
   workbook files, and reads an empty JSON object as a blank cell. See pivotkit-core's and
-  pivotkit-react's changelogs. The new note's texts raise the import group's budget to 24.2 KiB gzip
+  pivotkit-react's changelogs. The new note's texts raise the import group's budget to 24.3 KiB gzip
   ([#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
 - The loading skeleton on a phone lays out as the report will. See pivotkit-react's
   changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).

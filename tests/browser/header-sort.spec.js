@@ -1,7 +1,8 @@
 // Sorting by a click on a table header (#55): a value's name sorts the innermost row field by it
 // (largest first, smallest first, off), a row field's name toggles A to Z and Z to A; aria-sort, the
-// arrow, the keyboard, Undo, and the same in the web component. An outer field's sort by a value
-// shows on its own name (#1087).
+// arrow, the keyboard, Undo, and the same in the web component. A field's sort by a value shows on
+// its own name: an outer field's (#1087), and the innermost field's, also where no value's name shows
+// it (#1219).
 import { encodeViewLink } from "pivotkit-core/link";
 import { test, expect, chips, drag, tableRows, tokenColor } from "./fixtures.js";
 
@@ -113,11 +114,39 @@ test.describe("sorting by a click on a header", () => {
         await expect.poll(() => names(page)).toEqual(start);
     });
 
-    test("a sorted value's name and the default A to Z: only the chosen sort has aria-sort", async ({ page }) => {
+    test("a sorted value's name: it and the sorted field's name carry aria-sort, a field in its default A to Z does not (#1219)", async ({ page }) => {
         await regionUnits(page);
+        await page.locator(`.pk-field[data-field="Product"] .pk-field-name`).click();
         await page.getByRole("columnheader", { name: "Sum of Units" }).getByRole("button").click();
-        await expect(page.locator('[data-testid="pivot-table"] thead th[aria-sort]')).toHaveCount(1);
+        const table = page.getByTestId("pivot-table");
         await expect(page.getByRole("columnheader", { name: "Sum of Units" })).toHaveAttribute("aria-sort", "descending");
+        // Product, the innermost field, is sorted by the value: its name says so as well, as "other"
+        await expect(table.getByRole("columnheader", { name: "Product", exact: true })).toHaveAttribute("aria-sort", "other");
+        await expect(table.getByRole("columnheader", { name: "Region", exact: true })).not.toHaveAttribute("aria-sort");
+        await expect(table.locator("thead th[aria-sort]")).toHaveCount(2);
+    });
+
+    test("the innermost field's sort by a value shows on its name where no value's name shows it (#1219)", async ({ page }) => {
+        // two values without the Grand Total column: no value's name spans the whole row
+        const values = [{ field: "Ticket", agg: "count" }, { field: "Lead hours", agg: "sum" }];
+        const view = { rows: ["Team", "Category"], cols: ["Priority"], values, totals: { grandTotalColumn: false }, sort: [{ field: "Category", by: "value", order: "desc", value: values[0] }] };
+        await page.goto(`?data=tickets&lang=en&empty#pivot-playground=${encodeViewLink(view)}`);
+        const table = page.getByTestId("pivot-table");
+        const header = table.getByRole("columnheader", { name: "Category", exact: true });
+        const button = header.locator(".pk-th-sort");
+        await expect(header).toHaveAttribute("aria-sort", "other");
+        await expect(button).toHaveClass(/pk-sorted/);
+        await expect(button).toHaveAccessibleDescription("Sorted: largest Count of Ticket first. Click: A to Z");
+        await expect(button.locator(".pk-th-arrow")).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
+        const chip = page.locator('[data-zone="rows"] .pk-chip[data-chip="Category"] .pk-sort-glyph path');
+        expect(await button.locator(".pk-th-arrow path").getAttribute("d")).toBe(await chip.getAttribute("d"));
+        await expect(table.locator("thead th[aria-sort]")).toHaveCount(1);
+        // a value that gives no number: no value's name sorts, the field's name still shows the sort
+        const first = { field: "Team", agg: "first" };
+        const text = { rows: ["Category"], values: [first], sort: [{ field: "Category", by: "value", order: "asc", value: first }] };
+        await page.goto(`?data=tickets&lang=en&empty#pivot-playground=${encodeViewLink(text)}`);
+        await expect(page.getByTestId("pivot-table").getByRole("columnheader", { name: "Category", exact: true })).toHaveAttribute("aria-sort", "other");
+        await expect(page.getByTestId("pivot-table").locator("thead th[aria-sort]")).toHaveCount(1);
     });
 
     test("a sort by a value of a field outside the innermost one shows on the field's name, with the chip's glyph (#1087)", async ({ page }) => {

@@ -618,8 +618,9 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         return {
             // aria-sort on each header whose sort is in use: ascending or descending for a sort by label
             // or a value's name, "other" for a field's name sorted by a value or in a custom order.
-            // With an outer and an inner field both sorted, several headers carry it (the WAI-ARIA APG
-            // assumes one sorted column; a pivot table sorts each field of Rows on its own)
+            // Several headers can carry it: an outer and an inner field both sorted, and the innermost
+            // field's sort by a value on its name and on the value's name (the WAI-ARIA APG assumes one
+            // sorted column; a pivot table sorts each field of Rows on its own, #1219)
             sort: sorted ? state.order : null,
             content: (
                 // the order in use and the next click's as the button's description (it replaces the

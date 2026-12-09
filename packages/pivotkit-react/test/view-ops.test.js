@@ -561,10 +561,35 @@ test("a sort by a value shows on the field's name when no value's name can show 
     // with Product sorted Z to A too, both names show a sort: Region "other", Product descending
     v = setSort(v, "Product", { by: "label", order: "desc" });
     assert.deepEqual([headerSortState(v, { field: "Region" }), headerSortState(v, { field: "Product" })], [{ order: "other", chosen: true }, { order: "descending", chosen: true }]);
-    // the innermost row field's sort by a value stays on the value's name, not on the field's
-    v = norm({ rows: ["Region"], values: [units], sort: [{ field: "Region", by: "value", order: "desc", value: units }] });
-    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: null, chosen: false });
-    assert.deepEqual(headerSortState(v, { field: "Region", ref: units }), { order: "descending", chosen: true });
+});
+
+test("the innermost row field's sort by a value shows on its name, also where no value's name shows it (#1219)", () => {
+    const typeOf = (f) => data.schema.fields.find((x) => x.name === f)?.type;
+    const units = { field: "Units", agg: "sum" };
+    const count = { field: null, agg: "count" };
+    // the sort each header of the table shows, by the header's text, for the headers that show one
+    const shown = (view) => {
+        const v = norm(view);
+        const grid = toGrid(computePivot(data, v));
+        const cells = grid.rows.slice(0, grid.headerRows).flat().filter(Boolean);
+        return cells.flatMap((cell) => {
+            const target = headerSortTarget(v, cell, typeOf);
+            const state = target && headerSortState(v, target);
+            return state?.chosen ? [[cell.text, state.order]] : [];
+        });
+    };
+    const base = { rows: ["Region"], cols: ["Product"] };
+    // one value: the field's name and the value's name over the whole row
+    assert.deepEqual(shown({ ...base, values: [units], sort: [{ field: "Region", by: "value", order: "desc", value: units }] }), [["Region", "other"], ["Sum of Units", "descending"]]);
+    // two values without the Grand Total column: no value's name spans the whole row
+    const noTotal = { ...base, values: [units, { agg: "count" }], totals: { grandTotalColumn: false } };
+    assert.deepEqual(shown({ ...noTotal, sort: [{ field: "Region", by: "value", order: "desc", value: count }] }), [["Region", "other"]]);
+    // a sort by one column that a filter hides
+    const hidden = { ...base, values: [units], filters: [{ field: "Product", type: "in", items: ["B"] }] };
+    assert.deepEqual(shown({ ...hidden, sort: [{ field: "Region", by: "value", order: "asc", value: units, column: ["A"] }] }), [["Region", "other"]]);
+    // a value that gives no number: no value's name sorts
+    const first = { field: "Product", agg: "first" };
+    assert.deepEqual(shown({ ...base, values: [first], sort: [{ field: "Region", by: "value", order: "desc", value: first }] }), [["Region", "other"]]);
 });
 
 test("sortEntry: A to Z is no entry unless the field has the host's order", () => {
