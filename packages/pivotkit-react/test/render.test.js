@@ -177,3 +177,19 @@ test("German texts and the tips' table are part of the package's first render: d
     assert.equal(late.DEFERRED.tips, null);
     assert.deepEqual(Object.keys(late.DEFERRED.loadLabels), ["de"]);
 });
+
+test("Undo and Redo name their keys for assistive technology as ARIA does, in every language", () => {
+    // a Windows browser: the language's Ctrl key shows, ARIA's name is Control
+    const own = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    Object.defineProperty(globalThis, "navigator", { value: { platform: "Win32", userAgent: "Windows" }, configurable: true });
+    try {
+        for (const [locale, ctrl] of [["en-US", "Ctrl"], ["de-DE", "Strg"]]) {
+            const { html } = render({ data: rows, view: { rows: ["Region"] }, locale });
+            assert.match(html, new RegExp(`title="[^"]*\\(${ctrl}\\+Z\\)" aria-keyshortcuts="Control\\+Z"`), locale);
+            assert.match(html, /aria-keyshortcuts="Control\+Shift\+Z"/, locale);
+        }
+    } finally {
+        if (own) Object.defineProperty(globalThis, "navigator", own);
+        else delete globalThis.navigator;
+    }
+});
