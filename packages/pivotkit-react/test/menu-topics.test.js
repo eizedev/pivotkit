@@ -174,6 +174,9 @@ test("a value's first level: Summarize by, Show as and Number format as levels, 
     assert.equal(choice(format, "format-currency").hint, "€1,234.50");
     // Percent reads the value as a share: its example says so
     assert.equal(choice(format, "format-percent").hint, "0.25 → 25%");
+    // Compact's example is shortened in every language: German does not shorten thousands (#773)
+    const formatDe = byId(valueTopics({ view, index: 0, types, labels: MENU.de, locale: "de-DE" }), "format");
+    assert.deepEqual([choice(format, "format-compact").hint, choice(formatDe, "format-compact").hint], ["1.2M", "1,2\u00a0Mio."]);
     assert.deepEqual(format.groups.map((g) => g.title), [undefined, "More formats"]);
     // no two entries look the same: each example is its own
     const hints = format.groups.flatMap((g) => g.choices).filter((c) => c.hint).map((c) => c.hint);
@@ -289,7 +292,9 @@ test("search: every choice of every level with its path, and the panels; all wor
     const entries = searchEntries(valueTopics({ view, index: 0, types, labels: MENU.en, locale: "en-US" }));
     const hit = (q) => searchHits(entries, q, "en-US").hits.map((e) => `${e.text} | ${e.path}`);
     assert.deepEqual(hit("currency"), ["Currency | Number format"]);
-    assert.deepEqual(hit("compact"), ["Compact (1.2K) | Number format › More formats"]);
+    assert.deepEqual(hit("compact"), ["Compact | Number format › More formats"]);
+    // its name has no example: the search finds it by the short forms' words too
+    assert.deepEqual(hit("million"), ["Compact | Number format › More formats"]);
     // the path counts: "format" finds the formats, the words in any order
     assert.ok(hit("format whole").includes("Number, no decimals | Number format"));
     assert.deepEqual(hit("name"), ["Name | "]);

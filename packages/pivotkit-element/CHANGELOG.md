@@ -8,10 +8,21 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- The budget of the HTML report, SVG and printing group rises from 30.2 to 30.3 KiB gzip, with
+  pivotkit-core's fixed dates inside an XLSX file ([#163](https://github.com/eizedev/pivotkit/issues/163)).
+- The first load's budget rises from 183.1 to 183.2 KiB gzip, with pivotkit-react's "(opens in a new
+  tab)" for a field's **Learn more** ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
+- The first load's budget rises from 183.2 to 183.4 KiB gzip, with pivotkit-react's narrow loading
+  skeleton ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+- The first load's budget rises from 183.4 to 183.7 KiB gzip, with pivotkit-react's count of
+  fields on a folded zone line that would be cut ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
 - The folded line beside **Fields in the report** shows a count of fields where the list would be
   cut. See pivotkit-react's changelog ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
-- The first load's budget rises from 183.1 to 183.3 KiB gzip: with the count it measures 183.1 KiB
-  (182.8 before), which left no room ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+
+### Fixed
+
+- The loading skeleton on a phone lays out as the report will. See pivotkit-react's
+  changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).
 
 ## [0.14.0] - 2026-12-07
 

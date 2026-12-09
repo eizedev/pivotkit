@@ -4394,7 +4394,8 @@
     }
 }
 
-.pk-root[data-pk-size="narrow"] .pk-main {
+/* the skeleton's main column too (skeleton.jsx), so it sits where the report's will */
+.pk-root[data-pk-size="narrow"] :is(.pk-main, .pk-skel-main) {
     padding: 8px 8px 0;
     gap: 8px;
 }
@@ -4570,8 +4571,13 @@
     background: var(--pk-surface-2);
 }
 
+/* narrow: the field list is a drawer (closed), the toolbar wraps, as in the report */
 .pk-root[data-pk-size="narrow"] .pk-skel-panel {
     display: none;
+}
+
+.pk-root[data-pk-size="narrow"] .pk-skel-toolbar {
+    flex-wrap: wrap;
 }
 
 .pk-skel-main {
@@ -4631,6 +4637,11 @@
 .pk-skel-zone {
     height: calc(var(--pk-chip-h) + 2 * var(--pk-shelf-pad-block));
     border-radius: var(--pk-radius);
+}
+
+/* the zones folded: the section's one line with its block padding and its two rules */
+.pk-skel-fold {
+    height: calc(var(--pk-target) + 2 * var(--pk-section-space) + 2px);
 }
 
 .pk-skel-cell {

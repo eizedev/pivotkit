@@ -42,6 +42,15 @@ test("a view with unused parts shows a warning, open, each part in plain words w
     await expect(page.getByTestId("pivot-table")).toContainText("North");
 });
 
+test("one name of fieldLabels that another field has too is one line, counted once (#729)", async ({ page }) => {
+    await page.goto("?data=sales");
+    await paste(page, { rows: ["Region"], cols: ["Channel"], values: [{ field: "Revenue", agg: "sum" }], fieldLabels: { Region: "Channel" } });
+    const warning = page.getByTestId("view-issues");
+    await expect(warning.getByTestId("unused-title")).toHaveText("1 part of this view could not be used");
+    await expect(warning.getByTestId("unused-item")).toHaveCount(1);
+    await expect(warning.getByTestId("unused-path")).toContainText("fieldLabels.Region");
+});
+
 test("the warning folds by its title, with the mouse and the keyboard, and stays folded for that view", async ({ page }) => {
     await page.goto("?data=sales");
     await paste(page, VIEW);
