@@ -8,6 +8,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- The number format menu's **Compact** shows an example in the millions, such as "1.2M", in German
+  "1,2 Mio.". German does not shorten thousands, so the old example showed "1234,5", like a plain
+  number. The entry is now called **Compact**, in German **Kompakt**, without an example in its name:
+  the example beside it is the one of the report's language ([#773](https://github.com/eizedev/pivotkit/issues/773)).
+- A field description's **Learn more**, in the field's "i" and at the top of a chip's menu, tells a
+  screen reader that it opens a new tab, as the help's links do: its name ends in "(opens in a new tab)",
+  in German "(öffnet in einem neuen Tab)". The text is the new label `newTab`, which the help's links
+  use as well; a host with its own language sets it there ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
 - A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
   the warning's heading counts it once. The report listed it for the view as given and again for the
   view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).

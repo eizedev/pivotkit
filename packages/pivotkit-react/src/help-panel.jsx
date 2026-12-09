@@ -129,16 +129,16 @@ function Row({ text, onOpen, testId, lang }) {
 /**
  * A link to docs in a new tab: "Read more in the docs" where the topic has a link (in German marked as
  * English on the pivotkit docs, onSite), or the link below the list (`text`, `lang` where its text's
- * differs from the report's, `testId`).
- * @param {{ href?: string | null, t: any, text?: string, lang?: string, testId?: string }} props
+ * differs from the report's, `testId`). `labels`: the report's, for "opens in a new tab".
+ * @param {{ href?: string | null, t: any, labels: any, text?: string, lang?: string, testId?: string }} props
  */
-const DocsLink = ({ href, t, text = t[onSite(href, __PIVOTKIT_DOCS__) ? "readMoreSite" : "readMore"], lang, testId = "help-docs" }) =>
+const DocsLink = ({ href, t, labels, text = t[onSite(href, __PIVOTKIT_DOCS__) ? "readMoreSite" : "readMore"], lang, testId = "help-docs" }) =>
     href ? (
         <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" lang={lang} data-testid={testId}>
             {text}
             {/* the arrow is for the eye; a screen reader hears "opens in a new tab" instead */}
             <span aria-hidden="true"> ↗</span>
-            <span className="pk-sr"> {t.newTab}</span>
+            <span className="pk-sr"> {labels.newTab}</span>
         </a>
     ) : null;
 
@@ -178,9 +178,9 @@ function Questions({ sections, id, labelledBy, className, t, lang, open, childre
 /**
  * A host's question: its answer as text, a paragraph per line, and its link. Where it names an
  * element of the page (`show`), "Show me" rings it and its card says ownCardText; where the element is not there, one sentence says so instead.
- * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
+ * @param {{ topic: import("./help-topics.js").OwnTopic, labels: any, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
  */
-function OwnAnswer({ topic, t, lang, report, close }) {
+function OwnAnswer({ topic, labels, t, lang, report, close }) {
     const paragraphs = topic.answer[lang].split(/\n+/).filter((line) => line.trim());
     const [gone, setGone] = useState(false);
     const { show: own } = topic;
@@ -216,7 +216,7 @@ function OwnAnswer({ topic, t, lang, report, close }) {
                         {t.showMe}
                     </button>
                 ) : null}
-                <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} />
+                <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} labels={labels} />
             </div>
         </>
     );
@@ -276,7 +276,7 @@ function Answer({ topic, labels, t, lang, report, close }) {
                         {t.showMe}
                     </button>
                 )}
-                <DocsLink href={href} t={t} />
+                <DocsLink href={href} t={t} labels={labels} />
             </div>
         </>
     );
@@ -360,7 +360,7 @@ export function HelpPanel({ labels, ctx, close }) {
                     <Questions sections={helpSections(shown)} id={`${id}-l`} labelledBy={`${id}-t`} className="pk-level-body pk-help-list" t={t} lang={lang} open={open} />
                 ) : (
                     <div className="pk-level-body pk-help-body" role="group" aria-labelledby={`${id}-t`}>
-                        {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
+                        {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
                     </div>
                 )}
             </div>
@@ -369,7 +369,7 @@ export function HelpPanel({ labels, ctx, close }) {
     return (
         <div ref={box} className="pk-levels pk-help" lang={lang} data-level="" data-testid="help-panel">
             <FirstLevel labels={labels} t={t} lang={lang} id={id} query={query} setQuery={setQuery} list={list} shortcuts={shortcutsShown} count={shown.length} open={open} />
-            <DocsLink href={link?.href} t={t} text={link?.text} lang={link?.lang} testId="help-link" />
+            <DocsLink href={link?.href} t={t} labels={labels} text={link?.text} lang={link?.lang} testId="help-link" />
         </div>
     );
 }
