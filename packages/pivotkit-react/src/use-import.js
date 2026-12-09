@@ -70,25 +70,16 @@ export function useImport(imported, allowed) {
             return;
         }
         const html = e.clipboardData.getData("text/html");
-        if (mod) {
-            mod.startText(apiNow.current, text, html);
-            return;
-        }
-        // the skeleton takes the result's place: a focus in the result goes to the report first
-        if (/** @type {any} */ (e.target).closest?.(".pk-result")) {
-            e.currentTarget.focus({ preventScroll: true });
-        }
-        setPasting(true);
-        load().then(
-            (m) => {
-                setPasting(false);
-                m.startText(apiNow.current, text, html);
-            },
-            () => {
-                setPasting(false);
-                failed();
+        // the first paste: the skeleton takes the result's place, so a focus in it goes to the report
+        if (!mod) {
+            if (/** @type {any} */ (e.target).closest?.(".pk-result")) {
+                e.currentTarget.focus({ preventScroll: true });
             }
-        );
+            setPasting(true);
+        }
+        load()
+            .then((m) => m.startText(apiNow.current, text, html), failed)
+            .finally(() => setPasting(false));
     };
     return {
         mod,

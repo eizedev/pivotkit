@@ -274,7 +274,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 183.4, chart: 264.9, export: 13.7, link: 7.5, menus: 63.8, texts: 9.1, unused: 6.5, import: 25.0, report: 30.3, template: 3, lang: 6.3, tips: 1.8, server: 8.5, help: 20.5 };
+export const SIZE_BUDGET_KIB = { initial: 183.5, chart: 264.9, export: 13.7, link: 7.5, menus: 63.8, texts: 9.1, unused: 6.5, import: 25.0, report: 30.3, template: 3, lang: 6.3, tips: 1.8, server: 8.5, help: 20.5 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),

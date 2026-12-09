@@ -1672,7 +1672,6 @@
     padding-inline-start: 1.5em;
     color: var(--pk-muted);
     font: inherit;
-    font-size: var(--pk-small);
 }
 
 .pk-option-hint {

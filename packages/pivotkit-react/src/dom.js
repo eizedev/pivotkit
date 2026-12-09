@@ -45,13 +45,6 @@ export const layerOpen = (layer) => Boolean(layer && [...layer.children].some((c
 /** How the shortcuts write their modifier key: "⌘" on a Mac, an iPhone or an iPad, else "Ctrl+". */
 export const modKey = () => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+");
 
-/**
- * The paste key as the report writes it: "⌘V" on a Mac, else `ctrl` (the language's "Ctrl+V"), and
- * for aria-keyshortcuts.
- * @param {string} [ctrl]
- */
-export const pasteKeys = (ctrl = "Ctrl+V") => (modKey() === "⌘" ? { text: "⌘V", aria: "Meta+V" } : { text: ctrl, aria: "Control+V" });
-
 /** Elements that can take the focus (by Tab or not: tabStops says which Tab stops at). */
 export const FOCUSABLE = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])";
 

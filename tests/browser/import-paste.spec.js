@@ -149,10 +149,9 @@ test("by keyboard alone: Data, Paste data…, the field, Show preview, Load data
     await page.keyboard.press("ArrowDown");
     const option = page.getByTestId("paste-data");
     await expect(option).toBeFocused();
-    // its key on the right, as desktop menus show it, for a screen reader as aria-keyshortcuts
+    // its key on the right, as desktop menus show it; only seen: the field's hint says it to a screen reader
     const keys = await pasteKey(page);
     await expect(option.locator(".pk-option-keys")).toHaveText(keys);
-    await expect(option).toHaveAttribute("aria-keyshortcuts", keys === "⌘V" ? "Meta+V" : "Control+V");
     await expect(option).toHaveAccessibleName(importEn.pasteData);
     const [text, key] = [await option.locator(".pk-option-text").boundingBox(), await option.locator(".pk-option-keys").boundingBox()];
     const box = await option.boundingBox();

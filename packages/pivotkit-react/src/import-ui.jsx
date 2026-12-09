@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import { encode } from "pivotkit-core";
 import { IMPORT_TYPES, fileName, retype, shownName, sourceIdOf } from "pivotkit-core/import";
 import { ClearInput } from "./clear-input.jsx";
-import { pasteKeys, useFormName, useModal } from "./dom.js";
+import { modKey, useFormName, useModal } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { errorText, importLabels, markTexts, noteText, textsOf } from "./import-labels.js";
 import { formatsOf, readImport, sheetsOf } from "./import-run.js";
@@ -47,6 +47,13 @@ function sizeText(bytes, locale) {
     }
     return `${n.toLocaleString(locale, { maximumFractionDigits: u === 0 ? 0 : 1 })} ${units[u]}`;
 }
+
+/**
+ * The paste key as the import UI writes it: ⌘V on a Mac, else the language's Ctrl+V (`ctrlV`). The
+ * empty report, in the first load, writes the modifier as the help does.
+ * @param {import("./import-labels.js").ImportTexts} t
+ */
+const pasteKeys = (t) => (modKey() === "⌘" ? "⌘V" : t.ctrlV);
 
 /**
  * The Data menu's "Paste data…": a field to paste cells or lines into, and "Show preview". The field
@@ -107,9 +114,9 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
     const t = textsOf(importLabels(labels), source.pasted);
     const where = { lang: labels.lang, locale };
     const [pasting, setPasting] = useState(false);
-    const keys = pasteKeys(t.ctrlV);
+    const keys = pasteKeys(t);
     if (pasting) {
-        return <PasteForm labels={labels} t={t} keys={keys.text} onPaste={(text, html) => { close(); onPaste(text, html); }} />;
+        return <PasteForm labels={labels} t={t} keys={keys} onPaste={(text, html) => { close(); onPaste(text, html); }} />;
     }
     return (
         <div className="pk-data-menu" data-testid="data-menu">
@@ -132,7 +139,7 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
                         {t.backToOriginal}
                     </Option>
                 ) : null}
-                <p className="pk-hint" data-testid="drop-hint">{`${fill(t.dropHint, { keys: keys.text })}. ${fill(t.formats, { formats: listOf(formatsOf(plugins, t.formatNames), locale) })}`}</p>
+                <p className="pk-hint" data-testid="drop-hint">{`${fill(t.dropHint, { keys })}. ${fill(t.formats, { formats: listOf(formatsOf(plugins, t.formatNames), locale) })}`}</p>
             </Group>
         </div>
     );
