@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
 ### Added
 
 - With `allowImport`, people load data by pasting: Ctrl+V or Cmd+V on the report, or **Data**,
@@ -20,6 +22,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.14.0` (was `^0.13.0`) and `pivotkit-report` `^0.10.0` (was `^0.9.0`).
 - The Data button's dot reads "Your own data" ("Eigene Daten"), not "Data from a file", as it also
   marks pasted data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 - The keyboard shortcuts' table loads with the help, no longer with the first render
@@ -53,7 +56,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   and the order in words. The value's name still shows the sort as well. Before, only the value's
   name showed it. No header showed the sort when a filter hid the sorted column, when two values
   had no Grand Total column, or when the value gives no number
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
 - The field list's note that no field matches the search ends in "…" after three lines. A long
   search, such as a pasted JSON array, printed the whole text and ran past the bottom of the panel
   ([#1271](https://github.com/eizedev/pivotkit/issues/1271)).
@@ -1894,7 +1897,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...pivotkit-react@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...pivotkit-react@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.0...pivotkit-react@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...pivotkit-react@0.13.0

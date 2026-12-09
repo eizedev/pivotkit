@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
 ### Added
 
 - With `allow-import`, people load data by pasting cells or lines with Ctrl+V or Cmd+V on the
@@ -14,6 +16,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- Bundles pivotkit-core 0.14.0, pivotkit-react 0.15.0 and pivotkit-report 0.10.0.
 - The size budgets of the first load (183.9 KiB), the import UI (25.4 KiB), the menus (63.8 KiB),
   the menus' German texts (9.1 KiB), the German first-load texts (6.3 KiB) and the help (20.5 KiB)
   are raised for pasting data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
@@ -856,7 +859,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...pivotkit-element@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...pivotkit-element@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...pivotkit-element@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...pivotkit-element@0.13.0
