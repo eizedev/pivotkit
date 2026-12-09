@@ -582,9 +582,8 @@ const sameColumn = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
  * field's name sorted by a value), or null when the rows are not in its order; `chosen` when a sort
  * entry of the view puts them in it (the default A to Z of a field without an entry is not chosen).
  * A field's name shows its sort by label and its sort by a value, as "other": its labels are not in
- * that order (#1087). The innermost field in Rows too, whose sort the value's name also shows when
- * that name is on screen: it may not be, such as a sort over the whole row with several values and
- * no Grand Total column (#1219).
+ * that order (#1087). The innermost field in Rows shows it too. Its value's name shows it as well,
+ * but only while that name is on screen: not with several values and no Grand Total column (#1219).
  * @param {any} view
  * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
  * @returns {{ order: "ascending" | "descending" | "other" | null, chosen: boolean }}
@@ -601,8 +600,7 @@ export function headerSortState(view, target) {
     if (s.by === "label") {
         return { order: word(s.order), chosen: true };
     }
-    // a sort by a value or a custom order: "other"; only the sort by a value is chosen here (a custom
-    // order without a chosen sort is the host's default order)
+    // a sort by a value or a custom order: "other"; a custom order is not counted as chosen here
     return { order: "other", chosen: s.by === "value" };
 }
 
