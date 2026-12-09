@@ -86,6 +86,7 @@ export const de = {
     emptyLoad: "Oder eigene Daten laden: eine Datei auf den Bericht ziehen, oder",
     emptyDrop: "Eine Datei auf den Bericht ziehen, oder",
     emptyPaste: "Oder kopiere Zellen in Excel, klicke in den Bericht und drücke {keys}.",
+    ctrlKey: "Strg+",
     emptyNoData: "Daten laden, um zu beginnen",
     exportLabel: "Export",
     tableSettings: "Tabelleneinstellungen",

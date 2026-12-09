@@ -217,7 +217,7 @@ export function Toolbar(props) {
     const data = props.data;
     // every text a part of the toolbar can show in the report's language
     const texts = useMemo(() => toolbarTexts(labels), [labels]);
-    const mod = modKey();
+    const mod = modKey(labels.ctrlKey);
     const panels = {
         // the panels load with the chip menus (menus.js), on demand
         views: (close) => <MenuPanel name="ViewsPanel" loadingText={labels.loadingMenu} props={{ templates, labels, onLoad: onLoadTemplate, actions: templateActions, close, share }} />,

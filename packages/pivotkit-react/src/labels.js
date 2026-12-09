@@ -124,6 +124,8 @@ export const en = {
     emptyLoad: "Or load your own data: drop a file onto the report, or",
     emptyDrop: "Drop a file onto the report, or",
     emptyPaste: "Or copy cells in Excel, click the report and press {keys}.",
+    // the Ctrl key in shortcuts, such as Ctrl+Z on Undo and {keys} above; on a Mac the report shows ⌘
+    ctrlKey: "Ctrl+",
     emptyNoData: "Load data to start",
     exportLabel: "Export",
     // the button beside the tabs Table and Chart: the settings of the view shown

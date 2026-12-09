@@ -49,11 +49,11 @@ function sizeText(bytes, locale) {
 }
 
 /**
- * The paste key as the import UI writes it: ⌘V on a Mac, else the language's Ctrl+V (`ctrlV`, "Strg+V"
- * in German). The empty report, in the first load, has no such text and writes "Ctrl+V" in every language.
- * @param {import("./import-labels.js").ImportTexts} t
+ * The paste key as the whole report writes it: ⌘V on a Mac, else the language's Ctrl key (`ctrlKey`,
+ * "Strg+" in German) and V.
+ * @param {any} labels
  */
-const pasteKeys = (t) => (modKey() === "⌘" ? "⌘V" : t.ctrlV);
+const pasteKeys = (labels) => `${modKey(labels.ctrlKey)}V`;
 
 /**
  * The Data menu's "Paste data…": a field to paste cells or lines into, and "Show preview". The field
@@ -114,7 +114,7 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
     const t = textsOf(importLabels(labels), source.pasted);
     const where = { lang: labels.lang, locale };
     const [pasting, setPasting] = useState(false);
-    const keys = pasteKeys(t);
+    const keys = pasteKeys(labels);
     if (pasting) {
         return <PasteForm labels={labels} t={t} keys={keys} onPaste={(text, html) => { close(); onPaste(text, html); }} />;
     }

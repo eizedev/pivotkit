@@ -17,12 +17,11 @@ export const en = {
     loadFile: "Load data…",
     backToOriginal: "Back to original data",
     backHint: "Undo brings the file back",
-    // under Load; {keys} here and in pasteHint is ctrlV, or ⌘V on a Mac
+    // under Load; {keys} here and in pasteHint is the paste key, Ctrl+V with labels.ctrlKey, or ⌘V on a Mac
     dropHint: "or drop a file onto the report, or paste cells with {keys}",
     // pasting data (Ctrl+V on the report, the Data menu's "Paste data…", with its keys on the right)
     pasteData: "Paste data…",
     pasteHint: "Cells from Excel or Google Sheets, or lines of a CSV or text file. {keys} on the report pastes them too.",
-    ctrlV: "Ctrl+V",
     pasteField: "Data to paste",
     pastePreview: "Show preview",
     // the name pasted data is shown and saved views are kept by, as a file's name
@@ -121,7 +120,6 @@ export const de = {
     dropHint: "oder eine Datei auf den Bericht ziehen oder Zellen mit {keys} einfügen",
     pasteData: "Daten einfügen…",
     pasteHint: "Zellen aus Excel oder Google Sheets, oder Zeilen einer CSV- oder Textdatei. {keys} auf dem Bericht fügt sie auch ein.",
-    ctrlV: "Strg+V",
     pasteField: "Einzufügende Daten",
     pastePreview: "Vorschau zeigen",
     pastedName: "Eingefügte Daten",

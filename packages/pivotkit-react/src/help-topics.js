@@ -500,9 +500,9 @@ export const HELP_TOPICS = Object.freeze([
  * @param {any} labels
  * @param {string} field  the field a step is about, for "Options for {field}"
  * @param {string} [value]  the value a sort goes by, for "Largest {value} first"
- * @param {string} [mod]  "⌘" on a Mac, else "Ctrl+": the keys of Undo and of pasting data
+ * @param {string} [mod]  "⌘" on a Mac, else the language's Ctrl key: the keys of Undo and of pasting data
  */
-export function helpNames(labels, field, value = "…", mod = "Ctrl+") {
+export function helpNames(labels, field, value = "…", mod = labels.ctrlKey) {
     const zone = (z) => fill(labels.addTo, { zone: labels.zones[z] });
     const words = labels.core?.referenceLines ?? {};
     return {
