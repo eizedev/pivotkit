@@ -18,8 +18,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   it. The empty report, the keyboard shortcuts of the help and the Data menu say so: **Paste data…**
   shows Ctrl+V or ⌘V on its right. New label `ctrlKey` for the Ctrl key in the shortcuts the
   report writes: German shows "Strg+V" and "Strg+Z", also on Undo and in the help. The first paste
-  shows the result's skeleton while the import
-  UI loads, and another paste then does nothing ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+  shows the result's skeleton while the import UI loads, and another paste then does nothing
+  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 
 ### Changed
 
