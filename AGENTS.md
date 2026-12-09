@@ -69,7 +69,8 @@ When it fails, [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change) says what to
 cut words only to pass a number. A pull request may raise these two limits itself, after measuring,
 and names the raise with its measurement in the whole-change check:
 
-- a size budget (`SIZE_BUDGET_KIB` in a package's `build.js`) by up to 0.2 KiB
+- a size budget (`SIZE_BUDGET_KIB` in a package's `build.js`) by up to 0.2 KiB, except the first
+  load (`initial` in pivotkit-element), which only the maintainer raises
 - the docs total (`docs.totalLines` in `scripts/growth-baseline.json`, written by
   `node scripts/growth.js --update --accept-growth`) by up to 2 % over its value on main.
   `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.

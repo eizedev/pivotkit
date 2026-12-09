@@ -267,7 +267,8 @@ async function licenses(metafile) {
  * The most a page may load per group, gzip, in KiB, as CI's official Node build measures it.
  * - The first load ("initial") is a hard line. A feature that needs room there makes it by moving
  *   something out of the first load. Only the maintainer raises it.
- * - The groups loaded later keep about 0.5 KiB above what CI measures.
+ * - The groups loaded later keep about 0.5 KiB above what CI measures. A change may raise one of them
+ *   by up to 0.2 KiB itself (AGENTS.md, growth tolerance); a larger raise is the maintainer's.
  * - A change that takes a group over its budget raises it on purpose, with the measure and the reason
  *   in the commit. The commits that raised each budget: `git log -p -- build.js`.
  * - Before moving code out of the first load, measure a probe build with `--size`: more chunk files
