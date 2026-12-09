@@ -65,7 +65,7 @@ import { useMenus } from "./use-menus.js";
 import { usePivotResult } from "./use-pivot-result.js";
 import { usePlacing } from "./use-placing.js";
 import { useReportLabels } from "./use-report-labels.js";
-import { useReportSize } from "./use-report-size.js";
+import { useReportSize, useSizeClass } from "./use-report-size.js";
 import { useSavedViews } from "./use-saved-views.js";
 import { useShareLink } from "./use-share-link.js";
 import { useKeepData, useShownData } from "./use-shown-data.js";
@@ -75,7 +75,7 @@ import { tipsShown, useActivity } from "./use-tips.js";
 import { useUnusedNotes } from "./use-unused-notes.js";
 import { useViewHistory } from "./use-view-history.js";
 import { useViewLoading } from "./use-view-loading.js";
-import { useZoneFold } from "./use-zone-fold.js";
+import { useZoneFold, zonesStart } from "./use-zone-fold.js";
 import { warnOnce } from "./warn-once.js";
 import { isEmptyView } from "./view-ops.js";
 import { DragChip, Zones } from "./zones.jsx";
@@ -261,14 +261,21 @@ function useTipsTable() {
  * @param {import("./index.js").PivotReportProps & { silent?: boolean, slow?: any, failed?: import("./use-server-rows.js").LiveRows | null }} props
  *   slow: server-module.js, once loading the server's rows takes a while (its words over the skeleton)
  */
-function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto", height = 640, className, label, silent = false, slow = null, failed = null }) {
+function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto", height = 640, className, label, view, defaultView, zones, silent = false, slow = null, failed = null }) {
     const root = useRef(/** @type {HTMLDivElement | null} */ (null));
     const labelsKey = JSON.stringify(customLabels ?? null);
     const labels = useMemo(() => resolveLabels(locale, JSON.parse(labelsKey)), [locale, labelsKey]);
     const themeName = useResolvedTheme(theme, root);
+    const { size, short } = useSizeClass(root);
+    // the zones folded where the report will start them folded (use-zone-fold.js): the host's
+    // `zones`, else a low report whose start view places a field. A guess: a view from a link or the
+    // browser's store, fields the data lacks, and open zones too high for the box are not known yet
+    const start = view ?? defaultView;
+    const placed = ["rows", "cols", "values"].some((zone) => Array.isArray(start?.[zone]) && start[zone].length > 0);
+    const folded = zonesStart(zones) ?? (short && placed);
     return (
-        <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
-            {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full text={silent ? "" : labels.loadingReport} />}
+        <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} data-pk-size={size} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
+            {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full folded={folded} text={silent ? "" : labels.loadingReport} />}
             {slow && !silent && !failed ? <slow.SlowLine labels={labels} /> : null}
         </div>
     );

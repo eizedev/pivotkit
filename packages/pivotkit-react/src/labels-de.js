@@ -247,6 +247,7 @@ export const de = {
     skipToToolbar: "Zur Werkzeugleiste springen",
     aboutField: "Über {field}",
     learnMore: "Mehr erfahren",
+    newTab: "(öffnet in einem neuen Tab)",
     dragInstructions: "Leertaste oder Eingabe hebt ein Feld auf. Die Pfeiltasten links und rechts bewegen es innerhalb eines Bereichs, hoch und runter in den Bereich darüber oder darunter. Mit Leertaste oder Eingabe ablegen, mit Escape abbrechen. Jedes Feld und jeder Chip hat auch ein Menü mit denselben Schritten.",
     dragStart: "{field} aufgenommen.",
     dragOverAt: "{field} ist über dem Bereich {zone}, Position {position} von {count}.",

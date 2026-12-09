@@ -284,13 +284,13 @@ export const en = {
         integer: "Whole number",
         currency: "Currency",
         percent: "Percent",
-        compact: "Compact (1.2K)",
+        compact: "Compact",
         bytes: "Bytes (KB, MB)",
         "duration:h": "Duration from hours",
         "duration:s": "Duration from seconds"
     },
     // more words the search finds a format by
-    formatKeywords: { "number:0": "whole integer" },
+    formatKeywords: { "number:0": "whole integer", compact: "short thousand K million M" },
     conditional: "Highlight",
     conditionalNone: "None",
     // Highlight › Colour scale: its colours, low to high

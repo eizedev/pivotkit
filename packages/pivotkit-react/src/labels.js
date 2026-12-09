@@ -313,6 +313,8 @@ export const en = {
     // field descriptions (fieldDefaults)
     aboutField: "About {field}",
     learnMore: "Learn more",
+    // after a link that opens a new tab, for screen readers only
+    newTab: "(opens in a new tab)",
     dragInstructions: "To pick up a field, press space or enter. The left and right arrow keys move it within a zone, up and down to the zone above or below. Press space or enter to drop it, escape to cancel. Every field and chip also has a menu with the same moves.",
     dragStart: "Picked up {field}.",
     dragOverAt: "{field} is over {zone}, position {position} of {count}.",

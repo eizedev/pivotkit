@@ -16,7 +16,7 @@ import { ClearInput } from "./clear-input.jsx";
 import { useFormName } from "./dom.js";
 import { FilterLevel } from "./filter-level.jsx";
 import { HelpContext } from "./help.js";
-import { InfoButton } from "./info.jsx";
+import { InfoButton, LearnMore } from "./info.jsx";
 import { fill, plural } from "./labels.js";
 import { LevelMenu, MenuItem, useAppliedText, useLater } from "./levels.jsx";
 import { MeasurePick, NumberField, Radio, choiceIndex, fieldKeys, measuresOf, readNumber } from "./menu-fields.jsx";
@@ -316,14 +316,7 @@ function MenuHead({ name, info, extra, labels }) {
     const text = (
         <>
             {info?.description}
-            {info?.href ? (
-                <>
-                    {" "}
-                    <a href={info.href} target="_blank" rel="noopener noreferrer" className="pk-learn-more">
-                        {labels.learnMore}
-                    </a>
-                </>
-            ) : null}
+            <LearnMore href={info?.href} labels={labels} />
             {info?.description && extra ? (
                 <>
                     <br />
