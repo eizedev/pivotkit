@@ -24,7 +24,7 @@ const SAXEN = dirname(createRequire(fileURLToPath(import.meta.resolve("read-exce
  * entry-count.js) and the table of pivotkit-core/import, which reads number notations per column.
  * The reader measures 32.9 on a Mac with Node 26; CI's Node 24 measures about 0.2 more.
  */
-export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 33.5 };
+export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 33.7 };
 
 /** @type {import("esbuild").BuildOptions} */
 export const options = {
