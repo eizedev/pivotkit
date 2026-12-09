@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { LABELS, fill } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
-import { fieldAction, groupingName, layoutSummary, sortGlyph, sortText, valueLabel } from "../src/names.js";
+import { fieldAction, groupingName, layoutCount, layoutSummary, sortGlyph, sortText, valueLabel } from "../src/names.js";
 
 const en = LABELS.en;
 
@@ -55,6 +55,17 @@ test("the compact layout's one line names every zone with fields, rows first", (
         { zone: "filters", title: "Filters", fields: "Status" }
     ]);
     assert.deepEqual(layoutSummary({ filters: [], cols: [], rows: [], values: [] }, LABELS.de), []);
+});
+
+test("the count where the line would be cut: every field placed, in the language's plural forms", () => {
+    const one = { filters: [], cols: [], rows: [{ text: "Team" }], values: [] };
+    const four = { filters: [{ text: "Status" }], cols: [{ text: "Priority" }], rows: [{ text: "Team" }], values: [{ text: "Count of Ticket" }] };
+    const none = { filters: [], cols: [], rows: [], values: [] };
+    assert.equal(layoutCount(one, en, "en-US"), "1 field");
+    assert.equal(layoutCount(four, en, "en-US"), "4 fields");
+    assert.equal(layoutCount(none, en, "en-US"), "0 fields");
+    assert.equal(layoutCount(one, LABELS.de, "de-DE"), "1 Feld");
+    assert.equal(layoutCount(four, LABELS.de, "de-DE"), "4 Felder");
 });
 
 test("a date grouping is named in words: Date by month, Datum nach Monat", () => {

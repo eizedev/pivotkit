@@ -104,8 +104,10 @@ tabs. Its heading row is one line in every state and size, with three buttons si
   and as a tooltip.
 
 Folded, what is placed stands in the same line after the "i" ("Rows: Team · Columns: Priority ·
-Values: Count of Ticket"), cut with "…". It is the fold button's description (`aria-describedby`)
-and its tooltip, and a click on it folds or opens the zones too. Open, the zones sit indented in a
+Values: Count of Ticket"). Where that line does not fit whole, it shows the count of fields
+instead (`layoutCount`, "4 fields"), and screen readers still read the whole line. The whole line is
+the fold button's description (`aria-describedby`) and the tooltip of the button and of the line, and
+a click on the line folds or opens the zones too. Open, the zones sit indented in a
 tinted panel (`--pk-section-indent`, `--pk-section-bg`, `--pk-section-pad`). The focus stays on
 the fold button when it folds or opens the zones. The Tab order is the fold button, the "i", Swap,
 then each zone's "i", its "+ Add" and its chips.
@@ -433,6 +435,7 @@ the layout:
 | `zone-section` | the section "Fields in the report" |
 | `layout-summary` | its fold button, with `aria-expanded` |
 | `zones-sub` | what is placed, after the heading while folded |
+| `zones-count` | in its place, the count of fields where the line would be cut |
 | `zones-info` | the section's "i" |
 | `swap` | Swap rows and columns, at the end of the heading row |
 | `add-field-<zone>` | "+ Add" of a zone: `add-field-filters`, `add-field-cols`, `add-field-rows`, `add-field-values` |
