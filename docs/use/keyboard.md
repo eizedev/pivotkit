@@ -86,7 +86,7 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
 - A link inside a sentence, such as **Learn more**, keeps the size of its text.
 - Contrast is checked in both themes.
 - Reduced motion switches the animations and transitions off: a menu or popover appears at once, in
-  its place.
+  its place, and the chart is drawn, redrawn and highlighted without movement.
 
 !!! note "For developers"
     The [layout reference](../reference/react-layout.md#escape-and-the-host-page) explains how
