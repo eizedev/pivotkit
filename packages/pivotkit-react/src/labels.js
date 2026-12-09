@@ -109,6 +109,8 @@ export const en = {
     zonesTitle: "Fields in the report",
     zonesHint: "Drag fields into Filters, Columns, Rows and Values, or use Add in each one.",
     layoutEmpty: "No fields placed yet",
+    // folded, where the line of fields would be cut: how many are placed
+    layoutCount: { one: "{count} field", other: "{count} fields" },
     // at the end of the toolbar: its help first, then the buttons that do not fit
     more: "More",
     // the help's button after More ("?" alone where the toolbar is short of room)

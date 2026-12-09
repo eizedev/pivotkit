@@ -574,3 +574,14 @@ const SUMMARY_ORDER = Object.freeze(["rows", "cols", "values", "filters"]);
 export function layoutSummary(entries, labels) {
     return SUMMARY_ORDER.filter((zone) => entries[zone] && entries[zone].length).map((zone) => ({ zone, title: labels.zones[zone], fields: entries[zone].map((e) => e.text).join(", ") }));
 }
+
+/**
+ * The fields placed in all zones as a count, "4 fields": the folded line where the summary would be cut.
+ * @param {Record<string, Array<unknown>>} entries  the chips of each zone (zoneEntries)
+ * @param {import("./labels.js").UiLabels} labels
+ * @param {string} locale  the digits' locale
+ */
+export function layoutCount(entries, labels, locale) {
+    const count = SUMMARY_ORDER.reduce((sum, zone) => sum + (entries[zone]?.length ?? 0), 0);
+    return plural(labels.layoutCount, count, { lang: labels.lang, locale });
+}

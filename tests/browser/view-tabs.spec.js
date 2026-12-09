@@ -434,21 +434,54 @@ test("the section: one row; the fold button names the section and, folded, says 
     expect(box.tint).not.toBe("rgba(0, 0, 0, 0)");
 });
 
-test("a narrow report: the same single row, the summary cut with “…”, Swap an icon at its end", async ({ page }) => {
+test("a narrow report: the same single row, the count of fields in place of a cut summary, Swap an icon at its end (#1177)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=sales&lang=en");
     await page.locator('[data-testid="pivot-table"]').waitFor();
     const fold = page.getByTestId("layout-summary");
     await expect(fold).toHaveAttribute("aria-expanded", "false");
-    const sub = await page.getByTestId("zones-sub").evaluate((el) => ({ lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), cut: el.scrollWidth > el.clientWidth, overflow: getComputedStyle(el).textOverflow }));
-    expect(sub).toEqual({ lines: 1, cut: true, overflow: "ellipsis" });
+    const summary = "Rows: Region, Country · Columns: Category · Values: Sum of Revenue";
+    const sub = page.getByTestId("zones-sub");
+    // what shows: the count, whole, on one line
+    await expect(page.getByTestId("zones-count")).toHaveText(TEXTS.layoutCount.other.replace("{count}", "4"));
+    const line = await sub.evaluate((el) => ({ lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), cut: el.scrollWidth > el.clientWidth }));
+    expect(line).toEqual({ lines: 1, cut: false });
     // the whole summary stays the button's description and title
-    await expect(fold).toHaveAttribute("title", "Rows: Region, Country · Columns: Category · Values: Sum of Revenue");
+    await expect(fold).toHaveAccessibleDescription(summary);
+    await expect(fold).toHaveAttribute("title", summary);
     const [f, s, row] = await Promise.all([fold.boundingBox(), page.getByTestId("swap").boundingBox(), page.locator(".pk-section-row").boundingBox()]);
     expect(s.x).toBeGreaterThan(f.x + f.width - 1);
     expect(s.x + s.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
     // one row high
     expect(row.height).toBeLessThanOrEqual(36);
+    // in German too, in its plural form
+    await page.getByTestId("pg-lang").selectOption("de");
+    await expect(page.getByTestId("zones-count")).toHaveText(de.layoutCount.other.replace("{count}", "4"));
+    // where the whole summary fits (a wide report, low, so its zones stay folded), it shows in place of the count
+    await page.setViewportSize({ width: 1440, height: 560 });
+    await expect(sub).toContainText(`${de.zones.rows}: Region, Country · ${de.zones.cols}: Category`);
+    await expect(page.getByTestId("zones-count")).toHaveCount(0);
+    // narrower, where the line still fits: it stays whole (the width it needs, not the box it had)
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await expect(sub).toContainText(`${de.zones.rows}: Region, Country`);
+    await expect(page.getByTestId("zones-count")).toHaveCount(0);
+    expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // a phone again: the count again
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId("zones-count")).toHaveText(de.layoutCount.other.replace("{count}", "4"));
+});
+
+test("a narrow report emptied after its count showed: folded, it says no field is placed, never a count of none (#1177)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("?data=sales&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    await expect(page.getByTestId("zones-count")).toBeVisible();
+    await toolbar(page, "new-report");
+    const fold = page.getByTestId("layout-summary");
+    if ((await fold.getAttribute("aria-expanded")) === "true") await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("zones-sub")).toHaveText(TEXTS.layoutEmpty);
+    await expect(page.getByTestId("zones-count")).toHaveCount(0);
 });
 
 test("the host's zones start state: folded or open over the report's height; the user's click wins until the start state changes", async ({ page }) => {

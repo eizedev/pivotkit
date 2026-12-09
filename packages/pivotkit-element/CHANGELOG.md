@@ -23,6 +23,10 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   tab)" for a field's **Learn more** ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
 - The first load's budget rises from 183.2 to 183.4 KiB gzip, with pivotkit-react's narrow loading
   skeleton ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+- The first load's budget rises from 183.4 to 183.7 KiB gzip, with pivotkit-react's count of
+  fields on a folded zone line that would be cut ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+- The folded line beside **Fields in the report** shows a count of fields where the list would be
+  cut. See pivotkit-react's changelog ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
 
 ### Fixed
 

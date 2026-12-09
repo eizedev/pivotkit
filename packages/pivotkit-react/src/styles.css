@@ -1014,7 +1014,8 @@
     flex: none;
 }
 
-/* folded: what is placed, after the heading in the same line, cut with "…" */
+/* folded: what is placed, after the heading in the same line; where the list of fields would be cut,
+   a count in its place (use-fits.js); the empty sentence is cut with "…" */
 .pk-section-sub {
     flex: 1 1 auto;
     min-width: 0;
