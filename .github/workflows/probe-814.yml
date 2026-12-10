@@ -8,17 +8,12 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Attestation answers from this runner
-        run: |
-          curl -s https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(colo|ip|loc)=' | sed 's/^ip=.*/ip=(hidden)/'
-          for u in \
-            "@oxc-parser%2fbinding-linux-x64-gnu@0.160.0" \
-            "@oxc-parser%2fbinding-linux-x64-gnu@0.160.0?probe=$RANDOM" \
-            "oxc-parser@0.160.0" \
-            "undici-types@7.24.6" \
-            "react@19.2.0"; do
-            for i in 1 2 3; do
-              h=$(curl -sS -D - -o body.txt "https://registry.npmjs.org/-/npm/v1/attestations/$u" | tr -d '\r')
-              echo "$u try $i: $(echo "$h" | head -1) ray=$(echo "$h" | grep -i '^cf-ray' | cut -d' ' -f2) cache=$(echo "$h" | grep -i '^cf-cache-status' | cut -d' ' -f2) age=$(echo "$h" | grep -i '^age:' | cut -d' ' -f2) type=$(echo "$h" | grep -i '^content-type' | cut -d' ' -f2) bytes=$(wc -c < body.txt) head=$(head -c 40 body.txt)"
-            done
-          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: audit against .org (as today)
+        run: npm audit signatures 2>&1 | tail -8 || true
+      - name: audit against .com (workaround from npm/cli#10368)
+        run: npm audit signatures --registry=https://registry.npmjs.com/ 2>&1 | tail -8 || true
