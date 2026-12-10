@@ -25,22 +25,15 @@ import { activeIn, ariaModKey, focusReportOf, modKey } from "./dom.js";
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string }} props  `shortcut` as shown, `keys` as aria-keyshortcuts names them */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) {
     const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
-    // a step that leaves the button disabled (Undo with no step left), by its click or by a key while it
-    // has the focus (Ctrl+Z on Undo): the focus moves to the report before the browser drops it to the
-    // page. A layout effect, so it runs before the browser moves the focus off the disabled button.
-    const clicked = useRef(false);
+    // a step that leaves the button disabled while it has the focus (Undo with no step left, by a click,
+    // Enter or Ctrl+Z): the focus moves to the report before the browser drops it to the page
     useIsoLayoutEffect(() => {
-        if (disabled && (clicked.current || activeIn(button.current) === button.current)) {
+        if (disabled && activeIn(button.current) === button.current) {
             focusReportOf(button.current);
         }
-        clicked.current = false;
     });
-    const click = () => {
-        clicked.current = true;
-        onClick();
-    };
     return (
-        <button ref={button} type="button" className="pk-btn" onClick={click} disabled={disabled} title={shortcut ? `${label} (${shortcut})` : undefined} aria-keyshortcuts={keys} data-testid={testId}>
+        <button ref={button} type="button" className="pk-btn" onClick={onClick} disabled={disabled} title={shortcut ? `${label} (${shortcut})` : undefined} aria-keyshortcuts={keys} data-testid={testId}>
             <Icon name={icon} />
             <span className="pk-btn-text">{label}</span>
         </button>
