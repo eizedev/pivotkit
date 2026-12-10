@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A 413 without the server's code, as from a proxy, no longer says the server could not prepare
+  the data while the line below says it did not answer. The text is `large.textProxy` under
+  `labels.server` ([#1151](https://github.com/eizedev/pivotkit/issues/1151)).
+
 ## [0.15.0] - 2026-12-10
 
 ### Added

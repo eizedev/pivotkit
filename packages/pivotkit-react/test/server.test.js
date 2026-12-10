@@ -181,6 +181,21 @@ test("the states' words: the limit and the time in the report's locale, the supp
     assert.equal(stateWords({ state: "linkInvalid", code: "NOT_ALLOWED", requestId: "r", host: "h" }, en, { locale: "en-US" }).text, en.linkInvalid.text);
 });
 
+test("a 413 without the server's code, as from a proxy, names no side: not the server's text, which the line below contradicts (#1151)", async () => {
+    const send = answers({ status: 413, body: "<html><body><h1>413 Request Entity Too Large</h1></body></html>", headers: { "content-type": "text/html" } }).send;
+    const failure = /** @type {any} */ (await fetchRows(request, { getToken: () => async () => "t", held: { current: { token: "t", expiresAt: null } }, fetch: send })).failure;
+    assert.deepEqual(failure, { state: "large", status: 413, host: "reports.example.com" });
+    assert.deepEqual(stateWords(failure, en, { locale: "en-US" }), {
+        title: en.large.title,
+        text: en.large.textProxy,
+        action: null,
+        support: "For IT support: no answer from reports.example.com"
+    });
+    assert.equal(stateWords(failure, de, { locale: "de-DE" }).text, de.large.textProxy);
+    // the server's own 413 without a count keeps the server's text
+    assert.equal(stateWords(failureOf(413, { code: "LIMIT_EXCEEDED" }, "h"), en, { locale: "en-US" }).text, en.large.textServer);
+});
+
 test("a busy server is asked again on its own only when it said how long to wait, and only for a wait up to AUTO_RETRY_MAX", () => {
     const now = 1_000_000;
     const none = () => 0;

@@ -51,8 +51,10 @@ export const en = {
         text: "This report would have more than {limit} rows, and a report shows at most {limit}. The person who shared it can send a link to less data, for example for one customer or one month.",
         // over the server's limit of values (rows times fields), which has no count of rows
         textValues: "This report would hold more values than a report shows. The person who shared it can send a link to less data, for example for one customer or one month.",
-        // a limit without a count: the server's memory (compute.memoryMb) or the source's own limit
-        textServer: "The server could not prepare this much data at once. The person who shared it can send a link to less data, for example for one customer or one month. If it keeps happening, tell your IT support, with the line below."
+        // the server's code without a count: its memory (compute.memoryMb) or the source's own limit
+        textServer: "The server could not prepare this much data at once. The person who shared it can send a link to less data, for example for one customer or one month. If it keeps happening, tell your IT support, with the line below.",
+        // a 413 without the server's code, as from a proxy in between: names no side and no line below
+        textProxy: "This report could not load this much data at once. The person who shared it can send a link to less data, for example for one customer or one month. If it keeps happening, tell your IT support."
     },
     unreachable: {
         title: "The report server cannot be reached",
@@ -138,7 +140,8 @@ export const de = {
         title: "Zu viele Daten für einen Bericht",
         text: "Dieser Bericht hätte mehr als {limit} Zeilen, ein Bericht zeigt höchstens {limit}. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat.",
         textValues: "Dieser Bericht hätte mehr Werte, als ein Bericht zeigt. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat.",
-        textServer: "Der Server konnte so viele Daten nicht auf einmal aufbereiten. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat. Passiert es wieder, dem IT-Support Bescheid geben, mit der Zeile unten."
+        textServer: "Der Server konnte so viele Daten nicht auf einmal aufbereiten. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat. Passiert es wieder, dem IT-Support Bescheid geben, mit der Zeile unten.",
+        textProxy: "Dieser Bericht konnte so viele Daten nicht auf einmal laden. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat. Passiert es wieder, dem IT-Support Bescheid geben."
     },
     unreachable: {
         title: "Der Berichtsserver ist nicht erreichbar",
@@ -223,8 +226,9 @@ export function stateWords(failure, t, how) {
             // only the host page can sign the person in again: reload it
             return { title: t.expired.title, text: time ? fill(t.expiredData.text, { time }) : t.expired.text, action: "reload", support: time || !failure.code ? null : support };
         case "large":
-            // the limit the server named: rows (with its count), values, or none (its memory, the source's own)
-            return { title: t.large.title, text: failure.maxRows ? fill(t.large.text, { limit: count(failure.maxRows) }) : failure.maxCells ? t.large.textValues : t.large.textServer, action: null, support };
+            // the limit the server named: rows (with its count), values, or none (its memory, the source's own);
+            // without the server's code (a proxy's 413) no side is named
+            return { title: t.large.title, text: failure.maxRows ? fill(t.large.text, { limit: count(failure.maxRows) }) : failure.maxCells ? t.large.textValues : failure.code ? t.large.textServer : t.large.textProxy, action: null, support };
         case "busy":
             return busyWords(failure, t, { lang: how.lang ?? "en", locale: how.locale }, how.left, support, Boolean(how.retrying));
         default:
