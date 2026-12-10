@@ -6,8 +6,9 @@
  * This module is in the first load and holds no drag library: the items and targets register here,
  * and dnd-run.js, the only module with @dnd-kit, loads on the first sign of a drag (a pointer over an
  * item, a press on one, the focus on one) and takes them over. A press or a keyboard drag that comes
- * before it carries on once it is there. Menus and "x" move fields without it. When it cannot load,
- * the console says so, and the next sign of a drag tries again.
+ * before it carries on once it is there, while the pointer is down or the grip has the focus. Menus
+ * and "x" move fields without it. When it cannot load, the console says so once, and a later press
+ * or focus tries again after a pause (useDragLibrary).
  *
  * - The dragged item is drawn in an overlay above everything, so it is never cut off by a scrolling
  *   list; on a drop it moves to its new place, in --pk-duration.
@@ -172,12 +173,19 @@ function useDragLibrary(grips, events) {
     const pending = useRef(/** @type {string | null} */ (null));
     // a press on an item before dnd-run.js was there, while it lasts
     const pressed = useRef(/** @type {Press | null} */ (null));
+    // after a failed load: how many failed, and the time from which a press or the focus tries again
+    const failed = useRef({ count: 0, after: 0 });
+    /** Whether a sign of a drag of `type` may load the library: after a failure, not a pointer passing over, and not too soon. */
+    const mayTry = useCallback((/** @type {string} */ type) => failed.current.count === 0 || (type !== "pointerover" && Date.now() >= failed.current.after), []);
     const wake = useCallback((/** @type {Event} */ event) => {
+        if (!mayTry(event.type)) {
+            return;
+        }
         if (event.type === "pointerdown") {
             pressed.current = pressOf(/** @type {PointerEvent} */ (event));
         }
         setWanted(true);
-    }, []);
+    }, [mayTry]);
 
     useEffect(() => {
         if (!wanted) {
@@ -194,9 +202,13 @@ function useDragLibrary(grips, events) {
             },
             (error) => {
                 warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`);
+                // the next press or focus on an item tries again, after a pause that doubles with each
+                // failure (2 s up to a minute), so a missing file is not asked for on every move
+                const count = failed.current.count + 1;
+                failed.current = { count, after: Date.now() + Math.min(60_000, 1000 * 2 ** count) };
                 if (live) {
-                    // nothing carries on; the next sign of a drag tries again (lazy.js forgets a failed import;
-                    // WebKit keeps a failed file a chunk imports until the page reloads)
+                    // nothing carries on (lazy.js forgets a failed import; WebKit keeps a failed file a chunk
+                    // imports until the page reloads)
                     pending.current = null;
                     pressed.current = null;
                     setWanted(false);
@@ -230,12 +242,12 @@ function useDragLibrary(grips, events) {
         (/** @type {string} */ id, /** @type {KeyboardEvent} */ event) => {
             if (drag) {
                 drag.startKeyboard(id, event);
-            } else {
+            } else if (mayTry(event.type)) {
                 pending.current = id;
                 setWanted(true);
             }
         },
-        [drag]
+        [drag, mayTry]
     );
     return { drag, wake, startKeyboard };
 }
@@ -362,7 +374,9 @@ function useEntity(kind, id, data, disabled = false) {
             }
         };
     }, [drag, kind, wake]);
-    useEffect(() => {
+    // in the commit that brings the manager, not after it: React 19 may run passive effects later,
+    // and a Space on a grip in between found no item to drag and was lost
+    useIsoLayoutEffect(() => {
         if (!drag) {
             return undefined;
         }

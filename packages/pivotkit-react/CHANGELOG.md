@@ -15,9 +15,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 - Drag and drop's library is no longer in the first load. It loads in a module of its own
   (`dnd-run.js`) when a pointer first moves over a field, chip or header, presses one, or the focus
-  reaches one. A press or a keyboard drag that comes before it carries on once it is there. Menus
-  and "x" move fields without it. If it cannot load, the console says so once, and the next
-  pointer or focus on such an item tries again ([#1228](https://github.com/eizedev/pivotkit/issues/1228),
+  reaches one. A press that comes before it carries on once it is there, if the pointer is still
+  down; a keyboard drag does if its grip still has the focus. Menus and "x" move fields without it.
+  If it cannot load, the console says so once, and a later press or focus on such an item tries
+  again, after a pause that doubles with each failure, from 2 s up to a minute ([#1228](https://github.com/eizedev/pivotkit/issues/1228),
   [#927](https://github.com/eizedev/pivotkit/issues/927)).
 - `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window once drag and
   drop has loaded, and keeps it for the life of the page

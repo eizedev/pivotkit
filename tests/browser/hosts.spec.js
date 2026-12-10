@@ -97,11 +97,33 @@ test.describe("a host page that provides React", () => {
         await expect.poll(() => chips(page, "filters")).toEqual(["Channel"]);
     });
 
+    test("after a drag and a remount, the first Space on a field's grip lifts the field", async ({ page }) => {
+        await page.goto("pages/host.html?remount");
+        const status = page.locator('[data-testid="drag-status"]');
+        const grip = page.locator('.pk-field[data-field="Channel"] .pk-handle');
+        await grip.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Channel is not over a zone.");
+        // a lost Space depended on when React ran the new report's effects: several remounts catch it
+        for (let i = 0; i < 6; i++) {
+            await page.keyboard.press("Escape");
+            await expect(status).toHaveText("Dragging Channel was cancelled.");
+            // the host mounts the report again; drag and drop's library is loaded already
+            const old = await page.locator(".pk-root").elementHandle();
+            await page.getByTestId("host-remount").click();
+            await expect.poll(() => old.evaluate((n) => n.isConnected)).toBe(false);
+            // the focus brings the library to the new report, and the Space right after it starts the drag
+            await grip.focus();
+            await page.keyboard.press("Space");
+            await expect(status, `remount ${i + 1}`).toHaveText("Channel is not over a zone.", { timeout: 2000 });
+        }
+    });
+
     test.describe("without drag and drop's library", () => {
         // one pattern: two would read as a value and its options
         // Chromium and WebKit name the blocked file "Failed to load resource", Firefox "Loading failed for the module"
         test.use({ ignoreConsole: [/^(pivotkit: drag and drop did not load, fields move through their menus only: |Failed to load resource: |\[JavaScript Warning: "Loading failed for the module with source “[^”]+\/(vendor\/dnd-kit-dom|chunks\/dnd-run-[^/”]+)\.js”\.")/] });
-        test("when its file did not load, the next pointer over a field tries again, and dragging works", async ({ page }) => {
+        test("when its file did not load, a press or focus tries again after a pause, not every pointer move, and dragging works", async ({ page }) => {
             // the chunk itself: a failed static import inside it stays failed in WebKit until a reload
             let asks = 0;
             await page.route(/\/chunks\/dnd-run-[^/]+\.js$/, (route) => (++asks === 1 ? route.abort() : route.continue()));
@@ -109,10 +131,20 @@ test.describe("a host page that provides React", () => {
             await expect(page.locator(".pk-root")).toBeVisible();
             const failed = page.waitForEvent("console", (m) => m.text().startsWith("pivotkit: drag and drop did not load"));
             await page.locator('.pk-field[data-field="Channel"]').hover();
-            // the next pointer counts once the failure is known
             await failed;
+            const grip = page.locator('.pk-field[data-field="Product"] .pk-handle');
+            // pointers passing over fields, a press and the focus right after the failure ask for nothing
+            for (const field of ["Product", "Channel", "Product"]) {
+                await page.locator(`.pk-field[data-field="${field}"]`).hover();
+            }
+            await grip.focus();
+            await page.locator('.pk-field[data-field="Channel"] .pk-handle').focus();
             expect(asks).toBe(1);
-            await page.locator('.pk-field[data-field="Product"]').hover();
+            // the pause after a first failure is 2 s (useDragLibrary in dnd.jsx)
+            await page.waitForTimeout(2100);
+            await page.locator('.pk-field[data-field="Channel"]').hover();
+            expect(asks).toBe(1);
+            await grip.focus();
             await expect.poll(() => asks).toBe(2);
             await drag(page, page.locator('.pk-field[data-field="Channel"]'), page.locator('[data-zone="filters"]'));
             await expect.poll(() => chips(page, "filters")).toEqual(["Channel"]);
