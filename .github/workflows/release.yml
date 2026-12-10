@@ -81,7 +81,7 @@ jobs:
         run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Registry signatures
         # every installed package carries the registry's signature (and its attestation where it has one);
-        # an answer of the registry that cannot be read is tried again (scripts/audit-signatures.js)
+        # an answer of the registry that cannot be read is tried again, then checked once against registry.npmjs.com (scripts/audit-signatures.js)
         run: node scripts/audit-signatures.js
       - name: Types
         # every workspace's declarations, in build order: a package's types import its dependencies'
