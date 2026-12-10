@@ -124,22 +124,51 @@ function keyboardDrag(manager, aim) {
         const root = source.element.closest(".pk-root") ?? source.element;
         /**
          * The drag is cancelled when the page is resized or hidden, as @dnd-kit/core's keyboard sensor
-         * did, and when the focus goes to something outside the report, such as a search field: the
-         * drag's keys are then that field's again. Another app or window taking the focus keeps it.
+         * did, and when the person turns to something outside the report: a press there, or the focus
+         * going to another element or to the page itself. The drag's keys are then the page's again.
+         * Another app or window taking the focus keeps the drag: the focus is still on the grip.
          */
+        const cancel = (/** @type {Event} */ e) => manager.actions.stop({ event: e, canceled: true });
+        const focusIn = () => {
+            // the focused element of the report's root: inside a shadow root its own, not the host
+            // (dom.js's activeIn, not imported: it would split dom.js out of the first load's chunk)
+            const at = /** @type {Document | ShadowRoot} */ (root.getRootNode()).activeElement;
+            return !doc.hasFocus() || (at !== null && root.contains(at));
+        };
         const abandon = (/** @type {Event} */ e) => {
+            if (e.type !== "focusout") {
+                cancel(e);
+                return;
+            }
             const to = /** @type {FocusEvent} */ (e).relatedTarget;
-            if (e.type !== "focusout" || (to && !root.contains(/** @type {Node} */ (to)))) {
-                manager.actions.stop({ event: e, canceled: true });
+            if (to) {
+                if (!root.contains(/** @type {Node} */ (to))) {
+                    cancel(e);
+                }
+                return;
+            }
+            // no element takes the focus: the page itself does (a click on an empty area), or another
+            // window; which one shows once the focus has moved
+            view?.setTimeout(() => {
+                if (!controller.signal.aborted && !focusIn()) {
+                    cancel(e);
+                }
+            });
+        };
+        const pressed = (/** @type {PointerEvent} */ e) => {
+            if (!e.composedPath().includes(root)) {
+                cancel(e);
             }
         };
         doc.addEventListener("keydown", keys, true);
+        doc.addEventListener("pointerdown", pressed, true);
         view?.addEventListener("resize", abandon);
         doc.addEventListener("visibilitychange", abandon);
         root.addEventListener("focusout", abandon);
         // a drag that ends, also otherwise (the item went away), takes its listeners along
         controller.signal.addEventListener("abort", () => {
             doc.removeEventListener("keydown", keys, true);
+            doc.removeEventListener("pointerdown", pressed, true);
             view?.removeEventListener("resize", abandon);
             doc.removeEventListener("visibilitychange", abandon);
             root.removeEventListener("focusout", abandon);
@@ -152,7 +181,8 @@ function keyboardDrag(manager, aim) {
 /**
  * The manager of one report's drag and drop.
  * @param {{ onStart: (id: string, data: any, box: DOMRect, keyboard: boolean) => void, onOver: (id: string | null, data: any) => void,
- *   onMove: (by: { x: number, y: number }) => void, onEnd: (data: any, target: any, canceled: boolean, keyboard: boolean) => void }} on
+ *   onMove: (by: { x: number, y: number }) => void, onEnd: (data: any, target: any, canceled: boolean, byKeys: boolean) => void }} on
+ *   `byKeys`: a keyboard drag its own keys ended (Space, Enter, Escape), not something outside the report
  */
 export function createDrag(on) {
     const manager = new DragDropManager({ plugins: [AutoScroller.configure({ threshold: { x: 0.15, y: 0.15 }, acceleration: 14 })], sensors: [pointer], modifiers: [] });
@@ -241,7 +271,7 @@ export function createDrag(on) {
         keyboardAt = null;
         startBox = null;
         keepUnselected(null);
-        on.onEnd(event.operation.source?.data ?? null, target?.data ?? null, event.canceled, keyboard);
+        on.onEnd(event.operation.source?.data ?? null, target?.data ?? null, event.canceled, keyboard && event.nativeEvent?.type === "keydown");
     });
 
     return {

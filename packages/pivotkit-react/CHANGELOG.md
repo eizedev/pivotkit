@@ -15,6 +15,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 - Drag and drop's library loads right after the first render, in a module of its own
   (`dnd-run.js`), no longer with the first load ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+- `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window once drag and
+  drop has loaded, and keeps it for the life of the page
+  ([drag and drop and the host page](https://pivotkit.eize.dev/reference/react-layout/#drag-and-drop-and-the-host-page),
+  [#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 - A dropped field moves to its new place in `--pk-duration`, as the report's other animations do,
   instead of a fixed 160 ms ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 

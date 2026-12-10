@@ -101,6 +101,40 @@ test.describe("keyboard and focus", () => {
         expect(await chips(page, "rows")).toEqual(["Region", "Country"]);
     });
 
+    test("a keyboard drag is cancelled by a press outside the report or when the focus goes to the page; the page gets its keys again", async ({ page }) => {
+        await page.goto("?data=sales");
+        const status = page.locator('[data-testid="drag-status"]');
+        const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
+        // an empty area of the host page above the report, and a record of the keys the page sees
+        await page.evaluate(() => {
+            const empty = Object.assign(document.createElement("div"), { id: "empty" });
+            empty.style.height = "40px";
+            document.body.prepend(empty);
+            window.seen = [];
+            window.addEventListener("keydown", (e) => window.seen.push(e.code));
+        });
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        await page.locator("#empty").click();
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.evaluate(() => (window.seen = []));
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Space");
+        expect(await page.evaluate(() => window.seen)).toEqual(["ArrowDown", "Space"]);
+        // again, then the focus goes to the page itself without a press
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.evaluate(() => (window.seen = []));
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Space");
+        expect(await page.evaluate(() => window.seen)).toEqual(["ArrowDown", "Space"]);
+        expect(await chips(page, "rows")).toEqual(["Region", "Country"]);
+    });
+
     test("the drill-down keeps the focus inside and closes with Escape from anywhere", async ({ page }) => {
         await page.goto("?data=tickets");
         const cell = page.locator('[data-testid="pivot-table"] td.pk-clickable').first();

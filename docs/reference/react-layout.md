@@ -480,3 +480,15 @@ A host that opens a dialog of its own while a report layer is open has two ways:
 - Close the report's layer first.
 
 [Keyboard and screen readers](../use/keyboard.md) lists the keys of the report itself.
+
+## Drag and drop and the host page
+
+- During a keyboard drag, the report takes the drag's keys (arrows, Space, Enter, Escape) on the
+  whole `document`, so the table and the host page do not act on them too. The drag ends, and the
+  keys are the page's again, when a press lands outside the report, when the focus goes to the page
+  or to an element outside the report, or when the window is resized or hidden.
+- The drag library, `@dnd-kit/dom`, adds an empty `touchmove` listener with `passive: false` to the
+  window once drag and drop has loaded. It stays for the life of the page, also after every report
+  is gone: the library keeps no way to remove it. A non-passive listener can make touch scrolling
+  wait for the page's script on a busy page. A host page that counts its window's listeners, or
+  checks for non-passive touch listeners, sees it.

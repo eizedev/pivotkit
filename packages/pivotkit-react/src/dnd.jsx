@@ -17,7 +17,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { unstable_batchedUpdates } from "react-dom";
 import { announcementsOf, shiftsOf, targetOf } from "./dnd-moves.js";
-import { activeIn, rootOf } from "./dom.js";
+import { activeIn } from "./dom.js";
 import { useIsoLayoutEffect } from "./iso.js";
 import { lazy } from "./lazy.js";
 import { warnOnce } from "./warn-once.js";
@@ -29,17 +29,6 @@ import { warnOnce } from "./warn-once.js";
  * @typedef {{ id: string, source: DragSource, box: DOMRect, keyboard: boolean, places: Array<{ id: string, left: number, top: number }>,
  *   overId: string | null, over: any }} Dragging
  */
-
-/** Whether the page's focus is on something outside the report of `el`: not on the page's body, not inside the report. */
-function focusLeft(el) {
-    const doc = el.ownerDocument;
-    const active = doc.activeElement;
-    const root = rootOf(el);
-    if (!active || active === doc.body || (root && "host" in root && root.host === active)) {
-        return false;
-    }
-    return !el.closest(".pk-root")?.contains(active);
-}
 
 /** @dnd-kit with the drag's manager (dnd-run.js), imported once (lazy.js). */
 const library = lazy(() => import("./dnd-run.js"));
@@ -167,7 +156,7 @@ export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children 
                             setSaid(announcementsOf(props.current.labels).over(current.current?.source, over));
                         }),
                     onMove: (by) => moveRef.current(by),
-                    onEnd: (source, over, canceled, keyboard) => {
+                    onEnd: (source, over, canceled, byKeys) => {
                         const a = announcementsOf(props.current.labels);
                         const target = canceled ? null : targetOf(over);
                         const id = current.current?.id ?? null;
@@ -181,12 +170,12 @@ export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children 
                                 props.current.onDrop(source, target);
                             }
                         });
-                        if (keyboard && id) {
-                            // back to the grip of the item, if it is still there (a chip that moved within its zone)
-                            // and the focus did not go elsewhere on the page (which cancelled the drag)
+                        if (byKeys && id) {
+                            // back to the grip of the item, if it is still there (a chip that moved within its zone);
+                            // a drag that a press or the focus outside the report ended leaves the focus there
                             requestAnimationFrame(() => {
                                 const grip = grips.get(id);
-                                if (grip?.isConnected && !focusLeft(grip)) {
+                                if (grip?.isConnected) {
                                     grip.focus();
                                 }
                             });
