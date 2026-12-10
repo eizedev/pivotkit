@@ -98,6 +98,8 @@ const liveTexts = (page) => page.locator('[data-testid="drag-status"]').allTextC
  * @param {{ x: number, y: number }} end where the pointer is released
  */
 async function dropShown(page, to, before, end) {
+    // the chips that make room move in --pk-duration: judge what is under the pointer once they stand
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target?.closest?.(".pk-chip")).length)).toBe(0);
     const target = await to.evaluate((el, at) => {
         if (el.matches(".pk-panel")) {
             return { panel: true };

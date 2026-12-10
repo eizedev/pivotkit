@@ -209,14 +209,39 @@ export function createDrag(on) {
         operation.shape = shapeOf({ left: startBox.left + by.x, top: startBox.top + by.y, width: startBox.width, height: startBox.height });
         on.onMove(by);
     };
+    /**
+     * The target under the pointer at `pointer`, for an item that started at `from`: the one
+     * collisionRank puts first, as the manager orders its collisions (priority, then value).
+     * @param {{ x: number, y: number }} pointer
+     * @param {DOMRect} from
+     */
+    function targetAt(pointer, from) {
+        const at = operation.position.initial;
+        const dragged = { left: from.left + pointer.x - at.x, top: from.top + pointer.y - at.y, width: from.width, height: from.height };
+        let best = /** @type {Droppable | null} */ (null);
+        let bestRank = /** @type {{ priority: number, value: number } | null} */ (null);
+        for (const droppable of manager.registry.droppables) {
+            const rank = droppable.disabled || !droppable.element ? null : collisionRank(boxOf(droppable.element), pointer, dragged, droppable.data?.kind === "chip");
+            if (rank && (!bestRank || rank.priority > bestRank.priority || (rank.priority === bestRank.priority && rank.value > bestRank.value))) {
+                best = droppable;
+                bestRank = rank;
+            }
+        }
+        return best;
+    }
+
     // DragActions.move sets the position in a microtask it queues after this event: follow it in the next
     manager.monitor.addEventListener("dragmove", () => queueMicrotask(() => queueMicrotask(follow)));
     manager.monitor.addEventListener("dragend", (event) => {
         const keyboard = isKeyboard();
+        // a pointer drops where it is released: the manager follows the pointer on animation frames, so
+        // after a quick release its target can still be one the pointer has left
+        const release = /** @type {PointerEvent | undefined} */ (event.nativeEvent);
+        const target = keyboard || !release || !startBox ? event.operation.target : targetAt({ x: release.clientX, y: release.clientY }, startBox);
         keyboardAt = null;
         startBox = null;
         keepUnselected(null);
-        on.onEnd(event.operation.source?.data ?? null, event.operation.target?.data ?? null, event.canceled, keyboard);
+        on.onEnd(event.operation.source?.data ?? null, target?.data ?? null, event.canceled, keyboard);
     });
 
     return {
