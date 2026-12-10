@@ -540,7 +540,7 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 
 | Loaded | Files | Size | gzip |
 | --- | ---: | ---: | ---: |
-| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 509 KiB | 170.3 KiB |
+| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 509 KiB | 170.4 KiB |
 | Before the first render of a German report only (the German texts of the first render) | 1 | 18 KiB | 6.2 KiB |
 | Right after the first render (the tips' table) | 1 | 4 KiB | 1.6 KiB |
 | On the first pointer over, press on or focus of a field, chip or header (drag and drop's library, @dnd-kit) | 1 | 96 KiB | 32.1 KiB |
