@@ -291,7 +291,8 @@ On the first chart it loads `./echarts.js` next to it. That file imports two thi
 Any bundler that understands ES modules resolves these imports. A page without a bundler maps each
 bare name to a file with an
 [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap).
-The browser tests load the package that way.
+Map `@dnd-kit/dom` to one module that bundles its own imports (`@dnd-kit/abstract` and the others),
+built with `process.env.NODE_ENV` set to `"production"`. The browser tests load the package that way.
 
 The build compiles JSX to `React.createElement`, so the app needs `react` and `react-dom` only, no
 JSX runtime.

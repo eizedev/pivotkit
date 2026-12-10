@@ -115,15 +115,35 @@ function keyboardDrag(manager, aim) {
             e.preventDefault();
             e.stopPropagation();
             if (end || cancel) {
-                doc.removeEventListener("keydown", keys, true);
                 manager.actions.stop({ event: e, canceled: cancel });
             } else {
                 step(e.code, e);
             }
         };
+        const view = doc.defaultView;
+        const root = source.element.closest(".pk-root") ?? source.element;
+        /**
+         * The drag is cancelled when the page is resized or hidden, as @dnd-kit/core's keyboard sensor
+         * did, and when the focus goes to something outside the report, such as a search field: the
+         * drag's keys are then that field's again. Another app or window taking the focus keeps it.
+         */
+        const abandon = (/** @type {Event} */ e) => {
+            const to = /** @type {FocusEvent} */ (e).relatedTarget;
+            if (e.type !== "focusout" || (to && !root.contains(/** @type {Node} */ (to)))) {
+                manager.actions.stop({ event: e, canceled: true });
+            }
+        };
         doc.addEventListener("keydown", keys, true);
-        // a drag that ends otherwise (the item went away) takes its keys along
-        controller.signal.addEventListener("abort", () => doc.removeEventListener("keydown", keys, true));
+        view?.addEventListener("resize", abandon);
+        doc.addEventListener("visibilitychange", abandon);
+        root.addEventListener("focusout", abandon);
+        // a drag that ends, also otherwise (the item went away), takes its listeners along
+        controller.signal.addEventListener("abort", () => {
+            doc.removeEventListener("keydown", keys, true);
+            view?.removeEventListener("resize", abandon);
+            doc.removeEventListener("visibilitychange", abandon);
+            root.removeEventListener("focusout", abandon);
+        });
     }
 
     return { startTarget, startKeyboard };
@@ -141,7 +161,8 @@ export function createDrag(on) {
     let keyboardAt = /** @type {string | null} */ (null);
     /** The box of the dragged item when it started. */
     let startBox = /** @type {DOMRect | null} */ (null);
-    const isKeyboard = () => operation.activatorEvent instanceof KeyboardEvent;
+    // by type, not instanceof: a report in another frame has events of another window
+    const isKeyboard = () => operation.activatorEvent?.type === "keydown";
     const keepUnselected = selectionGuard();
     const { startTarget, startKeyboard } = keyboardDrag(manager, (id) => {
         keyboardAt = id;

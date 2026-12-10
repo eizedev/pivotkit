@@ -135,7 +135,7 @@ export async function drag(page, from, to, { toPosition } = {}) {
     await page.mouse.move(end.x + 1, end.y + 1, { steps: 2 });
     await dropShown(page, to, before, { x: end.x + 1, y: end.y + 1 });
     await page.mouse.up();
-    // dnd-kit swallows clicks for 50 ms after a drag ends (so a drop is no click); a person is slower
+    // @dnd-kit swallows the click that ends a drag (so a drop is no click); a person is slower
     await page.waitForTimeout(100);
 }
 

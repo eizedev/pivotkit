@@ -219,6 +219,27 @@ const deferredLate = {
     }
 };
 
+/**
+ * @dnd-kit/dom's getWindow(node) takes any node with a `defaultView` for a document and returns that
+ * value as its window. A pointer event that reaches the document is retargeted to <pivot-report>,
+ * whose `defaultView` is the start view, so a drag throws once the page sets one. Bundled, a
+ * document is known by its nodeType instead. A workaround until @dnd-kit/dom fixes it; the build
+ * fails when the line is gone, so a new version is checked again.
+ */
+const DND_GET_WINDOW = Object.freeze({ file: /@dnd-kit[\\/]dom[\\/]utilities\.js$/, line: '  if ("defaultView" in target) {', fixed: "  if (target.nodeType === 9) {" });
+const dndHost = {
+    name: "dnd-host",
+    setup(build) {
+        build.onLoad({ filter: DND_GET_WINDOW.file }, async (args) => {
+            const code = await readFile(args.path, "utf8");
+            if (!code.includes(DND_GET_WINDOW.line)) {
+                throw new Error(`pivotkit-element build: @dnd-kit/dom's utilities.js has no line ${JSON.stringify(DND_GET_WINDOW.line.trim())}`);
+            }
+            return { contents: code.replace(DND_GET_WINDOW.line, DND_GET_WINDOW.fixed), loader: "js" };
+        });
+    }
+};
+
 /** @type {import("esbuild").BuildOptions} */
 export const options = {
     absWorkingDir: here,
@@ -235,7 +256,7 @@ export const options = {
     // the license texts go into one file (licenses() below), not into comments of the bundle
     legalComments: "none",
     metafile: true,
-    plugins: [shadowStyles, barrelOff, deferredLate],
+    plugins: [shadowStyles, barrelOff, deferredLate, dndHost],
     // a namespace import of a name barrelOff removes would be undefined at run time: fail the build
     logOverride: { "import-is-undefined": "error" },
     logLevel: "warning"
@@ -275,7 +296,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 183.9, chart: 264.9, export: 13.7, link: 7.5, menus: 63.8, texts: 9.1, unused: 6.5, import: 25.4, report: 30.3, template: 3, lang: 6.3, tips: 1.8, server: 8.5, help: 20.5, drag: 32.1 };
+export const SIZE_BUDGET_KIB = { initial: 170.3, chart: 264.9, export: 13.7, link: 7.5, menus: 63.8, texts: 9.1, unused: 6.5, import: 25.4, report: 30.3, template: 3, lang: 6.3, tips: 1.8, server: 8.5, help: 20.5, drag: 32.1 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),

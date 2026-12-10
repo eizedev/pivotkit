@@ -540,10 +540,10 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 
 | Loaded | Files | Size | gzip |
 | --- | ---: | ---: | ---: |
-| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 507 KiB | 169.9 KiB |
+| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 508 KiB | 170.1 KiB |
 | Before the first render of a German report only (the German texts of the first render) | 1 | 18 KiB | 6.2 KiB |
 | Right after the first render (the tips' table) | 1 | 4 KiB | 1.6 KiB |
-| Right after the first render (drag and drop's library, @dnd-kit) | 1 | 95 KiB | 31.6 KiB |
+| Right after the first render (drag and drop's library, @dnd-kit) | 1 | 96 KiB | 31.8 KiB |
 | On the first chart (ECharts with bar, line, pie (also the donut), heatmap, treemap, the components they use, the title, the zoom slider, the reference lines' markLine and the high and low points' markPoint among them, the canvas renderer, pivotkit-core's ECharts option and the layout of the chart's labels) | 5 | 766 KiB | 264.5 KiB |
 | On the first export or copy (pivotkit-core's export, and fflate as a chunk it shares with the link; the Export menu and the drill-down's start loading it when they open) | 4 | 32 KiB | 14 KiB |
 | On the first HTML report, chart as SVG or print, and when Print is pointed at or focused (pivotkit-report, ECharts' SVG renderer and pivotkit-core's view description, beyond the chart group) | 3 | 77 KiB | 30.2 KiB |
@@ -560,8 +560,8 @@ A page that copies `dist/` by hand deploys all of it, `dist/chunks/` included:
 - Without `dist/chunks/labels-de-*.js`, a German report waits 4 seconds, then shows in English.
 - Without `dist/chunks/tips-*.js`, the report shows no tips. The notices that the result is cut or
   empty are in the first load and still show.
-- Both say so in the console.
 - Without `dist/chunks/dnd-run-*.js`, fields do not drag. Their menus and **+ Add** still place them.
+- Each says so in the console.
 
 The element bundles ECharts instead of leaving it to the page. A page without a bundler or an import
 map would have no way to provide it. Loading it on first use keeps it out of the first load.

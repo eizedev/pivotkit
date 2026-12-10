@@ -49,8 +49,6 @@ test.describe("keyboard and focus", () => {
         await page.keyboard.press("Space");
         // it starts in the field list, which is no zone
         await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is not over a zone.");
-        // dnd-kit listens for the arrow keys from the next task on
-        await page.waitForTimeout(100);
         await page.keyboard.press("ArrowRight");
         await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Rows, at the end.");
         await page.keyboard.press("ArrowLeft");
@@ -64,14 +62,43 @@ test.describe("keyboard and focus", () => {
         await region.focus();
         await page.keyboard.press("Space");
         await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Rows, position 1 of 2.");
-        // dnd-kit listens for the arrow keys from the next task on
-        await page.waitForTimeout(100);
         await page.keyboard.press("ArrowUp");
         await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Columns, at the end.");
         await page.keyboard.press("ArrowUp");
         await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Filters, at the end.");
         await page.keyboard.press("Space");
         await expect.poll(() => chips(page, "filters")).toEqual(["Region"]);
+    });
+
+    test("a keyboard drag is cancelled when the window is resized or the focus goes to a field outside the report; the keys are the field's again", async ({ page }) => {
+        await page.goto("?data=sales");
+        const status = page.locator('[data-testid="drag-status"]');
+        const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: size.width - 40, height: size.height });
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.setViewportSize(size);
+        // the resize event of the size back comes with the next frame
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // again, then a text field of the page takes the focus
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        await page.evaluate(() => {
+            const input = Object.assign(document.createElement("input"), { id: "outside" });
+            document.body.prepend(input);
+            input.focus();
+        });
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.type("ab");
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.type(" ");
+        await expect(page.locator("#outside")).toHaveValue("a b");
+        expect(await chips(page, "rows")).toEqual(["Region", "Country"]);
     });
 
     test("the drill-down keeps the focus inside and closes with Escape from anywhere", async ({ page }) => {

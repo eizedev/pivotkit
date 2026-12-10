@@ -192,8 +192,6 @@ test("1280: a chip moved by the keyboard in a Rows of two lines starts over its 
     await region.focus();
     await page.keyboard.press("Space");
     await expect(live).toHaveText("Region is over Rows, position 1 of 2.");
-    // dnd-kit listens for the arrow keys from the next task on
-    await page.waitForTimeout(100);
     await page.keyboard.press("ArrowRight");
     await expect(live).toHaveText("Region is over Rows, position 2 of 2.");
     await page.keyboard.press("Space");

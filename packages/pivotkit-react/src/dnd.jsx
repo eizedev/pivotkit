@@ -17,8 +17,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { unstable_batchedUpdates } from "react-dom";
 import { announcementsOf, shiftsOf, targetOf } from "./dnd-moves.js";
+import { rootOf } from "./dom.js";
 import { useIsoLayoutEffect } from "./iso.js";
 import { lazy } from "./lazy.js";
+import { warnOnce } from "./warn-once.js";
 
 /**
  * @typedef {{ kind: "field" | "chip" | "table", field: string, zone?: string, index?: number, count?: number, type?: string, label?: string }} DragSource
@@ -27,6 +29,17 @@ import { lazy } from "./lazy.js";
  * @typedef {{ id: string, source: DragSource, box: DOMRect, keyboard: boolean, places: Array<{ id: string, left: number, top: number }>,
  *   overId: string | null, over: any }} Dragging
  */
+
+/** Whether the page's focus is on something outside the report of `el`: not on the page's body, not inside the report. */
+function focusLeft(el) {
+    const doc = el.ownerDocument;
+    const active = doc.activeElement;
+    const root = rootOf(el);
+    if (!active || active === doc.body || (root && "host" in root && root.host === active)) {
+        return false;
+    }
+    return !el.closest(".pk-root")?.contains(active);
+}
 
 /** @dnd-kit with the drag's manager (dnd-run.js), imported once (lazy.js). */
 const library = lazy(() => import("./dnd-run.js"));
@@ -130,17 +143,17 @@ export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children 
 
     // dnd-run.js after the first render; its manager lives as long as the report
     useEffect(() => {
-        let made = /** @type {Drag | null} */ (null);
+        let manager = /** @type {Drag | null} */ (null);
         let live = true;
         library.load().then(
             (m) => {
                 if (!live) {
                     return;
                 }
-                made = m.createDrag({
+                manager = m.createDrag({
                     onStart: (id, source, box, keyboard) => {
                         current.current = { id, source };
-                        const places = source?.kind === "chip" && made ? made.placesOf(source.zone) : [];
+                        const places = source?.kind === "chip" && manager ? manager.placesOf(source.zone) : [];
                         unstable_batchedUpdates(() => {
                             setDragging({ id, source, box, keyboard, places, overId: null, over: null });
                             setOverlay({ source, box, to: null });
@@ -163,29 +176,30 @@ export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children 
                         unstable_batchedUpdates(() => {
                             setDragging(null);
                             setSaid(canceled ? a.cancel(source) : a.end(source, over));
-                            setOverlay((o) => (o ? { ...o, to: () => (id && made ? made.elementOf(id) : null) } : o));
+                            setOverlay((o) => (o ? { ...o, to: () => (id && manager ? manager.elementOf(id) : null) } : o));
                             if (source && target) {
                                 props.current.onDrop(source, target);
                             }
                         });
                         if (keyboard && id) {
                             // back to the grip of the item, if it is still there (a chip that moved within its zone)
+                            // and the focus did not go elsewhere on the page (which cancelled the drag)
                             requestAnimationFrame(() => {
                                 const grip = grips.get(id);
-                                if (grip?.isConnected) {
+                                if (grip?.isConnected && !focusLeft(grip)) {
                                     grip.focus();
                                 }
                             });
                         }
                     }
                 });
-                setDrag(made);
+                setDrag(manager);
             },
-            () => undefined
+            (error) => warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`)
         );
         return () => {
             live = false;
-            made?.destroy();
+            manager?.destroy();
         };
     }, [grips]);
 
@@ -252,11 +266,11 @@ function useEntity(kind, id, data, disabled = false) {
         if (!drag) {
             return undefined;
         }
-        const made = drag[kind](id, node.current, first.current);
-        entity.current = made;
+        const item = drag[kind](id, node.current, first.current);
+        entity.current = item;
         return () => {
             entity.current = null;
-            made.destroy();
+            item.destroy();
         };
     }, [drag, kind, id]);
     useEffect(() => {
