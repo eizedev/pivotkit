@@ -5,8 +5,9 @@
  *
  * This module is in the first load and holds no drag library: the items and targets register here,
  * and dnd-run.js, the only module with @dnd-kit, loads on the first sign of a drag (a pointer over an
- * item, a press on one, the focus on one) and takes them over. A press or a keyboard drag that came
- * before it is there carries on once it is. Menus and "x" move fields without it.
+ * item, a press on one, the focus on one) and takes them over. A press or a keyboard drag that comes
+ * before it carries on once it is there. Menus and "x" move fields without it. When it cannot load,
+ * the console says so, and the next sign of a drag tries again.
  *
  * - The dragged item is drawn in an overlay above everything, so it is never cut off by a scrolling
  *   list; on a drop it moves to its new place, in --pk-duration.
@@ -140,7 +141,11 @@ function pressOf(event) {
     const target = /** @type {Element} */ (event.composedPath()[0]);
     const doc = target.ownerDocument;
     let down = true;
-    const up = () => {
+    const up = (/** @type {Event} */ e) => {
+        // another pointer that goes up ends nothing
+        if (e instanceof PointerEvent && e.pointerId !== event.pointerId) {
+            return;
+        }
         down = false;
         doc.removeEventListener("pointerup", up, true);
         doc.removeEventListener("pointercancel", up, true);
@@ -150,7 +155,7 @@ function pressOf(event) {
     return {
         again: () => {
             const still = down && target.isConnected;
-            up();
+            up(event);
             if (still) {
                 target.dispatchEvent(new PointerEvent("pointerdown", event));
             }
@@ -198,7 +203,15 @@ function useDragLibrary(grips, events) {
                     setDrag(manager);
                 }
             },
-            (error) => warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`)
+            (error) => {
+                warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`);
+                if (live) {
+                    // nothing carries on; the next sign of a drag tries again (lazy.js forgets a failed import)
+                    pending.current = null;
+                    pressed.current = null;
+                    setWanted(false);
+                }
+            }
         );
         return () => {
             live = false;

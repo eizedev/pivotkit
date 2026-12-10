@@ -13,9 +13,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   which have had no release since December 2024. An import map names `@dnd-kit/dom` instead of the
   two old packages. Dragging looks and works as before, by mouse, touch and keyboard
   ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
-- Drag and drop's library loads in a module of its own (`dnd-run.js`), no longer with the first
-  load: on the first sign of a drag: a pointer over a field, chip or header, a press on one, or the focus on one. A press or a keyboard drag that comes before it carries on once it is
-  there. Menus and "x" move fields without it ([#1228](https://github.com/eizedev/pivotkit/issues/1228),
+- Drag and drop's library is no longer in the first load. It loads in a module of its own
+  (`dnd-run.js`) when a pointer first moves over a field, chip or header, presses one, or the focus
+  reaches one. A press or a keyboard drag that comes before it carries on once it is there. Menus
+  and "x" move fields without it. If it cannot load, the console says so once, and the next
+  pointer or focus on such an item tries again ([#1228](https://github.com/eizedev/pivotkit/issues/1228),
   [#927](https://github.com/eizedev/pivotkit/issues/927)).
 - A dropped field moves to its new place in `--pk-duration`, as the report's other animations do,
   instead of a fixed 160 ms ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).

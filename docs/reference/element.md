@@ -543,7 +543,7 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 | First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 509 KiB | 170.4 KiB |
 | Before the first render of a German report only (the German texts of the first render) | 1 | 18 KiB | 6.2 KiB |
 | Right after the first render (the tips' table) | 1 | 4 KiB | 1.6 KiB |
-| On the first pointer over, press on or focus of a field, chip or header (drag and drop's library, @dnd-kit) | 1 | 96 KiB | 31.8 KiB |
+| On the first pointer over, press on or focus of a field, chip or header (drag and drop's library, @dnd-kit) | 1 | 96 KiB | 32.0 KiB |
 | On the first chart (ECharts with bar, line, pie (also the donut), heatmap, treemap, the components they use, the title, the zoom slider, the reference lines' markLine and the high and low points' markPoint among them, the canvas renderer, pivotkit-core's ECharts option and the layout of the chart's labels) | 5 | 766 KiB | 264.5 KiB |
 | On the first export or copy (pivotkit-core's export, and fflate as a chunk it shares with the link; the Export menu and the drill-down's start loading it when they open) | 4 | 32 KiB | 14 KiB |
 | On the first HTML report, chart as SVG or print, and when Print is pointed at or focused (pivotkit-report, ECharts' SVG renderer and pivotkit-core's view description, beyond the chart group) | 3 | 77 KiB | 30.2 KiB |

@@ -23,7 +23,8 @@ one copy of each. These dependencies come with the package:
 - pivotkit-core and pivotkit-report, as caret ranges. The report loads pivotkit-report for the HTML
   report, the SVG and printing.
 - `@dnd-kit/dom`, pinned exactly; its own dependencies come as caret ranges. The report loads it for
-  drag and drop, on the first sign of a drag: a pointer over a field, chip or header, a press on one, or the focus on one. Menus and "x" move fields without it.
+  drag and drop when a pointer or the focus first reaches a field, chip or header. Menus and "x"
+  move fields without it.
 
 | Peer | Range | Why it is a peer |
 | --- | --- | --- |

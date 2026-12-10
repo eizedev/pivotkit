@@ -64,9 +64,55 @@ test.describe("a host page that provides React", () => {
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country", "Channel"]);
     });
 
+    test("touch: a long press on a field before drag and drop's library is there drags it once it is", async ({ page, browserName }) => {
+        // touch events through the DevTools protocol, which only Chromium has here
+        test.skip(browserName !== "chromium", "touch sequence through CDP");
+        let release = () => undefined;
+        const held = new Promise((done) => (release = done));
+        let asked = false;
+        await page.route("**/pages/vendor/dnd-kit-dom.js", async (route) => {
+            asked = true;
+            await held;
+            await route.continue();
+        });
+        await page.goto("pages/host.html");
+        await expect(page.locator(".pk-root")).toBeVisible();
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+        const field = await page.locator('.pk-field[data-field="Channel"]').boundingBox();
+        const from = { x: field.x + Math.min(40, field.width / 2), y: field.y + field.height / 2 };
+        const filters = await page.locator('[data-zone="filters"]').boundingBox();
+        const to = { x: filters.x + filters.width / 2, y: filters.y + filters.height / 2 };
+        await touch("touchStart", from);
+        await expect.poll(() => asked).toBe(true);
+        release();
+        await expect.poll(() => page.evaluate(() => performance.getEntriesByType("resource").some((e) => e.name.endsWith("/vendor/dnd-kit-dom.js")))).toBe(true);
+        // the finger rests past the touch sensor's delay, counted from when the library took the press
+        await page.waitForTimeout(400);
+        for (let i = 1; i <= 12; i++) {
+            await touch("touchMove", { x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });
+        }
+        await expect(page.locator('[data-zone="filters"]')).toHaveClass(/\bpk-over\b/);
+        await touch("touchEnd");
+        await expect.poll(() => chips(page, "filters")).toEqual(["Channel"]);
+    });
+
     test.describe("without drag and drop's library", () => {
         // one pattern: two would read as a value and its options
         test.use({ ignoreConsole: [/^(pivotkit: drag and drop did not load, fields move through their menus only: |Failed to load resource: )/] });
+        test("when its file did not load, the next pointer over a field tries again, and dragging works", async ({ page }) => {
+            let asks = 0;
+            await page.route("**/pages/vendor/dnd-kit-dom.js", (route) => (++asks === 1 ? route.abort() : route.continue()));
+            await page.goto("pages/host.html");
+            await expect(page.locator(".pk-root")).toBeVisible();
+            await page.locator('.pk-field[data-field="Channel"]').hover();
+            await expect.poll(() => asks).toBe(1);
+            await page.locator('.pk-field[data-field="Product"]').hover();
+            await expect.poll(() => asks).toBe(2);
+            await drag(page, page.locator('.pk-field[data-field="Channel"]'), page.locator('[data-zone="filters"]'));
+            await expect.poll(() => chips(page, "filters")).toEqual(["Channel"]);
+        });
+
         test("fields move by click, menu, keyboard and x when its file cannot load", async ({ page }) => {
             let asked = false;
             await page.route("**/pages/vendor/dnd-kit-dom.js", (route) => {
