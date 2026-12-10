@@ -2,12 +2,14 @@
 // registry sometimes answers an attestation request with text that is no JSON, at times for minutes
 // (#1225). Up to five tries, the pause doubling from 15 s (15, 30, 60, 120 s: under four minutes, so
 // the test job stays inside its 15-minute limit). Any other failure, a signature that does not verify
-// above all, fails at once, so the check is as strict as one run.
+// above all, fails at once.
 // A Cloudflare edge in front of registry.npmjs.org can keep such an answer ("OK" as text) for a year,
 // and a runner routed to that edge gets it on every try (#814, npm/cli#10368). So after five unread
 // answers the check runs once more against registry.npmjs.com: the same registry under another name,
 // with its own cache entries. It verifies the same signatures and attestations; only its signing
-// keys come from that registry directly instead of through TUF.
+// keys come from that registry directly instead of through TUF. CI and the release both run this
+// script, so the release takes that path too after five unread answers. Remove the fallback once
+// npm/cli#10368 is fixed on the registry's side.
 // PIVOTKIT_AUDIT_PAUSE_MS sets the first pause (tests/audit-signatures.test.js).
 import { spawnSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
