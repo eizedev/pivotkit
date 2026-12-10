@@ -1,6 +1,6 @@
 /*
- * Drag and drop's library part, the only module that imports @dnd-kit. dnd.jsx loads it after the
- * report's first render and wires the report's items to it; the first load holds none of it.
+ * Drag and drop's library part, the only module that imports @dnd-kit. dnd.jsx loads it on the first
+ * sign of a drag and wires the report's items to it; the first load holds none of it.
  *
  * - A pointer drag starts anywhere on an item: with a mouse or a pen after 5 px, so a click stays a
  *   click; with a finger after a short press, so a swipe still scrolls the list.
