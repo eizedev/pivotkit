@@ -7,7 +7,7 @@ import { ACCESS_PARAM, paramsText, withQuery } from "../src/share.js";
 import { keptQuery, serverBase, serverRequestOf } from "../src/server-request.js";
 import { AUTO_RETRY_JITTER, AUTO_RETRY_MAX, failureOf, fetchRows, retryAtOf, tokenOf } from "../src/server-rows.js";
 import { de, en, serverLabels, stateWords } from "../src/server-labels.js";
-import { resolveLabels } from "../src/labels.js";
+import { fill, resolveLabels } from "../src/labels.js";
 import { keys } from "./helpers.js";
 
 const getToken = () => "pkb.token";
@@ -192,8 +192,10 @@ test("a 413 without the server's code, as from a proxy, names no side: not the s
         support: "For IT support: no answer from reports.example.com"
     });
     assert.equal(stateWords(failure, de, { locale: "de-DE" }).text, de.large.textProxy);
-    // the server's own 413 without a count keeps the server's text
+    assert.equal(stateWords(failureOf(413, { detail: "no code" }, "h"), en, { locale: "en-US" }).text, en.large.textProxy);
+    // the server's own 413 without a count keeps the server's text; a count wins over both
     assert.equal(stateWords(failureOf(413, { code: "LIMIT_EXCEEDED" }, "h"), en, { locale: "en-US" }).text, en.large.textServer);
+    assert.equal(stateWords(failureOf(413, { maxRows: 10 }, "h"), en, { locale: "en-US" }).text, fill(en.large.text, { limit: "10" }));
 });
 
 test("a busy server is asked again on its own only when it said how long to wait, and only for a wait up to AUTO_RETRY_MAX", () => {

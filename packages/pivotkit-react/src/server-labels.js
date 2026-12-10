@@ -53,8 +53,9 @@ export const en = {
         textValues: "This report would hold more values than a report shows. The person who shared it can send a link to less data, for example for one customer or one month.",
         // the server's code without a count: its memory (compute.memoryMb) or the source's own limit
         textServer: "The server could not prepare this much data at once. The person who shared it can send a link to less data, for example for one customer or one month. If it keeps happening, tell your IT support, with the line below.",
-        // a 413 without the server's code, as from a proxy in between: names no side and no line below
-        textProxy: "This report could not load this much data at once. The person who shared it can send a link to less data, for example for one customer or one month. If it keeps happening, tell your IT support."
+        // a 413 without the server's code, as from a proxy's body limit: names no side, does not refer to
+        // the line below, and asks for no smaller link, which would not help there
+        textProxy: "This report could not load its data. If it keeps happening, tell your IT support."
     },
     unreachable: {
         title: "The report server cannot be reached",
@@ -141,7 +142,7 @@ export const de = {
         text: "Dieser Bericht hätte mehr als {limit} Zeilen, ein Bericht zeigt höchstens {limit}. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat.",
         textValues: "Dieser Bericht hätte mehr Werte, als ein Bericht zeigt. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat.",
         textServer: "Der Server konnte so viele Daten nicht auf einmal aufbereiten. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat. Passiert es wieder, dem IT-Support Bescheid geben, mit der Zeile unten.",
-        textProxy: "Dieser Bericht konnte so viele Daten nicht auf einmal laden. Die Person, die ihn geteilt hat, kann einen Link für weniger Daten schicken, etwa für einen Kunden oder einen Monat. Passiert es wieder, dem IT-Support Bescheid geben."
+        textProxy: "Dieser Bericht konnte seine Daten nicht laden. Passiert es wieder, dem IT-Support Bescheid geben."
     },
     unreachable: {
         title: "Der Berichtsserver ist nicht erreichbar",
