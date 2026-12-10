@@ -118,7 +118,8 @@ A file loaded in the report ([`allowImport`](react.md#prop-allowimport)) becomes
 So the same file loaded again finds its views, and other data does not. pivotkit builds the id in
 this order:
 
-1. **The name** is the file's `File.name` as the browser gives it. pivotkit cleans it as it cleans a
+1. **The name** is the file's `File.name` as the browser gives it. Pasted data is named "Pasted
+   data", or "Eingefügte Daten" in a German report. pivotkit cleans the name as it cleans a
    column name:
     - It takes out control characters, except tabs and line breaks.
     - It takes out the characters that turn text around.

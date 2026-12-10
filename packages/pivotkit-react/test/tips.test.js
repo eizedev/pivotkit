@@ -15,8 +15,9 @@ import { swapAxes } from "../src/view-ops.js";
 import { NOTICES, activeEntries } from "../src/notices.js";
 import { TIPS, TIP_LIMIT, TIP_THRESHOLDS, activeTips, tipActionText, tipContext, tipText } from "../src/tips.js";
 import {
-    ALL_TIPS, FIELDS_COLLAPSED, fieldsCollapsed, HELP_NOTED, NO_EXPLANATIONS, NO_HELP_BUTTON, SWITCHES, helpSwitch, keptOnReset, NOTICE_IDS, parseStored, SHORTCUTS, TIP_IDS, allowedTips, cleanDismissed, readDismissed, storageName, subscribeStored, withoutFilters, writeDismissed
+    ALL_TIPS, FIELDS_COLLAPSED, fieldsCollapsed, HELP_NOTED, NO_EXPLANATIONS, NO_HELP_BUTTON, SWITCHES, helpSwitch, keptOnReset, NOTICE_IDS, parseStored, TIP_IDS, allowedTips, cleanDismissed, readDismissed, storageName, subscribeStored, withoutFilters, writeDismissed
 } from "../src/tip-state.js";
+import { SHORTCUTS } from "../src/shortcut-keys.js";
 
 const en = LABELS.en;
 

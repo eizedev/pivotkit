@@ -117,12 +117,15 @@ export const en = {
     helpButton: "How do I…?",
     // the Views menu: the saved views (the host's templates) and sharing
     views: "Views",
-    // loading data (allowImport): the Data button, its dot while a file's data is shown, the empty report
+    // loading data (allowImport): the Data button, its dot while a file's or pasted data is shown, the empty report
     data: "Data",
-    dataLoaded: "Data from a file",
+    dataLoaded: "Your own data",
     loadData: "Load data…",
     emptyLoad: "Or load your own data: drop a file onto the report, or",
     emptyDrop: "Drop a file onto the report, or",
+    emptyPaste: "Or copy cells in Excel, click the report and press {keys}.",
+    // the Ctrl key in shortcuts, such as Ctrl+Z on Undo and {keys} above; on a Mac the report shows ⌘
+    ctrlKey: "Ctrl+",
     emptyNoData: "Load data to start",
     exportLabel: "Export",
     // the button beside the tabs Table and Chart: the settings of the view shown

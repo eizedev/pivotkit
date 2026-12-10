@@ -1,9 +1,17 @@
 /*
  * The report's own keys, on its root: Ctrl or Cmd with Z, Shift Z or Y for Undo and Redo anywhere in
- * the report (a click anywhere in it focuses it), and Escape to end Enlarge.
+ * the report (a click anywhere in it focuses it), and Escape to end Enlarge. A paste on the root
+ * (use-import.js) follows the same rule of who keeps a key: `keepsOwnKeys`.
  */
 
 import { layerOpen } from "./dom.js";
+
+/**
+ * A text field, a list or a modal dialog of the report (the preview of a file) keeps its keys and
+ * pastes: the report's shortcuts and its paste of data leave them alone.
+ * @param {EventTarget | null} target
+ */
+export const keepsOwnKeys = (target) => Boolean(/** @type {any} */ (target)?.closest?.("input, textarea, select, [contenteditable], [aria-modal='true']"));
 
 /**
  * The root's keydown handler.
@@ -12,7 +20,6 @@ import { layerOpen } from "./dom.js";
  * @returns {(e: React.KeyboardEvent) => void}
  */
 export const reportKeys = ({ big, layer, open, undo, redo }) => (e) => {
-    const target = /** @type {HTMLElement} */ (e.target);
     // Escape ends Enlarge: only inside the report (never a host dialog's key), only once no menu,
     // drawer, filter or drill-down of the report is open (those close first, on their own Escape)
     if (e.key === "Escape" && big.enlarged && !e.defaultPrevented && !layerOpen(layer) && !open) {
@@ -20,8 +27,8 @@ export const reportKeys = ({ big, layer, open, undo, redo }) => (e) => {
         big.setEnlarged(false);
         return;
     }
-    // a modal dialog of the report (the preview of a file) keeps its keys: Undo never changes what is behind it
-    if (target.closest("input, textarea, select, [contenteditable], [aria-modal='true']")) {
+    // Undo never changes what is behind the preview, nor the text of a field
+    if (keepsOwnKeys(e.target)) {
         return;
     }
     const mod = e.ctrlKey || e.metaKey;

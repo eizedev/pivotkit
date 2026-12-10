@@ -1,7 +1,7 @@
 /*
  * The import UI's part of the report: what the report renders through it once it is loaded (the file
  * input, the drop overlay, the dialog of the file being read, the Data menu's panel, the source line)
- * and what a file picked or dropped starts. The report keeps only its state and hands it in as one
+ * and what a file picked or dropped, or text pasted, starts. The report keeps only its state and hands it in as one
  * object (`ImportApi`), so its first load holds no more than the Data button, the drop handler and the
  * state; everything here loads on first use (lazy-import.js).
  */
@@ -11,6 +11,7 @@ import { DataPanel, DropOverlay, ImportDialog, SourceLine as Line } from "./impo
 import { importLabels } from "./import-labels.js";
 import { acceptOf } from "./import-run.js";
 import { backToOriginal, loadData } from "./import-steps.js";
+import { isTable, pastedKind } from "./paste-text.js";
 import { sheetPlan } from "./sheet-views.js";
 import { fill } from "./labels.js";
 import { useFormName } from "./dom.js";
@@ -23,9 +24,10 @@ import { useFormName } from "./dom.js";
  *   plugins: any[], worker?: () => Worker, limits?: object, timeZone?: string,
  *   box: () => DOMRect | undefined, pick: () => void, afterData: (run: (() => void) | null) => void }} ImportApi
  *   `box`: the report's box on screen; `pick`: clicks the file input (ImportLayer's `input`)
- * @typedef {{ file: File, n: number, sheet?: string, auto?: boolean, view?: string, done?: (loaded: boolean, refused?: boolean, other?: boolean) => void }} ImportJob
- *   a file being read: `sheet`, `auto` and `view` as ImportDialog's job; `done` is told whether the
- *   sheet asked for was loaded, whether the host refused it, and whether another sheet was loaded
+ * @typedef {{ file: File, n: number, sheet?: string, auto?: boolean, view?: string, separator?: string, pasted?: boolean, done?: (loaded: boolean, refused?: boolean, other?: boolean) => void }} ImportJob
+ *   a file being read: `sheet`, `auto`, `view`, `separator` and `pasted` as ImportDialog's job; `done`
+ *   is told whether the sheet asked for was loaded, whether the host refused it, and whether another
+ *   sheet was loaded
  */
 
 let jobs = 0;
@@ -61,6 +63,28 @@ export function startFiles(api, files) {
         api.setJob({ file: files[0], n: ++jobs });
     } else if (files.length > 1) {
         sayError(api, importLabels(api.labels).dropOne);
+    }
+}
+
+/**
+ * Text pasted into the report (Ctrl+V on it, the Data menu's "Paste data…"): data opens its preview
+ * as a file does, as a file named "Pasted data" in the report's language (paste-text.js says what the
+ * text is); a view or a link is said to belong under Views. The error notes of earlier files go.
+ * @param {ImportApi} api
+ * @param {string} text  the clipboard's text/plain, or the text field's
+ * @param {string} [html]  the clipboard's text/html: a table there says the text is cells
+ */
+export function startText(api, text, html = "") {
+    const kind = pastedKind(text, isTable(html));
+    if (kind.kind === "none") {
+        return;
+    }
+    closeErrors(api);
+    const t = importLabels(api.labels);
+    if (kind.kind === "data") {
+        api.setJob({ file: new File([text], t.pastedName, { type: kind.type }), n: ++jobs, separator: kind.separator, pasted: true });
+    } else {
+        api.announce(fill(t.pasteNotData, { views: api.labels.views }));
     }
 }
 
@@ -188,8 +212,8 @@ export function ImportLayer({ api, input }) {
  * @param {{ api: ImportApi, close: () => void }} props
  */
 export function DataMenuPanel({ api, close }) {
-    const source = { name: api.sourceName ?? null, rows: api.encoded.length, columns: api.encoded.schema.fields.length, imported: Boolean(api.imported) };
-    return <DataPanel labels={api.labels} locale={api.locale} source={source} plugins={api.plugins} close={close} onPick={api.pick} onBack={() => backToOriginal(api)} />;
+    const source = { name: api.sourceName ?? null, rows: api.encoded.length, columns: api.encoded.schema.fields.length, imported: Boolean(api.imported), pasted: Boolean(api.imported?.file.pasted) };
+    return <DataPanel labels={api.labels} locale={api.locale} source={source} plugins={api.plugins} close={close} onPick={api.pick} onPaste={(text, html) => startText(api, text, html)} onBack={() => backToOriginal(api)} />;
 }
 
 /** Under the result while a file's data is shown. @param {{ api: ImportApi }} props */

@@ -1678,6 +1678,13 @@
     min-width: 0;
 }
 
+/* an option's shortcut, on its right as in desktop menus */
+.pk-option-keys {
+    margin-inline-start: auto;
+    color: var(--pk-muted);
+    font: inherit;
+}
+
 .pk-option-hint {
     color: var(--pk-muted);
     font-size: var(--pk-small);
@@ -4529,6 +4536,18 @@
 
 .pk-load-view .pk-clear-input {
     flex-basis: 100%;
+}
+
+/* the Data menu's "Paste data…": the hint and the field on lines of their own, "Show preview" at the
+   end (a row of cells on one line: the field's wrap="off") */
+.pk-paste > :not(button) {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+
+.pk-paste > button {
+    margin-left: auto;
 }
 
 .pk-chart-menu {

@@ -1,7 +1,7 @@
 /*
  * What the report needs of the tips before their table is here: the ids a host and the storage may
  * name, the switches kept in the same list (all tips, explanations, the field list's rail, the help
- * button and its note), reading and writing that list, and the keyboard shortcuts of Help. The table and its conditions are in
+ * button and its note), and reading and writing that list. The table and its conditions are in
  * tips.js, which pivotkit-element loads after the first render (deferred-late.js).
  */
 
@@ -64,21 +64,6 @@ export function helpSwitch(forced, dismissed, off = NO_EXPLANATIONS) {
     }
     return { on: !dismissed.includes(off), user: true };
 }
-
-/**
- * The keyboard shortcuts of the help: the keys (with "Mod" for Ctrl or ⌘) and the key of their text
- * in labels.shortcuts.
- */
-export const SHORTCUTS = Object.freeze([
-    { keys: ["Mod", "Z"], text: "undo" },
-    { keys: ["Mod", "Shift", "Z"], text: "redo" },
-    { keys: ["Arrow keys"], text: "move" },
-    { keys: ["Enter"], text: "open" },
-    { keys: ["Space"], text: "drag" },
-    { keys: ["Escape"], text: "close" },
-    { keys: ["Arrow keys"], text: "fields" },
-    { keys: ["Shift", "F10"], text: "fieldMenu" }
-]);
 
 /**
  * A host's `tips` prop or attribute: "on" (default), "off", or the ids it allows (an array, or a

@@ -19,7 +19,7 @@ import { fill, messageOf, plural } from "./labels.js";
  * @property {string | null} sheet
  * @property {readonly string[]} [sheets]  the workbook's sheets (names)
  * @property {File} [blob]  the file, to read another of its sheets
- * @property {{ name: string, size: number, type: string }} file
+ * @property {{ name: string, size: number, type: string, pasted?: true }} file  `pasted`: pasted text, not a file
  *
  * @typedef {object} ImportContext
  * @property {ShownData | null} imported  the file's data shown, null for the host's
@@ -38,7 +38,7 @@ import { fill, messageOf, plural } from "./labels.js";
  * @typedef {object} DataLoad  what onDataLoad gets
  * @property {"load" | "original" | "undo" | "redo" | "restore"} cause  a file loaded (refuse it with false), the host's data shown again, Undo or Redo of one of those, or a file's data shown again by a report mounted again (data-keep.js)
  * @property {{ id?: string, name?: string } | null} source  the data shown now: the file's (its id names its saved views), or the host's `source`
- * @property {{ name: string, size: number, type: string } | null} file  the file, for "load" and when a step shows a file's data
+ * @property {{ name: string, size: number, type: string, pasted?: true } | null} file  the file, for "load" and when a step shows a file's data; `pasted` for pasted text ("Pasted data")
  * @property {string | null} sheet  the sheet of a workbook
  * @property {number} rows
  * @property {Array<{ name: string, type: string }>} columns

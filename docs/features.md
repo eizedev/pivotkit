@@ -14,7 +14,8 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
 <span id="loading-files"></span><span id="data"></span>
 
 - People drop a CSV, TSV, JSON or Excel file onto the report, or pick it under **Data**
-  ([load your own data](use/load-data.md#after-loading)).
+  ([load your own data](use/load-data.md#after-loading)). People also paste cells copied in Excel or
+  Google Sheets ([paste cells](use/load-data.md#paste-cells)).
     - A preview shows the first rows with a type under each column. People change the type there.
     - The preview also shows the sheet of a workbook, and notes on what was read how.
     - Undo and **Back to original data** bring the application's data back.

@@ -122,7 +122,7 @@ export { EVENTS };
  *   file shown again by an element with storage-key put back into the page ("restore")
  * @property {{ id?: string, name?: string } | null} source  the data shown now: the file's (its id names
  *   the views kept for it), or the element's source-id and source-name
- * @property {{ name: string, size: number, type: string } | null} file
+ * @property {{ name: string, size: number, type: string, pasted?: true } | null} file  `pasted`: pasted text, not a file
  * @property {string | null} sheet  the sheet of a workbook
  * @property {number} rows
  * @property {Array<{ name: string, type: string }>} columns

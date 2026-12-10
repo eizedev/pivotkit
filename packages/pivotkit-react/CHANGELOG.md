@@ -6,8 +6,28 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
+### Added
+
+- With `allowImport`, people load data by pasting: Ctrl+V or Cmd+V on the report, or **Data**,
+  **Paste data…**. Cells copied in Excel, Google Sheets or LibreOffice, lines of a CSV or text file,
+  and a JSON list open the same preview as a file, as "Pasted data". Cells are read with a tab
+  between them, so German numbers such as `1,5` stay one value. A view or a link pasted on the
+  report loads nothing and says to open it under Views. `onDataLoad` gets `file.pasted: true` for
+  it. The empty report, the keyboard shortcuts of the help and the Data menu say so: **Paste data…**
+  shows Ctrl+V or ⌘V on its right. New label `ctrlKey` for the Ctrl key in the shortcuts the
+  report writes: German shows "Strg+V" and "Strg+Z", also on Undo and in the help. The first paste
+  shows the result's skeleton while the import UI loads, and another paste then does nothing
+  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+
 ### Changed
 
+- Depends on `pivotkit-core` `^0.14.0` (was `^0.13.0`) and `pivotkit-report` `^0.10.0` (was `^0.9.0`).
+- The Data button's dot reads "Your own data" ("Eigene Daten"), not "Data from a file", as it also
+  marks pasted data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+- The keyboard shortcuts' table loads with the help, no longer with the first render
+  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 - The folded line beside **Fields in the report** shows how many fields are placed ("4 fields",
   "4 Felder") where the list of zones and fields would be cut, such as on a phone. Where the list
   fits, it shows as before. The whole list is the line's tooltip and what a screen reader reads.
@@ -15,6 +35,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- **Undo** and **Redo** name their keys for assistive technology as ARIA does: `aria-keyshortcuts`
+  is `Control+Z` (`Meta+Z` on a Mac), no longer the shown text such as "Ctrl+Z" or, in German, "Strg+Z".
 - The import preview has English and German texts for pivotkit-core's new note `JSON_KEYS_MERGED`:
   a key with a dot and a nested key in a JSON file give the same column
   ([#899](https://github.com/eizedev/pivotkit/issues/899)).
@@ -32,12 +54,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
   the warning's heading counts it once. The report listed it for the view as given and again for the
   view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).
-- The innermost field in Rows shows its sort by a value on its own name in the table's header, as
+- **Breaking:** the innermost field in Rows shows its sort by a value on its own name in the table's header, as
   every other field does since 0.14.0: the value sort's mark in the sort colour, `aria-sort="other"`
   and the order in words. The value's name still shows the sort as well. Before, only the value's
   name showed it. No header showed the sort when a filter hid the sorted column, when two values
   had no Grand Total column, or when the value gives no number
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
 - The field list's note that no field matches the search ends in "…" after three lines. A long
   search, such as a pasted JSON array, printed the whole text and ran past the bottom of the panel
   ([#1271](https://github.com/eizedev/pivotkit/issues/1271)).
@@ -1878,7 +1900,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...pivotkit-react@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...pivotkit-react@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.0...pivotkit-react@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...pivotkit-react@0.13.0

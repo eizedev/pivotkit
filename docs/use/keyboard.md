@@ -13,7 +13,7 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
 
 | Where | Keys |
 | --- | --- |
-| Anywhere | **Ctrl+Z** (Mac **Cmd+Z**) undo, **Ctrl+Shift+Z** or **Ctrl+Y** (Mac **Cmd+Shift+Z**) redo. **Escape** closes the newest open menu or panel. |
+| Anywhere | **Ctrl+Z** (Mac **Cmd+Z**) undo, **Ctrl+Shift+Z** or **Ctrl+Y** (Mac **Cmd+Shift+Z**) redo. **Escape** closes the newest open menu or panel. **Ctrl+V** (Mac **Cmd+V**) on the report loads copied cells where the application allows loading data ([paste cells](load-data.md#paste-cells)). |
 | Before the field list | A **Skip to the toolbar** link comes first. |
 | Field list | One stop of **Tab**. **Up** and **Down** move between the fields, **Home** and **End** to the first and the last. **Left** and **Right** move to a field's drag handle, its **i** and its menu. **Enter** on a name adds the field. **Shift+F10** or the context menu key opens its menu. **Space** on the drag handle picks it up. |
 | Fields in the report | **Enter** or **Space** on the heading row folds or opens the zones, and the focus stays there. **Tab** goes on to its **i**, to **Swap rows and columns**, then through each zone: its **i**, **+ Add**, its chips. |

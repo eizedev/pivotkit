@@ -41,6 +41,7 @@ const levelOf = (topic) => ("own" in topic ? "own-" : "") + topic.id;
  * @property {(guide: import("./use-help.js").Guide | null) => void} setGuide
  * @property {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @property {string} mod  "⌘" on a Mac, else "Ctrl+"
+ * @property {boolean} paste  the report loads data (allowImport): Ctrl+V pastes data
  */
 
 /**
@@ -70,6 +71,7 @@ export function helpReport({ props, bar, hidden, mod }) {
         setGuide: help.setGuide,
         docsUrl: help.docsUrl,
         mod,
+        paste: Boolean(data),
         state: () => ({
             view,
             typeOf: fields.typeOf,
@@ -360,7 +362,7 @@ export function HelpPanel({ labels, ctx, close }) {
                     <Questions sections={helpSections(shown)} id={`${id}-l`} labelledBy={`${id}-t`} className="pk-level-body pk-help-list" t={t} lang={lang} open={open} />
                 ) : (
                     <div className="pk-level-body pk-help-body" role="group" aria-labelledby={`${id}-t`}>
-                        {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
+                        {!topic ? <Shortcuts labels={labels} mod={report.mod} paste={report.paste} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
                     </div>
                 )}
             </div>

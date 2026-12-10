@@ -46,8 +46,8 @@ report shows up.
   on a bar or point, shows the [rows behind it](https://pivotkit.eize.dev/use/drill-down/). The
   [Excel export](https://pivotkit.eize.dev/use/export/) keeps layout and colour scales.
 - **With their own file.** Where the app allows it, people drop an Excel workbook, a CSV, TSV, text
-  or JSON file onto the report. A preview shows what was read: pick the sheet, check each column's
-  type. The file stays in the browser.
+  or JSON file onto the report, or paste cells copied in Excel or Google Sheets. A preview shows what
+  was read: pick the sheet, check each column's type. The data stays in the browser.
 - **In your app.** The [React component](https://pivotkit.eize.dev/getting-started/react/), also in
   [PowerShell Universal](https://pivotkit.eize.dev/getting-started/react/#powershell-universal), or
   the [web component](https://pivotkit.eize.dev/getting-started/web-component/) `<pivot-report>` for
@@ -63,8 +63,8 @@ report shows up.
 
 ## Drop in your own file
 
-No upload. Where your app allows it, people drag a file onto the report, check a preview and work
-with the data a moment later.
+No upload. Where your app allows it, people drag a file onto the report or paste cells copied in
+Excel, check a preview and work with the data a moment later.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/assets/readme/own-file-phone-dark.svg">
@@ -253,7 +253,7 @@ its first start. Step by step:
 
 ```bash
 docker run -d --name pivotkit -p 127.0.0.1:3333:3333 \
-  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.9.0
+  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.10.0
 curl -H "Authorization: Bearer $(docker exec pivotkit pivotkit-server token show admin)" \
   http://127.0.0.1:3333/api/v1/sources
 ```

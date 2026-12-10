@@ -115,36 +115,26 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.14 to 0.15 { #from-0-14 }
 
-These changes are on `main` and come with the next release.
+Every package moves one minor with this release: pivotkit-react and pivotkit-element from 0.14 to
+0.15, pivotkit-core from 0.13 to 0.14, pivotkit-server, pivotkit-mcp and pivotkit-cli from 0.9 to
+0.10, pivotkit-xlsx from 0.10 to 0.11, pivotkit-report from 0.9 to 0.10 and pivotkit-node from 0.4
+to 0.5. The table lists the changes that need an action. The changelogs list changes of texts, of
+the layout, and new options.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | The same file can read differently: a file whose first rows hold one row much wider than the others, such as `a,b` then `1,2,3,4,5,6` then `7,8`, keeps `a,b` as its column names, and an empty JSON object `{}` is a blank cell instead of the text `{}` | you load such CSV, text or workbook files, or a reader plugin of yours uses `createTable`, and you rely on the old columns or values | check the loaded table and its notes ([how a CSV file is read](../reference/import.md#how-a-csv-file-is-read)) |
 | The innermost field in Rows, sorted by a value, carries `aria-sort="other"` and the sorted mark on its name in the header, as every other field does. A click on a value's name therefore marks two headers: the value's name and the field's ([sort with a click on a header](../use/filters.md#sort-with-a-click-on-a-header)) | your tests count the headers with `aria-sort` or the class `pk-sorted` | expect the field's name too ([pivotkit-react's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)) |
-
-### From 0.13 to 0.14 { #from-0-13 }
-
-pivotkit-react and pivotkit-element move from 0.13 to 0.14, pivotkit-server and pivotkit-mcp from
-0.8 to 0.9. pivotkit-core 0.13.0, pivotkit-report 0.9.0, pivotkit-xlsx 0.10.0, pivotkit-node 0.4.0
-and pivotkit-cli 0.9.0 stay. The table lists the changes that need an action. The changelogs list
-changes of texts, of the layout, and new options.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| **Breaking:** a host's own help question has the test id `help-own-<id>`, no longer `help-<id>` | your tests select an own question of `helpTopics` by its test id | select `help-own-<id>` ([test ids](../reference/react-layout.md#test-ids)) |
-| **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link to the pivotkit docs. Before, it gave none | your `docsUrl` function returns nothing for some questions, and they should have no link | return `null` for them ([`docsUrl`](../reference/react-layout.md#help)) |
-| The help's list ends with **Documentation**. It links where `docsUrl` (`docs-url`) points: its base URL, none with `false`, else the pivotkit docs | you set no `docsUrl`, or a function: your report now shows a link to the pivotkit docs | set `helpLink` (`help-link`) to your docs, or `false` to hide it ([`helpLink`](../reference/react-layout.md#help)). The viewer page follows [`branding.docsUrl`](../reference/branding.md) |
-| Texts and attributes of the sort and the German zones changed. A sorted header's tooltip and description read "Sorted: largest Sum of Revenue first. Click: A to Z". A chip's name says "sorted largest Sum of Revenue first" and "sorted custom order" in lower case. A field in Columns, or in Rows outside the innermost one, that is sorted by a value carries `aria-sort="other"` on its name in the header, and several headers can carry `aria-sort`. German names a zone after "Bereich": "im Bereich Werte", "Zum Bereich Werte hinzufügen" | your tests select the default texts, a sorted header's `title` or description, or `aria-sort`; or your `labels` give a language of your own | match the new texts and attributes ([pivotkit-react's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)); translate the new sort texts, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
-| The help's links (`docsUrl`, `helpLink`, an own question's `docs`) are only taken for an http(s) address or a relative one that stays on the page's host. An address starting with `//` or holding a backslash gives no link | your `docsUrl` base or function, `helpLink` or `docs` gives such an address, such as `//docs.example/` | write the full address, such as `https://docs.example/` ([`docsUrl`](../reference/react-layout.md#help)) |
-| pivotkit-mcp 0.9 needs pivotkit-server 0.9 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
-| pivotkit-server 0.9 takes pivotkit-element 0.14 for the [viewer page](../reference/records.md#records-viewer). With 0.13, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | keep them at the release of pivotkit-react 0.14: core 0.13.0, report 0.9.0, xlsx 0.10.0 |
+| New and changed texts: the Data button's dot reads "Your own data"; new texts for pasting data, the count of fields on a folded zone line (`layoutCount`), the Ctrl key in shortcuts (`ctrlKey`, German "Strg+"), the "(opens in a new tab)" of **Learn more** (`newTab`) and the import note `JSON_KEYS_MERGED` | your tests select the default texts, or your `labels` give a language of your own | match the new texts; translate the new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
+| pivotkit-mcp 0.10 needs pivotkit-server 0.10 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
+| pivotkit-server 0.10 takes pivotkit-element 0.15 for the [viewer page](../reference/records.md#records-viewer). With 0.14, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.15: core 0.14.0, report 0.10.0, xlsx 0.11.0 |
 
 ## Older releases { #older }
 
-The changes of 0.13 and earlier are in each package's changelog:
+The changes of 0.14 and earlier are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -152,6 +142,7 @@ The changes of 0.13 and earlier are in each package's changelog:
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.14](https://github.com/eizedev/pivotkit/blob/7b34f67e9055d36233bdcc02734954cfad420f7c/docs/getting-started/upgrading.md?plain=1#L118),
 [0.13](https://github.com/eizedev/pivotkit/blob/bf53d3d1109513c224a00dffcbf3e19c2c6607fc/docs/getting-started/upgrading.md?plain=1#L118),
 [0.12](https://github.com/eizedev/pivotkit/blob/e067be1fbab81946c7116ffda2aa2803ea52ed22/docs/getting-started/upgrading.md?plain=1#L118),
 [0.11](https://github.com/eizedev/pivotkit/blob/fb7696cde3196b091ff25f2e068850aa0b00d572/docs/getting-started/upgrading.md?plain=1#L114),

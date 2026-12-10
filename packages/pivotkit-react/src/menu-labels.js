@@ -413,7 +413,8 @@ export const en = {
         drag: "Pick up a field or chip, and drop it",
         close: "Close a menu, a panel or a tip",
         fields: "In the field list: up and down between fields, left and right to a field's drag handle, its “i” and its menu",
-        fieldMenu: "Open the menu of the field in focus"
+        fieldMenu: "Open the menu of the field in focus",
+        paste: "Paste cells or lines copied from Excel, Google Sheets or a text file as the report's data"
     },
     valueLabels: "Value labels",
     valueLabelNames: { auto: "Automatic", off: "Off", value: "Value", percent: "Percent", both: "Value and percent" },

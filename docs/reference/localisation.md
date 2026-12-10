@@ -116,6 +116,11 @@ part of the view. Further keys:
 The texts of [loading data](../use/load-data.md) are `labels.dataImport`. They cover:
 
 - the Data menu, the drop overlay and the preview
+- pasting data: **Paste data…** with its field, hint and button, the name of pasted data
+  (`pastedName`), and in `paste` the texts of the preview and the Data menu that read otherwise
+  for pasted data than for a file
+- the paste key in `{keys}` of `dropHint` and `pasteHint`, which the Data menu also shows next to
+  **Paste data…**: `ctrlKey` and V, on a Mac ⌘V.
 - the readers' notes per note code, in `labels.dataImport.notes`
 - a file over a limit, in `overLimit`, with the limit's words in `limitWhat`
 - `workbookCells`, for when a workbook's texts and formats reach `importCells`
@@ -136,7 +141,11 @@ These texts are part of the first load:
 
 - the Data button's text, `data`
 - its dot's words for a screen reader, `dataLoaded`
-- the empty report's lines and button: `emptyLoad`, `emptyNoData`, `emptyDrop`, `loadData`
+- the empty report's lines and button: `emptyLoad`, `emptyNoData`, `emptyDrop`, `emptyPaste`, `loadData`
+- the Ctrl key in the shortcuts the report writes, `ctrlKey` ("Ctrl+", German "Strg+"), such as
+  on **Undo** and in `emptyPaste`. On a Mac they show ⌘.
+- the note after a link that opens a new tab, `newTab` ("(opens in a new tab)"): the help's links
+  and a field's **Learn more** end in it for screen readers.
 
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
 state, the buttons, and the lines for IT support

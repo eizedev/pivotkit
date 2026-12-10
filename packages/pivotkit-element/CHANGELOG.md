@@ -6,8 +6,20 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
+### Added
+
+- With `allow-import`, people load data by pasting cells or lines with Ctrl+V or Cmd+V on the
+  report, or under **Data**, **Paste data…**, as pivotkit-react does. `pivot-data-load` gets
+  `file.pasted: true` for it ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+
 ### Changed
 
+- Bundles pivotkit-core 0.14.0, pivotkit-react 0.15.0 and pivotkit-report 0.10.0.
+- The size budgets of the first load (183.9 KiB), the import UI (25.4 KiB), the menus (63.8 KiB),
+  the menus' German texts (9.1 KiB), the German first-load texts (6.3 KiB) and the help (20.5 KiB)
+  are raised for pasting data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
 - The budget of the HTML report, SVG and printing group rises from 30.2 to 30.3 KiB gzip, with
   pivotkit-core's fixed dates inside an XLSX file ([#163](https://github.com/eizedev/pivotkit/issues/163)).
 - The first load's budget rises from 183.1 to 183.2 KiB gzip, with pivotkit-react's "(opens in a new
@@ -21,10 +33,15 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
-- The import keeps the first row as the header when one wide row follows it, in CSV, text and
-  workbook files, and reads an empty JSON object as a blank cell. See pivotkit-core's and
-  pivotkit-react's changelogs. The new note's texts raise the import group's budget to 24.3 KiB gzip
-  ([#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
+- **Undo** and **Redo** name their keys for assistive technology as ARIA does: `aria-keyshortcuts`
+  is `Control+Z` (`Meta+Z` on a Mac). See pivotkit-react's changelog.
+- **Breaking:** the innermost field in Rows, sorted by a value, shows the sort on its name in the
+  header too, with `aria-sort="other"`. See pivotkit-react's changelog
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+- **Breaking:** the import keeps the first row as the header when one wide row follows it, in CSV,
+  text and workbook files, and reads an empty JSON object as a blank cell. See pivotkit-core's and
+  pivotkit-react's changelogs. The new note's texts are part of the import group's budget (above)
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
 - The loading skeleton on a phone lays out as the report will. See pivotkit-react's
   changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).
 
@@ -847,7 +864,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...pivotkit-element@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...pivotkit-element@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...pivotkit-element@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...pivotkit-element@0.13.0

@@ -68,7 +68,7 @@ Installation and a first example are in [Getting started with React](../getting-
 | `shareLink` | `boolean` or `string` | off | "Copy link" in the Views menu, and opening a shared link: `true` links to the page's own address without its query string (origin, path, fragment), a string is the base URL as it is. [More](#prop-sharelink) |
 | `persistView` | `"session"` |  | `"session"`: the view is kept in `sessionStorage` (`pivotkit:view:<storageKey>`) for this tab and shown again after a reload; read after the first render; a link wins. [More](#prop-persistview) |
 | `loading` | `boolean` | `false` | The host is loading the data: before the report has had data it shows its skeleton (toolbar, zones and table rows in the theme, `role="status"` with "Loading the report…", announced once). [More](#prop-loading) |
-| `allowImport` | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped onto the report, a preview before it replaces the data; nothing is uploaded. [More](#prop-allowimport) |
+| `allowImport` | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped or cells pasted onto the report, a preview before it replaces the data; nothing is uploaded. [More](#prop-allowimport) |
 | `importLimits` | `Partial<Limits>` | `limits` | The limits of a file people load, merged key by key over `limits`. [More](#prop-importlimits) |
 | `plugins` | `ReaderPlugin[]` |  | Reader plugins for more formats ([pivotkit-xlsx](plugins.md#pivotkit-xlsx) for Excel); CSV, TSV, text and JSON are built in. [More](#prop-plugins) |
 | `onDataLoad` | `({ cause, source, file, sheet, rows, columns, notes }) => unknown` |  | The data shown changed: a file loaded (returning `false` refuses it), the host's data shown again, one of those undone or redone, or the file shown again after a new mount. [More](#prop-ondataload) |
@@ -558,9 +558,10 @@ Type: `boolean`; default: `false`.
 People may load a file of theirs into the report. The browser reads it, and nothing is uploaded.
 The report offers:
 
-- a **Data** button in the toolbar, with the data source and **Load data…**. It stands before Views,
-  and under More on a narrow report.
-- a file dropped anywhere onto the report
+- a **Data** button in the toolbar, with the data source, **Load data…** and **Paste data…**. It
+  stands before Views, and under More on a narrow report.
+- a file dropped anywhere onto the report, or cells pasted with Ctrl+V or Cmd+V, read as a file
+  named "Pasted data" ([paste cells](../use/load-data.md#paste-cells))
 - a preview before the data is replaced: the sheet of a workbook, the first rows, a type per column,
   the readers' notes
 
@@ -570,19 +571,17 @@ what the readers do.
 - Loading a file is a step of the undo history. Undo goes back to the data before it, with the view
   it had. Redo goes forward again. "Back to original data" shows the host's data with its view. The
   report keeps up to three such steps, since each holds a data set.
-- While a file's data is shown, the report's [`source`](#prop-source) is the file's. It has the
-  file's name and an `id` made of the name and a hash of the name and the column names
-  (`tickets.csv#e51bd4bc21e98ee8`). The rule is under
-  [How a loaded file is named](import.md#how-a-loaded-file-is-named). So the browser store
-  (`templateStore="browser"`) keeps views per file, and a view shared from a file names it. The
-  host's `source` comes back with its data.
+- While a file's data is shown, the report's [`source`](#prop-source) is the file's: its name and
+  an `id` such as `tickets.csv#e51bd4bc21e98ee8` ([how a loaded file is named](import.md#how-a-loaded-file-is-named)).
+  So the browser store (`templateStore="browser"`) keeps views per file, and a view shared from a
+  file names it. The host's `source` comes back with its data.
 - The host's data and props stay as they are. When the host passes a new `data` while a file is
   shown, the report uses it when the host's data is shown again.
 - A host that mounts the report again gets the file back. See
   [When the host mounts the report again](#allowimport-remount).
 - The import UI is a chunk of its own (`dist/import-ui.js`, with `pivotkit-core/import`). It loads
-  when the Data menu opens, when a file is dragged over the report, or when the user clicks the
-  empty report's **Load data…**. Without `allowImport`, nothing of it loads.
+  on first use: the Data menu, a file dragged over the report, a paste on it, the empty report's
+  **Load data…**. Without `allowImport`, nothing of it loads, and a paste stays the page's.
 - The report reads and shows a file with [`importLimits`](#prop-importlimits) over the report's
   [`limits`](#prop-limits) (`fileBytes`, `rows`, `columns`, `importCells`, ...). It refuses a file
   over one of them and says what to do. The data stays.
@@ -682,7 +681,7 @@ The report calls it when the data shown changed. It gets what the data is now:
 | --- | --- |
 | `cause` | `"load"`: a file, before it is shown (returning `false` refuses it; the data stays), also another sheet of the workbook shown that a saved view opened (refused, the view is not opened and a note says so); `"original"`: the host's data again; `"undo"`, `"redo"`: one of those undone or redone; `"restore"`: the report was mounted again and shows the file it had ([`allowImport`](#prop-allowimport)). |
 | `source` | `{ id, name }` of the data shown: the file's, or the host's `source` (`null` without one). |
-| `file` | `{ name, size, type }` of the file shown, or `null` for the host's data. |
+| `file` | `{ name, size, type }` of the file shown, or `null` for the host's data. Pasted data is a file named "Pasted data" in the report's language, of type `text/plain` (`application/json` for a JSON list), with `pasted: true`. |
 | `sheet` | The sheet of a workbook, else `null`. |
 | `rows`, `columns` | The rows, and `[{ name, type }]` per column. |
 | `notes` | For `"load"`: the readers' notes `[{ code, params, message }]` ([the codes](import.md#the-table)). |

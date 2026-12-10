@@ -6,8 +6,12 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
 ### Changed
 
+- Depends on `pivotkit-core` `^0.14.0` (was `^0.13.0`): a host updates both together, or it gets two
+  copies of pivotkit-core.
 - The reader keeps a workbook's first row as the header when one wide row follows it, as
   pivotkit-core's import does. Its budget is 33.7 KiB gzip
   ([#898](https://github.com/eizedev/pivotkit/issues/898)).
@@ -172,7 +176,8 @@ First release.
   worker is started and a strict Content-Security-Policy works. `dist/` holds a bundle for pages
   without a bundler, with `THIRD_PARTY_LICENSES.txt`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.10.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.11.0...HEAD
+[0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.10.0...pivotkit-xlsx@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.9.1...pivotkit-xlsx@0.10.0
 [0.9.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.9.0...pivotkit-xlsx@0.9.1
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.8.0...pivotkit-xlsx@0.9.0

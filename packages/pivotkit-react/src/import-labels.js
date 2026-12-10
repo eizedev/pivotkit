@@ -17,7 +17,19 @@ export const en = {
     loadFile: "Load data…",
     backToOriginal: "Back to original data",
     backHint: "Undo brings the file back",
-    dropHint: "or drop a file onto the report",
+    // under Load; {keys} here and in pasteHint is the paste key, Ctrl+V with labels.ctrlKey, or ⌘V on a Mac
+    dropHint: "or drop a file onto the report, or paste cells with {keys}",
+    // pasting data (Ctrl+V on the report, the Data menu's "Paste data…", with its keys on the right)
+    pasteData: "Paste data…",
+    pasteHint: "Cells from Excel or Google Sheets, or lines of a CSV or text file. {keys} on the report pastes them too.",
+    pasteField: "Data to paste",
+    pastePreview: "Show preview",
+    // the name pasted data is shown and saved views are kept by, as a file's name
+    pastedName: "Pasted data",
+    // a view or a link pasted: "Open view file…" under {views} (the Views button) opens it
+    pasteNotData: "This is a view or a link, not data: open it under {views}.",
+    // the texts of a file that read otherwise for pasted data (textsOf)
+    paste: { previewTitle: "Load pasted data", reading: "Reading the pasted data…", noRows: "The pasted data holds no rows.", fromFile: "Pasted, only in this browser", backHint: "Undo brings the pasted data back" },
     formats: "Reads {formats}",
     // the formats of the built-in readers and pivotkit-xlsx by the reader's name; a plugin's own label otherwise
     formatNames: { csv: "CSV or text", json: "JSON", xlsx: "Excel workbook" },
@@ -106,7 +118,14 @@ export const de = {
     loadFile: "Daten laden…",
     backToOriginal: "Zurück zu den Originaldaten",
     backHint: "Rückgängig holt die Datei zurück",
-    dropHint: "oder eine Datei auf den Bericht ziehen",
+    dropHint: "oder eine Datei auf den Bericht ziehen oder Zellen mit {keys} einfügen",
+    pasteData: "Daten einfügen…",
+    pasteHint: "Zellen aus Excel oder Google Sheets, oder Zeilen einer CSV- oder Textdatei. {keys} auf dem Bericht fügt sie auch ein.",
+    pasteField: "Einzufügende Daten",
+    pastePreview: "Vorschau zeigen",
+    pastedName: "Eingefügte Daten",
+    pasteNotData: "Das ist eine Ansicht oder ein Link, keine Daten: Öffne sie unter {views}.",
+    paste: { previewTitle: "Eingefügte Daten laden", reading: "Die eingefügten Daten werden gelesen…", noRows: "Die eingefügten Daten enthalten keine Zeilen.", fromFile: "Eingefügt, nur in diesem Browser", backHint: "Rückgängig holt die eingefügten Daten zurück" },
     formats: "Liest {formats}",
     formatNames: { csv: "CSV oder Text", json: "JSON", xlsx: "Excel-Arbeitsmappe" },
     dropTitle: "Loslassen, um die Datei zu laden",
@@ -194,6 +213,14 @@ export function importLabels(labels) {
     done.set(labels, out);
     return out;
 }
+
+/**
+ * The texts of data from a file, or of pasted data: its own `paste` texts over a file's.
+ * @param {ImportTexts} texts
+ * @param {boolean | undefined} pasted
+ * @returns {ImportTexts}
+ */
+export const textsOf = (texts, pasted) => (pasted ? { ...texts, ...texts.paste } : texts);
 
 /**
  * The texts of a column's decimal mark choice from its note DECIMAL_MARK: the mark read, the question with the note's
