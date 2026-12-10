@@ -81,7 +81,7 @@ export async function chips(page, zone) {
 }
 
 /** What the drag's live regions say now. */
-const liveTexts = (page) => page.locator('[id^="DndLiveRegion-"]').allTextContents();
+const liveTexts = (page) => page.locator('[data-testid="drag-status"]').allTextContents();
 
 /**
  * Waits until a drag's target shows that it takes the drop, as a person waits for it before the

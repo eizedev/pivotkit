@@ -48,28 +48,28 @@ test.describe("keyboard and focus", () => {
         await handle.focus();
         await page.keyboard.press("Space");
         // it starts in the field list, which is no zone
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is not over a zone.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is not over a zone.");
         // dnd-kit listens for the arrow keys from the next task on
         await page.waitForTimeout(100);
         await page.keyboard.press("ArrowRight");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is over Rows, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Rows, at the end.");
         await page.keyboard.press("ArrowLeft");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is over Rows, position 2 of 3.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Rows, position 2 of 3.");
         await page.keyboard.press("ArrowUp");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is over Columns, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Columns, at the end.");
         await page.keyboard.press("Space");
         await expect.poll(() => chips(page, "cols")).toEqual(["Category", "Channel"]);
         // a chip goes up from Rows to Columns and on to Filters
         const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
         await region.focus();
         await page.keyboard.press("Space");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Region is over Rows, position 1 of 2.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Rows, position 1 of 2.");
         // dnd-kit listens for the arrow keys from the next task on
         await page.waitForTimeout(100);
         await page.keyboard.press("ArrowUp");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Region is over Columns, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Columns, at the end.");
         await page.keyboard.press("ArrowUp");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Region is over Filters, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Filters, at the end.");
         await page.keyboard.press("Space");
         await expect.poll(() => chips(page, "filters")).toEqual(["Region"]);
     });

@@ -881,8 +881,8 @@ latest release, from the reader's browser. pivotkit in your app makes no such re
 - pivotkit-xlsx depends on pivotkit-core, fflate and [read-excel-file](https://www.npmjs.com/package/read-excel-file)
   (MIT); `dist/` bundles read-excel-file, saxen and fflate, licenses in `dist/THIRD_PARTY_LICENSES.txt`.
   It reads with read-excel-file's universal entry, not the ones that bring worker-f and unzipper-esm.
-- pivotkit-react depends on pivotkit-core and @dnd-kit. React, ReactDOM and ECharts come from your
-  app, so their security updates stay with you.
+- pivotkit-react depends on pivotkit-core, pivotkit-report and @dnd-kit/dom. React, ReactDOM and
+  ECharts come from your app, so their security updates stay with you.
 - pivotkit-element bundles everything it needs and has no runtime dependency. The licenses of the
   bundled packages are in its `dist/THIRD_PARTY_LICENSES.txt`.
 - Beside pivotkit's own packages, pivotkit-cli and pivotkit-server bring ECharts, pivotkit-server [jose](https://github.com/panva/jose)

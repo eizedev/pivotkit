@@ -51,7 +51,7 @@ One module is the only place for each of these:
 | A text field with an "x" | `clear-input.jsx` |
 | localStorage | `storage.js` |
 | Numbers typed into a menu | `numbers.js`. Never `type="number"` |
-| Importing @dnd-kit | `dnd.jsx` |
+| Importing @dnd-kit | `dnd-run.js`, loaded after the first render; `dnd.jsx` wires the report to it |
 | Importing ECharts | `echarts.js`, by name, as its own chunk. `report-run.js` adds only the SVG renderer |
 | Focus, Tab and Escape in a shadow root | `dom.js` |
 | Unique form field names | `useFormName` in `dom.js` |
@@ -76,6 +76,7 @@ The first load holds only what the first render needs. Everything else loads on 
 - The notices (the result is cut or empty) are rows of `notices.js`, in the first load. A new one
   needs its id in `NOTICE_IDS` too.
 - The import UI loads on first use through `lazy-import.js`.
+- Drag and drop's library loads after the first render: `dnd.jsx` holds the items, `dnd-run.js` @dnd-kit.
 - The HTML report, SVG and printing load on first use through `report-run.js`.
 - pivotkit-element's `test/build.test.js` checks the split.
 

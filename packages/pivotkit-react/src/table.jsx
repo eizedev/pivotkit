@@ -283,9 +283,9 @@ function sortHint(view, target, next, sorted, { labels, field, column, words }) 
 
 /** A header cell that can be dragged into a zone: a field name in the corner or a value name. */
 function DraggableHeader({ cell, source, children, className, style, colSpan, rowSpan, scope, description, tooltip = true, sort }) {
-    const { setNodeRef, isDragging, itemProps } = useDragSource(`table:${source.zone}:${source.index}:${source.field ?? ""}`, source);
+    const { setNodeRef, isDragging } = useDragSource(`table:${source.zone}:${source.index}:${source.field ?? ""}`, source);
     return (
-        <th ref={setNodeRef} {...itemProps} className={`${className} pk-draggable${isDragging ? " pk-dragging" : ""}`} style={style} colSpan={colSpan} rowSpan={rowSpan} scope={scope} data-kind={cell.kind} title={tooltip ? description : undefined} aria-description={description} aria-sort={sort ?? undefined}>
+        <th ref={setNodeRef} className={`${className} pk-draggable${isDragging ? " pk-dragging" : ""}`} style={style} colSpan={colSpan} rowSpan={rowSpan} scope={scope} data-kind={cell.kind} title={tooltip ? description : undefined} aria-description={description} aria-sort={sort ?? undefined}>
             {children}
             <Icon name="grip" size={12} className="pk-th-grip" />
         </th>

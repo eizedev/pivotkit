@@ -41,12 +41,12 @@ test.describe("building a report", () => {
         await page.keyboard.press("Space");
         await expect(handle).toHaveAttribute("aria-pressed", "true");
         // picked up: over its own place
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Country is over Rows, position 1 of 2.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Country is over Rows, position 1 of 2.");
         // dnd-kit listens for the arrow keys from the next task on
         await page.waitForTimeout(100);
         await page.keyboard.press("ArrowRight");
         // the move is measured on an animation frame; drop once the live region announces the target
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Country is over Rows, position 2 of 2.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Country is over Rows, position 2 of 2.");
         await page.keyboard.press("Space");
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
 

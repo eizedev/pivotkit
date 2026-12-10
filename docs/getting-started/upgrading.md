@@ -115,6 +115,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| pivotkit-react drags with `@dnd-kit/dom` instead of `@dnd-kit/core` and `@dnd-kit/sortable`, and loads it after the first render | your page has no bundler and maps pivotkit-react's imports with an import map | map `@dnd-kit/dom` to an ES module of it, with its own dependencies bundled, and drop the two old entries ([bundlers and import maps](react.md#bundlers-and-import-maps)) |
+
 ### From 0.14 to 0.15 { #from-0-14 }
 
 Every package moves one minor with this release: pivotkit-react and pivotkit-element from 0.14 to

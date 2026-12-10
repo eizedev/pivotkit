@@ -17,7 +17,7 @@ import { fieldLabel } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { columnText, itemRuleText, layoutCount, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
-import { ChipList, useActiveDrag, useChip, useDropTarget } from "./dnd.jsx";
+import { useActiveDrag, useChip, useDropTarget } from "./dnd.jsx";
 import { Icon, TYPE_ICON, ZONE_ICON } from "./icons.jsx";
 import { InfoButton } from "./info.jsx";
 import { fill } from "./labels.js";
@@ -141,7 +141,7 @@ function Badges({ state, view, labels, locale }) {
 }
 
 function Chip({ id, zone, index, count, field, text, title, typeName, view, types, labels, commit, onRemove, state, locale, defaultsOf, earlier, rangeOf, info, showInfo, encoded }) {
-    const { setNodeRef, isDragging, style, itemProps, handleProps } = useChip(id, { kind: "chip", zone, index, count, field, label: text, type: typeName });
+    const { setNodeRef, isDragging, style, handleProps } = useChip(id, { kind: "chip", zone, index, count, field, label: text, type: typeName });
     const badges = state ? <Badges state={state} view={view} labels={labels} locale={locale} /> : null;
     const words = stateWords(state, view, labels, locale);
     // the chip in full, as its accessible name and, hovered anywhere, its tooltip: a badge cut to
@@ -151,7 +151,7 @@ function Chip({ id, zone, index, count, field, text, title, typeName, view, type
     const name = words ? `${full}, ${words}` : title;
     const remove = () => onRemove(zone, index, text);
     return (
-        <li ref={setNodeRef} style={style} className={`pk-chip pk-chip-${zone}${zone === "filters" ? "" : " pk-zone-fill"}${isDragging ? " pk-dragging" : ""}`} {...itemProps} data-chip={text}>
+        <li ref={setNodeRef} style={style} className={`pk-chip pk-chip-${zone}${zone === "filters" ? "" : " pk-zone-fill"}${isDragging ? " pk-dragging" : ""}`} data-chip={text}>
             <span className="pk-handle" {...handleProps} aria-label={fill(labels.dragHandle, { field: text })}>
                 <Icon name="grip" size={16} />
             </span>
@@ -235,12 +235,10 @@ function Zone({ zone, entries, labels, children, explain, add }) {
                 {explain ? <InfoButton info={{ description: labels.zoneInfo[zone] }} name={labels.zones[zone]} labels={labels} className="pk-zone-info" testId={`zone-info-${zone}`} /> : null}
                 {add ? <AddButton zone={zone} labels={labels} menu={add} /> : null}
             </div>
-            <ChipList ids={entries.map((e) => e.id)}>
-                <ul className="pk-chips">
-                    {children}
-                    {count === 0 ? <li className="pk-zone-hint">{labels.zoneHints[zone]}</li> : null}
-                </ul>
-            </ChipList>
+            <ul className="pk-chips">
+                {children}
+                {count === 0 ? <li className="pk-zone-hint">{labels.zoneHints[zone]}</li> : null}
+            </ul>
         </section>
     );
 }

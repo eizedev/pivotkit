@@ -1,6 +1,7 @@
 /*
- * The pure parts of drag and drop, tested without a DOM: where a keyboard move goes, and what a
- * screen reader hears ("Region is over Rows, position 2 of 3"). dnd.jsx wires them to @dnd-kit.
+ * The pure parts of drag and drop, tested without a DOM: which target the item is over, where a
+ * keyboard move goes, how the chips of a zone make room, where a drop goes, and what a screen reader
+ * hears ("Region is over Rows, position 2 of 3"). dnd.jsx and dnd-run.js wire them to @dnd-kit.
  */
 
 import { fill } from "./labels.js";
@@ -43,34 +44,103 @@ export function nextTarget(key, targets, over, active) {
 }
 
 /**
+ * Whether and how strongly the dragged item is over one target: a target under the pointer before one
+ * the item only overlaps, and a chip before its zone or the field list (the pointer is inside a chip
+ * and its zone at once; the chip gives the position). The manager takes the highest priority, then
+ * the highest value: the target whose centre is nearest the pointer, or that the item overlaps most.
+ * @param {{ left: number, top: number, width: number, height: number }} box  the target's box
+ * @param {{ x: number, y: number }} pointer
+ * @param {{ left: number, top: number, width: number, height: number }} dragged  the dragged item's box
+ * @param {boolean} chip  the target is a chip
+ * @returns {{ priority: number, value: number } | null}
+ */
+export function collisionRank(box, pointer, dragged, chip) {
+    const right = box.left + box.width;
+    const bottom = box.top + box.height;
+    if (pointer.x >= box.left && pointer.x <= right && pointer.y >= box.top && pointer.y <= bottom) {
+        const distance = Math.hypot(box.left + box.width / 2 - pointer.x, box.top + box.height / 2 - pointer.y);
+        return { priority: chip ? 3 : 2, value: 1 / (distance + 1) };
+    }
+    const width = Math.min(right, dragged.left + dragged.width) - Math.max(box.left, dragged.left);
+    const height = Math.min(bottom, dragged.top + dragged.height) - Math.max(box.top, dragged.top);
+    if (width <= 0 || height <= 0) {
+        return null;
+    }
+    const overlap = width * height;
+    return { priority: chip ? 1 : 0, value: overlap / (box.width * box.height + dragged.width * dragged.height - overlap) };
+}
+
+/**
+ * Where the chips of a zone stand while one of them is dragged over another of the same zone: each
+ * takes the place of the position it will have after the drop, so the zone makes room where the chip
+ * goes (a sortable list). The dragged chip's own place moves there too.
+ * @param {ReadonlyArray<{ id: string, left: number, top: number }>} places  the zone's chips in order,
+ *   where each stood when the drag started
+ * @param {number} from  the dragged chip's index
+ * @param {number | null} to  the index of the chip it is over; null over none of the zone's chips
+ * @returns {Map<string, { x: number, y: number }>}  the shift of each chip that moves
+ */
+export function shiftsOf(places, from, to) {
+    const shifts = new Map();
+    if (to === null || to === from || !places[from] || !places[to]) {
+        return shifts;
+    }
+    const order = places.map((_, i) => i);
+    order.splice(to, 0, ...order.splice(from, 1));
+    order.forEach((was, now) => {
+        if (was !== now) {
+            shifts.set(places[was].id, { x: places[now].left - places[was].left, y: places[now].top - places[was].top });
+        }
+    });
+    return shifts;
+}
+
+/**
+ * Where a drop on a target goes: the field list removes, a zone takes it at its end, a chip at its place.
+ * @param {{ kind?: string, zone?: string, index?: number } | null} over  the target's data
+ * @returns {{ zone: string, index?: number } | null}
+ */
+export function targetOf(over) {
+    if (over?.kind === "panel") {
+        return { zone: "panel" };
+    }
+    if (over?.kind === "zone" && over.zone) {
+        return { zone: over.zone };
+    }
+    if (over?.kind === "chip" && over.zone) {
+        return { zone: over.zone, index: over.index };
+    }
+    return null;
+}
+
+/**
  * What a screen reader hears while dragging: the zone and the position ("Rows, position 2 of 3").
+ * Each takes the dragged item's data (DragSource) and the data of the target it is over, or null.
  * @param {import("./labels.js").UiLabels} labels
  */
 export function announcementsOf(labels) {
-    const nameOf = (a) => a?.data?.current?.label ?? a?.data?.current?.field ?? "";
-    const where = (a, over, at, end, panel) => {
-        const d = over?.data?.current;
-        const field = nameOf(a);
-        if (!d) {
+    const nameOf = (source) => source?.label ?? source?.field ?? "";
+    const where = (source, over, at, end, panel) => {
+        const field = nameOf(source);
+        if (!over) {
             return null;
         }
-        if (d.kind === "panel") {
+        if (over.kind === "panel") {
             // a field of the list is not over a zone yet; a chip over the list is about to leave
-            return a?.data?.current?.kind === "field" ? null : fill(panel, { field });
+            return source?.kind === "field" ? null : fill(panel, { field });
         }
-        const zone = labels.zones[d.zone] ?? d.zone;
-        if (d.kind === "chip") {
-            const same = a?.data?.current?.kind === "chip" && a.data.current.zone === d.zone;
-            const count = (d.count ?? d.index + 1) + (same ? 0 : 1);
-            return fill(at, { field, zone, position: d.index + 1, count });
+        const zone = labels.zones[over.zone] ?? over.zone;
+        if (over.kind === "chip") {
+            const same = source?.kind === "chip" && source.zone === over.zone;
+            const count = (over.count ?? over.index + 1) + (same ? 0 : 1);
+            return fill(at, { field, zone, position: over.index + 1, count });
         }
         return fill(end, { field, zone });
     };
     return {
-        onDragStart: ({ active: a }) => fill(labels.dragStart, { field: nameOf(a) }),
-        onDragOver: ({ active: a, over }) => where(a, over, labels.dragOverAt, labels.dragOverEnd, labels.dragRemove) ?? fill(labels.dragOverNone, { field: nameOf(a) }),
-        onDragEnd: ({ active: a, over }) => where(a, over, labels.dragEndAt, labels.dragEndEnd, labels.toastRemoved) ?? fill(labels.dragCancel, { field: nameOf(a) }),
-        onDragCancel: ({ active: a }) => fill(labels.dragCancel, { field: nameOf(a) })
+        start: (source) => fill(labels.dragStart, { field: nameOf(source) }),
+        over: (source, over) => where(source, over, labels.dragOverAt, labels.dragOverEnd, labels.dragRemove) ?? fill(labels.dragOverNone, { field: nameOf(source) }),
+        end: (source, over) => where(source, over, labels.dragEndAt, labels.dragEndEnd, labels.toastRemoved) ?? fill(labels.dragCancel, { field: nameOf(source) }),
+        cancel: (source) => fill(labels.dragCancel, { field: nameOf(source) })
     };
 }
-

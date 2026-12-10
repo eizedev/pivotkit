@@ -1088,6 +1088,11 @@
     border-color: var(--pk-drop-border);
 }
 
+/* while a chip moves inside its zone, the others make room (dnd.jsx) */
+.pk-zone.pk-dropping .pk-chip {
+    transition-property: box-shadow, border-color, opacity, transform;
+}
+
 .pk-zone.pk-over {
     border-style: solid;
     border-color: var(--pk-accent);
@@ -1369,6 +1374,14 @@
 .pk-chip-x:hover {
     background: color-mix(in srgb, var(--pk-danger) 14%, transparent);
     color: var(--pk-danger);
+}
+
+/* the dragged item, above everything of the report; dnd.jsx places and moves it */
+.pk-drag-overlay {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    pointer-events: none;
 }
 
 .pk-overlay {

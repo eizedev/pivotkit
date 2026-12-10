@@ -522,8 +522,11 @@ test.describe("lifecycle", () => {
         const third = (await cycle(), await cycle());
         expect(first.closed.observers).toBe(baseline.observers);
         expect(third.closed).toEqual(first.closed);
-        // React listens for selectionchange on the document once per document, for every root after it
-        expect(first.closed.listeners.filter((l) => !baseline.listeners.includes(l)).every((l) => l === "document:selectionchange")).toBe(true);
+        // once per page, kept for every report after it: React's selectionchange on the document, and
+        // @dnd-kit's empty touchmove listener on the window (not passive), added once per window for its
+        // pointer drags (PointerSensor); the third cycle above checks that neither grows
+        const once = ["document:selectionchange", "window:touchmove"];
+        expect(first.closed.listeners.filter((l) => !baseline.listeners.includes(l)).every((l) => once.includes(l))).toBe(true);
     });
 });
 
