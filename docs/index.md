@@ -167,8 +167,8 @@ in Discussions too.
 ## License
 
 MIT. The source is on [GitHub](https://github.com/eizedev/pivotkit). pivotkit draws charts with
-[Apache ECharts](https://echarts.apache.org/) (Apache-2.0). pivotkit-element bundles React, ReactDOM,
-@dnd-kit, Preact Signals, ECharts, zrender, tslib and fflate under their own licenses. Its
-`dist/THIRD_PARTY_LICENSES.txt` lists them. The icon and header come from
+[Apache ECharts](https://echarts.apache.org/) (Apache-2.0). pivotkit-element bundles React,
+ReactDOM with its scheduler, @dnd-kit, Preact Signals, ECharts, zrender, tslib and fflate under
+their own licenses. Its `dist/THIRD_PARTY_LICENSES.txt` lists them. The icon and header come from
 [eizedev/brand](https://github.com/eizedev/brand) and are licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

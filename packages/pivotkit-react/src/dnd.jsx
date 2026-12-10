@@ -257,7 +257,9 @@ function useEntity(kind, id, data, disabled = false) {
     const node = useRef(/** @type {HTMLElement | null} */ (null));
     const entity = useRef(/** @type {any} */ (null));
     const first = useRef(data);
-    useEffect(() => {
+    // in the commit that brings the manager, not after it: React 19 may run passive effects later,
+    // and a Space on a grip in between found no item to drag and was lost
+    useIsoLayoutEffect(() => {
         if (!drag) {
             return undefined;
         }
