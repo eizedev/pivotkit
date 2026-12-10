@@ -99,14 +99,19 @@ test.describe("a host page that provides React", () => {
 
     test.describe("without drag and drop's library", () => {
         // one pattern: two would read as a value and its options
-        test.use({ ignoreConsole: [/^(pivotkit: drag and drop did not load, fields move through their menus only: |Failed to load resource: )/] });
+        // Chromium and WebKit name the blocked file "Failed to load resource", Firefox "Loading failed for the module"
+        test.use({ ignoreConsole: [/^(pivotkit: drag and drop did not load, fields move through their menus only: |Failed to load resource: |\[JavaScript Warning: "Loading failed for the module with source “[^”]+\/(vendor\/dnd-kit-dom|chunks\/dnd-run-[^/”]+)\.js”\.")/] });
         test("when its file did not load, the next pointer over a field tries again, and dragging works", async ({ page }) => {
+            // the chunk itself: a failed static import inside it stays failed in WebKit until a reload
             let asks = 0;
-            await page.route("**/pages/vendor/dnd-kit-dom.js", (route) => (++asks === 1 ? route.abort() : route.continue()));
+            await page.route(/\/chunks\/dnd-run-[^/]+\.js$/, (route) => (++asks === 1 ? route.abort() : route.continue()));
             await page.goto("pages/host.html");
             await expect(page.locator(".pk-root")).toBeVisible();
+            const failed = page.waitForEvent("console", (m) => m.text().startsWith("pivotkit: drag and drop did not load"));
             await page.locator('.pk-field[data-field="Channel"]').hover();
-            await expect.poll(() => asks).toBe(1);
+            // the next pointer counts once the failure is known
+            await failed;
+            expect(asks).toBe(1);
             await page.locator('.pk-field[data-field="Product"]').hover();
             await expect.poll(() => asks).toBe(2);
             await drag(page, page.locator('.pk-field[data-field="Channel"]'), page.locator('[data-zone="filters"]'));

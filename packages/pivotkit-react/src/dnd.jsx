@@ -206,7 +206,8 @@ function useDragLibrary(grips, events) {
             (error) => {
                 warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`);
                 if (live) {
-                    // nothing carries on; the next sign of a drag tries again (lazy.js forgets a failed import)
+                    // nothing carries on; the next sign of a drag tries again (lazy.js forgets a failed import;
+                    // WebKit keeps a failed file a chunk imports until the page reloads)
                     pending.current = null;
                     pressed.current = null;
                     setWanted(false);
