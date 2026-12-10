@@ -20,12 +20,25 @@ import { MenuPanel } from "./lazy-menus.jsx";
 import { Group, MenuButton, Option, Popover } from "./popover.jsx";
 import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, toolbarTexts } from "./overflow.js";
 import { HelpButton, HelpLater } from "./help-button.jsx";
-import { ariaModKey, modKey } from "./dom.js";
+import { ariaModKey, focusReportOf, modKey } from "./dom.js";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string }} props  `shortcut` as shown, `keys` as aria-keyshortcuts names them */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) {
+    const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
+    // a click that leaves the button disabled (Undo with no step left): the focus stays in the report
+    const clicked = useRef(false);
+    useEffect(() => {
+        if (clicked.current && disabled) {
+            focusReportOf(button.current);
+        }
+        clicked.current = false;
+    });
+    const click = () => {
+        clicked.current = true;
+        onClick();
+    };
     return (
-        <button type="button" className="pk-btn" onClick={onClick} disabled={disabled} title={shortcut ? `${label} (${shortcut})` : undefined} aria-keyshortcuts={keys} data-testid={testId}>
+        <button ref={button} type="button" className="pk-btn" onClick={click} disabled={disabled} title={shortcut ? `${label} (${shortcut})` : undefined} aria-keyshortcuts={keys} data-testid={testId}>
             <Icon name={icon} />
             <span className="pk-btn-text">{label}</span>
         </button>

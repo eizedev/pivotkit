@@ -73,6 +73,8 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
       heading row.
     - After you show a tab, the focus stays on it.
     - The **×** of a text field keeps the focus in the field.
+    - When a click on **Undo** or **Redo** takes its last step, or a status note closes with its own
+      button, the focus goes to the report. Undo's and Redo's keys keep working.
     - After a publish or Cancel in the Views menu, the focus goes back to where you asked. After a
       delete, it goes to the view that takes the deleted one's place.
 

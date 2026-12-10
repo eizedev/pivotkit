@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- Ctrl+Shift+Z, Ctrl+Y and Ctrl+Z (Cmd on a Mac) work again after a click on **Undo** or **Redo**
+  that takes its last step, and after a click on a status note's **Undo** or **×**. The focus
+  dropped to the page, outside the report's keys; it now goes to the report
+  ([#1274](https://github.com/eizedev/pivotkit/issues/1274)).
+
 ## [0.15.0] - 2026-12-10
 
 ### Added
