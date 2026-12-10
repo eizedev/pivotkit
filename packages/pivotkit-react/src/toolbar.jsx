@@ -13,7 +13,7 @@
  * entries of their own. Undo with Redo, Export and More always stay, with their text.
  */
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIsoLayoutEffect } from "./iso.js";
 import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
@@ -29,7 +29,7 @@ function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) 
     // has the focus (Ctrl+Z on Undo): the focus moves to the report before the browser drops it to the
     // page. A layout effect, so it runs before the browser moves the focus off the disabled button.
     const clicked = useRef(false);
-    useLayoutEffect(() => {
+    useIsoLayoutEffect(() => {
         if (disabled && (clicked.current || activeIn(button.current) === button.current)) {
             focusReportOf(button.current);
         }
