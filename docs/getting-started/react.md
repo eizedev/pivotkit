@@ -22,7 +22,8 @@ one copy of each. These dependencies come with the package:
 
 - pivotkit-core and pivotkit-report, as caret ranges. The report loads pivotkit-report for the HTML
   report, the SVG and printing.
-- `@dnd-kit/dom`, pinned exactly. The report loads it after the first render, for drag and drop.
+- `@dnd-kit/dom`, pinned exactly; its own dependencies come as caret ranges. The report loads it after
+  the first render, for drag and drop.
 
 | Peer | Range | Why it is a peer |
 | --- | --- | --- |

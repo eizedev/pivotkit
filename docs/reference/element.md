@@ -561,7 +561,8 @@ A page that copies `dist/` by hand deploys all of it, `dist/chunks/` included:
 - Without `dist/chunks/tips-*.js`, the report shows no tips. The notices that the result is cut or
   empty are in the first load and still show.
 - Without `dist/chunks/dnd-run-*.js`, fields do not drag. Their menus and **+ Add** still place them.
-- Each says so in the console.
+
+Each of them says so in the console.
 
 The element bundles ECharts instead of leaving it to the page. A page without a bundler or an import
 map would have no way to provide it. Loading it on first use keeps it out of the first load.

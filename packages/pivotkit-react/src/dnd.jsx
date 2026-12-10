@@ -17,7 +17,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { unstable_batchedUpdates } from "react-dom";
 import { announcementsOf, shiftsOf, targetOf } from "./dnd-moves.js";
-import { rootOf } from "./dom.js";
+import { activeIn, rootOf } from "./dom.js";
 import { useIsoLayoutEffect } from "./iso.js";
 import { lazy } from "./lazy.js";
 import { warnOnce } from "./warn-once.js";
@@ -203,14 +203,20 @@ export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children 
         };
     }, [grips]);
 
-    // a keyboard drag asked for before: once the items have registered (in a microtask, dnd-run.js)
+    // a keyboard drag asked for before: once the items have registered (in a microtask, dnd-run.js),
+    // and only while its grip still has the focus
     useEffect(() => {
         const id = pending.current;
         if (drag && id) {
             pending.current = null;
-            queueMicrotask(() => drag.startKeyboard(id, new KeyboardEvent("keydown", { code: "Space" })));
+            queueMicrotask(() => {
+                const grip = grips.get(id);
+                if (grip && activeIn(grip) === grip) {
+                    drag.startKeyboard(id, new KeyboardEvent("keydown", { code: "Space" }));
+                }
+            });
         }
-    }, [drag]);
+    }, [drag, grips]);
 
     const startKeyboard = useCallback(
         (id, event) => {
