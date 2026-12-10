@@ -104,6 +104,18 @@ test.describe("building a report", () => {
         await page.keyboard.press("Enter");
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
         await expect(page.locator(".pk-root")).toBeFocused();
+        // the report's own key on a focused button that it disables: Ctrl+Shift+Z on Redo
+        await page.getByTestId("redo").focus();
+        await page.keyboard.press("ControlOrMeta+Shift+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await expect(page.getByTestId("redo")).toBeEnabled();
+        await page.keyboard.press("ControlOrMeta+Shift+z");
+        await expect.poll(() => chips(page, "rows")).toEqual([]);
+        await expect(page.locator(".pk-root")).toBeFocused();
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
         // a status note's buttons go with the note: its Undo, then its x
         await page.getByRole("button", { name: "Remove Country" }).click();
         await page.locator(".pk-toasts").getByRole("button", { name: TEXTS.undo }).click();

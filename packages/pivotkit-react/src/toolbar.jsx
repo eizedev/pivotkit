@@ -13,22 +13,24 @@
  * entries of their own. Undo with Redo, Export and More always stay, with their text.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIsoLayoutEffect } from "./iso.js";
 import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { Group, MenuButton, Option, Popover } from "./popover.jsx";
 import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, toolbarTexts } from "./overflow.js";
 import { HelpButton, HelpLater } from "./help-button.jsx";
-import { ariaModKey, focusReportOf, modKey } from "./dom.js";
+import { activeIn, ariaModKey, focusReportOf, modKey } from "./dom.js";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string }} props  `shortcut` as shown, `keys` as aria-keyshortcuts names them */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) {
     const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
-    // a click that leaves the button disabled (Undo with no step left): the focus stays in the report
+    // a step that leaves the button disabled (Undo with no step left), by its click or by a key while it
+    // has the focus (Ctrl+Z on Undo): the focus moves to the report before the browser drops it to the
+    // page. A layout effect, so it runs before the browser moves the focus off the disabled button.
     const clicked = useRef(false);
-    useEffect(() => {
-        if (clicked.current && disabled) {
+    useLayoutEffect(() => {
+        if (disabled && (clicked.current || activeIn(button.current) === button.current)) {
             focusReportOf(button.current);
         }
         clicked.current = false;
