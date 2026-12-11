@@ -6,12 +6,34 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking** for a page without a bundler: drag and drop uses `@dnd-kit/dom` 0.5.3, the
+  maintained rewrite of dnd-kit, instead of `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0,
+  which have had no release since December 2024. An import map names `@dnd-kit/dom` instead of the
+  two old packages. Dragging looks and works as before, by mouse, touch and keyboard
+  ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+- Drag and drop's library loads right after the first render, in a module of its own
+  (`dnd-run.js`), no longer with the first load ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+- `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window once drag and
+  drop has loaded, and keeps it for the life of the page
+  ([drag and drop and the host page](https://pivotkit.eize.dev/reference/react-layout/#drag-and-drop-and-the-host-page),
+  [#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+- A dropped field moves to its new place in `--pk-duration`, as the report's other animations do,
+  instead of a fixed 160 ms ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+
 ### Fixed
 
 - Ctrl+Shift+Z, Ctrl+Y and Ctrl+Z (Cmd on a Mac) work again after a click on **Undo** or **Redo**
   that takes its last step, and after a click on a status note's **Undo** or **×**. The focus
   dropped to the page, outside the report's keys; it now goes to the report
   ([#1274](https://github.com/eizedev/pivotkit/issues/1274)).
+- Dragging a field under React 18's legacy `ReactDOM.render`, as PowerShell Universal mounts the
+  report, no longer makes the browser report "ResizeObserver loop completed with undelivered
+  notifications" ([#1130](https://github.com/eizedev/pivotkit/issues/1130)).
+- Inside a shadow root, such as pivotkit-element's, a screen reader finds the drag instructions of
+  a grip: they are an element of the report now, no longer of the page's `<body>`, which a grip's
+  `aria-describedby` cannot reach from there ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 
 ## [0.15.0] - 2026-12-10
 

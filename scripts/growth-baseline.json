@@ -16,7 +16,7 @@
             "docs/security.md": [891],
             "docs/use/charts.md": [488]
         },
-        "totalLines": 25617
+        "totalLines": 25640
     },
     "functions": {
         "complexity": {
@@ -220,7 +220,6 @@
         "packages/pivotkit-react/src/chart-legend.js exports RELAYOUT_WAIT",
         "packages/pivotkit-react/src/chart-legend.js exports followChart",
         "packages/pivotkit-react/src/clear-input.jsx exports emptyField",
-        "packages/pivotkit-react/src/dnd.jsx exports targetOf",
         "packages/pivotkit-react/src/drill-table.js exports columnText",
         "packages/pivotkit-react/src/export-run.js exports XLSX_TOKENS",
         "packages/pivotkit-react/src/import-run.js exports WORKER_READY_MS",

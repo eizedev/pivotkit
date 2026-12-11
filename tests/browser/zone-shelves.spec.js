@@ -506,7 +506,7 @@ test.describe("drag and drop on shelves", () => {
         expect(await geometry()).toEqual(rest);
         await page.mouse.move(b.x + b.width - 39, b.y + b.height / 2, { steps: 2 });
         await page.mouse.up();
-        // dnd-kit swallows clicks for 50 ms after a drag ends; a person is slower
+        // @dnd-kit swallows the click that ends a drag; a person is slower
         await page.waitForTimeout(100);
         expect(await chips(page, "filters")).toEqual(["Channel"]);
         // a chip from Columns onto Rows
@@ -531,7 +531,7 @@ test.describe("drag and drop on shelves", () => {
         await page.mouse.move(b.x + b.width - 29, b.y + b.height / 2, { steps: 2 });
         await expect(page.locator('[data-zone="values"]')).toHaveClass(/pk-over/);
         await page.mouse.up();
-        // dnd-kit swallows clicks for 50 ms after a drag ends; a person is slower
+        // @dnd-kit swallows the click that ends a drag; a person is slower
         await page.waitForTimeout(100);
         // the section folds again after the drop; opened, it shows the new value
         await page.getByTestId("layout-summary").click();
@@ -555,7 +555,7 @@ test.describe("drag and drop on shelves", () => {
         await page.mouse.move(to.x + to.width - 29, to.y + to.height - 12, { steps: 2 });
         await expect(page.locator('[data-zone="filters"]')).toHaveClass(/pk-over/);
         await page.mouse.up();
-        // dnd-kit swallows clicks for 50 ms after a drag ends; a person is slower
+        // @dnd-kit swallows the click that ends a drag; a person is slower
         await page.waitForTimeout(100);
         expect(await chips(page, "filters")).toEqual(["Channel"]);
     });

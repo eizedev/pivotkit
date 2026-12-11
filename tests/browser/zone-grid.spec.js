@@ -175,7 +175,7 @@ test("1280: a chip moved by the keyboard in a Rows of two lines starts over its 
     const { zones: z } = await cells(page);
     // Region on the first line, Country on the second: the zone's centre lies near Region's
     expect(z.rows.h).toBeGreaterThan(56);
-    const live = page.locator('[id^="DndLiveRegion"]');
+    const live = page.locator('[data-testid="drag-status"]');
     const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
     await region.focus();
     await page.keyboard.press("Space");
@@ -192,8 +192,6 @@ test("1280: a chip moved by the keyboard in a Rows of two lines starts over its 
     await region.focus();
     await page.keyboard.press("Space");
     await expect(live).toHaveText("Region is over Rows, position 1 of 2.");
-    // dnd-kit listens for the arrow keys from the next task on
-    await page.waitForTimeout(100);
     await page.keyboard.press("ArrowRight");
     await expect(live).toHaveText("Region is over Rows, position 2 of 2.");
     await page.keyboard.press("Space");

@@ -95,8 +95,7 @@ const VENDOR = {
     react: "react",
     "react-dom": "react-dom",
     "react-dom/client": "react-dom-client",
-    "@dnd-kit/core": "dnd-kit-core",
-    "@dnd-kit/sortable": "dnd-kit-sortable",
+    "@dnd-kit/dom": "dnd-kit-dom",
     "pivotkit-core": "pivotkit-core",
     "pivotkit-core/export": "pivotkit-core-export",
     "pivotkit-core/chart": "pivotkit-core-chart",
@@ -113,7 +112,7 @@ const VENDOR = {
 await mkdir(out, { recursive: true });
 const common = { bundle: true, format: "esm", platform: "browser", target: ["es2022"], minify: true, legalComments: "none", logLevel: "warning", define: { "process.env.NODE_ENV": '"production"' } };
 
-// every host dependency a separate file; what they share (React, dnd-kit's core) in shared chunks
+// every host dependency a separate file; what they share (React, pivotkit-core) in shared chunks
 await esbuild.build({
     ...common,
     absWorkingDir: root,

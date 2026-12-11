@@ -98,15 +98,17 @@ test("a chunk loaded on demand that belongs to no load group fails the build ins
     assert.deepEqual(Object.fromEntries(loadGroups(metafile).map((g) => [g.group, g.files])).export, ["dist/chunks/export-AAAA.js"]);
 });
 
-test("a page loads React, the report and the core first; ECharts, the export and the menus only on demand", () => {
+test("a page loads React, the report and the core first; ECharts, the export, the menus and drag and drop later", () => {
     const groups = Object.fromEntries(loadGroups(built.metafile).map((g) => [g.group, g.files]));
     const initial = inputsOf(groups.initial);
-    for (const name of ["react-dom/cjs/react-dom.production.min.js", "react/cjs/react.production.min.js", "@dnd-kit/core/", "pivotkit-react/dist/index.js", "pivotkit-core/src/pivot.js", "src/element.js"]) {
+    for (const name of ["react-dom/cjs/react-dom.production.min.js", "react/cjs/react.production.min.js", "pivotkit-react/dist/index.js", "pivotkit-core/src/pivot.js", "src/element.js"]) {
         assert.ok(initial.some((i) => i.includes(name)), `${name} is not in the first load`);
     }
-    for (const name of ["echarts/", "zrender/", "fflate/", "pivotkit-core/src/xlsx.js"]) {
+    for (const name of ["echarts/", "zrender/", "fflate/", "pivotkit-core/src/xlsx.js", "@dnd-kit/"]) {
         assert.ok(!initial.some((i) => i.includes(name)), `${name} is in the first load`);
     }
+    // drag and drop's library loads after the first render, in a group of its own
+    assert.ok(inputsOf(groups.drag).some((i) => i.includes("@dnd-kit/dom/")), "@dnd-kit is not in the drag group");
     // nothing of React's development builds
     assert.ok(!initial.some((i) => i.includes(".development.")));
     assert.ok(inputsOf(groups.chart).some((i) => i.includes("echarts/lib/chart/bar/")));

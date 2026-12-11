@@ -22,7 +22,8 @@ one copy of each. These dependencies come with the package:
 
 - pivotkit-core and pivotkit-report, as caret ranges. The report loads pivotkit-report for the HTML
   report, the SVG and printing.
-- `@dnd-kit/core` and `@dnd-kit/sortable`, pinned exactly.
+- `@dnd-kit/dom`, pinned exactly; its own dependencies come as caret ranges. The report loads it after
+  the first render, for drag and drop.
 
 | Peer | Range | Why it is a peer |
 | --- | --- | --- |
@@ -280,7 +281,7 @@ All props are listed in the [pivotkit-react reference](../reference/react.md).
 - `pivotkit-core/import`, with [`allowImport`](../reference/react.md#prop-allowimport), on the first
   use of loading data
 - `pivotkit-report`, on the first HTML report, SVG or print of the Export menu
-- `@dnd-kit/core` and `@dnd-kit/sortable`
+- `@dnd-kit/dom`, right after the first render
 
 On the first chart it loads `./echarts.js` next to it. That file imports two things:
 
@@ -291,7 +292,8 @@ On the first chart it loads `./echarts.js` next to it. That file imports two thi
 Any bundler that understands ES modules resolves these imports. A page without a bundler maps each
 bare name to a file with an
 [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap).
-The browser tests load the package that way.
+Map `@dnd-kit/dom` to one module that bundles its own imports (`@dnd-kit/abstract` and the others),
+built with `process.env.NODE_ENV` set to `"production"`. The browser tests load the package that way.
 
 The build compiles JSX to `React.createElement`, so the app needs `react` and `react-dom` only, no
 JSX runtime.
@@ -305,10 +307,6 @@ pivotkit-react fits that model:
 - The report follows the `data-theme="light|dark"` attribute that PowerShell Universal sets on
   `<html>`.
 - The report keeps its undo history when the host renders it again on every change.
-- Dragging a field can make the browser report "ResizeObserver loop completed with undelivered
-  notifications" as an error, once per drag. Dragging works and nothing is lost. It comes from
-  @dnd-kit/core 6 under React 18's legacy `ReactDOM.render`, which PowerShell Universal uses
-  ([#1130](https://github.com/eizedev/pivotkit/issues/1130)).
 
 The browser tests run it on a host page that takes React from an import map and renders again all
 the time, the way PowerShell Universal does.

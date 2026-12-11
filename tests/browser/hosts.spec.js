@@ -1,6 +1,7 @@
 // pivotkit-react as hosts load it: its own dist file with React from the page (import map), the
 // React version of the CI job, a host that renders again all the time, and a shadow root.
 import { chips, drag, expect, openZones, test, toolbar } from "./fixtures.js";
+import { mountReport } from "./chart/report.js";
 import { HISTORY_LIMIT } from "../../packages/pivotkit-react/src/view-history.js";
 
 const wanted = process.env.PIVOTKIT_REACT === "19" ? /^19\./ : /^18\./;
@@ -18,9 +19,11 @@ test.describe("a host page that provides React", () => {
         await page.goto("pages/host.html");
         await expect(page.locator(".pk-root")).toBeVisible();
         expect(await page.evaluate(() => window.__pivotkitReact)).toMatch(wanted);
-        for (const file of ["pivotkit-react.js", "vendor/react.js", "vendor/react-dom-client.js", "vendor/dnd-kit-core.js", "vendor/pivotkit-core.js"]) {
+        for (const file of ["pivotkit-react.js", "vendor/react.js", "vendor/react-dom-client.js", "vendor/pivotkit-core.js"]) {
             expect(loaded.some((p) => p.endsWith(`/pages/${file}`)), file).toBe(true);
         }
+        // drag and drop's library after the first render
+        await expect.poll(() => loaded.some((p) => p.endsWith("/pages/vendor/dnd-kit-dom.js")), "vendor/dnd-kit-dom.js").toBe(true);
         await page.getByTestId("show-chart").click();
         await expect(page.locator('[data-testid="pivot-chart"] canvas')).toBeVisible();
     });
@@ -46,6 +49,34 @@ test.describe("a host page that provides React", () => {
         expect(encodes).toBe(1);
     });
 });
+
+// PowerShell Universal mounts the report with the legacy ReactDOM.render: there a drag raised the
+// browser's "ResizeObserver loop" message once per drag (#1130), an error event a page's monitoring sees
+for (const legacy of [false, true]) {
+    test(`a drag between zones raises no error event, ${legacy ? "legacy root" : "createRoot"} (#1130)`, async ({ page }) => {
+        test.skip(legacy && process.env.PIVOTKIT_REACT === "19", "React 19 has no ReactDOM.render");
+        await page.goto("pages/host.html");
+        await expect(page.locator("#app .pk-root")).toBeVisible();
+        await page.evaluate(() => {
+            // the host's own report goes: one report on the page, the one mounted here
+            document.getElementById("app").remove();
+            window.__errors = [];
+            window.addEventListener("error", (e) => window.__errors.push(e.message));
+        });
+        const rows = Array.from({ length: 12 }, (_, i) => ({ Region: ["East", "West", "North"][i % 3], Channel: ["Web", "Shop"][i % 2], Revenue: 10 * i }));
+        await mountReport(page, { id: "drag", rows, view: { rows: ["Region", "Channel"], values: [{ field: "Revenue", agg: "sum" }] }, height: 700, legacy });
+        const report = page.locator("#drag");
+        await expect(report.getByTestId("pivot-table")).toBeVisible();
+        await openZones(report);
+        await drag(page, report.locator('[data-zone="rows"] .pk-chip[data-chip="Channel"]'), report.locator('[data-zone="cols"]'));
+        await expect.poll(() => chips(report, "cols")).toEqual(["Channel"]);
+        await drag(page, report.locator('[data-zone="cols"] .pk-chip[data-chip="Channel"]'), report.locator('[data-zone="rows"] .pk-chip[data-chip="Region"]'));
+        await expect.poll(() => chips(report, "rows")).toEqual(["Channel", "Region"]);
+        // the browser reports a loop in the frame after the drop
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        expect(await page.evaluate(() => window.__errors)).toEqual([]);
+    });
+}
 
 test("a host that renders again does not move the focus inside an open popover", async ({ page }) => {
     await page.goto("pages/host.html");
