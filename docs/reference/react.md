@@ -800,6 +800,7 @@ loaded view ([parts of a view that were not used](../use/behaviour.md#parts-of-a
 - `dist/import-ui.js` with `allowImport`: loading data, on its first use, with `pivotkit-core/import`
 - `dist/chunks/server-module-*.js` with `server`: the network code and the states, on the first read
 - `dist/chunks/help-module-*.js`, the help's list and Show me, with the menus, on the help's first use
+- `dist/chunks/dnd-run-*.js`, drag and drop with `@dnd-kit/dom`, right after the first render
 
 `dist/index.js` also imports `dist/deferred.js` at once: the German texts of the first render and the
 tips' table. It is a file of its own, so pivotkit-element can load these parts later: its build
@@ -816,6 +817,8 @@ folder of assets) deploys the whole `dist/` folder.
 - Without `dist/menu-texts-de.js`, a German report's menus open in English and work. The same
   happens when the file cannot load: offline, or a Content-Security-Policy that blocks it. The next
   menu that opens tries the German texts again.
+- Without `dist/chunks/dnd-run-*.js`, or when `@dnd-kit/dom` cannot load, fields do not drag. Their
+  menus and **+ Add** still place them, and the console says "pivotkit: drag and drop did not load".
 
 ## Layout and menus { #layout }
 

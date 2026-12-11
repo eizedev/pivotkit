@@ -123,7 +123,7 @@ changelog lists the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| pivotkit-react drags with `@dnd-kit/dom` instead of `@dnd-kit/core` and `@dnd-kit/sortable`, and loads it after the first render | your page has no bundler and maps pivotkit-react's imports with an import map | map `@dnd-kit/dom` to an ES module of it, with its own dependencies bundled, and drop the two old entries ([bundlers and import maps](react.md#bundlers-and-import-maps)) |
+| pivotkit-react drags with `@dnd-kit/dom` instead of `@dnd-kit/core` and `@dnd-kit/sortable`, and loads it after the first render | your page has no bundler and maps pivotkit-react's imports with an import map. Without the new entry, fields do not drag, their menus and **+ Add** still place them, and the console says "pivotkit: drag and drop did not load" | map `@dnd-kit/dom` to an ES module of it, with its own dependencies bundled, and drop the two old entries ([bundlers and import maps](react.md#bundlers-and-import-maps) has the command) |
 | `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window that stays for the life of the page | your page or its tests count the window's listeners or flag non-passive touch listeners | allow that one listener ([drag and drop and the host page](../reference/react-layout.md#drag-and-drop-and-the-host-page)) |
 | pivotkit-server 0.10 takes pivotkit-element 0.15 for the [viewer page](../reference/records.md#records-viewer). With 0.16, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | keep pivotkit-element 0.15 beside pivotkit-server 0.10 ([update](#update-global)). `check-config` prints the command |
 

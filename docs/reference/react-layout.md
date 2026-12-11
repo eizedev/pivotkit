@@ -483,7 +483,7 @@ A host that opens a dialog of its own while a report layer is open has two ways:
 
 ## Drag and drop and the host page
 
-- During a keyboard drag, the report takes the drag's keys (arrows, Space, Enter, Escape) on the
+- During a keyboard drag, the report takes the drag's keys (arrows, Space, Enter, Tab, Escape) on the
   whole `document`, so the table and the host page do not act on them too. The drag ends, and the
   keys are the page's again, when a press lands outside the report, when the focus goes to the page
   or to an element outside the report, or when the window is resized or hidden.

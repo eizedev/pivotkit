@@ -294,6 +294,13 @@ bare name to a file with an
 [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap).
 Map `@dnd-kit/dom` to one module that bundles its own imports (`@dnd-kit/abstract` and the others),
 built with `process.env.NODE_ENV` set to `"production"`. The browser tests load the package that way.
+With [esbuild](https://esbuild.github.io/), in a project where `npm install pivotkit-react` ran:
+
+```bash
+npx esbuild @dnd-kit/dom --bundle --format=esm --minify --define:process.env.NODE_ENV='"production"' --outfile=vendor/dnd-kit-dom.js
+```
+
+The import map then names it: `"@dnd-kit/dom": "./vendor/dnd-kit-dom.js"`.
 
 The build compiles JSX to `React.createElement`, so the app needs `react` and `react-dom` only, no
 JSX runtime.

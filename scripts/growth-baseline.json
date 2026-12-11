@@ -10,13 +10,13 @@
             "docs/reference/cli.md": [731],
             "docs/reference/core.md": [674],
             "docs/reference/mcp.md": [916],
-            "docs/reference/react.md": [850],
+            "docs/reference/react.md": [853],
             "docs/reference/rest.md": [953],
             "docs/reference/sources.md": [985],
             "docs/security.md": [891],
             "docs/use/charts.md": [488]
         },
-        "totalLines": 25640
+        "totalLines": 25656
     },
     "functions": {
         "complexity": {
