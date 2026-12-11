@@ -115,35 +115,21 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.15 to 0.16 { #from-0-15 }
 
-These changes are on `main` and come with the next release.
+pivotkit-react and pivotkit-element move from 0.15 to 0.16. The other packages stay at their
+versions of the 0.15 round. The table lists the changes that need an action. pivotkit-react's
+changelog lists the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | pivotkit-react drags with `@dnd-kit/dom` instead of `@dnd-kit/core` and `@dnd-kit/sortable`, and loads it after the first render | your page has no bundler and maps pivotkit-react's imports with an import map | map `@dnd-kit/dom` to an ES module of it, with its own dependencies bundled, and drop the two old entries ([bundlers and import maps](react.md#bundlers-and-import-maps)) |
 | `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window that stays for the life of the page | your page or its tests count the window's listeners or flag non-passive touch listeners | allow that one listener ([drag and drop and the host page](../reference/react-layout.md#drag-and-drop-and-the-host-page)) |
-
-### From 0.14 to 0.15 { #from-0-14 }
-
-Every package moves one minor with this release: pivotkit-react and pivotkit-element from 0.14 to
-0.15, pivotkit-core from 0.13 to 0.14, pivotkit-server, pivotkit-mcp and pivotkit-cli from 0.9 to
-0.10, pivotkit-xlsx from 0.10 to 0.11, pivotkit-report from 0.9 to 0.10 and pivotkit-node from 0.4
-to 0.5. The table lists the changes that need an action. The changelogs list changes of texts, of
-the layout, and new options.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| The same file can read differently: a file whose first rows hold one row much wider than the others, such as `a,b` then `1,2,3,4,5,6` then `7,8`, keeps `a,b` as its column names, and an empty JSON object `{}` is a blank cell instead of the text `{}` | you load such CSV, text or workbook files, or a reader plugin of yours uses `createTable`, and you rely on the old columns or values | check the loaded table and its notes ([how a CSV file is read](../reference/import.md#how-a-csv-file-is-read)) |
-| The innermost field in Rows, sorted by a value, carries `aria-sort="other"` and the sorted mark on its name in the header, as every other field does. A click on a value's name therefore marks two headers: the value's name and the field's ([sort with a click on a header](../use/filters.md#sort-with-a-click-on-a-header)) | your tests count the headers with `aria-sort` or the class `pk-sorted` | expect the field's name too ([pivotkit-react's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md)) |
-| New and changed texts: the Data button's dot reads "Your own data"; new texts for pasting data, the count of fields on a folded zone line (`layoutCount`), the Ctrl key in shortcuts (`ctrlKey`, German "Strg+"), the "(opens in a new tab)" of **Learn more** (`newTab`) and the import note `JSON_KEYS_MERGED` | your tests select the default texts, or your `labels` give a language of your own | match the new texts; translate the new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
-| pivotkit-mcp 0.10 needs pivotkit-server 0.10 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
-| pivotkit-server 0.10 takes pivotkit-element 0.15 for the [viewer page](../reference/records.md#records-viewer). With 0.14, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.15: core 0.14.0, report 0.10.0, xlsx 0.11.0 |
+| pivotkit-server 0.10 takes pivotkit-element 0.15 for the [viewer page](../reference/records.md#records-viewer). With 0.16, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | keep pivotkit-element 0.15 beside pivotkit-server 0.10 ([update](#update-global)). `check-config` prints the command |
 
 ## Older releases { #older }
 
-The changes of 0.14 and earlier are in each package's changelog:
+The changes of 0.15 and earlier are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -151,6 +137,7 @@ The changes of 0.14 and earlier are in each package's changelog:
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.15](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118),
 [0.14](https://github.com/eizedev/pivotkit/blob/7b34f67e9055d36233bdcc02734954cfad420f7c/docs/getting-started/upgrading.md?plain=1#L118),
 [0.13](https://github.com/eizedev/pivotkit/blob/bf53d3d1109513c224a00dffcbf3e19c2c6607fc/docs/getting-started/upgrading.md?plain=1#L118),
 [0.12](https://github.com/eizedev/pivotkit/blob/e067be1fbab81946c7116ffda2aa2803ea52ed22/docs/getting-started/upgrading.md?plain=1#L118),

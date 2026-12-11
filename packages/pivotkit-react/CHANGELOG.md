@@ -6,13 +6,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-11
+
 ### Changed
 
 - **Breaking** for a page without a bundler: drag and drop uses `@dnd-kit/dom` 0.5.3, the
   maintained rewrite of dnd-kit, instead of `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0,
   which have had no release since December 2024. An import map names `@dnd-kit/dom` instead of the
   two old packages. Dragging looks and works as before, by mouse, touch and keyboard
-  ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-15), [#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 - Drag and drop's library loads right after the first render, in a module of its own
   (`dnd-run.js`), no longer with the first load ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 - `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window once drag and
@@ -1929,7 +1931,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...pivotkit-react@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...pivotkit-react@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...pivotkit-react@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.0...pivotkit-react@0.13.1
