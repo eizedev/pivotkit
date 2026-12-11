@@ -68,8 +68,10 @@ export function useToasts() {
 /** @param {{ toasts: Toast[], dismiss: (id: number) => void, pause: (on: boolean, list: Toast[]) => void, closeLabel: string }} props */
 export function Toasts({ toasts, dismiss, pause, closeLabel }) {
     const hold = () => pause(true, toasts);
-    const release = (e) => {
-        if (!e || !e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) {
+    // the pointer and the focus each hold the notes: one leaving starts the timers only when the other
+    // is gone too, so a note never times out under the focus and takes it along
+    const release = (/** @type {React.SyntheticEvent<HTMLElement>} */ e, other) => {
+        if (!e.currentTarget.matches(other)) {
             pause(false, toasts);
         }
     };
@@ -79,7 +81,7 @@ export function Toasts({ toasts, dismiss, pause, closeLabel }) {
         dismiss(id);
     };
     return (
-        <div className="pk-toasts" role="status" aria-live="polite" aria-atomic="false" onMouseEnter={hold} onMouseLeave={() => release(null)} onFocus={hold} onBlur={release}>
+        <div className="pk-toasts" role="status" aria-live="polite" aria-atomic="false" onMouseEnter={hold} onMouseLeave={(e) => release(e, ":focus-within")} onFocus={hold} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || release(e, ":hover")}>
             {toasts.map((t) => (
                 <div key={t.id} className={`pk-toast${t.tone === "error" ? " pk-error" : ""}`} role={t.tone === "error" ? "alert" : undefined}>
                     {t.tone === "error" ? <Icon name="info" size={14} /> : null}

@@ -358,6 +358,30 @@ test.describe("notes", () => {
         await page.clock.fastForward(SHOWN_MS);
         await expect(toast).toHaveCount(0);
     });
+
+    test("a note with the focus stays when the pointer passes over it; it goes once the focus left it (#1284)", async ({ page }) => {
+        await page.clock.install();
+        await page.goto("?data=sales");
+        await page.getByRole("button", { name: textOf("removeField", { field: "Country" }) }).click();
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        const toast = page.locator(".pk-toast");
+        const undo = toast.locator(".pk-toast-action");
+        await undo.focus();
+        await toast.hover();
+        await page.mouse.move(0, 0);
+        await page.clock.fastForward(SHOWN_MS + 800);
+        await expect(toast).toBeVisible();
+        await expect(undo).toBeFocused();
+        // the other way round: the pointer still on it holds it when the focus leaves
+        await toast.hover();
+        await page.locator(".pk-root").focus();
+        await page.clock.fastForward(SHOWN_MS + 800);
+        await expect(toast).toBeVisible();
+        await page.mouse.move(0, 0);
+        await page.clock.fastForward(SHOWN_MS);
+        await expect(toast).toHaveCount(0);
+        await expect(page.locator(".pk-root")).toBeFocused();
+    });
 });
 
 test("a late popover frame leaves focus on the control already in use (#139)", async ({ page }) => {

@@ -76,6 +76,7 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
     - When **Undo** or **Redo** takes its last step while it has the focus (a click, Enter or the
       report's own keys), or a status note closes with its own button, the focus goes to the report.
       Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y keep working.
+    - A status note stays while it has the focus, also when the mouse pointer passes over it.
     - After a publish or Cancel in the Views menu, the focus goes back to where you asked. After a
       delete, it goes to the view that takes the deleted one's place.
 
