@@ -52,7 +52,7 @@ The first load holds only the first render and what a click outside a menu does 
 - Group "report": HTML report, SVG and printing. Loaded on first use.
 - Group "template": print template CSS. The element never loads it.
 - Group "help": the help's list, topics and Show me, after the menus (it counts what it adds to them). Its style rules load with it (`src/css-split.js`, `STYLE_GROUPS` in `build.js`).
-- Group "drag": drag and drop's library (@dnd-kit, pivotkit-react's `dnd-run.js`). Loaded right after the first render.
+- Group "drag": drag and drop's library (@dnd-kit, pivotkit-react's `dnd-run.js`). Loaded on the first pointer over, press on or focus of an item that drags.
 - A module behind a barrel lands wherever any importer of the barrel loads it.
 - So `barrelOff` drops two lines from pivotkit-core's `index.js` in the element's build.
 - `toEChartsOption`: the chart takes it from `pivotkit-core/chart`.

@@ -22,8 +22,9 @@ one copy of each. These dependencies come with the package:
 
 - pivotkit-core and pivotkit-report, as caret ranges. The report loads pivotkit-report for the HTML
   report, the SVG and printing.
-- `@dnd-kit/dom`, pinned exactly; its own dependencies come as caret ranges. The report loads it after
-  the first render, for drag and drop.
+- `@dnd-kit/dom`, pinned exactly; its own dependencies come as caret ranges. The report loads it for
+  drag and drop when a pointer or the focus first reaches a field, chip or header. Menus and "x"
+  move fields without it.
 
 | Peer | Range | Why it is a peer |
 | --- | --- | --- |
@@ -281,7 +282,7 @@ All props are listed in the [pivotkit-react reference](../reference/react.md).
 - `pivotkit-core/import`, with [`allowImport`](../reference/react.md#prop-allowimport), on the first
   use of loading data
 - `pivotkit-report`, on the first HTML report, SVG or print of the Export menu
-- `@dnd-kit/dom`, right after the first render
+- `@dnd-kit/dom`, on the first sign of a drag
 
 On the first chart it loads `./echarts.js` next to it. That file imports two things:
 

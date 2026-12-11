@@ -4,8 +4,11 @@
  * (drop there to remove).
  *
  * This module is in the first load and holds no drag library: the items and targets register here,
- * and dnd-run.js, the only module with @dnd-kit, loads after the first render and takes them over.
- * A keyboard drag started before it is there starts once it is.
+ * and dnd-run.js, the only module with @dnd-kit, loads on the first sign of a drag (a pointer over an
+ * item, a press on one, the focus on one) and takes them over. A press or a keyboard drag that comes
+ * before it carries on once it is there, while the pointer is down or the grip has the focus. Menus
+ * and "x" move fields without it. When it cannot load, the console says so once, and a later press
+ * or focus tries again after a pause (useDragLibrary).
  *
  * - The dragged item is drawn in an overlay above everything, so it is never cut off by a scrolling
  *   list; on a drop it moves to its new place, in --pk-duration.
@@ -41,7 +44,8 @@ const DragContext = createContext({
     shifts: NO_SHIFTS,
     /** @type {string | undefined} */ describedBy: undefined,
     /** @type {(id: string, event: KeyboardEvent) => void} */ startKeyboard: () => undefined,
-    /** @type {Map<string, HTMLElement>} */ grips: new Map()
+    /** @type {Map<string, HTMLElement>} */ grips: new Map(),
+    /** @type {(event: Event) => void} */ wake: () => undefined
 });
 
 /** The source being dragged, or null. */
@@ -108,12 +112,151 @@ function Overlay({ shown, moveRef, onGone, children }) {
     );
 }
 
+/** The events on an item that load dnd-run.js: a pointer over it, a press on it, the focus on it. */
+const WAKE_EVENTS = Object.freeze(["pointerover", "pointerdown", "focusin"]);
+
+/**
+ * @typedef {{ again: () => void }} Press
+ *   a press on an item before dnd-run.js was there: again() gives it to the drag, if the pointer is still down
+ */
+
+/**
+ * A press, kept until the pointer goes up: again() sends a press like it (the event as the new one's
+ * init: its pointer, buttons and place) to where it was, which the drag's pointer sensor takes as its
+ * start, so a drag that began before the library carries on.
+ * @param {PointerEvent} event
+ * @returns {Press}
+ */
+function pressOf(event) {
+    const target = /** @type {Element} */ (event.composedPath()[0]);
+    const doc = target.ownerDocument;
+    let down = true;
+    const up = (/** @type {Event} */ e) => {
+        // another pointer that goes up ends nothing
+        if (e instanceof PointerEvent && e.pointerId !== event.pointerId) {
+            return;
+        }
+        down = false;
+        doc.removeEventListener("pointerup", up, true);
+        doc.removeEventListener("pointercancel", up, true);
+    };
+    doc.addEventListener("pointerup", up, true);
+    doc.addEventListener("pointercancel", up, true);
+    return {
+        again: () => {
+            const still = down && target.isConnected;
+            up(event);
+            if (still) {
+                target.dispatchEvent(new PointerEvent("pointerdown", event));
+            }
+        }
+    };
+}
+
+/**
+ * @typedef {{ onStart: (id: string, data: any, box: DOMRect, keyboard: boolean) => void, onOver: (id: string | null, data: any) => void,
+ *   onMove: (by: { x: number, y: number }) => void, onEnd: (data: any, target: any, canceled: boolean, keyboard: boolean) => void }} DragEvents
+ */
+
+/**
+ * dnd-run.js and its manager, from the first sign of a drag on an item (wake) for as long as the
+ * report lives. What came before it carries on once its items have registered (in a microtask,
+ * dnd-run.js): a keyboard drag while its grip still has the focus, a press while the pointer is
+ * still down.
+ * @param {Map<string, HTMLElement>} grips
+ * @param {(manager: () => Drag | null) => DragEvents} events  what the manager's events do
+ */
+function useDragLibrary(grips, events) {
+    const [drag, setDrag] = useState(/** @type {Drag | null} */ (null));
+    const [wanted, setWanted] = useState(false);
+    // a keyboard drag asked for before dnd-run.js was there
+    const pending = useRef(/** @type {string | null} */ (null));
+    // a press on an item before dnd-run.js was there, while it lasts
+    const pressed = useRef(/** @type {Press | null} */ (null));
+    // after a failed load: how many failed, and the time from which a press or the focus tries again
+    const failed = useRef({ count: 0, after: 0 });
+    /** Whether a sign of a drag of `type` may load the library: after a failure, not a pointer passing over, and not too soon. */
+    const mayTry = useCallback((/** @type {string} */ type) => failed.current.count === 0 || (type !== "pointerover" && Date.now() >= failed.current.after), []);
+    const wake = useCallback((/** @type {Event} */ event) => {
+        if (!mayTry(event.type)) {
+            return;
+        }
+        if (event.type === "pointerdown") {
+            pressed.current = pressOf(/** @type {PointerEvent} */ (event));
+        }
+        setWanted(true);
+    }, [mayTry]);
+
+    useEffect(() => {
+        if (!wanted) {
+            return undefined;
+        }
+        let manager = /** @type {Drag | null} */ (null);
+        let live = true;
+        library.load().then(
+            (m) => {
+                if (live) {
+                    manager = m.createDrag(events(() => manager));
+                    setDrag(manager);
+                }
+            },
+            (error) => {
+                warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`);
+                // the next press or focus on an item tries again, after a pause that doubles with each
+                // failure (2 s up to a minute), so a missing file is not asked for on every move
+                const count = failed.current.count + 1;
+                failed.current = { count, after: Date.now() + Math.min(60_000, 1000 * 2 ** count) };
+                if (live) {
+                    // nothing carries on (lazy.js forgets a failed import; WebKit keeps a failed file a chunk
+                    // imports until the page reloads)
+                    pending.current = null;
+                    pressed.current = null;
+                    setWanted(false);
+                }
+            }
+        );
+        return () => {
+            live = false;
+            manager?.destroy();
+        };
+    }, [events, wanted]);
+
+    useEffect(() => {
+        if (!drag) {
+            return;
+        }
+        const id = pending.current;
+        const press = pressed.current;
+        pending.current = null;
+        pressed.current = null;
+        queueMicrotask(() => {
+            const grip = id ? grips.get(id) : null;
+            if (id && grip && activeIn(grip) === grip) {
+                drag.startKeyboard(id, new KeyboardEvent("keydown", { code: "Space" }));
+            }
+            press?.again();
+        });
+    }, [drag, grips]);
+
+    const startKeyboard = useCallback(
+        (/** @type {string} */ id, /** @type {KeyboardEvent} */ event) => {
+            if (drag) {
+                drag.startKeyboard(id, event);
+            } else if (mayTry(event.type)) {
+                pending.current = id;
+                setWanted(true);
+            }
+        },
+        [drag, mayTry]
+    );
+    return { drag, wake, startKeyboard };
+}
+
 /**
  * @param {{ labels: import("./labels.js").UiLabels, onDrop: (source: DragSource, target: DropTarget) => void,
  *   onDragStart?: (source: DragSource) => void, renderOverlay: (source: DragSource) => React.ReactNode, children: React.ReactNode }} props
  */
 export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children }) {
-    const [drag, setDrag] = useState(/** @type {Drag | null} */ (null));
     const [dragging, setDragging] = useState(/** @type {Dragging | null} */ (null));
     const [overlay, setOverlay] = useState(/** @type {{ source: DragSource, box: DOMRect, to: (() => Element | null) | null } | null} */ (null));
     const [said, setSaid] = useState("");
@@ -123,107 +266,66 @@ export function PivotDnd({ labels, onDrop, onDragStart, renderOverlay, children 
     const moveRef = useRef((/** @type {{ x: number, y: number }} */ by) => void by);
     // the drag under way, for the manager's events
     const current = useRef(/** @type {{ id: string, source: DragSource } | null} */ (null));
-    // a keyboard drag asked for before dnd-run.js was there
-    const pending = useRef(/** @type {string | null} */ (null));
     const props = useRef({ labels, onDrop, onDragStart });
     useEffect(() => {
         props.current = { labels, onDrop, onDragStart };
     });
 
-    // dnd-run.js after the first render; its manager lives as long as the report
-    useEffect(() => {
-        let manager = /** @type {Drag | null} */ (null);
-        let live = true;
-        library.load().then(
-            (m) => {
-                if (!live) {
-                    return;
-                }
-                manager = m.createDrag({
-                    onStart: (id, source, box, keyboard) => {
-                        current.current = { id, source };
-                        const places = source?.kind === "chip" && manager ? manager.placesOf(source.zone) : [];
-                        unstable_batchedUpdates(() => {
-                            setDragging({ id, source, box, keyboard, places, overId: null, over: null });
-                            setOverlay({ source, box, to: null });
-                            setSaid(announcementsOf(props.current.labels).start(source));
-                            props.current.onDragStart?.(source);
-                        });
-                    },
-                    onOver: (id, over) =>
-                        unstable_batchedUpdates(() => {
-                            setDragging((d) => (d ? { ...d, overId: id, over } : d));
-                            setSaid(announcementsOf(props.current.labels).over(current.current?.source, over));
-                        }),
-                    onMove: (by) => moveRef.current(by),
-                    onEnd: (source, over, canceled, byKeys) => {
-                        const a = announcementsOf(props.current.labels);
-                        const target = canceled ? null : targetOf(over);
-                        const id = current.current?.id ?? null;
-                        current.current = null;
-                        // one render for the drop and the end of the drag, also under a legacy root
-                        unstable_batchedUpdates(() => {
-                            setDragging(null);
-                            setSaid(canceled ? a.cancel(source) : a.end(source, over));
-                            setOverlay((o) => (o ? { ...o, to: () => (id && manager ? manager.elementOf(id) : null) } : o));
-                            if (source && target) {
-                                props.current.onDrop(source, target);
-                            }
-                        });
-                        if (byKeys && id) {
-                            // back to the grip of the item, if it is still there (a chip that moved within its zone);
-                            // a drag that a press or the focus outside the report ended leaves the focus there
-                            requestAnimationFrame(() => {
-                                const grip = grips.get(id);
-                                if (grip?.isConnected) {
-                                    grip.focus();
-                                }
-                            });
-                        }
+    /** What the manager's events do to the report. @type {(manager: () => Drag | null) => DragEvents} */
+    const events = useCallback(
+        (manager) => ({
+            onStart: (id, source, box, keyboard) => {
+                current.current = { id, source };
+                const places = source?.kind === "chip" ? (manager()?.placesOf(source.zone) ?? []) : [];
+                unstable_batchedUpdates(() => {
+                    setDragging({ id, source, box, keyboard, places, overId: null, over: null });
+                    setOverlay({ source, box, to: null });
+                    setSaid(announcementsOf(props.current.labels).start(source));
+                    props.current.onDragStart?.(source);
+                });
+            },
+            onOver: (id, over) =>
+                unstable_batchedUpdates(() => {
+                    setDragging((d) => (d ? { ...d, overId: id, over } : d));
+                    setSaid(announcementsOf(props.current.labels).over(current.current?.source, over));
+                }),
+            onMove: (by) => moveRef.current(by),
+            onEnd: (source, over, canceled, byKeys) => {
+                const a = announcementsOf(props.current.labels);
+                const target = canceled ? null : targetOf(over);
+                const id = current.current?.id ?? null;
+                current.current = null;
+                // one render for the drop and the end of the drag, also under a legacy root
+                unstable_batchedUpdates(() => {
+                    setDragging(null);
+                    setSaid(canceled ? a.cancel(source) : a.end(source, over));
+                    setOverlay((o) => (o ? { ...o, to: () => (id ? (manager()?.elementOf(id) ?? null) : null) } : o));
+                    if (source && target) {
+                        props.current.onDrop(source, target);
                     }
                 });
-                setDrag(manager);
-            },
-            (error) => warnOnce(`pivotkit: drag and drop did not load, fields move through their menus only: ${error instanceof Error ? error.message : String(error)}`)
-        );
-        return () => {
-            live = false;
-            manager?.destroy();
-        };
-    }, [grips]);
-
-    // a keyboard drag asked for before: once the items have registered (in a microtask, dnd-run.js),
-    // and only while its grip still has the focus
-    useEffect(() => {
-        const id = pending.current;
-        if (drag && id) {
-            pending.current = null;
-            queueMicrotask(() => {
-                const grip = grips.get(id);
-                if (grip && activeIn(grip) === grip) {
-                    drag.startKeyboard(id, new KeyboardEvent("keydown", { code: "Space" }));
+                if (byKeys && id) {
+                    // back to the grip of the item, if it is still there (a chip that moved within its zone);
+                    // a drag that a press or the focus outside the report ended leaves the focus there
+                    requestAnimationFrame(() => {
+                        const grip = grips.get(id);
+                        if (grip?.isConnected) {
+                            grip.focus();
+                        }
+                    });
                 }
-            });
-        }
-    }, [drag, grips]);
-
-    const startKeyboard = useCallback(
-        (id, event) => {
-            if (drag) {
-                drag.startKeyboard(id, event);
-            } else {
-                pending.current = id;
             }
-        },
-        [drag]
+        }),
+        [grips]
     );
+    const { drag, wake, startKeyboard } = useDragLibrary(grips, events);
     const gone = useCallback(() => setOverlay(null), []);
     const shifts = useMemo(() => {
         const s = dragging?.source;
         const over = dragging?.over;
         return dragging && s?.kind === "chip" && over?.kind === "chip" && over.zone === s.zone ? shiftsOf(dragging.places, s.index ?? 0, over.index) : NO_SHIFTS;
     }, [dragging]);
-    const value = useMemo(() => ({ drag, dragging, shifts, describedBy, startKeyboard, grips }), [drag, dragging, shifts, describedBy, startKeyboard, grips]);
+    const value = useMemo(() => ({ drag, dragging, shifts, describedBy, startKeyboard, grips, wake }), [drag, dragging, shifts, describedBy, startKeyboard, grips, wake]);
     return (
         <DragContext.Provider value={value}>
             {children}
@@ -253,10 +355,25 @@ const same = (a, b) => a === b || (Boolean(a) && Boolean(b) && Object.keys(a).le
  * @returns {(element: HTMLElement | null) => void}  the element's ref
  */
 function useEntity(kind, id, data, disabled = false) {
-    const { drag } = useContext(DragContext);
+    const { drag, wake } = useContext(DragContext);
     const node = useRef(/** @type {HTMLElement | null} */ (null));
     const entity = useRef(/** @type {any} */ (null));
     const first = useRef(data);
+    // until dnd-run.js is there, an item asks for it on the first sign of a drag
+    useEffect(() => {
+        const el = node.current;
+        if (drag || kind !== "draggable" || !el) {
+            return undefined;
+        }
+        for (const type of WAKE_EVENTS) {
+            el.addEventListener(type, wake);
+        }
+        return () => {
+            for (const type of WAKE_EVENTS) {
+                el.removeEventListener(type, wake);
+            }
+        };
+    }, [drag, kind, wake]);
     // in the commit that brings the manager, not after it: React 19 may run passive effects later,
     // and a Space on a grip in between found no item to drag and was lost
     useIsoLayoutEffect(() => {

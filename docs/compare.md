@@ -126,7 +126,8 @@ project's own docs name.
 - **Size**: PivotTable.js's core is 6.3 KB gzip by its README, without charts. Graphic Walker's FAQ
   names about 1.5 MB minified, roughly 400 KB gzip, with Vega-Lite. pivotkit's web component loads:
     - first: about 170 KiB gzip, with React inside
-    - right after the first render: the menus, about 64 KiB gzip, and drag and drop, about 32 KiB gzip
+    - right after the first render: the menus, about 64 KiB gzip
+    - on the first sign of a drag: drag and drop, about 32 KiB gzip
     - on the first chart: the chart's code, about 265 KiB gzip, ECharts with it
 
     Measured with `npm run size -w pivotkit-element` on CI's official Node 24 build on 2026-12-10. See
