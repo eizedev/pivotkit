@@ -4025,9 +4025,10 @@
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
-.pk-root [data-pk-guided]:focus-visible,
-.pk-root [data-pk-guided] :focus-visible {
-    outline: none;
+@media (forced-colors: none) {
+    .pk-root [data-pk-guided]:focus-visible {
+        outline: none;
+    }
 }
 
 /* the same ring over an element of the host page that an own question's "Show me" marks
