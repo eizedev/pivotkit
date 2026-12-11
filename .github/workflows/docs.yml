@@ -71,7 +71,7 @@ jobs:
           tag="$(git describe --tags --abbrev=0 --match 'pivotkit-*@*' origin/main)" || { echo "::error::no release tag on main"; exit 1; }
           echo "Building $tag (the run was started by the release $STARTED_BY)"
           git checkout --quiet --detach "refs/tags/$tag"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - name: Install
