@@ -10,8 +10,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- Bundles pivotkit-react 0.16.0. pivotkit-core 0.14.0 and pivotkit-report 0.10.0 stay. Nothing
-  changes for a page that loads the element: it brings drag and drop's library with it.
+- Bundles pivotkit-react 0.16.0. pivotkit-core 0.14.0 and pivotkit-report 0.10.0 stay. The element
+  brings drag and drop's library with it. A page that copies `dist/` file by file, not as a whole,
+  adds `dist/chunks/dnd-run-*.js`; without it, fields do not drag.
 - Bundles `@dnd-kit/dom` 0.5.3 instead of `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0, as
   pivotkit-react does. It loads right after the first render, as the new load group "drag"
   (32.1 KiB gzip, budget 32.1 KiB). The first load is 13.8 KiB gzip smaller, 170.0 KiB instead of
