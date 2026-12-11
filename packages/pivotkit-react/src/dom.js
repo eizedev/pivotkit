@@ -77,6 +77,15 @@ export function activeIn(node) {
 }
 
 /**
+ * Focuses the report an element is in. A click that disables or removes its own button (Undo with no
+ * step left, a status note's Undo) would drop the focus to the page, outside the report and its keys.
+ * @param {Element | null | undefined} el
+ */
+export function focusReportOf(el) {
+    /** @type {HTMLElement | null | undefined} */ (el?.closest(".pk-root"))?.focus({ preventScroll: true });
+}
+
+/**
  * Whether an event happened inside one of the elements, across shadow root boundaries.
  * @param {Event} event
  * @param {Array<Element | null | undefined>} elements

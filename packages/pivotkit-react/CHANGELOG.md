@@ -29,6 +29,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- Ctrl+Shift+Z, Ctrl+Y and Ctrl+Z (Cmd on a Mac) work again after a click on **Undo** or **Redo**
+  that takes its last step, and after a click on a status note's **Undo** or **×**. The focus
+  dropped to the page, outside the report's keys; it now goes to the report
+  ([#1274](https://github.com/eizedev/pivotkit/issues/1274)).
 - Dragging a field under React 18's legacy `ReactDOM.render`, as PowerShell Universal mounts the
   report, no longer makes the browser report "ResizeObserver loop completed with undelivered
   notifications" ([#1130](https://github.com/eizedev/pivotkit/issues/1130)).

@@ -4,7 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { DARK_TOKENS, LIGHT_TOKENS } from "pivotkit-report";
-import { chipMenu, chips, drag, expect, expectChartType, openLevel, openSaveAs, tableRows, test, toolbar } from "./fixtures.js";
+import { chipMenu, chips, drag, expect, expectChartType, openLevel, openSaveAs, tableRows, test, TEXTS, toolbar } from "./fixtures.js";
 import { rgb } from "./report-contrast.js";
 
 test.describe("building a report", () => {
@@ -76,15 +76,54 @@ test.describe("building a report", () => {
         await page.goto("?data=sales");
         await page.getByRole("button", { name: "Remove Country" }).click();
         await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        // the click undoes the last step and disables Undo: the focus stays in the report, so its keys work
         await page.getByTestId("undo").click();
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        await expect(page.getByTestId("undo")).toBeDisabled();
         await expect(page.locator(".pk-toasts")).toContainText("Undone: Country removed");
-        await toolbar(page, "redo");
+        await page.keyboard.press("ControlOrMeta+Shift+z");
         await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
-        await page.locator(".pk-status").click();
         await page.keyboard.press("ControlOrMeta+z");
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        // the same for Redo
+        await toolbar(page, "redo");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await expect(page.getByTestId("redo")).toBeDisabled();
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        // by keyboard: Undo keeps the focus while it has a step left, then the report takes it
+        await page.getByRole("button", { name: "Remove Country" }).click();
+        await page.getByRole("button", { name: "Remove Region" }).click();
+        await expect.poll(() => chips(page, "rows")).toEqual([]);
+        await page.getByTestId("undo").focus();
+        await page.keyboard.press("Enter");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await expect(page.getByTestId("undo")).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        await expect(page.locator(".pk-root")).toBeFocused();
+        // the report's own key on a focused button that it disables: Ctrl+Shift+Z on Redo
+        await page.getByTestId("redo").focus();
         await page.keyboard.press("ControlOrMeta+Shift+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await expect(page.getByTestId("redo")).toBeEnabled();
+        await page.keyboard.press("ControlOrMeta+Shift+z");
+        await expect.poll(() => chips(page, "rows")).toEqual([]);
+        await expect(page.locator(".pk-root")).toBeFocused();
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        // a status note's buttons go with the note: its Undo, then its x
+        await page.getByRole("button", { name: "Remove Country" }).click();
+        await page.locator(".pk-toasts").getByRole("button", { name: TEXTS.undo }).click();
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        await page.keyboard.press("ControlOrMeta+y");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await page.locator(".pk-toast").last().getByRole("button", { name: TEXTS.close }).click();
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        await page.keyboard.press("ControlOrMeta+y");
         await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
         await toolbar(page, "reset");
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
