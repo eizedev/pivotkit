@@ -15,7 +15,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - Bundles `@dnd-kit/dom` 0.5.3 instead of `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0, as
   pivotkit-react does. It loads right after the first render, as the new load group "drag"
   (32.1 KiB gzip, budget 32.1 KiB). The first load is 13.8 KiB gzip smaller, 170.0 KiB instead of
-  183.8 KiB, and its budget falls from 183.9 to 170.3 KiB. A page loads about 16 KiB gzip more in
+  183.8 KiB, and its budget falls from 183.9 to 170.3 KiB. A page loads about 18 KiB gzip more in
   all, after the first render: @dnd-kit/core and @dnd-kit/sortable were about 15.7 KiB
   ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
 
