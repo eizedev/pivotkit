@@ -1,7 +1,7 @@
 /*
  * Loading data in the browser (allowImport). The import UI (import-host.jsx) loads on first use (the
- * Data menu, a file dragged over the report, the empty report's button) and renders the file input,
- * the drop overlay and the preview; "Load data" there replaces the data shown (import-steps.js). The
+ * Data menu, a file dragged over the report, a paste on it, the empty report's button) and renders the
+ * file input, the drop overlay and the preview; "Load data" there replaces the data shown (import-steps.js). The
  * report keeps only the state, which the import UI works on through one object (`api`, ImportApi):
  * useImport holds that state, useImportApi builds the object once the report's other parts are there.
  */
@@ -9,11 +9,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { importNow, loadImport } from "./lazy-import.js";
+import { keepsOwnKeys } from "./report-keys.js";
 
 /**
  * @param {object | null} imported  the file's data shown (use-shown-data.js), null for the host's
+ * @param {boolean} allowed  allowImport: without it the report takes no file, no paste and has no Load data…
  */
-export function useImport(imported) {
+export function useImport(imported, allowed) {
     // the file being read (the import dialog), a file dragged over the report
     const [job, setJob] = useState(/** @type {import("./import-host.jsx").ImportJob | null} */ (null));
     const [dragging, setDragging] = useState(false);
@@ -35,6 +37,8 @@ export function useImport(imported) {
     const apiNow = useRef(/** @type {any} */ (null));
     // rendered at once: the empty report's "Load data…" clicks the file input the module renders
     const load = useCallback(() => loadImport().then((m) => (flushSync(() => setMod(() => m)), m)), []);
+    /** The import UI could not be loaded: said as a menu that could not load is. */
+    const failed = () => apiNow.current?.announce(apiNow.current.labels.menuFailed, { tone: "error" });
     /** A file dragged over the report and dropped: counted in and out of its parts, then read. */
     const fileDrag = (/** @type {React.DragEvent} */ e) => {
         if (!Array.prototype.includes.call(e.dataTransfer?.types ?? [], "Files")) {
@@ -48,9 +52,39 @@ export function useImport(imported) {
             load().then((m) => files && m.startFiles(apiNow.current, files), () => undefined);
         }
     };
+    // the first paste while the import UI loads: the result shows the report's skeleton meanwhile
+    const [pasting, setPasting] = useState(false);
+    /**
+     * Ctrl+V or Cmd+V on the report: the clipboard's text opens the preview, as a file does
+     * (import-host.jsx: startText), whose progress shows at once. A field or the preview keeps its
+     * paste (keepsOwnKeys), so does the open preview: another paste does nothing there, nor while the
+     * first paste loads the import UI. The clipboard is read now, as it is empty once the event is over.
+     */
+    const paste = (/** @type {React.ClipboardEvent<HTMLElement>} */ e) => {
+        const text = e.clipboardData?.getData("text/plain") ?? "";
+        if (e.defaultPrevented || keepsOwnKeys(e.target) || !text.trim()) {
+            return;
+        }
+        e.preventDefault();
+        if (pasting) {
+            return;
+        }
+        const html = e.clipboardData.getData("text/html");
+        // the first paste: the skeleton takes the result's place, so a focus in it goes to the report
+        if (!mod) {
+            if (/** @type {any} */ (e.target).closest?.(".pk-result")) {
+                e.currentTarget.focus({ preventScroll: true });
+            }
+            setPasting(true);
+        }
+        load()
+            .then((m) => m.startText(apiNow.current, text, html), failed)
+            .finally(() => setPasting(false));
+    };
     return {
         mod,
         job,
+        pasting,
         setJob,
         dragging,
         fileInput,
@@ -60,7 +94,8 @@ export function useImport(imported) {
         afterData: (/** @type {(() => void) | null} */ run) => void (afterSheet.current = run),
         /** The import UI's view of the report from this render on (useImportApi). */
         keepApi: (/** @type {any} */ api) => void (apiNow.current = api),
-        fileDrag,
+        /** The report root's handlers of a file dragged over it and of a paste on it; none without allowImport. */
+        rootEvents: allowed ? { onDragEnter: fileDrag, onDragOver: fileDrag, onDragLeave: fileDrag, onDrop: fileDrag, onPaste: paste } : null,
         /** Undo (true) or Redo of a data step, once the import UI is loaded. */
         moveData: mod ? (/** @type {boolean} */ back) => mod.moveData(apiNow.current, back) : null,
         /**
@@ -75,8 +110,8 @@ export function useImport(imported) {
          * @returns {"switch" | "missing" | "none"}
          */
         viaSheet: (made, name, then) => (imported && mod ? mod.openOnSheet(apiNow.current, made, name, then) : "none"),
-        /** The empty report's "Load data…": the file input, once the import UI is here. */
-        pickLater: (/** @type {() => void} */ failed) => load().then((m) => m.pickFile(fileInput.current), failed)
+        /** The empty report's "Load data…": the file input, once the import UI is here; none without allowImport. */
+        pickLater: allowed ? () => void load().then((m) => m.pickFile(fileInput.current), failed) : undefined
     };
 }
 

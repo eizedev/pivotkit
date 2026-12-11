@@ -31,7 +31,7 @@ checks it), and measure the budgets again.
 
 The first load holds only the first render and what a click outside a menu does at once.
 
-- The first render: table, header sort, toolbar, zones, field list, notices, skeleton, drag and drop.
+- The first render: table, header sort, toolbar, zones, field list, notices, skeleton.
 - A click outside a menu: a commit with its status note, Undo, reading a link at start.
 - Work after a click in a menu goes into pivotkit-react's `menus.js`.
 - What only a drawn chart needs goes into `echarts.js`.
@@ -52,6 +52,7 @@ The first load holds only the first render and what a click outside a menu does 
 - Group "report": HTML report, SVG and printing. Loaded on first use.
 - Group "template": print template CSS. The element never loads it.
 - Group "help": the help's list, topics and Show me, after the menus (it counts what it adds to them). Its style rules load with it (`src/css-split.js`, `STYLE_GROUPS` in `build.js`).
+- Group "drag": drag and drop's library (@dnd-kit, pivotkit-react's `dnd-run.js`). Loaded on the first pointer over, press on or focus of an item that drags.
 - A module behind a barrel lands wherever any importer of the barrel loads it.
 - So `barrelOff` drops two lines from pivotkit-core's `index.js` in the element's build.
 - `toEChartsOption`: the chart takes it from `pivotkit-core/chart`.

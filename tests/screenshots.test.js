@@ -1,6 +1,6 @@
 // The docs' screenshots (docs/assets/screenshots): every picture is shown somewhere, comes as a light
 // and a dark one, and is shown with alt text and the fragment that picks it for its theme
-// (#only-light, #only-dark), so the site shows one of the two (AGENTS.md, "Pages and screenshots").
+// (#only-light, #only-dark), so the site shows one of the two (docs/AGENTS.md, "Pages and screenshots").
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -43,4 +43,17 @@ test("a shown screenshot exists, has alt text and on the docs site the fragment 
         .filter((s) => !existsSync(new URL(`${DIR}/${s.file}`, root)) || s.alt.trim() === "" || (s.page.startsWith("docs/") && s.fragment !== `#only-${/-(light|dark)\.\w+$/.exec(s.file)?.[1]}`))
         .map((s) => `${s.page}: ${s.file}${s.fragment}`);
     assert.deepEqual(wrong, []);
+});
+
+// scripts/screenshot-changes.js plans each picture's shot by its name ("chart-tooltip-dark.png" is the
+// shot "chart-tooltip"): a picture no shot takes would be planned and never taken. The pictures taken
+// by hand are listed here, with the place that says how
+const HAND_MADE = ["xlsx-result"]; // scripts/docs-screenshots.js, header
+test("every screenshot is taken by a shot of docs-screenshots.js or is a listed picture taken by hand", () => {
+    const script = readFileSync(new URL("scripts/docs-screenshots.js", root), "utf8");
+    const shots = new Set([...script.slice(script.indexOf("const SHOTS = [")).matchAll(/^\s*(?:\{ )?name: "([a-z0-9-]+)"/gm)].map((m) => m[1]));
+    assert.ok(shots.size > 50, `only ${shots.size} shots found in SHOTS and REPORT_SHOTS`);
+    for (const name of HAND_MADE) assert.match(script, new RegExp(`${name}-light\\.png`), `${name} is no longer described as taken by hand`);
+    const names = files.map((f) => f.replace(/-(light|dark)\.\w+$/i, ""));
+    assert.deepEqual([...new Set(names.filter((n) => !shots.has(n) && !HAND_MADE.includes(n)))], []);
 });

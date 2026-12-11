@@ -2,7 +2,7 @@
 // over the columns its icon alone), in the same fill as its chip and its mark in the field list; the
 // values stay the lowest column level; the header cells keep their scope, the empty corner names the
 // fields on each axis; a sort mark stands behind the name of every header that sorts: on the sorted
-// header (a custom order too) the sorted chip's arrow in --pk-sort-arrow (the accent), on the others
+// header (a custom order and a field's name sorted by a value too) the sorted chip's mark in --pk-sort-arrow (the accent), on the others
 // an up-down mark in --pk-sort-arrow-rest. The zones' colours keep 4.6:1 on the header and 3:1 on
 // their fills, a chip's controls 3:1 on its fill: measured as the browser draws them, light and dark, wide and narrow,
 // in English and German.
@@ -128,8 +128,9 @@ test.describe("the table's header names its fields by zone (#920)", () => {
             expect(least.arrowAtRest).toBeGreaterThanOrEqual(3);
             expect(least.arrowAtRest).toBeLessThan(Infinity);
             expect(least.arrowSorted).toBeGreaterThanOrEqual(3);
-            // with two row fields a header sorts the innermost one, so Team's sort by the value is no header's
-            if (layout.view.rows.length === 1) expect(least.arrowSorted).toBeLessThan(Infinity);
+            // Team's sort by the value shows on a header in every layout: on the value's name with Team
+            // alone in Rows, on Team's own name with Category inside it (#1087)
+            expect(least.arrowSorted).toBeLessThan(Infinity);
             test.info().annotations.push({ type: "contrast", description: JSON.stringify(Object.fromEntries(Object.entries(least).map(([k, v]) => [k, Number(v.toFixed(2))]))) });
         });
     }
@@ -165,19 +166,23 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         expect(heard.columns).toEqual(expect.arrayContaining(["P1 Critical", "Chat", "Count of Ticket"]));
     });
 
-    test("the sort mark: behind the name, on the sorted header the sorted chip's arrow in the sort colour; up and down in grey on every other header that sorts", async ({ page }) => {
+    test("the sort mark: behind the name, on the sorted headers the sorted chip's mark in the sort colour; up and down in grey on every other header that sorts", async ({ page }) => {
         await open(page, LAYOUTS[0].view);
         const table = page.getByTestId("pivot-table");
-        const sorted = table.locator("thead .pk-th-sort.pk-sorted");
-        await expect(sorted).toHaveCount(1);
-        await expect(sorted).toHaveText("Count of Ticket");
+        // Team, sorted by the value: the value's name and Team's own name show it (#1219)
+        await expect(table.locator("thead .pk-th-sort.pk-sorted")).toHaveText(["Team", "Count of Ticket"]);
+        const field = table.locator("thead .pk-th-sort.pk-sorted", { hasText: "Team" });
+        await expect(field.locator(".pk-th-arrow")).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
+        const sorted = table.locator("thead .pk-th-sort.pk-sorted", { hasText: "Count of Ticket" });
         // the order in words is the button's description, not its name: the name heads every cell below
         await expect(sorted).toHaveAccessibleName("Count of Ticket");
-        // and, as the tooltip says, what the next click does
-        await expect(sorted).toHaveAccessibleDescription("sorted Largest Count of Ticket first. Sort by Count of Ticket: smallest first");
-        await expect(sorted).toHaveAttribute("title", "Sort by Count of Ticket: smallest first");
+        // its order, then what the next click does: the same text as the tooltip
+        await expect(sorted).toHaveAccessibleDescription("Sorted: largest Count of Ticket first. Click: smallest Count of Ticket first");
+        await expect(sorted).toHaveAttribute("title", "Sorted: largest Count of Ticket first. Click: smallest Count of Ticket first");
         // a reader that skips aria-description still hears the order from the header cell itself
-        await expect(table.locator("thead th", { has: page.locator(".pk-th-sort.pk-sorted") })).toHaveAttribute("aria-sort", "descending");
+        const cellOf = (text) => table.locator("thead th", { has: page.locator(".pk-th-sort.pk-sorted", { hasText: text }) });
+        await expect(cellOf("Count of Ticket")).toHaveAttribute("aria-sort", "descending");
+        await expect(cellOf("Team")).toHaveAttribute("aria-sort", "other");
         const arrow = sorted.locator(".pk-th-arrow");
         await expect(arrow).toBeVisible();
         // the sort colour is the accent by default (#920)
@@ -189,6 +194,7 @@ test.describe("the table's header names its fields by zone (#920)", () => {
         // one glyph for one order: the chip of Team, sorted by the value, draws the same arrow in the same colour
         const glyph = page.locator('[data-zone="rows"] .pk-chip .pk-sort-glyph');
         expect(await glyph.locator("path").getAttribute("d")).toBe(await arrow.locator("path").getAttribute("d"));
+        expect(await field.locator(".pk-th-arrow path").getAttribute("d")).toBe(await arrow.locator("path").getAttribute("d"));
         const look = (loc) => loc.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).strokeWidth]);
         expect(await look(glyph)).toEqual(await look(arrow));
         // every other header that sorts: an up-down mark at rest, so a reader sees that it sorts, in the
@@ -253,10 +259,17 @@ test.describe("the table's header names its fields by zone (#920)", () => {
             for (const sort of [[{ field: "Team", by: "value", order: "desc" }], [{ field: "Team", by: "custom", items: ["Server", "Network"] }]]) {
                 await open(page, { rows: ["Team"], cols: ["Priority"], values: [count], sort }, { theme });
                 const rest = await tokenColor(page, "--pk-sort-arrow-rest");
+                // by a value, Team's name and the value's name are sorted (#1219); a custom order Team's name
+                const marks = table.locator("thead .pk-th-sort.pk-sorted .pk-th-arrow");
+                await expect(marks, theme).toHaveCount(sort[0].by === "value" ? 2 : 1);
                 // the default: the accent of the theme
-                await expect(table.locator("thead .pk-th-sort.pk-sorted .pk-th-arrow"), theme).toHaveCSS("color", await tokenColor(page, "--pk-accent"));
+                for (const mark of await marks.all()) {
+                    await expect(mark, theme).toHaveCSS("color", await tokenColor(page, "--pk-accent"));
+                }
                 await page.addStyleTag({ content: ".pk-root { --pk-sort-arrow: #dc2626; }" });
-                await expect(table.locator("thead .pk-th-sort.pk-sorted .pk-th-arrow"), theme).toHaveCSS("color", red);
+                for (const mark of await marks.all()) {
+                    await expect(mark, theme).toHaveCSS("color", red);
+                }
                 await expect(glyph, theme).toHaveCSS("color", red);
                 const others = table.locator("thead .pk-th-sort:not(.pk-sorted) .pk-th-arrow");
                 expect(await others.count()).toBeGreaterThan(1);
@@ -268,12 +281,13 @@ test.describe("the table's header names its fields by zone (#920)", () => {
     test("one glyph for one state: the chip and the table's header agree for no sort, A to Z, Z to A, by a value and a custom order", async ({ page }) => {
         const cases = [
             ["no sort", [], null],
-            ["A to Z", [{ field: "Team", by: "label", order: "asc" }], "Team"],
-            ["Z to A", [{ field: "Team", by: "label", order: "desc" }], "Team"],
-            ["by a value", [{ field: "Team", by: "value", order: "desc" }], "Count of Ticket"],
+            ["A to Z", [{ field: "Team", by: "label", order: "asc" }], ["Team"]],
+            ["Z to A", [{ field: "Team", by: "label", order: "desc" }], ["Team"]],
+            // by a value: on Team's name and on the value's name (#1219)
+            ["by a value", [{ field: "Team", by: "value", order: "desc" }], ["Team", "Count of Ticket"]],
             // a custom order, as listed and reversed: a list beside the arrow of its direction, on both
-            ["custom", [{ field: "Team", by: "custom", items: ["Server", "Network"] }], "Team"],
-            ["custom reversed", [{ field: "Team", by: "custom", order: "desc", items: ["Server", "Network"] }], "Team"]
+            ["custom", [{ field: "Team", by: "custom", items: ["Server", "Network"] }], ["Team"]],
+            ["custom reversed", [{ field: "Team", by: "custom", order: "desc", items: ["Server", "Network"] }], ["Team"]]
         ];
         const glyphs = new Map();
         const table = page.getByTestId("pivot-table");
@@ -287,21 +301,23 @@ test.describe("the table's header names its fields by zone (#920)", () => {
                 continue;
             }
             await expect(sorted, name).toHaveText(header);
-            const arrow = sorted.locator(".pk-th-arrow");
-            await expect(arrow, name).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
             await expect(glyph, name).toHaveCount(1);
-            const d = await arrow.locator("path").getAttribute("d");
-            expect(await glyph.locator("path").getAttribute("d"), name).toBe(d);
+            const d = await glyph.locator("path").getAttribute("d");
+            for (const arrow of await sorted.locator(".pk-th-arrow").all()) {
+                await expect(arrow, name).toHaveCSS("color", await tokenColor(page, "--pk-sort-arrow"));
+                expect(await arrow.locator("path").getAttribute("d"), name).toBe(d);
+            }
             glyphs.set(name, d);
         }
-        // A to Z and a value's smallest first share a glyph, as Z to A and largest first do; a custom
-        // order either way round has a glyph of its own
-        expect(new Set(glyphs.values()).size).toBe(4);
+        // one glyph for one order: a sort by a value has bars beside its arrow, so largest first does
+        // not read as Z to A (#1087); a custom order either way round has a glyph of its own
+        expect(new Set(glyphs.values()).size).toBe(5);
+        expect(glyphs.get("by a value")).not.toBe(glyphs.get("Z to A"));
         expect(glyphs.get("custom reversed")).not.toBe(glyphs.get("custom"));
         // the custom order says so to a screen reader, on the chip, on the header cell and on its button
-        await expect(page.getByTestId("chip-menu-Team")).toHaveAccessibleName(/sorted Custom order, reversed/);
+        await expect(page.getByTestId("chip-menu-Team")).toHaveAccessibleName(/sorted custom order, reversed/);
         await expect(table.locator("thead th", { has: page.locator(".pk-th-sort") }).filter({ hasText: "Team" })).toHaveAttribute("aria-sort", "other");
-        await expect(sorted).toHaveAccessibleDescription("sorted Custom order, reversed. Sort Team: A to Z");
+        await expect(sorted).toHaveAccessibleDescription("Sorted: custom order, reversed. Click: A to Z");
     });
 
     test("a zone's fill is one colour in the field area, the field list and the table; a filter's chip and the type icons stay neutral", async ({ page }) => {

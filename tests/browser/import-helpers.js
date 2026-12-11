@@ -30,6 +30,9 @@ export async function dropFiles(page, target, files, { drop = true, expectOverla
     await expect(page.getByTestId("drop-overlay")).toHaveCount(0);
 }
 
+/** The paste key as the report writes it on this platform: ⌘V on a Mac, else `ctrl` ("Ctrl+V", German "Strg+V"). */
+export const pasteKey = (page, ctrl = "Ctrl+V") => page.evaluate((c) => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘V" : c), ctrl);
+
 /** The field names of the field list. */
 export const fieldNames = (scope) => scope.locator(".pk-field-list [data-field]").evaluateAll((els) => els.map((e) => e.getAttribute("data-field")));
 

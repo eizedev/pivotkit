@@ -65,7 +65,7 @@ import { useMenus } from "./use-menus.js";
 import { usePivotResult } from "./use-pivot-result.js";
 import { usePlacing } from "./use-placing.js";
 import { useReportLabels } from "./use-report-labels.js";
-import { useReportSize } from "./use-report-size.js";
+import { useReportSize, useSizeClass } from "./use-report-size.js";
 import { useSavedViews } from "./use-saved-views.js";
 import { useShareLink } from "./use-share-link.js";
 import { useKeepData, useShownData } from "./use-shown-data.js";
@@ -75,7 +75,7 @@ import { tipsShown, useActivity } from "./use-tips.js";
 import { useUnusedNotes } from "./use-unused-notes.js";
 import { useViewHistory } from "./use-view-history.js";
 import { useViewLoading } from "./use-view-loading.js";
-import { useZoneFold } from "./use-zone-fold.js";
+import { useZoneFold, zonesStart } from "./use-zone-fold.js";
 import { warnOnce } from "./warn-once.js";
 import { isEmptyView } from "./view-ops.js";
 import { DragChip, Zones } from "./zones.jsx";
@@ -261,14 +261,21 @@ function useTipsTable() {
  * @param {import("./index.js").PivotReportProps & { silent?: boolean, slow?: any, failed?: import("./use-server-rows.js").LiveRows | null }} props
  *   slow: server-module.js, once loading the server's rows takes a while (its words over the skeleton)
  */
-function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto", height = 640, className, label, silent = false, slow = null, failed = null }) {
+function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto", height = 640, className, label, view, defaultView, zones, silent = false, slow = null, failed = null }) {
     const root = useRef(/** @type {HTMLDivElement | null} */ (null));
     const labelsKey = JSON.stringify(customLabels ?? null);
     const labels = useMemo(() => resolveLabels(locale, JSON.parse(labelsKey)), [locale, labelsKey]);
     const themeName = useResolvedTheme(theme, root);
+    const { size, short } = useSizeClass(root);
+    // the zones folded where the report will start them folded (use-zone-fold.js): the host's
+    // `zones`, else a low report whose start view places a field. A guess: a view from a link or the
+    // browser's store, fields the data lacks, and open zones too high for the box are not known yet
+    const start = view ?? defaultView;
+    const placed = ["rows", "cols", "values"].some((zone) => Array.isArray(start?.[zone]) && start[zone].length > 0);
+    const folded = zonesStart(zones) ?? (short && placed);
     return (
-        <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
-            {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full text={silent ? "" : labels.loadingReport} />}
+        <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} data-pk-size={size} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
+            {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full folded={folded} text={silent ? "" : labels.loadingReport} />}
             {slow && !silent && !failed ? <slow.SlowLine labels={labels} /> : null}
         </div>
     );
@@ -333,7 +340,7 @@ function Report(props) {
     const announce = useCallback((/** @type {string} */ text, /** @type {{ action?: { label: string, run: () => void }, tone?: "error" }} */ extra = {}) => push({ text, ...extra }), [push]);
     const data = useShownData(props, host);
     const { encoded, limits, imported } = data;
-    const imp = useImport(imported);
+    const imp = useImport(imported, allowImport);
     const history = useViewHistory({ encoded, view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, limits, outsideNote: host.baseLabels.steps.outside, orderOf: host.orderOf, dataKey: imported ? imported.key : 0, initial: data.kept?.history });
     const view = history.view;
     const labels = useReportLabels(host.baseLabels, host.info, encoded, view);
@@ -370,9 +377,8 @@ function Report(props) {
     const results = resultSteps({ view, commit, announce, labels, locale, result: pivot.result, outer: pivot.outer, folding: pivot.folding });
     const layerValue = useMemo(() => ({ layer, size }), [layer, size]);
     const focusReport = () => root.current?.focus({ preventScroll: true });
-    const onDrag = allowImport ? imp.fileDrag : undefined;
     // the start screen of an empty view: saved views to try and, with allowImport, a file to load
-    const startScreen = { templates: saved.entries, onTemplate: loads.openTemplate, onLoad: allowImport ? () => imp.pickLater(() => announce(labels.menuFailed, { tone: "error" })) : undefined, noData: allowImport && fields.fields.length === 0 };
+    const startScreen = { templates: saved.entries, onTemplate: loads.openTemplate, onLoad: imp.pickLater, noData: allowImport && fields.fields.length === 0 };
     return (
         <div
             ref={root}
@@ -391,10 +397,8 @@ function Report(props) {
             // a click anywhere in the report focuses it, so the undo and redo shortcuts work
             tabIndex={-1}
             onKeyDown={reportKeys({ big, layer, open: drawer.open || Boolean(drill.drill) || Boolean(placing.filterTarget), undo: steps.undo, redo: steps.redo })}
-            onDragEnter={onDrag}
-            onDragOver={onDrag}
-            onDragLeave={onDrag}
-            onDrop={onDrag}
+            // a file dropped on the report, data pasted on it
+            {...imp.rootEvents}
         >
             <LiveBanner live={props.live} labels={labels} locale={locale} />
             <LayerContext.Provider value={layerValue}>
@@ -408,7 +412,7 @@ function Report(props) {
                             <ReportToolbar view={view} labels={labels} size={size} shown={shown} empty={empty} exportData={exportData} history={history} data={data} steps={steps} loads={loads} saved={saved} share={link.context} exporting={exporting} chartReady={pivot.chartShown && chart.ready} drawer={drawer} dismissed={dismissed} dataMenu={allowImport ? { api } : null} help={helpParts} fields={fields} />
                             <Zones view={view} types={fields.types} labels={labels} commit={commit} encoded={encoded} locale={fields.dateLocale} onSwap={results.onSwap} id={zonesId} folded={fold.folded} onFold={() => fold.setFolded(!fold.folded)} defaultsOf={fields.defaultsOf} infoOf={fields.infoOf} titleOf={fields.titleOf} earlier={history.earlier} explain={dismissed.explainZones} showInfo={dismissed.showFieldInfo} adding={placing.adding} />
                             <AboveResult labels={labels} view={view} types={fields.types} context={pivot.context} narrow={drawer.narrow} enlarged={big.enlarged} hint={pivot.tableOnScreen && view.values.length ? hintId : null} link={link} notes={notes} tips={tips} onTipDismiss={dismissed.dismiss} focusReport={focusReport} />
-                            <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} />
+                            <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening || imp.pasting} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} />
                             {/* the status notes at the bottom edge of what is on screen of the report */}
                             <div className="pk-toast-dock">
                                 <Toasts toasts={toasts} dismiss={dismiss} pause={pause} closeLabel={labels.close} />

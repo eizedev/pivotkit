@@ -6,6 +6,20 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.10.0` (was `^0.9.0`) and `pivotkit-server` `^0.10.0` (was `^0.9.0`).
+  Install pivotkit-server and pivotkit-mcp 0.10.0 in one command ([update](https://pivotkit.eize.dev/getting-started/upgrading/#update-global)).
+
+## [0.9.0] - 2026-12-07
+
+### Changed
+
+- Depends on `pivotkit-server` `^0.9.0` (was `^0.8.0`). Install pivotkit-server and pivotkit-mcp
+  0.9.0 in one command ([update](https://pivotkit.eize.dev/getting-started/upgrading/#update-global)).
+
 ## [0.8.0] - 2026-12-01
 
 ### Added
@@ -418,7 +432,9 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.8.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.0...HEAD
+[0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.9.0...pivotkit-mcp@0.10.0
+[0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.8.0...pivotkit-mcp@0.9.0
 [0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.1...pivotkit-mcp@0.8.0
 [0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.0...pivotkit-mcp@0.7.1
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.6.0...pivotkit-mcp@0.7.0

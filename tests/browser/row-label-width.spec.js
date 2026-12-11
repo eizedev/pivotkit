@@ -1,15 +1,19 @@
 // Row labels and field names take the room the report has (#584). When the table fits, a row label,
 // a field name in the corner and a value's name keep their natural width, on one line. Only a table
-// wider than the report caps them, and then they share the room the value columns leave. A word
-// breaks only when it alone is wider than that cap. A virtual table (300 body rows and more) cuts a
-// label instead of wrapping it, so there the check is that nothing is cut while the table fits.
+// wider than the report caps them, and then they share the room the value columns leave. A row
+// label's word stays whole while a value column still shows beside the labels: its column takes the
+// word's width (#1088). A virtual table (300 body rows and more) cuts a label instead of wrapping it,
+// so there the check is that nothing is cut while the table fits, and that a phone still cuts it.
 //
 // The data is a CSV with camelCase column names, as a service's export has them, dropped onto the
 // playground. The fields go into the zones through their menus, as a person does it. The report's
 // font is Arial, or Liberation Sans, which has Arial's widths (Linux CI): the widths the cases are
 // sized for are the same on every machine.
+import { toViewFile } from "pivotkit-core";
+import { encodeViewLink } from "pivotkit-core/link";
 import { chips, expect, pinFont, test } from "./fixtures.js";
 import { dropFiles } from "./import-helpers.js";
+import { mountReport } from "./chart/report.js";
 
 const SERVICES = ["paymentGateway", "customerPortal", "inventorySync", "notificationHub", "identityProvider", "searchIndex"];
 /** Longer service names: with them the five label columns are wider than the report at 1440 px. */
@@ -102,6 +106,14 @@ function tableBox(page) {
     });
 }
 
+/** Whether the first value column (a body row's first value cell) lies whole inside the table's box. */
+const firstValueInBox = (page) =>
+    page.evaluate(() => {
+        const wrap = document.querySelector(".pk-table-wrap").getBoundingClientRect();
+        const cell = document.querySelector(".pk-table tbody td").getBoundingClientRect();
+        return cell.left >= wrap.left - 0.5 && cell.right <= wrap.right + 0.5;
+    });
+
 test.describe("at 1440 x 900", () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -162,8 +174,11 @@ test.describe("at 1440 x 900", () => {
         expect(labelsWide).toBeLessThanOrEqual(box.wrap * 0.45);
         const labels = await labelLayout(page);
         expect(labels.filter((l) => l.broken.length > 0).map((l) => `${l.text}: ${l.broken}`)).toEqual([]);
-        // the cap bites: a long service name gets less than its natural width and wraps
-        expect(labels.filter((l) => LONG_SERVICES.includes(l.text) && l.lines > 1).length).toBeGreaterThan(0);
+        // a value column still shows beside the labels, so a long one-word service name stays whole
+        // instead of breaking inside the word (#1088); the cap is the 45 % above
+        const services = labels.filter((l) => LONG_SERVICES.includes(l.text));
+        expect(services.length).toBeGreaterThan(0);
+        expect(services.filter((l) => l.lines > 1 || l.cut).map((l) => l.text)).toEqual([]);
     });
 });
 
@@ -181,6 +196,47 @@ test.describe("at 390 x 844 (a phone)", () => {
         expect(box.table).toBeGreaterThan(box.wrap - 24);
         const labels = await labelLayout(page);
         expect(labels.filter((l) => l.broken.length > 0).map((l) => `${l.text}: ${l.broken}`)).toEqual([]);
+    });
+
+    test("a row label's word longer than its share stays whole: the column takes the word's width (#1088)", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const view = { version: 2, rows: ["Team", "Category"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }] };
+        await page.goto(`?data=tickets&lang=de#pivot-playground=${encodeViewLink(toViewFile(view, {}, { link: true }))}`);
+        await pinFont(page);
+        await expect(page.locator(".pk-table tbody th.pk-rowHeader").first()).toBeVisible();
+        await settled(page);
+        // capped: the table is wider than the phone, and the cap is narrower than "Applications"
+        const box = await tableBox(page);
+        expect(box.table).toBeGreaterThan(box.wrap);
+        const label = (await labelLayout(page)).find((l) => l.text === "Applications");
+        expect(label).toMatchObject({ lines: 1, cut: false });
+        expect(await firstValueInBox(page)).toBe(true);
+    });
+
+    // the fallback of #1088; main passes it too, a whole word without the condition fails it
+    test("a row label's word so long that whole it would push the first value column out: it breaks, and the value stays in view (#1088)", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await report(page, servicesCsv(48, 24, 4, LONG_SERVICES), { rows: ["serviceName", "deploymentRegion"] });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await settled(page);
+        await expect(page.locator(".pk-table[data-pk-words]")).toHaveCount(0);
+        const labels = await labelLayout(page);
+        expect(labels.filter((l) => LONG_SERVICES.includes(l.text) && l.lines > 1).length).toBeGreaterThan(0);
+        expect(await firstValueInBox(page)).toBe(true);
+    });
+
+    // a guard: main passes it too; a min-content width for every table would fail it
+    test("guard: a virtual table on a phone keeps a row label on one line, cut with an ellipsis, not widened to its word", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const view = { version: 2, rows: ["Team", "Ticket"], cols: ["Priority"], values: [{ field: "Ticket", agg: "count" }] };
+        await page.goto(`?data=tickets&lang=de#pivot-playground=${encodeViewLink(toViewFile(view, {}, { link: true }))}`);
+        await pinFont(page);
+        await expect(page.locator(".pk-table.pk-virtual")).toHaveCount(1);
+        await settled(page);
+        const label = page.locator(".pk-table tbody th.pk-rowHeader .pk-th-text", { hasText: "Applications" }).first();
+        const shown = await label.evaluate((el) => ({ overflow: getComputedStyle(el).textOverflow, cut: el.scrollWidth > el.clientWidth + 1, title: el.closest("th").getAttribute("title") }));
+        expect(shown).toEqual({ overflow: "ellipsis", cut: true, title: "Applications" });
+        expect((await labelLayout(page)).find((l) => l.text === "Applications").lines).toBe(1);
     });
 
     test("one short row field and a long value name: the name wraps only between words and takes the room the table has", async ({ page }) => {
@@ -224,7 +280,7 @@ test("the choice settles at every width: no state flips back and forth while the
                     const table = document.querySelector(".pk-table");
                     let changes = 0;
                     const mo = new MutationObserver((list) => (changes += list.length));
-                    mo.observe(table, { attributes: true, attributeFilter: ["data-pk-labels", "style"] });
+                    mo.observe(table, { attributes: true, attributeFilter: ["data-pk-labels", "data-pk-words", "style"] });
                     setTimeout(() => {
                         mo.disconnect();
                         done({ changes, state: table.getAttribute("data-pk-labels") ?? "capped" });
@@ -256,4 +312,78 @@ test("a new font size alone (a host's --pk-font-size) decides again: natural or 
     // back: natural again
     await style.evaluate((el) => el.remove());
     await expect.poll(state).toEqual({ labels: "natural", scrolls: false });
+});
+
+// A host card narrower than the window (#1223): PowerShell Universal's card of about 307 px in a 390 px
+// window, its text 14px. Up to two levels of capped row labels share what the first value column
+// leaves, also when that is less than their least width: the first value column lies whole inside the
+// scroll box. More levels keep the least width, and so do labels left less than 2em: the table then
+// scrolls sideways.
+test.describe("in a narrow host card on a phone", () => {
+    const teams = ["Service Desk", "Workplace", "Network", "Server", "Database", "Security", "Applications"];
+    const customers = ["Harbor Clinic", "Northfield Logistics", "Riverside Retail", "Summit Airlines", "Lakeside Bank", "Meadow Works"];
+    const priorities = ["P1 Critical", "P2 High", "P3 Medium", "P4 Low"];
+    const rows = Array.from({ length: 420 }, (_, i) => ({ Ticket: `INC-${100000 + i}`, Team: teams[i % teams.length], Customer: customers[(i * 5) % customers.length], Priority: priorities[(i * 3) % priorities.length] }));
+
+    /** Mounts the report of Count of Ticket by `fields` in a card `width` px wide; returns its table. */
+    async function card(page, fields, width = 307) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("pages/host.html");
+        await pinFont(page);
+        await page.addStyleTag({ content: `#card { width: ${width}px; font-size: 14px; }` });
+        await mountReport(page, { id: "card", rows, view: { rows: fields, values: [{ field: "Ticket", agg: "count" }] }, height: 700 });
+        const table = page.locator("#card .pk-table");
+        await expect(table.locator("tbody td").first()).toBeVisible();
+        await settled(page);
+        return table;
+    }
+
+    /** Whether the first value column lies whole inside the scroll box's visible width (its client width, without the scroll bar's gutter). */
+    const firstValueInside = (table) =>
+        table.evaluate((t) => {
+            const box = t.closest(".pk-table-wrap");
+            const left = box.getBoundingClientRect().left;
+            const cell = t.tBodies[0].querySelector("td").getBoundingClientRect();
+            return cell.left >= left - 0.5 && cell.right <= left + box.clientWidth + 0.5;
+        });
+
+    /** The narrowest row label's cap, in em: a label shorter than it keeps its natural width. */
+    const narrowestCap = (table) =>
+        table.evaluate((t) => Math.min(...[...t.tBodies[0].rows[0].querySelectorAll("th.pk-rowHeader .pk-th-content")].map((el) => parseFloat(getComputedStyle(el).maxWidth) / parseFloat(getComputedStyle(el).fontSize))));
+
+    /** The table's state: data-pk-labels ("capped" without it), and whether data-pk-tight is set. */
+    const stateOf = (table) => table.evaluate((t) => ({ labels: t.getAttribute("data-pk-labels") ?? "capped", tight: t.hasAttribute("data-pk-tight") }));
+
+    // 307 and 320 px: the labels give up their least width (tight); 360 px: the table fits with its
+    // labels wrapped between words ("share"), no caps needed
+    for (const [width, state] of [[307, { labels: "capped", tight: true }], [320, { labels: "capped", tight: true }], [360, { labels: "share", tight: false }]]) {
+        test(`rows Team and Customer in a card of ${width} px: the first value column lies whole inside the scroll box (#1223)`, async ({ page }) => {
+            const table = await card(page, ["Team", "Customer"], width);
+            await expect.poll(() => firstValueInside(table)).toBe(true);
+            expect(await stateOf(table)).toEqual(state);
+        });
+    }
+
+    test("one level, rows Team in a card of 307 px: the first value column lies whole inside the scroll box", async ({ page }) => {
+        const table = await card(page, ["Team"]);
+        await expect.poll(() => firstValueInside(table)).toBe(true);
+    });
+
+    // a guard: main passes it too; labels that give up their least width at any depth would fail it
+    test("guard: three levels of row labels keep their least width of 5.5em", async ({ page }) => {
+        const table = await card(page, ["Team", "Customer", "Priority"]);
+        await expect.poll(() => narrowestCap(table)).toBeGreaterThanOrEqual(5.5 - 0.05);
+    });
+
+    // at 220 px the first value column would leave the labels less than 2em: unreadable, so they keep
+    // their least width and the table scrolls. The room depends on the scroll bar's gutter: 15 px where
+    // scroll bars take room (Chromium here), none with overlay scroll bars (Firefox and WebKit here and
+    // in CI). At 240 px the latter leave the labels exactly 2em, so the labels rightly share the room
+    // there; at 220 px every engine leaves them less
+    test("a card of 220 px: the row labels keep their least width of 5.5em", async ({ page }) => {
+        const table = await card(page, ["Team", "Customer"], 220);
+        await expect.poll(() => narrowestCap(table)).toBeGreaterThanOrEqual(5.5 - 0.05);
+        expect(await stateOf(table)).toEqual({ labels: "capped", tight: false });
+        expect(await firstValueInside(table)).toBe(false);
+    });
 });

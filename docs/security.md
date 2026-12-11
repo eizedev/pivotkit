@@ -128,10 +128,10 @@ Some addresses only appear in output. pivotkit never requests them:
 - `$schema` and `$id` in view files and JSON Schemas
 - the `type` of a REST error, which names its entry in the [REST reference](reference/rest.md)
 - documentation links in messages, on the MCP server's start page and in its OAuth metadata
-- **Read more in the docs** in the report's help, which a click opens in a new tab, without a referrer
+- **Read more in the docs** and **Documentation** in the report's help, which a click opens in a new tab, without a referrer
 
-The last three name pivotkit.eize.dev by default. The report's [`docsUrl`](reference/react-layout.md#help) (`docs-url`)
-and the servers' [`branding.docsUrl`](reference/branding.md#docs) name your own address, or none.
+The last three name pivotkit.eize.dev by default. The report's [`docsUrl`](reference/react-layout.md#help) (`docs-url`),
+its [`helpLink`](reference/react-layout.md#help) (`help-link`) and the servers' [`branding.docsUrl`](reference/branding.md#docs) name your own address, or none.
 
 The `User-Agent` header of each request:
 
@@ -877,12 +877,12 @@ latest release, from the reader's browser. pivotkit in your app makes no such re
 ## Dependencies
 
 - pivotkit-core has one runtime dependency: [fflate](https://github.com/101arrowz/fflate) for the XLSX
-  zip.
+  zip and the compressed view links.
 - pivotkit-xlsx depends on pivotkit-core, fflate and [read-excel-file](https://www.npmjs.com/package/read-excel-file)
   (MIT); `dist/` bundles read-excel-file, saxen and fflate, licenses in `dist/THIRD_PARTY_LICENSES.txt`.
   It reads with read-excel-file's universal entry, not the ones that bring worker-f and unzipper-esm.
-- pivotkit-react depends on pivotkit-core and @dnd-kit. React, ReactDOM and ECharts come from your
-  app, so their security updates stay with you.
+- pivotkit-react depends on pivotkit-core, pivotkit-report and @dnd-kit/dom. React, ReactDOM and
+  ECharts come from your app, so their security updates stay with you.
 - pivotkit-element bundles everything it needs and has no runtime dependency. The licenses of the
   bundled packages are in its `dist/THIRD_PARTY_LICENSES.txt`.
 - Beside pivotkit's own packages, pivotkit-cli and pivotkit-server bring ECharts, pivotkit-server [jose](https://github.com/panva/jose)

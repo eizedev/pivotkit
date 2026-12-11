@@ -280,7 +280,7 @@ test("a low report (520 px) folds its zones under their heading; the heading row
     // released once Filters shows it takes the drop, as drag() in fixtures.js does (#416)
     await expect(filters).toHaveClass(/\bpk-over\b/);
     await page.mouse.up();
-    // dnd-kit swallows clicks for 50 ms after a drag ends; a person is slower
+    // @dnd-kit swallows the click that ends a drag; a person is slower
     await page.waitForTimeout(100);
     await expect(page.getByTestId("zones-sub")).toHaveText(/Filters: Channel/);
     // the heading row opens them; it stays, so the focus stays on it (from the keyboard: WebKit does

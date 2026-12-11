@@ -6,8 +6,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { filesUnder, root } from "./source-files.js";
 
-/** The docs site's source; docs/playground/ is the built live demo, not pages. */
+/** The docs site's source. */
 export const DOCS = join(root, "docs");
+
+/**
+ * Whether a Markdown file under docs/ ("use/filters.md") is a page of the site: docs/playground/ is
+ * the built live demo, and docs/AGENTS.md holds the rules for the pages (exclude_docs in
+ * zensical.toml says the same to the site build). sitePages() and scripts/growth.js use it.
+ * @param {string} path  relative to docs/, with forward slashes
+ */
+export const isSitePage = (path) => !path.startsWith("playground/") && path !== "AGENTS.md";
 
 /** A path relative to `base`, with forward slashes. */
 const posix = (base, path) => relative(base, path).split(sep).join("/");
@@ -20,7 +28,7 @@ const posix = (base, path) => relative(base, path).split(sep).join("/");
 export function sitePages(docs = DOCS) {
     return filesUnder(docs, (name) => name.endsWith(".md"))
         .map((path) => posix(docs, path))
-        .filter((path) => !path.startsWith("playground/"))
+        .filter(isSitePage)
         .sort();
 }
 

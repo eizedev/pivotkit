@@ -3,7 +3,7 @@
 // Collapse all only when they change something, the grip of a field, sort, top N and value conditions by a
 // chosen value. Every test fails without its feature.
 import { decodeViewLink, encodeViewLink } from "pivotkit-core/link";
-import { chipMenu, chips, expect, openLevel, openRules, openSaveAs, openZones, tableRows, test, toolbar } from "./fixtures.js";
+import { animationsSettled, chipMenu, chips, expect, openLevel, openRules, openSaveAs, openZones, tableRows, test, textOf, toolbar } from "./fixtures.js";
 
 /**
  * Picks only the given item in an open filter (the popover or a menu's Filter level): "Only" shows on
@@ -192,6 +192,38 @@ test.describe("clearing text fields", () => {
     });
 });
 
+test("a long text pasted into the field search: the search field and its no-match note stay inside the panel, the note at most three lines", async ({ page }) => {
+    await page.goto("?data=sales");
+    const search = page.getByTestId("field-search");
+    const hint = page.locator(".pk-field-list ~ .pk-hint");
+    /** Whether an element's box lies inside the panel's, and the panel does not overflow. */
+    const inPanel = (el) => {
+        const panel = /** @type {HTMLElement} */ (el.closest(".pk-panel"));
+        const box = el.getBoundingClientRect();
+        const outer = panel.getBoundingClientRect();
+        return box.left >= outer.left && box.right <= outer.right && box.bottom <= outer.bottom && panel.scrollHeight <= panel.clientHeight;
+    };
+    /** The note's height in lines, and whether it and the search field stay inside the panel. */
+    const measure = async () => {
+        await animationsSettled(page);
+        return {
+            lines: await hint.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))),
+            inside: (await hint.evaluate(inPanel)) && (await search.evaluate(inPanel)),
+        };
+    };
+    // a short search: the whole note, on one line
+    await search.fill("zzz");
+    await expect(hint).toHaveText(textOf("noFieldMatch", { query: "zzz" }));
+    expect(await measure()).toEqual({ lines: 1, inside: true });
+    // a pasted JSON array of thousands of characters, with spaces, and one long word without any
+    const json = JSON.stringify(Array.from({ length: 80 }, (_, i) => ({ id: i, name: `Region ${i}`, revenue: i * 1000 })));
+    for (const pasted of [json, "x".repeat(3000)]) {
+        await search.fill(pasted);
+        await expect(hint).toContainText(pasted);
+        expect(await measure()).toEqual({ lines: 3, inside: true });
+    }
+});
+
 test.describe("the field list's menu", () => {
     test("Add to Filters opens the field's filter: Cancel places nothing, Apply places it with the choice, and it keeps the filter on Rows", async ({ page }) => {
         await page.goto("?data=sales");
@@ -305,7 +337,7 @@ test("a total that would change nothing is off and says why, in English and in G
     await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Needs two or more fields in Columns.");
     await page.goto("?data=sales&lang=de");
     await toolbar(page, "table-settings");
-    await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Braucht zwei oder mehr Felder in Spalten.");
+    await expect(page.getByTestId("total-colSubtotals-reason")).toHaveText("Braucht zwei oder mehr Felder im Bereich Spalten.");
     await expect(page.getByText("Teilergebnisse der Spalten")).toBeVisible();
 });
 
@@ -341,7 +373,7 @@ test.describe("sort, top N and value conditions by a chosen value", () => {
         await expect(menu.getByTestId("sort-value-desc-1")).toHaveText("Largest Sum of Revenue first");
         await expect(menu.getByTestId("sort-value-asc-1")).toHaveText("Smallest Sum of Revenue first");
         await menu.getByTestId("sort-value-asc-1").click();
-        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted Smallest Sum of Revenue first");
+        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted smallest Sum of Revenue first");
         const rows = await regionRows(page);
         const revenues = rows.map((r) => r[2]);
         expect(revenues).toEqual([...revenues].sort((a, b) => a - b));

@@ -13,7 +13,7 @@ import { valueLabel } from "../src/names.js";
 import { de } from "../src/unused-texts-de.js";
 import { en, unusedItem, unusedItems } from "../src/unused-texts.js";
 import { UNUSED_TEXTS_OF, loadUnused, unusedNow, unusedTexts } from "../src/unused-load.js";
-import { partOf, stillApplies, unusedNotes } from "../src/unused-keep.js";
+import { partOf, stillApplies, unusedNotes, warningLines } from "../src/unused-keep.js";
 import { keys } from "./helpers.js";
 
 const data = encode(SALES);
@@ -76,7 +76,7 @@ test("an issue's line names the value, the field or the part of the view it is a
         "Chart: the legend position “left” is unknown - the default is used"
     ]);
     assert.equal(line(issues[1], raw, LABELS.de, de), "Quakes: die Farbskala braucht zwei oder drei Farben - die Standardfarben werden verwendet");
-    assert.equal(line(issues[0], raw, LABELS.de, de), "Planet: die Daten haben kein Feld mit diesem Namen - es wird in Zeilen weggelassen");
+    assert.equal(line(issues[0], raw, LABELS.de, de), "Planet: die Daten haben kein Feld mit diesem Namen - es wird im Bereich Zeilen weggelassen");
 });
 
 test("a target line that is no number has its line: the setting by name, in English and German (#48)", () => {
@@ -205,4 +205,20 @@ test("a loaded view's issues become lines, all but a template's own name and des
     // the same keys anywhere else are lines like every other unknown key
     const nested = [{ path: "chart.name", message: "unknown key", code: "unknownKey" }];
     assert.equal(unusedNotes(nested, raw).length, 1);
+});
+
+test("one fieldLabels clash is one line: computePivot's issue for the view shown does not repeat the view given's (#729)", () => {
+    const raw = { rows: ["Region"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }], fieldLabels: { Region: "Product" } };
+    const { view, issues } = normalize(raw, data);
+    const given = { notes: unusedNotes(issues, raw), loaded: view };
+    // the label stays in the view, so the view shown reports it again
+    const again = normalize(view, data).issues;
+    assert.deepEqual([issues.map((i) => i.code), again.map((i) => i.code)], [["labelTaken"], ["labelTaken"]]);
+    const lines = warningLines(given, view, again);
+    assert.deepEqual(lines.map((n) => "issue" in n && n.issue.path), ["fieldLabels.Region"]);
+    // an issue of the result's own is a line of its own, after the view given's
+    const own = { path: "formatting.locale", message: "unknown locale", code: "unknownLocale", severity: "warning" };
+    assert.deepEqual(warningLines(given, view, [...again, own]).map((n) => "issue" in n && n.issue.path), ["fieldLabels.Region", "formatting.locale"]);
+    // a host's view without lines of its own: the result's issues alone
+    assert.deepEqual(warningLines({ notes: [], loaded: null }, view, again).map((n) => "issue" in n && n.issue.code), ["labelTaken"]);
 });

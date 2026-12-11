@@ -2,7 +2,7 @@
 // is, reachable by mouse, keyboard and touch, in the exports; and a report without them exactly as
 // before. Every test here fails without its feature.
 import { readFile } from "node:fs/promises";
-import { chips, expect, test } from "./fixtures.js";
+import { chips, expect, test, TEXTS } from "./fixtures.js";
 
 test.describe("without descriptions", () => {
     test("non-date fields without descriptions have no i; dates have computed context", async ({ page }) => {
@@ -53,7 +53,8 @@ test.describe("descriptions of the real data", () => {
         await expect(pop).toBeVisible();
         await page.keyboard.press("Enter");
         const link = page.locator(".pk-info-pop a");
-        await expect(link).toHaveText("Learn more");
+        // it opens a new tab: its name says so in words (#1245)
+        await expect(link).toHaveAccessibleName(`${TEXTS.learnMore} ${TEXTS.newTab}`);
         await expect(link).toHaveAttribute("href", "https://data.worldbank.org/indicator/SP.POP.TOTL");
         await expect(link).toHaveAttribute("rel", /noopener/);
         await expect(link).toHaveAttribute("target", "_blank");
@@ -86,6 +87,10 @@ test.describe("descriptions of the real data", () => {
         await page.getByTestId("chip-menu-Sum of Population").click();
         const menuInfo = page.locator(".pk-chip-menu").getByTestId("menu-info");
         await expect(menuInfo).toHaveAccessibleDescription(/Population, total/);
+        // the link at the menu's top says too that it opens a new tab (#1245)
+        await menuInfo.click();
+        await expect(page.locator(".pk-info-pop a")).toHaveAccessibleName(`${TEXTS.learnMore} ${TEXTS.newTab}`);
+        await page.keyboard.press("Escape");
         await page.keyboard.press("Escape");
         await page.getByTestId("chip-menu-Region").click();
         await expect(menuInfo).toHaveAccessibleName("About Region");

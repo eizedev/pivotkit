@@ -284,13 +284,13 @@ export const en = {
         integer: "Whole number",
         currency: "Currency",
         percent: "Percent",
-        compact: "Compact (1.2K)",
+        compact: "Compact",
         bytes: "Bytes (KB, MB)",
         "duration:h": "Duration from hours",
         "duration:s": "Duration from seconds"
     },
     // more words the search finds a format by
-    formatKeywords: { "number:0": "whole integer" },
+    formatKeywords: { "number:0": "whole integer", compact: "short thousand K million M" },
     conditional: "Highlight",
     conditionalNone: "None",
     // Highlight › Colour scale: its colours, low to high
@@ -413,7 +413,8 @@ export const en = {
         drag: "Pick up a field or chip, and drop it",
         close: "Close a menu, a panel or a tip",
         fields: "In the field list: up and down between fields, left and right to a field's drag handle, its “i” and its menu",
-        fieldMenu: "Open the menu of the field in focus"
+        fieldMenu: "Open the menu of the field in focus",
+        paste: "Paste cells or lines copied from Excel, Google Sheets or a text file as the report's data"
     },
     valueLabels: "Value labels",
     valueLabelNames: { auto: "Automatic", off: "Off", value: "Value", percent: "Percent", both: "Value and percent" },

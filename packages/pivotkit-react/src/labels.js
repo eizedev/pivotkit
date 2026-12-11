@@ -11,9 +11,15 @@
 import { GROUPING_NAMES, PLURAL_CATEGORIES, PivotkitError, REPORT_LABELS, ROW_COUNT_TEXTS, pluralForm } from "pivotkit-core";
 
 /**
+ * First-load texts a language may leave out; the report then uses another one.
+ * @typedef {object} FirstLoadExtras
+ * @property {string} [inZones]  a field in two or more zones, {zone} their names joined; without it `inZone`
+ */
+
+/**
  * Every text of the UI: these and the menus' (menu-labels.js, loaded with the menus; a type import
  * only, so they stay out of the first load).
- * @typedef {typeof en & import("./menu-labels.js").MenuTexts & { unused?: import("./unused-texts.js").UnusedTexts, dataImport?: import("./import-labels.js").ImportTexts, server?: import("./server-labels.js").ServerTexts }} UiLabels
+ * @typedef {typeof en & FirstLoadExtras & import("./menu-labels.js").MenuTexts & { unused?: import("./unused-texts.js").UnusedTexts, dataImport?: import("./import-labels.js").ImportTexts, server?: import("./server-labels.js").ServerTexts }} UiLabels
  *   `unused`: the texts of a view's unused parts (unused-texts.js), loaded when a view has such parts;
  *   `dataImport`: those of loading data (import-labels.js), loaded with the import UI; a host's of
  *   both are kept aside as the menus' are; `server`: those of a report with a server (server-labels.js),
@@ -65,6 +71,11 @@ export const en = {
     // screen reader text after a chip's name
     stateFiltered: "filtered",
     stateSorted: "sorted {order}",
+    // a sort by a value as stateSorted's order, mid-sentence
+    stateValueDesc: "largest {value} first",
+    stateValueAsc: "smallest {value} first",
+    stateCustom: "custom order",
+    stateCustomDesc: "custom order, reversed",
     toolbar: "Report toolbar",
     table: "Table",
     chart: "Chart",
@@ -98,18 +109,23 @@ export const en = {
     zonesTitle: "Fields in the report",
     zonesHint: "Drag fields into Filters, Columns, Rows and Values, or use Add in each one.",
     layoutEmpty: "No fields placed yet",
+    // folded, where the line of fields would be cut: how many are placed
+    layoutCount: { one: "{count} field", other: "{count} fields" },
     // at the end of the toolbar: its help first, then the buttons that do not fit
     more: "More",
     // the help's button after More ("?" alone where the toolbar is short of room)
     helpButton: "How do I…?",
     // the Views menu: the saved views (the host's templates) and sharing
     views: "Views",
-    // loading data (allowImport): the Data button, its dot while a file's data is shown, the empty report
+    // loading data (allowImport): the Data button, its dot while a file's or pasted data is shown, the empty report
     data: "Data",
-    dataLoaded: "Data from a file",
+    dataLoaded: "Your own data",
     loadData: "Load data…",
     emptyLoad: "Or load your own data: drop a file onto the report, or",
     emptyDrop: "Drop a file onto the report, or",
+    emptyPaste: "Or copy cells in Excel, click the report and press {keys}.",
+    // the Ctrl key in shortcuts, such as Ctrl+Z on Undo and {keys} above; on a Mac the report shows ⌘
+    ctrlKey: "Ctrl+",
     emptyNoData: "Load data to start",
     exportLabel: "Export",
     // the button beside the tabs Table and Chart: the settings of the view shown
@@ -132,6 +148,8 @@ export const en = {
     headerSortDesc: "Sort by {value}: largest first",
     headerSortAsc: "Sort by {value}: smallest first",
     headerSorted: "{field} sorted: {order}",
+    // the tooltip of a sorted header: its order, then the next click's (stateValueDesc's wording)
+    headerSortedHint: "Sorted: {order}. Click: {next}",
     units: {
         year: "Year", yearQuarter: "Quarter", yearMonth: "Month", yearWeek: "Week", day: "Day",
         quarter: "Quarter of year", month: "Month of year", week: "Week of year", weekday: "Weekday", hour: "Hour of day",
@@ -299,6 +317,8 @@ export const en = {
     // field descriptions (fieldDefaults)
     aboutField: "About {field}",
     learnMore: "Learn more",
+    // after a link that opens a new tab, for screen readers only
+    newTab: "(opens in a new tab)",
     dragInstructions: "To pick up a field, press space or enter. The left and right arrow keys move it within a zone, up and down to the zone above or below. Press space or enter to drop it, escape to cancel. Every field and chip also has a menu with the same moves.",
     dragStart: "Picked up {field}.",
     dragOverAt: "{field} is over {zone}, position {position} of {count}.",
@@ -687,5 +707,11 @@ export function resolveLabels(locale, custom) {
     const own = withLegacyTips(custom);
     // the host's entries this language has no text for here (the menus' texts): kept aside under
     // MENU_TEXTS, merged and checked when the menus load (menu-labels.js)
-    return /** @type {UiLabels} */ ({ ...merge(base, own), [MENU_TEXTS]: isObject(own) ? own : {} });
+    const out = merge(base, own);
+    // a text a language may leave out (FirstLoadExtras): merge() keeps only the base's keys, so a
+    // host's own language on English keeps its inZones here (#1146)
+    if (isObject(own) && typeof own.inZones === "string") {
+        out.inZones = own.inZones;
+    }
+    return /** @type {UiLabels} */ ({ ...out, [MENU_TEXTS]: isObject(own) ? own : {} });
 }

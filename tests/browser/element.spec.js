@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { test as plain } from "@playwright/test";
 import { encodeViewLink } from "pivotkit-core/link";
-import { capturePrint, expect, openSaveAs, test, toolbar, twoFrames, watchConsole } from "./fixtures.js";
+import { capturePrint, drag, expect, openSaveAs, test, toolbar, twoFrames, watchConsole } from "./fixtures.js";
 
 const wanted = process.env.PIVOTKIT_REACT === "19" ? /^19\./ : /^18\./;
 
@@ -522,8 +522,11 @@ test.describe("lifecycle", () => {
         const third = (await cycle(), await cycle());
         expect(first.closed.observers).toBe(baseline.observers);
         expect(third.closed).toEqual(first.closed);
-        // React listens for selectionchange on the document once per document, for every root after it
-        expect(first.closed.listeners.filter((l) => !baseline.listeners.includes(l)).every((l) => l === "document:selectionchange")).toBe(true);
+        // once per page, kept for every report after it: React's selectionchange on the document, and
+        // @dnd-kit's empty touchmove listener on the window (not passive), added once per window for its
+        // pointer drags (PointerSensor); the third cycle above checks that neither grows
+        const once = ["document:selectionchange", "window:touchmove"];
+        expect(first.closed.listeners.filter((l) => !baseline.listeners.includes(l)).every((l) => once.includes(l))).toBe(true);
     });
 });
 
@@ -664,6 +667,26 @@ test.describe("keyboard and focus inside the shadow root", () => {
         await page.keyboard.press("ControlOrMeta+z");
         await expect.poll(() => zone(page, "#sales", "rows")).toEqual(["Region", "Country"]);
     });
+});
+
+test("with a start view set, fields drag by mouse and by keyboard without an error: the element's defaultView is no window to the drag library", async ({ page }) => {
+    await page.goto("pages/element-csp.html");
+    const el = page.locator("#strict");
+    await expect(el.locator(".pk-root")).toBeVisible();
+    await expect.poll(() => zone(page, "#strict", "rows")).toEqual(["Region", "Country"]);
+    await drag(page, el.locator('[data-zone="rows"] .pk-chip[data-chip="Country"]'), el.locator('[data-zone="cols"]'));
+    // the middle of Columns: before or after Category
+    await expect.poll(() => zone(page, "#strict", "cols").then((c) => c.toSorted())).toEqual(["Category", "Country"]);
+    // by keyboard, from the grip: Region up from Rows to Columns
+    await el.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle').focus();
+    await page.keyboard.press("Space");
+    await expect(el.getByTestId("drag-status")).toHaveText("Region is over Rows, position 1 of 1.");
+    await page.keyboard.press("ArrowUp");
+    await expect(el.getByTestId("drag-status")).toHaveText("Region is over Columns, at the end.");
+    await page.keyboard.press("Space");
+    await expect.poll(() => zone(page, "#strict", "cols").then((c) => c.at(-1))).toBe("Region");
+    expect(await zone(page, "#strict", "rows")).toEqual([]);
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
 });
 
 // Not the shared fixture: this test provokes one violation on purpose, to show that the policy is

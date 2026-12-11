@@ -42,6 +42,15 @@ export function useFormName() {
  */
 export const layerOpen = (layer) => Boolean(layer && [...layer.children].some((c) => !c.classList.contains("pk-origin")));
 
+/** True on a Mac, an iPhone or an iPad, where shortcuts take ⌘. */
+const apple = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+/** How the shortcuts write their modifier key: "⌘" on a Mac, an iPhone or an iPad, else the language's Ctrl key. */
+export const modKey = (ctrl = "Ctrl+") => (apple() ? "⌘" : ctrl);
+
+/** The modifier key as aria-keyshortcuts names it, in every language: "Meta+" where modKey is ⌘, else "Control+". */
+export const ariaModKey = () => (apple() ? "Meta+" : "Control+");
+
 /** Elements that can take the focus (by Tab or not: tabStops says which Tab stops at). */
 export const FOCUSABLE = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])";
 
@@ -65,6 +74,15 @@ export function rootOf(node) {
  */
 export function activeIn(node) {
     return rootOf(node)?.activeElement ?? null;
+}
+
+/**
+ * Focuses the report an element is in. A click that disables or removes its own button (Undo with no
+ * step left, a status note's Undo) would drop the focus to the page, outside the report and its keys.
+ * @param {Element | null | undefined} el
+ */
+export function focusReportOf(el) {
+    /** @type {HTMLElement | null | undefined} */ (el?.closest(".pk-root"))?.focus({ preventScroll: true });
 }
 
 /**

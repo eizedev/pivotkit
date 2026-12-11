@@ -70,7 +70,8 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 | `zoneInfo` | `zone-info` | `"on"` or `"off"` |  | The same for the "i" next to the zone titles. |
 | `settingInfo` | `setting-info` | `"on"` or `"off"` |  | The same for the "i" next to the settings that need explaining ("Show explanations"). |
 | `help` | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More. `"more"`: the entry in More only. `"false"`: none, and More keeps Help with the tips' switches and the keyboard shortcuts. As the React prop [`help`](react-layout.md#help). |
-| `docsUrl` | `docs-url` | `string`, `false` or a function | the pivotkit docs | Where the help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), `"false"` for none, or as a property a function of the topic's id that returns the URL. An own question's `docs` wins over it. |
+| `docsUrl` | `docs-url` | `string`, `false` or a function | the pivotkit docs | Where the help's "Read more in the docs" links go: a base URL (the page's path and anchor follow it), `"false"` for none, or as a property a function of the topic's id that returns the URL, `undefined` for that question's default link, or `null` for none. An own question's `docs` wins over it. |
+| `helpLink` | `help-link` | `string`, `false` or `{ url?, text? }` | `docs-url`'s base | The link to the documentation below the help's list: an address, `"false"` for none, or as a property `{ url, text }` with a text of its own. Without it, it follows `docs-url`. As the React prop [`helpLink`](react-layout.md#help). |
 | `helpTopics` |  | `{ builtIn?, own? }` | every built-in question | The help's questions: `builtIn` `true`, `false` or a list of ids, `own` the page's own questions, listed first. An own question's `show: { target, text? }` gives it Show me, which rings the page's element with the id `target`: in the page around the element, or in the shadow root that holds it, not in another shadow root ([the rule](react-layout.md#help)). As the React prop [`helpTopics`](react-layout.md#help). |
 | `sourceId` | `source-id` | `string` |  | The id of the data shown ("sales"): it goes into the [view files](view-file.md) and links the report shares, and a view made for another source asks before it loads ([Sharing](../concepts/sharing.md#the-source-of-a-view-for-developers)). [More](#prop-sourceid) |
 | `sourceName` | `source-name` | `string` |  | The name of the data for people ("Sales 2026"), with `source-id`. |
@@ -84,7 +85,7 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 | `shareLink` | `share-link` | `boolean` or `string` | off | "Copy link" and opening shared links: the attribute alone (or `"true"`) links to the page's address without its query, a value is the base URL as it is, `"false"` is off ([Sharing](../concepts/sharing.md)). |
 | `persistView` | `persist-view` | `"session"` |  | `"session"` keeps the view for this tab (`sessionStorage`, per `storage-key`). |
 | `loading` | `loading` (boolean) | `boolean` | `false` | The page is loading the data: the skeleton before the first data, the result covered on later loads. |
-| `allowImport` | `allow-import` (boolean) | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped onto the report, a preview first. Nothing is uploaded. [More](#prop-allowimport) |
+| `allowImport` | `allow-import` (boolean) | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped or cells pasted onto the report, a preview first. Nothing is uploaded. [More](#prop-allowimport) |
 | `importLimits` |  | `Partial<Limits>` | `limits` | The limits of a file loaded with `allow-import`, merged key by key over `limits`. The page's data keeps `limits`. As the [`importLimits`](react.md#prop-importlimits) prop. |
 | `plugins` |  | `ReaderPlugin[]` |  | Reader plugins for more formats with `allow-import`: [pivotkit-xlsx](plugins.md#pivotkit-xlsx) for Excel. CSV, TSV, text and JSON are built in. |
 | `importWorkerUrl` |  | `string \| URL \| null` | `null`: next to the element's code | Where the import worker of `allow-import` (`dist/import-worker.js`) is served, relative to the page and of the page's origin: for an app that bundles the element and serves the file at a path of its own. A URL of another origin is refused (said once in the console), and files are read on the page. [More](#prop-allowimport) |
@@ -106,7 +107,7 @@ writes a console warning. Setting the property does not write the attribute.
 
 These are properties only: `data`, `dataKey`, `templates`, `sources`, `labels`, `fieldDefaults`,
 `limits`, `importLimits`, `plugins`, `dismissedTips`, `chartOptions`, `colorMap`, `importWorkerUrl`,
-`getToken`, `helpTopics`, and `docsUrl` as a function. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
+`getToken`, `helpTopics`, `docsUrl` as a function and `helpLink` as an object. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
 
 A view is user input either way. pivotkit-core normalizes it against the data, and it cannot run code.
 
@@ -196,8 +197,8 @@ Attribute: `allow-import`. Type: `boolean`; default: `false`.
 People may load a CSV, TSV, text or JSON file into the report. With `plugins`, other formats work
 too. The report offers:
 
-- a **Data** button with the data source and **Load data…**
-- dropping a file onto the report
+- a **Data** button with the data source, **Load data…** and **Paste data…**
+- dropping a file onto the report, or pasting cells with Ctrl+V or Cmd+V
 - a preview before the data is replaced
 
 The browser reads the file, and nothing is uploaded. Undo and "Back to original data" bring the
@@ -394,7 +395,7 @@ to a report as its start view, which normalizes it. Never run or render anything
 The other keys describe the data shown now:
 
 - `source`: its `{ id, name }`. That is the file's, or the element's `source-id` and `source-name`.
-- `file`: its `{ name, size, type }`, or `null` for the page's data.
+- `file`: its `{ name, size, type }`, or `null` for the page's data. Pasted cells carry `pasted: true`.
 - `sheet`: a workbook's sheet.
 - `rows` and `columns` (`[{ name, type }]`): what it holds.
 - `notes`: the readers' notes for `"load"` ([codes](import.md#the-table)).
@@ -526,7 +527,7 @@ much they check:
 
 ## Bundle size
 
-The table shows what a page loads. CI measured it on 2026-11-30 with `npm run size -w pivotkit-element`
+The table shows what a page loads. CI measured it on 2026-12-10 with `npm run size -w pivotkit-element`
 on one Node 24 release, `SIZE_NODE` in `build.js`, esbuild 0.28.2 and gzip level 9 per file. Sizes
 add up per group. They are approximate and change with every dependency update.
 
@@ -539,26 +540,29 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 
 | Loaded | Files | Size | gzip |
 | --- | ---: | ---: | ---: |
-| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, @dnd-kit, the styles the first render uses) | 16 | 545 KiB | 182.0 KiB |
-| Before the first render of a German report only (the German texts of the first render) | 1 | 17 KiB | 6.1 KiB |
+| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 509 KiB | 170.4 KiB |
+| Before the first render of a German report only (the German texts of the first render) | 1 | 18 KiB | 6.2 KiB |
 | Right after the first render (the tips' table) | 1 | 4 KiB | 1.6 KiB |
-| On the first chart (ECharts with bar, line, pie (also the donut), heatmap, treemap, the components they use, the title, the zoom slider, the reference lines' markLine and the high and low points' markPoint among them, the canvas renderer, pivotkit-core's ECharts option and the layout of the chart's labels) | 2 | 762 KiB | 263 KiB |
-| On the first export or copy (pivotkit-core's export, and fflate as a chunk it shares with the link; the Export menu and the drill-down's start loading it when they open) | 3 | 31 KiB | 13 KiB |
-| On the first HTML report, chart as SVG or print, and when Print is pointed at or focused (pivotkit-report, ECharts' SVG renderer and pivotkit-core's view description, beyond the chart group) | 3 | 76 KiB | 29.8 KiB |
+| On the first pointer over, press on or focus of a field, chip or header (drag and drop's library, @dnd-kit) | 1 | 96 KiB | 32.1 KiB |
+| On the first chart (ECharts with bar, line, pie (also the donut), heatmap, treemap, the components they use, the title, the zoom slider, the reference lines' markLine and the high and low points' markPoint among them, the canvas renderer, pivotkit-core's ECharts option and the layout of the chart's labels) | 5 | 766 KiB | 264.5 KiB |
+| On the first export or copy (pivotkit-core's export, and fflate as a chunk it shares with the link; the Export menu and the drill-down's start loading it when they open) | 4 | 32 KiB | 14 KiB |
+| On the first HTML report, chart as SVG or print, and when Print is pointed at or focused (pivotkit-report, ECharts' SVG renderer and pivotkit-core's view description, beyond the chart group) | 3 | 77 KiB | 30.2 KiB |
 | On the first shared link, Copy link or loaded link (pivotkit-core's link with fflate) | 2 | 15 KiB | 7 KiB |
-| Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 2 | 188 KiB | 60.9 KiB |
-| With the menus, for a German report only (the menus' German texts) | 1 | 25 KiB | 9 KiB |
+| Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 6 | 194 KiB | 63.6 KiB |
+| With the menus, for a German report only (the menus' German texts) | 1 | 26 KiB | 9 KiB |
 | When a view has unused parts (their plain words: English, and German for a German report) | 2 | 18 KiB | 6 KiB |
-| With `allow-import`, on the first use of the Data menu, a drop or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 60 KiB | 23.7 KiB |
+| With `allow-import`, on the first use of the Data menu, a drop, a paste or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 64 KiB | 25.3 KiB |
 | With `allow-import`, the worker of a CSV or JSON file (`dist/import-worker.js`, one file; measured on a local build, as CI does not print it) | 1 | 30 KiB | 12 KiB |
-| With `server-url`, before the first read (the rows' state, the network code, the states with their English and German texts) | 1 | 20 KiB | 6.8 KiB |
+| With `server-url`, before the first read (the rows' state, the network code, the states with their English and German texts) | 1 | 25 KiB | 8.4 KiB |
 
 A page that copies `dist/` by hand deploys all of it, `dist/chunks/` included:
 
 - Without `dist/chunks/labels-de-*.js`, a German report waits 4 seconds, then shows in English.
 - Without `dist/chunks/tips-*.js`, the report shows no tips. The notices that the result is cut or
   empty are in the first load and still show.
-- Both say so in the console.
+- Without `dist/chunks/dnd-run-*.js`, fields do not drag. Their menus and **+ Add** still place them.
+
+Each of them says so in the console.
 
 The element bundles ECharts instead of leaving it to the page. A page without a bundler or an import
 map would have no way to provide it. Loading it on first use keeps it out of the first load.

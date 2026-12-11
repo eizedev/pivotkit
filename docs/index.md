@@ -55,7 +55,7 @@ MIT · the report runs in the browser, nothing uploaded
 ## What it does well
 
 1. **Bring your own file.** Where the application allows it, drop a CSV, JSON or Excel file onto
-   the report. A preview shows a type under each column. You can change the type and pick the sheet
+   the report, or paste cells from Excel or Google Sheets. A preview shows a type under each column. You can change the type and pick the sheet
    of a workbook. pivotkit reads German numbers and dates, title lines above the header and leading
    zeros ("01067") correctly. Undo brings the application's data back. Nothing is uploaded. See
    [load your own data](use/load-data.md).
@@ -167,8 +167,8 @@ in Discussions too.
 ## License
 
 MIT. The source is on [GitHub](https://github.com/eizedev/pivotkit). pivotkit draws charts with
-[Apache ECharts](https://echarts.apache.org/) (Apache-2.0). pivotkit-element bundles React, ReactDOM,
-@dnd-kit, ECharts, zrender, tslib and fflate under their own licenses. Its
-`dist/THIRD_PARTY_LICENSES.txt` lists them. The icon and header come from
+[Apache ECharts](https://echarts.apache.org/) (Apache-2.0). pivotkit-element bundles React,
+ReactDOM with its scheduler, @dnd-kit, Preact Signals, ECharts, zrender, tslib and fflate under
+their own licenses. Its `dist/THIRD_PARTY_LICENSES.txt` lists them. The icon and header come from
 [eizedev/brand](https://github.com/eizedev/brand) and are licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

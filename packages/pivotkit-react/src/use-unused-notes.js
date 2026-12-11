@@ -10,7 +10,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { normalize } from "pivotkit-core";
-import { stillApplies, unusedNotes } from "./unused-keep.js";
+import { unusedNotes, warningLines } from "./unused-keep.js";
 
 /**
  * The host's view as JSON, to compare it by value; "null" for none, and for one that is no JSON (a
@@ -75,10 +75,7 @@ export function useUnusedNotes(props, { imported, encoded, limits, keyOf, view, 
     );
     const fromHost = hostNotes !== null && leftOut.after !== hostKey;
     const given = fromHost ? hostNotes : leftOut;
-    const notes = useMemo(
-        () => [...given.notes.filter((n) => stillApplies(n, given.loaded, view)), ...resultIssues(result, empty).map((issue) => ({ issue, raw: view }))],
-        [given, result, empty, view]
-    );
+    const notes = useMemo(() => warningLines(given, view, resultIssues(result, empty)), [given, result, empty, view]);
     // the warning's identity: its view's lines, all of them (one that no longer applies does not open
     // or bring back a warning folded or dismissed), and the load
     const notesKey = useMemo(

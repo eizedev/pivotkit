@@ -194,7 +194,7 @@
     --pk-zone-tint-base: var(--pk-surface);
     /* the small controls on a chip (its grip, the arrow of its menu, its x): 3:1 on every fill */
     --pk-control-icon: var(--pk-muted);
-    /* the arrow of a sorted header and of a sorted chip: one glyph for one order, in the accent; a host
+    /* the mark of a sorted header and of a sorted chip: one glyph for one order, in the accent; a host
        sets its own colour here (red, say). 3:1 on the header and on every zone's fill */
     --pk-sort-arrow: var(--pk-accent);
     /* the up-down mark of every other header that sorts, at rest: it says the header sorts; 3:1 on
@@ -638,6 +638,17 @@
     padding-right: 4px;
 }
 
+/* the note under the list (fields.jsx): no field matches, or the data has no columns. The first repeats
+   the search, so a long one (a pasted text) ends in "…" after three lines; a word longer than the line breaks */
+.pk-field-list ~ .pk-hint {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
 .pk-search {
     display: flex;
     align-items: center;
@@ -1014,7 +1025,8 @@
     flex: none;
 }
 
-/* folded: what is placed, after the heading in the same line, cut with "…" */
+/* folded: what is placed, after the heading in the same line; where the list of fields would be cut,
+   a count in its place (use-fits.js); the empty sentence is cut with "…" */
 .pk-section-sub {
     flex: 1 1 auto;
     min-width: 0;
@@ -1074,6 +1086,11 @@
 .pk-zone.pk-dropping {
     border-style: dashed;
     border-color: var(--pk-drop-border);
+}
+
+/* while a chip moves inside its zone, the others make room (dnd.jsx) */
+.pk-zone.pk-dropping .pk-chip {
+    transition-property: box-shadow, border-color, opacity, transform;
 }
 
 .pk-zone.pk-over {
@@ -1357,6 +1374,14 @@
 .pk-chip-x:hover {
     background: color-mix(in srgb, var(--pk-danger) 14%, transparent);
     color: var(--pk-danger);
+}
+
+/* the dragged item, above everything of the report; dnd.jsx places and moves it */
+.pk-drag-overlay {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    pointer-events: none;
 }
 
 .pk-overlay {
@@ -1664,6 +1689,13 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+}
+
+/* an option's shortcut, on its right as in desktop menus */
+.pk-option-keys {
+    margin-inline-start: auto;
+    color: var(--pk-muted);
+    font: inherit;
 }
 
 .pk-option-hint {
@@ -3013,7 +3045,8 @@
    beside the value columns. A value's name wraps beyond 30 %. A virtual table needs rows of one
    height (2.45em, too low for two lines of 1.45), so there a row label is cut with an ellipsis; its
    full text is the cell's title and, for a tapped label or a focused value, the status line
-   (table.jsx: onRowLabel). */
+   (table.jsx: onRowLabel). Under the caps, a row label's column takes its longest word while the
+   first value column still fits ([data-pk-words], below). */
 /* width: max-content keeps a label on one line when the table is merely wider than the report (its
    columns would shrink to the longest word otherwise); only the cap makes it wrap */
 .pk-table :is(tbody th.pk-rowHeader, thead th.pk-corner) .pk-th-content {
@@ -3021,9 +3054,22 @@
     max-width: var(--pk-label-max, max(calc(5.5em + var(--pk-th-extra, 0px)), calc(var(--pk-row-share, 40cqi) / var(--pk-row-cols, 1)), var(--pk-row-room, 0px)));
 }
 
+/* under the caps, a row label's column is at least as wide as its longest word, so the label wraps
+   only between words, while the first value column still fits beside the labels (table.jsx:
+   fitLabels sets data-pk-words, never in a virtual table, #1088) */
+.pk-table[data-pk-words] tbody th.pk-rowHeader .pk-th-content {
+    min-width: min-content;
+}
+
 /* labels without a value column next to them (fields in Rows alone) take the report's width */
 .pk-table.pk-labels-only {
     --pk-row-share: 85cqi;
+}
+
+/* the first value column would not fit beside the row labels at their least width (above), as in a
+   host's narrow card: they share what it leaves (table.jsx: fitLabels, #1223) */
+.pk-table[data-pk-tight] :is(tbody th.pk-rowHeader, thead th.pk-corner) .pk-th-content {
+    max-width: var(--pk-row-room);
 }
 
 .pk-table thead tr:last-child th.pk-colHeader .pk-th-content {
@@ -3042,7 +3088,8 @@
 }
 
 /* --pk-label-w and --pk-label-max are internal switches that fitLabels sets through data-pk-labels,
-   not theme tokens: a host that sets them turns the fit off. */
+   not theme tokens: a host that sets them turns the fit off. data-pk-words is the third switch, for
+   the min-content rule of the row labels above. */
 /* a table that fits its box without the caps (table.jsx: fitLabels): "natural" keeps every label and
    name at its natural width, "share" lets them wrap between words to the box's width */
 .pk-table[data-pk-labels] {
@@ -3060,7 +3107,8 @@
 }
 
 /* a label wraps between words; at least 5.5em wide, so a common word ("Central", "Bangladesh") never
-   breaks; a longer one breaks at a hyphen of its own, and only a word longer than the column inside */
+   breaks; a longer one breaks at a hyphen of its own, and only a word longer than the column inside:
+   a row label's word only when the first value column would no longer fit (data-pk-words) */
 .pk-table :is(tbody th.pk-rowHeader, thead th.pk-corner, thead tr:last-child th.pk-colHeader) .pk-th-text {
     min-width: 0;
     white-space: normal;
@@ -3103,9 +3151,9 @@
 }
 
 /* the text of a header that sorts (table.jsx): a button as large as the text, so the cell's edges stay
-   free; its arrow shows the order in use, or an up-down mark that it sorts */
-/* a block of text, so its arrow runs on right after the last word, on a name in two lines too, and
-   the text stands in the middle of the button's least height. Its box reaches over the arrow (the
+   free; its mark shows the order in use, or an up-down mark that it sorts */
+/* a block of text, so its mark runs on right after the last word, on a name in two lines too, and
+   the text stands in the middle of the button's least height. Its box reaches over the mark (the
    end padding) and a little before the text, so the focus ring goes round both; the negative margins
    take that room back, so the button is as wide in the layout as its text */
 .pk-th-sort {
@@ -3126,7 +3174,7 @@
 }
 
 /* the mark behind the name, on every header that sorts, so a reader sees that it sorts (#920): on
-   the header the table is sorted by (a custom order too) the arrow of its order, bold, in the sort
+   the header the table is sorted by (a custom order too) the mark of its order, bold, in the sort
    colour; on any other an up-down mark in a quiet grey, in the text's colour while it is pointed at
    or focused */
 /* it takes no room: its end margin takes back its gap and width (0.9em), so it hangs into the cell's
@@ -3143,22 +3191,22 @@
     transition: color var(--pk-duration);
 }
 
-/* a header that sorts has room for its arrow at its end, and a gap to the cell's edge after it: 1.1em
-   for the 0.9em the arrow hangs out of its text. More specific than the narrow report's padding
+/* a header that sorts has room for its mark at its end, and a gap to the cell's edge after it: 1.1em
+   for the 0.9em the mark hangs out of its text. More specific than the narrow report's padding
    (0.6em), so it holds there too */
 .pk-root .pk-table thead th:has(.pk-th-sort) {
     padding-inline-end: 1.1em;
 }
 
-/* the drag grip after such a name moves past the arrow by the arrow's 0.9em, into that padding too,
-   so it does not cover the arrow on hover and a tap on the arrow reaches the sort button */
+/* the drag grip after such a name moves past the mark by the mark's 0.9em, into that padding too,
+   so it does not cover the mark on hover and a tap on the mark reaches the sort button */
 .pk-root .pk-table thead th:has(.pk-th-sort) > .pk-th-grip {
     position: relative;
     inset-inline-start: 0.9em;
 }
 
 /* the ring hugs the button's box: with the usual offset it would cross into the next cell, the
-   arrow ending 0.2em before the cell's edge */
+   mark ending 0.2em before the cell's edge */
 .pk-root .pk-th-sort:focus-visible {
     outline-offset: 0;
 }
@@ -3167,7 +3215,7 @@
     color: var(--pk-text);
 }
 
-/* one glyph for one order: the sorted header's arrow and the sorted chip's */
+/* one glyph for one order (names.js sortGlyph): the sorted header's mark and the sorted chip's */
 :is(.pk-th-sort.pk-sorted .pk-th-arrow, .pk-chip .pk-sort-glyph) {
     color: var(--pk-sort-arrow);
     stroke-width: 2.75;
@@ -3175,7 +3223,7 @@
 
 /* a field's name in the table: its zone's icon before it and, but for a value name repeated over the
    columns, its zone's fill; the corner of a chip, so the reader ties the two together. The fill
-   reaches into the cell's padding (the negative margin), and the arrow hangs into the cell's end
+   reaches into the cell's padding (the negative margin), and the mark hangs into the cell's end
    padding as on every header (#70): only the icon widens a column. The field's name is text, never
    in the zone's colour. The icon stays beside the name's first line, on its baseline (sort button or
    not, any height of the button): a long name wraps beside the icon, never below it.
@@ -3208,8 +3256,10 @@
 
 /* on a narrow report a row label column's 5.5em must do without the icon's room, or no value stays
    in view (#584): there a field's name in the corner takes the whole width under its icon once it
-   wraps, so no word breaks */
-.pk-root[data-pk-size="narrow"] .pk-table thead th.pk-corner .pk-th-field {
+   wraps, so no word breaks. So does a value's name where the row labels gave up their least width
+   for the first value column (data-pk-tight, a host's narrow card, #1223) */
+.pk-root[data-pk-size="narrow"] .pk-table thead th.pk-corner .pk-th-field,
+.pk-table[data-pk-tight] thead tr:last-child th.pk-colHeader .pk-th-field {
     --pk-th-extra: 0px;
     --pk-th-zone-shift: 0px;
     flex-wrap: wrap;
@@ -4290,6 +4340,12 @@
     margin: 4px 8px;
 }
 
+/* the link to the documentation: last, below a rule like All questions (#1132) */
+.pk-help > .pk-link {
+    padding-left: 0.45em;
+    border-top: 1px solid var(--pk-border);
+}
+
 .pk-note {
     display: flex;
     align-items: center;
@@ -4375,7 +4431,8 @@
     }
 }
 
-.pk-root[data-pk-size="narrow"] .pk-main {
+/* the skeleton's main column too (skeleton.jsx), so it sits where the report's will */
+.pk-root[data-pk-size="narrow"] :is(.pk-main, .pk-skel-main) {
     padding: 8px 8px 0;
     gap: 8px;
 }
@@ -4500,6 +4557,18 @@
     flex-basis: 100%;
 }
 
+/* the Data menu's "Paste data…": the hint and the field on lines of their own, "Show preview" at the
+   end (a row of cells on one line: the field's wrap="off") */
+.pk-paste > :not(button) {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+
+.pk-paste > button {
+    margin-left: auto;
+}
+
 .pk-chart-menu {
     width: 340px;
 }
@@ -4551,8 +4620,13 @@
     background: var(--pk-surface-2);
 }
 
+/* narrow: the field list is a drawer (closed), the toolbar wraps, as in the report */
 .pk-root[data-pk-size="narrow"] .pk-skel-panel {
     display: none;
+}
+
+.pk-root[data-pk-size="narrow"] .pk-skel-toolbar {
+    flex-wrap: wrap;
 }
 
 .pk-skel-main {
@@ -4612,6 +4686,11 @@
 .pk-skel-zone {
     height: calc(var(--pk-chip-h) + 2 * var(--pk-shelf-pad-block));
     border-radius: var(--pk-radius);
+}
+
+/* the zones folded: the section's one line with its block padding and its two rules */
+.pk-skel-fold {
+    height: calc(var(--pk-target) + 2 * var(--pk-section-space) + 2px);
 }
 
 .pk-skel-cell {
@@ -4736,7 +4815,7 @@
 
     /* the sort marks: an svg keeps its author colour in forced colours (preserve-parent-color), so the
        grey and the sort colour would stay; the system's text colour instead. The glyph (up-down or
-       the arrow of the order) and the bold stroke still tell a sorted header apart. As specific as
+       the mark of the order) and the bold stroke still tell a sorted header apart. As specific as
        the hover rule above (four classes), so it wins at rest, sorted and on hover */
     .pk-root .pk-th-sort.pk-th-sort .pk-th-arrow,
     .pk-root .pk-chip.pk-chip .pk-sort-glyph {

@@ -13,13 +13,13 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
 
 | Where | Keys |
 | --- | --- |
-| Anywhere | **Ctrl+Z** (Mac **Cmd+Z**) undo, **Ctrl+Shift+Z** or **Ctrl+Y** (Mac **Cmd+Shift+Z**) redo. **Escape** closes the newest open menu or panel. |
+| Anywhere | **Ctrl+Z** (Mac **Cmd+Z**) undo, **Ctrl+Shift+Z** or **Ctrl+Y** (Mac **Cmd+Shift+Z**) redo. **Escape** closes the newest open menu or panel. **Ctrl+V** (Mac **Cmd+V**) on the report loads copied cells where the application allows loading data ([paste cells](load-data.md#paste-cells)). |
 | Before the field list | A **Skip to the toolbar** link comes first. |
 | Field list | One stop of **Tab**. **Up** and **Down** move between the fields, **Home** and **End** to the first and the last. **Left** and **Right** move to a field's drag handle, its **i** and its menu. **Enter** on a name adds the field. **Shift+F10** or the context menu key opens its menu. **Space** on the drag handle picks it up. |
 | Fields in the report | **Enter** or **Space** on the heading row folds or opens the zones, and the focus stays there. **Tab** goes on to its **i**, to **Swap rows and columns**, then through each zone: its **i**, **+ Add**, its chips. |
 | The line between table and chart | With **Both** shown, the line is a stop of **Tab**. **Left** and **Right** move it, **Home** and **End** to the narrowest and widest table. |
 | Table, Chart and Both | The tabs are one stop of **Tab**. **Left** and **Right** move between them, **Home** and **End** to the first and the last. **Enter** or **Space** shows the tab. **Tab** goes on to the settings of the view shown, **Enlarge** and **Full screen**, then the result. |
-| Moving a chip or a field | **Space** picks it up. **Left** and **Right** move it within a zone, **Up** and **Down** to the zone above or below. The report announces its position: "Region is over Rows, position 2 of 3". **Space** drops it, **Escape** cancels. |
+| Moving a chip or a field | **Space** or **Enter** picks it up. **Left** and **Right** move it within a zone, **Up** and **Down** to the zone above or below. The report announces its position: "Region is over Rows, position 2 of 3". **Space**, **Enter** or **Tab** drops it, **Escape** cancels. |
 | Menus | **Start over** and **More** open with **Enter**, **Space** or **Down**. The arrow keys move, also over an entry that is greyed out, and a screen reader hears why it is greyed out. **Home** and **End** jump to the first and the last entry. A letter jumps to the next entry that starts with it. **Tab** or **Escape** closes the menu, and the focus goes back to its button. |
 | **+ Add** | **Enter** or **Space** opens its menu with the focus in the search. Type to narrow the fields. **Down** moves into the list, **Enter** adds the field. **Escape** closes the menu, and the focus goes back to **+ Add**. |
 | A chip's menu, Table settings, Chart settings, More, Views (in levels) | One stop of **Tab**. The arrow keys move, **Left** and **Right** between choices side by side. A letter jumps. **Enter**, **Space** or **Right** on a row opens its level. **Escape** or **Left** goes back, with the focus on that row. **Escape** on the first level closes the menu, and the focus goes back to its button. **Tab** closes the menu and moves on. In a level with fields, **Tab** moves between them. **Tab** past the last field, or **Shift+Tab** before the first, closes the menu, and the focus goes back to its button. A bottom sheet keeps **Tab** inside. **/** goes to the search, **Down** in it moves into its hits, **Enter** runs one. |
@@ -45,8 +45,8 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
       changed". A level's title names the field, such as "Month › Group". A level with fields is a group
       with that heading. A level of choices is a menu. The Filter level says how many items it keeps as
       it changes.
-    - The header whose sort you chose says its order and what the next click does: "sorted Largest
-      Sum of Revenue first. Sort by Sum of Revenue: smallest first". A field's name in the header
+    - The header whose sort you chose says its order and what the next click does: "Sorted: largest
+      Sum of Revenue first. Click: smallest Sum of Revenue first". A field's name in the header
       heads its labels or items, and the empty corner names the fields in Rows and Columns. After a
       click on a header, a screen reader reads out the new order: "Region sorted: Z to A".
     - The chart has a text alternative: type, values, counts, highest and lowest value.
@@ -73,6 +73,9 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
       heading row.
     - After you show a tab, the focus stays on it.
     - The **×** of a text field keeps the focus in the field.
+    - When **Undo** or **Redo** takes its last step while it has the focus (a click, Enter or the
+      report's own keys), or a status note closes with its own button, the focus goes to the report.
+      Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y keep working.
     - After a publish or Cancel in the Views menu, the focus goes back to where you asked. After a
       delete, it goes to the view that takes the deleted one's place.
 
@@ -86,16 +89,17 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
 - A link inside a sentence, such as **Learn more**, keeps the size of its text.
 - Contrast is checked in both themes.
 - Reduced motion switches the animations and transitions off: a menu or popover appears at once, in
-  its place.
+  its place, and the chart is drawn, redrawn and highlighted without movement.
 
 !!! note "For developers"
     The [layout reference](../reference/react-layout.md#escape-and-the-host-page) explains how
     Escape works when the report sits in a dialog of the host page. `label` names the report's
     region, so several reports on a page can be told apart. The region is not a
-    `<main>`, so it fits inside the host page's own main landmark. The sorted header carries
-    `aria-sort`. The view loaded in the Views menu carries `aria-current`. Table and Chart are ARIA
-    tabs with manual activation, and the result is their tab panel. The text sizes and the touch
-    targets in px are `--pk-*` tokens: see [theming](../reference/theming.md#sizes-and-motion).
+    `<main>`, so it fits inside the host page's own main landmark. Each sorted header carries
+    `aria-sort`, as [Sort](filters.md#sort-with-a-click-on-a-header) says. The view loaded in the
+    Views menu carries `aria-current`. Table and Chart are ARIA tabs with manual activation, and the
+    result is their tab panel. The text sizes and the touch targets in px are `--pk-*` tokens: see
+    [theming](../reference/theming.md#sizes-and-motion).
 
 What is tested, the known limitations and how to report a barrier are in
 [ACCESSIBILITY.md](https://github.com/eizedev/pivotkit/blob/main/ACCESSIBILITY.md).

@@ -8,6 +8,7 @@ import "../src/deferred.js";
 import { setItemFilter, setTopFilter, setValueFilter } from "../src/menu-ops.js";
 import { setSort, withHostOrders } from "../src/view-ops.js";
 import { afterDelete, axisTopics, entryIds, formatLabel, moreTopics, rowFoldTexts, rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, tableTopics, TOP_COUNTS, topText, typeAheadIndex, valueTopics } from "../src/menu-topics.js";
+import { sortGlyph } from "../src/names.js";
 import { MENU } from "./helpers.js";
 
 const data = encode([
@@ -52,6 +53,20 @@ test("a choice changes the view as the menu did: sort, and the history's note", 
     assert.equal(choice(byId(topics, "sortValue"), "sort-value-desc-0").checked, true);
     assert.equal(choice(byId(topics, "sort"), "sort-label-asc").checked, false);
     assert.deepEqual([byId(topics, "sortValue").state, byId(topics, "sortValue").changed], ["Largest Sum of Units first", true]);
+});
+
+test("every sort in the field's menu has the glyph of its chip and the table's header: by a value, a custom order, by label (#1087)", () => {
+    // a custom order in use: its two choices join the ones by the value
+    const view = norm({ rows: ["Region"], values: [units], sort: [{ field: "Region", by: "custom", order: "asc", items: ["West", "North", "South"] }] });
+    const topics = axis(view);
+    const topic = byId(topics, "sortValue");
+    for (const id of ["sort-value-desc-0", "sort-value-asc-0", "sort-custom", "sort-custom-desc"]) {
+        const c = choice(topic, id);
+        assert.equal(c.icon, sortGlyph(c.change().view.sort[0]), id);
+    }
+    assert.equal(topic.icon, sortGlyph({ by: "value", order: "desc" }));
+    // the segments A to Z and Z to A have no icon; their topic shows A to Z's
+    assert.equal(byId(topics, "sort").icon, sortGlyph({ by: "label", order: "asc" }));
 });
 
 test("Default order takes the field back to the order of a new view, from a sort by a value, by one column or by label; greyed out with the reason while it is in it (#917)", () => {
@@ -159,6 +174,9 @@ test("a value's first level: Summarize by, Show as and Number format as levels, 
     assert.equal(choice(format, "format-currency").hint, "€1,234.50");
     // Percent reads the value as a share: its example says so
     assert.equal(choice(format, "format-percent").hint, "0.25 → 25%");
+    // Compact's example is shortened in every language: German does not shorten thousands (#773)
+    const formatDe = byId(valueTopics({ view, index: 0, types, labels: MENU.de, locale: "de-DE" }), "format");
+    assert.deepEqual([choice(format, "format-compact").hint, choice(formatDe, "format-compact").hint], ["1.2M", "1,2\u00a0Mio."]);
     assert.deepEqual(format.groups.map((g) => g.title), [undefined, "More formats"]);
     // no two entries look the same: each example is its own
     const hints = format.groups.flatMap((g) => g.choices).filter((c) => c.hint).map((c) => c.hint);
@@ -274,7 +292,9 @@ test("search: every choice of every level with its path, and the panels; all wor
     const entries = searchEntries(valueTopics({ view, index: 0, types, labels: MENU.en, locale: "en-US" }));
     const hit = (q) => searchHits(entries, q, "en-US").hits.map((e) => `${e.text} | ${e.path}`);
     assert.deepEqual(hit("currency"), ["Currency | Number format"]);
-    assert.deepEqual(hit("compact"), ["Compact (1.2K) | Number format › More formats"]);
+    assert.deepEqual(hit("compact"), ["Compact | Number format › More formats"]);
+    // its name has no example: the search finds it by the short forms' words too
+    assert.deepEqual(hit("million"), ["Compact | Number format › More formats"]);
     // the path counts: "format" finds the formats, the words in any order
     assert.ok(hit("format whole").includes("Number, no decimals | Number format"));
     assert.deepEqual(hit("name"), ["Name | "]);

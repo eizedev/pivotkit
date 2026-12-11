@@ -34,13 +34,26 @@ source, they live in `src/labels.js`, `src/labels-de.js`, `src/menu-labels.js`,
 `src/server-labels.js`.
 
 The texts of the tabs and the zones' section are `table`, `chart`, `tableSettings`, `chartSettings`,
-`zonesTitle`, `zonesHint` and `more`. "+ Add" in each zone is `addField`, named by `addFieldTo`; its
-menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' status line says
+`zonesTitle`, `zonesHint` and `more`. The folded line says `layoutEmpty` with no field placed, and
+`layoutCount` where the line of fields would be cut, a count with plural forms like `rowsCount`.
+"+ Add" in each zone is `addField`, named by `addFieldTo`; its menu adds `addAlready`, `addMoves` and `addSecond`. After a pick, the zones' status line says
 `steps.added` ("{field} added to {zone}") or `movedFrom` ("{field} moved from {from} to {zone}").
 `steps.added` is a key inside `steps`, the texts of "Undone: …": set it as
-`labels: { steps: { added: "…" } }`. The help's button is `helpButton`; its built-in questions and
-answers are English and German only. A host's own questions ([`helpTopics`](react-layout.md#help))
-take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`,
+`labels: { steps: { added: "…" } }`. A field list entry names the zones its field is in:
+`inZone` for one zone, and `inZones`, optional, for two or more, falling back to `inZone`. German
+uses it for the plural ("in den Bereichen Werte, Zeilen"); a host's own language may give it too.
+
+A sort in use reads in words in two places. A chip's name and tooltip say `stateSorted` ("sorted
+{order}"). A sorted table header's tooltip and description say `headerSortedHint` ("Sorted:
+{order}. Click: {next}"). Their `{order}` and `{next}` take `stateValueDesc` and `stateValueAsc`
+("largest {value} first") for a sort by a value, `stateCustom` and `stateCustomDesc` ("custom
+order", "custom order, reversed") for a custom order, and `sortLabelAsc` or `sortLabelDesc` ("A to
+Z") for the labels' order. The four `state` texts stand mid-sentence, so English and German write
+them in lower case. A host's `labels` without one of these keys keep the text of the language the locale
+picks, English or German, as any key left out does.
+
+The help's button is `helpButton`; its built-in questions and answers are English and German only.
+A host's own questions ([`helpTopics`](react-layout.md#help)) take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`,
 `helpAndShortcuts`, `help`,
 `chartShowEach`, `chartShowOnly`, `chartShowDetails`, `chartShowTotals`, `chartFoldEach`,
 `chartFoldOnly` and `chartFoldSome`. `LABELS.en` lists them all.
@@ -103,6 +116,11 @@ part of the view. Further keys:
 The texts of [loading data](../use/load-data.md) are `labels.dataImport`. They cover:
 
 - the Data menu, the drop overlay and the preview
+- pasting data: **Paste data…** with its field, hint and button, the name of pasted data
+  (`pastedName`), and in `paste` the texts of the preview and the Data menu that read otherwise
+  for pasted data than for a file
+- the paste key in `{keys}` of `dropHint` and `pasteHint`, which the Data menu also shows next to
+  **Paste data…**: `ctrlKey` and V, on a Mac ⌘V.
 - the readers' notes per note code, in `labels.dataImport.notes`
 - a file over a limit, in `overLimit`, with the limit's words in `limitWhat`
 - `workbookCells`, for when a workbook's texts and formats reach `importCells`
@@ -123,7 +141,11 @@ These texts are part of the first load:
 
 - the Data button's text, `data`
 - its dot's words for a screen reader, `dataLoaded`
-- the empty report's lines and button: `emptyLoad`, `emptyNoData`, `emptyDrop`, `loadData`
+- the empty report's lines and button: `emptyLoad`, `emptyNoData`, `emptyDrop`, `emptyPaste`, `loadData`
+- the Ctrl key in the shortcuts the report writes, `ctrlKey` ("Ctrl+", German "Strg+"), such as
+  on **Undo** and in `emptyPaste`. On a Mac they show ⌘.
+- the note after a link that opens a new tab, `newTab` ("(opens in a new tab)"): the help's links
+  and a field's **Learn more** end in it for screen readers.
 
 The texts of a report with a [server](live-rows.md) are `labels.server`: one heading and text per
 state, the buttons, and the lines for IT support

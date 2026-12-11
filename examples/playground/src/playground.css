@@ -163,12 +163,20 @@ body {
         padding: 12px 10px;
     }
 
-    /* the choices in three columns: two rows, not three, so the report starts higher on a phone */
+    /* the choices in two rows, not three, so the report starts higher on a phone: Data and Rows a
+       quarter each, Start, Language and Theme a half, so "Empty report" fits in its select. Without
+       Rows (a real data set), Data and Start share the quarter left. */
     .pg-controls {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
         width: 100%;
+    }
+
+    .pg-controls label {
+        flex: 1 1 calc(25% - 6px);
+    }
+
+    .pg-controls .pg-wide {
+        flex-basis: calc(50% - 4px);
     }
 
     .pg-controls select {

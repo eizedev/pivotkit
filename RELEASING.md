@@ -9,7 +9,7 @@ A maintainer approves the staged version with two-factor authentication. Then it
 
 Release packages in this order. It follows their run-time dependencies.
 
-1. `pivotkit-core` - no dependency of its own
+1. `pivotkit-core` - no pivotkit dependency
 2. `pivotkit-xlsx` - core
 3. `pivotkit-report` - core
 4. `pivotkit-react` - core, report
@@ -42,6 +42,18 @@ Release packages in this order. It follows their run-time dependencies.
 - Follow each getting-started page and the CLI's "Try it" exactly as written.
 - Fix what does not run.
 - Have someone who did not write it review the whole documentation against the release: READMEs, package READMEs, the docs site and the changelogs.
+- Take the docs screenshots again: `npm run docs:screenshots`. Then `node scripts/screenshot-changes.js`
+  counts the pictures that changed. It names those that changed only within its pixel tolerance: `git restore` them.
+  Look at each changed picture. A UI change it shows may need words on its page too.
+  Take them on the machine that took the committed ones: other fonts change every picture.
+  The changed pictures go into the release pull request.
+- Between releases, `.github/workflows/screenshots.yml` keeps one issue open on pictures that differ
+  from their baseline: the commit that last took them after the newest release tag, else the tag.
+  A listed picture stays listed, also across releases, until a commit after its baseline takes it again.
+  An entry whose baseline git cannot find stays listed until someone edits the issue's body.
+  The issue closes when none is left.
+- Read each commit `node scripts/clips-drift.js` lists. If a clip may show something different,
+  run `npm run docs:clips`, watch each clip, then run `node scripts/clips-drift.js --checked`.
 
 ### 2. Prepare one pull request
 
@@ -50,6 +62,9 @@ Release packages in this order. It follows their run-time dependencies.
   the minor release before; their breaks stay in the changelogs.
   For a patch release, name it "From 0.y.z to 0.y.(z+1)" and remove nothing: the sections of the
   current minor release stay until the next minor release.
+  Its anchor names the version it starts from: "From 0.13 to 0.14" is `{ #from-0-13 }`,
+  "From 0.13.0 to 0.13.1" is `{ #from-0-13-0 }`.
+  Point the changelogs' `upgrading/#next` links in the released sections at that anchor.
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.
 - Update the caret range or devDependency of every package that uses it.
@@ -71,9 +86,32 @@ Release packages in this order. It follows their run-time dependencies.
   one commit. `npm view npm@<version> dist.integrity` prints the integrity. Take it on a machine you
   trust, not in a CI run: CI compares against it and cannot check it. A new major of npm can change
   `npm stage`: read its release notes first.
+- Check that every dependency is still maintained, as [CONTRIBUTING.md](CONTRIBUTING.md#dependencies)
+  says for a new one. Name what you find in the pull request.
 - Write the release summary for the maintainer: every user-visible change, with a screenshot where
   it shows. The maintainer reads it before the tag.
+- Paste the checklist below into the pull request's description and tick it.
+- CI checks the CHANGELOG sections and their `#next` links, the upgrading page's headings and unreleased dependencies
+  (`scripts/check-release-pr.js`), and the versions, ranges and version statements (`tests/ci.test.js`).
 - Merge the pull request.
+
+```markdown
+## Release checklist (RELEASING.md)
+
+Before the merge:
+
+- [ ] 1. Docs walked through with the packed packages
+- [ ] 1. Docs reviewed by someone who did not write them
+- [ ] 1. Screenshots taken again: <n> changed, each looked at
+- [ ] 2. Upgrading page's text, dependencies maintained, npm pin, release summary
+
+After the merge:
+
+- [ ] 3. CI green on the merge commit; tags pushed one at a time, in publish order
+- [ ] 4. Each package approved on npm
+- [ ] 5. GitHub releases with contributors, then the round's discussion; entry pages looked at
+- [ ] Image approved after pivotkit-server and pivotkit-mcp
+```
 
 ### 3. Tag
 
@@ -140,8 +178,8 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
   (docs, CI, root tests) go into the round's last release, and the round's discussion names everyone.
 - Announce the round in one discussion of its own, not on a package's release: a discussion made with
   `gh release create --discussion-category` takes that package's title. After the round's last
-  release, create it in Announcements with the title `pivotkit <version of pivotkit-core>`, such as
-  `pivotkit x.y.z`. Its text sums up the round, links the release of every package in it
+  release, create it in Announcements with the title `pivotkit <highest version in the round>`, such
+  as `pivotkit x.y.z`. Its text sums up the round, links the release of every package in it
   and ends with `## Contributors` for everyone in the round. `gh` has no command for it; use the
   GraphQL API:
 
@@ -152,6 +190,9 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
   ```
 
 - A release also publishes the documentation site (`.github/workflows/docs.yml`).
+- Once it is published, look at the entry pages in light and dark, wide and at phone width: the
+  README, the docs start page and the package READMEs on npm. Each image must show, in the theme it
+  was made for. A problem here is fixed in the docs, or with a patch release.
 - The site build uses the newest release tag on main, whichever release started it.
 - To publish the site by hand: Actions, Docs site, Run workflow, input `tag`.
 - The input `tag` may be any release tag, or `main` for a preview.
@@ -217,7 +258,6 @@ For the container image:
 - No npm token is stored in GitHub.
 - The `build` job has no publishing right. Only `publish` holds the OIDC token.
 - Provenance attests the workflow and the commit. It does not prove `dist/` is unaltered.
-- `build` packs before lint, types and tests run. Only tsc and the package's own build run before the pack.
 - `publish` checks the tarball's integrity, and that its name and version match the tag.
 - `publish` installs npm only from a tarball whose sha512 is committed in `release.yml`. Node comes from `setup-node`.
 - No check compares a package's imports with the lowest core version its range admits.

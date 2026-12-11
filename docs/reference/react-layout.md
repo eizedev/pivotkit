@@ -57,13 +57,22 @@ layout that fits:
 3. The labels are capped. The row label columns share the room the value columns leave. Each gets
    at least an equal part of 40 % of the main area. A value's name wraps beyond 30 %. So a phone
    still shows values next to two levels of row labels.
+4. In a host's narrow card, the least width of the row labels (5.5em, below) can push the first
+   value column out of the report. Then one or two levels of row labels share what that column
+   leaves, and the value's name wraps under its icon. The labels keep their least width when they
+   would get less than 2em, and with three levels or more. The table then scrolls sideways.
 
 Under the cap:
 
-- Each row label column is at least 5.5em wide, so a common word such as "Central" never breaks.
-- A word with a hyphen of its own can break there. A word longer than the column breaks between two
-  letters, without a hyphen (`overflow-wrap: break-word`, `hyphens: manual`). Labels are data, not
-  text in the report's language, so no language's hyphenation applies to them.
+- Each row label column is at least 5.5em wide, so a common word such as "Central" never breaks
+  (except in a narrow card, step 4).
+- A word with a hyphen of its own can break there.
+- A row label column widens to its labels' longest word while the first value column still fits
+  beside the labels, so "Applications" stays whole on a phone. A virtual table keeps its cut instead.
+- A word longer than its column breaks between two letters, without a hyphen
+  (`overflow-wrap: break-word`, `hyphens: manual`): always in a field name or a value's name, and
+  in a row label when its whole word would push the first value column out of view. Labels are
+  data, not text in the report's language, so no language's hyphenation applies to them.
 
 In every layout:
 
@@ -95,8 +104,10 @@ tabs. Its heading row is one line in every state and size, with three buttons si
   and as a tooltip.
 
 Folded, what is placed stands in the same line after the "i" ("Rows: Team · Columns: Priority ·
-Values: Count of Ticket"), cut with "…". It is the fold button's description (`aria-describedby`)
-and its tooltip, and a click on it folds or opens the zones too. Open, the zones sit indented in a
+Values: Count of Ticket"). Where that line does not fit whole, it shows the count of fields
+instead (`layoutCount`, "4 fields"), and screen readers still read the whole line. The whole line is
+the fold button's description (`aria-describedby`) and the tooltip of the button and of the line, and
+a click on the line folds or opens the zones too. Open, the zones sit indented in a
 tinted panel (`--pk-section-indent`, `--pk-section-bg`, `--pk-section-pad`). The focus stays on
 the fold button when it folds or opens the zones. The Tab order is the fold button, the "i", Swap,
 then each zone's "i", its "+ Add" and its chips.
@@ -242,7 +253,7 @@ applies.
 | Table settings | Totals, Rows (Expand all, Collapse all with what it keeps: "Show Region only") | |
 | Chart settings | the chart types, then Value labels, Legend, Title, Axis, Tooltip, Reference lines, Entries, Layout | each Display topic. Layout ends with "Show each Country" and "Show Region only" |
 | More | Tips and help (How do I…?, Help button in the toolbar, Show tips, Show explanations, Show dismissed tips again), then the toolbar's buttons that do not fit. With `help={false}`: Help, then the buttons | With `help={false}`: Help (the switches, Keyboard shortcuts), Keyboard shortcuts |
-| How do I…? | the questions asked most in their groups and Keyboard shortcuts, a list box with a search; below it All questions ([Help](../use/help.md)) | All questions, each question's answer, Keyboard shortcuts |
+| How do I…? | the questions asked most in their groups and Keyboard shortcuts, a list box with a search; below it All questions, then Documentation ([Help](../use/help.md)) | All questions, each question's answer, Keyboard shortcuts |
 | Views | This view (Save "…", Save as…), Shared views, My views (each entry with its Publish and Delete as items next to it), Share this view (Copy link, Copy view as JSON, Download view, Open view file…) | Save as, Open view file, the question before a delete, a publish or a Save over a shared view |
 
 The chip menus have a search above their first level, and `/` focuses it.
@@ -312,14 +323,17 @@ says why:
 The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
 Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
 It shows the first 12 questions: the host's own, then the built-in ones asked most (where `builtIn`
-lists none of those, its first ones). Below it, after a
-rule, **All questions** opens a level with every question in its group. The search finds every
-question, by its words and by more words of a built-in question ("pdf", "undo").
+lists none of those, its first ones). Below it, after a rule, **All questions** opens a level with
+every question in its group, where the list does not hold them all; a search hides it. The search
+finds every question, by its words and by more words of a built-in question ("pdf", "undo"). Last
+on this first level, also during a search, a link opens the documentation (`helpLink`). The levels
+of All questions, of a question and of the shortcuts do not show it.
 
 | Prop | Values |
 | --- | --- |
 | `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
-| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing (one that throws gives no link, said once in the console); `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
+| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL, `undefined` for that question's default link, or `null` or `false` for none (one that throws gives no link, said once in the console); or `false` for no links. Default: the pivotkit docs. Only an http(s) address, or a relative one that stays on the page's host, becomes a link. An own question's `docs` wins over it. The link reads "Read more in the docs"; in German "Mehr in der Doku (Englisch)" where it points to the pivotkit docs, else "Mehr in der Doku". |
+| `helpLink` | The link last on the help's first level, below the list and All questions: an address; `{ url, text }`, with `text` one text for every language or `{ en, de }`, at most 200 characters; `false` for none. Without it, or without `url`, the address follows `docsUrl`: a base URL is that base, `false` none, else the pivotkit docs. Without `text` it reads "Documentation"; in German "Dokumentation (Englisch)" where it points to the pivotkit docs, else "Dokumentation". Only an http(s) address, or a relative one that stays on the page's host, becomes a link. A wrong address or text gives none, said once in the console. |
 | `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
 
 The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-range`, `top-n`, `sort-value`, `group-dates`, `filter-rule`,
@@ -333,10 +347,8 @@ The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-ran
 `date-range`, `group-dates` and `number-ranges` only where the data has a date or a number field. To
 leave one out, list the others. An own question is an object:
 
-- `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
-  help's own parts: `shortcuts`, `search`, `list`, `all`, `clear`, `more`, `nothing`, `panel`, `title`, `back`,
-  `steps`, `answer`, `none`, `note`, `notice`, `show`, `card`, `card-count`, `card-text`, `do`, `done`,
-  `dim`, `origin`, `moved`, `in-toolbar`, `ring` and `docs`.
+- `id`: 1 to 64 letters, digits, `-` or `_`, not a built-in question's id. Its row's test id is
+  `help-own-<id>`, so it never meets one of the help's own test ids.
 - `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
   `{ en, de }`. Without `de`, a German report shows `en`, marked `lang="en"`. One text counts as
   every language's. Give English text as `{ en }`, and a German report marks it English. A line break in the answer starts a paragraph.
@@ -423,6 +435,7 @@ the layout:
 | `zone-section` | the section "Fields in the report" |
 | `layout-summary` | its fold button, with `aria-expanded` |
 | `zones-sub` | what is placed, after the heading while folded |
+| `zones-count` | in its place, the count of fields where the line would be cut |
 | `zones-info` | the section's "i" |
 | `swap` | Swap rows and columns, at the end of the heading row |
 | `add-field-<zone>` | "+ Add" of a zone: `add-field-filters`, `add-field-cols`, `add-field-rows`, `add-field-values` |
@@ -435,7 +448,7 @@ the layout:
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
 | `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
-| `help`, `help-<topic>`, `help-all`, `help-show`, `help-notice`, `help-note`, `help-none` | the help's button, a question of its list, All questions, Show me, what Show me adds first, what it leaves out, why there is nothing to show |
+| `help`, `help-<topic>`, `help-own-<id>`, `help-all`, `help-link`, `help-show`, `help-notice`, `help-note`, `help-none` | the help's button, a built-in question of its list, a host's own question, All questions, the link to the documentation, Show me, what Show me adds first, what it leaves out, why there is nothing to show |
 | `help-card`, `help-card-count`, `help-card-text`, `help-do`, `help-done`, `help-dim`, `help-origin`, `help-ring` | Show me's card at the control it marks (`[data-pk-guided]`), its count and step, Do it for me, Done, the dimming, the origin's ring, the ring over a page's element |
 
 ## Popovers and the host page
@@ -467,3 +480,15 @@ A host that opens a dialog of its own while a report layer is open has two ways:
 - Close the report's layer first.
 
 [Keyboard and screen readers](../use/keyboard.md) lists the keys of the report itself.
+
+## Drag and drop and the host page
+
+- During a keyboard drag, the report takes the drag's keys (arrows, Space, Enter, Tab, Escape) on the
+  whole `document`, so the table and the host page do not act on them too. The drag ends, and the
+  keys are the page's again, when a press lands outside the report, when the focus goes to the page
+  or to an element outside the report, or when the window is resized or hidden.
+- The drag library, `@dnd-kit/dom`, adds an empty `touchmove` listener with `passive: false` to the
+  window once drag and drop has loaded. It stays for the life of the page, also after every report
+  is gone: the library keeps no way to remove it. A non-passive listener can make touch scrolling
+  wait for the page's script on a busy page. A host page that counts its window's listeners, or
+  checks for non-passive touch listeners, sees it.

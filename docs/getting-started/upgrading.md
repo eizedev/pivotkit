@@ -115,39 +115,21 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### From 0.13.0 to 0.13.1 { #from-0-13-0 }
+### From 0.15 to 0.16 { #from-0-15 }
 
-A patch release: pivotkit-react and pivotkit-element move from 0.13.0 to 0.13.1. The other
-packages stay at their versions of the 0.13.0 round; pivotkit-element 0.13.1 is in the range
-pivotkit-server 0.8.0 takes for the [viewer page](../reference/records.md#records-viewer). No change
-needs an action, and `npm update` takes the patch: **Show me** goes on after the reader's click in a
-host that mounts the report with React 18's legacy `ReactDOM.render`, such as PowerShell Universal.
-Coming from 0.12, read [From 0.12 to 0.13](#from-0-12) too.
-
-### From 0.12 to 0.13 { #from-0-12 }
-
-Every package moves one minor with this release: pivotkit-core, pivotkit-react and pivotkit-element
-from 0.12 to 0.13, pivotkit-server and pivotkit-mcp from 0.7 to 0.8, pivotkit-cli from 0.8 to 0.9,
-pivotkit-xlsx from 0.9 to 0.10, pivotkit-report from 0.8 to 0.9 and pivotkit-node from 0.3 to 0.4.
-The table lists the changes that need an action. The changelogs list changes of texts, of the
-layout, and new options.
+pivotkit-react and pivotkit-element move from 0.15 to 0.16. The other packages stay at their
+versions of the 0.15 round. The table lists the changes that need an action. pivotkit-react's
+changelog lists the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| **Breaking:** the rows route gives a code or HTTP source's load `rest.records.loadMs` (default 10 s), then answers `SOURCE_UNAVAILABLE` | a profile reads rows (`records`) of a source that loads for longer than 10 s | raise [`rest.records.loadMs`](../reference/records.md#records-limits), at most to the source's `timeMs` |
-| **Breaking:** `describeView` writes relative date ranges as `{field} is {range}`, and each range brings its own preposition: "Date is in the this year" is "Date is this year", "Date is in the before 2 months" is "Date is before the last 2 months". `describe_view`, `pivotkit describe` and the HTML report's filters read the same | you pass your own `relative` or `ranges` to `describeView`'s `labels`, `describeLabels` or pivotkit-report's `describeLabels`, or your code or prompts match the English texts | take "in the" out of `relative` (`"{field} is {range}"`) and write it into each range (`"in the last {count} days"`); match the new texts |
-| **Breaking:** the `{count}` of `labels.searchMore` is the number of a menu search's hits beyond the 8 it shows, no longer the 8 shown | you pass your own `searchMore` text | reword it for the hits not shown, such as `"{count} more results"`, or give it plural forms (`one`, `other`) ([single texts](../reference/localisation.md#changing-single-texts)) |
-| **Breaking:** one whole unit has words of its own: a range's `current` ("today"), `adjacent` ("yesterday", "last year") and, from an anchor, `anchoredRanges` ("on the day before") | your words are in another language | give each range its `current` and `adjacent`, and give `anchoredRanges`, or one whole unit reads in English ([`DESCRIBE_LABELS`](../reference/core.md#helpers)) |
-| The report has a help, **How do I…?**: a button after More, and More starts with its group "Tips and help" in place of Help ([Help](../use/help.md)) | your page, its tests or your own docs name More → Help, or your toolbar has no room to spare | nothing: short of room the button shows a "?" alone. `help="more"` keeps it in More only, `help={false}` keeps More → Help as before ([`help`](../reference/react-layout.md#help)) |
-| The list of dismissed tips has two new switches: `"-help"`, the help's button out of the toolbar, and `"-help-noted"`, its note on More shown once | you store `dismissedTips` yourself (`onTipDismiss`, `pivot-tip-dismiss`) | store and pass them back as the other entries. A list without `"-help"` shows the button; one without `"-help-noted"` shows the note again the next time the button goes |
-| The help's "Read more in the docs" links go to the pivotkit docs | your users read docs of your own | set `docsUrl` (`docs-url`), or `false` for no links |
-| pivotkit-mcp 0.8 needs pivotkit-server 0.8 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
-| pivotkit-server 0.8 takes pivotkit-element 0.13 for the [viewer page](../reference/records.md#records-viewer). With 0.12, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | update pivotkit-element beside pivotkit-server in the same command ([update](#update-global)). `check-config` prints the command |
-| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.13: core 0.13.0, report 0.9.0, xlsx 0.10.0 |
+| pivotkit-react drags with `@dnd-kit/dom` instead of `@dnd-kit/core` and `@dnd-kit/sortable`, and loads it on the first sign of a drag | your page has no bundler and maps pivotkit-react's imports with an import map. Without the new entry, fields do not drag, their menus and **+ Add** still place them, and the console says "pivotkit: drag and drop did not load" | map `@dnd-kit/dom` to an ES module of it, with its own dependencies bundled, and drop the two old entries ([bundlers and import maps](react.md#bundlers-and-import-maps) has the command) |
+| `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window that stays for the life of the page | your page or its tests count the window's listeners or flag non-passive touch listeners | allow that one listener ([drag and drop and the host page](../reference/react-layout.md#drag-and-drop-and-the-host-page)) |
+| pivotkit-server 0.10 takes pivotkit-element 0.15 for the [viewer page](../reference/records.md#records-viewer). With 0.16, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | keep pivotkit-element 0.15 beside pivotkit-server 0.10 ([update](#update-global)). `check-config` prints the command |
 
 ## Older releases { #older }
 
-The changes of 0.12 and earlier are in each package's changelog:
+The changes of 0.15 and earlier are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -155,6 +137,9 @@ The changes of 0.12 and earlier are in each package's changelog:
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.15](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118),
+[0.14](https://github.com/eizedev/pivotkit/blob/7b34f67e9055d36233bdcc02734954cfad420f7c/docs/getting-started/upgrading.md?plain=1#L118),
+[0.13](https://github.com/eizedev/pivotkit/blob/bf53d3d1109513c224a00dffcbf3e19c2c6607fc/docs/getting-started/upgrading.md?plain=1#L118),
 [0.12](https://github.com/eizedev/pivotkit/blob/e067be1fbab81946c7116ffda2aa2803ea52ed22/docs/getting-started/upgrading.md?plain=1#L118),
 [0.11](https://github.com/eizedev/pivotkit/blob/fb7696cde3196b091ff25f2e068850aa0b00d572/docs/getting-started/upgrading.md?plain=1#L114),
 [0.10](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114),

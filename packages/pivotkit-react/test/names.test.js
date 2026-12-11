@@ -2,10 +2,10 @@
 // the compact layout's line and a date grouping in words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LABELS } from "../src/labels.js";
+import { LABELS, fill } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
-import { fieldAction, groupingName, layoutSummary, sortGlyph, valueLabel } from "../src/names.js";
+import { fieldAction, groupingName, layoutCount, layoutSummary, sortGlyph, sortText, valueLabel } from "../src/names.js";
 
 const en = LABELS.en;
 
@@ -39,8 +39,12 @@ test("a field of the field list says where it is and what a click on it does", (
     assert.deepEqual(at("number", ["rows"]), ["add", "values", "Priority, in Rows", "Add to Values"]);
     assert.deepEqual(at("number", ["cols"]), ["add", "values", "Priority, in Columns", "Add to Values"]);
     assert.deepEqual(at("number", ["values", "rows"]), [null, "values", "Priority, in Values, Rows", ""]);
-    assert.deepEqual(at("number", ["values"], LABELS.de), [null, "values", "Priority, in Werte", ""]);
-    assert.deepEqual(at("string", ["cols"], LABELS.de), ["move", "rows", "Priority, in Spalten", "Nach Zeilen verschieben"]);
+    assert.deepEqual(at("number", ["values"], LABELS.de), [null, "values", "Priority, im Bereich Werte", ""]);
+    // a field in two zones: the zones in the plural (#1146); English keeps "in Values, Rows" above
+    assert.deepEqual(at("number", ["values", "rows"], LABELS.de), [null, "values", "Priority, in den Bereichen Werte, Zeilen", ""]);
+    // a language without inZones (a host's, built from English) keeps its inZone for several zones
+    assert.deepEqual(at("number", ["values", "rows"], { ...en, inZone: "dans {zone}" }), [null, "values", "Priority, dans Values, Rows", ""]);
+    assert.deepEqual(at("string", ["cols"], LABELS.de), ["move", "rows", "Priority, im Bereich Spalten", "In den Bereich Zeilen verschieben"]);
 });
 
 test("the compact layout's one line names every zone with fields, rows first", () => {
@@ -53,6 +57,17 @@ test("the compact layout's one line names every zone with fields, rows first", (
     assert.deepEqual(layoutSummary({ filters: [], cols: [], rows: [], values: [] }, LABELS.de), []);
 });
 
+test("the count where the line would be cut: every field placed, in the language's plural forms", () => {
+    const one = { filters: [], cols: [], rows: [{ text: "Team" }], values: [] };
+    const four = { filters: [{ text: "Status" }], cols: [{ text: "Priority" }], rows: [{ text: "Team" }], values: [{ text: "Count of Ticket" }] };
+    const none = { filters: [], cols: [], rows: [], values: [] };
+    assert.equal(layoutCount(one, en, "en-US"), "1 field");
+    assert.equal(layoutCount(four, en, "en-US"), "4 fields");
+    assert.equal(layoutCount(none, en, "en-US"), "0 fields");
+    assert.equal(layoutCount(one, LABELS.de, "de-DE"), "1 Feld");
+    assert.equal(layoutCount(four, LABELS.de, "de-DE"), "4 Felder");
+});
+
 test("a date grouping is named in words: Date by month, Datum nach Monat", () => {
     assert.equal(groupingName("Date", "yearMonth", LABELS.en), "Date by month");
     assert.equal(groupingName("Date", "month", LABELS.en), "Date by month of year");
@@ -62,7 +77,7 @@ test("a date grouping is named in words: Date by month, Datum nach Monat", () =>
     assert.equal(groupingName("Date", "year", { ...LABELS.en, unitInName: undefined }), "Date by Year");
 });
 
-test("one glyph for one order: up and down for A to Z, Z to A and by a value; a custom order a list beside its direction (#920)", () => {
+test("one glyph for one order: up and down for A to Z and Z to A; a sort by a value bars beside its direction (#1087), a custom order a list (#920)", () => {
     const glyphs = [
         null,
         { by: "label", order: "asc" },
@@ -72,5 +87,24 @@ test("one glyph for one order: up and down for A to Z, Z to A and by a value; a 
         { by: "custom", order: "asc" },
         { by: "custom", order: "desc" }
     ].map(sortGlyph);
-    assert.deepEqual(glyphs, ["arrowUp", "arrowUp", "arrowDown", "arrowUp", "arrowDown", "customAsc", "customDesc"]);
+    // each order a glyph of its own: largest first does not read as Z to A
+    assert.deepEqual(glyphs, ["arrowUp", "arrowUp", "arrowDown", "valueAsc", "valueDesc", "customAsc", "customDesc"]);
+});
+
+test("a sort in words, and as the state after sorted, mid-sentence: lower case in English, the German noun stays (#1087)", () => {
+    const view = { rows: ["Team"], cols: [], values: [{ field: "Ticket", agg: "count" }], filters: [] };
+    const count = { field: "Ticket", agg: "count" };
+    const sorts = [
+        { by: "value", order: "desc", value: count },
+        { by: "value", order: "asc", value: count },
+        { by: "custom", order: "asc" },
+        { by: "custom", order: "desc" },
+        { by: "label", order: "desc" }
+    ];
+    const say = (labels, state) => sorts.map((s) => sortText(view, s, labels, undefined, { state }));
+    assert.deepEqual(say(LABELS.en, false), ["Largest Count of Ticket first", "Smallest Count of Ticket first", "Custom order", "Custom order, reversed", "Z to A"]);
+    assert.deepEqual(say(LABELS.en, true), ["largest Count of Ticket first", "smallest Count of Ticket first", "custom order", "custom order, reversed", "Z to A"]);
+    assert.deepEqual(say(LABELS.de, true), ["größte Anzahl von Ticket zuerst", "kleinste Anzahl von Ticket zuerst", "eigene Reihenfolge", "eigene Reihenfolge, umgekehrt", "Z bis A"]);
+    // the chip's name: "Team, sortiert größte Anzahl von Ticket zuerst"
+    assert.equal(fill(LABELS.de.stateSorted, { order: say(LABELS.de, true)[0] }), "sortiert größte Anzahl von Ticket zuerst");
 });

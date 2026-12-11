@@ -82,6 +82,11 @@ Every decision is measured against these. When two conflict, the earlier one win
   fix, marked as such. [Versioning](docs/versioning.md) has the details.
 - It runs on Node.js 24 or later and in the browsers listed in
   [docs/browser-support.md](docs/browser-support.md).
+- pivotkit puts building a report on a desktop screen with a mouse or trackpad first. It also runs
+  on tablets and phones, for example to look at a finished report. Every change keeps working on
+  narrow screens. [Browser support](docs/browser-support.md#phones-and-touch) has the details. When
+  one layout cannot serve both well, the desktop layout wins, but nothing breaks on a narrow
+  screen and every action stays reachable.
 - This page changes through an issue first. The maintainer decides. An idea that does not fit may
   still work as a plugin or in the host.
 - Lasting decisions and their reasons are [decision records](docs/decisions/index.md).
@@ -114,8 +119,8 @@ same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
   function read whole, and how the change reshaped it instead of appending.
 - Strongly recommended: an independent review before you open the pull request. Have code an AI
   assistant wrote reviewed by a reviewer that did not write it (a person or a separate AI session),
-  and read, run and understand it yourself. The maintainer reviews every pull request neutrally
-  anyway. What your own review would have found comes back as questions and change requests, and
-  it delays the merge.
+  and read, run and understand it yourself. Every pull request gets an independent review before
+  the merge anyway ([AGENTS.md](AGENTS.md#merging)). What your own review would have found comes
+  back as questions and change requests, and it delays the merge.
 - Green CI on the commit that gets merged. On a growth check that fails on a known entry, the
   maintainer decides ([CONTRIBUTING.md](CONTRIBUTING.md#check-your-change)).

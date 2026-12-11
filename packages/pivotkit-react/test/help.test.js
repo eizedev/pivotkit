@@ -5,9 +5,10 @@
 // question's Show me finds the page's element by its id only, in the report's tree and outwards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { encode, normalize } from "pivotkit-core";
 import "../src/deferred.js";
-import { CARD, HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "../src/help-topics.js";
+import { CARD, HELP_GROUPS, HELP_LIST, HELP_TEXTS, HELP_TOPICS, OWN_LIMITS, docsHref, helpLinkOf, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, onSite, ownCardText, textLang } from "../src/help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan } from "../src/help-show.js";
 import { dimHoles, dimPath, placeCard } from "../src/help-place.js";
 import { MENU } from "./helpers.js";
@@ -71,10 +72,16 @@ test("a step names each control by the label it shows, in the report's language:
     assert.deepEqual([en.sortLargest, en.sortSmallest, en.undoKeys], ["Largest Sum of Units first", "Smallest Sum of Units first", "⌘Z"]);
     assert.deepEqual([en.tableSettings, en.rowSubtotals, en.collapseAll, en.swap, en.chartSettings, en.valueLabels, en.referenceLines, en.average, en.png, en.aggregation, en.sum, en.format, en.conditional, en.rename, en.addRuleTotal, en.bins, en.csv, en.print, en.startOver, en.reset, en.fullScreen], ["Table settings", "Row subtotals", "Collapse all", "Swap rows and columns", "Chart settings", "Value labels", "Reference lines", "Average", "Chart image (.png)", "Summarize by", "Sum", "Number format", "Highlight", "Name", "Filter by total", "Number ranges", "Table as CSV (.csv)", "Print or save as PDF…", "Start over", "Reset", "Full screen"]);
     const de = helpNames(MENU.de, "Datum", "Summe von Menge");
-    assert.deepEqual([de.filter, de.topItems, de.optionsFor, de.addToFilters, de.sortLargest, de.undoKeys], ["Filter", "Oberste Einträge", "Optionen für Datum", "Zu Filter hinzufügen", "Größte Summe von Menge zuerst", "Ctrl+Z"]);
+    assert.deepEqual([de.filter, de.topItems, de.optionsFor, de.addToFilters, de.sortLargest, de.undoKeys], ["Filter", "Oberste Einträge", "Optionen für Datum", "Zum Bereich Filter hinzufügen", "Größte Summe von Menge zuerst", "Strg+Z"]);
     assert.equal(helpText(HELP_TOPICS.find((t) => t.id === "percent").steps[2].en, en), "Choose “Show as”, then “% of grand total”.");
     // the German questions as decided (#919)
     assert.deepEqual(["sort-value", "group-dates"].map((id) => HELP_TOPICS.find((t) => t.id === id).question.de), ["Wie sortiere ich nach den Zahlen?", "Wie gruppiere ich Daten nach Monat oder Jahr?"]);
+});
+
+test("German help names a zone after „Bereich“, filled in as the help shows it (#1146; labels.test.js checks every German text)", () => {
+    const de = helpNames(MENU.de, "Datum", "Summe von Menge");
+    assert.equal(helpText(HELP_TEXTS.de.noValue, de), "Im Bereich Werte steht noch kein Wert. Füge zuerst einen hinzu.");
+    assert.equal(helpText(HELP_TEXTS.de.noAxis, de), "In den Bereichen Zeilen oder Spalten steht noch kein Feld. Füge zuerst eines hinzu.");
 });
 
 /** A plan's steps in short: a key, or a selector with its match, and its flags. */
@@ -337,6 +344,10 @@ test("the docs links: the pivotkit site, the host's base URL or function, or non
     assert.equal(docsHref(topic, "/docs/", site), "/docs/use/filters/#top-n");
     assert.equal(docsHref(topic, (id) => `https://wiki.example/pivot/${id}`, site), "https://wiki.example/pivot/top-n");
     assert.equal(docsHref(topic, () => null, site), null);
+    assert.equal(docsHref(topic, () => false, site), null);
+    // a function that returns undefined: that question keeps the default link (#1181)
+    assert.equal(docsHref(topic, () => undefined, site), "https://docs.example/use/filters/#top-n");
+    assert.equal(docsHref(topic, (id) => (id === "export" ? "https://wiki.example/export" : undefined), site), "https://docs.example/use/filters/#top-n");
     assert.equal(docsHref(topic, false, site), null);
     assert.equal(docsHref(topic, () => "javascript:alert(1)", site), null);
     assert.equal(docsHref(topic, "javascript:alert(1)//", site), null);
@@ -347,6 +358,39 @@ test("the docs links: the pivotkit site, the host's base URL or function, or non
     };
     const thrown = warnings(() => [docsHref(topic, broken, site), docsHref({ id: "vpn", own: true }, broken, site)]);
     assert.deepEqual(thrown, { value: [null, null], said: ["pivotkit: docsUrl threw: no docs link"] });
+});
+
+// addresses that lead off the page's host: the URL parser drops leading spaces and every tab or line
+// break, and reads a backslash as a slash
+const OFF_HOST = ["//evil.example/x", "/\\evil.example", "\\\\evil", "https:\\\\evil", " //evil.example", "/\t/evil.example", "https:evil.example"];
+
+test("a relative docs address stays on the page's host: one starting with // or holding a backslash is no link", () => {
+    const topic = HELP_TOPICS.find((t) => t.id === "top-n");
+    const site = "https://docs.example";
+    const [vpn] = helpTopicsOf({ builtIn: false, own: [own()] });
+    for (const href of OFF_HOST) {
+        assert.equal(docsHref(topic, href, site), null, href);
+        assert.equal(docsHref(topic, () => href, site), null, href);
+        assert.equal(docsHref({ ...vpn, docs: href }, undefined, site), null, href);
+        // docsUrl's base: a bad one gives no link and says nothing; helpLink's address is in the test of #1132
+        assert.equal(warnings(() => helpLinkOf(undefined, href, "en", site)).value, null, href);
+    }
+    // on the page's host, or http(s) with a host: still links
+    assert.deepEqual(["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", " https://wiki.example/vpn", "http://wiki.example/a\\b?c\\d"].map((href) => docsHref({ ...vpn, docs: href }, undefined, site)), ["/wiki/vpn", "wiki/vpn", "../vpn", "?q=vpn", "#vpn", "HTTPS://wiki.example/vpn", " https://wiki.example/vpn", null]);
+});
+
+test("a docs link's German text says English only on the pivotkit docs site: the default and a function's pivotkit page, not the host's base or pages", () => {
+    const topic = HELP_TOPICS.find((t) => t.id === "top-n");
+    const site = "https://docs.example";
+    const on = (docsUrl) => onSite(docsHref(topic, docsUrl, site), site);
+    assert.equal(on(undefined), true);
+    assert.equal(on(() => "https://docs.example/use/filters/"), true);
+    assert.equal(on("https://intranet.example/pivot/"), false);
+    assert.equal(on((id) => `https://wiki.example/pivot/${id}`), false);
+    // relative, a look-alike host, no address; unusual spellings of the site (case, a port) only lose the mark
+    assert.deepEqual(["/docs/x", "https://docs.example.other/", null, 3, "HTTPS://DOCS.EXAMPLE/"].map((href) => onSite(href, site)), [false, false, false, false, false]);
+    // the texts: "(Englisch)" only in the site's German one
+    assert.deepEqual([HELP_TEXTS.de.readMoreSite, HELP_TEXTS.de.readMore, HELP_TEXTS.en.readMoreSite, HELP_TEXTS.en.readMore], ["Mehr in der Doku (Englisch)", "Mehr in der Doku", "Read more in the docs", "Read more in the docs"]);
 });
 
 /** Runs `fn` with console.warn caught: what it returned, and the warnings. */
@@ -393,14 +437,32 @@ test("helpTopics: an own group named like a built-in one joins it, in either lan
     assert.deepEqual(sections.map((s) => [s.key, ids(s.topics)]), [["fields", ["vpn", "add-field"]]]);
 });
 
+test("no built-in question's id is one of the help's own parts: their test ids help-<part> stay apart", () => {
+    // every help-<part> the help's code writes as a literal test id
+    const src = new URL("../src/", import.meta.url);
+    const code = readdirSync(src).filter((f) => /^help-.*\.jsx?$/.test(f)).map((f) => readFileSync(new URL(f, src), "utf8")).join("\n");
+    // and the shortcuts' row, help-${SHORTCUTS}
+    const parts = new Set(["shortcuts", ...[...code.matchAll(/["'`]help-([a-z][a-z-]*)["'`]/g)].map((m) => m[1])]);
+    assert.ok(["link", "search", "panel", "all", "docs", "card"].every((p) => parts.has(p)), [...parts].join(", "));
+    assert.deepEqual(HELP_TOPICS.map((t) => t.id).filter((id) => parts.has(id)), []);
+});
+
+test("helpTopics: an own id may be a word the help uses for its parts; only a built-in question's id is taken (#1147)", () => {
+    // own rows have the test id help-own-<id>, so they cannot meet the help's own test ids
+    const parts = ["shortcuts", "all", "search", "docs", "card"];
+    const { value, said } = warnings(() => helpTopicsOf({ builtIn: false, own: parts.map((id) => own({ id })) }));
+    assert.deepEqual(ids(value), parts);
+    assert.deepEqual(said, []);
+    // help-own-<id> meets no built-in row (help-<id>) while no built-in id starts with "own-"
+    assert.deepEqual(HELP_TOPICS.filter((t) => t.id.startsWith("own-")), []);
+});
+
 test("helpTopics: a wrong entry is left out with a warning that names it and why; the rest show", () => {
     const long = "x".repeat(OWN_LIMITS.answer + 1);
     const bad = [
         [own({ id: "with space" }), /own\[0\].*id/],
         [own({ id: "x".repeat(OWN_LIMITS.id + 1) }), new RegExp(`own\\[0\\] "x{${OWN_LIMITS.id}}" is left out: id must be 1 to ${OWN_LIMITS.id}`)],
         [own({ id: "filter" }), /own\[0\] "filter".*taken/],
-        [own({ id: "shortcuts" }), /own\[0\] "shortcuts".*taken/],
-        [own({ id: "search" }), /own\[0\] "search".*taken/],
         [own({ id: "a1", question: "" }), /own\[0\] "a1".*question/],
         [own({ id: "a2", question: "<b>Bold</b>?" }), /own\[0\] "a2".*question.*markup/],
         [own({ id: "a3", answer: long }), new RegExp(`own\\[0\\] "a3".*answer.*${OWN_LIMITS.answer}`)],
@@ -527,12 +589,60 @@ test("an own question's link: its own address, else the host's function, never t
     assert.equal(docsHref(plain, undefined, site), null);
     assert.equal(docsHref(plain, "https://other.example/", site), null);
     assert.equal(docsHref(plain, (id) => `https://wiki.example/${id}`, site), "https://wiki.example/vpn");
+    // an own question has no default link: undefined from the function gives none (#1181)
+    assert.equal(docsHref(plain, () => undefined, site), null);
     const [none] = helpTopicsOf({ builtIn: false, own: [own({ docs: false })] });
     assert.equal(docsHref(none, (id) => `https://wiki.example/${id}`, site), null);
     const [script] = helpTopicsOf({ builtIn: false, own: [own({ docs: "javascript:alert(1)" })] });
     assert.equal(docsHref(script, undefined, site), null);
     const [relative] = helpTopicsOf({ builtIn: false, own: [own({ docs: "/wiki/vpn" })] });
     assert.equal(docsHref(relative, undefined, site), "/wiki/vpn");
+});
+
+test("the link to the documentation below the list: the pivotkit docs, the host's address and text, or none (#1132)", () => {
+    const site = "https://docs.example/";
+    // the default: the pivotkit docs, in German marked as English docs
+    assert.deepEqual(helpLinkOf(undefined, undefined, "en", site), { href: site, text: "Documentation", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, undefined, "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
+    // switched off: no footer
+    assert.equal(helpLinkOf(false, undefined, "en", site), null);
+    // without helpLink, the address follows docsUrl, with the default text: unset or a function
+    // the pivotkit docs, a base URL that base, false none
+    assert.deepEqual(helpLinkOf(undefined, (id) => `https://wiki.example/${id}`, "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
+    // the host's own base is the host's docs: "Dokumentation", not marked as English; the site's base is still the site
+    assert.deepEqual(helpLinkOf(undefined, " https://intranet.example/pivot/ ", "de", site), { href: "https://intranet.example/pivot/", text: "Dokumentation", lang: undefined });
+    assert.deepEqual(helpLinkOf(undefined, "https://docs.example", "de", site), { href: site, text: "Dokumentation (Englisch)", lang: undefined });
+    // an address that only begins like the site's is not the site
+    assert.deepEqual(helpLinkOf(undefined, "https://docs.example.other/", "de", "https://docs.example"), { href: "https://docs.example.other/", text: "Dokumentation", lang: undefined });
+    assert.equal(helpLinkOf(undefined, false, "en", site), null);
+    // a base without its trailing slash gets one, as the answers' links (#1132)
+    assert.deepEqual(helpLinkOf(undefined, "https://intranet.example/pivot", "en", site), { href: "https://intranet.example/pivot/", text: "Documentation", lang: undefined });
+    // a bad docsUrl gives no link and says nothing about helpLink, which the host never set
+    const inherited = warnings(() => helpLinkOf(undefined, "javascript:alert(1)//", "en", site));
+    assert.deepEqual(inherited, { value: null, said: [] });
+    // helpLink wins over docsUrl, its address and its text; its false hides the link whatever docsUrl says
+    assert.deepEqual(helpLinkOf({ url: "https://wiki.example/", text: "Team wiki" }, false, "en", site), { href: "https://wiki.example/", text: "Team wiki", lang: undefined });
+    assert.deepEqual(helpLinkOf("https://wiki.example/", "https://intranet.example/pivot/", "en", site), { href: "https://wiki.example/", text: "Documentation", lang: undefined });
+    assert.equal(helpLinkOf(false, "https://intranet.example/pivot/", "en", site), null);
+    // true, null or an empty address: the default, as without it
+    assert.deepEqual([true, null, "", { url: "" }].map((v) => helpLinkOf(v, undefined, "en", site)), Array(4).fill({ href: site, text: "Documentation", lang: undefined }));
+    // the host's address: its own text, else "Documentation" without "(Englisch)"; a page of the site is the site
+    assert.deepEqual(helpLinkOf(`${site}use/help/`, undefined, "de", site), { href: `${site}use/help/`, text: "Dokumentation (Englisch)", lang: undefined });
+    assert.deepEqual(helpLinkOf("https://intranet.example/reports", undefined, "de", site), { href: "https://intranet.example/reports", text: "Dokumentation", lang: undefined });
+    assert.deepEqual(helpLinkOf({ url: "/wiki/reports" }, undefined, "en", site), { href: "/wiki/reports", text: "Documentation", lang: undefined });
+    assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki", de: "Team-Wiki" } }, undefined, "de", site), { href: "https://intranet.example/", text: "Team-Wiki", lang: undefined });
+    // a text in English alone is marked English in a German report, as an own question's
+    assert.deepEqual(helpLinkOf({ url: "https://intranet.example/", text: { en: "Team wiki" } }, undefined, "de", site), { href: "https://intranet.example/", text: "Team wiki", lang: "en" });
+    assert.deepEqual(helpLinkOf({ text: "Read the pivotkit docs" }, undefined, "en", site), { href: site, text: "Read the pivotkit docs", lang: undefined });
+    // never a script; a wrong address or text gives no link, said once
+    const wrong = warnings(() => [
+        helpLinkOf("javascript:alert(1)", undefined, "en", site),
+        helpLinkOf({ url: 3 }, undefined, "en", site),
+        helpLinkOf({ url: "https://intranet.example/", text: "<b>Docs</b>" }, undefined, "en", site),
+        ...OFF_HOST.map((url) => helpLinkOf({ url }, undefined, "en", site))
+    ]);
+    assert.deepEqual(wrong.value, Array(3 + OFF_HOST.length).fill(null));
+    assert.deepEqual(wrong.said, ["pivotkit: helpLink must be false, an address or { url, text }"]);
 });
 
 test("an own question's Show me: an element's id, its card text or none; without show, no Show me", () => {

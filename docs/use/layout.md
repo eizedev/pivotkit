@@ -88,8 +88,9 @@ The report adapts to its own width, not the window's.
     - **Notes above the result**: on a narrow report one note shows at a time; a notice, such as the
       one about a top N, takes a tip's place.
     - **The table**: row labels wrap between words when the table is wider than the phone. A word
-      longer than its column, such as "Applications" on a phone, breaks between two letters, without
-      a hyphen. A table that is still too wide scrolls sideways.
+      such as "Applications" stays whole while the first value column still fits beside the labels;
+      otherwise it breaks between two letters, without a hyphen. A table that is still too wide scrolls
+      sideways.
 
 ??? info "What moves into More"
     **More** is always at the end of the toolbar, before **How do I…?** ([Help](help.md)). Its first
@@ -118,7 +119,9 @@ The report adapts to its own width, not the window's.
 
 A low report, such as one in a small card or on a phone, starts with its zones folded. The heading
 **Fields in the report** stays, and next to it, in the same line, what is placed: "Rows: Team ·
-Columns: Priority · Values: Count of Ticket". At most one tip shows.
+Columns: Priority · Values: Count of Ticket". Where that line would be cut, such as on a phone, it
+says how many fields are placed instead, "3 fields". With a mouse, point at it to read the whole line;
+on a touch screen, open the zones. At most one tip shows.
 
 A click on the heading opens the zones again.
 
@@ -128,8 +131,8 @@ A click on the heading opens the zones again.
     - A click on the heading or on what is placed folds or opens the zones. The chevron on its left
       turns.
     - The **i** next to the heading says what the section is for.
-    - The heading row is one line on every screen. On a phone, what is placed is cut with "…"; point at
-      the heading to read it whole.
+    - The heading row is one line on every screen. Where what is placed does not fit, it shows as a
+      count of fields.
     - **Swap rows and columns** sits at the right end of the heading row. It works while the zones are
       folded too.
     - A drag from the field list or the table opens the zones while it lasts.

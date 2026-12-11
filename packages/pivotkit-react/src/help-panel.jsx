@@ -1,8 +1,9 @@
 /*
  * The help's list ("How do I…?"), in its popover (a dialog): a search over the questions and a list
  * box of them in their groups, the keyboard shortcuts as its last row, and below a rule "All
- * questions", which opens every question in its group as a level of its own. A question opens its
- * answer as a level in place, as a menu's topic does, with Back (to the list, or to All questions):
+ * questions", which opens every question in its group as a level of its own, then the link to the
+ * documentation (`helpLink`, else `docsUrl`'s base). A question opens its answer as a level in
+ * place, as a menu's topic does, with Back (to the list, or to All questions):
  * its steps, "Show me" (help-guide.jsx) and the docs page that owns the topic. Where the report has
  * nothing to show for it, one sentence says so instead of "Show me". A question of the host's own
  * (`helpTopics`) shows its answer and its link, and "Show me" where it names an element of the page
@@ -19,12 +20,19 @@ import { useMoreBelow } from "./levels.jsx";
 import { refLabel } from "./names.js";
 import { sourceOf } from "./view-ops.js";
 import { Shortcuts } from "./shortcuts.jsx";
-import { HELP_TEXTS, docsHref, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "./help-topics.js";
+import { HELP_TEXTS, docsHref, helpLinkOf, onSite, helpList, helpMatch, helpNames, helpSections, helpText, helpTopicsOf, ownCardText, textLang } from "./help-topics.js";
 import { hostElement, offered, offeredSteps, showPlan, shows } from "./help-show.js";
 
-/** The levels of the keyboard shortcuts and of All questions, beside the topics' ids. */
+/** The levels of the keyboard shortcuts and of All questions, beside the questions' (levelOf). */
 const SHORTCUTS = "shortcuts";
 const ALL = "all";
+
+/**
+ * A question's level, and its row's test id after "help-": a built-in question's id, "own-" and the
+ * id for the host's own, so it meets neither the help's own levels nor its test ids (#1147).
+ * @param {import("./help-topics.js").HelpTopic | import("./help-topics.js").OwnTopic} topic
+ */
+const levelOf = (topic) => ("own" in topic ? "own-" : "") + topic.id;
 
 /**
  * @typedef {object} HelpReport  what the help reads of the report and does in it (helpReport)
@@ -33,6 +41,7 @@ const ALL = "all";
  * @property {(guide: import("./use-help.js").Guide | null) => void} setGuide
  * @property {string | ((id: string) => unknown) | false | undefined} docsUrl
  * @property {string} mod  "⌘" on a Mac, else "Ctrl+"
+ * @property {boolean} paste  the report loads data (allowImport): Ctrl+V pastes data
  */
 
 /**
@@ -62,6 +71,7 @@ export function helpReport({ props, bar, hidden, mod }) {
         setGuide: help.setGuide,
         docsUrl: help.docsUrl,
         mod,
+        paste: Boolean(data),
         state: () => ({
             view,
             typeOf: fields.typeOf,
@@ -119,14 +129,18 @@ function Row({ text, onOpen, testId, lang }) {
 }
 
 /**
- * "Read more in the docs", where the topic has a link.
- * @param {{ href: string | null, t: any }} props
+ * A link to docs in a new tab: "Read more in the docs" where the topic has a link (in German marked as
+ * English on the pivotkit docs, onSite), or the link below the list (`text`, `lang` where its text's
+ * differs from the report's, `testId`). `labels`: the report's, for "opens in a new tab".
+ * @param {{ href?: string | null, t: any, labels: any, text?: string, lang?: string, testId?: string }} props
  */
-const DocsLink = ({ href, t }) =>
+const DocsLink = ({ href, t, labels, text = t[onSite(href, __PIVOTKIT_DOCS__) ? "readMoreSite" : "readMore"], lang, testId = "help-docs" }) =>
     href ? (
-        <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" data-testid="help-docs">
-            {`${t.readMore} ↗`}
-            <span className="pk-sr"> {t.newTab}</span>
+        <a className="pk-link" href={href} target="_blank" rel="noopener noreferrer" lang={lang} data-testid={testId}>
+            {text}
+            {/* the arrow is for the eye; a screen reader hears "opens in a new tab" instead */}
+            <span aria-hidden="true"> ↗</span>
+            <span className="pk-sr"> {labels.newTab}</span>
         </a>
     ) : null;
 
@@ -142,7 +156,7 @@ const Section = ({ section, titleId, t, lang, open }) => (
             </div>
         </div>
         {section.topics.map((x) => (
-            <Row key={x.id} text={x.question[lang]} lang={textLang(x.question, lang)} onOpen={() => open(x.id)} testId={`help-${x.id}`} />
+            <Row key={x.id} text={x.question[lang]} lang={textLang(x.question, lang)} onOpen={() => open(levelOf(x))} testId={`help-${levelOf(x)}`} />
         ))}
     </div>
 );
@@ -166,9 +180,9 @@ function Questions({ sections, id, labelledBy, className, t, lang, open, childre
 /**
  * A host's question: its answer as text, a paragraph per line, and its link. Where it names an
  * element of the page (`show`), "Show me" rings it and its card says ownCardText; where the element is not there, one sentence says so instead.
- * @param {{ topic: import("./help-topics.js").OwnTopic, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
+ * @param {{ topic: import("./help-topics.js").OwnTopic, labels: any, t: any, lang: "en" | "de", report: HelpReport, close: () => void }} props
  */
-function OwnAnswer({ topic, t, lang, report, close }) {
+function OwnAnswer({ topic, labels, t, lang, report, close }) {
     const paragraphs = topic.answer[lang].split(/\n+/).filter((line) => line.trim());
     const [gone, setGone] = useState(false);
     const { show: own } = topic;
@@ -204,7 +218,7 @@ function OwnAnswer({ topic, t, lang, report, close }) {
                         {t.showMe}
                     </button>
                 ) : null}
-                <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} />
+                <DocsLink href={docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__)} t={t} labels={labels} />
             </div>
         </>
     );
@@ -264,7 +278,7 @@ function Answer({ topic, labels, t, lang, report, close }) {
                         {t.showMe}
                     </button>
                 )}
-                <DocsLink href={href} t={t} />
+                <DocsLink href={href} t={t} labels={labels} />
             </div>
         </>
     );
@@ -310,7 +324,9 @@ export function HelpPanel({ labels, ctx, close }) {
     const shown = topics.filter((x) => "own" in x || offered(x, features));
     const list = helpList(shown, query, lang);
     const shortcutsShown = helpMatch(labels.shortcutsTitle, query, lang);
-    const topic = topics.find((x) => x.id === level);
+    // the link to the documentation below the list, by helpLink, else docsUrl (#1132)
+    const link = helpLinkOf(ctx.props.help.link, report.docsUrl, lang, __PIVOTKIT_DOCS__);
+    const topic = topics.find((x) => levelOf(x) === level);
     // a question the host took away while it was open: back to the list
     if (level && level !== SHORTCUTS && level !== ALL && !topic) {
         setLevel(null);
@@ -346,7 +362,7 @@ export function HelpPanel({ labels, ctx, close }) {
                     <Questions sections={helpSections(shown)} id={`${id}-l`} labelledBy={`${id}-t`} className="pk-level-body pk-help-list" t={t} lang={lang} open={open} />
                 ) : (
                     <div className="pk-level-body pk-help-body" role="group" aria-labelledby={`${id}-t`}>
-                        {!topic ? <Shortcuts labels={labels} mod={report.mod} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
+                        {!topic ? <Shortcuts labels={labels} mod={report.mod} paste={report.paste} /> : "own" in topic ? <OwnAnswer key={topic.id} topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} /> : <Answer topic={topic} labels={labels} t={t} lang={lang} report={report} close={close} />}
                     </div>
                 )}
             </div>
@@ -355,6 +371,7 @@ export function HelpPanel({ labels, ctx, close }) {
     return (
         <div ref={box} className="pk-levels pk-help" lang={lang} data-level="" data-testid="help-panel">
             <FirstLevel labels={labels} t={t} lang={lang} id={id} query={query} setQuery={setQuery} list={list} shortcuts={shortcutsShown} count={shown.length} open={open} />
+            <DocsLink href={link?.href} t={t} labels={labels} text={link?.text} lang={link?.lang} testId="help-link" />
         </div>
     );
 }

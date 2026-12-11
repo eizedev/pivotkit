@@ -6,6 +6,179 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-11
+
+### Changed
+
+- **Breaking** for a page without a bundler: drag and drop uses `@dnd-kit/dom` 0.5.3, the
+  maintained rewrite of dnd-kit, instead of `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0,
+  which have had no release since December 2024. An import map names `@dnd-kit/dom` instead of the
+  two old packages. Dragging looks and works as before, by mouse, touch and keyboard
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-15), [#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+- Drag and drop's library is no longer in the first load. It loads in a module of its own
+  (`dnd-run.js`) when a pointer first moves over a field, chip or header, presses one, or the focus
+  reaches one. A press that comes before it carries on once it is there, if the pointer is still
+  down; a keyboard drag does if its grip still has the focus. Menus and "x" move fields without it.
+  If it cannot load, the console says so once, and a later press or focus on such an item tries
+  again, after a pause that doubles with each failure, from 2 s up to a minute ([#1228](https://github.com/eizedev/pivotkit/issues/1228),
+  [#927](https://github.com/eizedev/pivotkit/issues/927)).
+- `@dnd-kit/dom` adds an empty, non-passive `touchmove` listener to the window once drag and
+  drop has loaded, and keeps it for the life of the page
+  ([drag and drop and the host page](https://pivotkit.eize.dev/reference/react-layout/#drag-and-drop-and-the-host-page),
+  [#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+- A dropped field moves to its new place in `--pk-duration`, as the report's other animations do,
+  instead of a fixed 160 ms ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+
+### Fixed
+
+- Ctrl+Shift+Z, Ctrl+Y and Ctrl+Z (Cmd on a Mac) work again after a click on **Undo** or **Redo**
+  that takes its last step, and after a click on a status note's **Undo** or **×**. The focus
+  dropped to the page, outside the report's keys; it now goes to the report
+  ([#1274](https://github.com/eizedev/pivotkit/issues/1274)).
+- Dragging a field under React 18's legacy `ReactDOM.render`, as PowerShell Universal mounts the
+  report, no longer makes the browser report "ResizeObserver loop completed with undelivered
+  notifications" ([#1130](https://github.com/eizedev/pivotkit/issues/1130)).
+- Inside a shadow root, such as pivotkit-element's, a screen reader finds the drag instructions of
+  a grip: they are an element of the report now, no longer of the page's `<body>`, which a grip's
+  `aria-describedby` cannot reach from there ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+
+## [0.15.0] - 2026-12-10
+
+### Added
+
+- With `allowImport`, people load data by pasting: Ctrl+V or Cmd+V on the report, or **Data**,
+  **Paste data…**. Cells copied in Excel, Google Sheets or LibreOffice, lines of a CSV or text file,
+  and a JSON list open the same preview as a file, as "Pasted data". Cells are read with a tab
+  between them, so German numbers such as `1,5` stay one value. A view or a link pasted on the
+  report loads nothing and says to open it under Views. `onDataLoad` gets `file.pasted: true` for
+  it. The empty report, the keyboard shortcuts of the help and the Data menu say so: **Paste data…**
+  shows Ctrl+V or ⌘V on its right. New label `ctrlKey` for the Ctrl key in the shortcuts the
+  report writes: German shows "Strg+V" and "Strg+Z", also on Undo and in the help. The first paste
+  shows the result's skeleton while the import UI loads, and another paste then does nothing
+  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.14.0` (was `^0.13.0`) and `pivotkit-report` `^0.10.0` (was `^0.9.0`).
+- The Data button's dot reads "Your own data" ("Eigene Daten"), not "Data from a file", as it also
+  marks pasted data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+- The keyboard shortcuts' table loads with the help, no longer with the first render
+  ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+- The folded line beside **Fields in the report** shows how many fields are placed ("4 fields",
+  "4 Felder") where the list of zones and fields would be cut, such as on a phone. Where the list
+  fits, it shows as before. The whole list is the line's tooltip and what a screen reader reads.
+  New label `layoutCount` with plural forms, and the count's test id `zones-count` ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+
+### Fixed
+
+- **Undo** and **Redo** name their keys for assistive technology as ARIA does: `aria-keyshortcuts`
+  is `Control+Z` (`Meta+Z` on a Mac), no longer the shown text such as "Ctrl+Z" or, in German, "Strg+Z".
+- The import preview has English and German texts for pivotkit-core's new note `JSON_KEYS_MERGED`:
+  a key with a dot and a nested key in a JSON file give the same column
+  ([#899](https://github.com/eizedev/pivotkit/issues/899)).
+- The number format menu's **Compact** shows an example in the millions, such as "1.2M", in German
+  "1,2 Mio.". German does not shorten thousands, so the old example showed "1234,5", like a plain
+  number. The entry is now called **Compact**, in German **Kompakt**, without an example in its name:
+  the example beside it is the one of the report's language ([#773](https://github.com/eizedev/pivotkit/issues/773)).
+- A field description's **Learn more**, in the field's "i" and at the top of a chip's menu, tells a
+  screen reader that it opens a new tab, as the help's links do: its name ends in "(opens in a new tab)",
+  in German "(öffnet in einem neuen Tab)". The text is the new label `newTab`, which the help's links
+  use as well; a host with its own language sets it there ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
+- The loading skeleton on a phone lays out as the report will: no field list beside it, the toolbar
+  wrapping, the zones in one column or folded to one line where the report starts them folded.
+  Before, it kept the desktop layout ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+- A view whose `fieldLabels` give a field a name another field has too shows that warning once, and
+  the warning's heading counts it once. The report listed it for the view as given and again for the
+  view shown ([#729](https://github.com/eizedev/pivotkit/issues/729)).
+- **Breaking:** the innermost field in Rows shows its sort by a value on its own name in the table's header, as
+  every other field does since 0.14.0: the value sort's mark in the sort colour, `aria-sort="other"`
+  and the order in words. The value's name still shows the sort as well. Before, only the value's
+  name showed it. No header showed the sort when a filter hid the sorted column, when two values
+  had no Grand Total column, or when the value gives no number
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+- The field list's note that no field matches the search ends in "…" after three lines. A long
+  search, such as a pasted JSON array, printed the whole text and ran past the bottom of the panel
+  ([#1271](https://github.com/eizedev/pivotkit/issues/1271)).
+
+## [0.14.0] - 2026-12-07
+
+### Added
+
+- The help's list ends with a link to the documentation, below **All questions**: **Documentation**,
+  in German **Dokumentation (Englisch)** where it points to the pivotkit docs, else **Dokumentation**.
+  Without the new prop `helpLink` it follows `docsUrl`: its base URL, none with `false`, else the
+  pivotkit docs. `helpLink` points it to other documentation
+  (an address, or `{ url, text }` with a text of its own in one or both languages) or leaves it
+  out (`false`). A wrong address or text gives no link and a console warning ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+
+### Changed
+
+- **Breaking:** a host's own help question has the test id `help-own-<id>` in the list, no longer
+  `help-<id>`, so it never meets one of the help's own test ids. An own question may now take an id
+  such as `all`, `shortcuts` or `docs`; only a built-in question's id stays taken. Tests that select
+  an own question by `help-<id>` select `help-own-<id>` instead
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+- **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link,
+  the pivotkit docs page or the base URL's. `null` and `false` still give none. Before, `undefined`
+  gave none as well: a function that returns nothing for the questions it has no page for now links
+  them to the pivotkit docs, so return `null` there to keep them without a link
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+- A row label keeps its words whole while the first value column still fits beside the labels:
+  "Applications" stays on one line on a phone instead of breaking inside the word. Where a whole
+  word would push the first value column out of view, it breaks as before. A virtual table (300
+  rows and more) still cuts a label with "…" ([#1088](https://github.com/eizedev/pivotkit/issues/1088)).
+- A help question's link reads **Mehr in der Doku (Englisch)** in German only where it points to the
+  pivotkit docs. A link to the host's own docs (a `docsUrl` base URL or a page its function returns)
+  reads **Mehr in der Doku** ([#1242](https://github.com/eizedev/pivotkit/pull/1242)).
+
+### Fixed
+
+- A help link address starting with `//` or holding a backslash is no longer taken: `docsUrl`,
+  `helpLink` and an own question's `docs` give no link for it. A relative address now stays on the
+  page's host ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1246](https://github.com/eizedev/pivotkit/pull/1246)).
+- A screen reader no longer reads the arrow "↗" after the help's links **Read more in the docs** and
+  **Documentation**. It reads the link's text and "(opens in a new tab)"; the arrow still shows
+  ([#1244](https://github.com/eizedev/pivotkit/pull/1244)).
+- In a narrow host card on a phone, the table's first value column shows whole next to one or two
+  levels of row labels. When the labels' least width (5.5em) pushes that column out of the report,
+  the label columns share what it leaves, and the value's name wraps under its icon, as a field's
+  name in the corner does. The labels keep their least width when they would get less than 2em, and
+  with three levels or more. A field's name in the header, such as "Customer", still breaks inside
+  the word, as it does in every capped table. Before, in a card about 307 px wide, the first value
+  column was cut at the table's edge ([#1223](https://github.com/eizedev/pivotkit/issues/1223)).
+- A sort by a value of a field in Rows outside the innermost one, or of a field in Columns, shows on
+  the field's name in the table's header, with `aria-sort="other"` (its labels are not in that
+  order) and the order in words for a screen reader. Before, every name stayed grey and only the
+  field's chip showed the sort. When an outer and an inner field are both sorted, each name carries
+  `aria-sort`. A sort by a value has a mark of its own on the header, on the chip and in the field's
+  menu: bars beside the arrow, read like the rows, so largest first no longer looks like Z to A. The
+  tooltip of every sorted header says its order, then what the next click does: "Sorted: largest
+  Sum of Revenue first. Click: A to Z". The chip's name says a sort by a value and a custom order in lower
+  case after "sorted". A host with its own language adds the new texts `stateValueDesc`,
+  `stateValueAsc`, `stateCustom`, `stateCustomDesc` and `headerSortedHint`. A language typed as the
+  full `UiLabels` needs them to compile; one passed as `labels` (`PartialLabels`) does not
+  ([#1087](https://github.com/eizedev/pivotkit/issues/1087)).
+- **Show me**'s card at a number in the table stands above the table, over the tip line and the
+  tabs, its arrow pointing down to the number's column. Where there is no room above the table, it
+  stands at the number. Before, it stood under the number and covered the numbers below it
+  ([#1162](https://github.com/eizedev/pivotkit/issues/1162)).
+- **Show me**'s card beside a menu keeps clear of the toolbar and the zones. Before, in a short
+  window, it covered "Fields in the report" and the top of the zones
+  ([#1171](https://github.com/eizedev/pivotkit/issues/1171)).
+- While a live report tries again, automatically or after **Try again**, the line "Trying again in
+  0 s." no longer stands above "Loading again…" ([#1153](https://github.com/eizedev/pivotkit/issues/1153),
+  [#1205](https://github.com/eizedev/pivotkit/pull/1205), thanks @Yurii201811).
+- German texts name a zone after "Bereich", so its name needs no declension and a zone a host
+  renames fits as well: "Zum Bereich Werte hinzufügen", "Region ist bereits im Bereich Filter", "In
+  den Bereich Zeilen verschieben". Before, they read "Zu Werte hinzufügen" or "ist bereits in
+  Werte". Two or more zones read "in den Bereichen Zeilen oder Spalten". This covers the field list,
+  "+ Hinzufügen", the menus' reasons and explanations, the steps of Undo, the announcements while
+  dragging, the empty report's steps, the zones' descriptions, the tips, the messages at a limit,
+  the list of unused parts of a view and the help. A field in two or more zones takes the new
+  optional label `inZones` ("in den Bereichen Werte, Zeilen"); a host's own language may give it too.
+  A language without it keeps `inZone`, so English and a host's own language read as before
+  ([#1146](https://github.com/eizedev/pivotkit/issues/1146)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Fixed
@@ -1763,7 +1936,10 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...pivotkit-react@0.16.0
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...pivotkit-react@0.15.0
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.1...pivotkit-react@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.13.0...pivotkit-react@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.1...pivotkit-react@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.12.0...pivotkit-react@0.12.1

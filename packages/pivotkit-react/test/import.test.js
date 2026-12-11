@@ -279,6 +279,27 @@ test("a worker that cannot start leaves the read to the page; a reader's error c
     await assert.rejects(readImport(csv("a\n1\n2\n3\n"), { worker: fakeWorker(), limits: { rows: 2 } }), (e) => e instanceof PivotkitError && e.code === "LIMIT_EXCEEDED" && e.details.limit === "rows");
 });
 
+test("pasted German cells read with their tab, in the worker and on the page, whatever the report's language", async () => {
+    // a row without column names and one column: commas would split each of them evenly too
+    const pasted = { cells: "Region\tDatum\tUmsatz\r\nNord\t10.11.2026\t1.234,5\r\nSüd\t11.11.2026\t1,5\r\n", headerless: "Nord\t1,5\t2,5\nSüd\t3,5\t4,5\n", column: "Umsatz\n1,5\n2,5\n3,75\n" };
+    const read = (text, options) => readImport(new File([text], "Pasted data", { type: "text/plain" }), { separator: "\t", ...options });
+    for (const locale of ["de-DE", "en-US"]) {
+        for (const worker of [fakeWorker(), undefined]) {
+            const cells = await read(pasted.cells, { worker, locale });
+            assert.deepEqual(cells.columns, ["Region", "Datum", "Umsatz"]);
+            assert.deepEqual(cells.types, ["string", "date", "number"]);
+            assert.deepEqual(cells.data[1], ["2026-11-10", "2026-11-11"]);
+            assert.deepEqual(cells.data[2], [1234.5, 1.5]);
+            const headerless = await read(pasted.headerless, { worker, locale });
+            assert.deepEqual(headerless.columns, ["Nord", "1,5", "2,5"]);
+            assert.deepEqual(headerless.data, [["Süd"], [3.5], [4.5]]);
+            const column = await read(pasted.column, { worker, locale });
+            assert.deepEqual(column.columns, ["Umsatz"]);
+            assert.deepEqual(column.data, [[1.5, 2.5, 3.75]]);
+        }
+    }
+});
+
 test("Cancel stops the worker at once, and a read on the page between steps", async () => {
     const log = [];
     const controller = new AbortController();

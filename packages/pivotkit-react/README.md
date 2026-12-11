@@ -70,8 +70,8 @@ it as user input and checks it against the data. A view cannot run code.
 
 Three more features are off until the host turns them on:
 
-- `allowImport`: people drop their own CSV, JSON or Excel file onto the report and check it in a
-  preview. Excel needs [pivotkit-xlsx](https://www.npmjs.com/package/pivotkit-xlsx).
+- `allowImport`: people drop their own CSV, JSON or Excel file onto the report, or paste cells
+  copied in Excel or Google Sheets, and check it in a preview. Excel needs [pivotkit-xlsx](https://www.npmjs.com/package/pivotkit-xlsx).
 - `exportData`: people download the rows behind the report for the command line. It also gives
   the drill-down its copy and download. `drillDownExport` gives the drill-down those alone.
 - `server`: the report reads its rows from pivotkit-server itself, with a short-lived token from your

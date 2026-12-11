@@ -22,7 +22,9 @@ one copy of each. These dependencies come with the package:
 
 - pivotkit-core and pivotkit-report, as caret ranges. The report loads pivotkit-report for the HTML
   report, the SVG and printing.
-- `@dnd-kit/core` and `@dnd-kit/sortable`, pinned exactly.
+- `@dnd-kit/dom`, pinned exactly; its own dependencies come as caret ranges. The report loads it for
+  drag and drop when a pointer or the focus first reaches a field, chip or header. Menus and "x"
+  move fields without it.
 
 | Peer | Range | Why it is a peer |
 | --- | --- | --- |
@@ -280,7 +282,7 @@ All props are listed in the [pivotkit-react reference](../reference/react.md).
 - `pivotkit-core/import`, with [`allowImport`](../reference/react.md#prop-allowimport), on the first
   use of loading data
 - `pivotkit-report`, on the first HTML report, SVG or print of the Export menu
-- `@dnd-kit/core` and `@dnd-kit/sortable`
+- `@dnd-kit/dom`, on the first sign of a drag
 
 On the first chart it loads `./echarts.js` next to it. That file imports two things:
 
@@ -291,7 +293,15 @@ On the first chart it loads `./echarts.js` next to it. That file imports two thi
 Any bundler that understands ES modules resolves these imports. A page without a bundler maps each
 bare name to a file with an
 [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap).
-The browser tests load the package that way.
+Map `@dnd-kit/dom` to one module that bundles its own imports (`@dnd-kit/abstract` and the others),
+built with `process.env.NODE_ENV` set to `"production"`. The browser tests load the package that way.
+With [esbuild](https://esbuild.github.io/), in a project where `npm install pivotkit-react` ran:
+
+```bash
+npx esbuild @dnd-kit/dom --bundle --format=esm --minify --define:process.env.NODE_ENV='"production"' --outfile=vendor/dnd-kit-dom.js
+```
+
+The import map then names it: `"@dnd-kit/dom": "./vendor/dnd-kit-dom.js"`.
 
 The build compiles JSX to `React.createElement`, so the app needs `react` and `react-dom` only, no
 JSX runtime.

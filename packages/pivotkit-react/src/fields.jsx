@@ -29,7 +29,7 @@ import { MenuButton, Option } from "./popover.jsx";
 import { ZONES } from "./view-ops.js";
 
 function FieldItem({ field, labels, zones, onAdd, onNote, onFilter, name, source, info, showInfo, stop }) {
-    const { setNodeRef, isDragging, itemProps, handleProps } = useDragSource(`field:${field.name}`, { kind: "field", field: field.name, type: field.type, label: name });
+    const { setNodeRef, isDragging, handleProps } = useDragSource(`field:${field.name}`, { kind: "field", field: field.name, type: field.type, label: name });
     const item = useRef(/** @type {HTMLLIElement | null} */ (null));
     const menu = useRef(/** @type {HTMLButtonElement | null} */ (null));
     const ref = (el) => {
@@ -45,7 +45,7 @@ function FieldItem({ field, labels, zones, onAdd, onNote, onFilter, name, source
     const own = stop && slots.includes(stop) ? stop : stop ? "name" : null;
     const tab = (slot) => (own === slot ? 0 : -1);
     return (
-        <li className={`pk-field${isDragging ? " pk-dragging" : ""}${zones.length ? " pk-placed" : ""}`} ref={ref} {...itemProps} data-field={field.name}>
+        <li className={`pk-field${isDragging ? " pk-dragging" : ""}${zones.length ? " pk-placed" : ""}`} ref={ref} data-field={field.name}>
             {/* the grip: dragged into a zone; a click opens the field's menu (Add to) */}
             <span className="pk-handle" {...handleProps} tabIndex={tab("handle")} data-pk-slot="handle" aria-label={fill(labels.dragHandle, { field: name })} title={labels.dragIntoZone} onClick={() => menu.current?.click()}>
                 <Icon name="grip" size={18} />

@@ -6,6 +6,97 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-11
+
+### Changed
+
+- Bundles pivotkit-react 0.16.0. pivotkit-core 0.14.0 and pivotkit-report 0.10.0 stay. The element
+  brings drag and drop's library with it. A page that copies `dist/` file by file, not as a whole,
+  adds `dist/chunks/dnd-run-*.js`; without it, fields do not drag.
+- Bundles `@dnd-kit/dom` 0.5.3 instead of `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0, as
+  pivotkit-react does. It is the new load group "drag" (32.1 KiB gzip, budget 32.1 KiB), loaded on
+  the first pointer over, press on or focus of a field, chip or header. The first load is 13.4 KiB
+  gzip smaller, 170.4 KiB instead of 183.8 KiB, and its budget falls from 183.9 to 170.5 KiB. A page
+  that drags loads about 16 KiB gzip more in all: @dnd-kit/core and @dnd-kit/sortable were about
+  15.7 KiB ([#1228](https://github.com/eizedev/pivotkit/issues/1228),
+  [#927](https://github.com/eizedev/pivotkit/issues/927)).
+
+### Fixed
+
+- Ctrl+Shift+Z, Ctrl+Y and Ctrl+Z (Cmd on a Mac) work again after a click on **Undo** or **Redo**
+  that takes its last step, and after a click on a status note's **Undo** or **×**. See
+  pivotkit-react's changelog ([#1274](https://github.com/eizedev/pivotkit/issues/1274)).
+- A screen reader finds the drag instructions of a grip inside the element's shadow root. See
+  pivotkit-react's changelog ([#1228](https://github.com/eizedev/pivotkit/issues/1228)).
+
+## [0.15.0] - 2026-12-10
+
+### Added
+
+- With `allow-import`, people load data by pasting cells or lines with Ctrl+V or Cmd+V on the
+  report, or under **Data**, **Paste data…**, as pivotkit-react does. `pivot-data-load` gets
+  `file.pasted: true` for it ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+
+### Changed
+
+- Bundles pivotkit-core 0.14.0, pivotkit-react 0.15.0 and pivotkit-report 0.10.0.
+- The size budgets of the first load (183.9 KiB), the import UI (25.4 KiB), the menus (63.8 KiB),
+  the menus' German texts (9.1 KiB), the German first-load texts (6.3 KiB) and the help (20.5 KiB)
+  are raised for pasting data ([#753](https://github.com/eizedev/pivotkit/issues/753)).
+- The budget of the HTML report, SVG and printing group rises from 30.2 to 30.3 KiB gzip, with
+  pivotkit-core's fixed dates inside an XLSX file ([#163](https://github.com/eizedev/pivotkit/issues/163)).
+- The first load's budget rises from 183.1 to 183.2 KiB gzip, with pivotkit-react's "(opens in a new
+  tab)" for a field's **Learn more** ([#1245](https://github.com/eizedev/pivotkit/issues/1245)).
+- The first load's budget rises from 183.2 to 183.4 KiB gzip, with pivotkit-react's narrow loading
+  skeleton ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+- The first load's budget rises from 183.4 to 183.7 KiB gzip, with pivotkit-react's count of
+  fields on a folded zone line that would be cut ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+- The folded line beside **Fields in the report** shows a count of fields where the list would be
+  cut. See pivotkit-react's changelog ([#1177](https://github.com/eizedev/pivotkit/issues/1177)).
+
+### Fixed
+
+- **Undo** and **Redo** name their keys for assistive technology as ARIA does: `aria-keyshortcuts`
+  is `Control+Z` (`Meta+Z` on a Mac). See pivotkit-react's changelog.
+- **Breaking:** the innermost field in Rows, sorted by a value, shows the sort on its name in the
+  header too, with `aria-sort="other"`. See pivotkit-react's changelog
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+- **Breaking:** the import keeps the first row as the header when one wide row follows it, in CSV,
+  text and workbook files, and reads an empty JSON object as a blank cell. See pivotkit-core's and
+  pivotkit-react's changelogs. The new note's texts are part of the import group's budget (above)
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
+- The loading skeleton on a phone lays out as the report will. See pivotkit-react's
+  changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).
+
+## [0.14.0] - 2026-12-07
+
+### Added
+
+- The attribute `help-link` and the property `helpLink`, as pivotkit-react's prop: the link to the
+  documentation below the help's list, an address or `"false"`, as a property also `{ url, text }`.
+  Without it the link follows `docs-url`
+  ([#1132](https://github.com/eizedev/pivotkit/issues/1132)).
+
+### Changed
+
+- Bundles pivotkit-react 0.14.0.
+- **Breaking:** the help's own questions of the page have the test id `help-own-<id>`, no longer
+  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+- **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link;
+  `null` gives none. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+- The first load's budget rises from 182.5 to 183.1 KiB gzip, with pivotkit-react's mark for a sort
+  by a value on the sorted field's name, the help's Documentation link and settings, and row labels
+  that keep their words whole and share the room beside the first value column in a narrow host card
+  ([#1087](https://github.com/eizedev/pivotkit/issues/1087), [#1132](https://github.com/eizedev/pivotkit/issues/1132),
+  [#1181](https://github.com/eizedev/pivotkit/issues/1181), [#1088](https://github.com/eizedev/pivotkit/issues/1088),
+  [#1223](https://github.com/eizedev/pivotkit/issues/1223)).
+- The help's budget rises from 20.1 to 20.4 KiB gzip, with **Show me**'s card kept off the table's
+  numbers and off the toolbar and zones, the help's Documentation link and settings, and its docs links
+  marked as English only on the pivotkit docs
+  ([#1162](https://github.com/eizedev/pivotkit/issues/1162), [#1171](https://github.com/eizedev/pivotkit/issues/1171),
+  [#1132](https://github.com/eizedev/pivotkit/issues/1132), [#1181](https://github.com/eizedev/pivotkit/issues/1181),
+  [#1242](https://github.com/eizedev/pivotkit/pull/1242)).
+
 ## [0.13.1] - 2026-12-02
 
 ### Changed
@@ -796,7 +887,10 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...pivotkit-element@0.16.0
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...pivotkit-element@0.15.0
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.1...pivotkit-element@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.13.0...pivotkit-element@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.1...pivotkit-element@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.12.0...pivotkit-element@0.12.1

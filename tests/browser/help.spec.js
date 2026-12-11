@@ -41,7 +41,8 @@ async function openHelp(page) {
  * Whether the marked control is in the window and not under anything else of the page, and the card
  * is in the window, covering neither the control nor the origin, nor the menu the control is in (a
  * bottom sheet's full width leaves room above it only: there, when the window has it), nor ever that
- * menu's head (Back, the title, the field's name).
+ * menu's head (Back, the title, the field's name); beside a menu, nor the report's toolbar and zones;
+ * outside a menu, nor the controls around the marked one, nor the table's cells.
  */
 function judge(page) {
     return page.evaluate(() => {
@@ -66,11 +67,14 @@ function judge(page) {
         const head = menu ? [...menu.querySelectorAll('[data-testid="level-back"], [data-testid="level-title"], [data-testid="menu-head"]')].filter((h) => h.getClientRects().length) : [];
         if (head.some((h) => over(h.getBoundingClientRect()))) return "the card covers the menu's head";
         if (menu && over(menu.getBoundingClientRect()) && !(menu.classList.contains("pk-sheet") && menu.getBoundingClientRect().top < c.height + 24)) return "the card covers the menu";
-        // outside a menu, not over its neighbours: the field list, the zones, the toolbar, the tabs
-        // (in a drawer too narrow to stand beside, at the control)
-        const group = menu ? null : marked.closest('[data-testid="field-list"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs');
+        // beside a menu (not a bottom sheet), not over the report's toolbar and zones either (#1171)
+        const heads = menu && !menu.classList.contains("pk-sheet") ? [...document.querySelectorAll('.pk-toolbar, [data-testid="zone-section"]')].filter((h) => h.getClientRects().length) : [];
+        if (heads.some((h) => over(h.getBoundingClientRect()))) return "the card beside the menu covers the toolbar or the zones";
+        // outside a menu, not over its neighbours: the field list, the table's cells (#1162), the zones,
+        // the toolbar, the tabs (in a drawer too narrow to stand beside, at the control)
+        const group = menu ? null : marked.closest('[data-testid="field-list"], [data-testid="pivot-table"], [data-testid="zone-section"], .pk-toolbar, .pk-tabs');
         const drawer = group?.matches('[data-testid="field-list"]') && innerWidth - group.getBoundingClientRect().right < c.width + 24;
-        const neighbours = group && !drawer ? [...group.querySelectorAll("button, input, select")].filter((b) => !b.contains(marked) && !marked.contains(b) && !(origin && origin.contains(b)) && b.getClientRects().length) : [];
+        const neighbours = group && !drawer ? [...group.querySelectorAll("button, input, select, td, th")].filter((b) => !b.contains(marked) && !marked.contains(b) && !(origin && origin.contains(b)) && b.getClientRects().length) : [];
         if (neighbours.some((b) => over(b.getBoundingClientRect()))) return "the card covers the controls around it";
         return "ok";
     });
@@ -232,7 +236,8 @@ test("a question opens its answer as a level with Back: steps, Show me, the docs
     const docs = page.getByTestId("help-docs");
     await expect(docs).toHaveAttribute("href", /\/use\/filters\/#top-n$/);
     await expect(docs).toHaveAttribute("target", "_blank");
-    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ↗ ${HELP_TEXTS.en.newTab}`);
+    // the arrow is hidden from screen readers: the name says the new tab in words
+    await expect(docs).toHaveAccessibleName(`${HELP_TEXTS.en.readMore} ${TEXTS.newTab}`);
     // Escape: back to the list, the focus on the question; again: closed, the focus on the button
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("help-top-n")).toBeFocused();
@@ -431,10 +436,11 @@ async function toUnits(page) {
 }
 
 // a short window, the units' level as tall as the window: the card beside the menu slides clear of the
-// chip the menu opened from (#1166); above a bottom sheet with too little room for card and arrow, the
-// card goes over the page's top edge without its arrow, never over the sheet's Back and title (#1167)
+// chip the menu opened from (#1166), of the toolbar and the zones (#1171); above a bottom sheet with
+// too little room for card and arrow, the card goes over the page's top edge without its arrow, never
+// over the sheet's Back and title (#1167)
 for (const viewport of [{ width: 1280, height: 500 }, { width: 390, height: 640 }]) {
-    test(`Show me's card at a date's units covers neither the origin nor the menu's head, ${viewport.width} x ${viewport.height} (#1166, #1167)`, async ({ page }) => {
+    test(`Show me's card at a date's units covers neither the origin nor the menu's head, ${viewport.width} x ${viewport.height} (#1166, #1167, #1171)`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await open(page, "", "tickets");
         await openHelp(page);
@@ -444,6 +450,29 @@ for (const viewport of [{ width: 1280, height: 500 }, { width: 390, height: 640 
         await expect.poll(() => judge(page)).toBe("ok");
     });
 }
+
+// drill-down's one step marks a number: the card stands above the table, over the tip line and the
+// tabs, its arrow inside the number's column, so it covers no number nor row label (#1162)
+test("Show me's card at a number in the table stands above the table, its arrow in the number's column (#1162)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await openHelp(page);
+    await page.getByTestId("help-drill-down").click();
+    await page.getByTestId("help-show").click();
+    await expect(page.locator('[data-testid="pivot-table"] td[data-pk-guided]')).toHaveCount(1);
+    await animationsSettled(page);
+    await expect.poll(() => judge(page)).toBe("ok");
+    const at = await page.evaluate(() => {
+        const card = document.querySelector('[data-testid="help-card"]').getBoundingClientRect();
+        const arrow = document.querySelector('[data-testid="help-card"] .pk-guide-arrow').getBoundingClientRect();
+        const cell = document.querySelector("[data-pk-guided]").getBoundingClientRect();
+        const wrap = document.querySelector('[data-testid="pivot-table"]').getBoundingClientRect();
+        return { cardBottom: card.bottom, wrapTop: wrap.top, arrowX: (arrow.left + arrow.right) / 2, cellLeft: cell.left, cellRight: cell.right };
+    });
+    expect(at.cardBottom).toBeLessThanOrEqual(at.wrapTop);
+    expect(at.arrowX).toBeGreaterThanOrEqual(at.cellLeft);
+    expect(at.arrowX).toBeLessThanOrEqual(at.cellRight);
+});
 
 // a window too short for the whole Group level: Show me's last step marks the level for its units,
 // and the level stays at its top, so the line "Data before filters" stays whole under the head (#1163)
@@ -905,7 +934,7 @@ test.describe("a page's own questions", () => {
         await expect(options).toHaveCount(HELP_LIST + 1);
         await expect(list.getByRole("group").first()).toHaveText(/^Network/);
         await expect(host.getByTestId("help-all")).toBeVisible();
-        await expect(host.getByTestId("help-q12")).toHaveCount(0);
+        await expect(host.getByTestId("help-own-q12")).toHaveCount(0);
         await expect(host.getByTestId("help-export")).toHaveCount(0);
         // the built-in question left out is not found either; the others are, by the search
         await host.getByTestId("help-search").fill("percentages");
@@ -922,23 +951,23 @@ test.describe("a page's own questions", () => {
         // All questions: the own ones in their own group first, then the built-in ones; the one left out is not there
         await host.getByTestId("help-all").click();
         await expect(list.getByRole("group").first()).toHaveText(/^Network/);
-        await expect(host.getByTestId("help-q12")).toBeVisible();
+        await expect(host.getByTestId("help-own-q12")).toBeVisible();
         await expect(host.getByTestId("help-percent")).toHaveCount(0);
         await host.getByTestId("help-back").click();
         // an own question: its answer as text, a paragraph per line (none for the last line break), its own link, no Show me
-        await host.getByTestId("help-vpn").click();
+        await host.getByTestId("help-own-vpn").click();
         await expect(host.getByTestId("help-answer").locator("p")).toHaveText(["Open the portal.", "Sign in with your account."]);
         await expect(host.getByTestId("help-show")).toHaveCount(0);
         await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://intranet.example/vpn");
         await host.getByTestId("help-back").click();
         // without a link of its own: the page's docsUrl function, else none
-        await host.getByTestId("help-q2").click();
+        await host.getByTestId("help-own-q2").click();
         await expect(host.getByTestId("help-docs")).toHaveCount(0);
         await host.getByTestId("help-back").click();
         await page.evaluate(() => {
             document.getElementById("views").docsUrl = (topic) => `https://wiki.example/${topic}`;
         });
-        await host.getByTestId("help-q2").click();
+        await host.getByTestId("help-own-q2").click();
         await expect(host.getByTestId("help-docs")).toHaveAttribute("href", "https://wiki.example/q2");
         expect(warnings.filter((w) => w.startsWith("pivotkit: helpTopics"))).toEqual([expect.stringMatching(/^pivotkit: helpTopics\.own\[1\] "bad id" is left out: id must be/)]);
     });
@@ -954,7 +983,7 @@ test.describe("a page's own questions", () => {
                 document.getElementById("views").helpTopics = { own: [{ id: "long", question: "How do I ask about something that needs a long answer with many words?", answer }] };
             });
             await host.getByTestId("help").click();
-            await host.getByTestId("help-long").click();
+            await host.getByTestId("help-own-long").click();
             // each paragraph inside the help's box, none cut off at its right
             const cut = await host.getByTestId("help-answer").evaluate((answer) => {
                 const box = answer.closest(".pk-popover").getBoundingClientRect();
@@ -986,16 +1015,106 @@ test.describe("a page's own questions", () => {
         await expect(list.getByRole("group")).toHaveText([/^Allgemein/, /^Felder/, /Tastenkürzel/]);
         await expect(list.getByRole("group").nth(1).getByRole("option")).toHaveText(["Where is the VPN?", "Wie füge ich ein Feld hinzu?"]);
         // English alone: its row, title and answer say so; German text and one text for both do not
-        await expect(host.getByTestId("help-english").locator(".pk-option-text")).toHaveAttribute("lang", "en");
-        await expect(host.getByTestId("help-both").locator(".pk-option-text")).not.toHaveAttribute("lang");
-        await host.getByTestId("help-english").click();
+        await expect(host.getByTestId("help-own-english").locator(".pk-option-text")).toHaveAttribute("lang", "en");
+        await expect(host.getByTestId("help-own-both").locator(".pk-option-text")).not.toHaveAttribute("lang");
+        await host.getByTestId("help-own-english").click();
         await expect(host.getByTestId("help-title")).toHaveAttribute("lang", "en");
         await expect(host.getByTestId("help-answer")).toHaveAttribute("lang", "en");
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-both").click();
+        await host.getByTestId("help-own-both").click();
         await expect(host.getByTestId("help-title")).not.toHaveAttribute("lang");
         await expect(host.getByTestId("help-answer")).not.toHaveAttribute("lang");
     });
+});
+
+test("own questions named like the help's own parts: their rows are help-own-<id>, and All questions and the shortcuts stay the help's (#1147)", async ({ page }) => {
+    await page.goto("pages/element-views.html");
+    const host = page.locator("#views");
+    await expect(host.locator(".pk-root")).toBeVisible();
+    await page.evaluate(() => {
+        const own = ["all", "shortcuts", "docs"].map((id) => ({ id, question: `Own ${id}?`, answer: `Answer ${id}.`, docs: `https://intranet.example/${id}` }));
+        document.getElementById("views").helpTopics = { own };
+    });
+    await host.getByTestId("help").click();
+    for (const id of ["all", "shortcuts", "docs"]) {
+        await host.getByTestId(`help-own-${id}`).click();
+        await expect(host.getByTestId("help-title")).toHaveText(`Own ${id}?`);
+        await expect(host.getByTestId("help-docs")).toHaveAttribute("href", `https://intranet.example/${id}`);
+        // Back: to the list, the focus on the row it came from
+        await host.getByTestId("help-back").click();
+        await expect(host.getByTestId(`help-own-${id}`)).toBeFocused();
+    }
+    // the help's own rows open what they did
+    await host.getByTestId("help-shortcuts").click();
+    await expect(host.getByTestId("help-title")).toHaveText("Keyboard shortcuts");
+    await host.getByTestId("help-back").click();
+    await expect(host.getByTestId("help-shortcuts")).toBeFocused();
+    await host.getByTestId("help-all").click();
+    await expect(host.getByTestId("help-title")).toHaveText("All questions");
+    await host.getByTestId("help-back").click();
+    await expect(host.getByTestId("help-all")).toBeFocused();
+});
+
+/** Opens the question about the top 10, checks its docs link's text and goes back to the list. */
+async function readMore(host, text) {
+    await host.getByTestId("help-top-n").click();
+    await expect(host.getByTestId("help-docs")).toHaveText(text);
+    await host.getByTestId("help-back").click();
+}
+
+test("Documentation below the list: the pivotkit docs by default, the page's address and text, none with false, else docs-url's; \"(Englisch)\" only on the pivotkit docs; Tab reaches it (#1132)", async ({ page }) => {
+    await page.goto("pages/element-views.html");
+    const host = page.locator("#views");
+    await expect(host.locator(".pk-root")).toBeVisible();
+    await host.getByTestId("help").click();
+    const link = host.getByTestId("help-link");
+    // last, after All questions; a new tab without a referrer, as Read more in the docs
+    await expect(link).toHaveAttribute("href", /^https:\/\/pivotkit\.eize\.dev\/?$/);
+    await expect(link).toHaveText("Documentation ↗ (opens in a new tab)");
+    await expect(link).toHaveAccessibleName("Documentation (opens in a new tab)");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await host.getByTestId("help-panel").evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("help-link");
+    // a Tab stop after the search (the list and All questions take the arrow keys)
+    await host.getByTestId("help-search").focus();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    // a level holds no footer
+    await host.getByTestId("help-all").click();
+    await expect(link).toHaveCount(0);
+    await host.getByTestId("help-back").click();
+    // the page's own address and text, in a German report; an English text alone is marked English
+    await page.evaluate(() => {
+        const el = document.getElementById("views");
+        el.setAttribute("locale", "de-DE");
+        el.helpLink = { url: "https://intranet.example/reports", text: { en: "Team wiki" } };
+    });
+    await expect(link).toHaveAttribute("href", "https://intranet.example/reports");
+    await expect(link).toHaveText("Team wiki ↗ (öffnet in einem neuen Tab)");
+    await expect(link).toHaveAttribute("lang", "en");
+    // the attribute: an address without text, then "false" for none
+    await page.evaluate(() => document.getElementById("views").setAttribute("help-link", "/wiki/"));
+    await expect(link).toHaveAttribute("href", "/wiki/");
+    await expect(link).toHaveText("Dokumentation ↗ (öffnet in einem neuen Tab)");
+    await page.evaluate(() => document.getElementById("views").removeAttribute("help-link"));
+    await expect(link).toHaveText("Dokumentation (Englisch) ↗ (öffnet in einem neuen Tab)");
+    // a question's link to the pivotkit docs says so too
+    await readMore(host, "Mehr in der Doku (Englisch) ↗ (öffnet in einem neuen Tab)");
+    await page.evaluate(() => document.getElementById("views").setAttribute("help-link", "false"));
+    await expect(link).toHaveCount(0);
+    await expect(host.getByTestId("help-all")).toBeVisible();
+    // without help-link it follows docs-url: a base is that base, "false" none
+    await page.evaluate(() => {
+        const el = document.getElementById("views");
+        el.removeAttribute("help-link");
+        el.setAttribute("docs-url", "https://intranet.example/pivot/");
+    });
+    await expect(link).toHaveAttribute("href", "https://intranet.example/pivot/");
+    // the host's own docs: not marked as English, below the list nor in a question
+    await expect(link).toHaveText("Dokumentation ↗ (öffnet in einem neuen Tab)");
+    await readMore(host, "Mehr in der Doku ↗ (öffnet in einem neuen Tab)");
+    await page.evaluate(() => document.getElementById("views").setAttribute("docs-url", "false"));
+    await expect(link).toHaveCount(0);
 });
 
 test.describe("an own question's Show me on an element of the page", () => {
@@ -1007,7 +1126,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await toolbar(host, "more");
         await page.keyboard.press("Escape");
         await host.getByTestId("help").click();
-        await host.getByTestId(`help-${id}`).click();
+        await host.getByTestId(`help-own-${id}`).click();
         return host;
     }
 
@@ -1046,7 +1165,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-ring")).toHaveCount(0);
         // a press anywhere ends it too; a question's own card text, in German as well
         await host.getByTestId("help").click();
-        await host.getByTestId("help-request-text").click();
+        await host.getByTestId("help-own-request-text").click();
         await host.getByTestId("help-show").click();
         await expect(host.getByTestId("help-card")).toHaveText("The form is here.");
         await expect(host.getByTestId("help-ring")).toBeVisible();
@@ -1055,7 +1174,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-ring")).toHaveCount(0);
         await page.evaluate(() => document.getElementById("report").setAttribute("lang", "de-DE"));
         await host.getByTestId("help").click();
-        await host.getByTestId("help-request-text").click();
+        await host.getByTestId("help-own-request-text").click();
         await host.getByTestId("help-show").click();
         await expect(host.getByTestId("help-card")).toHaveText("Hier ist das Formular.");
     });
@@ -1065,17 +1184,17 @@ test.describe("an own question's Show me on an element of the page", () => {
         await expect(host.getByTestId("help-show")).toHaveCount(0);
         await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-folded").click();
+        await host.getByTestId("help-own-folded").click();
         await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
         // without show: no Show me and no sentence
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-plain").click();
+        await host.getByTestId("help-own-plain").click();
         await expect(host.getByTestId("help-answer")).toHaveText("Your team lead.");
         await expect(host.getByTestId("help-show")).toHaveCount(0);
         await expect(host.getByTestId("help-none")).toHaveCount(0);
         // taken away while the answer shows: Show me says so instead of pointing at nothing
         await host.getByTestId("help-back").click();
-        await host.getByTestId("help-request").click();
+        await host.getByTestId("help-own-request").click();
         await page.evaluate(() => document.getElementById("access-form").remove());
         await host.getByTestId("help-show").click();
         await expect(host.getByTestId("help-none")).toHaveText(HELP_TEXTS.en.noTarget);
@@ -1110,7 +1229,7 @@ test.describe("an own question's Show me on an element of the page", () => {
         await toolbar(inner, "more");
         await page.keyboard.press("Escape");
         await inner.getByTestId("help").click();
-        await inner.getByTestId("help-inner").click();
+        await inner.getByTestId("help-own-inner").click();
         await expect(inner.getByTestId("help-none")).toHaveCount(0);
         await inner.getByTestId("help-show").click();
         await expect(inner.getByTestId("help-card")).toHaveText("Next to the report.");

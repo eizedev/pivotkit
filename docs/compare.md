@@ -41,16 +41,16 @@ pivotkit is MIT-licensed. The others in short:
 
 ## What you can do
 
-The table was checked on 2026-11-14 in each project's own documentation, README, wiki or npm entry.
-Cells marked ¹ were checked on 2026-11-12 or 2026-11-13 and not again. "Not found" means not found
-in the pages looked at, on that date. It is not proof of absence. Paid features say so. The table
-scrolls sideways on a small screen.
+The pivotkit column follows each change to pivotkit. The other projects were checked on 2026-11-14
+in each project's own documentation, README, wiki or npm entry. Cells marked ¹ were checked on
+2026-11-12 or 2026-11-13 and not again. "Not found" means not found in the pages looked at, on that
+date. It is not proof of absence. Paid features say so. The table scrolls sideways on a small screen.
 
 | | pivotkit | Perspective | Graphic Walker | PivotTable.js / react-pivottable | AG Grid Enterprise | Flexmonster | WebDataRocks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Drag fields into rows, columns, values | [Yes](use/fields.md#adding-fields) | [Yes](https://perspective-dev.github.io/guide/how_to/javascript/viewer.html) | [Yes](https://github.com/Kanaries/graphic-walker#readme) | [Rows, columns](https://github.com/nicolaskruchten/pivottable#readme) | [Yes (paid)](https://www.ag-grid.com/react-data-grid/tool-panel-columns/) | [Yes](https://www.flexmonster.com/user-interface/) | [Yes](https://www.webdatarocks.com/doc/js/field-list/) |
 | Place a field without dragging | [Click or menu](use/fields.md#adding-fields) | [Not found](https://perspective-dev.github.io/guide/how_to/javascript/viewer.html) | [Not found](https://github.com/Kanaries/graphic-walker#readme) | [Not found](https://github.com/nicolaskruchten/pivottable#readme) | [Yes (paid)](https://www.ag-grid.com/react-data-grid/tool-panel-columns/) | [Partial: keyboard menu](https://www.flexmonster.com/doc/keyboard-navigation/) | [Not found](https://www.webdatarocks.com/doc/js/field-list/) |
-| Load your own file in the report | [CSV, JSON; Excel with a plugin; preview, types, sheet; host turns it on](use/load-data.md) | [Not found](https://perspective-dev.github.io/guide/print.html) | [CSV, JSON; preview](https://github.com/Kanaries/graphic-walker#readme) | [Demo page only](https://github.com/nicolaskruchten/pivottable#readme) | [Partial (paid): .xlsx, no preview](https://www.ag-grid.com/react-data-grid/excel-import/) | [Partial: CSV, JSON](https://www.flexmonster.com/doc/csv-data-source/) | [Partial: CSV, JSON](https://www.webdatarocks.com/doc/js/csv-data-source/) |
+| Load your own file in the report | [CSV, JSON; Excel with a plugin; pasted cells; preview, types, sheet; host turns it on](use/load-data.md) | [Not found](https://perspective-dev.github.io/guide/print.html) | [CSV, JSON; preview](https://github.com/Kanaries/graphic-walker#readme) | [Demo page only](https://github.com/nicolaskruchten/pivottable#readme) | [Partial (paid): .xlsx, no preview](https://www.ag-grid.com/react-data-grid/excel-import/) | [Partial: CSV, JSON](https://www.flexmonster.com/doc/csv-data-source/) | [Partial: CSV, JSON](https://www.webdatarocks.com/doc/js/csv-data-source/) |
 | Filter by items, with search | [Yes, with row counts](use/filters.md#filter-by-values) | [Partial: in, not in](https://perspective-dev.github.io/guide/print.html) | [Yes](https://github.com/Kanaries/graphic-walker/releases/tag/v0.4.45) | [Yes](https://github.com/nicolaskruchten/pivottable/wiki/Parameters) | [Yes (paid)](https://www.ag-grid.com/react-data-grid/filter-set/) | [Yes](https://www.flexmonster.com/doc/filter-by-selection/) | [Yes](https://www.webdatarocks.com/doc/js/fields-filtering/) |
 | Rules on names ("begins with") | [Yes](use/filters.md#value-filter) | [Yes](https://perspective-dev.github.io/guide/print.html) | [Partial: regular expression](https://docs.kanaries.net/graphic-walker/api-reference/types) | [Not found](https://github.com/nicolaskruchten/pivottable/wiki/Parameters) | [Yes](https://www.ag-grid.com/react-data-grid/filter-text/) | [Yes](https://www.flexmonster.com/doc/filter-by-condition/) | [Not found](https://www.webdatarocks.com/doc/js/fields-filtering/) |
 | Rules on totals ("sum > 1,000") | [Yes](use/filters.md#value-filter) | [Partial: in code](https://perspective-dev.github.io/guide/print.html) | [Yes](https://github.com/Kanaries/graphic-walker/releases/tag/v0.6.0) | [Not found](https://github.com/nicolaskruchten/pivottable/wiki/Parameters) | [Partial](https://www.ag-grid.com/react-data-grid/aggregation-filtering/) | [Yes](https://www.flexmonster.com/doc/filter-by-value/) | [Partial: top N only](https://www.webdatarocks.com/doc/js/fields-filtering/) |
@@ -81,15 +81,16 @@ scrolls sideways on a small screen.
 This table shows the licence, the release, where the pivot is computed and how many rows each
 project's own docs name.
 
-- Checked on 2026-11-12. Flexmonster and WebDataRocks were checked again on 2026-11-13. The releases
-  were checked again on 2026-11-14 on npm and GitHub.
+- The pivotkit row's release is updated with each release, the rest with each change to pivotkit.
+  The other projects were checked on 2026-11-12. Flexmonster and WebDataRocks were checked again on
+  2026-11-13. Their releases were checked again on 2026-11-14 on npm and GitHub.
 - [Each in detail](#each-in-detail) quotes the projects' own words.
 - The Frameworks column and "in the browser" come from the pages linked in the same row and in each
   in detail. They are not linked cell by cell.
 
 | | Licence | Latest release | Where the pivot is computed | Rows its docs name | Frameworks | Excel (.xlsx) export |
 | --- | --- | --- | --- | --- | --- | --- |
-| **pivotkit** | MIT | pivotkit-core 0.13.0 on 2026-12-01 | JavaScript on the page; the engine also in Node | [Measured up to 1,000,000](concepts/limits.md#measured-in-the-browser) (Apple M4, 16 GB) | React 18 and 19, web component, Node | [Native, of the pivoted view](use/export.md) |
+| **pivotkit** | MIT | pivotkit-core 0.14.0 on 2026-12-10 | JavaScript on the page; the engine also in Node | [Measured up to 1,000,000](concepts/limits.md#measured-in-the-browser) (Apple M4, 16 GB) | React 18 and 19, web component, Node | [Native, of the pivoted view](use/export.md) |
 | [Perspective](https://perspective-dev.github.io/) | [Apache-2.0](https://github.com/perspective-dev/perspective/blob/master/LICENSE.md) | [5.9.1 on 2026-11-12](https://github.com/perspective-dev/perspective/releases/tag/v5.9.1) (`@perspective-dev/*`) | [WebAssembly in a Web Worker, or on a server; also SQL engines](https://perspective-dev.github.io/guide/use_cases/large_datasets.md) | ["Millions of rows is routine; tens of millions is practical for narrow numeric tables"](https://perspective-dev.github.io/guide/use_cases/large_datasets.md) | Web component, React, Python, Node, Rust | [None built in](https://perspective-dev.github.io/guide/FAQ.md); CSV, Arrow, HTML |
 | [Graphic Walker](https://docs.kanaries.net/graphic-walker) | [Apache-2.0](https://github.com/Kanaries/graphic-walker/blob/main/LICENSE) | [0.6.0 on 2026-11-12](https://github.com/Kanaries/graphic-walker/releases/tag/v0.6.0) | [Web workers; DuckDB WASM or your server optional](https://docs.kanaries.net/graphic-walker/guides/computation) | [100K-1M "Usable", above 1M on a server](https://docs.kanaries.net/graphic-walker/faq) | React 19, plain JS mount functions | Not found; [SVG, PNG](https://docs.kanaries.net/graphic-walker/guides/chart-export), CSV |
 | [PivotTable.js](https://pivottable.js.org/) / [react-pivottable](https://github.com/plotly/react-pivottable) | MIT | [2.23.0 on 2018-11-04](https://github.com/nicolaskruchten/pivottable/releases/tag/v2.23.0) / [0.11.1 on 2026-03-13](https://github.com/plotly/react-pivottable/releases/tag/v0.11.1) | JavaScript in the browser | ["up to around a hundred thousand records"](https://github.com/nicolaskruchten/pivottable#readme) | jQuery and jQuery UI / React | Not found; TSV renderer; [open request](https://github.com/plotly/react-pivottable/issues/168) |
@@ -124,10 +125,12 @@ project's own docs name.
   each column's role. Top N and an Excel export were not found in its docs.
 - **Size**: PivotTable.js's core is 6.3 KB gzip by its README, without charts. Graphic Walker's FAQ
   names about 1.5 MB minified, roughly 400 KB gzip, with Vega-Lite. pivotkit's web component loads:
-    - first: about 182 KiB gzip, with React inside
-    - on the first chart: the chart's code, about 263 KiB gzip, ECharts with it
+    - first: about 170 KiB gzip, with React inside
+    - right after the first render: the menus, about 64 KiB gzip
+    - on the first sign of a drag: drag and drop, about 32 KiB gzip
+    - on the first chart: the chart's code, about 265 KiB gzip, ECharts with it
 
-    Measured with `npm run size -w pivotkit-element` on CI's official Node 24 build on 2026-11-28. See
+    Measured with `npm run size -w pivotkit-element` on CI's official Node 24 build on 2026-12-10. See
     [bundle size](reference/element.md#bundle-size).
 
 - **Maturity and support**: AG Grid, Flexmonster and WebDataRocks are commercial products with

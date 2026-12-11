@@ -10,7 +10,7 @@
 import { test as plain } from "@playwright/test";
 import { chips, drag, expect, tableRows, test, toolbar, watchConsole } from "./fixtures.js";
 import { makeXlsx } from "../../packages/pivotkit-xlsx/test/make-xlsx.js";
-import { dataMenu, dropFiles, fieldNames, fileOf, nextFileChooser, pickThroughMenu } from "./import-helpers.js";
+import { dataMenu, dropFiles, fieldNames, fileOf, nextFileChooser, pasteKey, pickThroughMenu } from "./import-helpers.js";
 import { de as importDe, en as importEn } from "../../packages/pivotkit-react/src/import-labels.js";
 import { fill } from "../../packages/pivotkit-react/src/labels.js";
 
@@ -217,7 +217,7 @@ test("the Data menu by keyboard: where the data comes from, Load data… opens t
     await expect(page.getByTestId("data-menu")).toBeVisible();
     await expect(page.getByTestId("data-name")).toHaveText("Sales");
     await expect(page.getByTestId("data-size")).toHaveText(/^4,000 rows × \d+ columns$/);
-    await expect(page.getByTestId("drop-hint")).toHaveText("or drop a file onto the report. Reads Excel workbook, CSV or text, and JSON");
+    await expect(page.getByTestId("drop-hint")).toHaveText(`or drop a file onto the report, or paste cells with ${await pasteKey(page)}. Reads Excel workbook, CSV or text, and JSON`);
     // the first entry takes the focus once the menu is there; no Back while the playground's data is shown
     await expect(page.getByTestId("load-file")).toBeFocused();
     await expect(page.getByTestId("back-to-original")).toHaveCount(0);
@@ -682,7 +682,7 @@ test("review fixes: the formats in German; the empty report without data says it
     await page.goto("?data=sales&lang=de&import");
     await expect(page.getByTestId("pivot-table")).toBeVisible();
     await dataMenu(page);
-    await expect(page.getByTestId("drop-hint")).toHaveText("oder eine Datei auf den Bericht ziehen. Liest Excel-Arbeitsmappe, CSV oder Text und JSON");
+    await expect(page.getByTestId("drop-hint")).toHaveText(`oder eine Datei auf den Bericht ziehen oder Zellen mit ${await pasteKey(page, "Strg+V")} einfügen. Liest Excel-Arbeitsmappe, CSV oder Text und JSON`);
     await page.goto("pages/element-import.html?empty");
     await page.waitForFunction(() => window.__ready === true);
     await expect(page.locator("pivot-report").getByTestId("empty-drop")).toContainText("Drop a file onto the report, or");

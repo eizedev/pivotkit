@@ -167,8 +167,8 @@ report in the browser, such as the [live demo](../demo.md):
 2. **Export**, **Source data**, **All rows as CSV (.csv)**: the rows. The application decides whether
    it offers this group: see [exportData](../reference/react.md#prop-exportdata). If you loaded the
    file yourself, you have it already.
-3. Render them. The names below are the playground's. The view file is named after the view's name.
-   The data file is named after the application's file name with `-data`.
+3. Render them. The names below are the playground's with its sales data set. The view file is
+   named after the view's name. The data file is named after the application's file name with `-data`.
 
     ```bash
     pivotkit render revenue-by-region-and-category.pivotkit.json --data pivotkit-sales-data.csv -o report.html

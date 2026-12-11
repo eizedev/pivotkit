@@ -72,7 +72,7 @@ async function press(page, from, points, { dropOn } = {}) {
     }
     if (dropOn) await expect(page.locator(`[data-zone="${dropOn}"]`), `${dropOn} shows it takes the drop`).toHaveClass(/\bpk-over\b/);
     await page.mouse.up();
-    // dnd-kit swallows clicks for 50 ms after a drag; a drop would be done by now
+    // @dnd-kit swallows the click that ends a drag; a drop would be done by now
     await page.waitForTimeout(150);
     return overlays;
 }
@@ -127,7 +127,7 @@ test.describe("a press inside a chip's menu never drags the chip", () => {
                 overlays.push(await page.locator(".pk-overlay").count());
             }
             await page.mouse.up();
-            // no drop, also after dnd-kit's 50 ms after a drag
+            // no drop, also a moment after the drag
             await page.waitForTimeout(150);
             expect(overlays, "no dragged chip follows the pointer").toEqual([0, 0]);
             expect((await seen(page)).zones).toEqual(before.zones);
@@ -184,7 +184,7 @@ test.describe("a press inside a chip's menu never drags the chip", () => {
         await page.mouse.move(over.x, over.y, { steps: 8 });
         overlays.push(await page.locator(".pk-overlay").count());
         await page.mouse.up();
-        // no drop, also after dnd-kit's 50 ms after a drag
+        // no drop, also a moment after the drag
         await page.waitForTimeout(150);
         expect(overlays, "no dragged chip follows the pointer").toEqual([0, 0]);
         expect(await seen(page)).toEqual(before);
@@ -269,7 +269,7 @@ test.describe("a press inside another menu drags nothing", () => {
             overlays.push(await page.locator(".pk-overlay").count());
         }
         await touch("touchEnd");
-        // no drop, also after dnd-kit's 50 ms after a drag
+        // no drop, also a moment after the drag
         await page.waitForTimeout(150);
         expect(overlays, "no dragged chip follows the finger").toEqual(overlays.map(() => 0));
         expect(await seen(page)).toEqual(before);
@@ -288,6 +288,36 @@ test.describe("dragging still works", () => {
         // the drop is drawn on the next render, which a busy runner can delay
         await expect.poll(() => chips(page, "rows")).toEqual(["City", MONTH]);
         await expect.poll(() => chips(page, "cols")).toEqual([]);
+    });
+
+    test("touch: a long press on a field, then a move onto Rows, drags it there; a quick swipe does not", async ({ page, browserName }) => {
+        // touch events through the DevTools protocol, which only Chromium has here
+        test.skip(browserName !== "chromium", "touch sequence through CDP");
+        await open(page);
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+        const swipe = async (from, to, hold) => {
+            await touch("touchStart", from);
+            // the finger rests on the field this long before it moves
+            await page.waitForTimeout(hold);
+            const overlays = [];
+            for (let i = 1; i <= 10; i++) {
+                await touch("touchMove", { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 });
+                overlays.push(await page.locator(".pk-overlay").count());
+            }
+            await touch("touchEnd");
+            return overlays;
+        };
+        const field = page.locator('.pk-field[data-field="Season"]');
+        // at once: a swipe, no drag
+        expect(await swipe(await centre(field), await zoneEnd(page, "rows"), 0), "nothing follows a quick swipe").toEqual(Array(10).fill(0));
+        // no drop, also a moment after the swipe
+        await page.waitForTimeout(150);
+        expect(await chips(page, "rows")).toEqual(["City"]);
+        // held longer than the touch sensor's delay: the field follows the finger and drops on Rows
+        const overlays = await swipe(await centre(field), await zoneEnd(page, "rows"), 300);
+        expect(overlays.at(-1), "the dragged field follows the finger").toBe(1);
+        await expect.poll(() => chips(page, "rows")).toEqual(["City", "Season"]);
     });
 
     test("a field from the field list onto Rows", async ({ page }) => {

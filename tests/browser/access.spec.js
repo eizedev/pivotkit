@@ -48,30 +48,91 @@ test.describe("keyboard and focus", () => {
         await handle.focus();
         await page.keyboard.press("Space");
         // it starts in the field list, which is no zone
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is not over a zone.");
-        // dnd-kit listens for the arrow keys from the next task on
-        await page.waitForTimeout(100);
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is not over a zone.");
         await page.keyboard.press("ArrowRight");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is over Rows, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Rows, at the end.");
         await page.keyboard.press("ArrowLeft");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is over Rows, position 2 of 3.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Rows, position 2 of 3.");
         await page.keyboard.press("ArrowUp");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Channel is over Columns, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Channel is over Columns, at the end.");
         await page.keyboard.press("Space");
         await expect.poll(() => chips(page, "cols")).toEqual(["Category", "Channel"]);
         // a chip goes up from Rows to Columns and on to Filters
         const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
         await region.focus();
         await page.keyboard.press("Space");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Region is over Rows, position 1 of 2.");
-        // dnd-kit listens for the arrow keys from the next task on
-        await page.waitForTimeout(100);
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Rows, position 1 of 2.");
         await page.keyboard.press("ArrowUp");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Region is over Columns, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Columns, at the end.");
         await page.keyboard.press("ArrowUp");
-        await expect(page.locator('[id^="DndLiveRegion"]')).toHaveText("Region is over Filters, at the end.");
+        await expect(page.locator('[data-testid="drag-status"]')).toHaveText("Region is over Filters, at the end.");
         await page.keyboard.press("Space");
         await expect.poll(() => chips(page, "filters")).toEqual(["Region"]);
+    });
+
+    test("a keyboard drag is cancelled when the window is resized or the focus goes to a field outside the report; the keys are the field's again", async ({ page }) => {
+        await page.goto("?data=sales");
+        const status = page.locator('[data-testid="drag-status"]');
+        const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: size.width - 40, height: size.height });
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.setViewportSize(size);
+        // the resize event of the size back comes with the next frame
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        // again, then a text field of the page takes the focus
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        await page.evaluate(() => {
+            const input = Object.assign(document.createElement("input"), { id: "outside" });
+            document.body.prepend(input);
+            input.focus();
+        });
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.type("ab");
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.type(" ");
+        await expect(page.locator("#outside")).toHaveValue("a b");
+        expect(await chips(page, "rows")).toEqual(["Region", "Country"]);
+    });
+
+    test("a keyboard drag is cancelled by a press outside the report or when the focus goes to the page; the page gets its keys again", async ({ page }) => {
+        await page.goto("?data=sales");
+        const status = page.locator('[data-testid="drag-status"]');
+        const region = page.locator('[data-zone="rows"] .pk-chip[data-chip="Region"] .pk-handle');
+        // an empty area of the host page above the report, and a record of the keys the page sees
+        await page.evaluate(() => {
+            const empty = Object.assign(document.createElement("div"), { id: "empty" });
+            empty.style.height = "40px";
+            document.body.prepend(empty);
+            window.seen = [];
+            window.addEventListener("keydown", (e) => window.seen.push(e.code));
+        });
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        await page.locator("#empty").click();
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.evaluate(() => (window.seen = []));
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Space");
+        expect(await page.evaluate(() => window.seen)).toEqual(["ArrowDown", "Space"]);
+        // again, then the focus goes to the page itself without a press
+        await region.focus();
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Region is over Rows, position 1 of 2.");
+        await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement).blur());
+        await expect(status).toHaveText("Dragging Region was cancelled.");
+        await page.evaluate(() => (window.seen = []));
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Space");
+        expect(await page.evaluate(() => window.seen)).toEqual(["ArrowDown", "Space"]);
+        expect(await chips(page, "rows")).toEqual(["Region", "Country"]);
     });
 
     test("the drill-down keeps the focus inside and closes with Escape from anywhere", async ({ page }) => {
@@ -158,7 +219,7 @@ test.describe("names, roles and sizes", () => {
     test("where a field is and what is set on a chip is in its accessible name", async ({ page }) => {
         await page.goto("?data=sales");
         await expect(page.locator('.pk-field[data-field="Region"] .pk-field-name')).toHaveAccessibleName("Region, in Rows");
-        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted Largest Sum of Revenue first");
+        await expect(page.getByTestId("chip-menu-Region")).toHaveAccessibleName("Region, sorted largest Sum of Revenue first");
         await chipMenu(page, "Region", "filter");
         const total = await page.locator(".pk-value").count();
         // applied at once: the chip's name says it while the level is still open

@@ -88,36 +88,45 @@ export function columnText(view, column, encoded, labels, locale, limits) {
 
 /**
  * The glyph of a sort, one for one order, on a chip and on a table's header (icons.jsx): an arrow up
- * for A to Z and smallest first, down for Z to A and largest first, and for a custom order a list
- * beside the arrow of its direction (as listed: up, reversed: down). No entry is the field's own order.
+ * for A to Z, down for Z to A; for a sort by a value bars beside the arrow, read top down as the rows
+ * are (largest first: the longest on top, arrow down; smallest first: the shortest on top, arrow up,
+ * #1087); for a custom order a list beside the arrow of its direction (as listed: up, reversed:
+ * down). No entry is the field's own order.
  * @param {{ by: string, order: string } | null | undefined} sort
- * @returns {"arrowUp" | "arrowDown" | "customAsc" | "customDesc"}
+ * @returns {"arrowUp" | "arrowDown" | "valueAsc" | "valueDesc" | "customAsc" | "customDesc"}
  */
 export function sortGlyph(sort) {
     const desc = sort?.order === "desc";
     if (sort?.by === "custom") {
         return desc ? "customDesc" : "customAsc";
     }
+    // a sort by a value: its own glyph, so largest first does not read as Z to A (#1087)
+    if (sort?.by === "value") {
+        return desc ? "valueDesc" : "valueAsc";
+    }
     return desc ? "arrowDown" : "arrowUp";
 }
 
 /**
- * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order".
+ * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order"; with `state`, as the state
+ * after "sorted", mid-sentence ("largest Sum of Revenue first", "custom order").
  * @param {any} view
  * @param {{ by: string, order: string, value?: { field: string | null, agg: string }, column?: any[] }} sort
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} [columnText]  the column of a sort by one column, as the table names it ("Jul",
  *   "2025 › Jul"); default its items as text
+ * @param {{ state?: boolean }} [options]
  */
-export function sortText(view, sort, labels, columnText) {
+export function sortText(view, sort, labels, columnText, { state = false } = {}) {
     const desc = sort.order === "desc";
     if (sort.by === "value") {
         const name = refLabel(view, sort.value, labels);
         const value = sort.column ? fill(labels.valueInColumn, { value: name, column: columnText ?? sort.column.map(String).join(" › ") }) : name;
-        return fill(desc ? labels.sortValueDesc : labels.sortValueAsc, { value });
+        const words = state ? [labels.stateValueDesc, labels.stateValueAsc] : [labels.sortValueDesc, labels.sortValueAsc];
+        return fill(desc ? words[0] : words[1], { value });
     }
     if (sort.by === "custom") {
-        return desc ? labels.sortCustomDesc : labels.sortCustom;
+        return state ? (desc ? labels.stateCustomDesc : labels.stateCustom) : desc ? labels.sortCustomDesc : labels.sortCustom;
     }
     return desc ? labels.sortLabelDesc : labels.sortLabelAsc;
 }
@@ -546,7 +555,8 @@ export const quickZone = (type) => (type === "number" ? "values" : "rows");
 export function fieldAction(field, type, zones, labels) {
     const zone = quickZone(type);
     const kind = zones.includes(zone) ? null : zone !== "values" && zones.some((z) => z === "cols" || z === "filters") ? "move" : "add";
-    const name = zones.length ? `${field}, ${fill(labels.inZone, { zone: zones.map((z) => labels.zones[z] ?? z).join(", ") })}` : field;
+    // a second zone: inZones where the language has it (German declines), else inZone
+    const name = zones.length ? `${field}, ${fill((zones[1] && labels.inZones) || labels.inZone, { zone: zones.map((z) => labels.zones[z] ?? z).join(", ") })}` : field;
     const description = kind === null ? "" : fill(kind === "move" ? labels.moveTo : labels.addTo, { zone: labels.zones[zone] });
     return { zone, kind, name, description };
 }
@@ -563,4 +573,15 @@ const SUMMARY_ORDER = Object.freeze(["rows", "cols", "values", "filters"]);
  */
 export function layoutSummary(entries, labels) {
     return SUMMARY_ORDER.filter((zone) => entries[zone] && entries[zone].length).map((zone) => ({ zone, title: labels.zones[zone], fields: entries[zone].map((e) => e.text).join(", ") }));
+}
+
+/**
+ * The fields placed in all zones as a count, "4 fields": the folded line where the summary would be cut.
+ * @param {Record<string, Array<unknown>>} entries  the chips of each zone (zoneEntries)
+ * @param {import("./labels.js").UiLabels} labels
+ * @param {string} locale  the digits' locale
+ */
+export function layoutCount(entries, labels, locale) {
+    const count = SUMMARY_ORDER.reduce((sum, zone) => sum + (entries[zone]?.length ?? 0), 0);
+    return plural(labels.layoutCount, count, { lang: labels.lang, locale });
 }

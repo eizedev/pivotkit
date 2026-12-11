@@ -15,13 +15,15 @@ asks you to change.
 
 pivotkit is 0.x and under active development.
 
-- A minor release, from 0.y to 0.(y+1), can break things.
+- A minor release, from 0.y to 0.(y+1), can break things. A patch release does not, except under
+  [the security exception](#the-security-exception).
 - pivotkit breaks as little as possible.
 - Each break is marked **Breaking** in the package's changelog. The upgrading page lists the
   breaks of the newest release, with what to do.
 
 In a project's `package.json`, a caret range on a 0.x release covers patch releases only. `npm update`
-in that project therefore stays on the same minor release.
+in that project therefore stays on the same minor release. The pivotkit packages that depend on
+pivotkit-core take such a range on it. A host that uses pivotkit-core directly must stay inside that range.
 
 ### From 1.0.0
 

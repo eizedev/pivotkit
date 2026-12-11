@@ -58,6 +58,10 @@ export const elements = [
     <PivotReport key="i" data={columnar} allowImport plugins={[jsonl]} onDataLoad={onLoad} importWorker={() => new Worker(new URL("pivotkit-react/import-worker", import.meta.url), { type: "module" })} />,
     <PivotReport key="t" data={[]} tips={allowed} />,
     <PivotReport key="h" data={[]} helpTopics={helpTopics} docsUrl={(topic) => `https://wiki.example/${topic}`} />,
+    <PivotReport key="h3" data={[]} helpLink={{ url: "https://wiki.example/", text: { en: "Team wiki", de: "Team-Wiki" } }} docsUrl={(topic) => (topic === "export" ? undefined : null)} />,
+    <PivotReport key="h4" data={[]} helpLink={false} />,
+    // @ts-expect-error helpLink is an address, { url, text } or false
+    <PivotReport key="h5" data={[]} helpLink={true} />,
     // @ts-expect-error builtIn is true, false or a list of ids
     <PivotReport key="h2" data={[]} helpTopics={{ builtIn: "all" }} />,
     <PivotReport key="l" data={[]} labels={ownBusy} />,

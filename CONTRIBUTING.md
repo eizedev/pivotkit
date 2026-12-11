@@ -26,7 +26,7 @@ npx playwright install   # once, for the browser tests
 ## Make a change
 
 1. Fork the repository.
-2. Create a branch named after the change: `feat/...`, `fix/...` or `docs/...`.
+2. Create a branch named after the change's Conventional Commits type: `feat/...`, `fix/...`, `docs/...` and so on.
 3. Write the test first for a fix. Watch it fail, then fix the code.
 4. Run the checks below.
 5. Update the docs. A changelog entry is welcome (see below).
@@ -39,17 +39,18 @@ Every change:
 ```bash
 npm run lint
 npm run types
-npm test
+npm test -w <package>   # the package you changed; CI runs every package and tests/
 npm run growth
 ```
 
 `npm run growth` checks that functions, unused exports, duplicated code and docs pages do not grow;
-the header of `scripts/growth.js` explains each check. If it fails:
+the header of `scripts/growth.js` explains each check. A small raise of a size budget or the docs
+total is within the [growth tolerance](AGENTS.md#commands) and yours to make. If it fails otherwise:
 
 - on a function or docs page that is already in `scripts/growth-baseline.json` under the same file
-  and name, also when your change made it bigger, or on the total of all docs pages: name it in the
-  pull request's whole-change check with why it grew, for example "growth fails on the known entry
-  `LevelMenu`: ...". The red check is expected, and the maintainer decides before the merge. CI skips
+  and name, also when your change made it bigger, or on the total of all docs pages beyond the
+  tolerance: name it in the pull request's whole-change check with why it grew, for example
+  "growth fails on the known entry `LevelMenu`: ...". The red check is expected, and the maintainer decides before the merge. CI skips
   the later steps of that job, so run `npm test` and `npm run types` locally and say so.
 - because an entry shrank: run `node scripts/growth.js --update` and commit the baseline.
 - on anything else (a new entry, duplicated code, a renamed or moved function): that one is yours
@@ -68,9 +69,9 @@ Then, depending on what you changed:
 | the XLSX export | open an exported `.xlsx` in Excel or LibreOffice |
 | a package's files, exports or `package.json` | `npm run pack:check` |
 
-Locally, run the browser specs your change touches, in Chromium. CI runs every spec in Chromium,
-Firefox and WebKit after the push. Run them all locally only for a change that reaches many views
-(shared styles, the menus, the layout), or when CI fails in one browser:
+Locally, run the browser specs your change touches, in Chromium. After the push, CI runs every
+package's tests, every spec in Chromium, Firefox and WebKit, and the node, cli and server tests on
+Windows and macOS. Run more locally only to reproduce a CI job that failed:
 
 ```bash
 npm run test:browser -- tests/browser/<spec> --project=chromium   # builds the playground, then the spec
@@ -81,10 +82,12 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 
 ## Tests
 
-- A fix comes with a test that fails without it.
-- Never weaken or delete a test to get green.
+- The [hard rules](AGENTS.md#hard-rules) on tests apply: a fix with a test that fails without it,
+  no test weakened or deleted, files on disk only in a `tempDir()`.
 - If a test fails, the code or the test is wrong. Say which in the pull request.
-- Files on disk go into a directory from `tempDir()` ([tests/AGENTS.md](tests/AGENTS.md)).
+- A test checks what people see or get: the visible result, with data shaped like real data, driven
+  as a person drives it (mouse and keyboard in a browser test). It checks values and types, not the
+  wording of a message.
 - UI logic lives in plain `.js` modules, tested with `node --test`.
 - What needs a browser is a Playwright test in `tests/browser/`.
   It fails on any console error or warning.
@@ -93,7 +96,7 @@ The package's `AGENTS.md` lists its commands and what its tests cover.
 
 Describe what people see on the [documentation site](https://pivotkit.eize.dev/). Its pages are in `docs/`.
 
-The rules for pages, screenshots and overview pages are in [AGENTS.md](AGENTS.md#docs-and-changelogs).
+The rules for overview pages are in [AGENTS.md](AGENTS.md#docs-and-changelogs), those for pages and screenshots in [docs/AGENTS.md](docs/AGENTS.md).
 
 Preview the site:
 
@@ -127,19 +130,19 @@ After `uvx zensical@<version> build --strict`, `node scripts/check-readme-links.
 - A change to docs or code fills in the template's whole-change check: what you read whole, and how
   you reshaped it instead of appending. CI fails without it; editing the description runs it again.
 - Say what you tested.
-- A larger feature is reviewed by a user, an operator and a developer, from the packed packages.
 - An independent review before you open the pull request is strongly recommended.
-  [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers) says why.
+  [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers) says why; [AGENTS.md](AGENTS.md#reviews)
+  has the reviews a change gets and who merges it.
 
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
-- Pin every third-party package to an exact version.
-- A package of this repository takes a caret range on another one: `^<its version>`.
-- A devDependency on one takes its exact version. `tests/ci.test.js` checks both.
-- In 0.x a caret range spans patch versions only. `^0.y.z` matches later 0.y patches.
-- A host that uses pivotkit-core directly must stay inside that range.
-- `pivotkit-core` has no runtime dependency except `fflate`. Keep it that way.
+- Check that it is maintained: its last release, whether its repository is archived, whether npm
+  marks it deprecated, and whether a successor is announced. Maintainers check the same for every
+  dependency in each release round ([RELEASING.md](RELEASING.md#2-prepare-one-pull-request)).
+- Pins and the ranges between this repository's packages follow [AGENTS.md](AGENTS.md#dependencies).
+  What pivotkit-core may depend on is in AGENTS.md's [Never](AGENTS.md#never) list.
+  [Versioning](docs/versioning.md) says what a caret range admits in 0.x.
 
 ### Bundles
 

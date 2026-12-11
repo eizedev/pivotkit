@@ -536,6 +536,9 @@ export function sortEntry(spec, hostOrdered) {
     return spec.by === "label" && spec.order === "asc" && !hostOrdered ? null : spec;
 }
 
+/** The innermost field in Rows: the one a value's name sorts (undefined while Rows is empty). */
+const innermostRow = (view) => view.rows[view.rows.length - 1];
+
 /**
  * What a click on a header of the table sorts: a field's name in the corner sorts that field by label
  * (a row field or a column field); a value's name sorts the innermost row field by that value, over
@@ -567,7 +570,7 @@ export function headerSortTarget(view, cell, typeOf) {
     if (!spec || !view.rows.length || !numericResult(spec, spec.field ? typeOf(spec.field) ?? "string" : "number")) {
         return null;
     }
-    const target = { field: view.rows[view.rows.length - 1], ref: { field: spec.field ?? null, agg: spec.agg } };
+    const target = { field: innermostRow(view), ref: { field: spec.field ?? null, agg: spec.agg } };
     return column.length ? { ...target, column } : target;
 }
 
@@ -575,9 +578,12 @@ export function headerSortTarget(view, cell, typeOf) {
 const sameColumn = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
 
 /**
- * The sort a header shows (aria-sort): "ascending", "descending", "other" (a custom order), or null
- * when the rows are not in its order; `chosen` when a sort entry of the view puts them in it (the
- * default A to Z of a field without an entry is not chosen).
+ * The sort a header shows (aria-sort): "ascending", "descending", "other" (a custom order, or a
+ * field's name sorted by a value), or null when the rows are not in its order; `chosen` when a sort
+ * entry of the view puts them in it (the default A to Z of a field without an entry is not chosen).
+ * A field's name shows its sort by label and its sort by a value, as "other": its labels are not in
+ * that order (#1087). The innermost field in Rows shows it too. Its value's name shows it as well,
+ * but only while that name is on screen: not with several values and no Grand Total column (#1219).
  * @param {any} view
  * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
  * @returns {{ order: "ascending" | "descending" | "other" | null, chosen: boolean }}
@@ -591,7 +597,11 @@ export function headerSortState(view, target) {
     if (!s) {
         return { order: "ascending", chosen: false };
     }
-    return { order: s.by === "label" ? word(s.order) : s.by === "custom" ? "other" : null, chosen: s.by === "label" };
+    if (s.by === "label") {
+        return { order: word(s.order), chosen: true };
+    }
+    // a sort by a value or a custom order: "other"; a custom order is not counted as chosen here
+    return { order: "other", chosen: s.by === "value" };
 }
 
 /**

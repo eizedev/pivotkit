@@ -18,7 +18,7 @@
 //   report only.
 // - Clips are light only. The site switches pictures by theme with `#only-light`/`#only-dark` on
 //   images; it has no such switch for a video.
-// - The page that shows a clip uses the pattern in AGENTS.md ("Pages and screenshots").
+// - The page that shows a clip uses the pattern in docs/AGENTS.md ("Pages and screenshots").
 import { chromium } from "@playwright/test";
 import { mkdir, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";

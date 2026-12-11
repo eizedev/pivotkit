@@ -57,10 +57,15 @@ The configuration, `D:\pivotkit\pivotkit.json`:
 {
   "sources": { "sales": { "file": "data/sales.csv", "link": "https://psu.example.com/reports/sales" } },
   "output": { "dir": "out" },
-  "auth": { "mode": "token", "tokens": [{ "name": "psu", "file": "secrets/psu-token" }] },
+  "auth": { "mode": "token", "tokens": [{ "name": "psu", "file": "secrets/psu-token", "profile": "psu" }] },
+  "policy": { "profiles": { "psu": { "results": true } } },
   "http": { "host": "127.0.0.1", "port": 3333, "publicUrl": "https://reports.example.com" }
 }
 ```
+
+The profile `psu` has `results: true`: PSU's token may download results as files, with every value
+of every field that is not hidden, whatever level the field has
+([profiles](../reference/rest.md#profiles)).
 
 Relative paths start at the configuration file's folder. `pivotkit-server check-config --config
 D:\pivotkit\pivotkit.json` prints what the server would expose. It also says which file or folder is

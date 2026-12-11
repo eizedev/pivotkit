@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { HELP_LIST, HELP_RESERVED, HELP_TOPICS, OWN_LIMITS } from "../packages/pivotkit-react/src/help-topics.js";
+import { HELP_LIST, HELP_TOPICS, OWN_LIMITS } from "../packages/pivotkit-react/src/help-topics.js";
 import { assertStates } from "./docs-facts.js";
 
 const docs = new URL("../docs/", import.meta.url);
@@ -64,7 +64,7 @@ test("the docs state the help's limits as the code has them", () => {
     assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.group} characters`);
     assertStates(layout, "docs/reference/react-layout.md", "`target` is an id like `id`", `\`text\` has at most ${OWN_LIMITS.question}`);
     assertStates(layout, "docs/reference/react-layout.md", `At most ${OWN_LIMITS.count} own questions`);
-    // every built-in id and every reserved one is listed
-    assertStates(layout, "docs/reference/react-layout.md", "help's own parts", ...HELP_RESERVED.map((id) => `\`${id}\``));
+    // every built-in id is listed, and the own questions' test id (#1147)
+    assertStates(layout, "docs/reference/react-layout.md", "`help-own-<id>`");
     assertStates(layout, "docs/reference/react-layout.md", ...HELP_TOPICS.map((t) => `\`${t.id}\``));
 });

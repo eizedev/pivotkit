@@ -519,14 +519,16 @@ function secondLineOf({ hint, hintInName, reason, disabled }) {
  * nothing and takes the hint's place while it is disabled (it is state, not an explanation: those go
  * into an "i"). A screen reader reads the second line as the option's description, not as part of its
  * name; `hintInName` keeps the hint in the name where it says what the option acts on (the field
- * that the point menu's "Only North" filters).
+ * that the point menu's "Only North" filters). `keys` shows a shortcut on its right, as desktop menus do;
+ * it is only seen, so the shortcut needs words a screen reader reads elsewhere too.
  * @param {{ onSelect: () => void, icon?: string, checked?: boolean, checkbox?: boolean, children: React.ReactNode, hint?: React.ReactNode, hintInName?: boolean,
- *   reason?: React.ReactNode, inMenu?: boolean, disabled?: boolean, danger?: boolean, tone?: "accent", testId?: string, current?: boolean }} props
+ *   reason?: React.ReactNode, inMenu?: boolean, disabled?: boolean, danger?: boolean, tone?: "accent", testId?: string, current?: boolean,
+ *   keys?: string }} props
  *   `checkbox`: a toggle of its own in a menu (menuitemcheckbox), not one of a set of choices;
  *   `tone`: "accent" for an option that says what is set (a filter); `current`: the entry shown now
  *   (the view loaded), with a check and aria-current
  */
-export function Option({ onSelect, icon, checked, checkbox = false, children, hint, hintInName = false, reason, inMenu = false, disabled, danger, tone, testId, current }) {
+export function Option({ onSelect, icon, checked, checkbox = false, children, hint, hintInName = false, reason, inMenu = false, disabled, danger, tone, testId, current, keys }) {
     const { second, describes } = secondLineOf({ hint, hintInName, reason, disabled });
     const secondId = useId();
     const role = inMenu ? menuItemRole(checked, checkbox) : undefined;
@@ -559,6 +561,11 @@ export function Option({ onSelect, icon, checked, checkbox = false, children, hi
                     </OptionLine>
                 ) : null}
             </span>
+            {keys ? (
+                <kbd className="pk-option-keys" aria-hidden="true">
+                    {keys}
+                </kbd>
+            ) : null}
         </button>
     );
 }

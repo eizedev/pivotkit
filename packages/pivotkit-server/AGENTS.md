@@ -26,31 +26,14 @@ npm run bench:records -w pivotkit-server   # memory and CPU of the rows route, f
 ## Secrets and credential commands
 
 - `readSecretFile` in `src/secrets.js` is the one read of a secret's file, static tokens too.
-- `readSecretHandle` is its read of an open file. A kept secret (`secret-file.js`) reads through it.
-- `secretValue` is the one normaliser: a token trimmed, a key without one line ending.
-- It reads a regular file only, at most `MAX_SECRET_BYTES`. It names UTF-16 text with `UTF16_TEXT`.
-- `src/credentials.js` holds `token new`, `token show` and `key new`. The runner loads it only for them.
-- `src/token-admin.js` holds `token issue|list|revoke|remove` and `key new|remove --for signing`.
-- `plannedOf` in `credentials.js` resolves the configuration and state for every token command.
-- `--add` puts the token into `auth.tokens`, checked by `validateOptions`, with a backup.
-- `--add` reads the configuration again right before it replaces it. It holds no lock.
-- `--add` with `--if-missing` is done when the same entry is there. It writes nothing then.
-- `--json` follows pivotkit-cli's contract. `configuredToken` is the one lookup of `token show`.
-- The messages name the commands through `MAKE_TOKEN` and `makeKey` in `auth.js`.
-- `src/secret-rules.js` has `tokenProblem` and `keyProblem`: whether the server can use a value.
-- `tokenFault` there says why a static token cannot be used: too short, a character a bearer token
-  cannot hold, or too easy to guess (few different characters, one piece repeated).
-- `newSecret` draws again until its `usable` check passes.
+  `secretValue` there is the one normaliser.
 - Code that creates a missing secret uses `placeSecret` in `src/secret-file.js`.
-- It writes with mode 0600 through a temporary file and `link()`. It never replaces a file without `replace`.
-- `keep` reads the file that is there. It reads an empty one again for about a second:
-  without hard links, another process creates the file in place. `untilFilled` is that wait.
-- A kept file loses only its world bits. A kept symbolic link is only read through, never written.
-- Otherwise it refuses a symbolic link, a directory or a missing directory.
-- A replaced file keeps its owner, group and group read bit where it may, else a warning.
-- EBUSY of a mounted file is `MOUNTED`. On SIGINT and SIGTERM it removes the temporary file.
-- `replaceFile` and `writeBackup` write a configuration file.
-- `secretFileMeans` lets tests replace `link()`, `rename()` and the user.
+  It never replaces a file without `replace`.
+- `src/secret-rules.js` has `tokenProblem` and `keyProblem`: whether the server can use a value.
+- A message that tells how to make a token or a key names the command through `MAKE_TOKEN` or `makeKey` in `auth.js`.
+- The credential commands' `--json` follows pivotkit-cli's contract.
+- Which file holds which command, and how a secret's file is read and written: the header comments of
+  `src/credentials.js`, `src/token-admin.js`, `src/secrets.js` and `src/secret-file.js`.
 
 ## State directory and first start
 
@@ -209,9 +192,9 @@ npm run bench:records -w pivotkit-server   # memory and CPU of the rows route, f
 - So is pivotkit-cli, by `pivotkit-server cli` only. Without it the command says to install it.
   Both are devDependencies for the tests. The image installs all three (`docker/Dockerfile`).
 - A pivotkit-mcp that needs exports this version lacks is refused with both versions.
+- A pivotkit-mcp whose declared `pivotkit-server` range does not hold this version is refused too (`version-range.js`).
 - `src/index.js`, `src/rest/index.js` and `src/policy-entry.js` export the public names only. Each is on `docs/reference/service-exports.md`.
 - What pivotkit-mcp shares goes into `src/internal.js` (`pivotkit-server/internal`). `test/api.test.js` checks both.
-- So is one whose declared `pivotkit-server` range does not hold this version (`version-range.js`).
 - `stopOnSignals` in `src/stop.js` ends both runners on SIGINT and SIGTERM.
 - Release pivotkit-server before pivotkit-mcp, see [RELEASING.md](../../RELEASING.md).
 

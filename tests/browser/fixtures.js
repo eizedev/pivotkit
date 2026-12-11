@@ -81,7 +81,7 @@ export async function chips(page, zone) {
 }
 
 /** What the drag's live regions say now. */
-const liveTexts = (page) => page.locator('[id^="DndLiveRegion-"]').allTextContents();
+const liveTexts = (page) => page.locator('[data-testid="drag-status"]').allTextContents();
 
 /**
  * Waits until a drag's target shows that it takes the drop, as a person waits for it before the
@@ -98,6 +98,8 @@ const liveTexts = (page) => page.locator('[id^="DndLiveRegion-"]').allTextConten
  * @param {{ x: number, y: number }} end where the pointer is released
  */
 async function dropShown(page, to, before, end) {
+    // the chips that make room move in --pk-duration: judge what is under the pointer once they stand
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.target?.closest?.(".pk-chip")).length)).toBe(0);
     const target = await to.evaluate((el, at) => {
         if (el.matches(".pk-panel")) {
             return { panel: true };
@@ -135,7 +137,7 @@ export async function drag(page, from, to, { toPosition } = {}) {
     await page.mouse.move(end.x + 1, end.y + 1, { steps: 2 });
     await dropShown(page, to, before, { x: end.x + 1, y: end.y + 1 });
     await page.mouse.up();
-    // dnd-kit swallows clicks for 50 ms after a drag ends (so a drop is no click); a person is slower
+    // @dnd-kit swallows the click that ends a drag (so a drop is no click); a person is slower
     await page.waitForTimeout(100);
 }
 

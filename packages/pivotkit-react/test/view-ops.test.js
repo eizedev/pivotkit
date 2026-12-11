@@ -545,6 +545,53 @@ test("a click on a value's header: largest first, smallest first, the default or
     assert.deepEqual(headerSortState(custom, byValue), { order: null, chosen: false });
 });
 
+test("a sort by a value shows on the field's name when no value's name can show it: an outer row field, a column field (#1087)", () => {
+    const units = { field: "Units", agg: "sum" };
+    // Region outside Product: a value's name sorts Product, so Region's name shows Region's sort, as
+    // "other": its labels are not in that order
+    let v = norm({ rows: ["Region", "Product"], cols: ["Date"], values: [units], sort: [{ field: "Region", by: "value", order: "desc" }] });
+    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: "other", chosen: true });
+    assert.deepEqual(headerSortState(v, { field: "Product" }), { order: "ascending", chosen: false });
+    assert.deepEqual(headerSortState(v, { field: "Product", ref: units }), { order: null, chosen: false });
+    v = setSort(v, "Region", { by: "value", order: "asc" });
+    assert.deepEqual(headerSortState(v, { field: "Region" }), { order: "other", chosen: true });
+    // a column field sorted by a value: its name in the corner
+    v = setSort(v, "Date", { by: "value", order: "desc" });
+    assert.deepEqual(headerSortState(v, { field: "Date" }), { order: "other", chosen: true });
+    // with Product sorted Z to A too, both names show a sort: Region "other", Product descending
+    v = setSort(v, "Product", { by: "label", order: "desc" });
+    assert.deepEqual([headerSortState(v, { field: "Region" }), headerSortState(v, { field: "Product" })], [{ order: "other", chosen: true }, { order: "descending", chosen: true }]);
+});
+
+test("the innermost row field's sort by a value shows on its name, also where no value's name shows it (#1219)", () => {
+    const typeOf = (f) => data.schema.fields.find((x) => x.name === f)?.type;
+    const units = { field: "Units", agg: "sum" };
+    const count = { field: null, agg: "count" };
+    // the sort each header of the table shows, by the header's text, for the headers that show one
+    const shown = (view) => {
+        const v = norm(view);
+        const grid = toGrid(computePivot(data, v));
+        const cells = grid.rows.slice(0, grid.headerRows).flat().filter(Boolean);
+        return cells.flatMap((cell) => {
+            const target = headerSortTarget(v, cell, typeOf);
+            const state = target && headerSortState(v, target);
+            return state?.chosen ? [[cell.text, state.order]] : [];
+        });
+    };
+    const base = { rows: ["Region"], cols: ["Product"] };
+    // one value: the field's name and the value's name over the whole row
+    assert.deepEqual(shown({ ...base, values: [units], sort: [{ field: "Region", by: "value", order: "desc", value: units }] }), [["Region", "other"], ["Sum of Units", "descending"]]);
+    // two values without the Grand Total column: no value's name spans the whole row
+    const noTotal = { ...base, values: [units, { agg: "count" }], totals: { grandTotalColumn: false } };
+    assert.deepEqual(shown({ ...noTotal, sort: [{ field: "Region", by: "value", order: "desc", value: count }] }), [["Region", "other"]]);
+    // a sort by one column that a filter hides
+    const hidden = { ...base, values: [units], filters: [{ field: "Product", type: "in", items: ["B"] }] };
+    assert.deepEqual(shown({ ...hidden, sort: [{ field: "Region", by: "value", order: "asc", value: units, column: ["A"] }] }), [["Region", "other"]]);
+    // a value that gives no number: no value's name sorts
+    const first = { field: "Product", agg: "first" };
+    assert.deepEqual(shown({ ...base, values: [first], sort: [{ field: "Region", by: "value", order: "desc", value: first }] }), [["Region", "other"]]);
+});
+
 test("sortEntry: A to Z is no entry unless the field has the host's order", () => {
     assert.equal(sortEntry({ by: "label", order: "asc" }), null);
     assert.deepEqual(sortEntry({ by: "label", order: "asc" }, true), { by: "label", order: "asc" });

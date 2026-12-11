@@ -203,16 +203,24 @@ Type numbers the way the report's own language writes them: "1.000,5" in a Germa
 The **Grand Total** column's name sorts by the whole row. A value's name does nothing while Rows is
 empty. Every name that sorts has a mark behind it, so you see that it sorts:
 
-- The sorted header shows the arrow of its order, bold and in the sort colour (blue by default), the same arrow as on the field's chip.
+- The sorted header shows the mark of its order, bold and in the sort colour (blue by default), the same mark as on the field's chip.
+- The field's menu shows the same mark beside each sort by a value and each custom order.
+- A to Z and Z to A show an arrow up or down.
+- A sort by a value shows bars beside the arrow, read like the rows: largest first has the longest bar on top.
 - A custom order shows a list beside the arrow of its direction: up as listed, down reversed.
 - Any other header shows a grey up-down mark (↕). On hover and on focus it takes the text's colour.
 
-A header marks only the sorts the table above lists, set by a click, the field's menu or a view.
-Any other sort leaves every name grey and shows its arrow on the field's chip only: a sort by a
-value of a field in Rows that is not the innermost one, such as Team with Category inside it, or
-of a field in Columns.
+A sort by a value always shows on the sorted field's own name, in Rows or in Columns. For the
+innermost field in Rows, the value's name shows it too while that name is on screen. A click on the
+field's name sorts the field A to Z.
 
-The tooltip says what the next click does.
+A screen reader hears each sorted name's order: ascending or descending on a value's name and for
+A to Z or Z to A; "other" on a field's name sorted by a value or in a custom order, with the order
+in words.
+
+The tooltip of a sorted name says its order, then what the next click does, such as "Sorted:
+largest Sum of Revenue first. Click: smallest Sum of Revenue first". On any other name it says what
+a click does.
 The keyboard reaches every name with Tab, then Enter.
 
 ### In the field's menu

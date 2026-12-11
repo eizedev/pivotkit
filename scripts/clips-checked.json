@@ -1,0 +1,15 @@
+{
+    "checked": "2d5756b45aebb6dfa6230ea76bee9044ba61855a",
+    "watch": [
+        "packages/pivotkit-core/src/",
+        "packages/pivotkit-react/src/",
+        "examples/playground/src/",
+        "examples/playground/data/",
+        "scripts/docs-clips.js",
+        "scripts/docs-playground.js",
+        "tests/playground-server.js"
+    ],
+    "covers": [
+        "docs/assets/clips/"
+    ]
+}
