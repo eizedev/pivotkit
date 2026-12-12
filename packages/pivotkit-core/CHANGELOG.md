@@ -6,10 +6,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-13
+
 ### Added
 
 - `withoutExtension(name)` gives a loaded file's name without its extension, for the files made from
-  it: `quarter.csv` gives `quarter`. Only a dot and 1 to 5 Latin letters or digits at the end count
+  it: `quarter.csv` gives `quarter`. Only a dot and 1 to 8 Latin letters or digits at the end count
   ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 
 ## [0.14.0] - 2026-12-10
@@ -919,7 +921,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.1...HEAD
+[0.14.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...pivotkit-core@0.14.1
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.13.0...pivotkit-core@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...pivotkit-core@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.0...pivotkit-core@0.12.1

@@ -1,6 +1,6 @@
 {
   "name": "pivotkit-element",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "The pivot report builder of pivotkit as the web component <pivot-report>, with its own React: for Angular, PHP and plain HTML pages without React.",
   "license": "MIT",
   "author": "eizedev <oss@eize.dev>",
@@ -66,8 +66,8 @@
   "devDependencies": {
     "@dnd-kit/dom": "0.5.3",
     "echarts": "6.1.0",
-    "pivotkit-core": "0.14.0",
-    "pivotkit-react": "0.16.1",
+    "pivotkit-core": "0.14.1",
+    "pivotkit-react": "0.16.2",
     "pivotkit-report": "0.10.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"

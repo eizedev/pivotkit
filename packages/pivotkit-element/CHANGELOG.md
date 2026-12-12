@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-13
+
 ### Added
 
 - On a touch screen the Fields drawer's hint says that a long press drags a field. See
@@ -13,19 +15,25 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
-  with this change ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- Bundles pivotkit-core 0.14.1 and pivotkit-react 0.16.2. pivotkit-report 0.10.0 stays.
 - Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
-- The first load's size budget is 170.7 KiB gzip (was 170.6 KiB): CI measured this change's live
-  regions just over 170.6 KiB ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
-- The drag and drop group's size budget is 32.4 KiB gzip (was 32.1 KiB): a touch drag's own edges
-  for scrolling bring it just over 32.3 KiB, as CI measures it
-  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
 - A chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
   changelog ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
-- The drag and drop group's size budget is 32.7 KiB gzip (was 32.4 KiB): CI measured it at 32.6 KiB
-  with the focus that stays on a dropped chip ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- The first load's size budget is 171.5 KiB gzip (was 170.6 KiB), as CI measures it with all
+  changes of this release. The status notes' live regions brought it just over 170.6 KiB
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)). The touch screen's hint in the Fields
+  drawer added about 0.1 KiB ([#1291](https://github.com/eizedev/pivotkit/issues/1291)). The zones'
+  wait before they fold brought it just over 170.9 KiB
+  ([#1289](https://github.com/eizedev/pivotkit/issues/1289)). A chip in Filters that names what it
+  keeps added about 0.4 KiB, to 171.4 KiB ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+- The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
+  with the download's name without the loaded file's extension
+  ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- The drag and drop group's size budget is 32.7 KiB gzip (was 32.1 KiB), as CI measures it. A touch
+  drag's own edges for scrolling brought it just over 32.3 KiB
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)). The focus that stays on a dropped chip
+  brought it to 32.6 KiB ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
 
 ### Fixed
 
@@ -938,7 +946,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.2...HEAD
+[0.16.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.16.2
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.0...pivotkit-element@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...pivotkit-element@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...pivotkit-element@0.15.0

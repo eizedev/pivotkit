@@ -64,7 +64,7 @@
   },
   "dependencies": {
     "echarts": "6.1.0",
-    "pivotkit-core": "^0.14.0",
+    "pivotkit-core": "^0.14.1",
     "pivotkit-node": "^0.5.1",
     "pivotkit-report": "^0.10.0",
     "pivotkit-xlsx": "^0.11.0"

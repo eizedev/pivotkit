@@ -67,7 +67,7 @@
     }
   },
   "dependencies": {
-    "pivotkit-core": "^0.14.0"
+    "pivotkit-core": "^0.14.1"
   },
   "devDependencies": {
     "echarts": "6.1.0",

@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-13
+
 ### Added
 
 - On a touch screen the Fields drawer's hint says how a finger drags: "Press and hold a field, then
@@ -15,6 +17,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.14.1` (was `^0.14.0`).
 - Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
   still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
   The sort is stored in the view as any sort of the field and can be changed there
@@ -2002,7 +2005,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.2...HEAD
+[0.16.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.16.2
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...pivotkit-react@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...pivotkit-react@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...pivotkit-react@0.15.0
