@@ -8,6 +8,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
+  with this change ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 
