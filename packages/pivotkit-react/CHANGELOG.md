@@ -38,6 +38,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   within 32 px of its edge, and only once it has moved from where the drag started; a mouse still
   within 15 %
   ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+- Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
+  stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - On a touch screen the field list no longer cuts the left part of a grip's 44 px hit area, so a tap
   just left of a grip reaches it ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
 
