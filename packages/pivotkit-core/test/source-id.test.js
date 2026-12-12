@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { SHOWN_MAX, shownName, sourceIdOf } from "pivotkit-core/import";
+import { SHOWN_MAX, shownName, sourceIdOf } from "../src/import.js";
 import { sha256Bytes, sha256Hex } from "../src/source-id.js";
 
 test("SHA-256 of its own gives Node's digest, at every padding boundary and for text outside ASCII", async () => {

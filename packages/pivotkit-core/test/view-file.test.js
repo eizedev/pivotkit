@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { VIEW_FILE_FORMAT, VIEW_FILE_LIMITS, VIEW_FILE_SCHEMA, VIEW_FILE_VERSION, VIEW_VERSION, encode, fromViewFile, normalize, toViewFile, viewFileFields, viewFileName, viewFileText } from "pivotkit-core";
-import { decodeViewLink, encodeViewLink } from "pivotkit-core/link";
+import { VIEW_FILE_FORMAT, VIEW_FILE_LIMITS, VIEW_FILE_SCHEMA, VIEW_FILE_VERSION, VIEW_VERSION, encode, fromViewFile, normalize, toViewFile, viewFileFields, viewFileName, viewFileText } from "../src/index.js";
+import { decodeViewLink, encodeViewLink } from "../src/link.js";
 import { SALES } from "./fixtures.js";
 
 const data = encode(SALES);

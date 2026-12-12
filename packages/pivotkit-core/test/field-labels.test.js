@@ -3,8 +3,8 @@
 // under it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePivot, encode, normalize, renameFields, toGrid, toSeries, withFieldLabels } from "pivotkit-core";
-import { toCsv } from "pivotkit-core/export";
+import { computePivot, encode, normalize, renameFields, toGrid, toSeries, withFieldLabels } from "../src/index.js";
+import { toCsv } from "../src/export.js";
 
 const data = encode([
     { cn: "Berlin", cat: "A", Revenue: 3 },

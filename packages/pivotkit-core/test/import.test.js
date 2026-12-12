@@ -4,8 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BUILT_IN_READERS, PLUGIN_API_VERSION, csvReader, jsonReader, loadReader, readFile, readerFor, retype, validatePlugin } from "pivotkit-core/import";
-import { LIMITS, PivotkitError, computePivot, encode, toGrid } from "pivotkit-core";
+import { BUILT_IN_READERS, PLUGIN_API_VERSION, csvReader, jsonReader, loadReader, readFile, readerFor, retype, validatePlugin } from "../src/import.js";
+import { LIMITS, PivotkitError, computePivot, encode, toGrid } from "../src/index.js";
 
 import { fileName } from "../src/import-table.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
