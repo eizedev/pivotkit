@@ -10,10 +10,12 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 - Remote mode passes on a failed connection's code of up to 64 characters (was 41) as `--json`'s
   error code, so OpenSSL's longer ones, such as `ERR_SSL_DECRYPTION_FAILED_OR_BAD_RECORD_MAC`, are
-  no longer `NETWORK` ([#738](https://github.com/eizedev/pivotkit/issues/738)).
+  no longer `NETWORK` ([#738](https://github.com/eizedev/pivotkit/issues/738),
+  [#1322](https://github.com/eizedev/pivotkit/pull/1322), thanks @KirDE).
 - `--data-format` takes `tsv` and `txt`, so tab-separated data from stdin can be named, as `--data`
   reads `.tsv` and `.txt` files. The help and the messages list the same formats
-  ([#870](https://github.com/eizedev/pivotkit/issues/870)).
+  ([#870](https://github.com/eizedev/pivotkit/issues/870),
+  [#1304](https://github.com/eizedev/pivotkit/pull/1304), thanks @KirDE).
 
 ## [0.10.0] - 2026-12-10
 

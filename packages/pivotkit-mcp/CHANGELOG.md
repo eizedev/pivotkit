@@ -13,7 +13,8 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   properties"); it now answers `INVALID_INPUT` "this server has no source that takes params; leave
   params out (list_sources lists the sources)", as REST does. Clients reconnect once to read the new
   schemas ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
-  [#525](https://github.com/eizedev/pivotkit/issues/525)).
+  [#525](https://github.com/eizedev/pivotkit/issues/525),
+  [#1330](https://github.com/eizedev/pivotkit/pull/1330), thanks @KirDE).
 
 ## [0.10.0] - 2026-12-10
 

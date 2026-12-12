@@ -9,12 +9,14 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 ### Added
 
 - `NETWORK_CODE_LENGTH` in `pivotkit-node/net`: the most characters of a connection's code the
-  front ends pass on (64) ([#738](https://github.com/eizedev/pivotkit/issues/738)).
+  front ends pass on (64) ([#738](https://github.com/eizedev/pivotkit/issues/738),
+  [#1322](https://github.com/eizedev/pivotkit/pull/1322), thanks @KirDE).
 
 ### Changed
 
 - `retryAfterSeconds` reads digits as seconds however many there are; its `maxDigits` option is
-  gone ([#738](https://github.com/eizedev/pivotkit/issues/738)).
+  gone ([#738](https://github.com/eizedev/pivotkit/issues/738),
+  [#1322](https://github.com/eizedev/pivotkit/pull/1322), thanks @KirDE).
 
 ## [0.5.0] - 2026-12-10
 

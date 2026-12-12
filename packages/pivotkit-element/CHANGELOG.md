@@ -6,6 +6,19 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The first load's size budget is 170.6 KiB gzip (was 170.5 KiB): the loading skeleton's grid
+  rules bring it just over 170.5 KiB ([#1268](https://github.com/eizedev/pivotkit/issues/1268),
+  [#1336](https://github.com/eizedev/pivotkit/pull/1336), thanks @KirDE).
+
+### Fixed
+
+- At medium width the loading skeleton's field list is as wide as the report's, so the layout no
+  longer moves when the report loads. See pivotkit-react's changelog
+  ([#1268](https://github.com/eizedev/pivotkit/issues/1268),
+  [#1336](https://github.com/eizedev/pivotkit/pull/1336), thanks @KirDE).
+
 ## [0.16.0] - 2026-12-11
 
 ### Changed
