@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- Top N also sorts the items it keeps by its value, largest first, when the field is still in its
+  default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Changed

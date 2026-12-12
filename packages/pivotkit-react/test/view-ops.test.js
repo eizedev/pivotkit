@@ -129,6 +129,32 @@ test("label conditions and top N", () => {
     assert.deepEqual(setTopFilter(v, "Region", null).filters, []);
 });
 
+test("Top N ranks the items it keeps by its value, largest first, unless the field has a sort of its own (#1298)", () => {
+    const units = { field: "Units", agg: "sum" };
+    const v = norm({ rows: ["Region"], values: [units] });
+    const regions = (view) => computePivot(data, norm(view)).rowRoot.children.map((n) => n.key);
+    // North 3, South 7, West 1: Top 2 keeps South and North, largest first, not A to Z
+    const ranked = setTopFilter(v, "Region", { count: 2, bottom: false, by: units });
+    assert.deepEqual(regions(ranked), ["South", "North"]);
+    assert.deepEqual(ranked.sort, [{ field: "Region", by: "value", order: "desc", value: units }], "stored as any sort");
+    // a sort the person set stays
+    const sorted = setSort(v, "Region", { by: "label", order: "desc" });
+    assert.deepEqual(setTopFilter(sorted, "Region", { count: 2, bottom: false, by: units }).sort, sorted.sort);
+    // the sort stays when Top N changes or is turned off: the person changes it as any sort
+    assert.deepEqual(setTopFilter(ranked, "Region", { count: 1, bottom: false, by: units }, ranked.filters[0]).sort, ranked.sort);
+    assert.deepEqual(setTopFilter(ranked, "Region", null).sort, ranked.sort);
+    // a new value: the sort Top N wrote follows it; a sort the person set by a value stays
+    const count = { field: "Units", agg: "count" };
+    assert.deepEqual(setTopFilter(ranked, "Region", { count: 2, bottom: false, by: count }, ranked.filters[0]).sort, [{ field: "Region", by: "value", order: "desc", value: count }]);
+    const ascending = setSort(ranked, "Region", { by: "value", order: "asc", value: units });
+    assert.deepEqual(setTopFilter(ascending, "Region", { count: 2, bottom: false, by: count }, ascending.filters[0]).sort, ascending.sort);
+    const byOther = setSort(ranked, "Region", { by: "value", order: "desc", value: { field: "Units", agg: "max" } });
+    assert.deepEqual(setTopFilter(byOther, "Region", { count: 2, bottom: false, by: count }, byOther.filters[0]).sort, byOther.sort);
+    // Bottom N and a field outside Rows and Columns get no sort
+    assert.deepEqual(setTopFilter(v, "Region", { count: 2, bottom: true, by: units }).sort, []);
+    assert.deepEqual(setTopFilter(norm({ filters: [{ field: "Region", type: "in", items: [], not: true }], values: [units] }), "Region", { count: 2, bottom: false, by: units }).sort, []);
+});
+
 test("sort, values, collapse, chart", () => {
     let v = norm({ rows: ["Region", "Product"], values: [{ field: "Units", agg: "sum" }] });
     v = setSort(v, "Region", { by: "value", order: "desc", value: { field: "Units", agg: "sum" } });

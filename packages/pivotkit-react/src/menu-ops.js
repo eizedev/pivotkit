@@ -10,7 +10,7 @@ import { belowLimits, itemsOf } from "./limits-context.js";
 import { fill } from "./labels.js";
 import { parseNumber } from "./numbers.js";
 import { dayMs, isoDay, isoYear, itemRuleText, valueConditionText, wholeYears, yearOf, yearText } from "./names.js";
-import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, numericResult, opOf, pickFilter, same, sameRef, selectedItems, sourceOf } from "./view-ops.js";
+import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, numericResult, opOf, pickFilter, same, sameRef, selectedItems, setSort, sortOf, sourceOf } from "./view-ops.js";
 
 /** Aggregators whose result counts rows or items instead of being a value of the field (its unit). */
 const COUNTING = new Set(["count", "countUnique", "listUnique"]);
@@ -178,14 +178,22 @@ export const textOn = (encoded, field) => (encoded.column(field)?.type === "stri
  * `ties` "all" keeps the items tied with the last one too; without it the previous filter's ties stay.
  * `previous` is the top filter being edited (the view's own entry); without it the field's top filters
  * are replaced. Another top filter of the field (a view may hold two) stays.
+ * Top N on Rows or Columns also ranks the items it keeps: a field in its default order (no sort entry)
+ * gets a sort by the same value, largest first, stored as any sort; a sort of its own stays (#1298).
+ * When the value changes later, the sort Top N wrote (by the old value, largest first) follows it.
  */
 export function setTopFilter(view, field, top, previous) {
     const ties = top?.ties ?? previous?.ties;
     const entry = top ? { field, type: "top", count: top.count, bottom: Boolean(top.bottom), ...(top.by ? { by: top.by } : {}), ...(ties === "all" ? { ties: "all" } : {}) } : null;
-    if (previous) {
-        return replaceFilter(view, field, previous, entry);
+    const next = previous ? replaceFilter(view, field, previous, entry) : replaceFilters(view, field, ["top"], entry ? [entry] : []);
+    if (!top || top.bottom || !axisOf(view, field)) {
+        return next;
     }
-    return replaceFilters(view, field, ["top"], entry ? [entry] : []);
+    const sort = sortOf(view, field);
+    const old = previous ?? filtersOf(view, field).find((f) => f.type === "top");
+    // the sort Top N wrote: by its old value, largest first; it follows a new value
+    const written = sort && old && sort.by === "value" && sort.order === "desc" && !sort.column && (sort.value || old.by ? sameRef(sort.value, old.by) : true);
+    return !sort || written ? setSort(next, field, { by: "value", order: "desc", ...(top.by ? { value: top.by } : {}) }) : next;
 }
 
 /**

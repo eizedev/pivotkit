@@ -170,6 +170,17 @@ To show only the items without a value, choose **Select none** under Pick items 
 **Top N…** with a number of your own and **Top** or **Bottom**. It ranks by the report's first value,
 or by the value you pick there.
 
+Top N on Rows or Columns also sorts the items it keeps by that value, largest first:
+
+- It sorts only when the field is still in its default order. A sort you set stays.
+- When you pick another value later, its sort follows to the new value.
+- **Bottom** does not sort, and neither does Top N on a field in Filters.
+- **Off** removes Top N and keeps its sort.
+- A Top N that comes from a template or a loaded view is not sorted afterwards. Its view keeps the
+  sort it has.
+
+The sort is an ordinary sort of the field: change it in [Sorting](#sorting).
+
 ![The Top items level of Country: Off, Top 3 (checked, the template's), Top 5, Top 10 and Top N…, by Sum of Population, Also show items with the same value as the last one, and the items shown](../assets/screenshots/top-items-light.png#only-light)
 ![The Top items level of Country: Off, Top 3 (checked, the template's), Top 5, Top 10 and Top N…, by Sum of Population, Also show items with the same value as the last one, and the items shown](../assets/screenshots/top-items-dark.png#only-dark)
 
