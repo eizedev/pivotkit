@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A chip dropped in another zone keeps the focus it had, by keyboard or by mouse, instead of losing it
+  to the page. A chip dropped on the field list hands it on as its **x** does: to the chip now at its
+  place, the one before it, or the zone ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+
 ## [0.16.0] - 2026-12-11
 
 ### Changed

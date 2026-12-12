@@ -127,8 +127,8 @@ Screen readers hear the same.
 
 | To | Do |
 | --- | --- |
-| Reorder a chip or move it to another zone | Drag it. A press inside its open menu never moves it, for example when you select text or choose in a list. |
-| Remove it | Drag it back to the field list, or press its **x**. A note in the status line offers Undo ("Region removed"). The focus goes to the neighbouring chip, or to the zone. |
+| Reorder a chip or move it to another zone | Drag it. A press inside its open menu never moves it, for example when you select text or choose in a list. A chip that had the focus keeps it, also in another zone. |
+| Remove it | Drag it back to the field list, or press its **x**. A note in the status line offers Undo ("Region removed"). The focus, if it was on the chip, goes to the neighbouring chip, or to the zone. |
 | Change everything else | Open its menu: the arrow. |
 
 A field that leaves the report takes its filters and its sort with it. A field leaves by its **x**,

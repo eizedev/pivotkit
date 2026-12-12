@@ -196,7 +196,7 @@ function useDragLibrary(grips, events) {
         library.load().then(
             (m) => {
                 if (live) {
-                    manager = m.createDrag(events(() => manager));
+                    manager = m.createDrag(events(() => manager), grips);
                     setDrag(manager);
                 }
             },
@@ -219,7 +219,7 @@ function useDragLibrary(grips, events) {
             live = false;
             manager?.destroy();
         };
-    }, [events, wanted]);
+    }, [events, wanted, grips]);
 
     useEffect(() => {
         if (!drag) {
