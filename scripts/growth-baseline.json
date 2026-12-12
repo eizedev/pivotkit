@@ -129,7 +129,7 @@
             "packages/pivotkit-react/src/table.jsx Function 'PivotTable'": [339],
             "packages/pivotkit-react/src/toolbar-panels.jsx Function 'ViewsPanel'": [139],
             "packages/pivotkit-react/src/toolbar.jsx Function 'Toolbar'": [143],
-            "packages/pivotkit-react/src/zones.jsx Function 'Zones'": [143],
+            "packages/pivotkit-react/src/zones.jsx Function 'Zones'": [139],
             "packages/pivotkit-report/src/template.js Function 'parseTemplate'": [190],
             "packages/pivotkit-server/src/compute.js Function 'createComputer'": [342],
             "packages/pivotkit-server/src/listen.js Async arrow function": [126],
