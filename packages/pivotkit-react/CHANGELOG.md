@@ -25,6 +25,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - The notes on screen are no live region any more. The newest note's text is read from a region of
   its own, an error's from an alert ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. A finger
+  held in the lower part of the screen scrolled the page, by about 200 px, so another zone slid under
+  it. A finger or a pen now scrolls the page only right at the screen's edge (5 %) and a list
+  within 32 px of its edge, and only once it has moved from where the drag started; a mouse still
+  within 15 %
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
 - Download view names the file after a loaded file without its extension: `quarter.csv` gives
   `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
   stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
