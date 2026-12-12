@@ -10,7 +10,7 @@ import { belowLimits, itemsOf } from "./limits-context.js";
 import { fill } from "./labels.js";
 import { parseNumber } from "./numbers.js";
 import { dayMs, isoDay, isoYear, itemRuleText, valueConditionText, wholeYears, yearOf, yearText } from "./names.js";
-import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, numericResult, opOf, pickFilter, same, sameRef, selectedItems, sourceOf } from "./view-ops.js";
+import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, numericResult, opOf, pickFilter, same, sameRef, selectedItems, setSort, sortOf, sourceOf } from "./view-ops.js";
 
 /** Aggregators whose result counts rows or items instead of being a value of the field (its unit). */
 const COUNTING = new Set(["count", "countUnique", "listUnique"]);
@@ -178,14 +178,42 @@ export const textOn = (encoded, field) => (encoded.column(field)?.type === "stri
  * `ties` "all" keeps the items tied with the last one too; without it the previous filter's ties stay.
  * `previous` is the top filter being edited (the view's own entry); without it the field's top filters
  * are replaced. Another top filter of the field (a view may hold two) stays.
+ * Top N on Rows or Columns also ranks the items it keeps (#1298). A new Top N on a field in its
+ * default order (no sort entry) gets a sort by the same value, largest first, stored as any sort; a
+ * sort of its own stays. An edit of a Top N writes no sort, so one from a template keeps its order and
+ * "A to Z" set afterwards stays. The sort Top N wrote (its value, largest first) follows a new value.
+ * Off and Bottom N keep the sort: it is an ordinary sort, and one the person set alike looks the same.
  */
 export function setTopFilter(view, field, top, previous) {
     const ties = top?.ties ?? previous?.ties;
     const entry = top ? { field, type: "top", count: top.count, bottom: Boolean(top.bottom), ...(top.by ? { by: top.by } : {}), ...(ties === "all" ? { ties: "all" } : {}) } : null;
-    if (previous) {
-        return replaceFilter(view, field, previous, entry);
+    const next = previous ? replaceFilter(view, field, previous, entry) : replaceFilters(view, field, ["top"], entry ? [entry] : []);
+    if (!axisOf(view, field)) {
+        return next;
     }
-    return replaceFilters(view, field, ["top"], entry ? [entry] : []);
+    const sort = sortOf(view, field);
+    const old = previous ?? filtersOf(view, field).find((f) => f.type === "top");
+    if (!top || top.bottom) {
+        return next;
+    }
+    if (!old || old.bottom) {
+        return sort ? next : setSort(next, field, rankSort(top));
+    }
+    return wroteSort(sort, old) ? setSort(next, field, rankSort(top)) : next;
+}
+
+/** The sort a Top N writes: by its value, largest first. */
+const rankSort = (top) => ({ by: "value", order: "desc", ...(top.by ? { value: top.by } : {}) });
+
+/**
+ * True when a field's sort is the one a Top N wrote: by its value, largest first. A sort without a
+ * value means the first value, as a Top N without `by`. One the person set alike counts too.
+ */
+function wroteSort(sort, top) {
+    if (!sort || sort.by !== "value" || sort.order !== "desc" || sort.column) {
+        return false;
+    }
+    return sort.value || top.by ? sameRef(sort.value, top.by) : true;
 }
 
 /**
