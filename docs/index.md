@@ -23,6 +23,14 @@ MIT · the report runs in the browser, nothing uploaded
 [I run the services](getting-started/server-in-5-minutes.md){ .md-button .md-button--primary title="For operators: the REST service and the MCP server in a container, with tokens and sources" }
 [Try pivotkit](demo.md){ .md-button title="The live demo in the browser, the playground on your machine, a page of your own, the command line or the services in a container" }
 
+<figure markdown>
+<video controls muted playsinline preload="none" width="1440" height="900" poster="assets/clips/tour.png" aria-label="Video: a tour of pivotkit in under a minute" aria-describedby="clip-tour">
+<source src="assets/clips/tour.webm" type="video/webm">
+Your browser cannot play this video. The caption below says what it shows.
+</video>
+<figcaption id="clip-tour">Video without sound: an Excel file with the weather of 14 cities is dropped onto the report and loaded from its preview. Continent goes into Rows, Date into Columns by quarter and the mean temperature into Values, as an average with a colour scale from blue to orange. Table and chart show side by side, a line per continent. Back in the table, Country goes under Continent, a filter keeps Europe and the subtotals are switched off. A click on a number shows the rows behind it, enlarged. The report is saved as a view and exported to Excel.</figcaption>
+</figure>
+
 ![One view, every output: people drag fields, pivotkit keeps the report as one view in plain JSON, and the same view feeds the report in your app, the Excel, CSV and HTML exports, the command line and CI, the REST service and the MCP server](assets/readme/one-view-light.svg#only-light)
 ![One view, every output: people drag fields, pivotkit keeps the report as one view in plain JSON, and the same view feeds the report in your app, the Excel, CSV and HTML exports, the command line and CI, the REST service and the MCP server](assets/readme/one-view-dark.svg#only-dark)
 

@@ -22,6 +22,7 @@ its "Docs and changelogs" section first.
 - The Excel screenshot `xlsx-result-*.png` is taken by hand. Its steps are in `scripts/docs-screenshots.js`.
 - Clips are short silent videos of a step a picture cannot show. `npm run docs:clips` records them,
   light only. A page shows one as `docs/use/fields.md` does (`tests/docs-clips.test.js`).
+  The tour clip also writes the README's GIF (`gif` in `scripts/docs-clips.js`): GitHub plays no video there.
   `node scripts/clips-drift.js` lists the commits since the clips were last checked (RELEASING.md).
 - Facts in `docs/compare.md` are linked and dated. Check them again when they change.
 - Docs name no version of pivotkit. `tests/ci.test.js` lists the few exceptions.

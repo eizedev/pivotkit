@@ -53,7 +53,9 @@ Release packages in this order. It follows their run-time dependencies.
   An entry whose baseline git cannot find stays listed until someone edits the issue's body.
   The issue closes when none is left.
 - Read each commit `node scripts/clips-drift.js` lists. If a clip may show something different,
-  run `npm run docs:clips`, watch each clip, then run `node scripts/clips-drift.js --checked`.
+  record that clip again (`npm run build:playground && CLIPS=<name> node scripts/docs-clips.js`) and
+  watch it, then run `node scripts/clips-drift.js --checked`. Record a clip only when what it shows
+  changed: each recording stays in the history for good, about 12 MB for the tour's GIF and video.
 
 ### 2. Prepare one pull request
 

@@ -12,6 +12,11 @@ name: Docs screenshots
 # issue closes when none is left. A changed picture never fails the run; a failing install or download
 # (npm, Playwright's browser, apt) still can.
 #
+# The job "clips" records the docs clips and the README's GIF (scripts/docs-clips.js) on the schedule
+# and by hand, and keeps nothing: it fails when a step of a clip no longer finds what it clicks, so a
+# broken clip shows before the release walk (RELEASING.md) records them again. A clip that still plays
+# but looks different does not fail it: scripts/clips-drift.js lists the commits to check for that.
+#
 # Not in the pinned Playwright container of ci.yml: a baseline's lock file can name another Playwright,
 # whose browser that image lacks. Each checkout installs its own browser; both pictures of a pair are
 # taken on the same runner, so they share its fonts.
@@ -99,6 +104,24 @@ jobs:
         env:
           TAG: ${{ steps.baseline.outputs.tag }}
         run: node scripts/screenshot-changes.js compare "$TAG" "$RUNNER_TEMP/at" "$RUNNER_TEMP/open-issue.md"
+
+  clips:
+    # records the clips and throws them away; a step that fails fails the run
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run docs:clips
 
   issue:
     # only this job may write, and only issues; it runs no code of the repository
