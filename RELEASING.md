@@ -128,8 +128,6 @@ After the merge:
 - Push the pivotkit-server tag with the others: the docs site deploys on every push to main, and
   `docs/getting-started/server-in-5-minutes.md` and `docs/getting-started/kubernetes.md` link files at
   the tag `pivotkit-server@<version>`. Until the tag exists, those links fail.
-- Merge nothing into main until the round's CI run is green: ci.yml cancels a running push run when
-  main moves on, and the release needs the green run of the tagged commit.
 - Each tag's `build` job waits (`scripts/release-wait.js`), up to 330 minutes in all, and says in its
   log what it waits for:
   - for the green CI run of the push to main for the tagged commit. A CI run that failed or was
@@ -137,8 +135,9 @@ After the merge:
   - until every package of this repository that it depends on is live on npm at the version in this
     commit, that is, until you approved it ([step 4](#4-approve-on-npm)). The log names the state of
     each one's release run.
-- The wait fails at once when a dependency still has `[Unreleased]` entries in its CHANGELOG, or when
-  the tag of a dependency it waits for is not on the repository after 15 minutes. After the wait,
+- The wait fails at once when a dependency still has `[Unreleased]` entries in its CHANGELOG. It fails
+  when the tag of a dependency it waits for is still not on the repository 15 minutes after the job
+  began to wait for the dependencies. After the wait,
   `scripts/check-release.js --published` checks the dependencies once more.
 - When the time runs out, the job says what is missing: approve that, then re-run the job.
 
@@ -183,9 +182,9 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
 - No workflow token can approve. An unapproved version never goes live.
 - After approval, `npm view <package>@<version> dist.integrity` shows the integrity from the summary.
 - If nobody approves it, the `build` job of each tag that depends on it waits, then fails. The GitHub release waits too.
-- Approve each package as soon as it is staged. A full round is five levels deep (core; xlsx and
-  report; react and node; cli and server; mcp), and each level stages only after the one before is
-  approved and its own build has run. The last package's wait ends 330 minutes after its tag was
+- Approve each package as soon as it is staged. A full round is five levels deep: core and element;
+  xlsx and report; react and node; cli and server; mcp. Each level stages only after the one before
+  is approved and its own build has run. The last package's wait ends 330 minutes after its tag was
   pushed.
 - Approve pivotkit-server promptly, then pivotkit-mcp as soon as it is staged. Approve the
   image after both ([below](#the-container-image)).

@@ -80,17 +80,14 @@ export function ciLook(runs, sha) {
  */
 
 /**
- * What a look at npm says for `name`'s own dependencies.
- * @param {string} name  a workspace
- * @param {(file: string) => string} read
- * @param {import("./check-release.js").View} view
+ * What a look at npm says for a package's own dependencies.
+ * @param {ReturnType<typeof publishedProblems>} checked  npm's answers for them (publishedProblems)
  * @param {(tag: string) => boolean} tagged  whether the repository has this tag
  * @param {(tag: string) => ReleaseRun} run  the newest release run of this tag
  * @param {number} minute  minutes waited so far
  * @returns {Look}
  */
-export function publishedLook(name, read, view, tagged, run, minute) {
-    const { problems, missing } = publishedProblems(name, read, view);
+export function publishedLook({ problems, missing }, tagged, run, minute) {
     if (problems.length === 0) return { done: true };
     // npm could not answer: ask again, as for a version not on npm yet
     if (missing.length === 0) return { waiting: problems.join("; ") };
@@ -104,6 +101,8 @@ export function publishedLook(name, read, view, tagged, run, minute) {
     const states = tags.map((tag) => {
         const state = run(tag);
         if (!state) return `${tag} (no release run yet)`;
+        // "waiting": held by a reviewer of the GitHub environment, before npm is asked at all
+        if (state.status === "waiting") return `${tag} (its release run waits for a GitHub environment approval)`;
         if (state.status !== "completed") return `${tag} (its release run is ${state.status.replace("_", " ")})`;
         if (state.conclusion === "success") return `${tag} (staged, waits for approval on npm)`;
         return `${tag} (its release run ended ${state.conclusion}: re-run it, ${state.html_url ?? "release.yml"})`;
@@ -111,21 +110,31 @@ export function publishedLook(name, read, view, tagged, run, minute) {
     return { waiting: `${states.join(", ")} on npm` };
 }
 
-/** A GET of the GitHub API, as JSON. */
-async function github(path, token) {
-    const response = await fetch(`https://api.github.com/${path}`, { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } });
+/**
+ * A GET of the GitHub API, as JSON.
+ * @param {string} path  after https://api.github.com/
+ * @param {string} token
+ * @param {typeof fetch} [get]
+ */
+export async function github(path, token, get = fetch) {
+    const response = await get(`https://api.github.com/${path}`, { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } });
     if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path.split("?")[0]}`);
     return response.json();
 }
 
-/** The ci.yml push runs of a commit. */
-async function ciRuns(repo, sha, token) {
-    return (await github(`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=push&per_page=20`, token)).workflow_runs;
+/** The ci.yml push runs of a commit. @param {typeof fetch} [get] */
+export async function ciRuns(repo, sha, token, get) {
+    return (await github(`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=push&per_page=20`, token, get)).workflow_runs;
 }
 
-/** The newest release.yml run of a tag (a tag's run lists the tag as its branch), or null. */
-async function releaseRun(repo, tag, token) {
-    return (await github(`repos/${repo}/actions/workflows/release.yml/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=1`, token)).workflow_runs[0] ?? null;
+/**
+ * The newest release.yml run of a tag, or null. A run a tag started lists the tag as its branch
+ * (head_branch), and the `branch` parameter finds it.
+ * @param {typeof fetch} [get]
+ * @returns {Promise<ReleaseRun>}
+ */
+export async function releaseRun(repo, tag, token, get) {
+    return (await github(`repos/${repo}/actions/workflows/release.yml/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=1`, token, get)).workflow_runs[0] ?? null;
 }
 
 /** Whether the repository (origin) has the tag now: a tag pushed after the checkout counts too. */
@@ -193,13 +202,19 @@ if (isMain(import.meta.url)) {
                 process.exit(1);
             }
             const runs = new Map();
+            let said = "";
             look = async (minute) => {
-                // the dependencies' runs, read before the look (publishedLook is synchronous)
-                for (const dep of publishedProblems(wait.name, read, npmView).missing) {
+                const checked = publishedProblems(wait.name, read, npmView);
+                // the dependencies' runs, for the log; an answer GitHub cannot give keeps the last one
+                for (const dep of checked.missing) {
                     const tag = `${dep.name}@${dep.version}`;
-                    runs.set(tag, await releaseRun(repo, tag, token).catch(() => runs.get(tag) ?? null));
+                    try {
+                        runs.set(tag, await releaseRun(repo, tag, token));
+                    } catch (e) {
+                        if (e.message !== said) console.log((said = e.message));
+                    }
                 }
-                return publishedLook(wait.name, read, npmView, tagged, (tag) => runs.get(tag) ?? null, minute);
+                return publishedLook(checked, tagged, (tag) => runs.get(tag) ?? null, minute);
             };
         }
         const result = await waitFor(look, { minutes: Math.max(0, (deadline - Date.now()) / 60_000) });

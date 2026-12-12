@@ -250,18 +250,15 @@ test("a pull request runs the browser matrix unless it changes only docs, Markdo
         const waits = jobOf(file, job).steps.flatMap(commandsOf).filter((line) => /^node scripts\/release-wait\.js ci\b/.test(line));
         assert.equal(waits.length, 1, `${file}: one wait for the CI run of the tagged commit`);
     }
-    // each job's waits fit its timeout with the time its own work takes, and the timeout fits the six
-    // hours a GitHub-hosted job may run
+    // each job's waits fit its timeout with the time its own work takes (work: its timeout before it
+    // waited), and the timeout fits the six hours a GitHub-hosted job may run
     for (const [file, job, work] of [["release.yml", "build", 20], ["image.yml", "publish", 45]]) {
         const { "timeout-minutes": timeout, steps } = jobOf(file, job);
         const minutes = steps.flatMap(commandsOf).filter((line) => line.startsWith("node scripts/release-wait.js ")).map((line) => Number(/--minutes (\d+)/.exec(line)?.[1]));
         assert.ok(minutes.length === 1 && minutes[0] > 0, `${file}: one release-wait.js call with --minutes`);
         assert.ok(minutes[0] + work <= timeout && timeout <= 360, `${file} ${job}: waits ${minutes[0]} + work ${work} minutes, timeout ${timeout}`);
     }
-    const query = /`repos\/\$\{repo\}\/actions\/workflows\/ci\.yml\/runs\?([^`]*)`/.exec(readFileSync(new URL("../scripts/release-wait.js", import.meta.url), "utf8"))?.[1];
-    assert.ok(query, "scripts/release-wait.js asks for no ci.yml runs");
-    assert.match(query, /(^|&)event=push(&|$)/, "release-wait.js accepts a pull request's CI run, which has no browser tests");
-    assert.match(query, /(^|&)head_sha=\$\{sha\}(&|$)/, "release-wait.js accepts a CI run of another commit");
+    // which runs count is tested in tests/release-wait.test.js
 });
 
 // what the browser jobs build, serve and test names no ignored path: a string such as "docs/x.md",
