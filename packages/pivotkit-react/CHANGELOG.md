@@ -12,10 +12,6 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   again, so editors strike it through. TypeScript 7 leaves the tag of a JSDoc `@typedef` out; a step
   after `tsc` (`types.js`) puts it back ([#703](https://github.com/eizedev/pivotkit/issues/703),
   [#1362](https://github.com/eizedev/pivotkit/pull/1362), thanks @KirDE).
-- During a drag, the field list is no longer dropped and observed again by the drag's manager on
-  every render: its ref is one function for the panel's life
-  ([#1224](https://github.com/eizedev/pivotkit/issues/1224),
-  [#1329](https://github.com/eizedev/pivotkit/pull/1329), thanks @KirDE).
 - At medium width (640 to 1023 px) the loading skeleton's field list is as wide as the report's,
   so the layout no longer moves by 4 px when the report loads. The skeleton takes the report's
   columns ([#1268](https://github.com/eizedev/pivotkit/issues/1268),
