@@ -241,7 +241,10 @@ test("desktop: zones that fit stay open after a drop and after the user leaves t
 });
 
 test("phone: the zones stay open from one drag from the Fields drawer to the next", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
+    // 844 px high: Columns' middle (about 540 px from the top) stays well clear of the band near the
+    // bottom edge where a mouse drag scrolls the page (15 %, from 564 px on a 664 px screen), which a
+    // larger font in the test container reached, so the page scrolled Columns away before the drop
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=tickets&lang=en");
     await page.locator('[data-testid="pivot-table"]').waitFor();
     const fold = page.getByTestId("layout-summary");
