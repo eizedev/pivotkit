@@ -191,6 +191,7 @@ test("desktop: the zones never fold right after a drop nor between drags, and fo
         // back to the field list for the next field: the list is part of the work area, the zones stay open
         const list = await page.getByTestId("field-list").boundingBox();
         await page.mouse.move(list.x + list.width / 2, list.y + list.height - 10, { steps: 4 });
+        // longer than the fold's rest of 250 ms: a fold that should not come has had its time
         await page.waitForTimeout(300);
         await expect(fold).toHaveAttribute("aria-expanded", "true");
     }
@@ -248,6 +249,7 @@ test("phone: the zones stay open from one drag from the Fields drawer to the nex
     const openDrawer = async () => {
         await page.getByTestId("show-fields").click();
         await expect(page.locator(".pk-layout")).toHaveClass(/\bpk-drawer-open\b/);
+        // longer than the fold's rest of 250 ms: a fold that should not come has had its time
         await page.waitForTimeout(400);
     };
     const cols = page.locator('[data-zone="cols"]');
@@ -255,6 +257,7 @@ test("phone: the zones stay open from one drag from the Fields drawer to the nex
     await openDrawer();
     await drag(page, page.locator('.pk-field[data-field="Status"]'), cols);
     await expect(cols.locator('.pk-chip[data-chip="Status"]')).toBeAttached();
+    // longer than the fold's rest of 250 ms: a fold that should not come has had its time
     await page.waitForTimeout(400);
     await expect(fold).toHaveAttribute("aria-expanded", "true");
     // the toolbar's Fields button opens the drawer again: part of the work area, the zones stay open
@@ -263,6 +266,7 @@ test("phone: the zones stay open from one drag from the Fields drawer to the nex
     // the next drag, and its drop: still open
     await drag(page, page.locator('.pk-field[data-field="Category"]'), cols);
     await expect(cols.locator('.pk-chip[data-chip="Category"]')).toBeAttached();
+    // longer than the fold's rest of 250 ms: a fold that should not come has had its time
     await page.waitForTimeout(400);
     await expect(fold).toHaveAttribute("aria-expanded", "true");
 });
