@@ -195,6 +195,22 @@ test("treemap with the tiles of a first draw (tileOf): each label at its tile's 
     assert.equal(byName.East.label, undefined);
 });
 
+test("treemap with a narrow Thailand tile: keeps the ellipsis and whole value", () => {
+    const r = computePivot(encode([{ Country: "Thailand", Population: 71 }]), {
+        rows: ["Country"],
+        values: [{ field: "Population", agg: "sum" }],
+        chart: { type: "treemap" },
+        formatting: { locale: "en-US" }
+    });
+    const style = lightWith();
+    const [s] = decorateOption(toEChartsOption(r, { theme: chartThemeFrom(style) }), style, {
+        tileOf: () => ({ width: 60, height: 60 })
+    }).series;
+
+    assert.equal(s.label.overflow, "none", "ECharts must not truncate labels after they have been fitted to their tiles");
+    assert.equal(s.data[0].label.formatter(), "{name|Thai…}\n{value|71}");
+});
+
 test("drawnTiles: a treemap's tiles by item and name, its root left out; nothing for another chart", () => {
     const data = { count: () => 2, getName: (/** @type {number} */ i) => ["", "A"][i], getItemLayout: () => ({ width: 300, height: 200 }) };
     const chart = (/** @type {string} */ subType) => ({ getModel: () => ({ getSeriesByIndex: () => ({ subType, getData: () => data }) }) });
