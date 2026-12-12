@@ -6,6 +6,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A screen reader hears a status note once, its words alone: a field dragged to the field list is no
+  longer also announced by the drag's own live region, the note's **Undo** is no longer read as part
+  of its text ("Priority removedUndo"), and after Undo only the new note is read, not the old one
+  beside it. The notes on screen are no live region any more; the newest note's text is read from one
+  of its own, an error's from an alert ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed
