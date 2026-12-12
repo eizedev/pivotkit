@@ -10,7 +10,7 @@
 // The waits run in that order and share the --minutes (default 60): a CI run that finishes early
 // leaves its time to the dependencies. It asks again every minute and says in the log what it waits
 // for, once per change; while a dependency is missing it also names the state of that dependency's own
-// release run. It fails at once when the wait cannot end by itself: CI for the commit failed or was
+// release run, asked every 5 minutes. It fails at once when the wait cannot end by itself: CI for the commit failed or was
 // cancelled, a dependency still has unreleased CHANGELOG entries, or the tag of a dependency is not on
 // the repository after TAG_GRACE_MINUTES. When the time is up it fails and says what is missing; a
 // re-run of the job starts over. A GitHub-hosted job ends after 6 hours.
@@ -68,15 +68,17 @@ export function ciLook(runs, sha) {
     if (runs.some((run) => run.conclusion === "success")) return { done: true };
     const going = runs.filter((run) => run.status !== "completed");
     if (runs.length > 0 && going.length === 0) {
-        // a later push to main cancels it (ci.yml's concurrency): re-run that one, not a new one
+        // a push run of ci.yml is never cancelled by another (its concurrency group is its commit):
+        // cancelled by hand, or failed, it needs a re-run
         return { fail: `CI did not pass for ${sha} (${runs[0].conclusion}, ${runs[0].html_url ?? "ci.yml"}): re-run that CI run, then this job` };
     }
     return { waiting: going.length > 0 ? `the CI run of ${sha} to finish` : `a CI run of ${sha} to start` };
 }
 
 /**
- * The state of a release run, as the GitHub API lists it; null when there is none (yet).
- * @typedef {{ status: string, conclusion: string | null, html_url?: string } | null} ReleaseRun
+ * The state of a release run, as the GitHub API lists it; null when there is none (yet), undefined when
+ * GitHub could not be asked.
+ * @typedef {{ status: string, conclusion: string | null, html_url?: string } | null | undefined} ReleaseRun
  */
 
 /**
@@ -100,6 +102,7 @@ export function publishedLook({ problems, missing }, tagged, run, minute) {
     // still put it on npm, but the log says so
     const states = tags.map((tag) => {
         const state = run(tag);
+        if (state === undefined) return `${tag} (its release run could not be read)`;
         if (!state) return `${tag} (no release run yet)`;
         // "waiting": held by a reviewer of the GitHub environment, before npm is asked at all
         if (state.status === "waiting") return `${tag} (its release run waits for a GitHub environment approval)`;
@@ -182,6 +185,14 @@ if (isMain(import.meta.url)) {
         process.exit(2);
     }
     const read = (file) => readFileSync(new URL(file, root), "utf8");
+    // unreleased CHANGELOG entries do not go away by waiting: refused before any wait
+    for (const wait of args.waits) {
+        const unreleased = wait.what === "published" ? releaseProblems(wait.name, read) : [];
+        if (unreleased.length > 0) {
+            for (const p of unreleased) console.error(p);
+            process.exit(1);
+        }
+    }
     const deadline = Date.now() + args.minutes * 60_000;
     for (const wait of args.waits) {
         let look;
@@ -195,26 +206,28 @@ if (isMain(import.meta.url)) {
                 }
             };
         } else {
-            // unreleased CHANGELOG entries do not go away by waiting
-            const unreleased = releaseProblems(wait.name, read);
-            if (unreleased.length > 0) {
-                for (const p of unreleased) console.error(p);
-                process.exit(1);
-            }
+            /** @type {Map<string, ReleaseRun>} */
             const runs = new Map();
+            let asked = -Infinity;
             let said = "";
             look = async (minute) => {
                 const checked = publishedProblems(wait.name, read, npmView);
-                // the dependencies' runs, for the log; an answer GitHub cannot give keeps the last one
-                for (const dep of checked.missing) {
-                    const tag = `${dep.name}@${dep.version}`;
-                    try {
-                        runs.set(tag, await releaseRun(repo, tag, token));
-                    } catch (e) {
-                        if (e.message !== said) console.log((said = e.message));
+                // the dependencies' runs, for the log, every 5 minutes: the job's token has a request
+                // limit per hour that every waiting job of the round shares
+                if (minute - asked >= 5) {
+                    asked = minute;
+                    for (const dep of checked.missing) {
+                        const tag = `${dep.name}@${dep.version}`;
+                        try {
+                            runs.set(tag, await releaseRun(repo, tag, token));
+                            said = "";
+                        } catch (e) {
+                            runs.set(tag, undefined);
+                            if (e.message !== said) console.log((said = e.message));
+                        }
                     }
                 }
-                return publishedLook(checked, tagged, (tag) => runs.get(tag) ?? null, minute);
+                return publishedLook(checked, tagged, (tag) => (runs.has(tag) ? runs.get(tag) : null), minute);
             };
         }
         const result = await waitFor(look, { minutes: Math.max(0, (deadline - Date.now()) / 60_000) });

@@ -259,6 +259,9 @@ test("a pull request runs the browser matrix unless it changes only docs, Markdo
         assert.ok(minutes[0] + work <= timeout && timeout <= 360, `${file} ${job}: waits ${minutes[0]} + work ${work} minutes, timeout ${timeout}`);
     }
     // which runs count is tested in tests/release-wait.test.js
+    // a push run of ci.yml is never cancelled, running or waiting: its group is its own commit, so a
+    // merge pushed while a release waits for the tagged commit's run cannot end that run
+    assert.deepEqual(ci.concurrency, { group: "ci-${{ github.event_name == 'push' && github.sha || github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}" });
 });
 
 // what the browser jobs build, serve and test names no ignored path: a string such as "docs/x.md",

@@ -9,12 +9,12 @@ on:
 permissions:
   contents: read
 
-# a newer push to a pull request replaces its run in progress. On main a run is never cancelled: a
-# release waits for the green run of its tagged commit (scripts/release-wait.js), and a merge pushed
-# meanwhile must not end it. A newer push to main waits for the running one; GitHub keeps only the
-# newest waiting run
+# a newer push to a pull request replaces its run in progress. A push to main has a group of its own
+# commit: its run is never cancelled, neither while it runs nor while it waits, since a release waits
+# for the green run of its tagged commit (scripts/release-wait.js) and a merge pushed meanwhile must
+# not end it
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

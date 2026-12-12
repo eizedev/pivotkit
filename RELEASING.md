@@ -184,8 +184,8 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
 - If nobody approves it, the `build` job of each tag that depends on it waits, then fails. The GitHub release waits too.
 - Approve each package as soon as it is staged. A full round is five levels deep: core and element;
   xlsx and report; react and node; cli and server; mcp. Each level stages only after the one before
-  is approved and its own build has run. The last package's wait ends 330 minutes after its tag was
-  pushed.
+  is approved and its own build has run. The last package's job gives up 330 minutes after it began
+  to wait.
 - Approve pivotkit-server promptly, then pivotkit-mcp as soon as it is staged. Approve the
   image after both ([below](#the-container-image)).
 
