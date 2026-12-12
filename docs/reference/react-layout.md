@@ -137,6 +137,8 @@ In the compact layout, the zones start folded, so the table keeps its room. At m
 - The folded line only shows what is placed. To change a chip, open the zones first.
 - A drag from the field list or the table opens the zones while it lasts, so a field can still be
   dropped. After the drop they stay open until the user moves the pointer, presses or moves the focus.
+  Zones folded by the user's click or by [`zones`](react.md#prop-zones) `"folded"` fold again right
+  after the drop: the choice wins over the hold.
 - When what the open zones need grows inside a box of the same size (fields added, a language, a
   font), the fold waits while the user works in the section or the field list (with the toolbar's
   **Fields** button that opens the drawer): a drag or a drop, the focus or the pointer in them, or a
