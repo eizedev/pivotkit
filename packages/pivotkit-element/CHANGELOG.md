@@ -8,8 +8,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
-- A screen reader hears a status note once, its words alone. See pivotkit-react's changelog
-  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A screen reader hears the newest status note once, its words alone. See pivotkit-react's
+  changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 
 ## [0.16.1] - 2026-12-12
 
