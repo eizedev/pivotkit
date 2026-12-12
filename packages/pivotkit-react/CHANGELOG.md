@@ -6,6 +6,35 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
+  still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
+  The sort is stored in the view as any sort of the field and can be changed there
+  ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+
+### Fixed
+
+- A screen reader hears the newest status note once, its words alone
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A field dragged to the field list is no longer also announced by the drag's own live region
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A note's **Undo** is no longer read as part of its text ("Priority removedUndo")
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- After Undo only the new note is read, not the old one beside it
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- The notes on screen are no live region any more. The newest note's text is read from a region of
+  its own, an error's from an alert ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. A finger
+  held in the lower part of the screen scrolled the page, by about 200 px, so another zone slid under
+  it. A finger or a pen now scrolls the page only right at the screen's edge (5 %) and a list
+  within 32 px of its edge, and only once it has moved from where the drag started; a mouse still
+  within 15 %
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+- Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
+  stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed

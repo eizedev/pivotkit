@@ -13,12 +13,13 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { PivotReport } from "pivotkit-react";
-import { toViewFile, viewFileName } from "pivotkit-core";
+import { toViewFile } from "pivotkit-core";
 import { encodeViewLink } from "pivotkit-core/link";
 import xlsxReader from "pivotkit-xlsx";
 import "pivotkit-react/styles.css";
 import "./playground.css";
 import { DATASETS, REAL } from "./data.js";
+import { exportName } from "./export-name.js";
 import { withDescriptions } from "./descriptions.js";
 import { sharedViews } from "./shared-views.js";
 import { TEXTS } from "./texts.js";
@@ -336,7 +337,7 @@ function App() {
                 height={fixedHeight ?? "calc(100vh - var(--pg-head-h))"}
                 grow={grow}
                 className={fixedHeight ? "pg-fixed" : undefined}
-                fileName={file !== null ? viewFileName(file).replace(/\.pivotkit\.json$/, "") : `pivotkit-${dataset}`}
+                fileName={exportName(file, dataset)}
                 // Export → Source data: the rows a view file renders again on the command line
                 exportData
                 {...IMPORT}

@@ -987,10 +987,14 @@ test("the playground with a loaded file: its name under Data, no start view or s
     await toolbar(page, "views");
     await expect(page.locator(".pk-popover")).not.toContainText("Tickets per team and priority");
     await page.keyboard.press("Escape");
-    // every file is named after the loaded file, as the view file is
+    // the exports are named after the loaded file, without its extension
     await toolbar(page, "export");
     const [data] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-csv").click()]);
-    expect(data.suggestedFilename()).toBe("quarter-csv-data.csv");
+    expect(data.suggestedFilename()).toBe("quarter-data.csv");
+    // and so is the view file (#1389)
+    await toolbar(page, "views");
+    const [viewFile] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-view").click()]);
+    expect(viewFile.suggestedFilename()).toBe("quarter.pivotkit.json");
     // back to the data set: its name, its start and its views again
     await dataMenu(page);
     await page.getByTestId("back-to-original").click();

@@ -8,7 +8,7 @@
             "docs/model-data.md": [548],
             "docs/privacy.md": [513],
             "docs/reference/cli.md": [731],
-            "docs/reference/core.md": [674],
+            "docs/reference/core.md": [675],
             "docs/reference/mcp.md": [888],
             "docs/reference/react.md": [853],
             "docs/reference/rest.md": [953],
@@ -16,7 +16,7 @@
             "docs/security.md": [891],
             "docs/use/charts.md": [488]
         },
-        "totalLines": 25657
+        "totalLines": 25729
     },
     "functions": {
         "complexity": {
@@ -129,7 +129,7 @@
             "packages/pivotkit-react/src/table.jsx Function 'PivotTable'": [339],
             "packages/pivotkit-react/src/toolbar-panels.jsx Function 'ViewsPanel'": [139],
             "packages/pivotkit-react/src/toolbar.jsx Function 'Toolbar'": [143],
-            "packages/pivotkit-react/src/zones.jsx Function 'Zones'": [143],
+            "packages/pivotkit-react/src/zones.jsx Function 'Zones'": [139],
             "packages/pivotkit-report/src/template.js Function 'parseTemplate'": [190],
             "packages/pivotkit-server/src/compute.js Function 'createComputer'": [342],
             "packages/pivotkit-server/src/listen.js Async arrow function": [126],
