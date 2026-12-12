@@ -8,8 +8,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Added
 
-- On a touch screen the Fields drawer says at its top how to drag: "Press and hold a field to drag
-  it, or use its menu", in English and German. A desktop shows no such line
+- On a touch screen the Fields drawer's hint says how a finger drags: "Press and hold a field, then
+  drag it into Rows, Columns, Values or Filters, or open its menu.", in English and German, in place
+  of the generic hint. A desktop and a mouse keep the generic one
   ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
 
 ### Changed

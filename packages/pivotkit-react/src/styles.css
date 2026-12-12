@@ -644,7 +644,7 @@
     padding-right: 4px;
 }
 
-/* the drawer's line on a long press (fields.jsx): only on a touch screen (below) */
+/* the drawer's hint on a long press (fields.jsx): only on a touch screen (below) */
 .pk-touch-hint {
     display: none;
 }
@@ -4991,15 +4991,20 @@
     }
 
     /* the list scrolls: room above its first row for that row's hit area, and on its left for the
-       grip's, which reaches 10 px past the row (the margin keeps the rows where they are) */
+       grip's, which reaches 11 px past the row (the margin keeps the rows where they are) */
     .pk-root .pk-field-list {
-        margin-left: -6px;
+        margin-left: -8px;
         padding-top: 6px;
-        padding-left: 6px;
+        padding-left: 8px;
     }
 
+    /* the drawer's hint says how a finger drags, in place of the generic one */
     .pk-root .pk-touch-hint {
         display: block;
+    }
+
+    .pk-root .pk-touch-hint + .pk-hint {
+        display: none;
     }
 
     .pk-root .pk-field :is(.pk-handle, .pk-info, .pk-field-menu, .pk-field-name) {
@@ -5022,9 +5027,10 @@
         overflow: visible;
     }
 
+    /* a pixel more each way: a tap 22 px from its middle, at the hit area's very edge, still reaches it */
     .pk-root .pk-field .pk-handle::after {
-        left: calc(50% - var(--pk-target-touch) / 2);
-        right: calc(50% - var(--pk-target-touch) / 2);
+        left: calc(50% - var(--pk-target-touch) / 2 - 1px);
+        right: calc(50% - var(--pk-target-touch) / 2 - 1px);
     }
 
 }

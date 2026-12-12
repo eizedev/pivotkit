@@ -46,8 +46,8 @@ export const en = {
     },
     fields: "Fields",
     fieldsHint: "Drag a field into Rows, Columns, Values or Filters, or open its menu.",
-    /** at the top of the Fields drawer on a touch screen, where a drag starts with a long press (#1291) */
-    fieldsTouchHint: "Press and hold a field to drag it, or use its menu",
+    /** the Fields drawer's hint on a touch screen, where a drag starts with a long press (#1291) */
+    fieldsTouchHint: "Press and hold a field, then drag it into Rows, Columns, Values or Filters, or open its menu.",
     searchFields: "Search fields",
     // the field list's keys, for screen readers (the list is one stop of the Tab order)
     fieldListKeys: "Arrow keys up and down move between the fields, left and right to a field's drag handle, its “i” and its menu. Enter adds the field, Shift+F10 opens its menu.",

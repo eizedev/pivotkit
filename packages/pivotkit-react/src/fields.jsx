@@ -273,7 +273,8 @@ function FieldPanel({ fields, placed, labels, onAdd, onNote, onFilter, drawer, o
                     </button>
                 ) : null}
             </div>
-            {/* the drawer on a touch screen: a drag starts with a long press there (styles.css shows it) */}
+            {/* the drawer on a touch screen: a drag starts with a long press there; styles.css shows this
+                hint in place of the next one */}
             {drawer ? (
                 <p className="pk-hint pk-touch-hint" data-testid="fields-touch-hint">
                     {labels.fieldsTouchHint}
