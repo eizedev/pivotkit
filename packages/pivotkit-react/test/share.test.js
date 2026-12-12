@@ -269,4 +269,6 @@ test("Download view names the file after a loaded file without its extension, a 
     // the view's name comes first, and a file of only an extension falls back to the host's fileName
     assert.equal(downloaded({ viewName: "Tickets.2024", sourceName: "quarter.csv", loadedName: "quarter.csv" }), "tickets-2024.pivotkit.json");
     assert.equal(downloaded({ sourceName: ".csv", loadedName: ".csv" }), "pivot.pivotkit.json");
+    // a name with no Latin letter or digit left would be "view", like every such file: the host's fileName
+    assert.equal(downloaded({ sourceName: "報告.csv", loadedName: "報告.csv" }), "pivot.pivotkit.json");
 });

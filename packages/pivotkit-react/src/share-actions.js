@@ -79,7 +79,8 @@ export function shareActions(ctx, labels) {
         },
         download: () => {
             // "<name>.pivotkit.json": the view's name, else the data's (a loaded file's without its
-            // extension: "quarter.csv" gives "quarter"), else the host's fileName
+            // extension: "quarter.csv" gives "quarter"), else the host's fileName, also when the loaded
+            // file's name has no Latin letter or digit left
             const dataName = ctx.loadedName !== null ? withoutExtension(ctx.loadedName) : sourceName;
             const file = viewFileName(viewName || dataName || safeFileName(ctx.fileName));
             const blob = new Blob([viewFile()], { type: "application/json" });

@@ -222,6 +222,12 @@ test("a loaded file's name without its extension names the files made from it (#
     assert.equal(withoutExtension("sales.pivotkit.json"), "sales.pivotkit");
     assert.equal(withoutExtension("Pasted data"), "Pasted data");
     assert.equal(withoutExtension(".csv"), "");
+    // longer extensions of reader plugins (examples/reader-plugin reads .ndjson)
+    assert.equal(withoutExtension("data.ndjson"), "data");
+    assert.equal(withoutExtension("map.geojson"), "map");
+    // no Latin letter or digit left: "" so the caller takes a name of its own, not "view" for all
+    assert.equal(withoutExtension("報告.csv"), "");
+    assert.equal(withoutExtension("données été.csv"), "données été");
     assert.equal(withoutExtension(undefined), "");
 });
 

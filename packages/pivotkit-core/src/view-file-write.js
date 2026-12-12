@@ -75,13 +75,16 @@ export function viewFileText(file) {
 
 /**
  * A loaded file's name without its extension, for the names of files made from it: "quarter.csv"
- * gives "quarter". Only a short last part counts as an extension (a dot and 1 to 5 Latin letters or
- * digits), so "Q1 v2.5 report" stays as it is. Only for a file's name: a view's or a source's own
+ * gives "quarter". A rule of thumb: a dot and 1 to 8 Latin letters or digits at the end count as the
+ * extension (".ndjson", ".geojson"), so "Q1 v2.5 report" stays as it is but "Q1.2024" gives "Q1".
+ * "" when no Latin letter or digit is left ("報告.csv", ".csv"): every such name would make the same
+ * slug, so the caller takes a name of its own. Only for a file's name: a view's or a source's own
  * name ("orders.v2") is not a file name.
  * @param {unknown} name
  */
 export function withoutExtension(name) {
-    return typeof name === "string" ? name.replace(/\.[a-z0-9]{1,5}$/i, "") : "";
+    const stem = typeof name === "string" ? name.replace(/\.[a-z0-9]{1,8}$/i, "") : "";
+    return /[a-z0-9]/i.test(stem.normalize("NFKD")) ? stem : "";
 }
 
 /**
