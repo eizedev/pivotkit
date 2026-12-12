@@ -13,4 +13,11 @@ test("the playground's exports are named after a loaded file, without its extens
     assert.equal(exportName("Sales 2024.2.csv", "weather"), "sales-2024-2");
     // pasted data has a name without an extension
     assert.equal(exportName("Pasted data", "weather"), "pasted-data");
+    // only a short last part is an extension
+    assert.equal(exportName("Q1 v2.5 report", "weather"), "q1-v2-5-report");
+    assert.equal(exportName("sales.pivotkit.json", "weather"), "sales-pivotkit");
+    // no Latin letter or digit left: not "view", which every such file would share
+    assert.equal(exportName("数据.csv", "weather"), "pivotkit-data");
+    assert.equal(exportName(".csv", "weather"), "pivotkit-data");
+    assert.equal(exportName("données été.csv", "weather"), "donnees-ete");
 });
