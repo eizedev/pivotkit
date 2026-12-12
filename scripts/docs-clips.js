@@ -42,7 +42,12 @@ const FPS = 12;
 const POINTER_MS = 45;
 /** The size a clip should stay under: a reader on a slow line waits for it after pressing play. */
 const BUDGET_KB = 500;
-/** The window of the README's screenshots (scripts/docs-screenshots.js): the table and the chart side by side. */
+/**
+ * The window of the README's screenshots (scripts/docs-screenshots.js): the table and the chart side by side.
+ * It sets how much room pivotkit has in the recording: the toolbar with all its buttons, a wide table.
+ * Keep it at least this size and record at full size. A smaller window, chosen for a smaller file or for
+ * larger text once GitHub scales the GIF down, squeezes the report and shows less of what it can do.
+ */
 const WIDE = { width: 1440, height: 900 };
 /**
  * Frames per second of a GIF at most: browsers show a frame of less than 20 ms for 100 ms, so frames are
