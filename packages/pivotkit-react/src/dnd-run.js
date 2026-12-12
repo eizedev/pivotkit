@@ -5,7 +5,9 @@
  * - A pointer drag starts anywhere on an item: with a mouse or a pen after 5 px, so a click stays a
  *   click; with a finger after a short press, so a swipe still scrolls the list.
  * - A keyboard drag starts on an item's grip (dnd.jsx) and steps through the targets (nextTarget).
- * - The lists and the page scroll near their edges while a pointer drags. A drag selects no text.
+ * - The lists and the page scroll near their edges while a pointer drags: a mouse or a pen within
+ *   15 % of the edge; a finger, once it has moved, within 5 % of the page and 32 px of a list
+ *   (AUTO_SCROLL). A drag selects no text.
  * - Where the item goes: collisionRank (dnd-moves.js) over the targets' boxes as they stand, without
  *   the shift of the chips that make room (dnd.jsx moves them with a transform).
  */
@@ -23,6 +25,34 @@ const pointer = PointerSensor.configure({
     // any press on the item: its buttons too (a menu a chip opened is no part of it, see dnd.jsx)
     preventActivation: () => false
 });
+
+/**
+ * Where the page and the lists scroll by themselves while an item is dragged: within this share of
+ * their size from an edge. A finger takes only the strip right at the edge, and only once it has
+ * moved `still` px from where the drag started: a phone's zones reach the lower part of the screen,
+ * and a finger held there to drop into one, or resting on a field low in the Fields drawer as the
+ * drag starts, must not scroll the page, so another zone slides under it (#1290).
+ */
+const AUTO_SCROLL = Object.freeze({ pointer: 0.15, touch: 0.05, still: 16, list: 32 });
+
+/**
+ * The list under a finger that scrolls inside the page (the field list, a zone's chips), or null on
+ * the page itself. The AutoScroller takes one threshold for every scroller, so a finger over a list
+ * gets one that leaves the list a strip of at least `AUTO_SCROLL.list` px at its edge: 5 % of a list
+ * of 300 px would be 15 px, too thin for a finger.
+ * @param {Element | undefined} from  the dragged item, for the document or shadow root it is in
+ * @param {{ x: number, y: number }} at
+ * @returns {Element | null | undefined}
+ */
+function listAt(from, at) {
+    // the page's own scroller has a visible overflow, so it is no list
+    for (let el = /** @type {Document | ShadowRoot | undefined} */ (from?.getRootNode())?.elementFromPoint?.(at.x, at.y); el; el = el.parentElement) {
+        if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+            return el;
+        }
+    }
+    return null;
+}
 
 /**
  * A box for the drag operation's shape. Each new shape makes the manager look for the target again,
@@ -185,7 +215,24 @@ function keyboardDrag(manager, aim) {
  *   `byKeys`: a keyboard drag its own keys ended (Space, Enter, Escape), not something outside the report
  */
 export function createDrag(on) {
-    const manager = new DragDropManager({ plugins: [AutoScroller.configure({ threshold: { x: 0.15, y: 0.15 }, acceleration: 14 })], sensors: [pointer], modifiers: [] });
+    // the AutoScroller reads its threshold on every move: the one of the drag under way
+    const scrolling = {
+        acceleration: 14,
+        /** @returns {{ x: number, y: number }} */
+        get threshold() {
+            const { activatorEvent, position } = manager.dragOperation;
+            if (/** @type {PointerEvent | undefined} */ (activatorEvent)?.pointerType !== "touch") {
+                return { x: AUTO_SCROLL.pointer, y: AUTO_SCROLL.pointer };
+            }
+            if (Math.hypot(position.current.x - position.initial.x, position.current.y - position.initial.y) <= AUTO_SCROLL.still) {
+                return { x: 0, y: 0 };
+            }
+            const list = listAt(manager.dragOperation.source?.element, position.current);
+            // the lists scroll up and down
+            return { x: AUTO_SCROLL.touch, y: list ? Math.max(AUTO_SCROLL.touch, AUTO_SCROLL.list / list.clientHeight) : AUTO_SCROLL.touch };
+        }
+    };
+    const manager = new DragDropManager({ plugins: [AutoScroller.configure(scrolling)], sensors: [pointer], modifiers: [] });
     const { dragOperation: operation } = manager;
     /** Where a keyboard drag is: the id of its target, which alone collides while it lasts. */
     let keyboardAt = /** @type {string | null} */ (null);

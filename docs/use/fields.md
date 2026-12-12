@@ -26,7 +26,7 @@ A field in a zone is a **chip**. Its menu changes how the report shows the field
 
 | To put a field into a zone | How |
 | --- | --- |
-| Drag | Drag the field into a zone. While you drag, each zone's frame turns into a dashed outline. The lists and the page scroll while you drag, and the field you drag stays above everything. |
+| Drag | Drag the field into a zone. While you drag, each zone's frame turns into a dashed outline. The lists and the page scroll while you drag near their edge, and the field you drag stays above everything. With a finger, the page scrolls only when you move the finger to the screen's very edge, and a list when you move it into the list's last 32 px. |
 | Click | Click the field, or press Enter on it. Numbers go to Values, everything else to Rows. |
 | Menu | Open the field's menu and choose **Add to Rows**, **Columns**, **Values** or **Filters**. To open the menu, click the three dots, or the drag handle left of the field, which says "Drag into a zone". |
 | **+ Add** | Click **+ Add** next to a zone's title. Its menu lists every field with its type and a search. Pick a field. |

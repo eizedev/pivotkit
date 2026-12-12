@@ -6,6 +6,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. A finger
+  held in the lower part of the screen scrolled the page, by about 200 px, so another zone slid under
+  it. A finger now scrolls the page only right at the screen's edge (5 %) and a list within 32 px
+  of its edge, and only once it has moved from where the drag started; a mouse or a pen still within
+  15 %
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed

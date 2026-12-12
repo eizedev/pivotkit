@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. See
+  pivotkit-react's changelog ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Changed
