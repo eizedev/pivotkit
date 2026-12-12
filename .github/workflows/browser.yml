@@ -1,21 +1,22 @@
 name: Browser tests
 
 # The browser matrix: the playground, the host pages and the web component's pages in Chromium,
-# Firefox and WebKit, on React 18 and 19. Its 32 jobs are most of CI's runner time, so a pull request
-# runs them only when it changes something they build or test. They read no Markdown file, nothing in
-# docs/ and nothing of the Angular example (which ci.yml's angular job tests): a pull request that
-# changes only those skips this workflow. ci.yml's test, platforms and angular jobs still run for it,
-# since they check docs and Markdown too. A push to main runs the whole matrix inside ci.yml's run
-# (workflow_call), so release.yml and image.yml, which need a green ci.yml run for the tagged commit,
-# still find the browser tests in it. tests/workflows.test.js checks the triggers and the ignore list.
+# Firefox and WebKit, on React 18 and 19. Its 32 jobs are most of CI's runner time (#820, #1380), so
+# ci.yml calls it in two ways:
+# - a push to main runs the whole matrix, without waiting for anything else in that run: release.yml
+#   and image.yml need that green run for the tagged commit, and a release should not wait longer;
+# - a pull request runs it after ci.yml's test job passed, and only in Chromium (8 jobs), unless it
+#   carries the label full-browser. It skips the browser tests when it changes only docs, Markdown or
+#   the Angular example (ci.yml's changes job).
+# A failure only Firefox or WebKit shows then appears on main after the merge, before any release.
+# tests/workflows.test.js checks the triggers, the two job sets and the ignore list.
 on:
-  # every base branch: a pull request stacked on another one is tested too
-  pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "**.md"
-      - "examples/angular/**"
   workflow_call:
+    inputs:
+      full:
+        description: "Firefox and WebKit too, not only Chromium"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -26,25 +27,26 @@ concurrency:
   group: browser-${{ github.ref }}
   cancel-in-progress: true
 
+# The playground (examples/playground), the host pages and the web component's pages
+# (tests/browser/pages), on React 18 (the workspace's, as
+# PowerShell Universal provides it) and on React 19 (tests/react19, its own lock file). One job per
+# engine, shard and React version, so a failure names its engine. Shards keep each job's tests near
+# 8 minutes, half of its timeout: one Chromium or three WebKit shards ran up to 14.3 minutes (#627),
+# and the help's walk through every question (help.spec.js) took three shards past 15 (#919).
+# Playwright gives each shard the same number of tests, but the slow ones sit together (most of all
+# help.spec.js's walk, in every engine), so each engine's shards take
+# other shares of the test list: PWTEST_SHARD_WEIGHTS in the test step, in thousandths (#672). The
+# weights come from the test times of two CI runs (the list reporter's time per test, summed over
+# the test list as `npx playwright test --list --project=<engine>` orders it), the largest of both
+# runs and of React 18 and 19; check them again after larger test changes. The variable is Playwright's own but not in
+# its docs, so this is a workaround; tests/workflows.test.js checks that the installed Playwright
+# still reads it.
+# Playwright's own image carries the browsers and their system libraries, so nothing is installed
+# with apt. Its version must be the one of @playwright/test in package-lock.json; tests/workflows.test.js
+# checks that and this matrix.
 jobs:
-  browser:
-    # The playground (examples/playground), the host pages and the web component's pages
-    # (tests/browser/pages) in Chromium, Firefox and WebKit, on React 18 (the workspace's, as
-    # PowerShell Universal provides it) and on React 19 (tests/react19, its own lock file). One job per
-    # engine, shard and React version, so a failure names its engine. Shards keep each job's tests near
-    # 8 minutes, half of its timeout: one Chromium or three WebKit shards ran up to 14.3 minutes (#627),
-    # and the help's walk through every question (help.spec.js) took three shards past 15 (#919).
-    # Playwright gives each shard the same number of tests, but the slow ones sit together (most of all
-    # help.spec.js's walk, in every engine), so each engine's shards take
-    # other shares of the test list: PWTEST_SHARD_WEIGHTS in the test step, in thousandths (#672). The
-    # weights come from the test times of two CI runs (the list reporter's time per test, summed over
-    # the test list as `npx playwright test --list --project=<engine>` orders it), the largest of both
-    # runs and of React 18 and 19; check them again after larger test changes. The variable is Playwright's own but not in
-    # its docs, so this is a workaround; tests/workflows.test.js checks that the installed Playwright
-    # still reads it.
-    # Playwright's own image carries the browsers and their system libraries, so nothing is installed
-    # with apt. Its version must be the one of @playwright/test in package-lock.json; tests/workflows.test.js
-    # checks that and this matrix.
+  chromium:
+    # Chromium, on every call
     name: browser (${{ matrix.target.browser }} ${{ matrix.target.shard }}/${{ matrix.target.of }}, React ${{ matrix.react }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -57,22 +59,10 @@ jobs:
           - { browser: chromium, shard: 2, of: 4 }
           - { browser: chromium, shard: 3, of: 4 }
           - { browser: chromium, shard: 4, of: 4 }
-          - { browser: firefox, shard: 1, of: 4 }
-          - { browser: firefox, shard: 2, of: 4 }
-          - { browser: firefox, shard: 3, of: 4 }
-          - { browser: firefox, shard: 4, of: 4 }
-          - { browser: webkit, shard: 1, of: 8 }
-          - { browser: webkit, shard: 2, of: 8 }
-          - { browser: webkit, shard: 3, of: 8 }
-          - { browser: webkit, shard: 4, of: 8 }
-          - { browser: webkit, shard: 5, of: 8 }
-          - { browser: webkit, shard: 6, of: 8 }
-          - { browser: webkit, shard: 7, of: 8 }
-          - { browser: webkit, shard: 8, of: 8 }
-    container:
+    container: &container
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001
-    steps:
+    steps: &steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -115,3 +105,30 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
+
+  others:
+    # Firefox and WebKit, with the same container and steps (YAML anchors): on main always, on a pull
+    # request only with the label full-browser, since most failures show in every engine
+    if: inputs.full
+    name: browser (${{ matrix.target.browser }} ${{ matrix.target.shard }}/${{ matrix.target.of }}, React ${{ matrix.react }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        react: ["18", "19"]
+        target:
+          - { browser: firefox, shard: 1, of: 4 }
+          - { browser: firefox, shard: 2, of: 4 }
+          - { browser: firefox, shard: 3, of: 4 }
+          - { browser: firefox, shard: 4, of: 4 }
+          - { browser: webkit, shard: 1, of: 8 }
+          - { browser: webkit, shard: 2, of: 8 }
+          - { browser: webkit, shard: 3, of: 8 }
+          - { browser: webkit, shard: 4, of: 8 }
+          - { browser: webkit, shard: 5, of: 8 }
+          - { browser: webkit, shard: 6, of: 8 }
+          - { browser: webkit, shard: 7, of: 8 }
+          - { browser: webkit, shard: 8, of: 8 }
+    container: *container
+    steps: *steps
