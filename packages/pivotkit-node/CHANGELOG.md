@@ -6,6 +6,8 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-12
+
 ### Added
 
 - `NETWORK_CODE_LENGTH` in `pivotkit-node/net`: the most characters of a connection's code the
@@ -71,7 +73,8 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
   which codes may work again.
 - `CliError` extends `CodedError` of `pivotkit-core/internal`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.5.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.5.1...HEAD
+[0.5.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.5.0...pivotkit-node@0.5.1
 [0.5.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.4.0...pivotkit-node@0.5.0
 [0.4.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.3.1...pivotkit-node@0.4.0
 [0.3.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.3.0...pivotkit-node@0.3.1

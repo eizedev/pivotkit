@@ -6,13 +6,15 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-12
+
 ### Changed
 
 - The tools that take a source declare `params` on every server. Where no source takes parameters,
   a call with `params` answered with the MCP SDK's schema error ("data must NOT have additional
   properties"); it now answers `INVALID_INPUT` "this server has no source that takes params; leave
   params out (list_sources lists the sources)", as REST does. Clients reconnect once to read the new
-  schemas ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  schemas ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-0),
   [#525](https://github.com/eizedev/pivotkit/issues/525),
   [#1330](https://github.com/eizedev/pivotkit/pull/1330), thanks @KirDE).
 
@@ -442,7 +444,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.1...HEAD
+[0.10.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.0...pivotkit-mcp@0.10.1
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.9.0...pivotkit-mcp@0.10.0
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.8.0...pivotkit-mcp@0.9.0
 [0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.7.1...pivotkit-mcp@0.8.0

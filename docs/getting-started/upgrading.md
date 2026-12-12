@@ -121,9 +121,11 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.16.0 to 0.16.1 { #from-0-16-0 }
 
-These changes are on `main` and come with the next release.
+A patch round: pivotkit-react and pivotkit-element 0.16.1, pivotkit-cli, pivotkit-server and
+pivotkit-mcp 0.10.1, pivotkit-node 0.5.1. The other packages stay. The table lists the one change
+that needs an action. The packages' changelogs list the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
