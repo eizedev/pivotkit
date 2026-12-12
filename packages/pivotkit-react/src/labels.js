@@ -341,6 +341,8 @@ export const en = {
     loadingMenu: "Loading…",
     // a menu whose panel could not be loaded (offline, or the host did not deploy dist/chunks/)
     menuFailed: "This menu could not be loaded.",
+    // the chart whose code could not be loaded, with tryAgain
+    chartFailed: "The chart could not be loaded.",
     tryAgain: "Try again",
     axisEvery: "One label in every {n} is shown; point at a bar or point for its name.",
     // the × in a text field

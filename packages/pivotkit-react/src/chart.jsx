@@ -11,6 +11,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { fieldLabel } from "pivotkit-core";
 import { chartSummary } from "./chart-summary.js";
+import { activeIn } from "./dom.js";
 import { ITEM_TYPES, MAX_CATEGORIES, chartTypeOf } from "./chart-types.js";
 import { fill } from "./labels.js";
 import { lazy } from "./lazy.js";
@@ -63,7 +64,8 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
     const el = useRef(/** @type {HTMLDivElement | null} */ (null));
     const chart = useRef(/** @type {any} */ (null));
     const [ready, setReady] = useState(false);
-    const [failed, setFailed] = useState(/** @type {string | null} */ (null));
+    // ECharts could not be loaded: Try again loads it once more (lazy.js forgets a failed import)
+    const [failed, setFailed] = useState(false);
     // the canvas size a pie's label room (pieLabelRoom) and a heatmap's column names (columnLabelLayout)
     // follow; other types do not need it
     const [box, setBox] = useState("");
@@ -104,6 +106,9 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
     });
 
     useEffect(() => {
+        if (failed) {
+            return undefined;
+        }
         let disposed = false;
         /** @type {() => void} */
         let stop = () => undefined;
@@ -121,7 +126,7 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
                 stop = started.stop;
                 setReady(true);
             },
-            (err) => setFailed(String(err && err.message ? err.message : err))
+            () => setFailed(true)
         );
         return () => {
             disposed = true;
@@ -131,8 +136,8 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
             latest.current.onInstance(null);
             latest.current.onLines?.(null);
         };
-        // one instance per mounted chart; the latest props are read through refs
-    }, []);
+        // one instance per mounted chart and try; the latest props are read through refs
+    }, [failed]);
 
     useEffect(() => {
         if (!ready || !chart.current || !root.current) {
@@ -162,7 +167,26 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
                 </p>
                 {zoomKeys ? <div {...zoomKeys.props(zoomKeys, labels, fill, locale)} /> : null}
                 {!ready && !failed ? <div className="pk-chart-note">{labels.loadingChart}</div> : null}
-                {failed ? <div className="pk-chart-note pk-error">{failed}</div> : null}
+                {failed ? (
+                    <div className="pk-chart-note pk-error" role="alert">
+                        <p>
+                            {labels.chartFailed}{" "}
+                            <button
+                                type="button"
+                                className="pk-btn pk-small-btn"
+                                // failed again: the focus goes back from the chart, where Try again put it
+                                ref={(b) => void (b && activeIn(b) === el.current && b.focus())}
+                                onClick={() => {
+                                    // the button goes: the focus stays in the chart, not on the page
+                                    el.current?.focus();
+                                    setFailed(false);
+                                }}
+                            >
+                                {labels.tryAgain}
+                            </button>
+                        </p>
+                    </div>
+                ) : null}
                 {ready && empty ? <div className="pk-chart-note">{labels.noChartData}</div> : null}
             </div>
             {ready && !empty && every > 1 ? (

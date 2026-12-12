@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A chart whose code cannot be loaded (offline, or `dist/chunks/` not deployed) says "The chart could
+  not be loaded." with **Try again**, as a menu does, instead of the browser's error with the chunk's
+  URL. A new text, `chartFailed` ([#1294](https://github.com/eizedev/pivotkit/issues/1294)).
+
 ## [0.16.0] - 2026-12-11
 
 ### Changed

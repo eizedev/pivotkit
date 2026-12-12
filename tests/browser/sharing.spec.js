@@ -442,3 +442,25 @@ plain("a menu whose code cannot be loaded says so and loads on Try again", async
     await page.getByTestId("chip-menu-Region").click();
     await expect(page.getByTestId("topic-filter")).toBeVisible();
 });
+
+// the chart's code (ECharts) blocked or offline: a plain message and Try again, as for a menu, no URL (#1294)
+plain("a chart whose code cannot be loaded says so and draws on Try again", async ({ page }) => {
+    let blocked = true;
+    await page.route(/\/chunks\/echarts-[^/]+\.js$/, (route) => (blocked ? route.abort() : route.continue()));
+    await page.goto("?data=sales");
+    await toolbar(page, "chart-settings");
+    await page.getByTestId("chart-bar").click();
+    const failed = page.locator(".pk-chart-note[role=alert]");
+    await expect(failed).toHaveText(`${textOf("chartFailed")} ${textOf("tryAgain")}`);
+    // by keyboard, still blocked: it fails again and the focus is back on Try again
+    const retry = failed.getByRole("button", { name: textOf("tryAgain") });
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await expect(retry).toBeFocused();
+    blocked = false;
+    await page.keyboard.press("Enter");
+    await expect(failed).toHaveCount(0);
+    await expect(page.locator("[data-testid=pivot-chart] canvas")).toBeVisible();
+    // the button is gone: the focus is in the chart, not on the page
+    await expect(page.getByTestId("pivot-chart")).toBeFocused();
+});
