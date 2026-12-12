@@ -40,7 +40,7 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 
 ## Serving `dist/` { #serving }
 
-Serve `dist/` compressed, with gzip or Brotli: [about a third of the size](#bundle-size). For caching:
+Serve `dist/` compressed, with gzip or Brotli: the first load and what loads right after it shrink to about a third ([sizes](#bundle-size)). For caching:
 
 - The files in `dist/chunks/` carry a hash of their content in their names, so they can be cached for
   long, for example `Cache-Control: public, max-age=31536000, immutable`.
