@@ -150,7 +150,7 @@ export function useShareLink(props, report) {
 
 /**
  * What the Share menu needs of the report besides its props.
- * @typedef {{ view: import("pivotkit-core").View, viewName: string | null, data: { sourceId?: string, sourceName?: string, sourceParams?: Record<string, string> },
+ * @typedef {{ view: import("pivotkit-core").View, viewName: string | null, data: { sourceId?: string, sourceName?: string, sourceParams?: Record<string, string>, imported: { file: { name: string } } | null },
  *   encoded: import("pivotkit-core").Encoded, limits: object | undefined, root: React.RefObject<HTMLElement | null>,
  *   announce: (text: string, extra?: object) => void, fileName: string, viaSheet: (made: { id?: string | null, sheet?: string | null }, name: string, file: object) => "switch" | "missing" | "none",
  *   applyLoaded: (loaded: import("./share.js").LoadedView) => void }} ShareParts
@@ -177,6 +177,7 @@ function shareContext(props, { view, viewName, data, encoded, limits, root, anno
         viewName,
         sourceId: data.sourceId,
         sourceName: data.sourceName,
+        loadedName: data.imported ? data.imported.file.name : null,
         sourceParams: data.sourceParams,
         // a view file that names another sheet of the workbook shown reads that sheet first
         viaSheet,
