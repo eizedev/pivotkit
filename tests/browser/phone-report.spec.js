@@ -178,6 +178,7 @@ test("a finger over a short list low on the screen scrolls the list at its edge,
     const inside = { x: from.x, y: box.y + box.height - 50 };
     await moveTo(from, inside);
     await expect(page.locator(".pk-overlay")).toHaveCount(1);
+    // nothing happens for a while: the finger rests in the list and the page does not scroll
     await page.waitForTimeout(600);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
