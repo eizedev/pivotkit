@@ -1,15 +1,18 @@
 /*
  * Short notes after an action ("Undone: Region removed", "Exported pivot.xlsx"), some with an action
  * button (Undo). They sit at the bottom edge of the part of the report that is on screen (under the
- * table, or at the bottom of the window when the report reaches past it), are read out by a
- * polite live region and go away after a few seconds; while the pointer or the focus is on them they
- * stay. Errors stay until they are closed. A note closed by its own button leaves the focus on the report.
+ * table, or at the bottom of the window when the report reaches past it) and go away after a few
+ * seconds; while the pointer or the focus is on them they stay. Errors stay until they are closed. A
+ * note closed by its own button leaves the focus on the report. A screen reader hears each note once,
+ * its text without its buttons, from a live region of its own (polite, an error assertive) that holds
+ * only the newest note: the notes on screen are no live region.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { focusReportOf } from "./dom.js";
 import { withToast } from "./toast-list.js";
+import { useSaid } from "./use-said.js";
 
 /** How long a note stays, in milliseconds. */
 export const SHOWN_MS = 6000;
@@ -21,6 +24,9 @@ export function useToasts() {
     const next = useRef(1);
     const timers = useRef(new Map());
     const paused = useRef(false);
+    // what the live regions say: the newest note's text, an error's in its own
+    const [status, sayStatus] = useSaid();
+    const [alert, sayAlert] = useSaid();
     const dismiss = useCallback((id) => {
         setToasts((list) => list.filter((t) => t.id !== id));
         clearTimeout(timers.current.get(id));
@@ -37,12 +43,17 @@ export function useToasts() {
         (/** @type {Omit<Toast, "id">} */ toast) => {
             const id = next.current++;
             setToasts((list) => withToast(list, { ...toast, id }));
-            if (toast.tone !== "error" && !paused.current) {
-                arm(id);
+            if (toast.tone === "error") {
+                sayAlert(toast.text);
+            } else {
+                sayStatus(toast.text);
+                if (!paused.current) {
+                    arm(id);
+                }
             }
             return id;
         },
-        [arm]
+        [arm, sayStatus, sayAlert]
     );
     /** Stops the timers while the user reads or reaches a note; starts them again afterwards. */
     const pause = useCallback(
@@ -62,11 +73,14 @@ export function useToasts() {
         const map = timers.current;
         return () => map.forEach((t) => clearTimeout(t));
     }, []);
-    return { toasts, push, dismiss, pause };
+    return { toasts, said: { status, alert }, push, dismiss, pause };
 }
 
-/** @param {{ toasts: Toast[], dismiss: (id: number) => void, pause: (on: boolean, list: Toast[]) => void, closeLabel: string }} props */
-export function Toasts({ toasts, dismiss, pause, closeLabel }) {
+/**
+ * @param {{ toasts: Toast[], said: { status: string, alert: string }, dismiss: (id: number) => void,
+ *   pause: (on: boolean, list: Toast[]) => void, closeLabel: string }} props
+ */
+export function Toasts({ toasts, said, dismiss, pause, closeLabel }) {
     const hold = () => pause(true, toasts);
     const release = (e) => {
         if (!e || !e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) {
@@ -79,28 +93,39 @@ export function Toasts({ toasts, dismiss, pause, closeLabel }) {
         dismiss(id);
     };
     return (
-        <div className="pk-toasts" role="status" aria-live="polite" aria-atomic="false" onMouseEnter={hold} onMouseLeave={() => release(null)} onFocus={hold} onBlur={release}>
-            {toasts.map((t) => (
-                <div key={t.id} className={`pk-toast${t.tone === "error" ? " pk-error" : ""}`} role={t.tone === "error" ? "alert" : undefined}>
-                    {t.tone === "error" ? <Icon name="info" size={14} /> : null}
-                    <span className="pk-toast-text">{t.text}</span>
-                    {t.action ? (
-                        <button
-                            type="button"
-                            className="pk-link pk-toast-action"
-                            onClick={(e) => {
-                                close(e, t.id);
-                                t.action?.run();
-                            }}
-                        >
-                            {t.action.label}
+        <>
+            <div className="pk-toasts" onMouseEnter={hold} onMouseLeave={() => release(null)} onFocus={hold} onBlur={release}>
+                {toasts.map((t) => (
+                    <div key={t.id} className={`pk-toast${t.tone === "error" ? " pk-error" : ""}`}>
+                        {t.tone === "error" ? <Icon name="info" size={14} /> : null}
+                        <span className="pk-toast-text">{t.text}</span>
+                        {t.action ? (
+                            <button
+                                type="button"
+                                className="pk-link pk-toast-action"
+                                onClick={(e) => {
+                                    close(e, t.id);
+                                    t.action?.run();
+                                }}
+                            >
+                                {t.action.label}
+                            </button>
+                        ) : null}
+                        <button type="button" className="pk-icon-btn pk-toast-x" aria-label={closeLabel} title={closeLabel} onClick={(e) => close(e, t.id)}>
+                            <Icon name="x" size={14} />
                         </button>
-                    ) : null}
-                    <button type="button" className="pk-icon-btn pk-toast-x" aria-label={closeLabel} title={closeLabel} onClick={(e) => close(e, t.id)}>
-                        <Icon name="x" size={14} />
-                    </button>
-                </div>
-            ))}
-        </div>
+                    </div>
+                ))}
+            </div>
+            <span className="pk-sr" role="status" aria-atomic="true" data-testid="toast-status">
+                {said.status}
+            </span>
+            {/* an alert is read when it appears, so it is there only while it has words */}
+            {said.alert ? (
+                <span className="pk-sr" role="alert" data-testid="toast-alert">
+                    {said.alert}
+                </span>
+            ) : null}
+        </>
     );
 }
