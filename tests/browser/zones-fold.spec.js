@@ -188,9 +188,11 @@ test("desktop: the zones never fold right after a drop nor between drags, and fo
         // nothing happens for a while: the check that would fold them runs a frame after the drop
         await page.waitForTimeout(300);
         await expect(fold).toHaveAttribute("aria-expanded", "true");
-        // back to the field list for the next field: the list is part of the work area, the zones stay open
+        // back to the field list for the next field: the list is part of the work area, the zones stay
+        // open. One move: the way crosses the result, and a pointer that rests there for the fold's
+        // 250 ms (a slow runner between the steps of a move) leaves the area and folds the zones
         const list = await page.getByTestId("field-list").boundingBox();
-        await page.mouse.move(list.x + list.width / 2, list.y + list.height - 10, { steps: 4 });
+        await page.mouse.move(list.x + list.width / 2, list.y + list.height - 10);
         // longer than the fold's rest of 250 ms: a fold that should not come has had its time
         await page.waitForTimeout(300);
         await expect(fold).toHaveAttribute("aria-expanded", "true");
