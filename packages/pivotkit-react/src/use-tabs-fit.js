@@ -2,11 +2,13 @@
  * Whether the row beside the tabs Table and Chart takes its next shorter form (view-tabs.jsx, #706,
  * #943): on a report that is not narrow, the buttons' short form ("Settings" and the icons of Enlarge
  * and Full screen, as in the narrow layout) when the row has no room for their whole names; on a
- * narrow report, the tabs without their icons when the row has no room for them. While the longer
- * form shows, the hook measures the width it needs and keeps it. On every resize of the row, the tabs
- * or the buttons (a font that loads, a zoom) it compares that width with the row's. A change of what
- * the row holds (a text, a tab, a button) shows the longer form again, so it is measured anew. Only
- * when even the shortest form has no room do the buttons move to a line above the tabs (styles.css).
+ * narrow report, the tabs without their icons when the row has no room for them. On every resize of
+ * the row, the tabs or the buttons (a font that loads, a zoom) the hook compares the width the longer
+ * form needs with the row's. That width is measured only while the longer form shows: a font that
+ * loads while the shorter one shows leaves it as it was, until what the row holds changes (a text, a
+ * tab, a button) or the row grows past it; either shows the longer form again, so it is measured anew
+ * (#1083). Only when even the shortest form has no room do the buttons move to a line above the tabs
+ * (styles.css).
  */
 
 import { useRef, useState } from "react";

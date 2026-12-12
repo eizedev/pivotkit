@@ -361,7 +361,7 @@ test.describe("a touch screen, where every button takes 44 px", () => {
 
 // with room, narrow or wide, the buttons stay beside the tabs: the phones of #760 and smaller ones in
 // their short form, a wide report in German with the whole names
-for (const [lang, width, size] of [["en", 320, "narrow"], ["de", 360, "narrow"], ...PHONES.map(([lang, width]) => [lang, width, "narrow"]), ["en", 600, "narrow"], ["de", 1440, "wide"]]) {
+for (const [lang, width, size] of [["en", 320, "narrow"], ["de", 320, "narrow"], ["de", 360, "narrow"], ...PHONES.map(([lang, width]) => [lang, width, "narrow"]), ["en", 600, "narrow"], ["de", 1440, "wide"]]) {
     test(`a ${size} report with room (${lang}, ${width} px): the tabs and the buttons share one line, the buttons at the right, at its foot (#706)`, async ({ page }) => {
         await openRow(page, lang, width);
         await expect(page.locator(".pk-root")).toHaveAttribute("data-pk-size", size);
