@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- On a touch screen the Fields drawer says at its top that a long press drags a field. See
+  pivotkit-react's changelog ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+
 ### Changed
 
 - Top N also sorts the items it keeps by its value, largest first, when the field is still in its

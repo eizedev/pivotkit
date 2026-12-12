@@ -6,12 +6,23 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- On a touch screen the Fields drawer says at its top how to drag: "Press and hold a field to drag
+  it, or use its menu", in English and German. A desktop shows no such line
+  ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+
 ### Changed
 
 - Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
   still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
   The sort is stored in the view as any sort of the field and can be changed there
   ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+
+### Fixed
+
+- On a touch screen the field list no longer cuts the left part of a grip's 44 px hit area, so a tap
+  just left of a grip reaches it ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
 
 ## [0.16.1] - 2026-12-12
 
