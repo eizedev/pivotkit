@@ -14,7 +14,8 @@ name: Docs screenshots
 #
 # The job "clips" records the docs clips and the README's GIF (scripts/docs-clips.js) on the schedule
 # and by hand, and keeps nothing: it fails when a step of a clip no longer finds what it clicks, so a
-# broken clip shows before the release walk (RELEASING.md) records them again.
+# broken clip shows before the release walk (RELEASING.md) records them again. A clip that still plays
+# but looks different does not fail it: scripts/clips-drift.js lists the commits to check for that.
 #
 # Not in the pinned Playwright container of ci.yml: a baseline's lock file can name another Playwright,
 # whose browser that image lacks. Each checkout installs its own browser; both pictures of a pair are

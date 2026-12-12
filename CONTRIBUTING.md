@@ -137,6 +137,9 @@ After `uvx zensical@<version> build --strict`, `node scripts/check-readme-links.
 ## Dependencies
 
 - Check the licence of every library you add. It must be permissive and free for companies.
+  The one exception: the devDependency `sharp` writes the README's GIF (`scripts/docs-clips.js`) and
+  brings libvips, prebuilt under LGPL-3.0-or-later. It runs only where the clips are recorded and is
+  never shipped with a package.
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
   marks it deprecated, and whether a successor is announced. Maintainers check the same for every
   dependency in each release round ([RELEASING.md](RELEASING.md#2-prepare-one-pull-request)).

@@ -12,7 +12,7 @@ without reading a manual first. Put it into the app you have, open it filtered f
 own server feed it live data per person.</p>
 
 <p><a href="https://pivotkit.eize.dev/demo/"><img src="docs/assets/clips/tour.gif" width="100%"
-  alt="An Excel file with the weather of 14 cities is dropped onto the report and loaded from its preview. Continent goes into Rows, Date into Columns by quarter and the mean temperature into Values, as an average with a colour scale from blue to orange. Table and chart show side by side, a line per continent. Back in the table, Country goes under Continent, a filter keeps Europe and the subtotals are switched off. A click on a number shows the rows behind it, enlarged. The report is saved as a view and exported to Excel."></a></p>
+  alt="Screencast: an Excel file dropped onto pivotkit, a report built by drag and drop, table and chart side by side, a filter, the rows behind a value and the Excel export"></a></p>
 
 <p align="center"><a href="https://pivotkit.eize.dev/demo/"><b>Try pivotkit</b></a> ·
 <a href="https://pivotkit.eize.dev/">Documentation</a> ·

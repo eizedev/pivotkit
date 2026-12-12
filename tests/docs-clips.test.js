@@ -54,3 +54,17 @@ for (const { page, figure, name } of clips()) {
         assert.ok(existsSync(resolve(servedDir(page), poster)), `${poster} exists, relative to the page as served`);
     });
 }
+
+// The README shows the tour as a GIF (GitHub plays no video from the repository there): its file exists
+// and it has alt text. The alt text names the demo link around it, so it stays one sentence
+test("the README's GIF exists and has a short alt text", () => {
+    const readme = readFileSync(join(root, "README.md"), "utf8");
+    const gifs = [...readme.matchAll(/<img\b[^>]*\bsrc="(docs\/assets\/clips\/[^"]+\.gif)"[^>]*>/g)];
+    assert.ok(gifs.length > 0, "the README shows a clip as a GIF");
+    for (const [img, src] of gifs) {
+        assert.ok(existsSync(join(root, src)), `${src} exists`);
+        const alt = attr(img, "alt") ?? "";
+        assert.ok(alt.length > 0, `${src} has alt text`);
+        assert.ok(alt.split(/\s+/).length <= 40, `${src}: the alt text is the link's name, at most 40 words`);
+    }
+});
