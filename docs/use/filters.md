@@ -44,8 +44,9 @@ At the top, a summary says what the table shows of the field and why not the res
 "3 of 12 months shown, 9 left out by your picks". Its small line counts the rows, as the line under the result does
 ("1,104 of 4,386 rows"). **Reset filter** there takes every pick, date range and rule off the field. The chip of a filtered field says the same in short: "4 of 12",
 "last 2 years", "Sum of Revenue > 1,000". A chip in **Filters** names what it keeps when that is
-short, such as "Year: 2025" or "Region: North, South", else "Country: 4 of 15". One that keeps
-every item says so: "Year: all". A screen reader hears that it filters too: "Year: 2025, filtered".
+short: at most 3 items and at most 20 characters, such as "Year: 2025" or "Region: North, South".
+Else it counts them: "Country: 4 of 15". One that keeps every item says so: "Year: all". A screen
+reader hears that it filters too: "Year: 2025, filtered".
 
 ![A filtered field's menu: the Filter row says 1 of 5 with its dot](../assets/screenshots/filter-state-light.png#only-light)
 ![A filtered field's menu: the Filter row says 1 of 5 with its dot](../assets/screenshots/filter-state-dark.png#only-dark)

@@ -121,6 +121,8 @@ test("a chip in Filters names what it keeps when that is short, else how many; a
     assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 1200, kept: ["Northern Territory", "Western Australia"] } }, LABELS.de, "de-DE"), { text: "2 von 1.200", names: false });
     assert.deepEqual(keptText({ ...none, summary: { shown: 0, total: 12, kept: [] } }, en, "en-US"), { text: "0 of 12", names: false });
     assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 3, kept: ["A", "B", "C"] } }, en, "en-US"), { text: "all", names: false }, "a pick that keeps every item");
+    // a pick over the limits: its items are not counted, so what it keeps is not known; never "all"
+    assert.equal(keptText({ ...none, picked: true }, en, "en-US"), null);
     // only a rule, a Top N or a value condition: their badges say it
     assert.equal(keptText({ ...none, rules: ["last 5 years"] }, en, "en-US"), null);
     assert.equal(keptText({ ...none, top: { count: 3 } }, en, "en-US"), null);

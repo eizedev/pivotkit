@@ -59,7 +59,8 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits) {
     const sort = sortOf(view, field);
     // a sort by one column says which, as the table names it (#70)
     const sortColumn = sort?.column ? columnText(view, sort.column, encoded, labels, locale, limits) : undefined;
-    return { summary, rules, top, condition, sort, sortColumn };
+    // `picked`: the field has a pick, counted in `summary` unless its items are over the limits
+    return { summary, picked: items.length > 0, rules, top, condition, sort, sortColumn };
 }
 
 /**
@@ -73,8 +74,9 @@ function stateWords(state, view, labels, locale, kept) {
     const words = [];
     if (state.summary && !kept) {
         words.push(`${labels.stateFiltered} ${fill(labels.filterSummary, { shown: state.summary.shown.toLocaleString(locale), total: state.summary.total.toLocaleString(locale) })}`);
-    } else if (state.summary && state.summary.shown < state.summary.total) {
-        // the chip's text names what it keeps ("Channel: Direct"); the name still says it filters
+    } else if (state.summary ? state.summary.shown < state.summary.total : state.picked) {
+        // the chip's text names what it keeps ("Channel: Direct"), or a pick over the limits shows no
+        // count: the name still says it filters
         words.push(labels.stateFiltered);
     }
     words.push(...state.rules);

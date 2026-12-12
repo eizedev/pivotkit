@@ -593,17 +593,19 @@ const KEPT_CHARS = 20;
 /**
  * What a chip in Filters says it keeps (#1299): the items by name when they are short ("2025",
  * "Nord, Süd"), else how many of how many ("3 of 12"); "all" when it keeps every item. Null
- * when only its rules, Top N or a value condition filter it: their badges say so. `names`: the text
+ * when only its rules, Top N or a value condition filter it: their badges say so; null too for a pick
+ * whose items are over the limits (`picked` without a summary), as what it keeps is not known. `names`: the text
  * names items (it may be cut on a short chip), else it is a count or "all" (short, kept whole).
- * @param {{ summary: { shown: number, total: number, kept: string[] | null } | null, rules: string[], top: object | null, condition: object | null }} state
+ * @param {{ summary: { shown: number, total: number, kept: string[] | null } | null, picked?: boolean, rules: string[], top: object | null, condition: object | null }} state
  *   `kept`: the labels of the items kept, null when there are more than KEPT_ITEMS
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} locale
  * @returns {{ text: string, names: boolean } | null}
  */
-export function keptText({ summary, rules, top, condition }, labels, locale) {
+export function keptText({ summary, picked, rules, top, condition }, labels, locale) {
     if (!summary || summary.shown === summary.total) {
-        return rules.length || top || condition ? null : { text: labels.filterKeptAll, names: false };
+        // a pick whose items could not be counted (over the limits) may leave items out: not "all"
+        return (picked && !summary) || rules.length || top || condition ? null : { text: labels.filterKeptAll, names: false };
     }
     const names = summary.kept?.join(", ") ?? "";
     if (summary.kept?.length && names.length <= KEPT_CHARS) {
