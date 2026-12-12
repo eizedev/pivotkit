@@ -3,7 +3,7 @@
 // zones taller on a phone, more fields in Rows on a desktop, a host's larger font size arriving late,
 // while the host's box keeps its height, so no resize of the report tells it. Normal motion, with the tickets data in a box of the host's height.
 import { encodeViewLink } from "pivotkit-core/link";
-import { expect, test, toolbar, untilStable } from "./fixtures.js";
+import { drag, expect, test, toolbar, untilStable } from "./fixtures.js";
 
 /**
  * On a desktop the open shelves of the tickets data need less than a low report's 600 px, so that
@@ -55,9 +55,10 @@ test("desktop: zones that grow with more fields fold, though the box keeps its h
         await page.getByTestId(`field-menu-${field}`).click();
         await page.getByRole("menuitem", { name: "Add to Rows" }).click();
     }
-    // the menu closed over the grown section: the pointer resting on it holds the fold (the next test);
-    // away from it, the zones fold
+    // the menu closed over the grown section: the pointer resting on it holds the fold (the next test),
+    // as does the focus, back on the field list's menu button; once both are away, the zones fold
     await page.mouse.move(5, 5);
+    await page.getByTestId("show-table").focus();
     await expect(page.getByTestId("layout-summary")).toHaveAttribute("aria-expanded", "false");
     const after = await settled(page);
     expect(after.height).toBe(fits.height);
@@ -169,4 +170,122 @@ test("phone: the tickets data in a box of 820 px starts with its zones folded (t
     const s = await settled(page);
     expect(s.layout).toBe("compact");
     expect(s.result).toBeGreaterThanOrEqual(s.least);
+});
+
+// #1289: a drop makes the zones need more than the box, but they never fold under the hand that just
+// dropped; they fold once the user has left them. The pointer fetching the next field from the list
+// has left them: the zones fold, open again for the drag, and stay open after its drop.
+test("desktop: the zones never fold right after a drop nor between drags, and fold once the user has left them and the field list", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("?data=tickets&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    const fold = page.getByTestId("layout-summary");
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    for (const [field, zone] of [["Status", "cols"], ["Channel", "filters"], ["Category", "rows"]]) {
+        await drag(page, page.locator(`.pk-field[data-field="${field}"]`), page.locator(`[data-zone="${zone}"]`));
+        await expect(fold).toHaveAttribute("aria-expanded", "true");
+        await expect(page.locator(`[data-zone="${zone}"] .pk-chip[data-chip="${field}"]`)).toBeVisible();
+        // nothing happens for a while: the check that would fold them runs a frame after the drop
+        await page.waitForTimeout(300);
+        await expect(fold).toHaveAttribute("aria-expanded", "true");
+        // back to the field list for the next field: the list is part of the work area, the zones stay
+        // open. One move: the way crosses the result, and a pointer that rests there for the fold's
+        // 250 ms (a slow runner between the steps of a move) leaves the area and folds the zones
+        const list = await page.getByTestId("field-list").boundingBox();
+        await page.mouse.move(list.x + list.width / 2, list.y + list.height - 10);
+        // longer than the fold's rest of 250 ms: a fold that should not come has had its time
+        await page.waitForTimeout(300);
+        await expect(fold).toHaveAttribute("aria-expanded", "true");
+    }
+    // the user leaves the zones and the list (the pointer on the result, the focus on the tabs): they fold, as they do not fit
+    const result = await page.getByTestId("pivot-table").boundingBox();
+    await page.mouse.move(result.x + 20, result.y + result.height - 10, { steps: 4 });
+    await page.getByTestId("show-table").focus();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect((await settled(page)).layout).toBe("compact");
+});
+
+test("desktop: zones folded by the height fold again after a drop that changes nothing they need, once the user leaves", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("?data=tickets&lang=en&height=520");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    const fold = page.getByTestId("layout-summary");
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    // Team, already in Rows, dragged from the field list into Rows: the zones open for the drag and
+    // need as much room after the drop as before, so no resize and no change of the zones calls the check
+    await drag(page, page.locator('.pk-field[data-field="Team"]'), page.locator('[data-zone="rows"]'));
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator('[data-zone="rows"] .pk-chip')).toHaveCount(1);
+    // the user leaves the zones and the field list: the zones fold again, as they do not fit
+    const result = await page.getByTestId("pivot-table").boundingBox();
+    await page.mouse.move(result.x + result.width / 2, result.y + result.height - 10, { steps: 4 });
+    await page.getByTestId("show-table").focus();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+});
+
+// A guard: the drop's hold must end in a check that leaves zones that fit open (it passes without
+// the hold's own check too).
+test("desktop: zones that fit stay open after a drop and after the user leaves them", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("?data=tickets&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    const fold = page.getByTestId("layout-summary");
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await drag(page, page.locator('.pk-field[data-field="Status"]'), page.locator('[data-zone="cols"]'));
+    await expect(page.locator('[data-zone="cols"] .pk-chip[data-chip="Status"]')).toBeVisible();
+    const result = await page.getByTestId("pivot-table").boundingBox();
+    await page.mouse.move(result.x + result.width / 2, result.y + result.height - 10, { steps: 4 });
+    await page.getByTestId("show-table").focus();
+    // the check ran once the pointer rested (250 ms): they fit, so they stay open
+    await page.waitForTimeout(600);
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect((await settled(page)).layout).not.toBe("compact");
+});
+
+test("phone: the zones stay open from one drag from the Fields drawer to the next", async ({ page }) => {
+    // 844 px high: Columns' middle (about 540 px from the top) stays well clear of the band near the
+    // bottom edge where a mouse drag scrolls the page (15 %, from 564 px on a 664 px screen), which a
+    // larger font in the test container reached, so the page scrolled Columns away before the drop
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("?data=tickets&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    const fold = page.getByTestId("layout-summary");
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    const openDrawer = async () => {
+        await page.getByTestId("show-fields").click();
+        await expect(page.locator(".pk-layout")).toHaveClass(/\bpk-drawer-open\b/);
+        // longer than the fold's rest of 250 ms: a fold that should not come has had its time
+        await page.waitForTimeout(400);
+    };
+    const cols = page.locator('[data-zone="cols"]');
+    // the first drag from the drawer opens the zones, and they stay open after its drop
+    await openDrawer();
+    await drag(page, page.locator('.pk-field[data-field="Status"]'), cols);
+    await expect(cols.locator('.pk-chip[data-chip="Status"]')).toBeAttached();
+    // longer than the fold's rest of 250 ms: a fold that should not come has had its time
+    await page.waitForTimeout(400);
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    // the toolbar's Fields button opens the drawer again: part of the work area, the zones stay open
+    await openDrawer();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    // the next drag, and its drop: still open
+    await drag(page, page.locator('.pk-field[data-field="Category"]'), cols);
+    await expect(cols.locator('.pk-chip[data-chip="Category"]')).toBeAttached();
+    // longer than the fold's rest of 250 ms: a fold that should not come has had its time
+    await page.waitForTimeout(400);
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+});
+
+test("desktop: zones the person folded fold again after a drop: their choice wins over the hold", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("?data=tickets&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    const fold = page.getByTestId("layout-summary");
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    // a drag opens them while it lasts; after the drop they are as the person chose
+    await drag(page, page.locator('.pk-field[data-field="Status"]'), page.locator('[data-zone="cols"]'));
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("zones-sub")).toHaveText(/Columns: [^·]*Status/);
 });

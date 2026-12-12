@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- On a touch screen the Fields drawer's hint says how a finger drags: "Press and hold a field, then
+  drag it into Rows, Columns, Values or Filters, or open its menu.", in English and German, in place
+  of the generic hint. A desktop and a mouse keep the generic one
+  ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+
 ### Changed
 
 - Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
@@ -38,6 +45,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - Download view names the file after a loaded file without its extension: `quarter.csv` gives
   `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
   stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- On a touch screen the field list no longer cuts the left part of a grip's 44 px hit area, so a tap
+  just left of a grip reaches it ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+- The zones no longer fold right after a drop when the report is too low for them, such as at a
+  window height of 800 px ([#1289](https://github.com/eizedev/pivotkit/issues/1289)).
+- They stay open while the user works in the zones or the Fields list, and fold once the pointer and
+  the focus have left both and the pointer has rested for 250 ms
+  ([#1289](https://github.com/eizedev/pivotkit/issues/1289)).
 
 ## [0.16.1] - 2026-12-12
 

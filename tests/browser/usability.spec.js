@@ -282,6 +282,11 @@ test("a low report (520 px) folds its zones under their heading; the heading row
     await page.mouse.up();
     // @dnd-kit swallows the click that ends a drag; a person is slower
     await page.waitForTimeout(100);
+    // the zones stay open under the hand that dropped (#1289), and fold once the pointer moves on
+    await expect(line).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator('[data-zone="filters"] .pk-chip[data-chip="Channel"]')).toBeVisible();
+    await page.mouse.move(5, 5, { steps: 4 });
+    await expect(line).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("zones-sub")).toHaveText(/Filters: Channel/);
     // the heading row opens them; it stays, so the focus stays on it (from the keyboard: WebKit does
     // not focus a button on a click)

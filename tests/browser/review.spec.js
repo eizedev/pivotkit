@@ -1,11 +1,11 @@
 // The findings of a UI and UX review: the chart type the data suggests, one tip at a
 // time, the toolbar by priority, the phone's More sheet and row labels, pies of many slices, the
 // filter by field type, the field list as one stop for the keyboard, the help switches, the names of
-// date groupings, the status notes in view, long field names and touch targets. Every test here fails
-// without its change.
+// date groupings, the status notes in view, long field names, touch targets and the drawer's line on a
+// long press. Every test here fails without its change.
 import { toViewFile } from "pivotkit-core";
 import { encodeViewLink } from "pivotkit-core/link";
-import { chipMenu, chips, expect, expectChartType, openSaveAs, openZones, test, toolbar } from "./fixtures.js";
+import { TEXTS, animationsSettled, chipMenu, chips, expect, expectChartType, openSaveAs, openZones, test, toolbar } from "./fixtures.js";
 
 /** The playground's address of a view (its link parameter). */
 const withView = (query, view) => `?${query}#pivot-playground=${encodeViewLink(toViewFile(view, {}, { link: true }))}`;
@@ -335,6 +335,34 @@ test.describe("touch", () => {
         expect(result.stolen).toEqual([]);
     });
 
+    test("on a touch phone the Fields drawer says a long press drags, and the grip takes a tap 22 px to its left and right (#1291)", async ({ page, browserName }) => {
+        test.skip(browserName === "firefox", "Firefox has no mobile emulation");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("?data=tickets&lang=en");
+        await page.getByTestId("show-fields").click();
+        await expect(page.locator(".pk-layout")).toHaveClass(/\bpk-drawer-open\b/);
+        await animationsSettled(page);
+        // one hint, the one for a finger, in place of the generic one
+        const hints = page.locator(".pk-panel > .pk-hint");
+        await expect(hints.filter({ visible: true })).toHaveText([TEXTS.fieldsTouchHint]);
+        // every grip the list shows whole: a tap 22 px left and right of its middle lands on it, not
+        // on the panel beside the list (the list once cut its hit area on the left)
+        const missed = await page.evaluate(() => {
+            const list = document.querySelector(".pk-root .pk-field-list").getBoundingClientRect();
+            const out = [];
+            for (const grip of document.querySelectorAll(".pk-root .pk-field .pk-handle")) {
+                const g = grip.getBoundingClientRect();
+                const y = g.y + g.height / 2;
+                if (y - 22 < list.top || y + 22 > Math.min(list.bottom, innerHeight)) continue;
+                for (const x of [g.x + g.width / 2 - 22, g.x + g.width / 2 + 22]) {
+                    if (!grip.contains(document.elementFromPoint(x, y))) out.push(`${grip.closest(".pk-field").dataset.field} at ${Math.round(x)}: ${document.elementFromPoint(x, y)?.className}`);
+                }
+            }
+            return out;
+        });
+        expect(missed).toEqual([]);
+    });
+
     test("on a phone the rows of a menu's levels and their Back row are at least 44 px high (#582)", async ({ page, browserName }) => {
         test.skip(browserName === "firefox", "Firefox has no mobile emulation");
         await page.setViewportSize({ width: 390, height: 844 });
@@ -372,4 +400,19 @@ test.describe("touch", () => {
         await expect(chip.getByTestId("level-top")).toBeVisible();
         expect(await short(chip)).toEqual([]);
     });
+});
+
+test("with a mouse the Fields drawer and the list keep their generic hint (#1291)", async ({ page }) => {
+    // a narrow report with a mouse: the drawer, without the touch screen's line
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("?data=tickets&lang=en");
+    await page.getByTestId("show-fields").click();
+    await expect(page.locator(".pk-layout")).toHaveClass(/\bpk-drawer-open\b/);
+    await expect(page.getByTestId("fields-touch-hint")).toBeHidden();
+    await expect(page.locator(".pk-panel > .pk-hint").filter({ visible: true })).toHaveText([TEXTS.fieldsHint]);
+    // a desktop: the open list has none at all
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("?data=tickets&lang=en");
+    await page.getByTestId("field-list").waitFor();
+    await expect(page.getByTestId("fields-touch-hint")).toHaveCount(0);
 });

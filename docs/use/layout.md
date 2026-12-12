@@ -127,7 +127,11 @@ A click on the heading opens the zones again.
 
 ??? info "When the zones fold and open"
     - When the zones need more room than the report has, they fold after you leave the area, not while
-      you work in it. Adding, moving or removing fields never folds them under your hand.
+      you work in it. The area is the zones and the Fields list. Adding, moving or removing fields
+      never folds them under your hand.
+    - While the focus is in the zones or the Fields list, the zones stay open.
+    - After a drop the zones stay open until you move away. They fold only once the pointer rests
+      outside the area, so crossing the table on the way back to the Fields list does not fold them.
     - A click on the heading or on what is placed folds or opens the zones. The chevron on its left
       turns.
     - The **i** next to the heading says what the section is for.
@@ -135,7 +139,8 @@ A click on the heading opens the zones again.
       count of fields.
     - **Swap rows and columns** sits at the right end of the heading row. It works while the zones are
       folded too.
-    - A drag from the field list or the table opens the zones while it lasts.
+    - A drag from the field list or the table opens the zones while it lasts. Zones you folded with
+      the heading, or that the application starts folded, fold again after the drop: your choice wins.
     - Your click holds until the page is loaded again, also after **Start over** or **New, empty
       report**.
     - A report with no field placed starts with its zones open, so **+ Add** is there to start with.

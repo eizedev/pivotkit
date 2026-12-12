@@ -70,8 +70,11 @@ Then, depending on what you changed:
 | a package's files, exports or `package.json` | `npm run pack:check` |
 
 Locally, run the browser specs your change touches, in Chromium. After the push, CI runs every
-package's tests, every spec in Chromium, Firefox and WebKit, and the node, cli and server tests on
-Windows and macOS. Run more locally only to reproduce a CI job that failed:
+package's tests and the node, cli and server tests on Windows and macOS; once the unit tests pass,
+every spec in Chromium, unless the change touches only docs, Markdown or the Angular example. Main
+runs them in Firefox and WebKit too; when a pull request needs that before the merge, a maintainer
+adds the label `full-browser` and re-runs the workflow. Run more locally only to reproduce a
+CI job that failed:
 
 ```bash
 npm run test:browser -- tests/browser/<spec> --project=chromium   # builds the playground, then the spec

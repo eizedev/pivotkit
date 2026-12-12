@@ -136,10 +136,16 @@ In the compact layout, the zones start folded, so the table keeps its room. At m
 
 - The folded line only shows what is placed. To change a chip, open the zones first.
 - A drag from the field list or the table opens the zones while it lasts, so a field can still be
-  dropped.
+  dropped. After the drop they stay open until the user moves the pointer, presses or moves the focus.
+  Zones folded by the user's click or by [`zones`](react.md#prop-zones) `"folded"` fold again right
+  after the drop: the choice wins over the hold.
 - When what the open zones need grows inside a box of the same size (fields added, a language, a
-  font), the fold waits while the user works in the section: a drag, the focus or the pointer in it,
-  or a menu open. It is checked once they leave. The load and a resize of the box decide at once.
+  font), the fold waits while the user works in the section or the field list (with the toolbar's
+  **Fields** button that opens the drawer): a drag or a drop, the focus or the pointer in them, or a
+  menu open. It is checked once they leave both and the pointer has rested for 250 ms, so a series
+  of drags from the list never folds the zones between drops, nor does a pointer that crosses the
+  result on its way back to the list. The load and a resize of the box decide at once, except right
+  after a drop.
 - When the report gets lower while a menu or popover is open, the fold waits until it closes. A focus
   in the zones moves to the fold button.
 - The report folds the zones too when they no longer fit its box. It checks after every render and

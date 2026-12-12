@@ -644,6 +644,11 @@
     padding-right: 4px;
 }
 
+/* the drawer's hint on a long press (fields.jsx): only on a touch screen (below) */
+.pk-touch-hint {
+    display: none;
+}
+
 /* the note under the list (fields.jsx): no field matches, or the data has no columns. The first repeats
    the search, so a long one (a pasted text) ends in "…" after three lines; a word longer than the line breaks */
 .pk-field-list ~ .pk-hint {
@@ -5004,9 +5009,21 @@
         margin-bottom: max(3px, calc(var(--pk-target-touch) - 2.4em));
     }
 
-    /* the list scrolls: room above its first row for that row's hit area */
+    /* the list scrolls: room above its first row for that row's hit area, and on its left for the
+       grip's, which reaches 11 px past the row (the margin keeps the rows where they are) */
     .pk-root .pk-field-list {
+        margin-left: -8px;
         padding-top: 6px;
+        padding-left: 8px;
+    }
+
+    /* the drawer's hint says how a finger drags, in place of the generic one */
+    .pk-root .pk-touch-hint {
+        display: block;
+    }
+
+    .pk-root .pk-touch-hint + .pk-hint {
+        display: none;
     }
 
     .pk-root .pk-field :is(.pk-handle, .pk-info, .pk-field-menu, .pk-field-name) {
@@ -5029,9 +5046,10 @@
         overflow: visible;
     }
 
+    /* a pixel more each way: a tap 22 px from its middle, at the hit area's very edge, still reaches it */
     .pk-root .pk-field .pk-handle::after {
-        left: calc(50% - var(--pk-target-touch) / 2);
-        right: calc(50% - var(--pk-target-touch) / 2);
+        left: calc(50% - var(--pk-target-touch) / 2 - 1px);
+        right: calc(50% - var(--pk-target-touch) / 2 - 1px);
     }
 
 }
