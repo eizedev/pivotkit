@@ -289,7 +289,8 @@ jobs:
     # a maintainer approves each push (RELEASING.md, "One-time setup")
     environment: ghcr
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # up to 120 minutes waiting for the commit's CI run, then the build and push
+    timeout-minutes: 165
     permissions:
       contents: read
       # to find the CI run of the tagged commit
@@ -307,15 +308,14 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
         run: |
           version="$(node -p "require('./packages/pivotkit-server/package.json').version")"
           test "$TAG" = "pivotkit-server@$version" || { echo "tag $TAG does not match pivotkit-server@$version"; exit 1; }
           # a pre-release would take the stable tags <version> and <major>.<minor>
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$version is a pre-release: no image"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$GITHUB_SHA is not on main"; exit 1; }
-          runs="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success&per_page=1" --jq '.total_count')"
-          test "$runs" -gt 0 || { echo "no successful CI run for $GITHUB_SHA"; exit 1; }
+          # the tag is pushed right after the merge: wait for the commit's CI run (scripts/release-wait.js)
+          node scripts/release-wait.js ci --minutes 120
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:

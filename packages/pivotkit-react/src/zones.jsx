@@ -23,6 +23,7 @@ import { InfoButton } from "./info.jsx";
 import { fill } from "./labels.js";
 import { MenuButton } from "./popover.jsx";
 import { useFits } from "./use-fits.js";
+import { useSaid } from "./use-said.js";
 import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, removeAt, selectedItems, sortOf, sourceOf } from "./view-ops.js";
 
 /**
@@ -272,10 +273,6 @@ function Zone({ zone, entries, labels, children, explain, add }) {
     );
 }
 
-/** How long (ms) the status line stays empty before it says what "+ Add" did, and how long it says it. */
-const SAY_AFTER = 100;
-const SAY_FOR = 8000;
-
 /**
  * The chip under the pointer while a field or a chip is dragged (dnd.jsx: renderOverlay).
  * @param {{ src: { field: string, type?: string, label?: string }, typeOf: (field: string) => string }} props
@@ -450,12 +447,8 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
     // a field placed by "+ Add": the zone, where it came from and the chips before, so the new chip is
     // found once the view has it (a step the report refused adds none)
     const added = useRef(/** @type {{ zone: string, from: string | null, ids: Set<string> } | null} */ (null));
-    // the status line: emptied first and filled a moment later, so the same words (a second "Sum of
-    // Revenue added to Values") are announced again; emptied again after a while, so a screen reader
-    // that walks the page later finds no stale words
-    const [said, setSaid] = useState("");
-    const sayTimers = useRef(/** @type {ReturnType<typeof setTimeout>[]} */ ([]));
-    useEffect(() => () => sayTimers.current.forEach(clearTimeout), []);
+    // the status line: what "+ Add" did
+    const [said, say] = useSaid();
     useEffect(() => {
         const at = added.current;
         if (!at) {
@@ -469,10 +462,8 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
         const chip = root.current?.querySelectorAll(`[data-zone="${at.zone}"] .pk-chip`)[fresh.index];
         /** @type {HTMLElement | null | undefined} */ (chip?.querySelector(".pk-chip-label"))?.focus({ preventScroll: true });
         const text = fill(at.from ? labels.movedFrom : labels.steps.added, { field: fresh.text, zone: labels.zones[at.zone], from: at.from ? labels.zones[at.from] : "" });
-        sayTimers.current.forEach(clearTimeout);
-        setSaid("");
-        sayTimers.current = [setTimeout(() => setSaid(text), SAY_AFTER), setTimeout(() => setSaid(""), SAY_FOR)];
-    }, [entries, labels]);
+        say(text);
+    }, [entries, labels, say]);
     const addMenu = useMemo(
         () =>
             adding

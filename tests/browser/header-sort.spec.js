@@ -108,7 +108,8 @@ test.describe("sorting by a click on a header", () => {
         await page.getByTestId("undo").click();
         await expect(header).toHaveAttribute("aria-sort", "descending");
         await expect.poll(() => names(page)).toEqual([...start].reverse());
-        await expect(page.getByText("Undone: sort of Region")).toBeVisible();
+        // the note on screen; the screen reader's region holds the same words
+        await expect(page.locator(".pk-toasts").getByText("Undone: sort of Region")).toBeVisible();
         await page.getByTestId("undo").click();
         await expect(header).not.toHaveAttribute("aria-sort");
         await expect.poll(() => names(page)).toEqual(start);

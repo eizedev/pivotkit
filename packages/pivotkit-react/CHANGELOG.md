@@ -8,10 +8,27 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
+  still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
+  The sort is stored in the view as any sort of the field and can be changed there
+  ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - A chip in Filters names what it keeps when that is short ("Year: 2025", "Region: North, South"),
   else how many of how many ("Country: 4 of 15"), and one that keeps every item reads "Year: all",
   in English and German. Before, it showed only its name until a filter was set, then a count. A
   click still opens the field's menu ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+
+### Fixed
+
+- A screen reader hears the newest status note once, its words alone
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A field dragged to the field list is no longer also announced by the drag's own live region
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- A note's **Undo** is no longer read as part of its text ("Priority removedUndo")
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- After Undo only the new note is read, not the old one beside it
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- The notes on screen are no live region any more. The newest note's text is read from a region of
+  its own, an error's from an alert ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 
 ## [0.16.1] - 2026-12-12
 
