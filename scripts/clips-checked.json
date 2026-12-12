@@ -5,6 +5,8 @@
         "packages/pivotkit-react/src/",
         "examples/playground/src/",
         "examples/playground/data/",
+        "packages/pivotkit-xlsx/src/",
+        "packages/pivotkit-xlsx/test/make-xlsx.js",
         "scripts/docs-clips.js",
         "scripts/docs-playground.js",
         "tests/playground-server.js"

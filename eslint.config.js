@@ -106,8 +106,8 @@ export default [
         rules: { ...reactHooks.configs.flat["recommended-latest"].rules, "react-hooks/exhaustive-deps": "error" }
     },
     {
-        // browser tests: Node code that also hands functions to the page
-        files: ["tests/browser/**", "examples/angular/test/**", "bench/browser/**"],
+        // browser tests and the docs clips: Node code that also hands functions to the page
+        files: ["tests/browser/**", "examples/angular/test/**", "bench/browser/**", "scripts/docs-clips.js"],
         languageOptions: { globals: { ...globals.node, ...globals.browser } }
     }
 ];

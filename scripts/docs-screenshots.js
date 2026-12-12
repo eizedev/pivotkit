@@ -138,18 +138,6 @@ const HEAT = WEATHER_START.values[0].conditional;
 const DATE_CONTEXT = encodeViewLink({ ...WEATHER_START, fieldLabels: undefined });
 
 // The README's pictures: the playground at the height of a window, the field list folded, the tips closed.
-/** The weather turned: months as rows, six cities as columns, so the chart draws a line per city. */
-const README_WEATHER = encodeViewLink({
-    rows: ["Date by month of year"],
-    cols: ["City"],
-    derived: WEATHER_START.derived,
-    values: WEATHER_START.values,
-    filters: [{ field: "City", type: "in", items: ["Berlin", "Dubai", "Reykjavik", "Singapore", "Sydney", "Tokyo"] }],
-    totals: { grandTotalRow: false, grandTotalColumn: false },
-    fieldLabels: WEATHER_START.fieldLabels,
-    display: "both",
-    chart: { type: "line" }
-});
 /** The weather start view of 2025 only: the drill-down's title names one year, not combined ones. */
 const README_WEATHER_2025 = encodeViewLink({
     ...WEATHER_START,
@@ -342,8 +330,7 @@ const SHOTS = [
     },
     // the hero of the start page: real data (the weather of 14 cities)
     { name: "report", query: "data=weather", size: WIDE },
-    // the README (README.md): the hero, then a row of four
-    { name: "readme-weather", query: `data=weather&empty&${README_QUERY}`, hash: README_WEATHER, size: WIDE, chart: true, open: (page) => readmeFrame(page, { split: true }) },
+    // the README (README.md): a row of four below its clip (scripts/docs-clips.js)
     { name: "readme-report", query: `data=sales&empty&${README_QUERY}`, hash: README_SALES, size: WIDE, chart: true, fullPage: true, open: async (page) => { await readmeFrame(page); await htmlReport(page); } },
     {
         name: "readme-export",

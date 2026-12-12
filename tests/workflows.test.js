@@ -455,13 +455,18 @@ test("the whole-change check runs on every pull request event that can fix it, r
 // The docs screenshots (#1201, screenshots.yml): the job that installs the dependencies and runs a
 // browser holds no write permission; it reads the open issue, whose list it carries on. The one job that may write, and only issues, runs no code of the
 // repository and gets the list only through env. A changed picture opens or updates the issue and never
-// fails the run, and no pull request starts it
+// fails the run, and no pull request starts it. The job that records the clips only reads and keeps nothing
 test("the screenshot comparison writes only issues, from a job that runs no code of the repository", () => {
     const shots = workflow("screenshots.yml");
     assert.deepEqual(Object.keys(shots.on).sort(), ["push", "schedule", "workflow_dispatch"]);
     assert.deepEqual(shots.on.push, { branches: ["main"], paths: ["docs/assets/screenshots/**"] }, "a push runs it only when pictures were committed again");
     assert.deepEqual(shots.permissions, { contents: "read" });
-    assert.deepEqual(Object.keys(shots.jobs).sort(), ["compare", "issue"]);
+    assert.deepEqual(Object.keys(shots.jobs).sort(), ["clips", "compare", "issue"]);
+    const clips = jobOf("screenshots.yml", "clips");
+    assert.deepEqual(clips.permissions, { contents: "read" }, "the job that records the clips may only read");
+    assert.equal(clips.if, "github.event_name != 'push'", "committed pictures need no clips recorded");
+    assert.equal(clips.steps.find((step) => String(step.uses).startsWith("actions/checkout@")).with["persist-credentials"], false);
+    assert.ok(stepRunning(clips.steps, "npm run docs:clips") !== -1, "the job records the clips");
     const compare = jobOf("screenshots.yml", "compare");
     assert.deepEqual(compare.permissions, { contents: "read", issues: "read" }, "the job that runs the dependencies may only read");
     const checkout = compare.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
@@ -479,7 +484,7 @@ test("the screenshot comparison writes only issues, from a job that runs no code
     assert.deepEqual(issue.permissions, { issues: "write" });
     assert.equal(issue.needs, "compare");
     assert.equal(issue.if, "github.ref == 'refs/heads/main'", "a run of another branch would write the issue");
-    for (const job of [compare, issue]) {
+    for (const job of [compare, issue, clips]) {
         for (const step of job.steps) assert.doesNotMatch(String(step.run ?? ""), /\$\{\{/, `"${step.name ?? step.uses}" has an expression in its run`);
     }
     for (const step of issue.steps) {
