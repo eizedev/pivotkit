@@ -116,6 +116,8 @@ export function targetOf(over) {
 /**
  * What a screen reader hears while dragging: the zone and the position ("Rows, position 2 of 3").
  * Each takes the dragged item's data (DragSource) and the data of the target it is over, or null.
+ * A chip dropped on the field list ends in silence: the report's note of the removal says it, with
+ * its Undo, once (use-steps.js).
  * @param {import("./labels.js").UiLabels} labels
  */
 export function announcementsOf(labels) {
@@ -140,7 +142,7 @@ export function announcementsOf(labels) {
     return {
         start: (source) => fill(labels.dragStart, { field: nameOf(source) }),
         over: (source, over) => where(source, over, labels.dragOverAt, labels.dragOverEnd, labels.dragRemove) ?? fill(labels.dragOverNone, { field: nameOf(source) }),
-        end: (source, over) => where(source, over, labels.dragEndAt, labels.dragEndEnd, labels.toastRemoved) ?? fill(labels.dragCancel, { field: nameOf(source) }),
+        end: (source, over) => where(source, over, labels.dragEndAt, labels.dragEndEnd, "") ?? fill(labels.dragCancel, { field: nameOf(source) }),
         cancel: (source) => fill(labels.dragCancel, { field: nameOf(source) })
     };
 }

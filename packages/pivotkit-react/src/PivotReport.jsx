@@ -335,7 +335,7 @@ function Report(props) {
     const formPrefix = useFormPrefix();
     const { size, short, big } = useReportSize({ root, main: mainRef, grow: host.grow, layer });
     const drawer = useDrawer(size, panelRef);
-    const { toasts, push, dismiss, pause } = useToasts();
+    const { toasts, said, push, dismiss, pause } = useToasts();
     /** A status note: `extra` holds its action (a button) and its tone. */
     const announce = useCallback((/** @type {string} */ text, /** @type {{ action?: { label: string, run: () => void }, tone?: "error" }} */ extra = {}) => push({ text, ...extra }), [push]);
     const data = useShownData(props, host);
@@ -415,7 +415,7 @@ function Report(props) {
                             <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening || imp.pasting} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} />
                             {/* the status notes at the bottom edge of what is on screen of the report */}
                             <div className="pk-toast-dock">
-                                <Toasts toasts={toasts} dismiss={dismiss} pause={pause} closeLabel={labels.close} />
+                                <Toasts toasts={toasts} said={said} dismiss={dismiss} pause={pause} closeLabel={labels.close} />
                             </div>
                         </div>
                         {/* inside the layout: clipped to the report's box with it (its slide-in too) */}

@@ -42,7 +42,7 @@ test("drag announcements name the zone and the position", () => {
     assert.equal(a.over(field, { kind: "panel" }), "Region is not over a zone.", "a field still in the list");
     const chip = { kind: "chip", field: "Region", zone: "rows", index: 0, label: "Region" };
     assert.equal(a.end(chip, { kind: "chip", zone: "rows", index: 1, count: 2 }), "Region dropped in Rows, position 2 of 2.");
-    assert.equal(a.end(chip, { kind: "panel" }), "Region removed");
+    assert.equal(a.end(chip, { kind: "panel" }), "", "a removal: the report's note says it, once");
     assert.equal(a.cancel(chip), a.end(chip, null), "no target: as a cancel");
     assert.match(en.dragInstructions, /menu/, "the instructions name the menu as the other way");
 });
