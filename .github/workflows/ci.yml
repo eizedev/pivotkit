@@ -173,8 +173,52 @@ jobs:
           retention-days: 14
 
   browser:
-    # the browser matrix (browser.yml) on every push to main, as part of this run: release.yml and
-    # image.yml need this run green for the tagged commit. A pull request starts browser.yml itself,
-    # unless it changes only docs, Markdown or the Angular example
+    # the whole browser matrix (browser.yml) on every push to main, as part of this run and without
+    # waiting for test: release.yml and image.yml need this run green for the tagged commit
     if: github.event_name == 'push'
     uses: ./.github/workflows/browser.yml
+
+  changes:
+    # whether a pull request changes anything the browser jobs build or test: not when it changes only
+    # docs, Markdown or the Angular example (which the angular job tests); a renamed file counts with
+    # both names, and a list of files that cannot be read counts as a change. tests/workflows.test.js
+    # checks IGNORED against the browser jobs' code. And whether it carries the label full-browser, read
+    # now, not from the event: a re-run sees a label added since
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      browser: ${{ steps.files.outputs.browser }}
+      full: ${{ steps.files.outputs.full }}
+    steps:
+      - name: Changed files and labels
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          IGNORED: '^(docs/|examples/angular/)|\.md$'
+        run: |
+          if files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') && ! printf '%s\n' "$files" | grep -qvEe "$IGNORED"; then
+            echo "browser=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "browser=true" >> "$GITHUB_OUTPUT"
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.labels[].name' | grep -qxFe full-browser; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  browser-pr:
+    # a pull request's browser tests, after test passed, so a pull request that fails a cheaper check
+    # takes no browser runner: Chromium only, the whole matrix with the label full-browser (add it, then
+    # re-run the workflow or push)
+    name: browser
+    needs: [test, changes]
+    if: github.event_name == 'pull_request' && needs.changes.outputs.browser == 'true'
+    uses: ./.github/workflows/browser.yml
+    with:
+      full: ${{ needs.changes.outputs.full == 'true' }}

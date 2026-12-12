@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- On a touch screen the Fields drawer's hint says that a long press drags a field. See
+  pivotkit-react's changelog ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
+
 ### Changed
 
 - The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB

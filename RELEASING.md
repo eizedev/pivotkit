@@ -160,8 +160,7 @@ After the merge:
 - That last run verifies the same signatures and attestations. It reads the signing keys from that
   registry directly, not through TUF. If it passes, every signature verified, against keys read that way.
 - Remove the fallback from the script once npm/cli#10368 is fixed.
-- The `publish` job waits for an environment reviewer.
-- Before approving, read `.github/workflows/release.yml` at the tag. That version runs.
+- Before approving on npm, read `.github/workflows/release.yml` at the tag. That version ran.
 - `publish` stages the tarball with provenance (`npm stage publish`).
 - Provenance comes from the workflow's `--provenance`, not from `publishConfig`.
 - Staging needs npm 11.15.0 or later. Trusted publishing needs Node 22.14.0 or later.
@@ -268,7 +267,7 @@ All nine packages publish through staging: their trusted publishers have "Allow 
    - A new trusted publisher expires unless it publishes within two days.
      Create it when the next release is ready.
    - Then set publishing access to "Require two-factor authentication and disallow tokens" on each package.
-3. Create the environment `npm` with required reviewers. Deploy from tags `*@*` only.
+3. Create the environment `npm` without required reviewers. Deploy from tags `*@*` only.
 4. Add a tag ruleset for `*@*`: only maintainers create, move or delete release tags.
 5. Set the repository variable `NPM_RELEASE_ENABLED` to `true`.
 
@@ -282,6 +281,10 @@ For the container image:
 ## Why the setup looks like this
 
 - No npm token is stored in GitHub.
+- A version goes live only when a maintainer approves it on npm with two-factor authentication.
+  The workflow can only stage, and only maintainers create release tags. So the environment `npm`
+  has no reviewers: a second approval in GitHub would gate the same step again
+  ([#1382](https://github.com/eizedev/pivotkit/issues/1382)).
 - The `build` job has no publishing right. Only `publish` holds the OIDC token.
 - Provenance attests the workflow and the commit. It does not prove `dist/` is unaltered.
 - `publish` checks the tarball's integrity, and that its name and version match the tag.

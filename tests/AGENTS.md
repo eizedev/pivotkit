@@ -59,8 +59,9 @@ npm run bench:browser                                     # benchmark, 100k to 1
 
 ## Browser tests
 
-- They run in Chromium, Firefox and WebKit, on React 18 and 19. CI has one job per engine, shard, and React version, in `.github/workflows/browser.yml`.
-- A pull request that changes only `docs/`, Markdown, or the Angular example skips them. Every push to main runs them.
+- They run in Chromium, Firefox and WebKit, on React 18 and 19. CI runs one job per engine, shard, and React version, from the jobs `chromium` and `others` in `.github/workflows/browser.yml`.
+- Every push to main runs all of them. A pull request runs them after the unit tests pass, in Chromium only; the label `full-browser` adds Firefox and WebKit from the next run or re-run.
+- A pull request that changes only `docs/`, Markdown, or the Angular example skips them (`ci.yml`'s changes job).
   So a browser test, the playground, and the test pages read no docs page and no Markdown file. `tests/workflows.test.js` looks for such paths in their code.
 - A test fails on any console error or warning (`tests/browser/fixtures.js`).
   A page the fixture does not give, or a test that expects one warning, uses `watchConsole(page, { ignore })` from there.
@@ -71,7 +72,7 @@ npm run bench:browser                                     # benchmark, 100k to 1
 - `chart/report.js` mounts a report on the host page (`mountReport`, with `legacy` under React 18's `ReactDOM.render` as PowerShell Universal mounts it), waits for its chart (`chartOf`) and finds where ECharts drew its marks.
   `labels.spec.js` mounts a report of its own: its view is controlled (`view`, not `defaultView`).
 - A test that measures layout waits until the layout has settled.
-  `animationsSettled(page)` in `fixtures.js` waits until no animation runs.
+  `animationsSettled(page)` in `fixtures.js` waits until the page lists no animation in any state, one that repeats forever (a spinner) aside.
 - A test waits for a file chooser with `nextFileChooser(page)` from `import-helpers.js`, not `page.waitForEvent`.
   It keeps Firefox from opening the native picker on the second pick.
 - A mouse drag waits until its target shows it takes the drop, then releases. `drag()` in `fixtures.js` does this.
