@@ -124,16 +124,20 @@ async function dropShown(page, to, before, end) {
     }
 }
 
-/** A mouse drag from one element to another with intermediate moves, as dnd-kit needs them. */
+/**
+ * A mouse drag from one element to another with intermediate moves, as dnd-kit needs them. The target
+ * is found once the drag is on, as a person aims: folded zones open for a drag.
+ */
 export async function drag(page, from, to, { toPosition } = {}) {
     const a = await from.boundingBox();
-    const b = await to.boundingBox();
     const start = { x: a.x + Math.min(40, a.width / 2), y: a.y + a.height / 2 };
-    const end = toPosition ? { x: b.x + toPosition.x, y: b.y + toPosition.y } : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     const before = await liveTexts(page);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(start.x + 12, start.y + 12, { steps: 4 });
+    await to.waitFor();
+    const b = await to.boundingBox();
+    const end = toPosition ? { x: b.x + toPosition.x, y: b.y + toPosition.y } : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     await page.mouse.move(end.x, end.y, { steps: 16 });
     await page.mouse.move(end.x + 1, end.y + 1, { steps: 2 });
     await dropShown(page, to, before, { x: end.x + 1, y: end.y + 1 });

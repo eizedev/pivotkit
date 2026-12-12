@@ -6,6 +6,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- The zones no longer fold right after a drop when the report is too low for them, such as at a
+  window height of 800 px. They stay open under the hand that dropped, and while the user goes back
+  to the field list for the next field. They fold once the pointer and the focus have left both the
+  zones and the field list. Zones folded by the height that a drag opened
+  stay open after its drop the same way ([#1289](https://github.com/eizedev/pivotkit/issues/1289)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed

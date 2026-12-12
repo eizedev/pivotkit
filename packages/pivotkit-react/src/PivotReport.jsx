@@ -333,7 +333,7 @@ function Report(props) {
     const resultId = useId();
     const hintId = useId();
     const formPrefix = useFormPrefix();
-    const { size, short, big } = useReportSize({ root, main: mainRef, grow: host.grow, layer });
+    const { size, short, big, holdFold } = useReportSize({ root, main: mainRef, grow: host.grow, layer });
     const drawer = useDrawer(size, panelRef);
     const { toasts, push, dismiss, pause } = useToasts();
     /** A status note: `extra` holds its action (a button) and its tone. */
@@ -405,7 +405,16 @@ function Report(props) {
               <LimitsContext.Provider value={limits}>
               <FormNameContext.Provider value={formPrefix}>
               <HelpContext.Provider value={help}>
-                <PivotDnd labels={labels} onDrop={placing.onDrop} renderOverlay={(src) => <DragChip src={src} typeOf={fields.typeOf} />} onDragStart={(src) => void (src.kind === "field" && drawer.closeIfNarrow())}>
+                <PivotDnd
+                    labels={labels}
+                    onDrop={(src, target) => {
+                        // the zones do not fold under the hand that just dropped into them
+                        holdFold();
+                        placing.onDrop(src, target);
+                    }}
+                    renderOverlay={(src) => <DragChip src={src} typeOf={fields.typeOf} />}
+                    onDragStart={(src) => void (src.kind === "field" && drawer.closeIfNarrow())}
+                >
                     <div className={`pk-layout${drawer.open ? " pk-drawer-open" : ""}`}>
                         <FieldSlot slotRef={panelRef} root={root} labels={labels} fields={fields} placing={placing} drawer={drawer} dismissed={dismissed} announce={announce} />
                         <div className="pk-main" ref={mainRef}>
