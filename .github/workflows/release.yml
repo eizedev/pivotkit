@@ -69,8 +69,8 @@ jobs:
           PACKAGE: ${{ steps.package.outputs.name }}
         run: node scripts/check-release.js "$PACKAGE" --published
       - name: CI passed for the tagged commit
-        # a push run of ci.yml: only that one holds the browser matrix (browser.yml); a pull request
-        # run does not. A release needs its green run for this commit
+        # a push run of ci.yml: only that one holds the whole browser matrix (browser.yml); a pull
+        # request run has Chromium only. A release needs its green run for this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
