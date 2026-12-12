@@ -156,6 +156,24 @@ function useListRef(elRef, setNodeRef) {
 }
 
 /**
+ * The hint under the panel's title. The drawer also has one for a touch screen, where a drag starts
+ * with a long press: styles.css shows it there in place of the generic one (#1291).
+ * @param {{ labels: import("./labels.js").UiLabels, drawer: boolean }} props
+ */
+function PanelHint({ labels, drawer }) {
+    return (
+        <>
+            {drawer ? (
+                <p className="pk-hint pk-touch-hint" data-testid="fields-touch-hint">
+                    {labels.fieldsTouchHint}
+                </p>
+            ) : null}
+            <p className="pk-hint">{labels.fieldsHint}</p>
+        </>
+    );
+}
+
+/**
  * @param {{ fields: Array<{ name: string, type: string }>, placed: Map<string, string[]>, labels: import("./labels.js").UiLabels,
  *   onAdd: (field: string, zone: string) => void, onNote: (text: string) => void, drawer: boolean, open: boolean, onClose: () => void,
  *   onFilter?: (field: string, anchor: HTMLElement | null) => void, showInfo?: boolean,
@@ -273,14 +291,7 @@ function FieldPanel({ fields, placed, labels, onAdd, onNote, onFilter, drawer, o
                     </button>
                 ) : null}
             </div>
-            {/* the drawer on a touch screen: a drag starts with a long press there; styles.css shows this
-                hint in place of the next one */}
-            {drawer ? (
-                <p className="pk-hint pk-touch-hint" data-testid="fields-touch-hint">
-                    {labels.fieldsTouchHint}
-                </p>
-            ) : null}
-            <p className="pk-hint">{labels.fieldsHint}</p>
+            <PanelHint labels={labels} drawer={drawer} />
             <label className="pk-search" data-pk-focus="search">
                 <Icon name="search" />
                 <span className="pk-sr">{labels.searchFields}</span>
