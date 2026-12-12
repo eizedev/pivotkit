@@ -124,12 +124,13 @@ claude plugin update pivotkit-mcp@pivotkit
 ### From 0.16.0 to 0.16.1 { #from-0-16-0 }
 
 A patch round: pivotkit-react and pivotkit-element 0.16.1, pivotkit-cli, pivotkit-server and
-pivotkit-mcp 0.10.1, pivotkit-node 0.5.1. The other packages stay. The table lists the one change
-that needs an action. The packages' changelogs list the fixes.
+pivotkit-mcp 0.10.1, pivotkit-node 0.5.1. The other packages stay. The table lists the changes
+that need an action. The packages' changelogs list the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | The MCP tools that take a source declare `params` also where no source takes parameters | you use pivotkit-mcp or pivotkit-server's MCP route with a client that keeps the tool list it read | reconnect the client once, so it reads the new schemas |
+| pivotkit-server 0.10.1 takes pivotkit-element 0.16.1 for the [viewer page](../reference/records.md#records-viewer). With 0.16.0 or 0.15, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | put pivotkit-element 0.16.1 beside pivotkit-server 0.10.1 ([update](#update-global)) |
 
 ### From 0.15 to 0.16 { #from-0-15 }
 
