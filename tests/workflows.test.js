@@ -244,14 +244,24 @@ test("a pull request runs the browser matrix unless it changes only docs, Markdo
         if: "github.event_name == 'push'",
         uses: "./.github/workflows/browser.yml"
     });
-    // a pull request's run of ci.yml has no browser jobs: a release and the image take a push run only
+    // a pull request's run of ci.yml has no browser jobs: a release and the image take a push run only.
+    // Both wait for it through scripts/release-wait.js, whose test checks that only a green run counts
     for (const [file, job] of [["release.yml", "build"], ["image.yml", "publish"]]) {
-        const queries = jobOf(file, job).steps.flatMap(commandsOf).filter((line) => line.includes("actions/workflows/ci.yml/runs?"));
-        assert.equal(queries.length, 1, `${file}: one query for the CI run of the tagged commit`);
-        assert.match(queries[0], /[?&]event=push(&|")/, `${file} accepts a pull request's CI run, which has no browser tests`);
-        assert.match(queries[0], /[?&]status=success(&|")/, `${file} accepts a CI run that did not succeed`);
-        assert.match(queries[0], /[?&]head_sha=\$GITHUB_SHA(&|")/, `${file} accepts a CI run of another commit`);
+        const waits = jobOf(file, job).steps.flatMap(commandsOf).filter((line) => /^node scripts\/release-wait\.js ci\b/.test(line));
+        assert.equal(waits.length, 1, `${file}: one wait for the CI run of the tagged commit`);
     }
+    // each job's waits fit its timeout with the time its own work takes (work: its timeout before it
+    // waited), and the timeout fits the six hours a GitHub-hosted job may run
+    for (const [file, job, work] of [["release.yml", "build", 20], ["image.yml", "publish", 45]]) {
+        const { "timeout-minutes": timeout, steps } = jobOf(file, job);
+        const minutes = steps.flatMap(commandsOf).filter((line) => line.startsWith("node scripts/release-wait.js ")).map((line) => Number(/--minutes (\d+)/.exec(line)?.[1]));
+        assert.ok(minutes.length === 1 && minutes[0] > 0, `${file}: one release-wait.js call with --minutes`);
+        assert.ok(minutes[0] + work <= timeout && timeout <= 360, `${file} ${job}: waits ${minutes[0]} + work ${work} minutes, timeout ${timeout}`);
+    }
+    // which runs count is tested in tests/release-wait.test.js
+    // a push run of ci.yml is never cancelled, running or waiting: its group is its own commit, so a
+    // merge pushed while a release waits for the tagged commit's run cannot end that run
+    assert.deepEqual(ci.concurrency, { group: "ci-${{ github.event_name == 'push' && github.sha || github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}" });
 });
 
 // what the browser jobs build, serve and test names no ignored path: a string such as "docs/x.md",
