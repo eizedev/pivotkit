@@ -40,8 +40,7 @@ pivotkit-react's `build.js`). pivotkit does not support older browsers.
 
 ## Serving `dist/` { #serving }
 
-Serve `dist/` compressed, with gzip or Brotli: the first load and what loads right after the first
-render are then about 235 KiB in 24 files, instead of about 707 KiB. For caching:
+Serve `dist/` compressed, with gzip or Brotli: [about a third of the size](#bundle-size). For caching:
 
 - The files in `dist/chunks/` carry a hash of their content in their names, so they can be cached for
   long, for example `Cache-Control: public, max-age=31536000, immutable`.
@@ -575,6 +574,7 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 | With `allow-import`, on the first use of the Data menu, a drop, a paste or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 64 KiB | 25.3 KiB |
 | With `allow-import`, the worker of a CSV or JSON file (`dist/import-worker.js`, one file; measured on a local build, as CI does not print it) | 1 | 30 KiB | 12 KiB |
 | With `server-url`, before the first read (the rows' state, the network code, the states with their English and German texts) | 1 | 25 KiB | 8.4 KiB |
+| Total of the first load and the two groups right after the first render | 24 | 707 KiB | 235.6 KiB |
 
 A page that copies `dist/` by hand deploys all of it, `dist/chunks/` included:
 
