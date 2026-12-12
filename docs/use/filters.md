@@ -172,12 +172,13 @@ or by the value you pick there.
 
 Top N on Rows or Columns also sorts the items it keeps by that value, largest first:
 
-- It sorts when you turn Top N on and the field is still in its default order. A sort you set stays.
+- It sorts when you turn Top N on, also from Bottom, and the field has no sort yet. A sort you set
+  stays, and so does the order an application gives a field, such as months.
 - When you pick another value later, its sort follows to the new value. A new count keeps it.
-- **Off** and **Bottom** take that sort away again, so the field is back in its own order.
+- **Off** and **Bottom** keep the sort. Choose **A to Z** to undo it.
 - Editing a Top N does not sort: one that comes from a template or a loaded view keeps its order,
   and **A to Z** that you set after Top N stays.
-- Top N on a field in Filters does not sort.
+- Top N on a field in Filters does not sort, also when you move the field to Rows later.
 
 The sort is an ordinary sort of the field: change it in [Sorting](#sorting).
 

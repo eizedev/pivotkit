@@ -181,8 +181,8 @@ export const textOn = (encoded, field) => (encoded.column(field)?.type === "stri
  * Top N on Rows or Columns also ranks the items it keeps (#1298). A new Top N on a field in its
  * default order (no sort entry) gets a sort by the same value, largest first, stored as any sort; a
  * sort of its own stays. An edit of a Top N writes no sort, so one from a template keeps its order and
- * "A to Z" set afterwards stays. The sort Top N wrote (its value, largest first) follows a new value,
- * and goes with it when Top N is turned off or becomes Bottom N: the field is in its order again.
+ * "A to Z" set afterwards stays. The sort Top N wrote (its value, largest first) follows a new value.
+ * Off and Bottom N keep the sort: it is an ordinary sort, and one the person set alike looks the same.
  */
 export function setTopFilter(view, field, top, previous) {
     const ties = top?.ties ?? previous?.ties;
@@ -193,14 +193,13 @@ export function setTopFilter(view, field, top, previous) {
     }
     const sort = sortOf(view, field);
     const old = previous ?? filtersOf(view, field).find((f) => f.type === "top");
-    const ranks = Boolean(top && !top.bottom);
-    if (!old || old.bottom) {
-        return ranks && !sort ? setSort(next, field, rankSort(top)) : next;
-    }
-    if (!wroteSort(sort, old)) {
+    if (!top || top.bottom) {
         return next;
     }
-    return setSort(next, field, ranks ? rankSort(top) : null);
+    if (!old || old.bottom) {
+        return sort ? next : setSort(next, field, rankSort(top));
+    }
+    return wroteSort(sort, old) ? setSort(next, field, rankSort(top)) : next;
 }
 
 /** The sort a Top N writes: by its value, largest first. */
