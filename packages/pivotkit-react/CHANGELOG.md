@@ -10,7 +10,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 - Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
   still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
-  The sort is stored in the view as any sort of the field and can be changed there
+  The sort is stored in the view as any sort of the field and can be changed there; Off takes it
+  away again
   ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 
 ## [0.16.1] - 2026-12-12

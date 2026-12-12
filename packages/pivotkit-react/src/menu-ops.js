@@ -178,22 +178,43 @@ export const textOn = (encoded, field) => (encoded.column(field)?.type === "stri
  * `ties` "all" keeps the items tied with the last one too; without it the previous filter's ties stay.
  * `previous` is the top filter being edited (the view's own entry); without it the field's top filters
  * are replaced. Another top filter of the field (a view may hold two) stays.
- * Top N on Rows or Columns also ranks the items it keeps: a field in its default order (no sort entry)
- * gets a sort by the same value, largest first, stored as any sort; a sort of its own stays (#1298).
- * When the value changes later, the sort Top N wrote (by the old value, largest first) follows it.
+ * Top N on Rows or Columns also ranks the items it keeps (#1298). A new Top N on a field in its
+ * default order (no sort entry) gets a sort by the same value, largest first, stored as any sort; a
+ * sort of its own stays. An edit of a Top N writes no sort, so one from a template keeps its order and
+ * "A to Z" set afterwards stays. The sort Top N wrote (its value, largest first) follows a new value,
+ * and goes with it when Top N is turned off or becomes Bottom N: the field is in its order again.
  */
 export function setTopFilter(view, field, top, previous) {
     const ties = top?.ties ?? previous?.ties;
     const entry = top ? { field, type: "top", count: top.count, bottom: Boolean(top.bottom), ...(top.by ? { by: top.by } : {}), ...(ties === "all" ? { ties: "all" } : {}) } : null;
     const next = previous ? replaceFilter(view, field, previous, entry) : replaceFilters(view, field, ["top"], entry ? [entry] : []);
-    if (!top || top.bottom || !axisOf(view, field)) {
+    if (!axisOf(view, field)) {
         return next;
     }
     const sort = sortOf(view, field);
     const old = previous ?? filtersOf(view, field).find((f) => f.type === "top");
-    // the sort Top N wrote: by its old value, largest first; it follows a new value
-    const written = sort && old && sort.by === "value" && sort.order === "desc" && !sort.column && (sort.value || old.by ? sameRef(sort.value, old.by) : true);
-    return !sort || written ? setSort(next, field, { by: "value", order: "desc", ...(top.by ? { value: top.by } : {}) }) : next;
+    const ranks = Boolean(top && !top.bottom);
+    if (!old || old.bottom) {
+        return ranks && !sort ? setSort(next, field, rankSort(top)) : next;
+    }
+    if (!wroteSort(sort, old)) {
+        return next;
+    }
+    return setSort(next, field, ranks ? rankSort(top) : null);
+}
+
+/** The sort a Top N writes: by its value, largest first. */
+const rankSort = (top) => ({ by: "value", order: "desc", ...(top.by ? { value: top.by } : {}) });
+
+/**
+ * True when a field's sort is the one a Top N wrote: by its value, largest first. A sort without a
+ * value means the first value, as a Top N without `by`. One the person set alike counts too.
+ */
+function wroteSort(sort, top) {
+    if (!sort || sort.by !== "value" || sort.order !== "desc" || sort.column) {
+        return false;
+    }
+    return sort.value || top.by ? sameRef(sort.value, top.by) : true;
 }
 
 /**

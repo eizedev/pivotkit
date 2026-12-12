@@ -140,9 +140,20 @@ test("Top N ranks the items it keeps by its value, largest first, unless the fie
     // a sort the person set stays
     const sorted = setSort(v, "Region", { by: "label", order: "desc" });
     assert.deepEqual(setTopFilter(sorted, "Region", { count: 2, bottom: false, by: units }).sort, sorted.sort);
-    // the sort stays when Top N changes or is turned off: the person changes it as any sort
+    // a new count keeps the sort; Off and Bottom N take the sort Top N wrote with them
     assert.deepEqual(setTopFilter(ranked, "Region", { count: 1, bottom: false, by: units }, ranked.filters[0]).sort, ranked.sort);
-    assert.deepEqual(setTopFilter(ranked, "Region", null).sort, ranked.sort);
+    assert.deepEqual(setTopFilter(ranked, "Region", null).sort, []);
+    assert.deepEqual(setTopFilter(ranked, "Region", { count: 2, bottom: true, by: units }, ranked.filters[0]).sort, []);
+    // so Off and a new Top N by another value rank by that value
+    const count1 = { field: "Units", agg: "count" };
+    assert.deepEqual(setTopFilter(setTopFilter(ranked, "Region", null), "Region", { count: 2, bottom: false, by: count1 }).sort, [{ field: "Region", by: "value", order: "desc", value: count1 }]);
+    // an edit writes no sort: a Top N from a template keeps its order, and A to Z set afterwards stays
+    const template = norm({ rows: ["Region"], values: [units], filters: [{ field: "Region", type: "top", count: 2, bottom: false, by: units }] });
+    assert.deepEqual(setTopFilter(template, "Region", { count: 3, bottom: false, by: units }, template.filters[0]).sort, []);
+    const aToZ = setSort(ranked, "Region", null);
+    assert.deepEqual(setTopFilter(aToZ, "Region", { count: 3, bottom: false, by: units }, aToZ.filters[0]).sort, []);
+    // a sort the person set otherwise stays on Off
+    assert.deepEqual(setTopFilter(sorted, "Region", null).sort, sorted.sort);
     // a new value: the sort Top N wrote follows it; a sort the person set by a value stays
     const count = { field: "Units", agg: "count" };
     assert.deepEqual(setTopFilter(ranked, "Region", { count: 2, bottom: false, by: count }, ranked.filters[0]).sort, [{ field: "Region", by: "value", order: "desc", value: count }]);
