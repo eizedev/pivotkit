@@ -163,7 +163,8 @@ After the merge:
 - Before approving on npm, read `.github/workflows/release.yml` at the tag. That version ran.
 - `publish` stages the tarball with provenance (`npm stage publish`).
 - Provenance comes from the workflow's `--provenance`, not from `publishConfig`.
-- Staging needs npm 11.15.0 or later. Trusted publishing needs Node 22.14.0 or later.
+- Staging needs npm 11.15.0 or later. Trusted publishing needs Node 22.14.0 or later. The pinned npm
+  states the Node versions it runs on in its `engines`; the `publish` job's `node-version` must meet them.
 - `publish` runs the npm version that `NPM_VERSION` pins in `.github/workflows/release.yml`.
   It installs npm only from a tarball whose integrity matches `NPM_INTEGRITY` there.
 - Raise npm as [step 2](#2-prepare-one-pull-request) says. Dependabot does not update the pin.
