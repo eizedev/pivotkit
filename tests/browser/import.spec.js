@@ -991,6 +991,10 @@ test("the playground with a loaded file: its name under Data, no start view or s
     await toolbar(page, "export");
     const [data] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-csv").click()]);
     expect(data.suggestedFilename()).toBe("quarter-data.csv");
+    // and so is the view file (#1389)
+    await toolbar(page, "views");
+    const [viewFile] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-view").click()]);
+    expect(viewFile.suggestedFilename()).toBe("quarter.pivotkit.json");
     // back to the data set: its name, its start and its views again
     await dataMenu(page);
     await page.getByTestId("back-to-original").click();

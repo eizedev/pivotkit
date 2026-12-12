@@ -5,7 +5,7 @@
  * what it knows (use-share-link.js: the share context), the menu its texts (with the menus' own).
  */
 
-import { toViewFile, viewFileName, viewFileText } from "pivotkit-core";
+import { toViewFile, viewFileName, viewFileText, withoutExtension } from "pivotkit-core";
 import { copyText, safeFileName, saveBlob } from "./files.js";
 import { fill } from "./labels.js";
 import { linkNow, loadCheck, loadLink, paramsText, readLinkParam, shareBase, viewFromObject, viewFromText, withLinkParam, withQuery } from "./share.js";
@@ -25,6 +25,7 @@ const here = () => (typeof location !== "undefined" ? location.href : undefined)
  * @property {string | null} viewName  the loaded view's name
  * @property {string | undefined} sourceId
  * @property {string | undefined} sourceName
+ * @property {string | null} loadedName  the loaded file's name (its file.name, uncut), null for the host's data
  * @property {Record<string, string> | undefined} sourceParams  the source's params the files and links carry (a loaded workbook's sheet)
  * @property {((made: { id?: string | null, sheet?: string | null }, name: string, file: object) => "switch" | "missing" | "none") | undefined} viaSheet
  *   a view file made on another sheet of the workbook shown: reads that sheet, then loads `file` on it ("switch" when that started)
@@ -77,8 +78,10 @@ export function shareActions(ctx, labels) {
             announce(ok ? labels.toastJsonCopied : labels.toastCopyFailed, ok ? undefined : { tone: "error" });
         },
         download: () => {
-            // "<name>.pivotkit.json": the view's name, else the data's, else the host's fileName
-            const file = viewFileName(viewName || sourceName || safeFileName(ctx.fileName));
+            // "<name>.pivotkit.json": the view's name, else the data's (a loaded file's without its
+            // extension: "quarter.csv" gives "quarter"), else the host's fileName
+            const dataName = ctx.loadedName !== null ? withoutExtension(ctx.loadedName) : sourceName;
+            const file = viewFileName(viewName || dataName || safeFileName(ctx.fileName));
             const blob = new Blob([viewFile()], { type: "application/json" });
             // the host sees the file first, as every export (kind "json"); false keeps it from the download
             if (ctx.onExport?.({ kind: "json", fileName: file, blob }) === false) {

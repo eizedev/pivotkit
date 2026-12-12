@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
+  stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed
