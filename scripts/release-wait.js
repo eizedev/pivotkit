@@ -1,19 +1,21 @@
 // Waits in a release job (release.yml's build, image.yml's publish) until what the release needs is
-// there, so a maintainer can push every tag of a round at once, right after the release pull request
-// is merged (RELEASING.md, "3. Tag"):
+// there, so a maintainer can push every tag of a round right after the release pull request is merged,
+// one after the other without waiting (RELEASING.md, "3. Tag"):
 //
-//   node scripts/release-wait.js ci [--minutes <n>]               a green push run of ci.yml for $GITHUB_SHA
-//   node scripts/release-wait.js published <workspace> [--minutes <n>]
-//                                                                 every own run-time dependency on npm at
-//                                                                 the version in this commit
+//   node scripts/release-wait.js ci [published <workspace>] [--minutes <n>]
 //
-// It asks again every minute and says in the log what it waits for. It fails at once when the wait
-// cannot end by itself: CI for the commit failed, a dependency still has unreleased CHANGELOG entries,
-// or the tag of a dependency is not on the repository after TAG_GRACE_MINUTES. It fails after
-// --minutes (default 60) too; the job then says what is missing, and a re-run of the job starts over.
-// A GitHub-hosted job ends after 6 hours, so the workflows keep the sum of their waits below that.
+// - ci: a green push run of ci.yml for $GITHUB_SHA.
+// - published <workspace>: every own run-time dependency of the workspace on npm at the version in
+//   this commit, that is, approved by a maintainer.
+// The waits run in that order and share the --minutes (default 60): a CI run that finishes early
+// leaves its time to the dependencies. It asks again every minute and says in the log what it waits
+// for, once per change; while a dependency is missing it also names the state of that dependency's own
+// release run. It fails at once when the wait cannot end by itself: CI for the commit failed or was
+// cancelled, a dependency still has unreleased CHANGELOG entries, or the tag of a dependency is not on
+// the repository after TAG_GRACE_MINUTES. When the time is up it fails and says what is missing; a
+// re-run of the job starts over. A GitHub-hosted job ends after 6 hours.
 //
-// ci needs GH_TOKEN (actions: read), GITHUB_REPOSITORY and GITHUB_SHA; published needs npm and git.
+// Needs GH_TOKEN (actions: read), GITHUB_REPOSITORY and GITHUB_SHA, npm and git.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -66,10 +68,16 @@ export function ciLook(runs, sha) {
     if (runs.some((run) => run.conclusion === "success")) return { done: true };
     const going = runs.filter((run) => run.status !== "completed");
     if (runs.length > 0 && going.length === 0) {
-        return { fail: `CI did not pass for ${sha} (${runs[0].conclusion}, ${runs[0].html_url ?? "ci.yml"}): re-run it, then this job` };
+        // a later push to main cancels it (ci.yml's concurrency): re-run that one, not a new one
+        return { fail: `CI did not pass for ${sha} (${runs[0].conclusion}, ${runs[0].html_url ?? "ci.yml"}): re-run that CI run, then this job` };
     }
     return { waiting: going.length > 0 ? `the CI run of ${sha} to finish` : `a CI run of ${sha} to start` };
 }
+
+/**
+ * The state of a release run, as the GitHub API lists it; null when there is none (yet).
+ * @typedef {{ status: string, conclusion: string | null, html_url?: string } | null} ReleaseRun
+ */
 
 /**
  * What a look at npm says for `name`'s own dependencies.
@@ -77,76 +85,127 @@ export function ciLook(runs, sha) {
  * @param {(file: string) => string} read
  * @param {import("./check-release.js").View} view
  * @param {(tag: string) => boolean} tagged  whether the repository has this tag
+ * @param {(tag: string) => ReleaseRun} run  the newest release run of this tag
  * @param {number} minute  minutes waited so far
  * @returns {Look}
  */
-export function publishedLook(name, read, view, tagged, minute) {
+export function publishedLook(name, read, view, tagged, run, minute) {
     const { problems, missing } = publishedProblems(name, read, view);
     if (problems.length === 0) return { done: true };
     // npm could not answer: ask again, as for a version not on npm yet
     if (missing.length === 0) return { waiting: problems.join("; ") };
-    const untagged = missing.map((dep) => `${dep.name}@${dep.version}`).filter((tag) => !tagged(tag));
+    const tags = missing.map((dep) => `${dep.name}@${dep.version}`);
+    const untagged = tags.filter((tag) => !tagged(tag));
     if (untagged.length > 0 && minute >= TAG_GRACE_MINUTES) {
         return { fail: `${untagged.join(", ")} ${untagged.length === 1 ? "is" : "are"} not tagged: push ${untagged.length === 1 ? "that tag" : "those tags"} too (RELEASING.md, "3. Tag")` };
     }
-    return { waiting: `${missing.map((dep) => `${dep.name} ${dep.version}`).join(", ")} on npm` };
+    // where each one is: a failed release run of a dependency does not end the wait, a re-run of it may
+    // still put it on npm, but the log says so
+    const states = tags.map((tag) => {
+        const state = run(tag);
+        if (!state) return `${tag} (no release run yet)`;
+        if (state.status !== "completed") return `${tag} (its release run is ${state.status.replace("_", " ")})`;
+        if (state.conclusion === "success") return `${tag} (staged, waits for approval on npm)`;
+        return `${tag} (its release run ended ${state.conclusion}: re-run it, ${state.html_url ?? "release.yml"})`;
+    });
+    return { waiting: `${states.join(", ")} on npm` };
 }
 
-/** The ci.yml push runs of a commit, from the GitHub API. */
+/** A GET of the GitHub API, as JSON. */
+async function github(path, token) {
+    const response = await fetch(`https://api.github.com/${path}`, { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path.split("?")[0]}`);
+    return response.json();
+}
+
+/** The ci.yml push runs of a commit. */
 async function ciRuns(repo, sha, token) {
-    const url = `https://api.github.com/repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=push&per_page=20`;
-    const response = await fetch(url, { headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" } });
-    if (!response.ok) throw new Error(`GitHub answered ${response.status} for the CI runs of ${sha}`);
-    return (await response.json()).workflow_runs;
+    return (await github(`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=push&per_page=20`, token)).workflow_runs;
+}
+
+/** The newest release.yml run of a tag (a tag's run lists the tag as its branch), or null. */
+async function releaseRun(repo, tag, token) {
+    return (await github(`repos/${repo}/actions/workflows/release.yml/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=1`, token)).workflow_runs[0] ?? null;
 }
 
 /** Whether the repository (origin) has the tag now: a tag pushed after the checkout counts too. */
 function tagged(tag) {
     try {
         return execFileSync("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim() !== "";
-    } catch {
+    } catch (e) {
         // git could not ask: not a reason to fail, the wait goes on
+        console.log(`git could not list the tag ${tag}: ${String(e.message).split("\n")[0]}`);
         return true;
     }
 }
 
+/**
+ * The waits the arguments name, in order, and the minutes they share; null for arguments it does not take.
+ * @param {string[]} args
+ * @returns {{ waits: { what: "ci" } | { what: "published", name: string }[], minutes: number } | null}
+ */
+export function parseArgs(args) {
+    const waits = [];
+    let minutes = 60;
+    for (let i = 0; i < args.length; i++) {
+        if (args[i] === "--minutes") {
+            minutes = Number(args[++i]);
+        } else if (args[i] === "ci" && !waits.some((w) => w.what === "ci")) {
+            waits.push({ what: "ci" });
+        } else if (args[i] === "published" && args[i + 1] && !args[i + 1].startsWith("-")) {
+            waits.push({ what: "published", name: args[++i] });
+        } else {
+            return null;
+        }
+    }
+    return waits.length > 0 && minutes > 0 ? { waits, minutes } : null;
+}
+
 if (isMain(import.meta.url)) {
-    const [what, ...rest] = process.argv.slice(2);
-    const at = rest.indexOf("--minutes");
-    const minutes = at === -1 ? 60 : Number(rest[at + 1]);
-    const name = rest.find((arg, i) => !arg.startsWith("--") && rest[i - 1] !== "--minutes");
-    if (!(minutes > 0) || (what !== "ci" && !(what === "published" && name))) {
-        console.error("usage: node scripts/release-wait.js ci [--minutes <n>] | published <workspace> [--minutes <n>]");
+    const args = parseArgs(process.argv.slice(2));
+    if (!args) {
+        console.error("usage: node scripts/release-wait.js ci [published <workspace>] [--minutes <n>]");
         process.exit(2);
     }
-    let look;
-    if (what === "ci") {
-        const { GH_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_SHA: sha } = process.env;
-        if (!token || !repo || !sha) {
-            console.error("release-wait.js ci needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA");
-            process.exit(2);
-        }
-        look = async () => {
-            try {
-                return ciLook(await ciRuns(repo, sha, token), sha);
-            } catch (e) {
-                // GitHub's answer could not be read: ask again
-                return { waiting: `GitHub to list the CI runs (${e.message})` };
+    const { GH_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_SHA: sha } = process.env;
+    if (!token || !repo || !sha) {
+        console.error("release-wait.js needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA");
+        process.exit(2);
+    }
+    const read = (file) => readFileSync(new URL(file, root), "utf8");
+    const deadline = Date.now() + args.minutes * 60_000;
+    for (const wait of args.waits) {
+        let look;
+        if (wait.what === "ci") {
+            look = async () => {
+                try {
+                    return ciLook(await ciRuns(repo, sha, token), sha);
+                } catch (e) {
+                    // GitHub's answer could not be read: ask again
+                    return { waiting: `GitHub to list the CI runs (${e.message})` };
+                }
+            };
+        } else {
+            // unreleased CHANGELOG entries do not go away by waiting
+            const unreleased = releaseProblems(wait.name, read);
+            if (unreleased.length > 0) {
+                for (const p of unreleased) console.error(p);
+                process.exit(1);
             }
-        };
-    } else {
-        const read = (file) => readFileSync(new URL(file, root), "utf8");
-        // unreleased CHANGELOG entries do not go away by waiting
-        const unreleased = releaseProblems(name, read);
-        if (unreleased.length > 0) {
-            for (const p of unreleased) console.error(p);
+            const runs = new Map();
+            look = async (minute) => {
+                // the dependencies' runs, read before the look (publishedLook is synchronous)
+                for (const dep of publishedProblems(wait.name, read, npmView).missing) {
+                    const tag = `${dep.name}@${dep.version}`;
+                    runs.set(tag, await releaseRun(repo, tag, token).catch(() => runs.get(tag) ?? null));
+                }
+                return publishedLook(wait.name, read, npmView, tagged, (tag) => runs.get(tag) ?? null, minute);
+            };
+        }
+        const result = await waitFor(look, { minutes: Math.max(0, (deadline - Date.now()) / 60_000) });
+        if (!result.ok) {
+            console.error(result.message);
             process.exit(1);
         }
-        look = (minute) => publishedLook(name, read, npmView, tagged, minute);
-    }
-    const result = await waitFor(look, { minutes });
-    if (!result.ok) {
-        console.error(result.message);
-        process.exit(1);
     }
 }

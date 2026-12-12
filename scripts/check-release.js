@@ -3,7 +3,8 @@
 // no entry under [Unreleased]; else the package was built and tested against code that npm does not
 // have yet, and would fail at import against the published version (#206). Release that package first.
 // With --published, each of them must also be on npm at the version in this repository (network), so
-// the publish order of RELEASING.md is kept.
+// the publish order of RELEASING.md is kept. release.yml runs it after scripts/release-wait.js, which
+// waits for that with the same checks.
 //
 //   node scripts/check-release.js pivotkit-react [--published]
 //

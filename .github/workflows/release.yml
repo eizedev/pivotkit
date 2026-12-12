@@ -34,8 +34,8 @@ jobs:
   build:
     if: vars.NPM_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
-    # up to 120 + 210 minutes of waiting (CI, then the dependencies on npm) and about 20 of work: a
-    # GitHub-hosted job ends after 360 minutes
+    # up to 330 minutes of waiting (CI, then the dependencies on npm) and the build's own work: a
+    # GitHub-hosted job ends after 360 minutes (tests/workflows.test.js checks the sum)
     timeout-minutes: 355
     permissions:
       contents: read
@@ -68,21 +68,17 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - name: The tagged commit is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$GITHUB_SHA is not on main"; exit 1; }
-      - name: CI passed for the tagged commit
+      - name: CI passed and own dependencies are released
         # a push run of ci.yml: only that one holds the browser matrix (browser.yml); a pull request
-        # run does not. A release needs its green run for this commit. The tags of a round are pushed
-        # right after the merge, so the job waits for that run (scripts/release-wait.js)
+        # run does not. A package of this repository it depends on has no unreleased CHANGELOG entry
+        # and is on npm at the version in this commit: else this one was tested against code npm does
+        # not have (#206). The tags of a round are pushed right after the merge, so the job waits for
+        # both, up to 330 minutes together (scripts/release-wait.js), then checks the dependencies once more
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/release-wait.js ci --minutes 120
-      - name: Own dependencies are released
-        # a package of this repository it depends on has no unreleased CHANGELOG entry and is on npm at
-        # the version in this commit: else this one was tested against code npm does not have (#206).
-        # The job waits until a maintainer approved each of them on npm, then checks once more
-        env:
           PACKAGE: ${{ steps.package.outputs.name }}
         run: |
-          node scripts/release-wait.js published "$PACKAGE" --minutes 210
+          node scripts/release-wait.js ci published "$PACKAGE" --minutes 330
           node scripts/check-release.js "$PACKAGE" --published
       - name: Install
         run: npm ci --no-audit --no-fund --ignore-scripts
