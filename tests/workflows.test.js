@@ -244,14 +244,16 @@ test("a pull request runs the browser matrix unless it changes only docs, Markdo
         if: "github.event_name == 'push'",
         uses: "./.github/workflows/browser.yml"
     });
-    // a pull request's run of ci.yml has no browser jobs: a release and the image take a push run only
+    // a pull request's run of ci.yml has no browser jobs: a release and the image take a push run only.
+    // Both wait for it through scripts/release-wait.js, whose test checks that only a green run counts
     for (const [file, job] of [["release.yml", "build"], ["image.yml", "publish"]]) {
-        const queries = jobOf(file, job).steps.flatMap(commandsOf).filter((line) => line.includes("actions/workflows/ci.yml/runs?"));
-        assert.equal(queries.length, 1, `${file}: one query for the CI run of the tagged commit`);
-        assert.match(queries[0], /[?&]event=push(&|")/, `${file} accepts a pull request's CI run, which has no browser tests`);
-        assert.match(queries[0], /[?&]status=success(&|")/, `${file} accepts a CI run that did not succeed`);
-        assert.match(queries[0], /[?&]head_sha=\$GITHUB_SHA(&|")/, `${file} accepts a CI run of another commit`);
+        const waits = jobOf(file, job).steps.flatMap(commandsOf).filter((line) => /^node scripts\/release-wait\.js ci\b/.test(line));
+        assert.equal(waits.length, 1, `${file}: one wait for the CI run of the tagged commit`);
     }
+    const query = /`https:\/\/api\.github\.com\/repos\/\$\{repo\}\/actions\/workflows\/ci\.yml\/runs\?([^`]*)`/.exec(readFileSync(new URL("../scripts/release-wait.js", import.meta.url), "utf8"))?.[1];
+    assert.ok(query, "scripts/release-wait.js asks for no ci.yml runs");
+    assert.match(query, /(^|&)event=push(&|$)/, "release-wait.js accepts a pull request's CI run, which has no browser tests");
+    assert.match(query, /(^|&)head_sha=\$\{sha\}(&|$)/, "release-wait.js accepts a CI run of another commit");
 });
 
 // what the browser jobs build, serve and test names no ignored path: a string such as "docs/x.md",

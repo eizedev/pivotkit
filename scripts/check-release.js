@@ -54,6 +54,46 @@ export function releaseProblems(name, read) {
     });
 }
 
+/**
+ * What npm answers for one version of a package: its version when it is published, else npm's error.
+ * @typedef {(name: string, version: string) => { version: string, error: string }} View
+ */
+
+/** Asks npm (`npm view <name>@<version> version`), over the network. @type {View} */
+export function npmView(name, version) {
+    try {
+        return { version: execFileSync("npm", ["view", `${name}@${version}`, "version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(), error: "" };
+    } catch (e) {
+        return { version: "", error: String(e.stderr ?? e.message) };
+    }
+}
+
+/**
+ * What stands against releasing `name` on npm: each own run-time dependency that npm does not have
+ * at the version in this repository. `missing` names those npm answered 404 for (not published yet),
+ * `problems` says what is wrong with each, also when npm could not tell.
+ * @param {string} name  a workspace
+ * @param {(file: string) => string} read  reads a file relative to the repository root
+ * @param {View} view
+ * @returns {{ problems: string[], missing: { name: string, version: string }[] }}
+ */
+export function publishedProblems(name, read, view) {
+    const problems = [];
+    const missing = [];
+    for (const dep of ownDependencies(name, read)) {
+        const { version } = JSON.parse(read(`packages/${dep}/package.json`));
+        const answer = view(dep, version);
+        if (answer.version === version) continue;
+        if (answer.error && !/E404/.test(answer.error)) {
+            problems.push(`${name}: npm could not tell whether ${dep} ${version} is published: ${answer.error.trim().split("\n")[0]}`);
+        } else {
+            missing.push({ name: dep, version });
+            problems.push(`${name} depends on ${dep} ${version}, which is not on npm: publish ${dep} first (RELEASING.md)`);
+        }
+    }
+    return { problems, missing };
+}
+
 if (isMain(import.meta.url)) {
     const name = process.argv[2];
     if (!name) {
@@ -63,22 +103,7 @@ if (isMain(import.meta.url)) {
     const read = (file) => readFileSync(new URL(file, root), "utf8");
     const problems = releaseProblems(name, read);
     if (process.argv.includes("--published")) {
-        for (const dep of ownDependencies(name, read)) {
-            const { version } = JSON.parse(read(`packages/${dep}/package.json`));
-            let published = "";
-            let error = "";
-            try {
-                published = execFileSync("npm", ["view", `${dep}@${version}`, "version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-            } catch (e) {
-                error = String(e.stderr ?? e.message);
-            }
-            if (published === version) continue;
-            if (error && !/E404/.test(error)) {
-                problems.push(`${name}: npm could not tell whether ${dep} ${version} is published: ${error.trim().split("\n")[0]}`);
-            } else {
-                problems.push(`${name} depends on ${dep} ${version}, which is not on npm: publish ${dep} first (RELEASING.md)`);
-            }
-        }
+        problems.push(...publishedProblems(name, read, npmView).problems);
     }
     for (const p of problems) console.error(p);
     process.exit(problems.length > 0 ? 1 : 0);
