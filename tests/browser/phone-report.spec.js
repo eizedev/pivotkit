@@ -117,6 +117,9 @@ test("a long press on a field at the bottom edge of the screen does not scroll t
     await touch("touchEnd");
 });
 
+// Guards the list's 32 px strip against a plain 5 % for every scroller, which left this finger 20 px
+// short of the list's strip. The code before #1290 passes it too (its 15 % reaches it): the drawer
+// tests above guard against that.
 test("on a touch tablet a finger at the field list's lower edge scrolls the list while it drags a field (#1290)", async ({ page, browserName }) => {
     // touch events through the DevTools protocol, which only Chromium has here
     test.skip(browserName !== "chromium", "touch sequence through CDP");
@@ -142,6 +145,44 @@ test("on a touch tablet a finger at the field list's lower edge scrolls the list
         await touch("touchMove", { x: from.x, y: from.y + ((to.y - from.y) * i) / 10 });
     }
     await expect(page.locator(".pk-overlay")).toHaveCount(1);
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await touch("touchEnd");
+});
+
+test("a finger over a short list low on the screen scrolls the list at its edge, never the page beyond 5 % (#1290)", async ({ page, browserName }) => {
+    // touch events through the DevTools protocol, which only Chromium has here
+    test.skip(browserName !== "chromium", "touch sequence through CDP");
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("?data=tickets&lang=en");
+    await page.locator('[data-testid="pivot-table"]').waitFor();
+    // a field list of 200 px low on the screen, on a page that can scroll: the list's strip of 32 px is
+    // 16 % of it, which as the page's threshold would scroll the page within 123 px of its edge
+    await page.addStyleTag({ content: "body { padding-bottom: 1200px } .pk-field-list { flex: none; height: 200px } .pk-panel-head { margin-top: 190px }" });
+    const list = page.getByTestId("field-list");
+    await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().height)).toBe(200);
+    const box = await list.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+    const grip = await page.locator(".pk-field .pk-handle").first().boundingBox();
+    const from = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+    const moveTo = async (a, b) => {
+        for (let i = 1; i <= 10; i++) {
+            await touch("touchMove", { x: a.x, y: a.y + ((b.y - a.y) * i) / 10 });
+        }
+    };
+    await touch("touchStart", from);
+    // a long press: longer than the touch sensor's delay
+    await page.waitForTimeout(600);
+    // in the list, 50 px above its lower edge and about 100 px above the screen's: nothing scrolls
+    const inside = { x: from.x, y: box.y + box.height - 50 };
+    await moveTo(from, inside);
+    await expect(page.locator(".pk-overlay")).toHaveCount(1);
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+    // in its strip: the list scrolls, the page stays
+    await moveTo(inside, { x: from.x, y: box.y + box.height - 16 });
     await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await touch("touchEnd");
