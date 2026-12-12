@@ -165,6 +165,9 @@ export const en = {
     by: "by {value}",
     filtered: "Filtered",
     filterSummary: "{shown} of {total}",
+    // a chip in Filters: what it keeps ("Year: 2025", "Region: 3 of 12"), or every item
+    filterKept: "{field}: {items}",
+    filterKeptAll: "all",
     /** a text the user typed or a name, quoted as the language quotes: a text condition, field names */
     quote: "“{text}”",
     filterTitle: "Filter {field}",

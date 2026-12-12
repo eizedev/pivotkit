@@ -34,3 +34,37 @@ for (const [lang, t] of [
         expect(await filterChips(page)).toEqual(["Product", "Month"]);
     });
 }
+
+// #1299: a chip in Filters names what it keeps when that is short, else how many of how many; a
+// filter that keeps everything says so. A click still opens its menu.
+test("a chip in Filters says what it keeps: its items when short, else how many, all when nothing is filtered", async ({ page }) => {
+    const view = {
+        rows: ["Region"],
+        filters: [
+            { field: "Channel", type: "in", items: ["Direct"] },
+            { field: "Product", type: "in", items: ["Gateway", "Sensor kit"] },
+            { field: "Country", type: "in", items: ["Norway", "Sweden", "Denmark", "Spain"] },
+            { field: "Category", type: "in", items: [], not: true, blanks: "include" }
+        ],
+        values: [{ field: "Revenue", agg: "sum" }]
+    };
+    for (const [lang, all, of, filtered] of [["en", "all", "of", "filtered"], ["de", "alle", "von", "gefiltert"]]) {
+        await page.goto(`?data=sales&lang=${lang}#pivot-playground=${encodeViewLink(view)}`);
+        await page.locator('[data-testid="pivot-table"]').waitFor();
+        const chip = (field) => page.getByTestId(`chip-menu-${field}`);
+        await expect(chip("Channel")).toHaveText("Channel: Direct");
+        await expect(chip("Product")).toHaveText("Product: Gateway, Sensor kit");
+        await expect(chip("Country")).toHaveText(`Country: 4 ${of} 15`);
+        await expect(chip("Category")).toHaveText(`Category: ${all}`);
+        // the whole of it is the chip's name too, with its state: the short text does not say it filters
+        await expect(chip("Channel")).toHaveAccessibleName(`Channel: Direct, ${filtered}`);
+        await expect(chip("Country")).toHaveAccessibleName(`Country: 4 ${of} 15, ${filtered}`);
+        await expect(chip("Category")).toHaveAccessibleName(`Category: ${all}`);
+        // on a desktop's narrow Filters shelf the field's name gives way: a count and "all" stay whole
+        const cut = await page.locator('[data-zone="filters"] .pk-chip-kept-whole').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+        expect(cut).toEqual([]);
+    }
+    // a click opens the field's menu, as before
+    await page.getByTestId("chip-menu-Channel").click();
+    await expect(page.getByTestId("topic-filter")).toBeVisible();
+});

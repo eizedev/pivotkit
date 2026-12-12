@@ -1343,6 +1343,25 @@
     flex: none;
 }
 
+/* a chip in Filters, "Year: 2025": the name gives way before what the chip keeps (zones.jsx KeptName),
+   down to its first letter and the "…" */
+.pk-chip-label .pk-chip-name-yields {
+    flex-shrink: 1000;
+    min-width: 1.6em;
+}
+
+.pk-chip-kept {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pk-chip-label .pk-chip-kept-whole {
+    flex: none;
+}
+
 .pk-chip-label .pk-badge-condition {
     /* the floor keeps a character or two and the "…"; a text shorter than the floor sits in the
        middle of its pill */

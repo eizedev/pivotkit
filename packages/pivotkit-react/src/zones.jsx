@@ -16,7 +16,7 @@ import React, { useCallback, useContext, useEffect, useId, useMemo, useRef, useS
 import { fieldLabel } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { MenuPanel } from "./lazy-menus.jsx";
-import { columnText, itemRuleText, layoutCount, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
+import { KEPT_ITEMS, columnText, itemRuleText, keptText, layoutCount, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
 import { useActiveDrag, useChip, useDropTarget } from "./dnd.jsx";
 import { Icon, TYPE_ICON, ZONE_ICON } from "./icons.jsx";
 import { InfoButton } from "./info.jsx";
@@ -26,7 +26,8 @@ import { useFits } from "./use-fits.js";
 import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, removeAt, selectedItems, sortOf, sourceOf } from "./view-ops.js";
 
 /**
- * What is set on a field: its item filter as "shown of total" (null without one), its rules on the
+ * What is set on a field: its item filter as "shown of total" with the labels of the items kept when
+ * they are few (null without one), its rules on the
  * items themselves in short ("last 5 years (2022–2026)", "from 2022"), its top N, its value condition
  * and its sort, for the chip's badges and its accessible name.
  * @param {any} view
@@ -41,13 +42,14 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits) {
     const compared = filtersOf(view, field, ["compare"]);
     // the items' labels: for "3 of 12", and a grouping's key in words ("from Mar 2025")
     const info = items.length || compared.length ? itemsOf(encoded, field, { view, locale, limits }) : null;
-    /** @type {{ shown: number, total: number } | null} */
+    const labelOf = (v) => info?.items.find((i) => i.value === v)?.label;
+    /** @type {{ shown: number, total: number, kept: string[] | null } | null} */
     let summary = null;
     if (items.length && info) {
         const all = info.items.map((i) => i.value);
-        summary = { shown: selectedItems(view, field, all).length, total: all.length };
+        const kept = selectedItems(view, field, all);
+        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null };
     }
-    const labelOf = (v) => info?.items.find((i) => i.value === v)?.label;
     const date = sourceType === "date";
     // the data's first and last date: a relative range says the data's share of it
     const span = date ? dateSpan(encoded, sourceOf(view, field)) : null;
@@ -64,13 +66,16 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits) {
  * What is set on a chip in words, for its accessible name: "filtered 3 of 4, Top 5, Sum of Revenue >
  * 1,000, sorted A to Z".
  */
-function stateWords(state, view, labels, locale) {
+function stateWords(state, view, labels, locale, kept) {
     if (!state) {
         return "";
     }
     const words = [];
-    if (state.summary) {
+    if (state.summary && !kept) {
         words.push(`${labels.stateFiltered} ${fill(labels.filterSummary, { shown: state.summary.shown.toLocaleString(locale), total: state.summary.total.toLocaleString(locale) })}`);
+    } else if (state.summary && state.summary.shown < state.summary.total) {
+        // the chip's text names what it keeps ("Channel: Direct"); the name still says it filters
+        words.push(labels.stateFiltered);
     }
     words.push(...state.rules);
     if (state.top) {
@@ -91,9 +96,9 @@ function stateWords(state, view, labels, locale) {
  * the chip's title and its accessible name, so the badges themselves are hidden from assistive
  * technology.
  */
-function Badges({ state, view, labels, locale }) {
+function Badges({ state, view, labels, locale, kept }) {
     const parts = [];
-    if (state.summary) {
+    if (state.summary && !kept) {
         const text = fill(labels.filterSummary, { shown: state.summary.shown.toLocaleString(locale), total: state.summary.total.toLocaleString(locale) });
         parts.push(
             <span key="filter" className="pk-chip-badge pk-badge-text" aria-hidden="true">
@@ -108,7 +113,7 @@ function Badges({ state, view, labels, locale }) {
         const more = state.rules.length - 1;
         parts.push(
             <span key="rules" className="pk-chip-badge pk-badge-text pk-badge-condition" data-testid="rule-badge" aria-hidden="true">
-                {state.summary ? null : <Icon name="filter" size={12} />}
+                {state.summary && !kept ? null : <Icon name="filter" size={12} />}
                 <span className="pk-badge-cut">{state.rules[0]}</span>
                 {more ? <span>{` +${more.toLocaleString(locale)}`}</span> : null}
             </span>
@@ -140,15 +145,37 @@ function Badges({ state, view, labels, locale }) {
     return parts.length ? <>{parts}</> : null;
 }
 
+/**
+ * A chip's name with what it keeps, "Year: 2025": the field's part gives way first when the chip is
+ * short of room; a count or "all" stays whole, as a badge does, and items by name are cut last
+ * (styles.css, .pk-chip-kept).
+ * @param {{ template: string, field: string, kept: { text: string, names: boolean } }} props  template: labels.filterKept
+ */
+function KeptName({ template, field, kept }) {
+    const [before, after = ""] = template.split("{items}");
+    const head = fill(before, { field });
+    // the space between the two goes with what the chip keeps: the label's gap shows it, its text keeps it
+    const space = head.length - head.trimEnd().length;
+    return (
+        <>
+            <span className="pk-chip-name pk-chip-name-yields">{head.trimEnd()}</span>
+            <span className={`pk-chip-kept${kept.names ? "" : " pk-chip-kept-whole"}`}>{`${head.slice(head.length - space)}${kept.text}${fill(after, { field })}`}</span>
+        </>
+    );
+}
+
 function Chip({ id, zone, index, count, field, text, title, typeName, view, types, labels, commit, onRemove, state, locale, defaultsOf, earlier, rangeOf, info, showInfo, encoded }) {
     const { setNodeRef, isDragging, style, handleProps } = useChip(id, { kind: "chip", zone, index, count, field, label: text, type: typeName });
-    const badges = state ? <Badges state={state} view={view} labels={labels} locale={locale} /> : null;
-    const words = stateWords(state, view, labels, locale);
+    // a chip in Filters names what it keeps in its own text, "Year: 2025" (#1299), instead of a badge
+    const kept = zone === "filters" && state ? keptText(state, labels, locale) : null;
+    const badges = state ? <Badges state={state} view={view} labels={labels} locale={locale} kept={kept} /> : null;
+    const words = stateWords(state, view, labels, locale, kept);
     // the chip in full, as its accessible name and, hovered anywhere, its tooltip: a badge cut to
     // "…" or a name cut by a narrow chip is whole there
     // `title`: the name with the years a date grouping combines, for the tooltip and screen readers
-    const full = title ?? text;
-    const name = words ? `${full}, ${words}` : title;
+    const withKept = (/** @type {string} */ field) => (kept ? fill(labels.filterKept, { field, items: kept.text }) : field);
+    const full = withKept(title ?? text);
+    const name = words ? `${full}, ${words}` : kept ? full : title;
     const remove = () => onRemove(zone, index, text);
     return (
         <li ref={setNodeRef} style={style} className={`pk-chip pk-chip-${zone}${zone === "filters" ? "" : " pk-zone-fill"}${isDragging ? " pk-dragging" : ""}`} data-chip={text}>
@@ -162,7 +189,7 @@ function Chip({ id, zone, index, count, field, text, title, typeName, view, type
                 label={fill(labels.fieldMenu, { field: text })}
                 text={
                     <>
-                        <span className="pk-chip-name">{text}</span>
+                        {kept ? <KeptName template={labels.filterKept} field={text} kept={kept} /> : <span className="pk-chip-name">{text}</span>}
                         {badges}
                     </>
                 }

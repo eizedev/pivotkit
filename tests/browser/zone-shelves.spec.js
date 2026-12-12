@@ -129,12 +129,14 @@ test.describe("+ Add in each zone", () => {
         await expect(menu.getByTestId("add-pick-Channel")).toBeFocused();
         await menu.getByTestId("add-pick-Channel").click();
         // one value off, then Apply
+        const values = await menu.locator(".pk-values .pk-value-label").allTextContents();
         const first = menu.locator(".pk-values input[type=checkbox]").first();
         await first.click();
         await menu.getByTestId("filter-apply").click();
         await expect(menu).toBeHidden();
         expect(await chips(page, "filters")).toEqual(["Channel"]);
-        await expect(page.locator('[data-zone="filters"] .pk-chip')).toContainText(/of/);
+        // the chip names the channels it keeps (#1299)
+        await expect(page.getByTestId("chip-menu-Channel")).toHaveText(`Channel: ${values.slice(1).map((v) => v.trim()).join(", ")}`);
         await expect(page.getByTestId("chip-menu-Channel")).toBeFocused();
         await expect(page.getByTestId("zones-status")).toHaveText("Channel added to Filters");
     });

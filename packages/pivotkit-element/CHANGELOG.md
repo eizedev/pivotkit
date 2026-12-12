@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- A chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
+  changelog ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Changed

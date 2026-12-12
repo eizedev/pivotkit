@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { LABELS, fill } from "../src/labels.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
-import { fieldAction, groupingName, layoutCount, layoutSummary, sortGlyph, sortText, valueLabel } from "../src/names.js";
+import { fieldAction, groupingName, keptText, layoutCount, layoutSummary, sortGlyph, sortText, valueLabel } from "../src/names.js";
 
 const en = LABELS.en;
 
@@ -107,4 +107,22 @@ test("a sort in words, and as the state after sorted, mid-sentence: lower case i
     assert.deepEqual(say(LABELS.de, true), ["größte Anzahl von Ticket zuerst", "kleinste Anzahl von Ticket zuerst", "eigene Reihenfolge", "eigene Reihenfolge, umgekehrt", "Z bis A"]);
     // the chip's name: "Team, sortiert größte Anzahl von Ticket zuerst"
     assert.equal(fill(LABELS.de.stateSorted, { order: say(LABELS.de, true)[0] }), "sortiert größte Anzahl von Ticket zuerst");
+});
+
+test("a chip in Filters names what it keeps when that is short, else how many; all when nothing filters it (#1299)", () => {
+    const en = LABELS.en;
+    const none = { summary: null, rules: [], top: null, condition: null };
+    assert.deepEqual(keptText(none, en, "en-US"), { text: "all", names: false });
+    assert.deepEqual(keptText(none, LABELS.de, "de-DE"), { text: "alle", names: false });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 1, total: 2, kept: ["2025"] } }, en, "en-US"), { text: "2025", names: true });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 4, kept: ["Nord", "Süd"] } }, en, "en-US"), { text: "Nord, Süd", names: true });
+    // too many items, or names too long for the chip: how many of how many
+    assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 12, kept: null } }, en, "en-US"), { text: "3 of 12", names: false });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 1200, kept: ["Northern Territory", "Western Australia"] } }, LABELS.de, "de-DE"), { text: "2 von 1.200", names: false });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 0, total: 12, kept: [] } }, en, "en-US"), { text: "0 of 12", names: false });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 3, kept: ["A", "B", "C"] } }, en, "en-US"), { text: "all", names: false }, "a pick that keeps every item");
+    // only a rule, a Top N or a value condition: their badges say it
+    assert.equal(keptText({ ...none, rules: ["last 5 years"] }, en, "en-US"), null);
+    assert.equal(keptText({ ...none, top: { count: 3 } }, en, "en-US"), null);
+    assert.equal(fill(en.filterKept, { field: "Year", items: keptText(none, en, "en-US")?.text }), "Year: all");
 });

@@ -121,6 +121,8 @@ export const de = {
     by: "nach {value}",
     filtered: "Gefiltert",
     filterSummary: "{shown} von {total}",
+    filterKept: "{field}: {items}",
+    filterKeptAll: "alle",
     quote: "„{text}“",
     filterTitle: "{field} filtern",
     condition: "Der Name …",

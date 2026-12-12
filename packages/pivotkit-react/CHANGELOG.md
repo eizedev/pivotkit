@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- A chip in Filters names what it keeps when that is short ("Year: 2025", "Region: North, South"),
+  else how many of how many ("Country: 4 of 15"), and one that keeps every item reads "Year: all",
+  in English and German. Before, it showed only its name until a filter was set, then a count. A
+  click still opens the field's menu ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed

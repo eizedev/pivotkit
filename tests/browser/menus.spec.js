@@ -242,7 +242,8 @@ test.describe("the field list's menu", () => {
         const first = await page.locator(".pk-filter-popover .pk-value-label").first().textContent();
         await onlyValue(page, first);
         await expect.poll(() => chips(page, "filters")).toEqual(["Product"]);
-        await expect(page.locator('[data-zone="filters"] .pk-badge-text')).toHaveText(/^1 of \d+$/);
+        // the chip in Filters names the one product it keeps (#1299)
+        await expect(page.getByTestId("chip-menu-Product")).toHaveText(`Product: ${first.trim()}`);
         // moved to Rows, it keeps the filter: one product row per region
         await page.locator('.pk-field[data-field="Product"] .pk-field-name').click();
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country", "Product"]);
@@ -261,17 +262,19 @@ test.describe("the field list's menu", () => {
         expect(await chips(page, "filters")).toEqual([]);
         await page.getByTestId("field-menu-Region").click();
         await addToFilters.click();
-        await onlyValue(page, await page.locator(".pk-filter-popover .pk-value-label").first().textContent());
+        const region = (await page.locator(".pk-filter-popover .pk-value-label").first().textContent()).trim();
+        await onlyValue(page, region);
         await expect.poll(() => chips(page, "filters")).toEqual(["Region"]);
         expect(await chips(page, "rows")).toEqual(["Country"]);
-        await expect(page.locator('[data-zone="filters"] .pk-badge-text')).toHaveText(/^1 of \d+$/);
+        // the chip in Filters names the one region it keeps (#1299)
+        await expect(page.getByTestId("chip-menu-Region")).toHaveText(`Region: ${region}`);
         // in Filters already: the entry opens its filter with the choice made, and Cancel keeps it
         await page.getByTestId("field-menu-Region").click();
         await addToFilters.click();
         await expect(page.locator(".pk-filter-popover").getByText(/^1 selected$/)).toBeVisible();
         await page.locator(".pk-filter-popover").getByRole("button", { name: "Cancel" }).click();
         expect(await chips(page, "filters")).toEqual(["Region"]);
-        await expect(page.locator('[data-zone="filters"] .pk-badge-text')).toHaveText(/^1 of \d+$/);
+        await expect(page.getByTestId("chip-menu-Region")).toHaveText(`Region: ${region}`);
     });
 
     test("the grip says it is dragged, and a click on it opens the field's menu", async ({ page }) => {
