@@ -27,25 +27,26 @@ concurrency:
   group: browser-${{ github.ref }}
   cancel-in-progress: true
 
+# The playground (examples/playground), the host pages and the web component's pages
+# (tests/browser/pages), on React 18 (the workspace's, as
+# PowerShell Universal provides it) and on React 19 (tests/react19, its own lock file). One job per
+# engine, shard and React version, so a failure names its engine. Shards keep each job's tests near
+# 8 minutes, half of its timeout: one Chromium or three WebKit shards ran up to 14.3 minutes (#627),
+# and the help's walk through every question (help.spec.js) took three shards past 15 (#919).
+# Playwright gives each shard the same number of tests, but the slow ones sit together (most of all
+# help.spec.js's walk, in every engine), so each engine's shards take
+# other shares of the test list: PWTEST_SHARD_WEIGHTS in the test step, in thousandths (#672). The
+# weights come from the test times of two CI runs (the list reporter's time per test, summed over
+# the test list as `npx playwright test --list --project=<engine>` orders it), the largest of both
+# runs and of React 18 and 19; check them again after larger test changes. The variable is Playwright's own but not in
+# its docs, so this is a workaround; tests/workflows.test.js checks that the installed Playwright
+# still reads it.
+# Playwright's own image carries the browsers and their system libraries, so nothing is installed
+# with apt. Its version must be the one of @playwright/test in package-lock.json; tests/workflows.test.js
+# checks that and this matrix.
 jobs:
   chromium:
-    # The playground (examples/playground), the host pages and the web component's pages
-    # (tests/browser/pages) in Chromium (this job; Firefox and WebKit in others), on React 18 (the workspace's, as
-    # PowerShell Universal provides it) and on React 19 (tests/react19, its own lock file). One job per
-    # engine, shard and React version, so a failure names its engine. Shards keep each job's tests near
-    # 8 minutes, half of its timeout: one Chromium or three WebKit shards ran up to 14.3 minutes (#627),
-    # and the help's walk through every question (help.spec.js) took three shards past 15 (#919).
-    # Playwright gives each shard the same number of tests, but the slow ones sit together (most of all
-    # help.spec.js's walk, in every engine), so each engine's shards take
-    # other shares of the test list: PWTEST_SHARD_WEIGHTS in the test step, in thousandths (#672). The
-    # weights come from the test times of two CI runs (the list reporter's time per test, summed over
-    # the test list as `npx playwright test --list --project=<engine>` orders it), the largest of both
-    # runs and of React 18 and 19; check them again after larger test changes. The variable is Playwright's own but not in
-    # its docs, so this is a workaround; tests/workflows.test.js checks that the installed Playwright
-    # still reads it.
-    # Playwright's own image carries the browsers and their system libraries, so nothing is installed
-    # with apt. Its version must be the one of @playwright/test in package-lock.json; tests/workflows.test.js
-    # checks that and this matrix.
+    # Chromium, on every call
     name: browser (${{ matrix.target.browser }} ${{ matrix.target.shard }}/${{ matrix.target.of }}, React ${{ matrix.react }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -106,8 +107,8 @@ jobs:
           retention-days: 14
 
   others:
-    # Firefox and WebKit, with the same container and steps (YAML anchors); on a pull request only with
-    # the label full-browser, since Chromium runs first and most failures show in every engine
+    # Firefox and WebKit, with the same container and steps (YAML anchors): on main always, on a pull
+    # request only with the label full-browser, since most failures show in every engine
     if: inputs.full
     name: browser (${{ matrix.target.browser }} ${{ matrix.target.shard }}/${{ matrix.target.of }}, React ${{ matrix.react }})
     runs-on: ubuntu-latest

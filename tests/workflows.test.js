@@ -259,13 +259,17 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
         needs: ["test", "changes"],
         if: "github.event_name == 'pull_request' && needs.changes.outputs.browser == 'true'",
         uses: "./.github/workflows/browser.yml",
-        with: { full: "${{ contains(github.event.pull_request.labels.*.name, 'full-browser') }}" }
+        with: { full: "${{ needs.changes.outputs.full == 'true' }}" }
     });
     const changes = jobOf("ci.yml", "changes");
     assert.equal(changes.if, "github.event_name == 'pull_request'");
     assert.deepEqual(changes.permissions, { contents: "read", "pull-requests": "read" });
     assert.equal(changes.steps.length, 1);
     assert.equal(changes.steps[0].env.IGNORED, BROWSER_IGNORED);
+    assert.deepEqual(Object.keys(changes.outputs).sort(), ["browser", "full"]);
+    const run = changes.steps[0].run;
+    assert.match(run, /previous_filename/, "a renamed file counts with its old name too");
+    assert.match(run, /pulls\/\$PR"? --jq '\.labels\[\]\.name'/, "the label is read when the job runs, so a re-run sees it");
     // a pull request's run of ci.yml has no full browser matrix: a release and the image take a push run only
     for (const [file, job] of [["release.yml", "build"], ["image.yml", "publish"]]) {
         const queries = jobOf(file, job).steps.flatMap(commandsOf).filter((line) => line.includes("actions/workflows/ci.yml/runs?"));
