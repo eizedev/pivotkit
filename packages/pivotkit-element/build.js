@@ -167,7 +167,7 @@ const BARREL_OFF = Object.freeze({
     report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n',
     late: 'export { chartThemeFrom } from "./chart-theme.js";\n',
     defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n',
-    write: 'export { toViewFile, viewFileText, viewFileName } from "./view-file-write.js";\n'
+    write: 'export { toViewFile, viewFileText, viewFileName, withoutExtension } from "./view-file-write.js";\n'
 });
 /** The lines only parts loaded on demand use: LATE_CORE and REPORT_CORE give them back. */
 const LATE_LINES = BARREL_OFF.late + BARREL_OFF.defaults + BARREL_OFF.write;
@@ -296,7 +296,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 170.6, chart: 264.9, export: 13.7, link: 7.5, menus: 63.8, texts: 9.1, unused: 6.5, import: 25.4, report: 30.3, template: 3, lang: 6.3, tips: 1.8, server: 8.5, help: 20.5, drag: 32.1 };
+export const SIZE_BUDGET_KIB = { initial: 170.7, chart: 264.9, export: 13.7, link: 7.5, menus: 63.9, texts: 9.1, unused: 6.5, import: 25.4, report: 30.3, template: 3, lang: 6.3, tips: 1.8, server: 8.5, help: 20.5, drag: 32.4 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),

@@ -730,7 +730,7 @@ result, the most important first.
   reaches the x, and the focus then goes to the next tip.
 
 More has "Show tips", "Show explanations" and "Show dismissed tips again". A screen reader hears
-new notes through a polite live region.
+the newest note once, without its buttons: through a polite live region, errors through an alert.
 
 The notes, in the order the report shows them, and when:
 

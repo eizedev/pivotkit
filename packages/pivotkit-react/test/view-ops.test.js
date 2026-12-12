@@ -129,6 +129,45 @@ test("label conditions and top N", () => {
     assert.deepEqual(setTopFilter(v, "Region", null).filters, []);
 });
 
+test("Top N ranks the items it keeps by its value, largest first, unless the field has a sort of its own (#1298)", () => {
+    const units = { field: "Units", agg: "sum" };
+    const v = norm({ rows: ["Region"], values: [units] });
+    const regions = (view) => computePivot(data, norm(view)).rowRoot.children.map((n) => n.key);
+    // North 3, South 7, West 1: Top 2 keeps South and North, largest first, not A to Z
+    const ranked = setTopFilter(v, "Region", { count: 2, bottom: false, by: units });
+    assert.deepEqual(regions(ranked), ["South", "North"]);
+    assert.deepEqual(ranked.sort, [{ field: "Region", by: "value", order: "desc", value: units }], "stored as any sort");
+    // a sort the person set stays
+    const sorted = setSort(v, "Region", { by: "label", order: "desc" });
+    assert.deepEqual(setTopFilter(sorted, "Region", { count: 2, bottom: false, by: units }).sort, sorted.sort);
+    // a new count, Off and Bottom N keep the sort: it is an ordinary sort, the person's alike too
+    assert.deepEqual(setTopFilter(ranked, "Region", { count: 1, bottom: false, by: units }, ranked.filters[0]).sort, ranked.sort);
+    assert.deepEqual(setTopFilter(ranked, "Region", null).sort, ranked.sort);
+    assert.deepEqual(setTopFilter(ranked, "Region", { count: 2, bottom: true, by: units }, ranked.filters[0]).sort, ranked.sort);
+    const ownLargest = setSort(v, "Region", { by: "value", order: "desc", value: units });
+    assert.deepEqual(setTopFilter(setTopFilter(ownLargest, "Region", { count: 2, bottom: false, by: units }), "Region", null).sort, ownLargest.sort);
+    // Bottom N turned into Top N sorts as Top N turned on
+    const bottom = setTopFilter(v, "Region", { count: 2, bottom: true, by: units });
+    assert.deepEqual(setTopFilter(bottom, "Region", { count: 2, bottom: false, by: units }, bottom.filters[0]).sort, ranked.sort);
+    // an edit writes no sort: a Top N from a template keeps its order, and A to Z set afterwards stays
+    const template = norm({ rows: ["Region"], values: [units], filters: [{ field: "Region", type: "top", count: 2, bottom: false, by: units }] });
+    assert.deepEqual(setTopFilter(template, "Region", { count: 3, bottom: false, by: units }, template.filters[0]).sort, []);
+    const aToZ = setSort(ranked, "Region", null);
+    assert.deepEqual(setTopFilter(aToZ, "Region", { count: 3, bottom: false, by: units }, aToZ.filters[0]).sort, []);
+    // a sort the person set otherwise stays on Off
+    assert.deepEqual(setTopFilter(sorted, "Region", null).sort, sorted.sort);
+    // a new value: the sort Top N wrote follows it; a sort the person set by a value stays
+    const count = { field: "Units", agg: "count" };
+    assert.deepEqual(setTopFilter(ranked, "Region", { count: 2, bottom: false, by: count }, ranked.filters[0]).sort, [{ field: "Region", by: "value", order: "desc", value: count }]);
+    const ascending = setSort(ranked, "Region", { by: "value", order: "asc", value: units });
+    assert.deepEqual(setTopFilter(ascending, "Region", { count: 2, bottom: false, by: count }, ascending.filters[0]).sort, ascending.sort);
+    const byOther = setSort(ranked, "Region", { by: "value", order: "desc", value: { field: "Units", agg: "max" } });
+    assert.deepEqual(setTopFilter(byOther, "Region", { count: 2, bottom: false, by: count }, byOther.filters[0]).sort, byOther.sort);
+    // Bottom N and a field outside Rows and Columns get no sort
+    assert.deepEqual(setTopFilter(v, "Region", { count: 2, bottom: true, by: units }).sort, []);
+    assert.deepEqual(setTopFilter(norm({ filters: [{ field: "Region", type: "in", items: [], not: true }], values: [units] }), "Region", { count: 2, bottom: false, by: units }).sort, []);
+});
+
 test("sort, values, collapse, chart", () => {
     let v = norm({ rows: ["Region", "Product"], values: [{ field: "Units", agg: "sum" }] });
     v = setSort(v, "Region", { by: "value", order: "desc", value: { field: "Units", agg: "sum" } });
