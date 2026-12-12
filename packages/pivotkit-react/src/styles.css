@@ -4075,6 +4075,12 @@
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
+@media (forced-colors: none) {
+    .pk-root [data-pk-guided]:focus-visible {
+        outline: none;
+    }
+}
+
 /* the same ring over an element of the host page that an own question's "Show me" marks
    (help-guide.jsx): the report's styles do not reach the page, so it is drawn in the report's layer */
 .pk-guide-ring {
