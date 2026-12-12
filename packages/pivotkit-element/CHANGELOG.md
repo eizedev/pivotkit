@@ -17,11 +17,16 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - The first load's size budget is 170.7 KiB gzip (was 170.6 KiB): CI measured this change's live
   regions just over 170.6 KiB ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- The drag and drop group's size budget is 32.4 KiB gzip (was 32.1 KiB): a touch drag's own edges
+  for scrolling bring it just over 32.3 KiB, as CI measures it
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
 
 ### Fixed
 
 - A screen reader hears the newest status note once, its words alone. See pivotkit-react's
   changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. See
+  pivotkit-react's changelog ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
 
 ## [0.16.1] - 2026-12-12
 
