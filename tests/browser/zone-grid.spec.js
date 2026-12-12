@@ -213,6 +213,25 @@ test("1440: the skeleton's places of the zones take the same 2×2 grid", async (
     for (const place of b) expect(Math.abs(place.w - b[0].w)).toBeLessThan(0.5);
 });
 
+for (const [width, size] of [
+    [1440, "wide"],
+    [800, "medium"]
+]) {
+    test(`${width}: the skeleton's field list is as wide as the report's (#1268)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.clock.install();
+        await page.goto("pages/host.html?loading");
+        await expect(page.getByTestId("skeleton")).toBeVisible();
+        await expect(page.locator(".pk-root").first()).toHaveAttribute("data-pk-size", size);
+        const skeleton = await page.locator(".pk-skel-panel").evaluate((el) => el.getBoundingClientRect().width);
+        await page.clock.runFor(1000);
+        await expect(page.getByTestId("skeleton")).toHaveCount(0);
+        await expect(page.locator(".pk-root").first()).toHaveAttribute("data-pk-size", size);
+        const report = await page.locator(".pk-panel-slot").first().evaluate((el) => el.getBoundingClientRect().width);
+        expect(Math.abs(skeleton - report)).toBeLessThan(0.5);
+    });
+}
+
 /** The skeleton at 390 px on the host page, held on the page's clock: its frame, main column, toolbar and zone places. */
 async function phoneSkeleton(page, query) {
     await page.setViewportSize({ width: 390, height: 844 });

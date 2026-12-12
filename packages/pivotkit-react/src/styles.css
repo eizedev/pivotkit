@@ -546,14 +546,20 @@
     overflow: hidden;
     overflow: clip;
     border-radius: calc(var(--pk-radius) - 1px);
-    display: grid;
-    grid-template-columns: var(--pk-panel-w) minmax(0, 1fr);
-    flex: 1;
     min-height: 0;
 }
 
-/* medium: the field list at most 284 px wide; derived here, so --pk-panel-w stays the host's token */
-.pk-root[data-pk-size="medium"] .pk-layout {
+/* the skeleton too, so the field list's place does not jump when the report loads */
+.pk-layout,
+.pk-skel-layout {
+    display: grid;
+    grid-template-columns: var(--pk-panel-w) minmax(0, 1fr);
+    flex: 1;
+}
+
+/* medium: the field list at most 284 px wide, and the skeleton's place for it; derived here, so
+   --pk-panel-w stays the host's token */
+.pk-root[data-pk-size="medium"] :is(.pk-layout, .pk-skel-layout) {
     grid-template-columns: min(var(--pk-panel-w), 284px) minmax(0, 1fr);
 }
 
@@ -4388,7 +4394,7 @@
 
 /* ---- narrow: field list as a drawer, zones stacked ---- */
 
-.pk-root[data-pk-size="narrow"] .pk-layout {
+.pk-root[data-pk-size="narrow"] :is(.pk-layout, .pk-skel-layout) {
     grid-template-columns: minmax(0, 1fr);
 }
 
@@ -4599,8 +4605,6 @@
 }
 
 .pk-skel-layout {
-    display: flex;
-    flex: 1;
     min-width: 0;
 }
 
@@ -4608,7 +4612,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: var(--pk-panel-w);
     padding: 16px 14px;
     border-right: 1px solid var(--pk-border);
     background: var(--pk-surface-2);
