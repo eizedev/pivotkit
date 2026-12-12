@@ -428,6 +428,23 @@ test("render: a chart view as xlsx warns that the workbook holds the table; --st
     assert.doesNotMatch(table.stderr, /chartNotInXlsx/);
 });
 
+test("render --numbers shown warns about the values it writes as 0 that are not 0 (#662)", async () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, "t.csv"), "Region,Sales\nNorth,0.001\nEast,0.002\nSouth,2.5\n");
+    const layout = ["render", "t.csv", "--rows", "Region", "--values", "sum:Sales"];
+    for (const format of ["csv", "json"]) {
+        const shown = await run([...layout, "-f", format, "--numbers", "shown"], { cwd: dir });
+        assert.equal(shown.code, 0, shown.stderr);
+        assert.match(shown.stderr, /2 values are written as 0 though they are not 0, at the decimals the view shows: --numbers full writes all digits/);
+        const full = await run([...layout, "-f", format, "--numbers", "full"], { cwd: dir });
+        assert.equal(full.code, 0, full.stderr);
+        assert.doesNotMatch(full.stderr, /written as 0/);
+    }
+    writeFileSync(join(dir, "one.csv"), "Region,Sales\nNorth,0.001\nSouth,2.5\n");
+    const one = await run(["render", "one.csv", "--rows", "Region", "--values", "sum:Sales", "-f", "csv", "--numbers", "shown"], { cwd: dir });
+    assert.match(one.stderr, /1 value is written as 0 though it is not 0/);
+});
+
 test("render --numbers shown|full and --flat-header: csv and json as a server writes them (#553)", async () => {
     const dir = tempDir();
     writeFileSync(join(dir, "t.csv"), "Region,Channel,Sales\nNorth,Web,0.1\nNorth,Web,0.2\nNorth,Shop,1.23456\nSouth,Web,2.5\n");
