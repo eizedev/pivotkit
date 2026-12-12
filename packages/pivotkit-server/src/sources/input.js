@@ -2,9 +2,11 @@
  * The input a source-taking operation takes beyond pivotkit-report's table: `params` (values for a
  * source's parameters) and `data` (a table sent in the request, with source "inline:"). An extra input
  * is offered on a surface (MCP, REST and its OpenAPI document) only when the server's configuration
- * uses it, decided once at start (offersOf), so the schemas of a server without parameters stay as
- * they are. present() takes the extras out before the operation runs (withoutExtras), since the
- * operation's own schema refuses unknown keys.
+ * uses it, decided once at start (offersOf), so REST's schemas of a server without parameters stay as
+ * they are. MCP declares `params` on every tool that takes a source (pivotkit-mcp's inputSchemaOf);
+ * where no source takes any, checkParamsOffered answers the call, as it answers REST's request.
+ * present() takes the extras out before the operation runs (withoutExtras), since the operation's
+ * own schema refuses unknown keys.
  */
 
 import { OPERATIONS, OperationError } from "pivotkit-report/operations";
