@@ -7,7 +7,9 @@ A maintainer approves the staged version with two-factor authentication. Then it
 
 ## Publish order
 
-Release packages in this order. It follows their run-time dependencies.
+Release packages in this order. It follows their run-time dependencies. The tags are pushed
+together ([step 3](#3-tag)); the order is the one in which their versions are staged and approved
+on npm, since each `build` job waits for the packages it depends on.
 
 1. `pivotkit-core` - no pivotkit dependency
 2. `pivotkit-xlsx` - core
@@ -109,7 +111,7 @@ Before the merge:
 
 After the merge:
 
-- [ ] 3. CI green on the merge commit; tags pushed one at a time, in publish order
+- [ ] 3. All tags of the round pushed right after the merge, one push each; one Release run per tag
 - [ ] 4. Each package approved on npm
 - [ ] 5. GitHub releases with contributors, then the round's discussion; entry pages looked at
 - [ ] Image approved after pivotkit-server and pivotkit-mcp
@@ -117,21 +119,27 @@ After the merge:
 
 ### 3. Tag
 
-- Wait for CI on main. The `build` job needs a green CI run of the push to main for the tagged commit.
-  A CI run that is still going or that someone cancelled fails it: re-run the job once CI is green.
-  Check it before you tag: `gh api "repos/eizedev/pivotkit/actions/workflows/ci.yml/runs?head_sha=<sha>&event=push&status=success" --jq .total_count`
-  must print more than 0. GitHub's search can lag behind a finished run: when it prints 0 although
-  Actions shows the run green, wait and ask again before you tag, or re-run the failed `build` job later.
-- Tag the merge commit with an annotated tag: `git tag -a <package>@<version> -m "<package> <version>" <sha>`.
-- Push one tag at a time, in publish order. Push the next only after the previous one is live.
-- Push the pivotkit-server tag right after the release pull request is merged. The docs site deploys
-  on every push to main, and `docs/getting-started/server-in-5-minutes.md` and
-  `docs/getting-started/kubernetes.md` link files at the tag `pivotkit-server@<version>`. Until the
-  tag exists, those links fail.
-- The `build` job runs `scripts/check-release.js --published`. It fails when:
-  - a dependency of this repository still has `[Unreleased]` entries, or
-  - that dependency is not on npm at this commit's version.
-- After such a failure, publish the dependency and re-run the job.
+- Tag the merge commit with annotated tags, one per package of the round:
+  `git tag -a <package>@<version> -m "<package> <version>" <sha>`.
+- Push all tags of the round right after the release pull request is merged, one push per tag,
+  without waiting in between: `for t in <package>@<version> ...; do git push origin "$t"; done`.
+  GitHub creates no event for tags when more than three are pushed at once, so a single push of a
+  whole round starts no release runs. Check in Actions that each tag has its run of "Release".
+- Push the pivotkit-server tag with the others: the docs site deploys on every push to main, and
+  `docs/getting-started/server-in-5-minutes.md` and `docs/getting-started/kubernetes.md` link files at
+  the tag `pivotkit-server@<version>`. Until the tag exists, those links fail.
+- Each tag's `build` job waits (`scripts/release-wait.js`), up to 330 minutes in all, and says in its
+  log what it waits for:
+  - for the green CI run of the push to main for the tagged commit. A CI run that failed or was
+    cancelled ends the wait: re-run that CI run, then the job.
+  - until every package of this repository that it depends on is live on npm at the version in this
+    commit, that is, until you approved it ([step 4](#4-approve-on-npm)). The log names the state of
+    each one's release run.
+- The wait fails at once when a dependency still has `[Unreleased]` entries in its CHANGELOG. It fails
+  when the tag of a dependency it waits for is still not on the repository 15 minutes after the job
+  began to wait for the dependencies. After the wait,
+  `scripts/check-release.js --published` checks the dependencies once more.
+- When the time runs out, the job says what is missing: approve that, then re-run the job.
 
 ### 4. Approve on npm
 
@@ -173,8 +181,12 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
 - You can also approve on npmjs.com, account settings, tab Staged Packages.
 - No workflow token can approve. An unapproved version never goes live.
 - After approval, `npm view <package>@<version> dist.integrity` shows the integrity from the summary.
-- If nobody approves it, the next tag's `check-release.js --published` fails. The GitHub release waits too.
-- Approve pivotkit-server promptly. Then push, and approve, pivotkit-mcp right away. Approve the
+- If nobody approves it, the `build` job of each tag that depends on it waits, then fails. The GitHub release waits too.
+- Approve each package as soon as it is staged. A full round is five levels deep: core and element;
+  xlsx and report; react and node; cli and server; mcp. Each level stages only after the one before
+  is approved and its own build has run. The last package's job gives up 330 minutes after it began
+  to wait.
+- Approve pivotkit-server promptly, then pivotkit-mcp as soon as it is staged. Approve the
   image after both ([below](#the-container-image)).
 
 ### 5. GitHub release
@@ -218,6 +230,7 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
   to ghcr: `<version>`, `<major>.<minor>` and `latest`, for example `0.2.0`, `0.2` and `latest`.
 - Approve it after pivotkit-server and pivotkit-mcp are approved on npm. Else the image holds
   versions npm does not offer yet.
+- Approved, it waits for the green CI run of the tagged commit, as the release's `build` job does.
 - It builds for linux/amd64 and linux/arm64.
 - It attaches provenance and an SBOM and signs with cosign, keyless.
 - Pull requests build and smoke-test it without pushing.

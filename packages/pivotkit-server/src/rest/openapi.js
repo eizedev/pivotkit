@@ -258,7 +258,8 @@ export function openApiDocument(options = {}) {
     }
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
-        // 502 on every route that reads a source; test/openapi.test.js checks it against the answers
+        // reading's problems (READ_STATUSES: 422, 502, 504) on every route that reads a source;
+        // test/openapi.test.js checks the 502s against the answers
         const errors = withoutUnread(route, route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504]);
         const okContent =
             route.answer === "file"
