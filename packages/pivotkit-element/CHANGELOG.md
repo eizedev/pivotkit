@@ -8,6 +8,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- Top N also sorts the items it keeps by its value, largest first, when the field is still in its
+  default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+- The drag and drop group's size budget is 32.4 KiB gzip (was 32.1 KiB): a touch drag's own edges
+  for scrolling bring it just over 32.3 KiB, as CI measures it
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
+
 ### Fixed
 
 - On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. See
