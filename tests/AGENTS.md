@@ -71,7 +71,7 @@ npm run bench:browser                                     # benchmark, 100k to 1
 - `chart/report.js` mounts a report on the host page (`mountReport`, with `legacy` under React 18's `ReactDOM.render` as PowerShell Universal mounts it), waits for its chart (`chartOf`) and finds where ECharts drew its marks.
   `labels.spec.js` mounts a report of its own: its view is controlled (`view`, not `defaultView`).
 - A test that measures layout waits until the layout has settled.
-  `animationsSettled(page)` in `fixtures.js` waits until no animation runs.
+  `animationsSettled(page)` in `fixtures.js` waits until the page lists no animation in any state, one that repeats forever (a spinner) aside.
 - A test waits for a file chooser with `nextFileChooser(page)` from `import-helpers.js`, not `page.waitForEvent`.
   It keeps Firefox from opening the native picker on the second pick.
 - A mouse drag waits until its target shows it takes the drop, then releases. `drag()` in `fixtures.js` does this.
