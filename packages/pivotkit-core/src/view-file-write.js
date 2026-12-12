@@ -74,6 +74,17 @@ export function viewFileText(file) {
 }
 
 /**
+ * A loaded file's name without its extension, for the names of files made from it: "quarter.csv"
+ * gives "quarter". Only a short last part counts as an extension (a dot and 1 to 5 Latin letters or
+ * digits), so "Q1 v2.5 report" stays as it is. Only for a file's name: a view's or a source's own
+ * name ("orders.v2") is not a file name.
+ * @param {unknown} name
+ */
+export function withoutExtension(name) {
+    return typeof name === "string" ? name.replace(/\.[a-z0-9]{1,5}$/i, "") : "";
+}
+
+/**
  * The suggested file name of a view file: "<slug>.pivotkit.json" ("Revenue by region" ->
  * "revenue-by-region.pivotkit.json"), "view.pivotkit.json" when no letter or digit is left.
  * @param {unknown} name
