@@ -1,6 +1,6 @@
 {
   "name": "pivotkit-node",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Internal to pivotkit: the Node.js file handling, REST contract and network readings that the pivotkit command line and pivotkit-server share. Use pivotkit-cli/files and pivotkit-cli/rest instead.",
   "license": "MIT",
   "author": "eizedev <oss@eize.dev>",
