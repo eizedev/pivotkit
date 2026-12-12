@@ -61,9 +61,10 @@ function watchSize(el, { fit, checkLow, hold, setSize, setMeasuredShort, setShor
     // stays where the drag started, or drops to the page with the dragged chip). It lasts until the
     // user moves the pointer, presses or moves the focus: then those say where they are.
     let dropped = false;
-    // the work area: the zones' section and the Fields list (open, a rail or the phone's drawer),
-    // where the next field comes from, so a series of drags never folds the zones between them
-    const work = () => [el.querySelector(".pk-zone-section"), el.querySelector(".pk-panel")];
+    // the work area: the zones' section and the Fields list (open, a rail or the phone's drawer, and
+    // the toolbar's Fields button that opens the drawer), where the next field comes from, so a
+    // series of drags never folds the zones between them
+    const work = () => [el.querySelector(".pk-zone-section"), el.querySelector(".pk-panel"), el.querySelector('[data-pk-opener="fields"]')];
     const inArea = (/** @type {EventTarget | null} */ t) => t instanceof Node && Boolean(work().some((part) => part?.contains(t)) || el.querySelector(".pk-layer")?.contains(t));
     const note = (/** @type {Event} */ e) => {
         lastInArea = inArea(e.composedPath()[0] ?? e.target);
@@ -82,6 +83,8 @@ function watchSize(el, { fit, checkLow, hold, setSize, setMeasuredShort, setShor
         LEAVE_EVENTS.forEach((type) => doc.addEventListener(type, moved, true));
         setMeasuredShort(false);
         setShort(false);
+        // waits from now (busy), so the check runs once the user leaves, though the box may not change
+        checkLow.current();
     };
     const busy = () => {
         const section = el.querySelector(".pk-zone-section");
