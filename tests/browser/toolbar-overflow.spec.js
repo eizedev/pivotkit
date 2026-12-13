@@ -136,3 +136,53 @@ test("showing the chart and picking another chart type never moves a toolbar but
     await settled(page);
     expect((await toolbarState(page, WITH_DATA)).shown).toEqual(before);
 });
+
+/** Where the help's button ends and where the toolbar's content ends (px), and whether it is on one line. */
+function helpAtEnd(page) {
+    return page.locator(".pk-toolbar").evaluate((bar) => {
+        const style = getComputedStyle(bar);
+        const middles = [...bar.children].filter((e) => e.getClientRects().length && !e.classList.contains("pk-grow")).map((e) => {
+            const r = e.getBoundingClientRect();
+            return r.top + r.height / 2;
+        });
+        const help = bar.querySelector('[data-testid="help"]');
+        return {
+            moved: Number(bar.dataset.overflow),
+            helpShort: !help.querySelector(".pk-btn-text"),
+            helpEnd: help.getBoundingClientRect().right,
+            barEnd: bar.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
+            oneLine: Math.max(...middles) - Math.min(...middles) < 4
+        };
+    });
+}
+
+test("with every button in More and one line enough, the help's button stays at the right end; two lines only where one is not enough (#1413)", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto("?data=sales&lang=en");
+    await settled(page);
+    const movable = Object.keys(WITH_DATA).length;
+    // the widest window at which Data, Start over and Views are all in More and the help shows its "?"
+    // alone: found by narrowing, as the texts' widths differ between machines
+    let found = null;
+    for (let width = 1000; width >= 300 && !found; width -= 8) {
+        await page.setViewportSize({ width, height: 900 });
+        await settled(page);
+        const s = await helpAtEnd(page);
+        if (s.moved === movable && s.helpShort) found = { width, s };
+    }
+    expect(found, "a width with every button in More").not.toBeNull();
+    const at = `${found.width} px`;
+    expect(found.s.oneLine, `${at}: one line`).toBe(true);
+    expect(found.s.barEnd - found.s.helpEnd, `${at}: the help's button at the right end`).toBeLessThan(2);
+    // a phone: the toolbar does not fit even so and takes two lines
+    await page.setViewportSize({ width: 390, height: 900 });
+    await settled(page);
+    expect((await helpAtEnd(page)).oneLine, "390 px: two lines").toBe(false);
+    // and back: one line again, the help's button at the right end
+    await page.setViewportSize({ width: found.width, height: 900 });
+    await settled(page);
+    const back = await helpAtEnd(page);
+    expect(back.oneLine, `${at} again: one line`).toBe(true);
+    expect(back.barEnd - back.helpEnd, `${at} again: the help's button at the right end`).toBeLessThan(2);
+});

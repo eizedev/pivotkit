@@ -115,7 +115,10 @@ function measuredRoom(el, texts, alone) {
  * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
  * the texts (another language) waits until it closes, so an open menu keeps its button, its place
  * and its focus. (A panel opened from "More" is not held: it closes when its button fits again.)
- * @returns {{ hidden: string[], short: boolean }}
+ * `wrap`: everything that can move is in "More", the help's button is short, and the toolbar still
+ * does not fit on one line (the name of a loaded view keeps its least width): two lines. Measured on
+ * one line once per decision, then kept until the next one (on two lines it fits by itself).
+ * @returns {{ hidden: string[], short: boolean, wrap: boolean }}
  */
 function useOverflow(ref, key, narrow, present, texts, help) {
     const [decided, setDecided] = useState(/** @type {{ hidden: string[], short: boolean }} */ ({ hidden: [], short: false }));
@@ -123,6 +126,8 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     // short first, then those shown, in the order
     const [extra, setExtra] = useState(0);
     const [measure, setMeasure] = useState(0);
+    // the decision (`measure`) at which the toolbar did not fit with nothing left to move: two lines
+    const [wrapAt, setWrapAt] = useState(-1);
     const [lastKey, setLastKey] = useState(key);
     const latest = useRef({ texts, present, help });
     // a decision that waits for an open menu to close
@@ -189,11 +194,15 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     const more = shown.slice(0, Math.max(0, extra - shortStep));
     useIsoLayoutEffect(() => {
         const el = ref.current;
-        if (el && !isOpen(el) && el.scrollWidth > el.clientWidth + 1 && extra < shown.length + shortStep) {
-            setExtra(extra + 1);
+        if (el && !isOpen(el) && wrapAt !== measure && el.scrollWidth > el.clientWidth + 1) {
+            if (extra < shown.length + shortStep) {
+                setExtra(extra + 1);
+            } else {
+                setWrapAt(measure);
+            }
         }
-    }, [ref, extra, measure, key, shown.length, shortStep]);
-    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0) };
+    }, [ref, extra, measure, key, shown.length, shortStep, wrapAt]);
+    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0), wrap: wrapAt === measure };
 }
 
 /**
@@ -327,7 +336,7 @@ export function Toolbar(props) {
     const name = loadedView ? <ViewName key="name" view={loadedView} labels={labels} mark={changedMark} onOpen={() => (hidden.has("views") ? setPanel("views") : viewsButton.current?.click())} /> : null;
     const end = buttons("end");
     const at = hidden.has("views") ? end.length : end.length - 1;
-    const wrap = hidden.size > 0 && hidden.size >= present.length;
+    const wrap = fit.wrap;
     // More, below Help: what moved, in its groups, a rule between them (Start over's group named for a screen reader).
     // These are the toolbar's own entries (Option), not topics of More's LevelMenu: each is defined once
     // with its button (`actions`), and an entry carries a mark a topic's choice has no place for (the dot
