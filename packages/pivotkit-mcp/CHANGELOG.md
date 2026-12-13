@@ -11,7 +11,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 ### Changed
 
 - Depends on `pivotkit-report` `^0.11.0` (was `^0.10.0`) and `pivotkit-server` `^0.11.0` (was `^0.10.1`).
-- The MCP tools' pivots sort a text field of month or day names, such as a `Month` column of "Jan"
+- **Breaking:** the MCP tools' pivots sort a text field of month or day names, such as a `Month` column of "Jan"
   to "Jun", in calendar order when the view does not sort it, from pivotkit-core.
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).

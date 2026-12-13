@@ -12,7 +12,7 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 - Depends on `pivotkit-core` `^0.15.0` (was `^0.14.0`), `pivotkit-node` `^0.6.0` (was `^0.5.1`),
   `pivotkit-report` `^0.11.0` (was `^0.10.0`) and `pivotkit-xlsx` `^0.12.0` (was `^0.11.0`).
-- `pivotkit render` and the other commands that print a pivot sort a text field of month or day
+- **Breaking:** `pivotkit render` and the other commands that print a pivot sort a text field of month or day
   names, such as a `Month` column of "Jan" to "Jun", in calendar order when the view does not sort
   it, from pivotkit-core. `{ "field": "Month", "by": "label" }` in the view keeps A to Z
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).

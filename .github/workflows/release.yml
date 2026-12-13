@@ -4,9 +4,9 @@ name: Release
 # pivotkit-xlsx, pivotkit-report, pivotkit-node, pivotkit-cli, pivotkit-server or pivotkit-mcp) on npm with
 # provenance when a tag <package>@<version> is pushed; a maintainer approves the staged version on
 # npm with two-factor authentication before it is published. It needs trusted publishing on npm for
-# this workflow and the environment "npm" (staging only), the GitHub environment "npm" with required
-# reviewers, and the repository variable NPM_RELEASE_ENABLED set to "true" (RELEASING.md, "One-time
-# setup"). Without that variable every run is skipped.
+# this workflow and the environment "npm" (staging only), the GitHub environment "npm" without
+# required reviewers (the approval on npm is the gate), and the repository variable NPM_RELEASE_ENABLED
+# set to "true" (RELEASING.md, "One-time setup"). Without that variable every run is skipped.
 #
 # The tags of a round are pushed at once. "build" waits for the commit's green CI run and until the
 # packages of this repository it depends on are live on npm (scripts/release-wait.js), so each package

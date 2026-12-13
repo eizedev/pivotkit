@@ -16,7 +16,7 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   that bundles pivotkit-react 0.17.0. With an older pivotkit-element installed, the viewer page still
   serves it, and the start's log line and `check-config` warn as before
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16)).
-- The server's pivots sort a text field of month or day names, such as a `Month` column of "Jan" to
+- **Breaking:** the server's pivots sort a text field of month or day names, such as a `Month` column of "Jan" to
   "Jun", in calendar order when the view does not sort it, from pivotkit-core.
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
