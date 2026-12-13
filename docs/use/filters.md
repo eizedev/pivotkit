@@ -253,8 +253,8 @@ The menu of a row or column field offers:
   place it. Choose A to Z to use names instead.
 - **Calendar order** sorts [month and day names](#month-and-day-names) January or Monday first.
 - **Default order** takes the field back to its own order: A to Z, oldest first for a date, or its
-  custom or calendar order. It is not the report's start view. It ends a sort by a value or by a column too. It
-  is greyed out while the field already sorts this way.
+  custom or calendar order. It is not the report's start view. It ends a sort by a value or by a
+  column too. It is greyed out while the field already sorts this way.
 
 ??? info "Values that cannot sort"
     Values that give no number cannot sort: a list of distinct values, the first or last entry of a

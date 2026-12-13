@@ -51,8 +51,9 @@ order", "custom order, reversed") for a custom order, `stateCalendar` ("calendar
 [month or day names](../use/filters.md#month-and-day-names) in their calendar order, and
 `sortLabelAsc` or `sortLabelDesc` ("A to Z") for the labels' order. The five `state` texts stand
 mid-sentence, so English writes them in lower case, and German too except its nouns
-("Kalenderreihenfolge"). The field's menu says `sortCalendar` ("Calendar order") for that order. A host's `labels` without one of these keys keep the text of the language the locale
-picks, English or German, as any key left out does.
+("Kalenderreihenfolge"). The field's menu says `sortCalendar` ("Calendar order") for that order.
+A host's `labels` without one of these keys keep the text of the language the locale picks, English
+or German, as any key left out does.
 
 The help's button is `helpButton`; its built-in questions and answers are English and German only.
 A host's own questions ([`helpTopics`](help.md)) take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`,

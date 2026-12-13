@@ -127,6 +127,9 @@ test("a text field of month names (#1297): in calendar order with no sort entry,
     assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom-desc"), undefined);
     assert.equal(choice(byId(topics(view), "sort"), "sort-label-asc").checked, false);
     assert.equal(byId(topics(view), "sort").state, "Calendar order");
+    // one value: its two choices and Calendar order stay inline, as Largest and Smallest first do on any field
+    assert.equal(byId(topics(view), "sortValue").kind, "inline");
+    assert.deepEqual(byId(topics(view), "sortValue").groups[0].choices.map((c) => c.id), ["sort-value-desc-0", "sort-value-asc-0", "sort-custom"]);
     assert.equal(axisTopics({ view, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.de, locale: "de-DE", encoded: months }).find((t) => t.id === "sort").state, "Kalenderreihenfolge");
     assert.equal(choice(byId(topics(view), "sortDefault"), "sort-default").disabled, true);
     // A to Z stays an entry; Default order and Calendar order remove it, and core sorts the calendar again
@@ -147,6 +150,7 @@ test("a text field of month names (#1297): in calendar order with no sort entry,
     assert.deepEqual(hosted.sort, [{ field: "Month", by: "custom", order: "asc", items: hostOrder }]);
     assert.equal(choice(byId(topics(hosted, () => ({ order: hostOrder })), "sortValue"), "sort-custom-desc").checked, false);
     assert.equal(choice(byId(topics(hosted, () => ({ order: hostOrder })), "sortValue"), "sort-custom").text, "Custom order", "a host's order keeps its name");
+    assert.equal(byId(topics(hosted, () => ({ order: hostOrder })), "sortValue").kind, "menu", "a custom order and its reverse: a level of their own");
 });
 
 test("several values to sort by: a level of their own; dates sort Oldest and Newest", () => {

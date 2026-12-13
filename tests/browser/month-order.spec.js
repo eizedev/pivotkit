@@ -1,7 +1,7 @@
 // A text field of month names in calendar order (#1297): a CSV with a Month column of "Jan" to
 // "Jun" is loaded, Month goes to Rows, and the rows read Jan to Jun. The field's menu calls that order
 // Calendar order; A to Z sorts by name, Default order brings the calendar back.
-import { chips, drag, expect, openLevel, test } from "./fixtures.js";
+import { chips, drag, expect, test } from "./fixtures.js";
 import { dropFiles, fieldNames } from "./import-helpers.js";
 
 const MONTHS = { name: "months.csv", type: "text/csv", text: "Month,Amount\nMar,3\nJan,1\nJun,6\nFeb,2\nMay,5\nApr,4\n" };
@@ -30,8 +30,7 @@ test("a loaded Month column of names sorts Jan to Jun; A to Z and Default order 
     await expect(menu.getByTestId("sort-default")).not.toHaveAttribute("aria-disabled");
     await menu.getByTestId("sort-default").click();
     await expect.poll(() => rowNames(page)).toEqual([...CALENDAR, "Grand Total"]);
-    // Sort by value lists Calendar order, checked
-    await openLevel(menu, "sortValue");
+    // with one value, Calendar order is inline beside Largest and Smallest first, checked
     await expect(menu.getByTestId("sort-custom")).toHaveAttribute("aria-checked", "true");
     await expect(menu.getByTestId("sort-custom")).toContainText("Calendar order");
 });

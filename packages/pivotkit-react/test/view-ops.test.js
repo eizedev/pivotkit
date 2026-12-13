@@ -614,8 +614,8 @@ test("a click on a value's header: largest first, smallest first, the default or
     // a field with the host's order: A to Z stays an entry, and a value's sort turned off gives the field's default back
     const custom = setSort(v, "Region", { by: "custom", order: "asc", items: ["West"] });
     assert.deepEqual(headerSortState(custom, byLabel), { order: "other", chosen: false });
-    assert.deepEqual(nextHeaderSort(custom, byLabel, true), { by: "label", order: "asc" });
-    assert.deepEqual(nextHeaderSort(custom, byLabel, false), null);
+    assert.deepEqual(nextHeaderSort(custom, byLabel, "host"), { by: "label", order: "asc" });
+    assert.deepEqual(nextHeaderSort(custom, byLabel, null), null);
     assert.deepEqual(headerSortState(custom, byValue), { order: null, chosen: false });
     // a field in calendar order without an entry (month names, #1297): "other", and a click gives A to Z as an entry
     assert.deepEqual(headerSortState(v, byLabel, "calendar"), { order: "other", chosen: false });
@@ -672,7 +672,7 @@ test("the innermost row field's sort by a value shows on its name, also where no
 
 test("sortEntry: A to Z is no entry unless the field has the host's order", () => {
     assert.equal(sortEntry({ by: "label", order: "asc" }), null);
-    assert.deepEqual(sortEntry({ by: "label", order: "asc" }, true), { by: "label", order: "asc" });
+    assert.deepEqual(sortEntry({ by: "label", order: "asc" }, "host"), { by: "label", order: "asc" });
     assert.deepEqual(sortEntry({ by: "label", order: "desc" }), { by: "label", order: "desc" });
 });
 

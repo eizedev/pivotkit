@@ -222,10 +222,9 @@ Each field on rows or columns has its own sort:
 
 A text field whose items are all month names or all day names sorts in calendar order when the view
 has no sort entry for it. [Month and day names](../use/filters.md#month-and-day-names) says which
-names count. `encode()`
-finds them and gives the field its items in that order as `order` in `schema.fields`
-([`encode`](../reference/core.md#encoderows-options)), and `computePivot` sorts by it as a `custom`
-sort. So the report, the CLI, the server, MCP and every export show the same order. The order stays
+names count. `encode()` finds them and gives the field its items in that order as `order` in
+`schema.fields` ([`encode`](../reference/core.md#encoderows-options)), and `computePivot` sorts by
+it as a `custom` sort. So the report, the CLI, the server, MCP and every export show the same order. The order stays
 in the data, not in the view: a view saved on January to June sorts July and August into place when
 the data has them. A sort entry of the view wins: `{ "field": "Month", "by": "label" }` sorts the
 months A to Z.

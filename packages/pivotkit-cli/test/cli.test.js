@@ -82,7 +82,11 @@ test("render: a text column of month names comes in calendar order; a sort of th
     const months = async (file) => {
         const r = await run(["render", file, "--data", "months.csv", "-f", "csv"], { cwd: dir });
         assert.equal(r.code, 0, r.stderr);
-        return r.stdout.split("\r\n").slice(1, -2).map((line) => line.split(",")[0]);
+        // the CSV's records (no quoted fields here): a header, the rows, then Grand Total
+        const [header, ...records] = r.stdout.split("\r\n").filter(Boolean).map((line) => line.split(","));
+        assert.deepEqual(header, ["Month", "Sum of Amount"]);
+        assert.equal(records.at(-1)?.[0], "Grand Total");
+        return records.slice(0, -1).map(([month]) => month);
     };
     assert.deepEqual(await months("calendar.json"), ["Jan", "Feb", "Mar", "Apr"]);
     assert.deepEqual(await months("az.json"), ["Apr", "Feb", "Jan", "Mar"]);

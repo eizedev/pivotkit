@@ -37,6 +37,8 @@ import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange,
  * @param {string} locale
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} sourceType  the type of the field's source (a grouped date is a date)
+ * @param {Partial<import("pivotkit-core").Limits> | undefined} limits  the host's (LimitsContext)
+ * @param {unknown[]} [hostOrder]  the host's order of the field (fieldDefaults.order), for ownOrderOf
  */
 function fieldState(view, field, encoded, locale, labels, sourceType, limits, hostOrder) {
     const items = filtersOf(view, field, ["in"]).filter((f) => !isEmptyPick(f));

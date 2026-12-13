@@ -177,6 +177,9 @@ function sortTopics({ view, field, name, date, types, labels, locale, defaultsOf
             sortChoice(`value-asc-${i}`, fill(labels.sortValueAsc, { value }), "value", "asc", m, sortGlyph({ by: "value", order: "asc" }))
         ];
     });
+    // one value with its two choices stays inline; the calendar order (a field's default, as A to Z
+    // is) does not push the value's choices a level deeper, a custom order does
+    const inline = byValue.length + (customItems ? 2 : 0) <= 2;
     // the calendar order reversed would store today's items, which a later month would not join
     if (customItems || calendar) {
         byValue.push(sortChoice("custom", calendar && !customItems ? labels.sortCalendar : labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })));
@@ -198,7 +201,7 @@ function sortTopics({ view, field, name, date, types, labels, locale, defaultsOf
             groups: [{ choices: [sortChoice("label-asc", date ? labels.sortOldestShort : labels.sortLabelAsc, "label", "asc", null), sortChoice("label-desc", date ? labels.sortNewestShort : labels.sortLabelDesc, "label", "desc", null)] }]
         },
         // one value: largest and smallest first right here; more: a level of their own
-        { id: "sortValue", title: labels.sortByValue, kind: byValue.length <= 2 ? "inline" : "menu", icon: sortGlyph({ by: "value", order: "desc" }), state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
+        { id: "sortValue", title: labels.sortByValue, kind: inline ? "inline" : "menu", icon: sortGlyph({ by: "value", order: "desc" }), state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
         defaultOrderTopic({ view, field, name, sort, own, hostOrder, labels })
     ];
 }
