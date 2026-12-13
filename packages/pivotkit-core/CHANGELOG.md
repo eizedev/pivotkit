@@ -12,6 +12,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   it: `quarter.csv` gives `quarter`. Only a dot and 1 to 5 Latin letters or digits at the end count
   ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 
+### Changed
+
+- npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
+  pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
+
 ## [0.14.0] - 2026-12-10
 
 ### Fixed

@@ -1,9 +1,11 @@
 # What pivotkit is (and is not)
 
-pivotkit is Excel's PivotTable for web applications and the command line: people load their data,
-build a report by dragging fields and take it to Excel, HTML or CSV. Scripts and AI clients make the
-same reports through its services, which check who may see which data. This page says what pivotkit
-is for, what it is not, and what we expect of a change.
+pivotkit is the pivot report people build themselves, and your apps, scripts and AI clients reuse it
+(the tagline, the [README](README.md)'s first sentence). In a web application, people load their
+data, build a report by dragging fields as in Excel's PivotTable, and take it to Excel, HTML or CSV.
+Scripts and AI clients make the same reports with the command line and the services; the services
+check who may see which data. This page says what pivotkit is for, what it is not, and what we
+expect of a change.
 
 ## Who it is for
 
