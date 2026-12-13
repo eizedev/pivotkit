@@ -188,6 +188,50 @@ test("a route lists 502 exactly when it answers 502 for a source that fails; a n
     }
 });
 
+// #1119: the document listed 409 on every POST route and no 405 or 500. A server without an output
+// directory and a source without a link, bound to the person who asks, answers 409 on each route that
+// can: render NO_OUTPUT, link NO_LINK, draft NOT_SCHEDULABLE. Another method on a route's path is a 405.
+// A 500 cannot be driven from outside, so every route lists it.
+test("a route lists 409 exactly when it answers 409, and 405 and 500 on every route", async () => {
+    const local = await localIssuer();
+    const sales = { load: async () => [{ Region: "North", Sales: 10 }], params: { team: { type: "string", claim: "sub", pattern: "^[a-z]{1,20}$" } }, views: { open: { rows: ["Region"] } } };
+    const auth = { mode: "oauth", issuer: local.url, resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"] };
+    let server;
+    try {
+        server = await restServer({ sources: { sales }, policy: { results: true }, auth, http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() });
+        await untilReady(server, 100);
+        const token = await local.token({ aud: "https://pk.example.com/api/v1", sub: "ana" });
+        const doc = openApiDocument();
+        const answered = [];
+        const listed = [];
+        /** @type {Record<string, number>} */
+        const statuses = {};
+        for (const [path, methods] of Object.entries(doc.paths)) {
+            const url = `${server.url}${path.replace("{id}", "sales").replace("{name}", "open")}`;
+            // no route of the REST service takes PUT
+            const other = await call(url, { method: "PUT", body: {}, token });
+            assert.equal(other.status, 405, path);
+            assert.equal(other.data.code, "METHOD_NOT_ALLOWED", path);
+            for (const [method, op] of Object.entries(methods)) {
+                const res = await call(url, { method: method.toUpperCase(), body: op.requestBody?.content["application/json"].example, token });
+                statuses[`${method} ${path}`] = res.status;
+                if (res.status === 409) {
+                    answered.push(`${method} ${path}`);
+                }
+                if (Object.hasOwn(op.responses, "409")) {
+                    listed.push(`${method} ${path}`);
+                }
+                assert.ok(Object.hasOwn(op.responses, "405") && Object.hasOwn(op.responses, "500"), `${method} ${path}`);
+            }
+        }
+        assert.deepEqual(answered, ["post /api/v1/views/render", "post /api/v1/views/link", "post /api/v1/schedules/draft"], JSON.stringify(statuses));
+        assert.deepEqual(listed, answered, JSON.stringify(statuses));
+    } finally {
+        await server?.close();
+        await local.close();
+    }
+});
+
 test("/openapi.json: for signed-in callers by default, for anyone with public, not at all with off; it names the server's address", async () => {
     const dir = workspace();
     const base = { sources: { sales: { file: "data/sales.csv" } }, auth: { mode: "token" }, http: { publicUrl: "https://pk.example.com/" }, baseDir: dir };

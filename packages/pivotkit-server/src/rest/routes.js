@@ -17,6 +17,9 @@ export const BROWSER_TOKEN_PATH = "/sources/records/token";
 const VIEW = { rows: ["Region"], values: [{ field: "Sales", agg: "sum" }] };
 const FINDING = { severity: "error", code: "unknownField", path: "rows[0]", message: 'unknown field "Regoin"', suggestion: "Region" };
 
+/** The operations that can answer 409: they save a file, make a link or draft a schedule. The file route saves none. */
+const CONFLICTING = new Set(["render_view", "create_link", "draft_schedule"]);
+
 /** Per operation: a neutral summary and one example of input and output. */
 const WORDS = {
     list_sources: {
@@ -102,6 +105,7 @@ const WORDS = {
  * @property {string} description
  * @property {"json" | "file" | "records" | "browserToken" | "view"} answer  records: the rows route (records.js); browserToken: the exchange route (browser.js); neither `operation` is one of the table. view: a named view (views.js viewOf), under describe_source's scopes
  * @property {boolean} takesSource  the operation's input has a source: data may be sent with it (inline:)
+ * @property {boolean} conflicts  the route can answer 409: no output directory (NO_OUTPUT), no link (NO_LINK), not schedulable (NOT_SCHEDULABLE)
  * @property {{ input: Record<string, unknown>, output: Record<string, unknown> }} example
  */
 
@@ -149,7 +153,7 @@ export const REST_ROUTES = Object.freeze([
         answer: /** @type {const} */ ("browserToken"),
         example: { input: { source: "sales", params: { region: "North" } }, output: { token: "eyJhbGciOiJkaXIi...", tokenType: "Bearer", expiresIn: 300, expiresAt: "2026-11-28T08:05:00Z", source: "sales" } }
     }
-].map((route) => Object.freeze({ ...route, takesSource: (route.answer === "json" || route.answer === "file") && Boolean(/** @type {any} */ (OPERATIONS[route.operation].input)?.properties?.source) })));
+].map((route) => Object.freeze({ ...route, takesSource: (route.answer === "json" || route.answer === "file") && Boolean(/** @type {any} */ (OPERATIONS[route.operation].input)?.properties?.source), conflicts: route.answer === "json" && CONFLICTING.has(route.operation) })));
 
 /** "describe_source" as "describeSource". */
 function camel(name) {

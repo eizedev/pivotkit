@@ -109,6 +109,9 @@
           "404": {
             "$ref": "#/components/responses/Problem404"
           },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
           "413": {
             "$ref": "#/components/responses/Problem413"
           },
@@ -120,6 +123,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
             "$ref": "#/components/responses/Problem502"
@@ -189,6 +195,9 @@
           "403": {
             "$ref": "#/components/responses/Problem403"
           },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
           "413": {
             "$ref": "#/components/responses/Problem413"
           },
@@ -200,6 +209,9 @@
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
@@ -1458,9 +1470,6 @@
           },
           "405": {
             "$ref": "#/components/responses/Problem405"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem409"
           },
           "413": {
             "$ref": "#/components/responses/Problem413"
@@ -5292,7 +5301,7 @@
         }
       },
       "Problem405": {
-        "description": "The HTTP method is not allowed for this route.",
+        "description": "Another method than the route's (METHOD_NOT_ALLOWED): Allow names the route's.",
         "content": {
           "application/problem+json": {
             "schema": {
@@ -5352,7 +5361,7 @@
         }
       },
       "Problem500": {
-        "description": "An unexpected internal server error occurred.",
+        "description": "Anything else (INTERNAL). Give the operator the request id; the details are only in the server's log.",
         "content": {
           "application/problem+json": {
             "schema": {
