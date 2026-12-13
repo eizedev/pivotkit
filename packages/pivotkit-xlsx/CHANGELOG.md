@@ -6,6 +6,13 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- The workbook's pivot sorts a text field of month or day names, such as a `Month` column of "Jan"
+  to "Jun", in calendar order when the view does not sort it, from pivotkit-core.
+  `{ "field": "Month", "by": "label" }` in the view keeps A to Z
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+
 ## [0.11.0] - 2026-12-10
 
 ### Changed

@@ -121,21 +121,24 @@ test("a text field of month names (#1297): in calendar order with no sort entry,
     const monthTypes = new Map([["month", "string"], ["units", "number"]]);
     const topics = (v, defaultsOf) => axisTopics({ view: v, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.en, locale: "en-US", defaultsOf, encoded: months });
     const view = normalize({ rows: ["Month"], values: [{ field: "Units", agg: "sum" }] }, months).view;
-    // no entry: the menu says Custom order, Default order is greyed out, no "reversed" that would store today's months
+    // no entry: the menu says Calendar order, Default order is greyed out, no "reversed" that would store today's months
     assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom").checked, true);
+    assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom").text, "Calendar order");
     assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom-desc"), undefined);
     assert.equal(choice(byId(topics(view), "sort"), "sort-label-asc").checked, false);
-    assert.equal(byId(topics(view), "sort").state, "Custom order");
+    assert.equal(byId(topics(view), "sort").state, "Calendar order");
+    assert.equal(axisTopics({ view, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.de, locale: "de-DE", encoded: months }).find((t) => t.id === "sort").state, "Kalenderreihenfolge");
     assert.equal(choice(byId(topics(view), "sortDefault"), "sort-default").disabled, true);
-    // A to Z stays an entry; Default order and Custom order remove it, and core sorts the calendar again
+    // A to Z stays an entry; Default order and Calendar order remove it, and core sorts the calendar again
     const az = normalize(choice(byId(topics(view), "sort"), "sort-label-asc").change().view, months).view;
     assert.deepEqual(az.sort, [{ field: "Month", by: "label", order: "asc" }]);
     assert.equal(choice(byId(topics(az), "sortDefault"), "sort-default").disabled, false);
     assert.deepEqual(choice(byId(topics(az), "sortDefault"), "sort-default").change().view.sort, []);
     assert.deepEqual(choice(byId(topics(az), "sortValue"), "sort-custom").change().view.sort, []);
-    // a custom order the view stores (a fiscal year) stays: "Custom order" keeps its items
+    // a custom order the view stores (a fiscal year) stays: "Custom order" keeps its items, and its name
     const fiscal = ["Apr", "Jan", "Feb", "Mar"];
     const stored = normalize({ ...view, sort: [{ field: "Month", by: "custom", order: "desc", items: fiscal }] }, months).view;
+    assert.equal(choice(byId(topics(stored), "sortValue"), "sort-custom").text, "Custom order");
     assert.deepEqual(choice(byId(topics(stored), "sortValue"), "sort-custom").change().view.sort, [{ field: "Month", by: "custom", order: "asc", items: fiscal }]);
     assert.ok(choice(byId(topics(stored), "sortValue"), "sort-custom-desc").checked);
     // the host's order wins: an entry with its items, as for any field (withHostOrders)
@@ -143,6 +146,7 @@ test("a text field of month names (#1297): in calendar order with no sort entry,
     const hosted = normalize(withHostOrders(view, (f) => (f === "Month" ? hostOrder : undefined)), months).view;
     assert.deepEqual(hosted.sort, [{ field: "Month", by: "custom", order: "asc", items: hostOrder }]);
     assert.equal(choice(byId(topics(hosted, () => ({ order: hostOrder })), "sortValue"), "sort-custom-desc").checked, false);
+    assert.equal(choice(byId(topics(hosted, () => ({ order: hostOrder })), "sortValue"), "sort-custom").text, "Custom order", "a host's order keeps its name");
 });
 
 test("several values to sort by: a level of their own; dates sort Oldest and Newest", () => {

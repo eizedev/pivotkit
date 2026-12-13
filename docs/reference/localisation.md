@@ -47,9 +47,11 @@ A sort in use reads in words in two places. A chip's name and tooltip say `state
 {order}"). A sorted table header's tooltip and description say `headerSortedHint` ("Sorted:
 {order}. Click: {next}"). Their `{order}` and `{next}` take `stateValueDesc` and `stateValueAsc`
 ("largest {value} first") for a sort by a value, `stateCustom` and `stateCustomDesc` ("custom
-order", "custom order, reversed") for a custom order, and `sortLabelAsc` or `sortLabelDesc` ("A to
-Z") for the labels' order. The four `state` texts stand mid-sentence, so English and German write
-them in lower case. A host's `labels` without one of these keys keep the text of the language the locale
+order", "custom order, reversed") for a custom order, `stateCalendar` ("calendar order") for
+[month or day names](../use/filters.md#month-and-day-names) in their calendar order, and
+`sortLabelAsc` or `sortLabelDesc` ("A to Z") for the labels' order. The five `state` texts stand
+mid-sentence, so English writes them in lower case, and German too except its nouns
+("Kalenderreihenfolge"). The field's menu says `sortCalendar` ("Calendar order") for that order. A host's `labels` without one of these keys keep the text of the language the locale
 picks, English or German, as any key left out does.
 
 The help's button is `helpButton`; its built-in questions and answers are English and German only.

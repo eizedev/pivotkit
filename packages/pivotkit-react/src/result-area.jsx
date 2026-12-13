@@ -66,7 +66,7 @@ export function ResultArea({ id, hintId, view, labels, locale, size, themeName, 
         <PivotChart result={pivot.chartResult} plan={pivot.plan} series={pivot.series} labels={pivot.context.labels} locale={locale} themeName={themeName} root={root} valueNames={valueLabels(view.values, labels)} chartOptions={chartHost.chartOptions} colorMap={chartHost.colorMap} {...chart.events} onPoint={drill.onChartPoint} menuOpen={Boolean(drill.point)} />
     ) : null;
     const tableEl = pivot.grid ? (
-        <PivotTable grid={pivot.grid} view={view} labels={pivot.context.labels} version={viewKey} hintId={view.values.length ? hintId : undefined} onRowLabel={setRowLabel} infoOf={fields.infoOf} showInfo={showInfo} typeOf={fields.typeOf} hostOrdered={fields.hostOrdered} onSort={onSort} onToggle={steps.onToggle} onCell={(cell) => drill.openCell(cell)} />
+        <PivotTable grid={pivot.grid} view={view} labels={pivot.context.labels} version={viewKey} hintId={view.values.length ? hintId : undefined} onRowLabel={setRowLabel} infoOf={fields.infoOf} showInfo={showInfo} typeOf={fields.typeOf} ownOrder={fields.ownOrder} onSort={onSort} onToggle={steps.onToggle} onCell={(cell) => drill.openCell(cell)} />
     ) : null;
     return (
         <>

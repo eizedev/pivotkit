@@ -221,7 +221,8 @@ Each field on rows or columns has its own sort:
 ### Month and day names { #calendar-order }
 
 A text field whose items are all month names or all day names sorts in calendar order when the view
-has no sort entry for it. [Sorting](../use/filters.md#sorting) says which names count. `encode()`
+has no sort entry for it. [Month and day names](../use/filters.md#month-and-day-names) says which
+names count. `encode()`
 finds them and gives the field its items in that order as `order` in `schema.fields`
 ([`encode`](../reference/core.md#encoderows-options)), and `computePivot` sorts by it as a `custom`
 sort. So the report, the CLI, the server, MCP and every export show the same order. The order stays
@@ -236,7 +237,8 @@ menu as people see it):
 | --- | --- |
 | "A to Z", "Z to A" | a `label` sort |
 | "Largest … first", "Smallest … first" | a `value` sort naming the value. Without a value the sort counts rows. |
-| "Custom order" | a `custom` sort; no entry for [month or day names](#calendar-order) in calendar order |
+| "Custom order" | a `custom` sort |
+| "Calendar order" | no entry: [month or day names](#calendar-order) sort in calendar order without one |
 | "Default order" | no entry: the field's entry is removed, and the host's order or the calendar order comes back |
 
 A click on a header of the table writes the same entries
@@ -255,9 +257,9 @@ Columns. The order is a `custom` sort in the view, so a saved template keeps it.
 list follow by label. A view or template with the field on Rows or Columns and no sort entry for it
 gets the same `custom` sort when the report shows it.
 
-A field of [month or day names](#calendar-order) without the host's order has "Custom order" too: it
-is the calendar order, and choosing it writes no entry. "Custom order, reversed" is not offered: it
-would store today's items.
+A field of [month or day names](#calendar-order) without the host's order has "Calendar order"
+instead: choosing it writes no entry. A reversed calendar order is not offered: as a `custom` sort it
+would store today's items ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 
 In both cases "A to Z" in the menu is a sort entry of its own, so the field's order does not come
 back, and "Default order" removes the entry.

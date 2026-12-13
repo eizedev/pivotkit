@@ -1,6 +1,6 @@
 // A text field of month names in calendar order (#1297): a CSV with a Month column of "Jan" to
 // "Jun" is loaded, Month goes to Rows, and the rows read Jan to Jun. The field's menu calls that order
-// Custom order; A to Z sorts by name, Default order brings the calendar back.
+// Calendar order; A to Z sorts by name, Default order brings the calendar back.
 import { chips, drag, expect, openLevel, test } from "./fixtures.js";
 import { dropFiles, fieldNames } from "./import-helpers.js";
 
@@ -18,9 +18,9 @@ test("a loaded Month column of names sorts Jan to Jun; A to Z and Default order 
     await drag(page, page.locator('.pk-field[data-field="Amount"]'), page.locator('[data-zone="values"]'));
     await expect.poll(() => chips(page, "values")).toEqual(["Sum of Amount"]);
     await expect.poll(() => rowNames(page)).toEqual([...CALENDAR, "Grand Total"]);
-    // the header and the chip say the order: a custom one
+    // the header and the chip say the order: the calendar
     await expect(page.locator(".pk-table thead th[aria-sort]")).toHaveAttribute("aria-sort", "other");
-    await expect(page.getByTestId("chip-menu-Month")).toHaveAccessibleName(/^Month, sorted /);
+    await expect(page.getByTestId("chip-menu-Month")).toHaveAccessibleName(/^Month, sorted calendar order/);
 
     const menu = page.locator(".pk-chip-menu");
     await page.getByTestId("chip-menu-Month").click();
@@ -30,7 +30,8 @@ test("a loaded Month column of names sorts Jan to Jun; A to Z and Default order 
     await expect(menu.getByTestId("sort-default")).not.toHaveAttribute("aria-disabled");
     await menu.getByTestId("sort-default").click();
     await expect.poll(() => rowNames(page)).toEqual([...CALENDAR, "Grand Total"]);
-    // Sort by value lists Custom order, checked: the calendar
+    // Sort by value lists Calendar order, checked
     await openLevel(menu, "sortValue");
     await expect(menu.getByTestId("sort-custom")).toHaveAttribute("aria-checked", "true");
+    await expect(menu.getByTestId("sort-custom")).toContainText("Calendar order");
 });

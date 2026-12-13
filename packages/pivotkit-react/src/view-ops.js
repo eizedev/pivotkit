@@ -525,14 +525,44 @@ export function sortOf(view, field) {
     return view.sort.find((s) => same(s.field, field)) ?? null;
 }
 
+/** @typedef {"host" | "calendar" | null} OwnOrder  the order a field has of its own (ownOrderOf) */
+
 /**
- * The sort a field is shown in: its entry, else its own order when it has one without an entry (the
- * calendar order of month or day names, which pivotkit-core applies), else null (A to Z).
+ * The order a field has of its own, or null: "host" for the host's (fieldDefaults.order), "calendar"
+ * for month or day names (pivotkit-core's Column.order, #1297), which pivotkit-core applies while the
+ * field has no sort entry. A grouping has items of its own, and a grouping's name may equal a column's.
+ * A caller without the host's settings leaves `hostOrder` out: withHostOrders stores the host's order
+ * as the field's sort entry, and an entry wins over either.
  * @param {any} view @param {string} field
- * @param {boolean} [ordered]  the field has an order of its own (useFields' hostOrdered)
+ * @param {import("pivotkit-core").Encoded | undefined} encoded
+ * @param {unknown[]} [hostOrder]  the host's order of the field (fieldDefaults.order)
+ * @returns {OwnOrder}
  */
-export function shownSort(view, field, ordered) {
-    return sortOf(view, field) ?? (ordered ? { field, by: "custom", order: "asc" } : null);
+export function ownOrderOf(view, field, encoded, hostOrder) {
+    if (sourceOf(view, field) !== field) {
+        return null;
+    }
+    if (Array.isArray(hostOrder) && hostOrder.length > 0) {
+        return "host";
+    }
+    return encoded?.column(field)?.order ? "calendar" : null;
+}
+
+/**
+ * The sort a field's own order stands for while it has no entry: a custom order, marked `calendar`
+ * for month or day names, so its words say "Calendar order"; null without an order of its own (A to Z).
+ * @param {OwnOrder | boolean | undefined} own
+ */
+export const ownSort = (own) => (own ? { by: "custom", order: "asc", ...(own === "calendar" ? { calendar: true } : {}) } : null);
+
+/**
+ * The sort a field is shown in: its entry, else its own order (ownSort), else null (A to Z).
+ * @param {any} view @param {string} field
+ * @param {OwnOrder | boolean} [own]  the field's own order (ownOrderOf)
+ */
+export function shownSort(view, field, own) {
+    const s = sortOf(view, field);
+    return s ?? (own ? { field, ...ownSort(own) } : null);
 }
 
 /**
@@ -540,10 +570,10 @@ export function shownSort(view, field, ordered) {
  * for a field with an order of its own, which keeps it as an entry, or that order would come back
  * (withHostOrders).
  * @param {{ by: string, order: string }} spec
- * @param {boolean} [hostOrdered]  the field has an order of its own: the host's (fieldDefaults.order) or a calendar order
+ * @param {OwnOrder | boolean} [own]  the field's own order (ownOrderOf)
  */
-export function sortEntry(spec, hostOrdered) {
-    return spec.by === "label" && spec.order === "asc" && !hostOrdered ? null : spec;
+export function sortEntry(spec, own) {
+    return spec.by === "label" && spec.order === "asc" && !own ? null : spec;
 }
 
 /** The innermost field in Rows: the one a value's name sorts (undefined while Rows is empty). */
@@ -597,11 +627,11 @@ const sameColumn = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
  * A field in its calendar order without an entry shows "other", as a custom order does.
  * @param {any} view
  * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
- * @param {boolean} [ordered]  the field has an order of its own (useFields' hostOrdered)
+ * @param {OwnOrder | boolean} [own]  the field's own order (ownOrderOf)
  * @returns {{ order: "ascending" | "descending" | "other" | null, chosen: boolean }}
  */
-export function headerSortState(view, target, ordered) {
-    const s = target.ref ? sortOf(view, target.field) : shownSort(view, target.field, ordered);
+export function headerSortState(view, target, own) {
+    const s = target.ref ? sortOf(view, target.field) : shownSort(view, target.field, own);
     const word = (order) => (order === "desc" ? "descending" : "ascending");
     if (target.ref) {
         return s?.by === "value" && sameRef(s.value, target.ref) && sameColumn(s.column, target.column) ? { order: word(s.order), chosen: true } : { order: null, chosen: false };
@@ -622,9 +652,9 @@ export function headerSortState(view, target, ordered) {
  * from A to Z to Z to A and back, and to A to Z from a sort by a value or a custom order.
  * @param {any} view
  * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
- * @param {boolean} [hostOrdered]  the field has an order of its own: the host's (fieldDefaults.order) or a calendar order
+ * @param {OwnOrder | boolean} [own]  the field's own order (ownOrderOf)
  */
-export function nextHeaderSort(view, target, hostOrdered) {
+export function nextHeaderSort(view, target, own) {
     const s = sortOf(view, target.field);
     if (target.ref) {
         const mine = s?.by === "value" && sameRef(s.value, target.ref) && sameColumn(s.column, target.column);
@@ -632,8 +662,8 @@ export function nextHeaderSort(view, target, hostOrdered) {
         return mine && s.order === "asc" ? null : target.column ? { ...next, column: target.column } : next;
     }
     // from a field's own order (a custom one, or the calendar without an entry) to A to Z first
-    const desc = (!s && !hostOrdered) || (s?.by === "label" && s.order === "asc");
-    return sortEntry({ by: "label", order: desc ? "desc" : "asc" }, hostOrdered);
+    const desc = (!s && !own) || (s?.by === "label" && s.order === "asc");
+    return sortEntry({ by: "label", order: desc ? "desc" : "asc" }, own);
 }
 
 /** Filters of one type of a field. */

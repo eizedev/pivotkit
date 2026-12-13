@@ -13,7 +13,7 @@ import { fill, plural } from "./labels.js";
 import { dateRangeText, dateDisplayLocale } from "./date-context.js";
 import { calendarDays, groupHint, groupStats } from "./group-context.js";
 import { columnText, groupingName, refLabel, relativeText, sortGlyph, sortText, valueLabels } from "./names.js";
-import { ZONES, dateSpan, filterZoneFields, filtersOf, groupField, groupingOf, hiddenAfter, isFiltered, moveField, numericResult, reorder, sameRef, setSort, sortEntry, sortOf, sourceOf } from "./view-ops.js";
+import { ZONES, dateSpan, filterZoneFields, filtersOf, groupField, groupingOf, hiddenAfter, isFiltered, moveField, numericResult, ownOrderOf, reorder, sameRef, setSort, shownSort, sortEntry, sortOf, sourceOf } from "./view-ops.js";
 import { CHART_TYPES, SLICE_TYPES } from "./chart-types.js";
 import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind, setQuickRange, setRule, setTopFilter, totalNoEffect, updateValue, withMeasure } from "./menu-ops.js";
 
@@ -114,37 +114,33 @@ function moveTopic(view, zone, index, count, labels, name, type, defaults) {
  * filter does for the filter. That order has no sort entry (A to Z, oldest first, or the calendar
  * order of month or day names), or it is the host's order, which comes back without one
  * (withHostOrders). Greyed out while the field sorts so.
- * @param {any} view @param {string} field @param {string} name the field's name in the note
- * @param {any} sort the field's sort entry, if any
- * @param {boolean} hosted the host gives the field an order: `hostOrder` (fieldDefaults.order)
- * @param {any[]} hostOrder
- * @param {boolean} calendar the field is in calendar order without an entry (axisTopics)
- * @param {any} labels
+ * `name`: the field's name in the note; `sort`: the field's sort entry, if any; `own`: the field's own
+ * order (ownOrderOf); `hostOrder`: the host's order (fieldDefaults.order) when `own` is "host".
+ * @param {{ view: any, field: string, name: string, sort: any, own: import("./view-ops.js").OwnOrder, hostOrder?: any[], labels: any }} options
  * @returns {Topic}
  */
-function defaultOrderTopic(view, field, name, sort, hosted, hostOrder, calendar, labels) {
+function defaultOrderTopic({ view, field, name, sort, own, hostOrder = [], labels }) {
     // a custom order's items may have taken the field's type: compared entry by entry, as text
     const isHostOrder = () => sort.by === "custom" && sort.order === "asc" && sort.items.length === hostOrder.length && sort.items.every((x, i) => String(x) === String(hostOrder[i]));
-    const isDefault = !sort || (hosted ? isHostOrder() : !calendar && sort.by === "label" && sort.order === "asc");
+    const isDefault = !sort || (own === "host" ? isHostOrder() : own !== "calendar" && sort.by === "label" && sort.order === "asc");
     const choice = { id: "sort-default", text: labels.sortDefault, icon: "reset", keywords: labels.sortDefaultKeywords, disabled: isDefault, reason: isDefault ? labels.sortIsDefault : undefined, change: () => ({ view: setSort(view, field, null), note: { step: "sortDefault", field: name } }) };
     return { id: "sortDefault", title: labels.sortOrder, kind: "inline", groups: [{ choices: [choice] }] };
 }
 
 /**
- * The orders a field's menu offers: the host's (`hostOrder`, fieldDefaults.order; `hosted` when it
- * has one), the items of "Custom order" (`customItems`: the view's custom order, else the host's),
- * and `calendar` for month or day names without the host's order: pivotkit-core sorts them in calendar
- * order while the field has no entry, so that order is "Custom order" with no entry, and A to Z an
- * entry. A grouped field has items of its own.
- * @param {string} field @param {string} source @param {any} sort the field's sort entry, if any
+ * The orders a field's menu offers: its own order (`own`, ownOrderOf), the host's order when that is
+ * it (`hostOrder`, fieldDefaults.order), and the items of "Custom order" (`customItems`: the view's
+ * custom order, else the host's). Month or day names without the host's order are "calendar":
+ * pivotkit-core sorts them in calendar order while the field has no entry, so that order is
+ * "Calendar order" with no entry, and A to Z an entry. A grouped field has items of its own.
+ * @param {any} view @param {string} field @param {any} sort the field's sort entry, if any
  * @param {((field: string) => any) | undefined} defaultsOf @param {any} encoded
  */
-function ordersOf(field, source, sort, defaultsOf, encoded) {
-    const hostOrder = source === field ? defaultsOf?.(source)?.order : undefined;
-    const hosted = Array.isArray(hostOrder) && hostOrder.length > 0;
-    const customItems = sort?.by === "custom" ? sort.items : hosted ? hostOrder : null;
-    const calendar = !hosted && source === field && Boolean(encoded?.column(source)?.order);
-    return { hostOrder, hosted, customItems, calendar };
+function ordersOf(view, field, sort, defaultsOf, encoded) {
+    const own = ownOrderOf(view, field, encoded, defaultsOf?.(field)?.order);
+    const hostOrder = own === "host" ? defaultsOf?.(field)?.order : undefined;
+    const customItems = sort?.by === "custom" ? sort.items : hostOrder ?? null;
+    return { own, hostOrder, customItems };
 }
 
 /**
@@ -152,11 +148,12 @@ function ordersOf(field, source, sort, defaultsOf, encoded) {
  * or in a custom order, Default order.
  * @returns {Topic[]}
  */
-function sortTopics({ view, field, source, name, date, types, labels, locale, defaultsOf, encoded, limits }) {
+function sortTopics({ view, field, name, date, types, labels, locale, defaultsOf, encoded, limits }) {
     const sort = sortOf(view, field);
     // the values a sort can go by (one the view no longer shows stays a choice while it sorts)
     const measures = withMeasure(measureChoices(view, (f) => types.get(f.toLowerCase())), sort?.by === "value" ? sort.value : null);
-    const { hostOrder, hosted, customItems, calendar } = ordersOf(field, source, sort, defaultsOf, encoded);
+    const { own, hostOrder, customItems } = ordersOf(view, field, sort, defaultsOf, encoded);
+    const calendar = own === "calendar";
     // the menu's choices sort by the whole row: none is checked while one column decides (#70)
     const isSort = (by, order, ref) => (sort ? sort.by === by && sort.order === order && (by !== "value" || (sameRef(sort.value, ref) && !sort.column)) : by === (calendar ? "custom" : "label") && order === "asc");
     /** @returns {Choice} */
@@ -166,10 +163,10 @@ function sortTopics({ view, field, source, name, date, types, labels, locale, de
         icon,
         checked: isSort(by, order, ref),
         change: () => {
-            // the calendar stands for "Custom order" only while the view stores no items of its own
-            const own = calendar && by === "custom" && order === "asc" && sort?.by !== "custom";
-            const spec = own ? null : by === "value" ? { by, order, value: ref } : by === "custom" ? { by, order, items: [...customItems] } : { by, order };
-            return { view: setSort(view, field, spec && sortEntry(spec, hosted || calendar)), note: { step: "sort", field: name } };
+            // the calendar stands for "Calendar order" only while the view stores no items of its own
+            const toCalendar = calendar && by === "custom" && order === "asc" && sort?.by !== "custom";
+            const spec = toCalendar ? null : by === "value" ? { by, order, value: ref } : by === "custom" ? { by, order, items: [...customItems] } : { by, order };
+            return { view: setSort(view, field, spec && sortEntry(spec, own)), note: { step: "sort", field: name } };
         }
     });
     const byValue = measures.flatMap((m, i) => {
@@ -182,12 +179,12 @@ function sortTopics({ view, field, source, name, date, types, labels, locale, de
     });
     // the calendar order reversed would store today's items, which a later month would not join
     if (customItems || calendar) {
-        byValue.push(sortChoice("custom", labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })));
+        byValue.push(sortChoice("custom", calendar && !customItems ? labels.sortCalendar : labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })));
     }
     if (customItems) {
         byValue.push(sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, sortGlyph({ by: "custom", order: "desc" })));
     }
-    const shown = sort ?? (calendar ? { by: "custom", order: "asc" } : null);
+    const shown = shownSort(view, field, calendar ? own : null);
     const otherSort = shown && shown.by !== "label" ? sortText(view, shown, labels, shown.column && encoded ? columnText(view, shown.column, encoded, labels, locale, limits) : undefined) : null;
     return [
         {
@@ -202,7 +199,7 @@ function sortTopics({ view, field, source, name, date, types, labels, locale, de
         },
         // one value: largest and smallest first right here; more: a level of their own
         { id: "sortValue", title: labels.sortByValue, kind: byValue.length <= 2 ? "inline" : "menu", icon: sortGlyph({ by: "value", order: "desc" }), state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
-        defaultOrderTopic(view, field, name, sort, hosted, hostOrder, calendar, labels)
+        defaultOrderTopic({ view, field, name, sort, own, hostOrder, labels })
     ];
 }
 
@@ -224,7 +221,7 @@ export function axisTopics({ view, zone, index, field, types, labels, locale, st
     const number = (x) => x.toLocaleString(locale, { maximumFractionDigits: 6 });
     /** @type {Topic[]} */
     const topics = [
-        ...sortTopics({ view, field, source, name, date, types, labels, locale, defaultsOf, encoded, limits }),
+        ...sortTopics({ view, field, name, date, types, labels, locale, defaultsOf, encoded, limits }),
         filterTopic({ view, field, labels, locale, state, encoded })
     ];
     if (date) {

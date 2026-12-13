@@ -128,6 +128,7 @@ These changes are on `main` and come with the next release.
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | A text field whose items are all month names or all day names, English or German, sorts in calendar order when the view does not sort it: "Jan, Feb, Mar" instead of "Feb, Jan, Mar". `encode()` gives the field the order as `order` in `schema.fields` ([month and day names](../concepts/filters.md#calendar-order)) | your data has such a field on Rows or Columns, and a CLI run, a server or MCP answer, an export or a test expects its A to Z order | to keep A to Z, give the field a sort in the view: `{ "field": "Month", "by": "label" }` |
+| Such a field has a new key in `schema.fields`: `order`, its items in calendar order ([`encode`](../reference/core.md#encoderows-options)) | your code or a test compares `schema.fields` with a fixed value | expect the `order` key on month and day name fields |
 
 ### From 0.16.0 to 0.16.1 { #from-0-16-0 }
 

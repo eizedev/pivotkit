@@ -10,7 +10,7 @@
 import { CATALOG, stacksToPercent, suggestDateUnit, valueAddsUp } from "pivotkit-core";
 import { CHART_TYPES, MANY_SERIES, SLICE_TYPES, chartPlan } from "./chart-types.js";
 import { NOTICES, activeEntries, chart, fieldName, seriesOf } from "./notices.js";
-import { shownSort, sourceOf } from "./view-ops.js";
+import { ownOrderOf, shownSort, sourceOf } from "./view-ops.js";
 
 export { TIP_LIMIT, tipActionText, tipContext, tipText } from "./notices.js";
 
@@ -136,7 +136,7 @@ export const TIPS = Object.freeze([
             }
             const field = ctx.view.rows[ctx.view.rows.length - 1];
             // a custom order, or month or day names in calendar order without an entry
-            const ordered = ["date", "number"].includes(ctx.typeOf(field)) || shownSort(ctx.view, field, Boolean(ctx.encoded.column(field)?.order))?.by === "custom";
+            const ordered = ["date", "number"].includes(ctx.typeOf(field)) || shownSort(ctx.view, field, ownOrderOf(ctx.view, field, ctx.encoded))?.by === "custom";
             return ordered ? null : {};
         }
     },

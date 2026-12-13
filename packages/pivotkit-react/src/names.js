@@ -7,7 +7,7 @@
 import { MAX_DATE_MS, fieldLabel, formatter, numberRepeats, relativeDateRange } from "pivotkit-core";
 import { itemsOf } from "./limits-context.js";
 import { fill, plural } from "./labels.js";
-import { headerSortState, hiddenNot, nextHeaderSort, ruleOp, shownSort } from "./view-ops.js";
+import { headerSortState, hiddenNot, nextHeaderSort, ownSort, ruleOp, shownSort } from "./view-ops.js";
 
 /** A rule's short text, inverted in words when its `not` has no word of its own (hiddenNot). */
 const withNot = (f, text, labels) => (hiddenNot(f) ? fill(labels.notRule, { rule: text }) : text);
@@ -115,21 +115,22 @@ export function sortGlyph(sort) {
  * and the field's own order that no entry stands for (`own`), for the words.
  * @param {any} view
  * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
- * @param {boolean} ordered  the field has an order of its own: the host's or a calendar order
+ * @param {import("./view-ops.js").OwnOrder} own  the field's own order (ownOrderOf)
  */
-export function headerSortMark(view, target, ordered) {
-    const state = headerSortState(view, target, ordered);
+export function headerSortMark(view, target, own) {
+    const state = headerSortState(view, target, own);
     const sorted = state.chosen || state.order === "other";
     /** @type {ReturnType<typeof sortGlyph> | "arrowUpDown"} */
-    const glyph = sorted ? sortGlyph(shownSort(view, target.field, ordered)) : "arrowUpDown";
-    return { order: state.order, sorted, glyph, next: nextHeaderSort(view, target, ordered), own: { by: ordered ? "custom" : "label", order: "asc" } };
+    const glyph = sorted ? sortGlyph(shownSort(view, target.field, own)) : "arrowUpDown";
+    return { order: state.order, sorted, glyph, next: nextHeaderSort(view, target, own), own: ownSort(own) ?? { by: "label", order: "asc" } };
 }
 
 /**
- * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order"; with `state`, as the state
- * after "sorted", mid-sentence ("largest Sum of Revenue first", "custom order").
+ * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order", "Calendar order" (a
+ * field's own calendar order, ownSort); with `state`, as the state after "sorted", mid-sentence
+ * ("largest Sum of Revenue first", "custom order").
  * @param {any} view
- * @param {{ by: string, order: string, value?: { field: string | null, agg: string }, column?: any[] }} sort
+ * @param {{ by: string, order: string, value?: { field: string | null, agg: string }, column?: any[], calendar?: boolean }} sort
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} [columnText]  the column of a sort by one column, as the table names it ("Jul",
  *   "2025 › Jul"); default its items as text
@@ -142,6 +143,9 @@ export function sortText(view, sort, labels, columnText, { state = false } = {})
         const value = sort.column ? fill(labels.valueInColumn, { value: name, column: columnText ?? sort.column.map(String).join(" › ") }) : name;
         const words = state ? [labels.stateValueDesc, labels.stateValueAsc] : [labels.sortValueDesc, labels.sortValueAsc];
         return fill(desc ? words[0] : words[1], { value });
+    }
+    if (sort.calendar) {
+        return state ? labels.stateCalendar : labels.sortCalendar;
     }
     if (sort.by === "custom") {
         return state ? (desc ? labels.stateCustomDesc : labels.stateCustom) : desc ? labels.sortCustomDesc : labels.sortCustom;

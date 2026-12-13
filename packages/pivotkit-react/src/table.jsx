@@ -361,14 +361,14 @@ function useFontsLoaded(table) {
  * @param {{ grid: import("pivotkit-core").Grid, view: any, labels: import("./labels.js").UiLabels,
  *   onToggle: (axis: string, path: any[]) => void, onCell: (cell: object) => void, version: unknown, hintId?: string,
  *   onRowLabel?: (label: string | null) => void, infoOf?: (field: string) => { description?: string } | undefined, showInfo?: boolean,
- *   typeOf?: (field: string) => string | undefined, hostOrdered?: (field: string) => boolean, onSort?: (field: string, sort: object | null) => void }} props
+ *   typeOf?: (field: string) => string | undefined, ownOrder?: (field: string) => import("./view-ops.js").OwnOrder, onSort?: (field: string, sort: object | null) => void }} props
  *   `onRowLabel`: the whole label of the row of a focused value or a tapped row label while the table
  *   is virtual (its labels are cut to one line); null when there is none to show; `infoOf`: the host's
  *   description of a field; `showInfo` false: no tooltip for it (the accessible description stays);
  *   `onSort`: a header was clicked, the field's new sort entry (setSort's argument); `typeOf` the
- *   column type of a field (of its source for a grouping), `hostOrdered` whether the field has an order of its own (the host's or a calendar order)
+ *   column type of a field (of its source for a grouping), `ownOrder` the order a field has of its own (ownOrderOf)
  */
-export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, version, hintId, onRowLabel, infoOf, showInfo = true, typeOf = () => undefined, hostOrdered = () => false, onSort }) {
+export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, version, hintId, onRowLabel, infoOf, showInfo = true, typeOf = () => undefined, ownOrder = () => null, onSort }) {
     const wrap = useRef(/** @type {HTMLDivElement | null} */ (null));
     const table = useRef(/** @type {HTMLTableElement | null} */ (null));
     const bodyCount = grid.rows.length - grid.headerRows;
@@ -600,7 +600,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         // the cell's end padding (styles.css .pk-th-arrow), so twelve months do not widen the table
         // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y");
         // the order in use in the sort colour
-        const { order, sorted, glyph, next, own } = headerSortMark(view, target, hostOrdered(target.field));
+        const { order, sorted, glyph, next, own } = headerSortMark(view, target, ownOrder(target.field));
         const field = fieldLabel(target.field, labels.core);
         const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
         // a sort in words; no entry is the field's own order

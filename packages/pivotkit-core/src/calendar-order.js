@@ -8,22 +8,25 @@
 
 /**
  * The months or days of one language, January or Monday first, separated by spaces: each with its
- * spellings after slashes, the full name first, then the short forms. Lower case, without a dot.
+ * spellings after slashes, the full name first, then the short forms, without a dot. A spelling in
+ * lower case matches in any case; one with a capital matches only as written: German "Mo" and "Fr",
+ * not the country codes "MO" and "FR".
  */
 const TABLES = [
     "january/jan february/feb march/mar april/apr may june/jun july/jul august/aug september/sep/sept october/oct november/nov december/dec",
     "januar/jan/jänner/jän februar/feb märz/mär/mrz/maerz april/apr mai juni/jun juli/jul august/aug september/sep/sept oktober/okt november/nov dezember/dez",
     "monday/mon tuesday/tue/tues wednesday/wed thursday/thu/thur/thurs friday/fri saturday/sat sunday/sun",
-    "montag/mo dienstag/di mittwoch/mi donnerstag/do freitag/fr samstag/sa/sonnabend sonntag/so"
+    "montag/Mo dienstag/Di mittwoch/Mi donnerstag/Do freitag/Fr samstag/Sa/sonnabend sonntag/So"
 ].map((names) => names.split(" ").map((spellings) => spellings.split("/")));
 
 /** Fewer distinct names than this are no calendar: "May" in a column of first names is one name. */
 const MIN_DISTINCT = 3;
 
-/** A text's position in a table (0 for January or Monday), or -1: in any case, without one trailing dot ("Jan."). */
+/** A text's position in a table (0 for January or Monday), or -1, without one trailing dot ("Jan."). */
 function positionIn(table, text) {
-    const key = text.trim().normalize("NFC").toLowerCase().replace(/\.$/, "");
-    return table.findIndex((spellings) => spellings.includes(key));
+    const exact = text.trim().normalize("NFC").replace(/\.$/, "");
+    const key = exact.toLowerCase();
+    return table.findIndex((spellings) => spellings.includes(key) || spellings.includes(exact));
 }
 
 /**

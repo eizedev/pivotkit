@@ -31,6 +31,8 @@ test("day names, English and German, Monday first", () => {
     assert.deepEqual(orderOf(["Sun", "Wed", "Mon", "Fri"]), ["Mon", "Wed", "Fri", "Sun"]);
     assert.deepEqual(orderOf(["Sonntag", "Mittwoch", "Montag"]), ["Montag", "Mittwoch", "Sonntag"]);
     assert.deepEqual(orderOf(["So", "Di", "Mo", "Sonnabend"]), ["Mo", "Di", "Sonnabend", "So"]);
+    assert.deepEqual(orderOf(["Mi", "Di", "Mo"]), ["Mo", "Di", "Mi"]);
+    assert.deepEqual(orderOf(["Mi.", "Montag", "DIENSTAG"]), ["Montag", "DIENSTAG", "Mi."]);
     // the other English short forms: "Tues", "Thurs"
     assert.deepEqual(orderOf(["Thurs", "Tues", "Mon"]), ["Mon", "Tues", "Thurs"]);
     // English days need 3 letters: "Mo" is no English day
@@ -52,6 +54,10 @@ test("not recognised: another value among the names, fewer than 3 months, two la
     // first names that begin like a month or a day are no names of the tables
     assert.equal(orderOf(["Marc", "Jan", "April"]), undefined);
     assert.equal(orderOf(["Sam", "Don", "Mo"]), undefined);
+    // country codes are no German days: the 2-letter forms count only as written, "Mo", "Fr"
+    assert.equal(orderOf(["FR", "SA", "DO", "MO"]), undefined);
+    assert.equal(orderOf(["SO", "FR", "MI"]), undefined);
+    assert.equal(orderOf(["mo", "di", "mi"]), undefined);
     // months and days in one column
     assert.equal(orderOf(["Jan", "Feb", "Mon"]), undefined);
     // a column the host types as a number keeps no order

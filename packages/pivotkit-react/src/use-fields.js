@@ -11,7 +11,7 @@ import { dateDisplayLocale, dateRangeText } from "./date-context.js";
 import { fieldDefaultsFor } from "./field-info.js";
 import { fill } from "./labels.js";
 import { sourceFieldName } from "./names.js";
-import { dateSpan, filterZoneFields, sourceOf } from "./view-ops.js";
+import { dateSpan, filterZoneFields, ownOrderOf, sourceOf } from "./view-ops.js";
 
 /**
  * The zones each source field of the view is placed in, by its name in lower case.
@@ -48,8 +48,8 @@ export function useFields({ view, encoded, labels, info, fieldDefaults, orderOf,
     const nameOf = useCallback((field) => fieldLabel(field, labels.core), [labels]);
     // the name a field has without the report's own (#158), for the field list
     const sourceNameOf = useCallback((field) => sourceFieldName(field, labels), [labels]);
-    /** True when a field on an axis has an order of its own: the host's (fieldDefaults.order) or the calendar order of month or day names (Column.order); a grouping has items of its own. */
-    const hostOrdered = useCallback((field) => sourceOf(view, field) === field && ((orderOf?.(field)?.length ?? 0) > 0 || Boolean(encoded.column(field)?.order)), [view, orderOf, encoded]);
+    /** The order a field has of its own (ownOrderOf): the host's, a calendar order, or null. */
+    const ownOrder = useCallback((field) => ownOrderOf(view, field, encoded, orderOf?.(field)), [view, orderOf, encoded]);
     // a chip keeps the plain name; its tooltip names the years its date grouping combines
     const titleOf = useCallback((/** @type {string} */ field) => context.titles.get(field), [context]);
     /** A field's description and link (of its source field for a grouping), or undefined. */
@@ -77,5 +77,5 @@ export function useFields({ view, encoded, labels, info, fieldDefaults, orderOf,
     const placed = useMemo(() => placedZones(view), [view]);
     /** A field's settings: the host's (fieldDefaults), and an identifier's own when the host says nothing (field-info.js). */
     const defaultsOf = useCallback((field) => fieldDefaultsFor(fieldDefaults, field, encoded.column(field)), [fieldDefaults, encoded]);
-    return { described: [...fieldInfo.values()].some((i) => i.description), fields: /** @type {import("pivotkit-core").SchemaField[]} */ (encoded.schema.fields), dateLocale, types, typeOf, nameOf, sourceNameOf, hostOrdered, titleOf, infoOf, fieldInfo, placed, defaultsOf };
+    return { described: [...fieldInfo.values()].some((i) => i.description), fields: /** @type {import("pivotkit-core").SchemaField[]} */ (encoded.schema.fields), dateLocale, types, typeOf, nameOf, sourceNameOf, ownOrder, titleOf, infoOf, fieldInfo, placed, defaultsOf };
 }
