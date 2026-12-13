@@ -54,10 +54,13 @@ on npm, since each `build` job waits for the packages it depends on.
   A listed picture stays listed, also across releases, until a commit after its baseline takes it again.
   An entry whose baseline git cannot find stays listed until someone edits the issue's body.
   The issue closes when none is left.
-- Read each commit `node scripts/clips-drift.js` lists. If a clip may show something different,
-  record that clip again (`npm run build:playground && CLIPS=<name> node scripts/docs-clips.js`) and
-  watch it, then run `node scripts/clips-drift.js --checked`. Record a clip only when what it shows
-  changed: each recording stays in the history for good, about 12 MB for the tour's GIF and video.
+- Read each commit `node scripts/clips-drift.js` lists, then run `node scripts/clips-drift.js --checked`.
+  Record a clip again only when the way the report works changed in what it shows: a different drag
+  and drop, export buttons in another place, views created or shown differently, chart choices moved
+  into another level, a new layout. A changed text, file name or colour is no reason. The clips show
+  in under a minute what pivotkit does and how it feels; the docs and screenshots carry the details.
+  Each recording stays in the history for good, about 12 MB for the tour's GIF and video. To record
+  one: `npm run build:playground && CLIPS=<name> node scripts/docs-clips.js`, then watch it.
 
 ### 2. Prepare one pull request
 
