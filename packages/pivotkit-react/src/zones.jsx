@@ -24,7 +24,7 @@ import { fill } from "./labels.js";
 import { MenuButton } from "./popover.jsx";
 import { useFits } from "./use-fits.js";
 import { useSaid } from "./use-said.js";
-import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, removeAt, selectedItems, sortOf, sourceOf } from "./view-ops.js";
+import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, removeAt, selectedItems, shownSort, sourceOf } from "./view-ops.js";
 
 /**
  * What is set on a field: its item filter as "shown of total" with the labels of the items kept when
@@ -57,7 +57,8 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits) {
     const rules = filtersOf(view, field, ["relative", "compare", "text"]).map((f) => itemRuleText(f, labels, locale, { timeZone: encoded.timeZone, date, labelOf, span, weekStart: view.formatting?.weekStart }));
     const top = filtersOf(view, field, ["top"])[0] ?? null;
     const condition = filtersOf(view, field, ["value"])[0] ?? null;
-    const sort = sortOf(view, field);
+    // without an entry, month or day names are in calendar order (a host's order always has an entry)
+    const sort = shownSort(view, field, sourceOf(view, field) === field && Boolean(encoded.column(field)?.order));
     // a sort by one column says which, as the table names it (#70)
     const sortColumn = sort?.column ? columnText(view, sort.column, encoded, labels, locale, limits) : undefined;
     // `picked`: the field has a pick, counted in `summary` unless its items are over the limits

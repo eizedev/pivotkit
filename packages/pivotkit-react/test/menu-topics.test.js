@@ -116,6 +116,30 @@ test("Default order takes the field back to the order of a new view, from a sort
     assert.deepEqual([de.text, de.reason, de.keywords], ["Standardreihenfolge", "Bereits die Standardreihenfolge.", "zurücksetzen unsortiert"]);
 });
 
+test("a text field of month names (#1297): in calendar order with no sort entry, A to Z an entry of its own; the host's order wins", () => {
+    const months = encode(["Mar", "Jan", "Feb", "Apr"].map((Month, i) => ({ Month, Units: i })));
+    const monthTypes = new Map([["month", "string"], ["units", "number"]]);
+    const topics = (v, defaultsOf) => axisTopics({ view: v, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.en, locale: "en-US", defaultsOf, encoded: months });
+    const view = normalize({ rows: ["Month"], values: [{ field: "Units", agg: "sum" }] }, months).view;
+    // no entry: the menu says Custom order, Default order is greyed out, no "reversed" that would store today's months
+    assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom").checked, true);
+    assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom-desc"), undefined);
+    assert.equal(choice(byId(topics(view), "sort"), "sort-label-asc").checked, false);
+    assert.equal(byId(topics(view), "sort").state, "Custom order");
+    assert.equal(choice(byId(topics(view), "sortDefault"), "sort-default").disabled, true);
+    // A to Z stays an entry; Default order and Custom order remove it, and core sorts the calendar again
+    const az = normalize(choice(byId(topics(view), "sort"), "sort-label-asc").change().view, months).view;
+    assert.deepEqual(az.sort, [{ field: "Month", by: "label", order: "asc" }]);
+    assert.equal(choice(byId(topics(az), "sortDefault"), "sort-default").disabled, false);
+    assert.deepEqual(choice(byId(topics(az), "sortDefault"), "sort-default").change().view.sort, []);
+    assert.deepEqual(choice(byId(topics(az), "sortValue"), "sort-custom").change().view.sort, []);
+    // the host's order wins: an entry with its items, as for any field (withHostOrders)
+    const hostOrder = ["Apr", "Mar"];
+    const hosted = normalize(withHostOrders(view, (f) => (f === "Month" ? hostOrder : undefined)), months).view;
+    assert.deepEqual(hosted.sort, [{ field: "Month", by: "custom", order: "asc", items: hostOrder }]);
+    assert.equal(choice(byId(topics(hosted, () => ({ order: hostOrder })), "sortValue"), "sort-custom-desc").checked, false);
+});
+
 test("several values to sort by: a level of their own; dates sort Oldest and Newest", () => {
     const view = norm({ rows: ["Date"], values: [units, { field: "Units", agg: "max" }] });
     const topics = axis(view, "Date");

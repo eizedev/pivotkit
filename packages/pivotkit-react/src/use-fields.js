@@ -1,16 +1,28 @@
 /*
  * What the report's parts ask about a field of the view: its type (a grouping's is its source
  * field's), its names, its description with the dates it spans, its settings from the host
- * (fieldDefaults), the zones it is placed in, and whether the host gives it an order.
+ * (fieldDefaults), the zones it is placed in, and whether it has an order of its own: the host's or
+ * the calendar order of month or day names (useFieldOrder).
  */
 
 import { useCallback, useMemo } from "react";
 import { fieldLabel, viewFields } from "pivotkit-core";
 import { dateDisplayLocale, dateRangeText } from "./date-context.js";
-import { fieldDefaultsFor } from "./field-info.js";
+import { fieldDefaultsFor, fieldOrder } from "./field-info.js";
 import { fill } from "./labels.js";
 import { sourceFieldName } from "./names.js";
 import { dateSpan, filterZoneFields, sourceOf } from "./view-ops.js";
+
+/**
+ * A field's order, stable while the host's orders and the data stay: the host's (fieldDefaults.order),
+ * else the calendar order of month or day names (field-info.js fieldOrder).
+ * @param {((field: string) => unknown[] | undefined) | undefined} hostOrderOf  useHostProps's orderOf
+ * @param {import("pivotkit-core").Encoded} encoded
+ * @returns {(field: string) => unknown[] | undefined}
+ */
+export function useFieldOrder(hostOrderOf, encoded) {
+    return useMemo(() => (field) => fieldOrder(hostOrderOf?.(field), encoded.column(field)), [hostOrderOf, encoded]);
+}
 
 /**
  * The zones each source field of the view is placed in, by its name in lower case.
@@ -37,7 +49,7 @@ function placedZones(view) {
 /**
  * @param {{ view: import("pivotkit-core").View, encoded: import("pivotkit-core").Encoded, labels: any, info: Map<string, any>,
  *   fieldDefaults: object | undefined, orderOf: ((field: string) => unknown[] | undefined) | undefined, locale: string,
- *   context: { titles: Map<string, string> } }} options  info, orderOf: useHostProps's; context: the result's date context
+ *   context: { titles: Map<string, string> } }} options  info: useHostProps's; orderOf: a field's order (field-info.js fieldOrder); context: the result's date context
  */
 export function useFields({ view, encoded, labels, info, fieldDefaults, orderOf, locale, context }) {
     const dateLocale = useMemo(() => dateDisplayLocale(view.formatting?.locale || locale), [view.formatting?.locale, locale]);
@@ -47,7 +59,7 @@ export function useFields({ view, encoded, labels, info, fieldDefaults, orderOf,
     const nameOf = useCallback((field) => fieldLabel(field, labels.core), [labels]);
     // the name a field has without the report's own (#158), for the field list
     const sourceNameOf = useCallback((field) => sourceFieldName(field, labels), [labels]);
-    /** True when the host gives a field on an axis an order (fieldDefaults.order); a grouping has items of its own. */
+    /** True when a field on an axis has an order of its own: the host's or a calendar order (fieldOrder); a grouping has items of its own. */
     const hostOrdered = useCallback((field) => sourceOf(view, field) === field && (orderOf?.(field)?.length ?? 0) > 0, [view, orderOf]);
     // a chip keeps the plain name; its tooltip names the years its date grouping combines
     const titleOf = useCallback((/** @type {string} */ field) => context.titles.get(field), [context]);

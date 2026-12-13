@@ -345,6 +345,8 @@ test("tips: a line or an area over categories without an order suggests bars; da
     assert.deepEqual(at({ rows: ["Day"], chart: { type: "line" } }), [], "dates are an order");
     assert.deepEqual(at({ rows: ["Year"], chart: { type: "line" } }), [], "numbers are an order");
     assert.deepEqual(at({ rows: ["Country"], chart: { type: "line" }, sort: [{ field: "Country", by: "custom", items: ["Japan", "Chile"] }] }), [], "a custom order is an order");
+    const months = ["Jan", "Feb", "Mar"].map((Month, i) => ({ Month, Pop: i }));
+    assert.deepEqual(holding(contextOf(months, { rows: ["Month"], values: [{ field: "Pop", agg: "sum" }], display: "chart", chart: { type: "line" } })), [], "month names are in calendar order (#1297)");
     const ctx = contextOf(rows, { rows: ["Country"], values: [{ field: "Pop", agg: "sum" }], display: "chart", chart: { type: "area" } });
     const tip = activeTips(ctx, { allowed: "on", dismissed: [] }).find((t) => t.id === "chartTrend");
     assert.equal(tip.entry.action, "bars");

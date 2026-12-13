@@ -582,6 +582,10 @@ test("a click on a value's header: largest first, smallest first, the default or
     assert.deepEqual(nextHeaderSort(custom, byLabel, true), { by: "label", order: "asc" });
     assert.deepEqual(nextHeaderSort(custom, byLabel, false), null);
     assert.deepEqual(headerSortState(custom, byValue), { order: null, chosen: false });
+    // a field in calendar order without an entry (month names, #1297): "other", and a click gives A to Z as an entry
+    assert.deepEqual(headerSortState(v, byLabel, true), { order: "other", chosen: false });
+    assert.deepEqual(nextHeaderSort(v, byLabel, true), { by: "label", order: "asc" });
+    assert.deepEqual(nextHeaderSort(click(v, byLabel, true), byLabel, true), { by: "label", order: "desc" });
 });
 
 test("a sort by a value shows on the field's name when no value's name can show it: an outer row field, a column field (#1087)", () => {

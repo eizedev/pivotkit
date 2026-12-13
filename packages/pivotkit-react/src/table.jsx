@@ -17,8 +17,8 @@ import { Icon, ZONE_ICON } from "./icons.jsx";
 import { cornerLabel, headerField, scopeOf } from "./header-cells.js";
 import { fieldLabel } from "pivotkit-core";
 import { fill } from "./labels.js";
-import { refLabel, sortGlyph, sortText } from "./names.js";
-import { headerSortState, headerSortTarget, nextHeaderSort, sortOf } from "./view-ops.js";
+import { headerSortMark, refLabel, sortText } from "./names.js";
+import { headerSortTarget, sortOf } from "./view-ops.js";
 import { VIRTUAL_FROM, longestLabels, rowLabelOf, sliceRows, windowOf } from "./virtual.js";
 import { commonCap } from "./label-room.js";
 import { HelpContext, guided } from "./help.js";
@@ -366,7 +366,7 @@ function useFontsLoaded(table) {
  *   is virtual (its labels are cut to one line); null when there is none to show; `infoOf`: the host's
  *   description of a field; `showInfo` false: no tooltip for it (the accessible description stays);
  *   `onSort`: a header was clicked, the field's new sort entry (setSort's argument); `typeOf` the
- *   column type of a field (of its source for a grouping), `hostOrdered` whether the host gives the field an order
+ *   column type of a field (of its source for a grouping), `hostOrdered` whether the field has an order of its own (the host's or a calendar order)
  */
 export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, version, hintId, onRowLabel, infoOf, showInfo = true, typeOf = () => undefined, hostOrdered = () => false, onSort }) {
     const wrap = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -596,20 +596,15 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
 
     /** The text of a sortable header: a button with the mark of its order (null: not sortable). */
     const sortButton = (cell, target) => {
-        const state = headerSortState(view, target);
-        const next = nextHeaderSort(view, target, hostOrdered(target.field));
-        const field = fieldLabel(target.field, labels.core);
-        const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
-        // a sort in words; no entry is the field's default order
-        const words = (s, options) => sortText(view, s ?? { by: hostOrdered(target.field) ? "custom" : "label", order: "asc" }, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined, options);
         // a header keeps its width: its mark follows the last word but takes no room, hanging into
         // the cell's end padding (styles.css .pk-th-arrow), so twelve months do not widen the table
-        // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y")
-        // every sortable header shows a mark, so a reader sees that it sorts (#920): the glyph of the
-        // order in use (a sort by label, a field's name sorted by a value, a custom order), in the sort
-        // colour; else up and down
-        const sorted = state.chosen || state.order === "other";
-        const glyph = sorted ? sortGlyph(sortOf(view, target.field)) : "arrowUpDown";
+        // (#70) and a word that fits the header is not broken for the mark's room ("Categor" over "y");
+        // the order in use in the sort colour
+        const { order, sorted, glyph, next, own } = headerSortMark(view, target, hostOrdered(target.field));
+        const field = fieldLabel(target.field, labels.core);
+        const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
+        // a sort in words; no entry is the field's own order
+        const words = (s, options) => sortText(view, s ?? own, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined, options);
         const click = () => {
             onSort?.(target.field, next);
             setSortNote(fill(labels.headerSorted, { field, order: words(next) }));
@@ -621,7 +616,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
             // Several headers can carry it: an outer and an inner field both sorted, and the innermost
             // field's sort by a value on its name and on the value's name (the WAI-ARIA APG assumes one
             // sorted column; a pivot table sorts each field of Rows on its own, #1219)
-            sort: sorted ? state.order : null,
+            sort: sorted ? order : null,
             content: (
                 // the order in use and the next click's as the button's description (it replaces the
                 // title's), not its name: the name heads every cell below

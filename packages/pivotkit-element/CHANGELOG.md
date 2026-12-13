@@ -13,6 +13,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- **Breaking:** a text field of month or day names is in calendar order when it is placed on Rows or
+  Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
   with this change ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - Top N also sorts the items it keeps by its value, largest first, when the field is still in its

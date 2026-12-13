@@ -44,8 +44,8 @@ dictionaries for labels, Float64 for measures. Returns `Encoded`.
 `Encoded` has these members:
 
 - `length` and `columns`.
-- `schema.fields`: name, type, and `detected` when a text column holds only numbers. A UI can then
-  offer `inferNumbers` or a `types` override.
+- `schema.fields`: name, type, `detected` when a text column holds only numbers (a UI can then offer
+  `inferNumbers` or a `types` override), and the `order` of [month or day names](../concepts/filters.md#calendar-order).
 - `column(name)`: a case-insensitive lookup.
 - `timeZone`.
 - `issues`: column names that collide case-insensitively, of type `EncodeIssue`.

@@ -171,6 +171,17 @@ export function isIdentifier(column) {
 }
 
 /**
+ * The order of a field's items: the host's (fieldDefaults.order), else the calendar order pivotkit-core's
+ * encode() gives a column of month or day names (Column.order); undefined without either.
+ * @param {unknown} hostOrder  the host's order of the field
+ * @param {{ order?: string[] } | undefined} column  the field's column (encoded.column(field))
+ * @returns {unknown[] | undefined}
+ */
+export function fieldOrder(hostOrder, column) {
+    return Array.isArray(hostOrder) && hostOrder.length > 0 ? hostOrder : column?.order;
+}
+
+/**
  * The settings of a field: the host's (fieldDefaults, matched case-insensitively like column names),
  * and for an identifier the host says nothing about how to count or show (no `agg`, `format` or
  * `drillFormat`): counted when it is added as a value, and its numbers shown as they are in the

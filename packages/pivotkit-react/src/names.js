@@ -7,7 +7,7 @@
 import { MAX_DATE_MS, fieldLabel, formatter, numberRepeats, relativeDateRange } from "pivotkit-core";
 import { itemsOf } from "./limits-context.js";
 import { fill, plural } from "./labels.js";
-import { hiddenNot, ruleOp } from "./view-ops.js";
+import { headerSortState, hiddenNot, nextHeaderSort, ruleOp, shownSort } from "./view-ops.js";
 
 /** A rule's short text, inverted in words when its `not` has no word of its own (hiddenNot). */
 const withNot = (f, text, labels) => (hiddenNot(f) ? fill(labels.notRule, { rule: text }) : text);
@@ -105,6 +105,24 @@ export function sortGlyph(sort) {
         return desc ? "valueDesc" : "valueAsc";
     }
     return desc ? "arrowDown" : "arrowUp";
+}
+
+/**
+ * The mark of a sortable header and what a click does: its aria-sort (`order`, headerSortState),
+ * whether it shows the order in use (`sorted`): every sortable header shows a mark, so a reader sees
+ * that it sorts (#920), the glyph of the order in use (a sort by label, a field's name sorted by a
+ * value, a custom order) or else up and down, the sort entry a click sets (`next`, nextHeaderSort),
+ * and the field's own order that no entry stands for (`own`), for the words.
+ * @param {any} view
+ * @param {{ field: string, ref?: { field: string | null, agg: string }, column?: any[] }} target  headerSortTarget's
+ * @param {boolean} ordered  the field has an order of its own: the host's or a calendar order
+ */
+export function headerSortMark(view, target, ordered) {
+    const state = headerSortState(view, target, ordered);
+    const sorted = state.chosen || state.order === "other";
+    /** @type {ReturnType<typeof sortGlyph> | "arrowUpDown"} */
+    const glyph = sorted ? sortGlyph(shownSort(view, target.field, ordered)) : "arrowUpDown";
+    return { order: state.order, sorted, glyph, next: nextHeaderSort(view, target, ordered), own: { by: ordered ? "custom" : "label", order: "asc" } };
 }
 
 /**

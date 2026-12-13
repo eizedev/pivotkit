@@ -246,11 +246,17 @@ The menu of a row or column field offers:
   Numbers and dates sort by value. This is the default. "(blank)" comes last.
 - **Largest … first** and **Smallest … first** sort by a value, within each group. With several
   values, **Sort by value** lists them.
-- **Custom order** sorts in an order the application gives the field, such as the seasons. A field
-  with such an order is sorted in it when you place it. Choose A to Z to use names instead.
-- **Default order** takes the field back to its own order: A to Z, oldest first for a date, or the
-  order the application gives it. It is not the report's start view. It ends a sort by a value or by
-  a column too. It is greyed out while the field already sorts this way.
+- **Custom order** sorts in an order the field has of its own, and is sorted in when you place it.
+  Choose A to Z to use names instead. A field gets such an order in two ways:
+    - The application gives it one, such as the seasons. This order wins.
+    - Its items are all month names or all day names, January or Monday first. English and German
+      names count, in full or short, in any case and with or without a dot: "Jan", "Sept.", "Mär",
+      "Mrz", "Jänner", "Thurs", "Mo", "Sonnabend". Every item must be a name of one language, at
+      least 3 different months or days must occur, and blanks do not count. A column of first names with "May" among them keeps A to Z. Only the
+      items in the data are listed: January to June stays January to June.
+- **Default order** takes the field back to its own order: A to Z, oldest first for a date, or its
+  custom order. It is not the report's start view. It ends a sort by a value or by a column too. It
+  is greyed out while the field already sorts this way.
 
 ??? info "Values that cannot sort"
     Values that give no number cannot sort: a list of distinct values, the first or last entry of a
