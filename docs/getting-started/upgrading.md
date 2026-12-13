@@ -121,6 +121,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| A report's name that ends with the extension of its format does not get it twice: data sent as `sales.csv` and written as CSV is stored as `sales.pivotkit-out.csv` and downloaded as `sales.csv` (0.17.0: `sales.csv.csv`). `render_view`'s `name` input says so in its description | you use pivotkit-mcp or pivotkit-server's MCP route with a client that keeps the tool list it read | reconnect the client once, so it reads the new description |
+
 ### From 0.16 to 0.17 { #from-0-16 }
 
 Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
@@ -142,7 +150,7 @@ packages' changelogs mark them **Breaking** and list the fixes.
 | Download view names the file after a loaded file without its extension: `quarter.csv` gives `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json` | your tests or scripts expect the old file name | match the new name |
 | Top N, set on a field still in its default order, also sorts the items it keeps by the value it ranks by, and the view stores that sort | your tests or code read the view or the items' order after Top N is set | expect the sort, largest first |
 | pivotkit-report's `render_view` drops an extension from the data's name only where `data()` returns `nameIsFile: true`. Data sent in a request keeps its name's dots (`Tickets.v2`) | your own front end runs pivotkit-report's operations and names the data by its file | return `nameIsFile: true` with such a name |
-| pivotkit-server names a report without a `name` or `title` after a source's title or the sent data's name with its dots: a source titled `orders.v2` gives `orders.v2.pivotkit-out.csv` (was `orders.pivotkit-out.csv`), data sent as `sales.csv` gives `sales.csv.pivotkit-out.csv` (was `sales`). A `file:` path still drops its extension | a script or link expects a report's old file name in the output directory | pass `name` with the render, or read the name from the answer's `output.name` |
+| pivotkit-server names a report without a `name` or `title` after a source's title or the sent data's name with its dots: a source titled `orders.v2` gives `orders.v2.pivotkit-out.csv` (was `orders.pivotkit-out.csv`), data sent as `sales.csv` and written as Excel gives `sales.csv.pivotkit-out.xlsx` (was `sales.pivotkit-out.xlsx`). A `file:` path still drops its extension | a script or link expects a report's old file name in the output directory | pass `name` with the render, or read the name from the answer's `output.name` |
 
 ## Older releases { #older }
 

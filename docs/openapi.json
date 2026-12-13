@@ -3921,7 +3921,7 @@
           "name": {
             "type": "string",
             "maxLength": 80,
-            "description": "The file's name without extension (default from the title)."
+            "description": "The file's name (default from the title); an extension of the chosen format is left out, so it is not added twice."
           },
           "locale": {
             "type": "string",
@@ -4926,7 +4926,7 @@
           "name": {
             "type": "string",
             "maxLength": 80,
-            "description": "The file's name without extension (default from the title)."
+            "description": "The file's name (default from the title); an extension of the chosen format is left out, so it is not added twice."
           },
           "locale": {
             "type": "string",

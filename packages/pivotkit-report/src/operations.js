@@ -335,7 +335,7 @@ export const OPERATIONS = Object.freeze({
                 format: { enum: FORMATS, default: "xlsx", description: "xlsx for Excel, html for a report to read or print, csv, json, svg for the chart." },
                 title: { type: "string", maxLength: 200, description: "The report's title (default the view's name)." },
                 chart: { enum: ["auto", "on", "off"], description: "html: the chart above the table (auto: when the view shows the chart)." },
-                name: { type: "string", maxLength: 80, description: "The file's name without extension (default from the title)." },
+                name: { type: "string", maxLength: 80, description: "The file's name (default from the title); an extension of the chosen format is left out, so it is not added twice." },
                 locale: LOCALE,
                 numbers: NUMBERS,
                 flatHeader: { type: "boolean", description: 'csv: one header row instead of one per column field; each column says its labels joined with " / " (without the value\'s name when the view has one value).' },

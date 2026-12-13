@@ -249,7 +249,8 @@ const { result, file } = await OPERATIONS.render_view.run({ source: "sales", vie
 the view's name or the data's name, without the extension: the front end adds `extension`. A name
 that already ends with the format's own extension, in any case, loses it, so it is not added twice:
 `sales.csv` as CSV gives the name `sales`, as Excel `sales.csv`. Nothing else comes off: `orders.v2`
-stays.
+stays. `draft_schedule`'s file has the extension `report.json`: a draft named `weekly.report.json`
+gives `weekly`, one named `weekly.json` keeps its name.
 
 A `layout` is a view by field names, the input of pivotkit-core's
 [`viewFromLayout`](core.md#view-from-field-names):

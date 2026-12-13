@@ -244,15 +244,19 @@ test("a report without a name is named after its data: a file: path's name witho
     }
 });
 
-test("a name that ends with the format's extension does not get it twice: stored, downloaded and in the file route (#1417)", async () => {
+test("a name that ends with the format's extension does not get it twice: stored, downloaded, in the resource_link and in the file route (#1417)", async () => {
     const dir = workspace({ "sales.csv": SALES_CSV });
     const inline = (name) => ({ source: "inline:", data: { name, columns: ["Region", "Sales"], rows: [["North", 1]], rowCount: 1 } });
-    const context = await createContext({ log: "off", output: { dir: "out" }, baseDir: dir });
+    const options = { sources: { sales: { file: "data/sales.csv", title: "sales.csv", policy: { default: "show" } } }, output: { dir: "out", baseUrl: "https://reports.example.com/out/" }, baseDir: dir };
+    const context = await createContext({ log: "off", ...options });
     try {
         const outputOf = async (name, format) => (await present(context, "render_view", { view: BY_REGION, format, ...inline(name) }, callerOf("none", undefined))).result.output;
-        const csv = await outputOf("sales.csv", "csv");
-        assert.equal(csv.name, "sales.pivotkit-out.csv");
-        assert.equal(csv.filename, "sales.csv");
+        const csv = await present(context, "render_view", { source: "sales", view: BY_REGION, format: "csv" }, callerOf("none", undefined));
+        assert.match(csv.result.output.name, /^[A-Za-z0-9_-]{22}-sales\.pivotkit-out\.csv$/);
+        assert.equal(csv.result.output.filename, "sales.csv");
+        // the MCP resource_link: the file's name, and the name without the format's extension as its title
+        assert.equal(csv.link?.name, "sales.csv");
+        assert.equal(csv.link?.title, "sales");
         // another format's extension is part of the name
         assert.equal((await outputOf("sales.csv", "xlsx")).filename, "sales.csv.xlsx");
         assert.equal((await outputOf("orders.v2", "csv")).filename, "orders.v2.csv");

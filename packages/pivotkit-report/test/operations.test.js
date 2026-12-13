@@ -165,6 +165,11 @@ test("draft_schedule: a draft document and its file, never an address as recipie
     assert.deepEqual(result.draft.schedule, { every: "week", at: "07:00", weekday: "mon", timeZone: "Europe/Berlin" });
     assert.equal(result.draft.created, "2026-11-13T10:00:00.000Z");
     assert.deepEqual(JSON.parse(new TextDecoder().decode(file.bytes)), result.draft);
+    // the draft's file name: its own extension "report.json" is not added twice, "json" alone is part of the name
+    const draftName = async (name) => (await OPERATIONS.draft_schedule.run({ ...input, name }, env)).file.name;
+    assert.equal(await draftName("weekly.report.json"), "weekly");
+    assert.equal(await draftName("Weekly.Report.JSON"), "Weekly");
+    assert.equal(await draftName("weekly.json"), "weekly.json");
     for (const to of ["boss@example.com", "https://evil.example", "mailto:x", "a\\b"]) {
         await assert.rejects(OPERATIONS.draft_schedule.run({ ...input, recipients: [to] }, env), (e) => e.code === "INVALID_INPUT", to);
     }
