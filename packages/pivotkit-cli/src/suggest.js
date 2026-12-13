@@ -4,7 +4,7 @@
  * file without --lenient.
  */
 
-import { outsideLimits, validate, viewFileText } from "pivotkit-core";
+import { outsideLimits, validate, viewFileText, withoutExtension } from "pivotkit-core";
 import { findingOf } from "pivotkit-report/operations";
 import { CliError, asCliError, shortName, writeSafe } from "pivotkit-node/files";
 import { explained } from "./explain.js";
@@ -51,7 +51,8 @@ export async function suggestCommand(positionals, values, ctx) {
     } else {
         ctx.io.stdout.write(text);
     }
-    const save = input.replace(/\.[^.]+$/, "") + ".pivotkit.json";
+    // the data file's name without its extension; one with no Latin letter or digit left keeps it whole
+    const save = `${withoutExtension(input) || input}.pivotkit.json`;
     return { findings, extra, note: [...made.lines, `next: pivotkit describe ${quoteArg(input)} --suggest -o ${quoteArg(save)}`].join("\n") };
 }
 

@@ -6,6 +6,14 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Fixed
+
+- `describe --suggest` names the view file in its `next:` line after the data file's name without
+  its extension, by pivotkit-core's `withoutExtension`: `orders v2.5 final` read with
+  `--data-format csv` gives `orders v2.5 final.pivotkit.json` (was `orders v2.pivotkit.json`). A name
+  with no Latin letter or digit left without its extension (`報告.csv`) stays whole
+  ([#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+
 ## [0.10.1] - 2026-12-12
 
 ### Fixed

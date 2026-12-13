@@ -159,13 +159,13 @@ Where the report gets a [download link](delivery.md), the link is in `output.url
   every field shown
 - over another source only with `results: true` and a bound link
 
-The file's name is `name` from the input, else `title`, else the view's name, else the source's.
-The server rewrites it, `name` too, to lower case with `-` for spaces (`Sales by region` is
-`sales-by-region`), as [delivery](delivery.md#configuration) describes. `.pivotkit-out.` goes before the format
-(`sales-by-region.pivotkit-out.xlsx`). The [file route](#downloads) saves nothing, and its download
-keeps the title as its name. This is the mark by which the
-server knows its own files. A name that is taken gets `-2`, `-3` and so on, since the server never
-replaces a file.
+The file's name is `name` from the input, else `title`, else the view's name, else the source's (a
+`file:` path's without its extension). The server rewrites it, `name` too, to lower case with `-`
+for spaces (`Sales by region` is `sales-by-region`), as [delivery](delivery.md#configuration)
+describes. `.pivotkit-out.` goes before the format (`sales-by-region.pivotkit-out.xlsx`): the mark by
+which the server knows its own files. A name that is taken gets `-2`, `-3` and so on, since the
+server never replaces a file. The [file route](#downloads) saves nothing, and its download keeps the
+title as its name.
 
 The field names in these examples are those of the `sales.csv` that `pivotkit example` writes, or
 made up. `GET /sources/{id}` lists the fields of your source and views built from them (`fields`,

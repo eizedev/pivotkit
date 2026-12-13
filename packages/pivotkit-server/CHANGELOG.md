@@ -6,6 +6,13 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- A report without a name over an operator's source keeps the dots of the source's title:
+  `orders.v2` gives `orders.v2.pivotkit-out.csv` (was `orders.pivotkit-out.csv`). A `file:` path
+  still loses its extension (`file:quarter.csv` gives `quarter.pivotkit-out.csv`), now by
+  pivotkit-core's `withoutExtension` ([#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+
 ## [0.10.1] - 2026-12-12
 
 ### Changed

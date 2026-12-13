@@ -10,8 +10,8 @@ import { join } from "node:path";
 import { outputMeans, whyNot } from "../src/context.js";
 import { prune } from "../src/present.js";
 import { makeRoom, outputErrorOf } from "../src/output.js";
-import { checkConfig } from "pivotkit-server";
-import { BY_REGION, call, factsOf, restServer, workspace, runBin, tempDir } from "./helpers.js";
+import { callerOf, checkConfig, createContext, present } from "pivotkit-server";
+import { BY_REGION, SALES_CSV, call, factsOf, restServer, workspace, runBin, tempDir } from "./helpers.js";
 
 /** The reports and drafts pivotkit wrote into a directory (by the mark in their names). */
 const reports = (dir) => readdirSync(dir).filter((n) => /\.pivotkit-out\.(xlsx|html|csv|json|svg|report\.json)$/i.test(n));
@@ -212,6 +212,18 @@ test("output.draftMaxAgeDays: drafts that still wait go after that many days, al
     assert.equal(check.status, 1, check.stdout);
     assert.match(factsOf(check.stdout), /PROBLEM: output\.draftMaxAgeDays in a directory that holds the configuration or a source, template or token file; give the reports a directory of their own -> the server does not start/);
     await assert.rejects(restServer({ sources: { sales: { file: "data/sales.csv" } }, output: { dir: "data", draftMaxAgeDays: 7 }, baseDir: kept }), /output\.dir: is the configuration's directory or holds a source, template or token file, which output\.draftMaxAgeDays could delete/);
+});
+
+test("a report without a name is named after its data: a file: path's name without its extension, an operator source's title with its dots (#1393)", async () => {
+    const dir = workspace({ "sales.csv": SALES_CSV, "quarter.csv": SALES_CSV });
+    const context = await createContext({ log: "off", sources: { orders: { file: "data/sales.csv", title: "orders.v2", policy: { default: "show" } } }, files: { allowDirs: ["data"], policy: { default: "show" } }, output: { dir: "out" }, baseDir: dir });
+    try {
+        const nameOf = async (source) => (await present(context, "render_view", { source, view: BY_REGION, format: "csv" }, callerOf("none", undefined))).result.output.name;
+        assert.equal(await nameOf("file:quarter.csv"), "quarter.pivotkit-out.csv");
+        assert.equal(await nameOf("orders"), "orders.v2.pivotkit-out.csv");
+    } finally {
+        await context.close();
+    }
 });
 
 test("the file count holds when many reports are written at once", async () => {

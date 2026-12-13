@@ -17,7 +17,7 @@
  * check, and the helpers its operations share).
  */
 
-import { describeSource, describeView, normalize, toViewFile, validate, viewFileFields, withLinkFragment } from "pivotkit-core";
+import { describeSource, describeView, normalize, toViewFile, validate, viewFileFields, withLinkFragment, withoutExtension } from "pivotkit-core";
 import { encodeViewLink } from "pivotkit-core/link";
 import { RENDER_FORMATS, VIEW_READ, render } from "./render.js";
 import { checkInput } from "./operations/check-input.js";
@@ -57,6 +57,7 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
  * @typedef {object} SourceData
  * @property {import("pivotkit-core").Encoded | Array<{ name: string, type: string }>} data  encoded data, or only the fields (a view file's source.fields)
  * @property {string} name  how a report names the data (a file's base name, a source's title)
+ * @property {boolean} [nameIsFile]  name is a file's name ("quarter.csv"): a report's file named after the data drops its extension ("quarter"); a source's own name ("orders.v2") keeps its dots
  * @property {Finding[]} [notes]  what reading it noticed
  * @property {boolean} [schedulable]  a schedule may run over it (false for a file a person handed in)
  * @property {string} [asOf]  when the data is from: ISO 8601 in UTC to the second ("2026-11-15T08:00:00Z"), made by the front end, never a source's own text
@@ -95,6 +96,14 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
  * @property {Record<string, unknown>} output  JSON Schema of `result`
  * @property {(input: any, env: OperationEnv) => Promise<OperationOutcome>} run
  */
+
+/**
+ * The data's name for a report's file: a file's name without its extension (pivotkit-core's rule),
+ * a source's own name as it is ("orders.v2"). A file's name that rule leaves empty ("報告.csv")
+ * stays whole, so the file keeps the person's own word.
+ * @param {SourceData} source
+ */
+const dataFileName = (source) => (source.nameIsFile && withoutExtension(source.name)) || source.name || "report";
 
 // ---------------------------------------------------------------------------------------------
 // The table
@@ -370,7 +379,7 @@ export const OPERATIONS = Object.freeze({
             const findings = [...(source.notes ?? []), ...given.notes, ...result.issues.map(findingOf), ...(read.failed ? [] : unknownItems(read.view, source.data, env))];
             const kind = RENDER_FORMATS[format];
             // the file's name: the one asked for, else the title, the view's name, the data's name
-            const name = input.name ?? input.title ?? (read.name || String(source.name || "report").replace(/\.[a-z0-9]+$/i, ""));
+            const name = input.name ?? input.title ?? (read.name || dataFileName(source));
             return {
                 result: { ok: result.ok && !given.notes.some((f) => f.severity === "error"), findings, uses: result.view ? viewFileFields(result.view) : [], ...(given.fromLayout && result.view ? { view: result.view } : {}), format, mediaType: kind.mediaType, summary: result.summary },
                 ...(result.body ? { file: { bytes: result.body, mediaType: kind.mediaType, extension: kind.extension, name } } : {}),

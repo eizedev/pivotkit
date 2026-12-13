@@ -87,6 +87,21 @@ test("describe --suggest on the sales example: a draft view file on stdout, what
     assert.deepEqual(readdirSync(dir).sort(), ["book.xlsx", "sales.csv", "weather.csv"], "nothing written without -o");
 });
 
+test("describe --suggest: the suggested view file takes the data file's name without its extension, by pivotkit-core's rule (#1393)", async () => {
+    const dir = files();
+    const next = async (name, format = []) => {
+        writeFileSync(join(dir, name), readFileSync(join(dir, "sales.csv")));
+        const r = await run(["describe", name, "--suggest", ...format], { cwd: dir });
+        assert.equal(r.code, 0, r.stderr);
+        return /^next: pivotkit describe .* --suggest -o (.+)$/m.exec(r.stderr)?.[1];
+    };
+    assert.equal(await next("sales.2024.csv"), "sales.2024.pivotkit.json");
+    // no extension: the dots in the name stay
+    assert.equal(await next("orders v2.5 final", ["--data-format", "csv"]), '"orders v2.5 final.pivotkit.json"');
+    // nothing Latin left without the extension: the whole name, never an empty one
+    assert.equal(await next("報告.csv"), '"報告.csv.pivotkit.json"');
+});
+
 test("describe --suggest -o: the draft passes validate --strict and renders the table its rules promise", async () => {
     const dir = files();
     const r = await run(["describe", "sales.csv", "--suggest", "-o", "draft.pivotkit.json"], { cwd: dir });
