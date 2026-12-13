@@ -6,7 +6,7 @@
 // the table's cells, the messages, the files written.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { sourceIdOf } from "pivotkit-core/import";
@@ -101,6 +101,10 @@ test("describe --suggest: the suggested view file takes the data file's name wit
     // the stem in any script; "draft" only when nothing is left
     assert.equal(await next("報告.csv"), '"報告.pivotkit.json"');
     assert.equal(await next(".csv", ["--data-format", "csv"]), "draft.pivotkit.json");
+    // a path: the rule reads the file's own name, never the directory's
+    mkdirSync(join(dir, "data"));
+    assert.equal(await next(join("data", ".csv"), ["--data-format", "csv"]), "draft.pivotkit.json");
+    assert.equal(await next(join("data", "q.v2.csv")), "q.v2.pivotkit.json");
 });
 
 test("describe --suggest -o: the draft passes validate --strict and renders the table its rules promise", async () => {

@@ -128,6 +128,7 @@ These changes are on `main` and come with the next release.
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | pivotkit-report's `render_view` drops an extension from the data's name only where `data()` returns `nameIsFile: true`. Data sent in a request keeps its name's dots (`Tickets.v2`) | your own front end runs pivotkit-report's operations and names the data by its file | return `nameIsFile: true` with such a name |
+| pivotkit-server names a report without a `name` or `title` after a source's title or the sent data's name with its dots: a source titled `orders.v2` gives `orders.v2.pivotkit-out.csv` (was `orders.pivotkit-out.csv`), data sent as `sales.csv` gives `sales.csv.pivotkit-out.csv` (was `sales`). A `file:` path still drops its extension | a script or link expects a report's old file name in the output directory | pass `name` with the render, or read the name from the answer's `output.name` |
 
 ### From 0.16.0 to 0.16.1 { #from-0-16-0 }
 

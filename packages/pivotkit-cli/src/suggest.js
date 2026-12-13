@@ -51,7 +51,8 @@ export async function suggestCommand(positionals, values, ctx) {
     } else {
         ctx.io.stdout.write(text);
     }
-    // the data file's name without its extension; "draft" where nothing is left (".csv")
+    // input is the data file's base name (shortName): without its extension, else "draft", as the
+    // file is a draft view and the docs' examples name one draft.pivotkit.json
     const save = `${withoutExtension(input) || "draft"}.pivotkit.json`;
     return { findings, extra, note: [...made.lines, `next: pivotkit describe ${quoteArg(input)} --suggest -o ${quoteArg(save)}`].join("\n") };
 }

@@ -98,8 +98,8 @@ const slugOf = (name) =>
         .replace(/-+$/, "");
 
 /**
- * Whether a name keeps a Latin letter or digit as a slug: false for "報告" or "…", whose slugs would
- * all be the same empty one, so the caller takes a name of its own.
+ * Whether a slug of the name keeps a letter A to Z or a digit once accents are removed: false for
+ * "報告" or "…", whose slugs would all be the same empty one, so the caller takes a name of its own.
  * @param {unknown} name
  */
 export const sluggable = (name) => slugOf(name) !== "";

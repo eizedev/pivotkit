@@ -279,8 +279,8 @@ also have `details`:
 
 `data(source)` gives the data with its `name`, how a report names it. It may also give:
 
-- `nameIsFile: true`: the name is a file's name. A file `render_view` names after the data drops the
-  extension, by [`withoutExtension`](core.md#view-files): `quarter.csv` gives `quarter`, `報告.csv`
+- `nameIsFile: true`: the name is a file's name. `render_view`'s file, when it is named after the
+  data, drops the extension, by [`withoutExtension`](core.md#view-files): `quarter.csv` gives `quarter`, `報告.csv`
   gives `報告`, and `.csv`, with nothing left, gives `report`. Without it the name stays whole, so a
   source's `orders.v2` and the name of data sent in a request keep their dots.
 - `asOf`: when the data is from, in UTC to the second. `render_view` then passes it to `render` as
