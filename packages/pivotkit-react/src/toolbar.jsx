@@ -239,7 +239,7 @@ function ViewName({ view, labels, mark, onOpen, focus }) {
     const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
     useIsoLayoutEffect(() => {
         if (focus.current) {
-            button.current?.focus();
+            button.current?.focus({ preventScroll: true });
         }
         // runs before the button leaves the page, while it still has the focus
         return () => {
@@ -276,11 +276,13 @@ function roomKeyOf({ labels, size, present, help, loadedView, data }) {
 }
 
 /**
- * The name of the view loaded in a place of the toolbar (ViewName): `place` is its key, one for one
- * line and one for two. Its focus on the way from the one to the other is set as it leaves, taken up
- * where it comes in, in the same render; after each render there is none left to take.
+ * Puts the name of the loaded view into the toolbar: once in its place on one line, once in its place
+ * on two lines, each with a key of its own. When the toolbar switches, the name leaves one place and
+ * comes into the other in the same render. If it had the focus, it gets it back in its new place.
+ * The flag that carries the focus is cleared after every render, so it never reaches a later one.
  * @param {{ name: string, changed: boolean } | null | undefined} view
  * @param {{ labels: any, mark: (testId: string) => React.ReactNode, onOpen: () => void }} props
+ * @returns {(place: string) => React.ReactNode}  the name for a place ("name-line", "name-wrap"), or nothing without a loaded view
  */
 function useViewNameAt(view, props) {
     const focus = useRef(false);

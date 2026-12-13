@@ -14,7 +14,6 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   More, even with room to spare, and they sat at the left with a gap at the right end
   ([#1413](https://github.com/eizedev/pivotkit/issues/1413)).
 
-
 ## [0.17.0] - 2026-12-13
 
 ### Added

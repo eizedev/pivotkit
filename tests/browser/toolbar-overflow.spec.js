@@ -182,43 +182,57 @@ async function saveView(page) {
     await settled(page);
 }
 
-test("with every button in More and one line enough, the help's button stays at the right end; two lines only where one is not enough (#1413)", async ({ page }) => {
-    test.slow();
-    await openWide(page);
-    const movable = Object.keys(WITH_DATA).length;
-    const atEnd = (s, where) => {
-        expect(s.oneLine, `${where}: one line`).toBe(true);
-        expect(s.fromEnd, `${where}: the help's button at the right end`).toBeLessThan(2);
-    };
-    // narrowing (the texts' widths differ between machines): the widest window at which Data, Start
-    // over and Views are all in More and the help shows its "?" alone, and the narrowest one before
-    // the toolbar needs two lines. 8 px steps: narrower than any part of the toolbar and than a view's
-    // name at its least (4em), so the tightest width leaves less room than a name takes
+/** Checks the toolbar is on one line with the help's button at its right end. */
+function atEnd(s, where) {
+    expect(s.oneLine, `${where}: one line`).toBe(true);
+    expect(s.fromEnd, `${where}: the help's button at the right end`).toBeLessThan(2);
+}
+
+/**
+ * Narrows the window (the texts' widths differ between machines) and checks every width at which Data,
+ * Start over and Views are all in More, the help shows its "?" alone and one line is enough: the
+ * widest such window, with the room left there, and the narrowest one before two lines. 8 px steps:
+ * narrower than any part of the toolbar and than a view's name at its least (4em), so the tightest
+ * width leaves less room than a name takes.
+ */
+async function oneLineWidths(page) {
     let widest = null;
     let tightest = null;
     for (let width = 1000; width >= 300; width -= 8) {
         await page.setViewportSize({ width, height: 900 });
         await settled(page);
         const s = await helpAtEnd(page);
-        if (s.moved !== movable || !s.helpShort) continue;
+        if (s.moved !== Object.keys(WITH_DATA).length || !s.helpShort) continue;
         if (!s.oneLine) break;
         atEnd(s, `${width} px`);
         widest ??= { width, free: s.free };
         tightest = width;
     }
     expect(widest, "a width with every button in More").not.toBeNull();
-    // a phone: the toolbar does not fit even so and takes two lines
-    await page.setViewportSize({ width: 390, height: 900 });
+    return { widest, tightest };
+}
+
+/** Sets the window's width and waits for the toolbar. */
+async function widthOf(page, width) {
+    await page.setViewportSize({ width, height: 900 });
     await settled(page);
+}
+
+test("with every button in More and one line enough, the help's button stays at the right end; two lines only where one is not enough (#1413)", async ({ page }) => {
+    test.slow();
+    await openWide(page);
+    const { widest } = await oneLineWidths(page);
+    await widthOf(page, 390);
     expect((await helpAtEnd(page)).oneLine, "390 px: Undo, Redo, Export, More and the help's \"?\" are wider than the toolbar, so two lines").toBe(false);
-    // and back: one line again, the help's button at the right end
-    await page.setViewportSize({ width: widest.width, height: 900 });
-    await settled(page);
+    await widthOf(page, widest.width);
     atEnd(await helpAtEnd(page), `${widest.width} px again`);
-    // where the room left is smaller than a view's name takes, the name brings two lines, nothing cut
-    // off; a focused name keeps its focus while the window changes; one line again without the name
-    await page.setViewportSize({ width: tightest, height: 900 });
-    await settled(page);
+});
+
+test("a view's name brings two lines where one cannot hold it; it keeps its focus and the order to Tab through follows the screen (#1413)", async ({ page }) => {
+    test.slow();
+    await openWide(page);
+    const { widest, tightest } = await oneLineWidths(page);
+    await widthOf(page, tightest);
     const before = await helpAtEnd(page);
     expect(before.free, `${tightest} px: less room left than a name takes`).toBeLessThan(before.nameLeast);
     expect(widest.free, `${widest.width} px: room left for a name`).toBeGreaterThan(before.nameLeast);
@@ -226,8 +240,14 @@ test("with every button in More and one line enough, the help's button stays at 
     const named = await helpAtEnd(page);
     expect(named.oneLine, `${tightest} px with a name: two lines`).toBe(false);
     expect(named.fits, `${tightest} px with a name: nothing cut off`).toBe(true);
-    await page.getByTestId("view-name").focus();
-    // the name is not taken out of the toolbar meanwhile, not even for a moment (a move can drop the focus)
+    // on two lines the name comes last, on screen and to Tab through: after the help's button
+    await page.getByTestId("help").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("view-name"), "Tab from the help's button").toBeFocused();
+    const [help, name] = await Promise.all(["help", "view-name"].map((id) => page.getByTestId(id).boundingBox()));
+    expect(name.y > help.y + help.height / 2 || name.x > help.x, "the name after the help's button on screen").toBe(true);
+    // a focused name keeps its focus and its place while the window changes; it is not taken out of
+    // the toolbar meanwhile, not even for a moment (a move can drop the focus)
     await page.locator(".pk-toolbar").evaluate((bar) => {
         window.nameMoves = 0;
         new MutationObserver((records) => {
@@ -235,23 +255,31 @@ test("with every button in More and one line enough, the help's button stays at 
         }).observe(bar, { childList: true });
     });
     for (const width of [tightest - 8, tightest]) {
-        await page.setViewportSize({ width, height: 900 });
-        await settled(page);
+        await widthOf(page, width);
         await expect(page.getByTestId("view-name"), `${width} px: the name keeps its focus`).toBeFocused();
     }
     expect(await page.evaluate(() => window.nameMoves), "the name stays in its place while the window changes").toBe(0);
-    // from two lines to one and back: the name goes to its other place, its focus with it
-    for (const [width, oneLine] of [[widest.width, true], [tightest, false]]) {
-        await page.setViewportSize({ width, height: 900 });
-        await settled(page);
-        expect((await helpAtEnd(page)).oneLine, `${width} px with a name: ${oneLine ? "one line" : "two lines"}`).toBe(oneLine);
-        await expect(page.getByTestId("view-name"), `${width} px: the name keeps its focus in its other place`).toBeFocused();
+    // from two lines to one and back: the name goes to its other place, its focus with it; another
+    // button's focus stays where it is
+    for (const focused of ["view-name", "export"]) {
+        await page.getByTestId(focused).focus();
+        for (const [width, oneLine] of [[widest.width, true], [tightest, false]]) {
+            await widthOf(page, width);
+            expect((await helpAtEnd(page)).oneLine, `${width} px with a name: ${oneLine ? "one line" : "two lines"}`).toBe(oneLine);
+            await expect(page.getByTestId(focused), `${width} px: ${focused} keeps its focus`).toBeFocused();
+        }
     }
     await toolbar(page, "new-report");
     await expect(page.getByTestId("view-name")).toHaveCount(0);
     await settled(page);
     atEnd(await helpAtEnd(page), `${tightest} px without the name`);
-    // a file's data loaded while Data is in More: More takes its mark, and nothing is cut off
+});
+
+test("a file's data loaded while Data is in More: More takes its mark, and nothing is cut off (#1413)", async ({ page }) => {
+    test.slow();
+    await openWide(page);
+    const { tightest } = await oneLineWidths(page);
+    await widthOf(page, tightest);
     await pickThroughMenu(page, page, fileOf("tiny.csv", "text/csv", "Region,Revenue\nNorth,1\nSouth,2\n"));
     await page.getByTestId("import-dialog").getByTestId("import-apply").click();
     await expect(page.getByTestId("more-loaded")).toBeVisible();
