@@ -17,8 +17,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
-- The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
-  with this change ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+- The menus group's size budget is 64 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
+  with the extension-free file names, and at 64 KiB with the calendar order in the field's menu
+  ([#1389](https://github.com/eizedev/pivotkit/issues/1389), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - The first load's size budget is 170.7 KiB gzip (was 170.6 KiB): CI measured this change's live
