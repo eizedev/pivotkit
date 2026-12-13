@@ -4,7 +4,7 @@
 [project]
 site_name = "pivotkit"
 # The README's first sentence is the tagline; this quotes it, as the GitHub description does.
-site_description = "The pivot report people build themselves, and your apps, scripts and AI clients reuse it. Drag fields into tables and charts, a million rows in the browser, export to Excel. One JSON view feeds React, a web component, the CLI, REST and MCP. MIT."
+site_description = "The pivot report people build themselves, and your apps, scripts and AI clients reuse it. Drag fields into pivot tables and charts, a million rows in the browser, export to Excel. One JSON view feeds React, a web component, the CLI, REST and MCP. MIT."
 site_url = "https://pivotkit.eize.dev/"
 repo_url = "https://github.com/eizedev/pivotkit"
 repo_name = "eizedev/pivotkit"
@@ -193,7 +193,7 @@ pymdownx.snippets = { base_path = ["examples/playground/data", "docker"], check_
 [project.plugins.llmstxt]
 full_output = "llms-full.txt"
 markdown_description = """
-pivotkit takes Excel's PivotTable as its reference.
+pivotkit is a pivot report builder for the web and the command line, with Excel's PivotTable as the reference.
 npm packages: pivotkit-core (the engine, plain JavaScript for the browser and Node), pivotkit-react
 (the React 18 and 19 component `<PivotReport>`), pivotkit-element (the web component `<pivot-report>`),
 pivotkit-xlsx (a reader plugin for Excel workbooks), pivotkit-report (JSON, CSV, XLSX, SVG and a
