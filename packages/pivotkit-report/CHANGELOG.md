@@ -13,8 +13,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   pivotkit-core's `withoutExtension`. A host whose `data()` names the data by its file sets it;
   without it, a file named after `sales.csv` keeps that name (was `sales`). A source's own name keeps
   its dots: `orders.v2` stays `orders.v2` (was `orders`), `Report v2.5` stays as it is (was
-  `Report v2`). A file's name with no Latin letter or digit left without its extension (`報告.csv`)
-  gives `report` ([#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+  `Report v2`). `報告.csv` gives `報告`; a name with nothing left (`.csv`) gives `report`
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
 
 ## [0.10.0] - 2026-12-10
 

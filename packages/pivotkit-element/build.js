@@ -167,7 +167,7 @@ const BARREL_OFF = Object.freeze({
     report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n',
     late: 'export { chartThemeFrom } from "./chart-theme.js";\n',
     defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n',
-    write: 'export { toViewFile, viewFileText, viewFileName, withoutExtension } from "./view-file-write.js";\n'
+    write: 'export { sluggable, toViewFile, viewFileText, viewFileName, withoutExtension } from "./view-file-write.js";\n'
 });
 /** The lines only parts loaded on demand use: LATE_CORE and REPORT_CORE give them back. */
 const LATE_LINES = BARREL_OFF.late + BARREL_OFF.defaults + BARREL_OFF.write;

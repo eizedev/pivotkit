@@ -98,8 +98,9 @@ test("describe --suggest: the suggested view file takes the data file's name wit
     assert.equal(await next("sales.2024.csv"), "sales.2024.pivotkit.json");
     // no extension: the dots in the name stay
     assert.equal(await next("orders v2.5 final", ["--data-format", "csv"]), '"orders v2.5 final.pivotkit.json"');
-    // nothing Latin left without the extension: a name of its own, never the data file's with its extension
-    assert.equal(await next("報告.csv"), "draft.pivotkit.json");
+    // the stem in any script; "draft" only when nothing is left
+    assert.equal(await next("報告.csv"), '"報告.pivotkit.json"');
+    assert.equal(await next(".csv", ["--data-format", "csv"]), "draft.pivotkit.json");
 });
 
 test("describe --suggest -o: the draft passes validate --strict and renders the table its rules promise", async () => {

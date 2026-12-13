@@ -119,8 +119,11 @@ test("render_view: a file's name loses its extension (pivotkit-core's withoutExt
     assert.equal(await nameOf("Q1 v2.5 report", true), "Q1 v2.5 report");
     assert.equal(await nameOf("orders.v2", false), "orders.v2");
     assert.equal(await nameOf("Report v2.5", undefined), "Report v2.5");
-    // no Latin letter or digit left: the default name, never the file's name with its extension
-    assert.equal(await nameOf("報告.csv", true), "report");
+    // the stem in any script; "report" only when nothing is left
+    assert.equal(await nameOf("報告.csv", true), "報告");
+    assert.equal(await nameOf(".csv", true), "report");
+    // longer than 8 characters: no extension
+    assert.equal(await nameOf("notes.backup2024x", true), "notes.backup2024x");
     assert.equal(await nameOf("", undefined), "report");
 });
 

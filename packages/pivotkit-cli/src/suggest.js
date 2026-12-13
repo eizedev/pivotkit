@@ -51,7 +51,7 @@ export async function suggestCommand(positionals, values, ctx) {
     } else {
         ctx.io.stdout.write(text);
     }
-    // the data file's name without its extension; "draft" where that leaves no name ("報告.csv")
+    // the data file's name without its extension; "draft" where nothing is left (".csv")
     const save = `${withoutExtension(input) || "draft"}.pivotkit.json`;
     return { findings, extra, note: [...made.lines, `next: pivotkit describe ${quoteArg(input)} --suggest -o ${quoteArg(save)}`].join("\n") };
 }

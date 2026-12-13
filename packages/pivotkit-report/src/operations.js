@@ -56,7 +56,7 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
 /**
  * @typedef {object} SourceData
  * @property {import("pivotkit-core").Encoded | Array<{ name: string, type: string }>} data  encoded data, or only the fields (a view file's source.fields)
- * @property {string} name  how a report names the data (a file's base name, a source's title)
+ * @property {string} name  how a report names the data, as the front end gives it (a source's title, a file's name)
  * @property {boolean} [nameIsFile]  name is a file's name ("quarter.csv"): a report's file named after the data drops its extension ("quarter"); a source's own name ("orders.v2") keeps its dots
  * @property {Finding[]} [notes]  what reading it noticed
  * @property {boolean} [schedulable]  a schedule may run over it (false for a file a person handed in)
@@ -98,12 +98,13 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
  */
 
 /**
- * The data's name for a report's file: a file's name without its extension (pivotkit-core's rule),
- * a source's own name as it is ("orders.v2"); "report" when that leaves no name ("報告.csv", as
- * withoutExtension asks), never a file's name with its extension.
+ * The data's name for a report's file: a file's without its extension, a source's own as it is.
  * @param {SourceData} source
  */
-const dataFileName = (source) => (source.nameIsFile ? withoutExtension(source.name) : source.name) || "report";
+const dataFileName = (source) => {
+    const name = String(source.name ?? "");
+    return (source.nameIsFile ? withoutExtension(name) : name) || "report";
+};
 
 // ---------------------------------------------------------------------------------------------
 // The table
