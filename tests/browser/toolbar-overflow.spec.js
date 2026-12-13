@@ -2,9 +2,11 @@
 // widths of issue #88 with the field list open and folded, without and with the Data button
 // (allowImport, on in the playground unless ?import=off): a button moves into More only when the
 // room left in the toolbar cannot hold it (measured with the texts shown), More is always there, and
-// the toolbar stays on one line. Before any button moves, the help's "How do I…?" shows its "?" alone,
+// the toolbar stays on one line while one line holds the rest, its last buttons at its right end; two
+// lines only where even with every button in More it does not fit (#1413). Before any button moves, the help's "How do I…?" shows its "?" alone,
 // and only when its text does not fit (#919). Table, Chart and their settings are on the result, not here (#580).
-import { expect, test, toolbar } from "./fixtures.js";
+import { expect, pinFont, test, toolbar } from "./fixtures.js";
+import { fileOf, pickThroughMenu } from "./import-helpers.js";
 
 const WIDTHS = [1000, 1280, 1440, 1920];
 /** The buttons that can move, by the test id of their button and of their entry in More. */
@@ -161,11 +163,28 @@ function helpAtEnd(page) {
     });
 }
 
+/** The playground in English at a window wider than the search starts, its font pinned: the toolbar decides on the first resize. */
+async function openWide(page) {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto("?data=sales&lang=en");
+    await pinFont(page);
+    await settled(page);
+}
+
+/** Saves the view as "Mine": its name shows in the toolbar. */
+async function saveView(page) {
+    await toolbar(page, "views");
+    await page.getByTestId("save-as").click();
+    await page.getByTestId("saved-view-name").fill("Mine");
+    await page.getByTestId("saved-view-name").press("Enter");
+    await expect(page.getByTestId("view-name")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await settled(page);
+}
+
 test("with every button in More and one line enough, the help's button stays at the right end; two lines only where one is not enough (#1413)", async ({ page }) => {
     test.slow();
-    await page.setViewportSize({ width: 1000, height: 900 });
-    await page.goto("?data=sales&lang=en");
-    await settled(page);
+    await openWide(page);
     const movable = Object.keys(WITH_DATA).length;
     const atEnd = (s, where) => {
         expect(s.oneLine, `${where}: one line`).toBe(true);
@@ -173,7 +192,8 @@ test("with every button in More and one line enough, the help's button stays at 
     };
     // narrowing (the texts' widths differ between machines): the widest window at which Data, Start
     // over and Views are all in More and the help shows its "?" alone, and the narrowest one before
-    // the toolbar needs two lines
+    // the toolbar needs two lines. 8 px steps: narrower than any part of the toolbar and than a view's
+    // name at its least (4em), so the tightest width leaves less room than a name takes
     let widest = null;
     let tightest = null;
     for (let width = 1000; width >= 300; width -= 8) {
@@ -183,7 +203,7 @@ test("with every button in More and one line enough, the help's button stays at 
         if (s.moved !== movable || !s.helpShort) continue;
         if (!s.oneLine) break;
         atEnd(s, `${width} px`);
-        widest ??= width;
+        widest ??= { width, free: s.free };
         tightest = width;
     }
     expect(widest, "a width with every button in More").not.toBeNull();
@@ -192,22 +212,17 @@ test("with every button in More and one line enough, the help's button stays at 
     await settled(page);
     expect((await helpAtEnd(page)).oneLine, "390 px: Undo, Redo, Export, More and the help's \"?\" are wider than the toolbar, so two lines").toBe(false);
     // and back: one line again, the help's button at the right end
-    await page.setViewportSize({ width: widest, height: 900 });
+    await page.setViewportSize({ width: widest.width, height: 900 });
     await settled(page);
-    atEnd(await helpAtEnd(page), `${widest} px again`);
+    atEnd(await helpAtEnd(page), `${widest.width} px again`);
     // where the room left is smaller than a view's name takes, the name brings two lines, nothing cut
     // off; a focused name keeps its focus while the window changes; one line again without the name
     await page.setViewportSize({ width: tightest, height: 900 });
     await settled(page);
     const before = await helpAtEnd(page);
     expect(before.free, `${tightest} px: less room left than a name takes`).toBeLessThan(before.nameLeast);
-    await toolbar(page, "views");
-    await page.getByTestId("save-as").click();
-    await page.getByTestId("saved-view-name").fill("Mine");
-    await page.getByTestId("saved-view-name").press("Enter");
-    await expect(page.getByTestId("view-name")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await settled(page);
+    expect(widest.free, `${widest.width} px: room left for a name`).toBeGreaterThan(before.nameLeast);
+    await saveView(page);
     const named = await helpAtEnd(page);
     expect(named.oneLine, `${tightest} px with a name: two lines`).toBe(false);
     expect(named.fits, `${tightest} px with a name: nothing cut off`).toBe(true);
@@ -225,23 +240,29 @@ test("with every button in More and one line enough, the help's button stays at 
         await expect(page.getByTestId("view-name"), `${width} px: the name keeps its focus`).toBeFocused();
     }
     expect(await page.evaluate(() => window.nameMoves), "the name stays in its place while the window changes").toBe(0);
+    // from two lines to one and back: the name goes to its other place, its focus with it
+    for (const [width, oneLine] of [[widest.width, true], [tightest, false]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await settled(page);
+        expect((await helpAtEnd(page)).oneLine, `${width} px with a name: ${oneLine ? "one line" : "two lines"}`).toBe(oneLine);
+        await expect(page.getByTestId("view-name"), `${width} px: the name keeps its focus in its other place`).toBeFocused();
+    }
     await toolbar(page, "new-report");
     await expect(page.getByTestId("view-name")).toHaveCount(0);
     await settled(page);
     atEnd(await helpAtEnd(page), `${tightest} px without the name`);
+    // a file's data loaded while Data is in More: More takes its mark, and nothing is cut off
+    await pickThroughMenu(page, page, fileOf("tiny.csv", "text/csv", "Region,Revenue\nNorth,1\nSouth,2\n"));
+    await page.getByTestId("import-dialog").getByTestId("import-apply").click();
+    await expect(page.getByTestId("more-loaded")).toBeVisible();
+    await settled(page);
+    expect((await helpAtEnd(page)).fits, `${tightest} px with a file's data: nothing cut off`).toBe(true);
 });
 
 test("the mark of unsaved changes on More and the name never push the toolbar's buttons out of it (#1413)", async ({ page }) => {
     test.slow();
-    await page.setViewportSize({ width: 1000, height: 900 });
-    await page.goto("?data=sales&lang=en");
-    await settled(page);
-    await toolbar(page, "views");
-    await page.getByTestId("save-as").click();
-    await page.getByTestId("saved-view-name").fill("Mine");
-    await page.getByTestId("saved-view-name").press("Enter");
-    await expect(page.getByTestId("view-name")).toBeVisible();
-    await page.keyboard.press("Escape");
+    await openWide(page);
+    await saveView(page);
     // narrowing while the name with every button in More still fits on one line: a change of the view
     // adds its mark to More and to the name, and the toolbar takes two lines where that does not fit
     let checked = 0;
@@ -257,6 +278,8 @@ test("the mark of unsaved changes on More and the name never push the toolbar's 
         expect((await helpAtEnd(page)).fits, `${width} px with the mark: nothing cut off`).toBe(true);
         await page.getByTestId("undo").click();
         await expect(page.getByTestId("more-changed")).toHaveCount(0);
+        await settled(page);
+        expect((await helpAtEnd(page)).oneLine, `${width} px without the mark: one line again`).toBe(true);
         checked++;
     }
     expect(checked, "widths with the name on one line").toBeGreaterThan(0);
