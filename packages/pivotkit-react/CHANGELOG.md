@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-14
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.11.1` (was `^0.11.0`).
+
 ### Fixed
 
 - The toolbar keeps Export, More and the "?" of **How do I…?** at its right end once Views, Start
@@ -2043,7 +2049,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.1...HEAD
+[0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.0...pivotkit-react@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...pivotkit-react@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...pivotkit-react@0.16.0

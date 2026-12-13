@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-14
+
+### Changed
+
+- Bundles pivotkit-core 0.15.0, pivotkit-react 0.17.1 and pivotkit-report 0.11.1.
+
 ### Fixed
 
 - The toolbar keeps Export, More and the "?" of **How do I…?** at its right end once Views, Start
@@ -966,7 +972,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.1...HEAD
+[0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.0...pivotkit-element@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.0...pivotkit-element@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...pivotkit-element@0.16.0

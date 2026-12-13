@@ -6,6 +6,12 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-14
+
+### Changed
+
+- Depends on `pivotkit-node` `^0.6.1` (was `^0.6.0`) and `pivotkit-report` `^0.11.1` (was `^0.11.0`).
+
 ## [0.11.0] - 2026-12-13
 
 ### Changed
@@ -411,7 +417,8 @@ First release.
   usage error instead of HTML in a `.pdf`.
 - An option that does nothing in the chosen format (`--width` with `csv`) is a warning `ignoredOption`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.1...HEAD
+[0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.0...pivotkit-cli@0.11.1
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.10.1...pivotkit-cli@0.11.0
 [0.10.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.10.0...pivotkit-cli@0.10.1
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.9.0...pivotkit-cli@0.10.0

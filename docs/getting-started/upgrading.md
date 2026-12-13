@@ -121,13 +121,16 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.17.0 to 0.17.1 { #from-0-17-0 }
 
-These changes are on `main` and come with the next release.
+A patch round: pivotkit-react and pivotkit-element 0.17.1, pivotkit-report, pivotkit-cli,
+pivotkit-server and pivotkit-mcp 0.11.1, pivotkit-node 0.6.1. pivotkit-core and pivotkit-xlsx stay.
+The table lists the changes that need an action. The packages' changelogs list the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | A report's name that ends with the extension of its format does not get it twice: data sent as `sales.csv` and written as CSV is stored as `sales.pivotkit-out.csv` and downloaded as `sales.csv` (0.17.0: `sales.csv.csv`). `render_view`'s `name` input says so in its description | you use pivotkit-mcp or pivotkit-server's MCP route with a client that keeps the tool list it read | reconnect the client once, so it reads the new description |
+| pivotkit-server 0.11.1 takes pivotkit-element 0.17.1 for the [viewer page](../reference/records.md#records-viewer). With 0.17.0 or older, the page still runs, and the start's log line and `check-config` warn | you turn the viewer page on | put pivotkit-element 0.17.1 beside pivotkit-server 0.11.1 ([update](#update-global)) |
 
 ### From 0.16 to 0.17 { #from-0-16 }
 

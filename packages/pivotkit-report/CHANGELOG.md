@@ -6,6 +6,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-14
+
 ### Fixed
 
 - `render_view` no longer gives a file a name that ends with the format's own extension, so a front
@@ -388,7 +390,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.1...HEAD
+[0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.0...pivotkit-report@0.11.1
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.10.0...pivotkit-report@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.9.0...pivotkit-report@0.10.0
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.8.1...pivotkit-report@0.9.0
