@@ -164,8 +164,8 @@ next file.
 ## Keyboard, screen readers, phones
 
 - **Data** is a toolbar button like the others. Tab to it, and Enter opens it. **Load data…** is the
-  first entry, **Paste data…** the second. On a narrow report it is under **More**, which then
-  carries the dot.
+  first entry, **Paste data…** the second. On a narrow report it is a row in **More**, which then
+  carries the dot. The row shows the data's name and rows and opens the same menu.
 - Ctrl+V works when the focus is in the report, outside its text fields. A click on the report puts
   the focus there. **Paste data…** puts
   the focus in its field. A screen reader reads the field's hint as its description. Tab goes to the

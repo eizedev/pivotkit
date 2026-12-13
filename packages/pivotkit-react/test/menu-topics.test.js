@@ -314,6 +314,31 @@ test("More: Help first, a level with the tips' switches and the keyboard shortcu
     assert.deepEqual(byId(hosted, "help").groups[0].choices.map((c) => c.id), ["shortcuts"]);
 });
 
+test("More: a toolbar button that moved is a row that opens its own menu, its state on the right with the mark (#1414)", () => {
+    const act = new Proxy({}, { get: () => () => undefined });
+    const reset = { id: "reset", text: "Reset", closes: true, run: () => undefined };
+    /** @type {import("../src/menu-topics.js").MovedButton[]} */
+    const moved = [
+        { id: "startOver", title: "Start over", icon: "reset", testId: "more-start-over", kind: "menu", choices: [reset], state: (l) => l.atStartView, words: true, rule: true },
+        { id: "data", title: "Data", icon: "file", testId: "more-data", kind: "panel", panel: () => null, state: () => "sales.csv · 3 rows", changed: true, changedWord: (l) => l.dataLoaded },
+        { id: "views", title: "Views", icon: "bookmark", testId: "more-views", kind: "nested", panel: () => null, state: (l) => l.noViewLoaded, words: true, changed: false, changedWord: (l) => l.unsavedChanges }
+    ];
+    const topics = moreTopics({ labels: MENU.en, tips: { controls: true, on: true, canReset: false }, explanations: null, help: { inToolbar: true }, moved, act });
+    // after Help, one row each, in the order given, a rule above the first of a group
+    assert.deepEqual(
+        topics.map((t) => [t.id, t.kind, t.testId ?? null, Boolean(t.rule)]),
+        [["tipsHelp", "inline", null, false], ["startOver", "menu", "more-start-over", true], ["data", "panel", "more-data", false], ["views", "nested", "more-views", false]]
+    );
+    // Start over's level holds the same choices as its button's menu
+    assert.equal(byId(topics, "startOver").groups[0].choices[0], reset);
+    // the states, in the menus' words of the report's language
+    assert.deepEqual(topics.slice(1).map((t) => [t.state, t.changed]), [["At the start view", false], ["sales.csv · 3 rows", true], ["No view loaded", false]]);
+    // each row's name is one sentence: words read lower-case after the title, a name as it is, the mark in the button's own words
+    assert.deepEqual(topics.slice(1).map((t) => t.spoken), ["Start over, at the start view", "Data, sales.csv · 3 rows, your own data", "Views, no view loaded"]);
+    const de = moreTopics({ labels: MENU.de, tips: { controls: false, on: true, canReset: false }, explanations: null, moved, act });
+    assert.deepEqual([byId(de, "startOver").state, byId(de, "views").state, byId(de, "data").spoken], ["In der Startansicht", "Keine Ansicht geladen", "Data, sales.csv · 3 rows, eigene Daten"]);
+});
+
 test("the words of folding the groups of Rows: the fields' names, the plain words with one field (#580)", () => {
     const two = norm({ rows: ["Region", "Product"], values: [units] });
     assert.deepEqual(rowFoldTexts(two, MENU.en), { expand: "Show each Product", collapse: "Show Region only", named: true });

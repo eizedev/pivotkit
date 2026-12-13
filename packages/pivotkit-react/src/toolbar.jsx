@@ -9,18 +9,19 @@
  * tips and help; else Help, a level with the tips' switches and the keyboard shortcuts). When the
  * report is too narrow for every button, the help's button shows its "?" alone first, then the less
  * used ones move into More below its help (OVERFLOW_ORDER), only those the room left cannot hold,
- * measured with the texts shown; More holds them in groups (MORE_GROUPS), Start over's two actions as
- * entries of their own. Undo with Redo, Export and More always stay, with their text.
+ * measured with the texts shown; More holds them as rows (MORE_GROUPS), each opening the button's own
+ * menu in a level of More. Undo with Redo, Export and More always stay, with their text.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useIsoLayoutEffect } from "./iso.js";
 import { Icon } from "./icons.jsx";
 import { MenuPanel } from "./lazy-menus.jsx";
-import { Group, MenuButton, Option, Popover } from "./popover.jsx";
+import { MenuButton, Option } from "./popover.jsx";
 import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, toolbarTexts } from "./overflow.js";
 import { HelpButton, HelpLater } from "./help-button.jsx";
 import { activeIn, ariaModKey, focusReportOf, modKey } from "./dom.js";
+import { plural } from "./labels.js";
 
 /** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string }} props  `shortcut` as shown, `keys` as aria-keyshortcuts names them */
 function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) {
@@ -124,7 +125,7 @@ function overflowsOneLine(el) {
  * again when the width or the texts change.
  * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
  * the texts (another language) waits until it closes, so an open menu keeps its button, its place
- * and its focus. (A panel opened from "More" is not held: it closes when its button fits again.)
+ * and its focus; so does a button's menu shown in "More".
  * `wrap`: everything that can move is in "More", the help's button is short, and the toolbar still
  * does not fit on one line: two lines. The name of a loaded view keeps at least 4em, so a long name
  * can force them. Always measured as one line (overflowsOneLine), so it changes only when the answer
@@ -230,7 +231,7 @@ function useOverflow(ref, key, narrow, present, texts, help) {
 /**
  * The name of the view loaded, next to Views (before Export while Views is in "More"); it takes the
  * room left and is cut with "…"; a click opens Views (Save is one click more, also on a phone, where
- * Views is in "More"). With a mark while the view has unsaved changes. Its place differs on one line
+ * "More" opens at Views). With a mark while the view has unsaved changes. Its place differs on one line
  * and on two, and the order to Tab through follows the order on screen: going to its other place it
  * is drawn anew there (a key for each place), and takes its focus along (`focus`, useViewNameAt).
  * @param {{ view: { name: string, changed: boolean }, labels: any, mark: (testId: string) => React.ReactNode, onOpen: () => void, focus: { current: boolean } }} props
@@ -293,6 +294,58 @@ function useViewNameAt(view, props) {
 }
 
 /**
+ * Opens Views (`open`): its button, or "More" at Views while Views is in there; also when a tip asks
+ * for it (`request`, a new number), after the render, so the button is there. A menu open already
+ * stays as it is. `moreAt` is the level "More" opens at next, until `started` says it showed or More
+ * closes.
+ * @param {number} request
+ * @param {boolean} inMore  Views is in "More"
+ * @param {{ more: React.RefObject<HTMLButtonElement | null>, views: React.RefObject<HTMLButtonElement | null> }} buttons
+ */
+function useOpenViews(request, inMore, buttons) {
+    const moreAt = useRef(/** @type {string | null} */ (null));
+    const open = () => {
+        const button = (inMore ? buttons.more : buttons.views).current;
+        if (button && button.getAttribute("aria-expanded") !== "true") {
+            moreAt.current = inMore ? "views" : null;
+            button.click();
+            if (inMore && typeof MutationObserver === "function") {
+                // More closed before its level showed (its menus still loading): the next open starts at its first level
+                const closed = new MutationObserver(() => {
+                    if (button.getAttribute("aria-expanded") !== "true") {
+                        moreAt.current = null;
+                        closed.disconnect();
+                    }
+                });
+                closed.observe(button, { attributes: true, attributeFilter: ["aria-expanded"] });
+            }
+        }
+    };
+    const [seenRequest, setSeenRequest] = useState(request);
+    const [openFor, setOpenFor] = useState(0);
+    if (request !== seenRequest) {
+        setSeenRequest(request);
+        setOpenFor(request);
+    }
+    const latest = useRef(open);
+    useIsoLayoutEffect(() => {
+        latest.current = open;
+    });
+    useEffect(() => {
+        if (openFor > 0) {
+            latest.current();
+        }
+    }, [openFor]);
+    return {
+        open,
+        moreAt: () => moreAt.current,
+        started: () => {
+            moreAt.current = null;
+        }
+    };
+}
+
+/**
  * @param {any} props  see PivotReport for what each one does
  */
 export function Toolbar(props) {
@@ -301,8 +354,7 @@ export function Toolbar(props) {
     const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
     const more = useRef(/** @type {HTMLButtonElement | null} */ (null));
     const viewsButton = useRef(/** @type {HTMLButtonElement | null} */ (null));
-    const [panel, setPanel] = useState(/** @type {"views" | "data" | null} */ (null));
-    // the Data menu (allowImport): its panel, and whether a file's data is shown (the dot)
+    // the Data menu (allowImport): its panel, the data shown (its name and rows) and whether a file's data is shown (the dot)
     const data = props.data;
     // every text a part of the toolbar can show in the report's language
     const texts = useMemo(() => toolbarTexts(labels), [labels]);
@@ -314,32 +366,37 @@ export function Toolbar(props) {
     };
     // the dot while a file's data is shown (dot() below), with its words for a screen reader
     const loadedMark = (testId) => (data?.loaded ? dot(testId, labels.dataLoaded) : null);
-    // Start over's two actions, in its menu and as entries of More (`prefix` of their test ids): each
-    // says what it does, or, while it does nothing, why. Reset is off where it would do what New does
-    // (the start view is the empty report).
+    // Start over's two actions, in its menu and in its level of More: each says what it does, or,
+    // while it does nothing, why. Reset is off where it would do what New does (the start view is the
+    // empty report).
     const resetWhy = !canReset ? labels.resetAlready : startEmpty ? labels.resetStartEmpty : undefined;
-    const startOverItems = (close, prefix) => [
-        <Option key="reset" inMenu icon="reset" hint={labels.resetHint} disabled={Boolean(resetWhy)} reason={resetWhy} onSelect={() => { close(); onReset(); }} testId={`${prefix}reset`}>
-            {labels.reset}
-        </Option>,
-        <Option key="new" inMenu icon="newFile" hint={labels.newHint} disabled={!canNew} reason={labels.newAlready} onSelect={() => { close(); onNew(); }} testId={`${prefix}new-report`}>
-            {labels.newEmpty}
-        </Option>
+    /** @type {import("./menu-topics.js").Choice[]} */
+    const startOverChoices = [
+        { id: "reset", testId: "reset", icon: "reset", text: labels.reset, note: labels.resetHint, disabled: Boolean(resetWhy), reason: resetWhy, closes: true, run: onReset },
+        { id: "new-report", testId: "new-report", icon: "newFile", text: labels.newEmpty, note: labels.newHint, disabled: !canNew, reason: labels.newAlready, closes: true, run: onNew }
     ];
     /**
-     * Every action that can move into "More", defined once: its button in the toolbar and its entries
-     * in the menu. `place` is the group of the toolbar it stands in.
-     * @type {Record<string, { place: "history" | "end", button: () => React.ReactNode, entry: (close: () => void) => React.ReactNode }>}
+     * Every action that can move into "More", defined once: its button in the toolbar, and its row in
+     * More (menu-topics.js: MovedButton), whose level shows the same menu as the button. `place` is the
+     * group of the toolbar it stands in.
+     * @type {Record<string, { place: "history" | "end", button: () => React.ReactNode, more: import("./menu-topics.js").MovedButton }>}
      */
     const actions = {
         startOver: {
             place: "history",
             button: () => (
                 <MenuButton key="startOver" label={labels.startOver} icon="reset" text={labels.startOver} testId="start-over" arrowOpens off={resetWhy && !canNew ? labels.newAlready : undefined}>
-                    {(close) => startOverItems(close, "")}
+                    {(close) =>
+                        startOverChoices.map((c) => (
+                            <Option key={c.id} inMenu icon={c.icon} hint={c.note} disabled={c.disabled} reason={c.reason} onSelect={() => { close(); c.run?.(); }} testId={c.testId}>
+                                {c.text}
+                            </Option>
+                        ))
+                    }
                 </MenuButton>
             ),
-            entry: (close) => startOverItems(close, "more-")
+            // nothing to reset: the row says so
+            more: { id: "startOver", title: labels.startOver, icon: "reset", testId: "more-start-over", kind: "menu", choices: startOverChoices, state: (l) => (canReset ? null : l.atStartView), words: true }
         },
         ...(data
             ? {
@@ -350,7 +407,18 @@ export function Toolbar(props) {
                               {panels.data}
                           </MenuButton>
                       ),
-                      entry: (close) => <Option key="data" inMenu icon="file" onSelect={() => { close(); setPanel("data"); }} testId="more-data">{`${labels.data}…`}{loadedMark("more-data-loaded")}</Option>
+                      more: {
+                          id: "data",
+                          title: labels.data,
+                          icon: "file",
+                          testId: "more-data",
+                          kind: /** @type {const} */ ("panel"),
+                          panel: panels.data,
+                          // the data shown: its name and rows, the mark while it is a file's
+                          state: (l) => [data.name, plural(l.rowsCount, data.rows, { lang: l.lang, locale: data.locale })].filter(Boolean).join(" · "),
+                          changed: data.loaded,
+                          changedWord: (l) => l.dataLoaded
+                      }
                   }
               }
             : {}),
@@ -361,7 +429,8 @@ export function Toolbar(props) {
                     {panels.views}
                 </MenuButton>
             ),
-            entry: (close) => <Option key="views" inMenu icon="bookmark" onSelect={() => { close(); setPanel("views"); }} testId="more-views">{`${labels.views}…`}</Option>
+            // the view loaded, the mark while it has unsaved changes
+            more: { id: "views", title: labels.views, icon: "bookmark", testId: "more-views", kind: "nested", panel: panels.views, state: (l) => loadedView?.name ?? l.noViewLoaded, words: !loadedView, changed: Boolean(loadedView?.changed), changedWord: (l) => l.unsavedChanges }
         }
     };
     // the order of the table is the order in the toolbar
@@ -372,30 +441,7 @@ export function Toolbar(props) {
     const fit = useOverflow(bar, roomKeyOf({ labels, size, present, help, loadedView, data }), size === "narrow", present, texts, help.inToolbar);
     const hidden = new Set(fit.hidden);
     const helpCtx = { props, bar, more, hidden, mod };
-    // a panel opened from "More" closes when its own button is back in the toolbar
-    if (panel && !hidden.has(panel)) {
-        setPanel(null);
-    }
-    const closePanel = useCallback(() => setPanel(null), []);
-    // a tip asked for the Views menu: "More" shows it when its button is in there, else the
-    // button is clicked (after the render, so the button is there)
-    const request = props.viewsRequest ?? 0;
-    const [seenRequest, setSeenRequest] = useState(request);
-    const [clickFor, setClickFor] = useState(0);
-    if (request !== seenRequest) {
-        setSeenRequest(request);
-        if (hidden.has("views")) {
-            setPanel("views");
-        } else {
-            setClickFor(request);
-        }
-    }
-    useEffect(() => {
-        const button = viewsButton.current;
-        if (clickFor > 0 && button && button.getAttribute("aria-expanded") !== "true") {
-            button.click();
-        }
-    }, [clickFor]);
+    const opening = useOpenViews(props.viewsRequest ?? 0, hidden.has("views"), { more, views: viewsButton });
     const buttons = (place) => ORDER.filter((id) => actions[id].place === place && !hidden.has(id)).map((id) => actions[id].button());
     // a dot with its words for a screen reader: unsaved changes (after the name, and on "More" while
     // Views is in there), a file's data shown (on Data, and on "More" while Data is in there)
@@ -405,25 +451,12 @@ export function Toolbar(props) {
         </span>
     );
     const changedMark = (testId) => dot(testId, labels.unsavedChanges);
-    const nameAt = useViewNameAt(loadedView, { labels, mark: changedMark, onOpen: () => (hidden.has("views") ? setPanel("views") : viewsButton.current?.click()) });
+    const nameAt = useViewNameAt(loadedView, { labels, mark: changedMark, onOpen: opening.open });
     const end = buttons("end");
     const at = hidden.has("views") ? end.length : end.length - 1;
     const wrap = fit.wrap;
-    // More, below Help: what moved, in its groups, a rule between them (Start over's group named for a screen reader).
-    // These are the toolbar's own entries (Option), not topics of More's LevelMenu: each is defined once
-    // with its button (`actions`), and an entry carries a mark a topic's choice has no place for (the dot
-    // of unsaved changes, of a file's data). So More is Help's topic plus these entries as its `foot`;
-    // styles.css keeps the rule above them single (.pk-level-sep + .pk-section).
-    const moreGroups = (close) =>
-        MORE_GROUPS.map((group) => group.filter((id) => hidden.has(id))).flatMap((ids) =>
-            ids.length
-                ? [
-                      <Group key={ids[0]} menu label={ids[0] === "startOver" ? labels.startOver : undefined}>
-                          {ids.map((id) => actions[id].entry(close))}
-                      </Group>
-                  ]
-                : []
-        );
+    // More, below Help: a row for each button that moved, in the groups of MORE_GROUPS, a rule above each
+    const moved = MORE_GROUPS.flatMap((group) => group.flatMap((id) => (hidden.has(id) && actions[id] ? [actions[id].more] : [])).map((m, at) => ({ ...m, rule: at === 0 })));
     return (
         <div className={`pk-toolbar${wrap ? " pk-wrap" : ""}`} role="toolbar" aria-label={labels.toolbar} ref={bar} data-overflow={hidden.size}>
             {size === "narrow" ? (
@@ -446,19 +479,14 @@ export function Toolbar(props) {
             <MenuButton label={labels.exportLabel} icon="download" text={labels.exportLabel} role="dialog" align="end" testId="export">
                 {(close) => <MenuPanel name="ExportPanel" loadingText={labels.loadingMenu} props={{ labels, onExport, chartReady, display: props.display ?? view.display, empty, dataExport: props.dataExport, prepare: props.prepareExport, close }} />}
             </MenuButton>
-            {/* always here: Help first (a level), then what moved; it loads with the menus */}
+            {/* always here: Help first (a level), then a row for each button that moved; it loads with the menus */}
             <MenuButton label={labels.more} icon="more" text={labels.more} role="dialog" align="end" testId="more" buttonRef={more} arrowOpens mark={hidden.has("views") && loadedView?.changed ? changedMark("more-changed") : hidden.has("data") ? loadedMark("more-loaded") : null}>
-                {(close) => <MenuPanel name="MorePanel" loadingText={labels.loadingMenu} props={{ labels, tips, mod, paste: Boolean(data), explain: props.explain, help: help.more, close, foot: hidden.size > 0 ? moreGroups : undefined }} />}
+                {(close) => <MenuPanel name="MorePanel" loadingText={labels.loadingMenu} props={{ labels, tips, mod, paste: Boolean(data), explain: props.explain, help: help.more, close, moved, start: opening.moreAt(), onStart: opening.started }} />}
             </MenuButton>
             {help.inToolbar ? <HelpButton labels={labels} short={fit.short} ctx={helpCtx} /> : null}
             <HelpLater ctx={helpCtx} />
             {/* a toolbar in two lines (a phone): the name last, in the room left on its line */}
             {wrap ? nameAt("name-wrap") : null}
-            {panel ? (
-                <Popover open anchor={more} onClose={closePanel} label={panel === "views" ? labels.views : labels.data} role="dialog" align="end">
-                    {panels[panel](closePanel)}
-                </Popover>
-            ) : null}
         </div>
     );
 }

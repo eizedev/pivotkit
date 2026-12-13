@@ -42,12 +42,15 @@ import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind
 /**
  * One topic of a menu. `kind`: "segmented" its choices on the first level side by side, "inline" one
  * below the other (`titled`: under its title), "menu" a row that opens a level with its choices,
- * "panel" a row that opens a level with a form (the menu's component draws it, by the topic's id).
+ * "panel" a row that opens a level with a form (the menu's component draws it, by the topic's id),
+ * "nested" a row that opens another menu in levels: the menu's `panel()` for it must render a
+ * LevelMenu, which draws the level's head (levels.jsx).
  * `state` is what is set, in short, on the row's right; `changed` marks a setting that is not the
- * default; `info` the id of an explanation next to the level's title. `hidden`: a level a choice
+ * default; `spoken`: the row's whole name for a screen reader, where ", changed" would not say what
+ * the mark means; `rule`: a rule above its row; `info` the id of an explanation next to the level's title. `hidden`: a level a choice
  * opens, with no row of its own (`levelTitle` its title); `note`: a line under its choices.
- * @typedef {{ id: string, title: string, kind: "segmented" | "inline" | "menu" | "panel", testId?: string,
- *   groups?: Array<{ title?: string, choices: Choice[] }>, state?: string | null, changed?: boolean,
+ * @typedef {{ id: string, title: string, kind: "segmented" | "inline" | "menu" | "panel" | "nested", testId?: string,
+ *   groups?: Array<{ title?: string, choices: Choice[] }>, state?: string | null, changed?: boolean, spoken?: string, rule?: boolean,
  *   icon?: string, titled?: boolean, info?: string, hidden?: boolean, levelTitle?: string, note?: string | null, noteId?: string, intro?: string,
  *   keywords?: string, searchExtra?: Array<{ id: string, text: string, focus?: string, choice?: Choice, keywords?: string }>,
  *   searchFor?: (query: string) => Array<{ id: string, text: string, focus?: string, choice: Choice, keywords?: string }> }} Topic
@@ -657,13 +660,50 @@ export function tableTopics({ view, labels, folding, act }) {
  * button's switch (where the button can be in the toolbar: `help.inToolbar` is not null; either way
  * it closes More, where the note on More shows the first time the button goes) and the tips' switches (where the host leaves them to the user). Without it: Help first, a level with the
  * tips' switches and a row that opens the keyboard shortcuts (a panel, toolbar-panels.jsx). The
- * toolbar's buttons that moved into More follow below (toolbar.jsx).
+ * toolbar's buttons that moved into More follow below, after a rule (`moved`, movedTopics).
  * @param {{ labels: any, tips: { controls: boolean, on: boolean, canReset: boolean }, explanations: { on: boolean } | null,
- *   help?: { inToolbar: boolean | null } | null,
+ *   help?: { inToolbar: boolean | null } | null, moved?: MovedButton[],
  *   act: { tipsOn: (on: boolean) => void, resetTips: () => void, explain: (on: boolean) => void, openHelp?: () => void, helpInToolbar?: (on: boolean) => void } }} input
  * @returns {Topic[]}
  */
-export function moreTopics({ labels, tips, explanations, help = null, act }) {
+export function moreTopics({ labels, tips, explanations, help = null, moved = [], act }) {
+    return [...helpTopics({ labels, tips, explanations, help, act }), ...movedTopics(moved, labels)];
+}
+
+/**
+ * A toolbar button that moved into More, as the toolbar defines it once (toolbar.jsx: `actions`):
+ * its menu is the button's own, shown in a level of More. `kind` "menu": its `choices`; "panel" or
+ * "nested": `panel` draws it (a form; a LevelMenu). `state` and `changedWord` (what the mark means)
+ * are functions of the menus' texts, which the toolbar does not load; `words`: the state is words,
+ * not a name, so the row's name reads it lower-case after the title; `rule`: a rule above its row
+ * (the first of its group).
+ * @typedef {{ id: string, title: string, icon: string, testId: string, kind: "menu" | "panel" | "nested", choices?: Choice[], rule?: boolean,
+ *   panel?: (close: () => void) => any, state?: (labels: any) => string | null, words?: boolean, changed?: boolean, changedWord?: (labels: any) => string }} MovedButton
+ */
+
+/**
+ * The rows of the buttons that moved into More, each like every row that opens a level: its icon,
+ * name, state with the mark and "›". Its name for a screen reader is one sentence ("Start over, at
+ * the start view"; "Views, Mine, unsaved changes").
+ * @param {MovedButton[]} moved
+ * @param {any} labels
+ * @returns {Topic[]}
+ */
+function movedTopics(moved, labels) {
+    const lower = (/** @type {string} */ text) => text.charAt(0).toLocaleLowerCase(labels.lang) + text.slice(1);
+    return moved.map(({ choices, state, words, changedWord, ...m }) => {
+        const shown = state?.(labels) ?? null;
+        const mark = m.changed && changedWord ? `, ${lower(changedWord(labels))}` : "";
+        return /** @type {Topic} */ ({ ...m, rule: Boolean(m.rule), changed: Boolean(m.changed), state: shown, groups: choices ? [{ choices }] : undefined, spoken: rowName(m.title, shown && words ? lower(shown) : shown, Boolean(mark), mark) });
+    });
+}
+
+/**
+ * The help's topics of More (moreTopics).
+ * @param {any} input  as moreTopics
+ * @returns {Topic[]}
+ */
+function helpTopics({ labels, tips, explanations, help, act }) {
     /** @type {Choice[]} */
     const switches = [];
     if (tips.controls) {

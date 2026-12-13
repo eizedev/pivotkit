@@ -42,6 +42,9 @@ export const en = {
     back: "Back",
     backTo: "Back to the menu of {name}",
     levelTitle: "{name} › {topic}",
+    // the state of a toolbar button's row in More: Start over with nothing to reset, Views with no view loaded
+    atStartView: "At the start view",
+    noViewLoaded: "No view loaded",
     searchMenu: "Search in the menu of {name}",
     searchMenuShort: "Search in this menu (key /)",
     searchResults: "Results",

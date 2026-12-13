@@ -167,19 +167,23 @@ test("text from the data is never markup: table, filter list, drill-down and cha
     expect(await page.locator(".pk-root img, .pk-root script").count()).toBe(0);
 });
 
-test("a panel opened from More closes when its button fits again", async ({ page }) => {
+test("More open at Views keeps the toolbar as it is while the window widens; closed, Views is a button again", async ({ page }) => {
     // a phone: Views is in More
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=sales");
     await page.getByTestId("more").click();
     await page.getByTestId("more-views").click();
-    // the panel has taken the focus before the user moves it
+    // the level has taken the focus before the user moves it
     await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest(".pk-popover")))).toBe(true);
     await expect(page.locator(".pk-popover").getByTestId("save-as")).toBeVisible();
-    // wider: Views is a button of its own again, the panel of the More menu goes
+    // wider: an open menu of the toolbar holds its buttons, so More and its level stay
     await page.setViewportSize({ width: 1920, height: 900 });
-    await expect(page.getByTestId("views")).toBeVisible();
+    await expect(page.locator(".pk-popover").getByTestId("save-as")).toBeVisible();
+    // closed: Views is a button of its own again
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await expect(page.locator(".pk-popover")).toHaveCount(0);
+    await expect(page.getByTestId("views")).toBeVisible();
 });
 
 test("the drill-down shows dates as dates, numbers in the locale and identifiers as they are", async ({ page }) => {
