@@ -5301,7 +5301,15 @@
         }
       },
       "Problem405": {
-        "description": "Another method than the route's (METHOD_NOT_ALLOWED): Allow names the route's.",
+        "description": "The route does not take this method (METHOD_NOT_ALLOWED). The Allow header lists the methods it takes.",
+        "headers": {
+          "Allow": {
+            "description": "The methods the route takes.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
         "content": {
           "application/problem+json": {
             "schema": {
@@ -5311,7 +5319,7 @@
         }
       },
       "Problem409": {
-        "description": "The server cannot do this: no output directory, no link page, not schedulable.",
+        "description": "The server cannot do this. Render: no output directory (NO_OUTPUT). Link: no link page for the source, or data sent in the request (NO_LINK). Schedule draft: a source that cannot have a schedule (NOT_SCHEDULABLE), or no room in the output directory (NO_OUTPUT).",
         "content": {
           "application/problem+json": {
             "schema": {
