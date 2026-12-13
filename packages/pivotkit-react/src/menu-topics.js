@@ -166,7 +166,8 @@ function sortTopics({ view, field, source, name, date, types, labels, locale, de
         icon,
         checked: isSort(by, order, ref),
         change: () => {
-            const own = calendar && by === "custom" && order === "asc";
+            // the calendar stands for "Custom order" only while the view stores no items of its own
+            const own = calendar && by === "custom" && order === "asc" && sort?.by !== "custom";
             const spec = own ? null : by === "value" ? { by, order, value: ref } : by === "custom" ? { by, order, items: [...customItems] } : { by, order };
             return { view: setSort(view, field, spec && sortEntry(spec, hosted || calendar)), note: { step: "sort", field: name } };
         }

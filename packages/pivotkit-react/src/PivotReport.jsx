@@ -58,7 +58,7 @@ import { useDrawer } from "./use-drawer.js";
 import { useDrill } from "./use-drill.js";
 import { useHelp } from "./use-help.js";
 import { useExport } from "./use-export.js";
-import { useFieldOrder, useFields } from "./use-fields.js";
+import { useFields } from "./use-fields.js";
 import { useHostProps } from "./use-host-props.js";
 import { useImport, useImportApi } from "./use-import.js";
 import { useMenus } from "./use-menus.js";
@@ -340,7 +340,6 @@ function Report(props) {
     const announce = useCallback((/** @type {string} */ text, /** @type {{ action?: { label: string, run: () => void }, tone?: "error" }} */ extra = {}) => push({ text, ...extra }), [push]);
     const data = useShownData(props, host);
     const { encoded, limits, imported } = data;
-    const orderOf = useFieldOrder(host.orderOf, encoded);
     const imp = useImport(imported, allowImport);
     const history = useViewHistory({ encoded, view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, limits, outsideNote: host.baseLabels.steps.outside, orderOf: host.orderOf, dataKey: imported ? imported.key : 0, initial: data.kept?.history });
     const view = history.view;
@@ -348,7 +347,7 @@ function Report(props) {
     const empty = isEmptyView(view);
     const pivot = usePivotResult({ encoded, view, locale, limits, labels, size, empty, sourceError: data.source.error });
     const { shown } = pivot;
-    const fields = useFields({ view, encoded, labels, info: host.info, fieldDefaults: props.fieldDefaults, orderOf, locale, context: pivot.context });
+    const fields = useFields({ view, encoded, labels, info: host.info, fieldDefaults: props.fieldDefaults, orderOf: host.orderOf, locale, context: pivot.context });
     const fold = useZoneFold({ zones: props.zones, short, empty });
     const activity = useActivity();
     const steps = useSteps({ history, labels, limits, locale, announce, moveData: imp.moveData, newStep: data.newStep, onChange: activity.countChange, onAdded: fold.keepOpen });

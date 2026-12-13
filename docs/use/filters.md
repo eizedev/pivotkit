@@ -246,8 +246,8 @@ The menu of a row or column field offers:
   Numbers and dates sort by value. This is the default. "(blank)" comes last.
 - **Largest … first** and **Smallest … first** sort by a value, within each group. With several
   values, **Sort by value** lists them.
-- **Custom order** sorts in an order the field has of its own, and is sorted in when you place it.
-  Choose A to Z to use names instead. A field gets such an order in two ways:
+- **Custom order** sorts in an order the field has of its own. A field with such an order is sorted
+  in it when you place it. Choose A to Z to use names instead. A field gets such an order in two ways:
     - The application gives it one, such as the seasons. This order wins.
     - Its items are all month names or all day names, January or Monday first. English and German
       names count, in full or short, in any case and with or without a dot: "Jan", "Sept.", "Mär",
