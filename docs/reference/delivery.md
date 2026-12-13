@@ -106,8 +106,10 @@ The reports that get a link are stored with the link's 22 random characters befo
 stored name, and `output.filename` the name the person sees (`sales-by-region.xlsx`). Reports without
 a link keep their names.
 
-A report's file name comes from its title, or from the `name` the caller gives. The server rewrites
-it so links and shells take it as it is:
+A report's file name comes from the `name` the caller gives, else its title, else the view's or the
+data's name. A name that already ends with the format's extension does not get it twice: data named
+`sales.csv`, written as CSV, is stored as `sales.pivotkit-out.csv` and downloaded as `sales.csv`; as
+Excel it is `sales.csv.xlsx`. The server rewrites the name so links and shells take it as it is:
 
 - in lower case, with letters, digits, `.`, `_` and `-` only
 - `-` for spaces, parentheses and any other character

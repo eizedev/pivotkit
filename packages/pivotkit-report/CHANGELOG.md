@@ -6,6 +6,14 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- `render_view` no longer gives a file a name that ends with the format's own extension, so a front
+  end does not add it twice: data named `sales.csv`, written as CSV, gives `sales.csv`, not
+  `sales.csv.csv`. The extension is compared in any case. Nothing else comes off: as Excel it gives
+  `sales.csv.xlsx`, and `orders.v2` gives `orders.v2.csv`
+  ([#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+
 ## [0.11.0] - 2026-12-13
 
 ### Changed

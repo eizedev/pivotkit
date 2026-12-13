@@ -244,6 +244,32 @@ test("a report without a name is named after its data: a file: path's name witho
     }
 });
 
+test("a name that ends with the format's extension does not get it twice: stored, downloaded and in the file route (#1417)", async () => {
+    const dir = workspace({ "sales.csv": SALES_CSV });
+    const inline = (name) => ({ source: "inline:", data: { name, columns: ["Region", "Sales"], rows: [["North", 1]], rowCount: 1 } });
+    const context = await createContext({ log: "off", output: { dir: "out" }, baseDir: dir });
+    try {
+        const outputOf = async (name, format) => (await present(context, "render_view", { view: BY_REGION, format, ...inline(name) }, callerOf("none", undefined))).result.output;
+        const csv = await outputOf("sales.csv", "csv");
+        assert.equal(csv.name, "sales.pivotkit-out.csv");
+        assert.equal(csv.filename, "sales.csv");
+        // another format's extension is part of the name
+        assert.equal((await outputOf("sales.csv", "xlsx")).filename, "sales.csv.xlsx");
+        assert.equal((await outputOf("orders.v2", "csv")).filename, "orders.v2.csv");
+    } finally {
+        await context.close();
+    }
+    // the file route, with a source's title in another case
+    const server = await restServer({ sources: { sales: { file: "data/sales.csv", title: "SALES.CSV", policy: { default: "show", results: true } } }, baseDir: dir });
+    try {
+        const got = await call(`${server.api}/views/render/file`, { body: { source: "sales", view: BY_REGION, format: "csv" } });
+        assert.equal(got.status, 200, JSON.stringify(got.data));
+        assert.match(got.headers.get("content-disposition") ?? "", /^attachment; filename="SALES\.csv"/);
+    } finally {
+        await server.close();
+    }
+});
+
 test("the file count holds when many reports are written at once", async () => {
     const dir = workspace();
     const out = join(dir, "out");

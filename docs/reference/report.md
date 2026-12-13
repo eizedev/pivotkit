@@ -245,6 +245,12 @@ const env = { data: async (source) => ({ data: encode(rows), name: source }) };
 const { result, file } = await OPERATIONS.render_view.run({ source: "sales", view, format: "csv" }, env);
 ```
 
+`file` is `{ bytes, mediaType, extension, name }`. Its `name` is the one asked for, else the title,
+the view's name or the data's name, without the extension: the front end adds `extension`. A name
+that already ends with the format's own extension, in any case, loses it, so it is not added twice:
+`sales.csv` as CSV gives the name `sales`, as Excel `sales.csv`. Nothing else comes off: `orders.v2`
+stays.
+
 A `layout` is a view by field names, the input of pivotkit-core's
 [`viewFromLayout`](core.md#view-from-field-names):
 `{ rows, cols, values: [{ field, agg }], groups: [{ field, by, size }], filters, chart, map }`. Its

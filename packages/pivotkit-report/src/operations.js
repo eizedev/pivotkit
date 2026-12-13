@@ -106,6 +106,19 @@ const dataFileName = (source) => {
     return (source.nameIsFile ? withoutExtension(name) : name) || "report";
 };
 
+/**
+ * A file's name without the extension of the format it is written in, when it ends with it (in any
+ * case): every front end adds that extension, so "sales.csv" as CSV is saved as "sales.csv", not
+ * "sales.csv.csv". Nothing else comes off: "sales.csv" as Excel gives "sales.csv.xlsx", "orders.v2"
+ * stays. A name that is only the extension stays as it is.
+ * @param {string} name
+ * @param {string} extension  without the dot ("csv", "report.json")
+ */
+const withoutOwnExtension = (name, extension) => {
+    const end = `.${extension}`;
+    return name.length > end.length && name.slice(-end.length).toLowerCase() === end ? name.slice(0, -end.length) : name;
+};
+
 // ---------------------------------------------------------------------------------------------
 // The table
 
@@ -383,7 +396,7 @@ export const OPERATIONS = Object.freeze({
             const name = input.name ?? input.title ?? (read.name || dataFileName(source));
             return {
                 result: { ok: result.ok && !given.notes.some((f) => f.severity === "error"), findings, uses: result.view ? viewFileFields(result.view) : [], ...(given.fromLayout && result.view ? { view: result.view } : {}), format, mediaType: kind.mediaType, summary: result.summary },
-                ...(result.body ? { file: { bytes: result.body, mediaType: kind.mediaType, extension: kind.extension, name } } : {}),
+                ...(result.body ? { file: { bytes: result.body, mediaType: kind.mediaType, extension: kind.extension, name: withoutOwnExtension(name, kind.extension) } } : {}),
                 ...(result.body && result.grid && input.inline ? inlineOf(result.grid, format, input) : {})
             };
         }
@@ -511,7 +524,7 @@ export const OPERATIONS = Object.freeze({
             };
             return {
                 result: { ok: true, findings, uses: usesOf(read.view, source.data, env), draft },
-                file: { bytes: new TextEncoder().encode(`${JSON.stringify(draft, null, 2)}\n`), mediaType: "application/json", extension: "report.json", name: input.name }
+                file: { bytes: new TextEncoder().encode(`${JSON.stringify(draft, null, 2)}\n`), mediaType: "application/json", extension: "report.json", name: withoutOwnExtension(input.name, "report.json") }
             };
         }
     }

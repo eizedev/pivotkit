@@ -6,6 +6,14 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- A report named after data whose name ends with the format's extension no longer gets that extension
+  twice: data sent as `sales.csv` and written as CSV is stored as `sales.pivotkit-out.csv` and
+  downloaded as `sales.csv`, not `sales.csv.csv`. As Excel it is still `sales.csv.xlsx`, and a name
+  keeps its dots otherwise, from pivotkit-report
+  ([#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+
 ## [0.11.0] - 2026-12-13
 
 ### Changed

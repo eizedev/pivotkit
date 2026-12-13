@@ -127,6 +127,24 @@ test("render_view: a file's name loses its extension (pivotkit-core's withoutExt
     assert.equal(await nameOf("", undefined), "report");
 });
 
+test("render_view: a name that ends with the format's own extension does not get it twice; nothing else comes off", async () => {
+    const view = VIEW_GUIDE.examples[0].view;
+    const fileOf = async (name, format) => (await OPERATIONS.render_view.run({ source: "sales", view, format }, { ...env, data: async () => ({ data: encoded, name }) })).file;
+    const named = async (name, format) => {
+        const file = await fileOf(name, format);
+        return `${file.name}.${file.extension}`;
+    };
+    assert.equal(await named("sales.csv", "csv"), "sales.csv");
+    assert.equal(await named("SALES.CSV", "csv"), "SALES.csv");
+    assert.equal(await named("sales.csv", "xlsx"), "sales.csv.xlsx");
+    assert.equal(await named("orders.v2", "csv"), "orders.v2.csv");
+    assert.equal(await named("sales.xlsx.csv", "xlsx"), "sales.xlsx.csv.xlsx");
+    // the name asked for and the title follow the same rule; only the extension is no name
+    assert.equal((await OPERATIONS.render_view.run({ source: "sales", view, format: "html", name: "Q3.html" }, env)).file.name, "Q3");
+    assert.equal((await OPERATIONS.render_view.run({ source: "sales", view, format: "csv", title: "Q3.2026" }, env)).file.name, "Q3.2026");
+    assert.equal((await fileOf(".csv", "csv")).name, ".csv");
+});
+
 test("create_link: the view in the fragment of the source's page, the page's own fragment kept; no link without a page or for a broken view", async () => {
     const { result } = await OPERATIONS.create_link.run({ source: "sales", view: VIEW_GUIDE.examples[0].view, name: "By region" }, env);
     conforms("create_link", result);
