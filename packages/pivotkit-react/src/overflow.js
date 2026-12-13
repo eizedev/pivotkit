@@ -4,7 +4,7 @@
  * the toolbar's font, plus what a button has around its text) and the toolbar's width. A button moves
  * only when the room left cannot hold it: no reserve for a longer language, and a button that fits
  * stays even when one before it in the order had to go. TOOLBAR_ROOM is the estimate where nothing
- * can be measured. More is always there: its help first, then what moved, in its groups (MORE_GROUPS).
+ * can be measured. More is always there: its help first, then a row for each button that moved (MORE_GROUPS).
  * The "How do I…?" button (help) stands after More: short of room, it shows its "?" alone first,
  * before any button moves into More (toolbarFit). Pure, tested without a DOM.
  */
@@ -21,11 +21,11 @@
 export const OVERFLOW_ORDER = Object.freeze(["data", "startOver", "views"]);
 
 /**
- * The groups of "More" below Help, in order, each with a rule between it and the one before:
- * starting over (its two actions as entries of their own), data, the saved views. A group without an
- * entry in More is not shown.
+ * The groups of "More" below Help, in order, each with a rule above it: one group of rows today,
+ * starting over, data, the saved views, each a row that opens its button's own menu. A button not in
+ * More has no row.
  */
-export const MORE_GROUPS = Object.freeze([Object.freeze(["startOver"]), Object.freeze(["data"]), Object.freeze(["views"])]);
+export const MORE_GROUPS = Object.freeze([Object.freeze(["startOver", "data", "views"])]);
 
 /**
  * The room (em of the toolbar's font) each part of the toolbar takes, the gap after it included: the

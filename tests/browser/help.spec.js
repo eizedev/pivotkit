@@ -258,11 +258,13 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
-    await page.getByTestId("help-show").click();
+    await page.getByTestId("help-show").focus();
+    await page.keyboard.press("Enter");
     // step 1: the chip of the first field in Rows, its menu not open yet; the chip takes the focus
     const chip = page.getByTestId("chip-menu-City");
     await expect(chip).toHaveAttribute("data-pk-guided", "");
     await expect(chip).toBeFocused();
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
     await expect(page.locator(".pk-popover:not(.pk-guide-card)")).toHaveCount(0);
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 3");
     await expect(page.getByTestId("help-card-text")).toHaveText("Click “City” to open its menu.");
@@ -279,10 +281,11 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     const textId = await status.getAttribute("id");
     await expect(chip).toHaveAttribute("aria-describedby", new RegExp(`(^| )${textId.replace(/[^\w]/g, "\\$&")}$`));
     // the reader clicks it: step 2, Filter in its menu, beside it the card with its arrow at Filter
-    await chip.click();
+    await page.keyboard.press("Enter");
     const marked = page.locator(".pk-chip-menu [data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-filter");
     await expect(marked).toBeFocused();
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 2 of 3");
     await expect(page.getByTestId("help-card-text")).toHaveText("Choose “Filter”.");
     await expect.poll(() => judge(page)).toBe("ok");
@@ -296,11 +299,16 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await expect(page.locator("[data-pk-guided], [data-pk-guide-origin]")).toHaveCount(0);
     await expect(page.locator('[data-testid="help-dim"], [data-testid="help-origin"]')).toHaveCount(0);
     await expect(chip).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(chip).toBeFocused();
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
     // by the keyboard: Enter on each marked control takes the step, to the values; Done ends it
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
     await page.getByTestId("help-show").click();
     await expect(chip).toBeFocused();
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-pk-guided]")).toBeFocused();
     await page.keyboard.press("Enter");
@@ -709,7 +717,51 @@ test("on a phone: the answer says first what is folded away or in More; opening 
     // Views in More: the answer says so first
     await openHelp(page);
     await page.getByTestId("help-share").click();
-    await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("“Views” is under “More” now: open “More”, then “Views…”.");
+    await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("“Views” is under “More” now: open “More”, then “Views”.");
+});
+
+test("on a phone: Show me finds the entry behind the rows of Start over, Data and Views in More (#1414)", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, "&import", "sales");
+    const marked = page.locator("[data-pk-guided]");
+    /** Show me of a question with Do it for me: More, the button's row, then the entry in its menu. */
+    async function through(id, row, entry) {
+        await openHelp(page);
+        await page.getByTestId("help-all").click();
+        await page.getByTestId(`help-${id}`).click();
+        await page.getByTestId("help-show").click();
+        for (const at of ["more", row, entry]) {
+            await expect(marked, `${id}: ${at}`).toHaveAttribute("data-testid", at);
+            await expect.poll(() => judge(page), { message: `${id}: ${at}` }).toBe("ok");
+            if (at !== entry) await page.getByTestId("help-do").click();
+        }
+    }
+    await through("load-data", "more-data", "load-file");
+    // Escape ends the card and goes back to More, the next one closes it
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+    await expect(page.getByTestId("more-data")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "More" })).toHaveCount(0);
+    // save or share: saved, Views opens in More again at Copy link
+    await through("share", "more-views", "save-as");
+    await page.getByTestId("help-do").click();
+    await page.getByTestId("saved-view-name").fill("Walked");
+    await page.keyboard.press("Enter");
+    await expect(marked).toHaveAttribute("data-testid", "copy-link");
+    await expect.poll(() => judge(page)).toBe("ok");
+    await page.getByTestId("help-done").click();
+    // Done leaves Views open in More, at Copy link: Escape to More, then closed
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("more-views")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "More" })).toHaveCount(0);
+    // a report away from its start view: Reset behind Start over's row
+    await page.getByTestId("more").click();
+    await page.getByTestId("more-start-over").click();
+    await page.getByTestId("new-report").click();
+    await expect(page.getByTestId("empty-state")).toBeVisible();
+    await through("start-over", "more-start-over", "reset");
 });
 
 test("where there is nothing to show, one sentence says so instead of Show me", async ({ page }) => {

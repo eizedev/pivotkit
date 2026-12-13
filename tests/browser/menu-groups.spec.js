@@ -90,51 +90,53 @@ test("Chart settings: Chart type, then a row per Display topic that opens its le
     await expect(menu.getByRole("menu", { name: "Chart settings" })).toBeVisible();
 });
 
-test("More: Help first, then Start over's two actions, then Views - rules, no titles (help={false})", async ({ page }) => {
+/** The rows of More's first level for the buttons that moved: test id, and whether a rule stands above it. */
+const movedRows = (menu) =>
+    menu.locator(".pk-topic-row").evaluateAll((els) => els.filter((el) => el.dataset.testid !== "more-help").map((el) => [el.dataset.testid, el.previousElementSibling?.getAttribute("role") === "separator"]));
+
+test("More: Help first, then a row per button that moved, after one rule (help={false})", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // a report without the Data button (the next test has it)
     await page.goto("?data=sales&import=off&help=off");
     await toolbar(page, "more");
     const menu = page.getByRole("menu", { name: "More" });
-    const groups = await groupsOf(menu);
     const items = await menu.locator('[role^="menuitem"]').evaluateAll((els) => els.map((el) => el.dataset.testid));
-    expect(items[0]).toBe("more-help");
-    expect(groups.map((g) => g.title)).toEqual([null, null]);
-    expect(ruled(groups)).toEqual([false, true]);
-    expect(groups.map((g) => g.items)).toEqual([["more-reset", "more-new-report"], ["more-views"]]);
+    expect(items).toEqual(["more-help", "more-start-over", "more-views"]);
+    expect(await movedRows(menu)).toEqual([["more-start-over", true], ["more-views", false]]);
     // a rule parts Help from the buttons that moved
     await expect(menu.locator('[role="separator"]')).toHaveCount(1);
-    // Start over's group keeps its name for a screen reader
-    await expect(menu.getByRole("group", { name: "Start over" })).toBeVisible();
 });
 
-test("More with the report's help: Tips and help under its bold title first, then Start over's two actions, then Views (#919)", async ({ page }) => {
+test("More with the report's help: Tips and help under its bold title first, then a row per button that moved (#919, #1414)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=sales&import=off");
     await toolbar(page, "more");
     const menu = page.getByRole("menu", { name: "More" });
     const groups = await groupsOf(menu);
-    expect(groups.map((g) => g.title)).toEqual(["Tips and help", null, null]);
+    expect(groups.map((g) => g.title)).toEqual(["Tips and help"]);
     expect(groups[0].bold).toBe(true);
-    // the separator before the buttons that moved is their rule: one line, not two (styles.css)
-    expect(ruled(groups)).toEqual([false, false, true]);
-    expect(groups.map((g) => g.items)).toEqual([["more-help", "help-in-toolbar", "show-tips", "show-explanations", "reset-tips"], ["more-reset", "more-new-report"], ["more-views"]]);
+    expect(groups.map((g) => g.items)).toEqual([["more-help", "help-in-toolbar", "show-tips", "show-explanations", "reset-tips"]]);
+    expect(await movedRows(menu)).toEqual([["more-start-over", true], ["more-views", false]]);
     await expect(menu.locator('[role="separator"]')).toHaveCount(1);
     await expect(menu.getByRole("group", { name: "Tips and help" })).toBeVisible();
-    await expect(menu.getByRole("group", { name: "Start over" })).toBeVisible();
 });
 
-test("More with the Data button (allowImport): Data in a group of its own between Start over's and Views", async ({ page }) => {
+test("More with the Data button (allowImport): Data's row between Start over's and Views', its menu in a level of More", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=sales&import");
     await toolbar(page, "more");
     const menu = page.getByRole("menu", { name: "More" });
-    const groups = await groupsOf(menu);
-    expect(ruled(groups)).toEqual([false, false, true, true]);
-    expect(groups.slice(1).map((g) => g.items)).toEqual([["more-reset", "more-new-report"], ["more-data"], ["more-views"]]);
-    // its entry opens the Data menu in More's place
+    expect(await movedRows(menu)).toEqual([["more-start-over", true], ["more-data", false], ["more-views", false]]);
+    // the data shown as its state
+    await expect(page.getByTestId("topic-state-data")).toHaveText("Sales · 4,000 rows");
+    // Data's menu holds a form (paste), so the row says it opens a dialog
+    await expect(page.getByTestId("more-data")).toHaveAccessibleName("Data, Sales · 4,000 rows");
+    await expect(page.getByTestId("more-data")).toHaveAttribute("aria-haspopup", "dialog");
+    // its row opens the Data menu in a level of More, under More's head
     await page.getByTestId("more-data").click();
-    await expect(page.getByRole("dialog", { name: "Data" }).getByTestId("data-menu")).toBeVisible();
+    await expect(page.getByTestId("level-title")).toHaveText("More › Data");
+    await expect(page.getByRole("dialog", { name: "More" }).getByTestId("data-menu")).toBeVisible();
+    await expect(page.getByTestId("load-file")).toBeFocused();
 });
 
 test("a value's Summarize by: More statistics under its title, a rule above it", async ({ page }) => {
@@ -155,7 +157,8 @@ test("a value's Summarize by: More statistics under its title, a rule above it",
  */
 async function ruleContrasts(scope) {
     await installContrast(scope.page());
-    return scope.locator(".pk-section").evaluateAll((els) => {
+    // a group's rule, or the rule of a menu in levels before its rows (More's rows of the buttons that moved)
+    return scope.locator(".pk-section, .pk-group-rule").evaluateAll((els) => {
         const { parse, over, ratio, behind: behindOf } = window.__pkContrast;
         return els
             .filter((el) => parseFloat(getComputedStyle(el).borderTopWidth) >= 1)
@@ -170,7 +173,7 @@ async function ruleContrasts(scope) {
 for (const theme of ["light", "dark"]) {
     test(`the rules between groups stand 3:1 against the menu in the ${theme} theme: More, whose groups have no titles, and Table settings`, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        // without the Data button: More's two groups below Help have one rule
+        // without the Data button: the rows below Help have one rule
         await page.goto(`?data=sales&theme=${theme}&import=off`);
         await toolbar(page, "more");
         const more = await ruleContrasts(page.getByRole("menu", { name: "More" }));

@@ -109,19 +109,35 @@ test("by keyboard: Enter, Space and the down arrow open it, the arrows move over
     await expect(button).not.toBeFocused();
 });
 
-test("in More (a phone): Reset and New are entries of their own, with the same reasons", async ({ page }) => {
+test("in More (a phone): Start over is a row that opens its menu, Reset and New with the same reasons (#1414)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("?data=sales");
     await expect(page.getByTestId("start-over")).toHaveCount(0);
     await page.getByTestId("more").click();
-    await expect(page.getByTestId("more-reset")).toBeDisabled();
-    await expect(page.getByTestId("more-reset")).toContainText("Already at the start view.");
-    await page.getByTestId("more-new-report").click();
+    // nothing to reset: the row says so
+    const row = page.getByTestId("more-start-over");
+    await expect(page.getByTestId("topic-state-startOver")).toHaveText("At the start view");
+    // one sentence for a screen reader, and it opens a menu
+    await expect(row).toHaveAccessibleName("Start over, at the start view");
+    await expect(row).toHaveAttribute("aria-haspopup", "menu");
+    await row.click();
+    await expect(page.getByTestId("level-title")).toHaveText("More › Start over");
+    await expect(page.getByTestId("reset")).toBeDisabled();
+    await expect(page.getByTestId("reset")).toContainText("Already at the start view.");
+    await expect(page.getByTestId("reset")).toBeFocused();
+    // Escape: back to More, the focus on the row
+    await page.keyboard.press("Escape");
+    await expect(row).toBeFocused();
+    await row.press("Enter");
+    await page.getByTestId("new-report").click();
     await expect(page.getByTestId("empty-state")).toBeVisible();
     await expect(page.locator(".pk-toasts")).toContainText("New, empty report");
     await page.getByTestId("more").click();
-    await expect(page.getByTestId("more-new-report")).toContainText("The report is empty already.");
-    await expect(page.getByTestId("more-reset")).toBeEnabled();
+    // something to reset: no state on the row
+    await expect(page.getByTestId("topic-state-startOver")).toHaveCount(0);
+    await row.click();
+    await expect(page.getByTestId("new-report")).toContainText("The report is empty already.");
+    await expect(page.getByTestId("reset")).toBeEnabled();
 });
 
 test("in More: Help first, then a letter jumps to the next entry that starts with it", async ({ page }) => {
@@ -133,8 +149,8 @@ test("in More: Help first, then a letter jumps to the next entry that starts wit
     await more.focus();
     await page.keyboard.press("ArrowDown");
     await expect(page.getByTestId("more-help")).toBeFocused();
-    // one letter at a time: letters typed in a row are one word (type-ahead)
-    for (const [key, id] of [["r", "more-reset"], ["v", "more-views"], ["n", "more-new-report"], ["h", "more-help"]]) {
+    // one letter at a time: letters typed in a row are one word (type-ahead); a row by its name
+    for (const [key, id] of [["v", "more-views"], ["h", "more-help"], ["s", "show-tips"], ["s", "show-explanations"], ["s", "reset-tips"], ["s", "more-start-over"], ["d", "more-data"]]) {
         await page.keyboard.press(key);
         await expect(page.getByTestId(id)).toBeFocused();
         // longer than the menu takes letters for one word (600 ms, levels.jsx)

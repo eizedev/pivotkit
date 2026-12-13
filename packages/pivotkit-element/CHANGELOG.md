@@ -11,6 +11,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - The toolbar keeps Export, More and the "?" of **How do I…?** at its right end once Views, Start
   over and Data are in **More**. See pivotkit-react's changelog
   ([#1413](https://github.com/eizedev/pivotkit/issues/1413)).
+- Start over, Data and Views keep their menus when they move into **More**: each is a row with its
+  state that opens the button's own menu in a level of More. See pivotkit-react's changelog
+  ([#1414](https://github.com/eizedev/pivotkit/issues/1414)).
 
 ## [0.17.0] - 2026-12-13
 

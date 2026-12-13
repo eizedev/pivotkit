@@ -272,7 +272,7 @@ const PLANS = Object.freeze({
     "load-data": ({ features }) => ({ steps: [...inMoreOr(features.dataInMore, "data", "more-data"), { key: "load-file", say: CARD.choose }] }),
     // Reset greyed out (the start view shows): why, instead of marking it
     "start-over": ({ features }) =>
-        features.resetOff ? { none: "atStart" } : { steps: features.startOverInMore ? [...toolbarMenu("more"), { key: "more-reset", say: CARD.choose }] : [...toolbarMenu("start-over"), { key: "reset", say: CARD.choose }] },
+        features.resetOff ? { none: "atStart" } : { steps: [...inMoreOr(features.startOverInMore, "start-over", "more-start-over"), { key: "reset", say: CARD.choose }] },
     // Undo greyed out (nothing changed yet): why
     undo: ({ features }) => (features.undoOff ? { none: "nothingToUndo" } : { steps: [{ select: testId("undo"), say: 0 }] }),
     "full-screen": () => ({ steps: [{ select: testId("full-screen"), say: CARD.click }] })

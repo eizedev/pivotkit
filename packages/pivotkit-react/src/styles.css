@@ -1906,11 +1906,9 @@
     border-top: 1px solid var(--pk-border);
 }
 
-/* a group right after that rule (More's first group below Help) draws no second one */
-.pk-level-sep + .pk-section {
-    border-top: 0;
-    margin-top: 0;
-    padding-top: 4px;
+/* the rule above rows that stand for a group (More's buttons that moved): as a group's, 3:1 */
+.pk-level-sep.pk-group-rule {
+    border-top-color: var(--pk-rule);
 }
 
 /* a topic's row: its title, what is set on the right, a chevron */
@@ -4109,6 +4107,12 @@
 /* the control "Show me" marks: its own ring, inside its box (a menu clips what is outside) */
 .pk-root [data-pk-guided] {
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
+}
+
+@media (forced-colors: none) {
+    .pk-root [data-pk-guided]:focus-visible {
+        outline: none;
+    }
 }
 
 /* the same ring over an element of the host page that an own question's "Show me" marks

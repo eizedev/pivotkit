@@ -1,7 +1,7 @@
 /*
  * The panels of the toolbar's menus and of the settings beside the tabs: Chart settings (the chart
  * type with how the chart is drawn), Table settings (totals, expand and collapse), More (tips and
- * help, and the toolbar's buttons that do not fit), Views (the saved views, sharing, loading a view) and Export (the
+ * help, and the toolbar's buttons that do not fit, each with its own menu), Views (the saved views, sharing, loading a view) and Export (the
  * files, and the table on the clipboard). They load with the chip menus on demand (menus.js), so the
  * first load of a page stays small.
  */
@@ -264,20 +264,28 @@ export function TableSettingsPanel({ view, labels, onTotal, onExpand, onCollapse
 
 /**
  * More (topics in menu-topics.js): with the report's help (`help`, use-help.js) its group "Tips and
- * help", else Help first, a level with the tips' switches and the keyboard shortcuts; then the
- * toolbar's buttons that do not fit (`foot`, drawn by the toolbar in the groups of MORE_GROUPS). A
- * switch keeps More open; taking the help's button out of the toolbar closes it, so the note on More
- * shows (help-button.jsx).
+ * help", else Help first, a level with the tips' switches and the keyboard shortcuts; then a row for
+ * each toolbar button that does not fit (`moved`), whose level is the button's own menu. A switch
+ * keeps More open; taking the help's button out of the toolbar closes it, so the note on More shows
+ * (help-button.jsx). `start`: the level More opens at (a tip that asks for Views), told to the
+ * toolbar once it shows (`onStart`).
  */
-export function MorePanel({ labels, tips, mod, paste, explain, help, close, foot }) {
+export function MorePanel({ labels, tips, mod, paste, explain, help, close, moved = [], start = null, onStart }) {
+    // once, when More opens
+    const started = useRef(onStart);
+    useEffect(() => {
+        started.current?.();
+    }, []);
     const topics = moreTopics({
         labels,
         tips,
         explanations: explain?.explanations ?? null,
         help: help ? { inToolbar: help.inToolbar } : null,
+        moved,
         act: { tipsOn: (on) => tips.onOn(on), resetTips: () => tips.onReset(), explain: (on) => explain?.explanations?.set(on), openHelp: help?.open, helpInToolbar: help?.setInToolbar }
     });
-    return <LevelMenu name={labels.more} labels={labels} topics={topics} close={close} onPick={runChoice(close)} foot={foot?.(close)} panel={(id) => (id === "shortcuts" ? <Shortcuts labels={labels} mod={mod} paste={paste} /> : null)} />;
+    const panel = (id) => (id === "shortcuts" ? <Shortcuts labels={labels} mod={mod} paste={paste} /> : (moved.find((m) => m.id === id)?.panel?.(close) ?? null));
+    return <LevelMenu name={labels.more} labels={labels} topics={topics} close={close} onPick={runChoice(close)} panel={panel} start={start && moved.some((m) => m.id === start) ? start : null} />;
 }
 
 /** What a choice of a toolbar menu in levels does: closes the menu first when it says so, then runs. */

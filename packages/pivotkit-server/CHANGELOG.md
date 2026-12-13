@@ -6,6 +6,21 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- A report whose name ends with the format's extension no longer gets that extension twice: data sent
+  as `sales.csv`, or a source titled so, written as CSV is stored as `sales.pivotkit-out.csv` and
+  downloaded as `sales.csv`, not `sales.csv.csv`; its MCP `resource_link` has the title `sales`. As
+  Excel it is still `sales.csv.xlsx`, and a name keeps its dots otherwise. This comes from
+  pivotkit-report 0.11.1; the MCP tool `render_view` describes it in its `name` input, so clients
+  that keep the tool list reconnect once
+  ([#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+- The OpenAPI document (`GET /openapi.json`, `docs/openapi.json`) lists 405 `METHOD_NOT_ALLOWED` and
+  500 `INTERNAL` on every route, and 409 only on the routes that answer it: render, link and the
+  schedule draft. It listed 409 on every POST route before, and never 405 or 500
+  ([#1119](https://github.com/eizedev/pivotkit/issues/1119),
+  [#1211](https://github.com/eizedev/pivotkit/pull/1211), thanks @santhoshreddynarra).
+
 ## [0.11.0] - 2026-12-13
 
 ### Changed

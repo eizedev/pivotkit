@@ -38,8 +38,8 @@ While it is greyed out, it says why:
     Both are greyed out when the report started empty and is empty. Then **Start over** itself is
     greyed out. It says why when you point at it or reach it with Tab: "The report is empty already."
 
-    Neither changes a saved view. On a narrow report, Start over is in **More**. There, Reset and New,
-    empty report are entries of their own, first in the list.
+    Neither changes a saved view. On a narrow report, Start over is a row in **More**. It opens the
+    same two entries there.
 
 ![Start over in the toolbar, open: Reset greyed out at the start view, New, empty report with what it does](../assets/screenshots/start-over-light.png#only-light)
 ![Start over in the toolbar, open: Reset greyed out at the start view, New, empty report with what it does](../assets/screenshots/start-over-dark.png#only-dark)
