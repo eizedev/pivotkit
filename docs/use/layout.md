@@ -113,7 +113,8 @@ The report adapts to its own width, not the window's.
       and unsaved changes.
     - A row opens the button's own menu inside **More**, under "‹ Back" and the title "More › Views".
       Its deeper levels add to the title, such as "More › Views › Save as". **Escape** or **Left**
-      goes back one level, from the button's menu to **More**, with the focus on its row.
+      goes back one level, from the button's menu to **More**, with the focus on its row. So does
+      **Escape** in Data's paste form.
     - The name of the view you loaded takes the room that is left on its line. The report shortens it
       with "…", never to less than a few letters. A tap on it opens Views, in **More** while Views
       is there. So does a tip that asks for Views.

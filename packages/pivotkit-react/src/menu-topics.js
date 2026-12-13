@@ -43,13 +43,14 @@ import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind
  * One topic of a menu. `kind`: "segmented" its choices on the first level side by side, "inline" one
  * below the other (`titled`: under its title), "menu" a row that opens a level with its choices,
  * "panel" a row that opens a level with a form (the menu's component draws it, by the topic's id),
- * "nested" a row that opens another menu in levels, which draws the level's head (levels.jsx).
+ * "nested" a row that opens another menu in levels: the menu's `panel()` for it must render a
+ * LevelMenu, which draws the level's head (levels.jsx).
  * `state` is what is set, in short, on the row's right; `changed` marks a setting that is not the
- * default (`changedWord` what a screen reader hears for the mark, else ", changed"); `rule`: a rule
- * above its row; `info` the id of an explanation next to the level's title. `hidden`: a level a choice
+ * default; `spoken`: the row's whole name for a screen reader, where ", changed" would not say what
+ * the mark means; `rule`: a rule above its row; `info` the id of an explanation next to the level's title. `hidden`: a level a choice
  * opens, with no row of its own (`levelTitle` its title); `note`: a line under its choices.
  * @typedef {{ id: string, title: string, kind: "segmented" | "inline" | "menu" | "panel" | "nested", testId?: string,
- *   groups?: Array<{ title?: string, choices: Choice[] }>, state?: string | null, changed?: boolean, changedWord?: string, rule?: boolean,
+ *   groups?: Array<{ title?: string, choices: Choice[] }>, state?: string | null, changed?: boolean, spoken?: string, rule?: boolean,
  *   icon?: string, titled?: boolean, info?: string, hidden?: boolean, levelTitle?: string, note?: string | null, noteId?: string, intro?: string,
  *   keywords?: string, searchExtra?: Array<{ id: string, text: string, focus?: string, choice?: Choice, keywords?: string }>,
  *   searchFor?: (query: string) => Array<{ id: string, text: string, focus?: string, choice: Choice, keywords?: string }> }} Topic
@@ -672,33 +673,29 @@ export function moreTopics({ labels, tips, explanations, help = null, moved = []
 /**
  * A toolbar button that moved into More, as the toolbar defines it once (toolbar.jsx: `actions`):
  * its menu is the button's own, shown in a level of More. `kind` "menu": its `choices`; "panel" or
- * "nested": `panel` draws it (a form; another menu in levels). `state` and `changedWord` are
- * functions of the menus' texts, which the toolbar does not load; `rule`: a rule above its row (the
- * first of its group).
+ * "nested": `panel` draws it (a form; a LevelMenu). `state` and `changedWord` (what the mark means)
+ * are functions of the menus' texts, which the toolbar does not load; `words`: the state is words,
+ * not a name, so the row's name reads it lower-case after the title; `rule`: a rule above its row
+ * (the first of its group).
  * @typedef {{ id: string, title: string, icon: string, testId: string, kind: "menu" | "panel" | "nested", choices?: Choice[], rule?: boolean,
- *   panel?: (close: () => void) => any, state?: (labels: any) => string | null, changed?: boolean, changedWord?: (labels: any) => string }} MovedButton
+ *   panel?: (close: () => void) => any, state?: (labels: any) => string | null, words?: boolean, changed?: boolean, changedWord?: (labels: any) => string }} MovedButton
  */
 
 /**
  * The rows of the buttons that moved into More, each like every row that opens a level: its icon,
- * name, state with the mark and "›".
+ * name, state with the mark and "›". Its name for a screen reader is one sentence ("Start over, at
+ * the start view"; "Views, Mine, unsaved changes").
  * @param {MovedButton[]} moved
  * @param {any} labels
  * @returns {Topic[]}
  */
 function movedTopics(moved, labels) {
-    return moved.map((m) => /** @type {Topic} */ ({
-        id: m.id,
-        title: m.title,
-        icon: m.icon,
-        testId: m.testId,
-        kind: m.kind,
-        rule: Boolean(m.rule),
-        state: m.state?.(labels) ?? null,
-        changed: Boolean(m.changed),
-        changedWord: m.changed && m.changedWord ? m.changedWord(labels) : undefined,
-        groups: m.choices ? [{ choices: m.choices }] : undefined
-    }));
+    const lower = (/** @type {string} */ text) => text.charAt(0).toLocaleLowerCase(labels.lang) + text.slice(1);
+    return moved.map(({ choices, state, words, changedWord, ...m }) => {
+        const shown = state?.(labels) ?? null;
+        const mark = m.changed && changedWord ? `, ${lower(changedWord(labels))}` : "";
+        return /** @type {Topic} */ ({ ...m, rule: Boolean(m.rule), changed: Boolean(m.changed), state: shown, groups: choices ? [{ choices }] : undefined, spoken: rowName(m.title, shown && words ? lower(shown) : shown, Boolean(mark), mark) });
+    });
 }
 
 /**

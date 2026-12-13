@@ -59,7 +59,7 @@ test("on a phone, with Views in More: More carries the dot for unsaved changes t
     // Views' row in More: the view's name as its state, the mark read as unsaved changes (#1414)
     await page.getByTestId("more").click();
     await expect(page.getByTestId("topic-state-views")).toHaveText("● Median lead time by month");
-    await expect(page.getByTestId("more-views")).toHaveAccessibleName("Views, Median lead time by month, Unsaved changes");
+    await expect(page.getByTestId("more-views")).toHaveAccessibleName("Views, Median lead time by month, unsaved changes");
 });
 
 test("on a phone, Views is a row of More that opens the Views menu in a level, one head and one Back at every depth (#1414)", async ({ page }) => {
@@ -67,7 +67,8 @@ test("on a phone, Views is a row of More that opens the Views menu in a level, o
     await page.goto("?data=tickets");
     await page.getByTestId("more").click();
     const row = page.getByTestId("more-views");
-    await expect(row).toHaveAccessibleName("Views, No view loaded");
+    await expect(row).toHaveAccessibleName("Views, no view loaded");
+    await expect(row).toHaveAttribute("aria-haspopup", "menu");
     await row.press("Enter");
     const head = page.locator(".pk-popover .pk-level-head");
     await expect(head).toHaveCount(1);
@@ -107,6 +108,31 @@ test("on a phone, Views is a row of More that opens the Views menu in a level, o
     await page.getByTestId("more").click();
     await expect(head).toHaveCount(0);
     await expect(page.getByTestId("more-help")).toBeFocused();
+});
+
+test("More closed before its menus have loaded forgets that a tip asked for Views: it opens at its first level next (#1414)", async ({ page }) => {
+    // wide enough for the tips, too narrow for Views in the toolbar
+    await page.setViewportSize({ width: 800, height: 900 });
+    let release = () => {};
+    const held = new Promise((resolve) => (release = resolve));
+    await page.route(/\/chunks\/menus-[^/]+\.js$/, async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.goto("?data=sales", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("views")).toHaveCount(0);
+    // enough changes bring the tip "Save view" (TIP_THRESHOLDS in tips.js)
+    for (let i = 0; i < 6; i++) await page.getByTestId("swap").click();
+    await page.getByTestId("tip-action-saveTemplate").click();
+    const more = page.getByTestId("more");
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    // closed while More still waits for its menus
+    await page.keyboard.press("Escape");
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    release();
+    await more.click();
+    await expect(page.getByTestId("more-views")).toBeVisible();
+    await expect(page.locator(".pk-popover .pk-level-head")).toHaveCount(0);
 });
 
 test("Save writes the loaded view under its name; the toolbar marks unsaved changes", async ({ page }) => {

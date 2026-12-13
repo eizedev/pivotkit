@@ -296,7 +296,8 @@ function useViewNameAt(view, props) {
 /**
  * Opens Views (`open`): its button, or "More" at Views while Views is in there; also when a tip asks
  * for it (`request`, a new number), after the render, so the button is there. A menu open already
- * stays as it is. `moreAt` is the level "More" opens at next, until `started` says it showed.
+ * stays as it is. `moreAt` is the level "More" opens at next, until `started` says it showed or More
+ * closes.
  * @param {number} request
  * @param {boolean} inMore  Views is in "More"
  * @param {{ more: React.RefObject<HTMLButtonElement | null>, views: React.RefObject<HTMLButtonElement | null> }} buttons
@@ -308,6 +309,16 @@ function useOpenViews(request, inMore, buttons) {
         if (button && button.getAttribute("aria-expanded") !== "true") {
             moreAt.current = inMore ? "views" : null;
             button.click();
+            if (inMore && typeof MutationObserver === "function") {
+                // More closed before its level showed (its menus still loading): the next open starts at its first level
+                const closed = new MutationObserver(() => {
+                    if (button.getAttribute("aria-expanded") !== "true") {
+                        moreAt.current = null;
+                        closed.disconnect();
+                    }
+                });
+                closed.observe(button, { attributes: true, attributeFilter: ["aria-expanded"] });
+            }
         }
     };
     const [seenRequest, setSeenRequest] = useState(request);
@@ -385,7 +396,7 @@ export function Toolbar(props) {
                 </MenuButton>
             ),
             // nothing to reset: the row says so
-            more: { id: "startOver", title: labels.startOver, icon: "reset", testId: "more-start-over", kind: "menu", choices: startOverChoices, state: (l) => (canReset ? null : l.atStartView) }
+            more: { id: "startOver", title: labels.startOver, icon: "reset", testId: "more-start-over", kind: "menu", choices: startOverChoices, state: (l) => (canReset ? null : l.atStartView), words: true }
         },
         ...(data
             ? {
@@ -406,7 +417,7 @@ export function Toolbar(props) {
                           // the data shown: its name and rows, the mark while it is a file's
                           state: (l) => [data.name, plural(l.rowsCount, data.rows, { lang: l.lang, locale: data.locale })].filter(Boolean).join(" · "),
                           changed: data.loaded,
-                          changedWord: (l) => `, ${l.dataLoaded}`
+                          changedWord: (l) => l.dataLoaded
                       }
                   }
               }
@@ -419,7 +430,7 @@ export function Toolbar(props) {
                 </MenuButton>
             ),
             // the view loaded, the mark while it has unsaved changes
-            more: { id: "views", title: labels.views, icon: "bookmark", testId: "more-views", kind: "nested", panel: panels.views, state: (l) => loadedView?.name ?? l.noViewLoaded, changed: Boolean(loadedView?.changed), changedWord: (l) => `, ${l.unsavedChanges}` }
+            more: { id: "views", title: labels.views, icon: "bookmark", testId: "more-views", kind: "nested", panel: panels.views, state: (l) => loadedView?.name ?? l.noViewLoaded, words: !loadedView, changed: Boolean(loadedView?.changed), changedWord: (l) => l.unsavedChanges }
         }
     };
     // the order of the table is the order in the toolbar

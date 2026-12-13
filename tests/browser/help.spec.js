@@ -720,6 +720,50 @@ test("on a phone: the answer says first what is folded away or in More; opening 
     await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("“Views” is under “More” now: open “More”, then “Views”.");
 });
 
+test("on a phone: Show me finds the entry behind the rows of Start over, Data and Views in More (#1414)", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, "&import", "sales");
+    const marked = page.locator("[data-pk-guided]");
+    /** Show me of a question with Do it for me: More, the button's row, then the entry in its menu. */
+    async function through(id, row, entry) {
+        await openHelp(page);
+        await page.getByTestId("help-all").click();
+        await page.getByTestId(`help-${id}`).click();
+        await page.getByTestId("help-show").click();
+        for (const at of ["more", row, entry]) {
+            await expect(marked, `${id}: ${at}`).toHaveAttribute("data-testid", at);
+            await expect.poll(() => judge(page), { message: `${id}: ${at}` }).toBe("ok");
+            if (at !== entry) await page.getByTestId("help-do").click();
+        }
+    }
+    await through("load-data", "more-data", "load-file");
+    // Escape ends the card and goes back to More, the next one closes it
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("help-card")).toHaveCount(0);
+    await expect(page.getByTestId("more-data")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "More" })).toHaveCount(0);
+    // save or share: saved, Views opens in More again at Copy link
+    await through("share", "more-views", "save-as");
+    await page.getByTestId("help-do").click();
+    await page.getByTestId("saved-view-name").fill("Walked");
+    await page.keyboard.press("Enter");
+    await expect(marked).toHaveAttribute("data-testid", "copy-link");
+    await expect.poll(() => judge(page)).toBe("ok");
+    await page.getByTestId("help-done").click();
+    // Done leaves Views open in More, at Copy link: Escape to More, then closed
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("more-views")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "More" })).toHaveCount(0);
+    // a report away from its start view: Reset behind Start over's row
+    await page.getByTestId("more").click();
+    await page.getByTestId("more-start-over").click();
+    await page.getByTestId("new-report").click();
+    await expect(page.getByTestId("empty-state")).toBeVisible();
+    await through("start-over", "more-start-over", "reset");
+});
+
 test("where there is nothing to show, one sentence says so instead of Show me", async ({ page }) => {
     await open(page, "&start=empty");
     await page.getByTestId("help").click();

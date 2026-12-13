@@ -353,7 +353,7 @@ function ColorPick({ id, value, shown, label, pick }) {
 
 /**
  * A topic's row on the first level: its title, what is set on its right (a dot before it when it is
- * not the default, read as `changedWord`, else as "changed"), and a chevron: it opens the topic's level.
+ * not the default, read as "changed" unless the topic says in its own words), and a chevron: it opens the topic's level.
  * @param {{ topic: import("./menu-topics.js").Topic, labels: any, onOpen: () => void }} props
  */
 function TopicRow({ topic, labels, onOpen }) {
@@ -365,8 +365,8 @@ function TopicRow({ topic, labels, onOpen }) {
             text={topic.title}
             plain={topic.title}
             icon={topic.icon}
-            label={rowName(topic.title, topic.state, topic.changed, topic.changedWord ?? labels.sectionChanged)}
-            haspopup={topic.kind === "menu" ? "menu" : "dialog"}
+            label={topic.spoken ?? rowName(topic.title, topic.state, topic.changed, labels.sectionChanged)}
+            haspopup={topic.kind === "panel" ? "dialog" : "menu"}
             className="pk-topic-row"
             onSelect={onOpen}
         >

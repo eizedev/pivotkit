@@ -319,9 +319,9 @@ test("More: a toolbar button that moved is a row that opens its own menu, its st
     const reset = { id: "reset", text: "Reset", closes: true, run: () => undefined };
     /** @type {import("../src/menu-topics.js").MovedButton[]} */
     const moved = [
-        { id: "startOver", title: "Start over", icon: "reset", testId: "more-start-over", kind: "menu", choices: [reset], state: (l) => l.atStartView, rule: true },
-        { id: "data", title: "Data", icon: "file", testId: "more-data", kind: "panel", panel: () => null, state: () => "sales.csv · 3 rows", changed: true, changedWord: (l) => `, ${l.dataLoaded}` },
-        { id: "views", title: "Views", icon: "bookmark", testId: "more-views", kind: "nested", panel: () => null, state: (l) => l.noViewLoaded, changed: false, changedWord: (l) => `, ${l.unsavedChanges}` }
+        { id: "startOver", title: "Start over", icon: "reset", testId: "more-start-over", kind: "menu", choices: [reset], state: (l) => l.atStartView, words: true, rule: true },
+        { id: "data", title: "Data", icon: "file", testId: "more-data", kind: "panel", panel: () => null, state: () => "sales.csv · 3 rows", changed: true, changedWord: (l) => l.dataLoaded },
+        { id: "views", title: "Views", icon: "bookmark", testId: "more-views", kind: "nested", panel: () => null, state: (l) => l.noViewLoaded, words: true, changed: false, changedWord: (l) => l.unsavedChanges }
     ];
     const topics = moreTopics({ labels: MENU.en, tips: { controls: true, on: true, canReset: false }, explanations: null, help: { inToolbar: true }, moved, act });
     // after Help, one row each, in the order given, a rule above the first of a group
@@ -332,11 +332,11 @@ test("More: a toolbar button that moved is a row that opens its own menu, its st
     // Start over's level holds the same choices as its button's menu
     assert.equal(byId(topics, "startOver").groups[0].choices[0], reset);
     // the states, in the menus' words of the report's language
-    assert.deepEqual(topics.slice(1).map((t) => [t.state, t.changed, t.changedWord]), [["At the start view", false, undefined], ["sales.csv · 3 rows", true, ", Your own data"], ["No view loaded", false, undefined]]);
+    assert.deepEqual(topics.slice(1).map((t) => [t.state, t.changed]), [["At the start view", false], ["sales.csv · 3 rows", true], ["No view loaded", false]]);
+    // each row's name is one sentence: words read lower-case after the title, a name as it is, the mark in the button's own words
+    assert.deepEqual(topics.slice(1).map((t) => t.spoken), ["Start over, at the start view", "Data, sales.csv · 3 rows, your own data", "Views, no view loaded"]);
     const de = moreTopics({ labels: MENU.de, tips: { controls: false, on: true, canReset: false }, explanations: null, moved, act });
-    assert.deepEqual([byId(de, "startOver").state, byId(de, "views").state], ["In der Startansicht", "Keine Ansicht geladen"]);
-    // the row reads its mark as the button's own words, not as "changed"
-    assert.equal(rowName("Data", "sales.csv · 3 rows", true, byId(topics, "data").changedWord), "Data, sales.csv · 3 rows, Your own data");
+    assert.deepEqual([byId(de, "startOver").state, byId(de, "views").state, byId(de, "data").spoken], ["In der Startansicht", "Keine Ansicht geladen", "Data, sales.csv · 3 rows, eigene Daten"]);
 });
 
 test("the words of folding the groups of Rows: the fields' names, the plain words with one field (#580)", () => {

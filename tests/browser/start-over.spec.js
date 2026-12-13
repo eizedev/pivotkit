@@ -117,6 +117,9 @@ test("in More (a phone): Start over is a row that opens its menu, Reset and New 
     // nothing to reset: the row says so
     const row = page.getByTestId("more-start-over");
     await expect(page.getByTestId("topic-state-startOver")).toHaveText("At the start view");
+    // one sentence for a screen reader, and it opens a menu
+    await expect(row).toHaveAccessibleName("Start over, at the start view");
+    await expect(row).toHaveAttribute("aria-haspopup", "menu");
     await row.click();
     await expect(page.getByTestId("level-title")).toHaveText("More › Start over");
     await expect(page.getByTestId("reset")).toBeDisabled();

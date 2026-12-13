@@ -129,6 +129,9 @@ test("More with the Data button (allowImport): Data's row between Start over's a
     expect(await movedRows(menu)).toEqual([["more-start-over", true], ["more-data", false], ["more-views", false]]);
     // the data shown as its state
     await expect(page.getByTestId("topic-state-data")).toHaveText("Sales · 4,000 rows");
+    // Data's menu holds a form (paste), so the row says it opens a dialog
+    await expect(page.getByTestId("more-data")).toHaveAccessibleName("Data, Sales · 4,000 rows");
+    await expect(page.getByTestId("more-data")).toHaveAttribute("aria-haspopup", "dialog");
     // its row opens the Data menu in a level of More, under More's head
     await page.getByTestId("more-data").click();
     await expect(page.getByTestId("level-title")).toHaveText("More › Data");
