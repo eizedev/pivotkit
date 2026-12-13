@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- The toolbar keeps Export, More and the "?" of **How do I…?** at its right end once Views, Start
+  over and Data are in **More**. See pivotkit-react's changelog
+  ([#1413](https://github.com/eizedev/pivotkit/issues/1413)).
+
 ## [0.17.0] - 2026-12-13
 
 ### Added
