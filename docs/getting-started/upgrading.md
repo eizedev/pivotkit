@@ -121,14 +121,16 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### From 0.16.1 to 0.16.2 { #from-0-16-1 }
+### From 0.16.1 to 0.17.0 { #from-0-16-1 }
 
-A patch round: pivotkit-react and pivotkit-element 0.16.2, pivotkit-core 0.14.1. The other packages
-stay. The table lists the changes that need an action. The packages' changelogs list the fixes.
+A minor round: pivotkit-react and pivotkit-element 0.17.0, pivotkit-core 0.14.1 and pivotkit-server
+0.10.2. The other packages stay. The table lists the changes that need an action. The packages'
+changelogs mark them **Breaking** and list the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| pivotkit-react 0.16.2 needs pivotkit-core 0.14.1: its menus import `withoutExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.14.1 together with pivotkit-react 0.16.2; else every menu says "This menu could not be loaded." |
+| pivotkit-react 0.17.0 needs pivotkit-core 0.14.1: its menus import `withoutExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.14.1 together with pivotkit-react 0.17.0; else every menu says "This menu could not be loaded." |
+| pivotkit-server 0.10.2 takes pivotkit-element 0.17.0 for the [viewer page](../reference/records.md#records-viewer). Server 0.10.1 asks for 0.16, so npm refuses pivotkit-element 0.17.0 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.10.2 pivotkit-element@0.17.0` |
 | New and changed texts: a chip in Filters names what it keeps ("Year: 2025", "Country: 4 of 15", "Year: all", `filterKept` and `filterKeptAll`), the Fields drawer on a touch screen says how a finger drags (`fieldsTouchHint`), and a chart that cannot load says so (`chartFailed`) | your tests select the default texts, or your `labels` give a language of your own | match the new texts; translate the new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
 | The status notes are no live region any more: the newest note's text is read from a hidden `role="status"` of its own, an error's from a hidden `role="alert"` | your tests find a note through `role="status"` or `role="alert"` on the notes | find the note by its text, or read the announcement from those regions: they fill 100 ms after the note and empty after 8 seconds, so wait for the text |
 | Download view names the file after a loaded file without its extension: `quarter.csv` gives `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json` | your tests or scripts expect the old file name | match the new name |

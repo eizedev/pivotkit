@@ -6,7 +6,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
-## [0.16.2] - 2026-12-13
+## [0.17.0] - 2026-12-13
 
 ### Added
 
@@ -18,14 +18,19 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Changed
 
 - Depends on `pivotkit-core` `^0.14.1` (was `^0.14.0`).
-- Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
+- **Breaking:** Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
   still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
   The sort is stored in the view as any sort of the field and can be changed there
   ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
-- A chip in Filters names what it keeps when that is short ("Year: 2025", "Region: North, South"),
+- **Breaking:** a chip in Filters names what it keeps when that is short ("Year: 2025", "Region: North, South"),
   else how many of how many ("Country: 4 of 15"), and one that keeps every item reads "Year: all",
   in English and German. Before, it showed only its name until a filter was set, then a count. A
   click still opens the field's menu ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+- **Breaking:** the notes on screen are no live region any more. The newest note's text is read from a region of
+  its own, an error's from an alert ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- **Breaking:** Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
+  stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 
 ### Fixed
 
@@ -37,17 +42,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - After Undo only the new note is read, not the old one beside it
   ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
-- The notes on screen are no live region any more. The newest note's text is read from a region of
-  its own, an error's from an alert ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. A finger
   held in the lower part of the screen scrolled the page, by about 200 px, so another zone slid under
   it. A finger or a pen now scrolls the page only right at the screen's edge (5 %) and a list
   within 32 px of its edge, and only once it has moved from where the drag started; a mouse still
   within 15 %
   ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
-- Download view names the file after a loaded file without its extension: `quarter.csv` gives
-  `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json`. A view's name and the host's `source.name`
-  stay as they are ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - On a touch screen the field list no longer cuts the left part of a grip's 44 px hit area, so a tap
   just left of a grip reaches it ([#1291](https://github.com/eizedev/pivotkit/issues/1291)).
 - The zones no longer fold right after a drop when the report is too low for them, such as at a
@@ -2005,8 +2005,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.2...HEAD
-[0.16.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.16.2
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.0...HEAD
+[0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...pivotkit-react@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.15.0...pivotkit-react@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.14.0...pivotkit-react@0.15.0

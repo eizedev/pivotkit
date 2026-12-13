@@ -6,6 +6,15 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-13
+
+### Changed
+
+- Takes `pivotkit-element` `^0.17.0` as an optional peer dependency (was `^0.16.1`), the version
+  that bundles pivotkit-react 0.17.0. With an older pivotkit-element installed, the viewer page still
+  serves it, and the start's log line and `check-config` warn as before
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1)).
+
 ## [0.10.1] - 2026-12-12
 
 ### Changed
@@ -1437,7 +1446,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.2...HEAD
+[0.10.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.1...pivotkit-server@0.10.2
 [0.10.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.0...pivotkit-server@0.10.1
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.9.0...pivotkit-server@0.10.0
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.8.0...pivotkit-server@0.9.0

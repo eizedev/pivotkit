@@ -6,7 +6,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
-## [0.16.2] - 2026-12-13
+## [0.17.0] - 2026-12-13
 
 ### Added
 
@@ -15,11 +15,15 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- Bundles pivotkit-core 0.14.1 and pivotkit-react 0.16.2. pivotkit-report 0.10.0 stays.
-- Top N also sorts the items it keeps by its value, largest first, when the field is still in its
+- Bundles pivotkit-core 0.14.1 and pivotkit-react 0.17.0. pivotkit-report 0.10.0 stays.
+- **Breaking:** Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
-- A chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
+- **Breaking:** a chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
   changelog ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+- **Breaking:** the status notes are no live region any more; the newest note is read from a region
+  of its own. See pivotkit-react's changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- **Breaking:** Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json`. See pivotkit-react's changelog ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - The first load's size budget is 171.5 KiB gzip (was 170.6 KiB), as CI measures it with all
   changes of this release. The status notes' live regions brought it just over 170.6 KiB
   ([#1292](https://github.com/eizedev/pivotkit/issues/1292)). The touch screen's hint in the Fields
@@ -41,8 +45,6 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. See
   pivotkit-react's changelog ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
-- Download view names the file after a loaded file without its extension: `quarter.csv` gives
-  `quarter.pivotkit.json`. See pivotkit-react's changelog ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - The zones no longer fold right after a drop when the report is too low for them. See
   pivotkit-react's changelog ([#1289](https://github.com/eizedev/pivotkit/issues/1289)).
 - A chart whose code cannot be loaded says so, with **Try again**, as a menu does. See
@@ -946,8 +948,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.2...HEAD
-[0.16.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.16.2
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.0...HEAD
+[0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.0...pivotkit-element@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...pivotkit-element@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...pivotkit-element@0.15.0
