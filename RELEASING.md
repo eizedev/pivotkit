@@ -54,10 +54,13 @@ on npm, since each `build` job waits for the packages it depends on.
   A listed picture stays listed, also across releases, until a commit after its baseline takes it again.
   An entry whose baseline git cannot find stays listed until someone edits the issue's body.
   The issue closes when none is left.
-- Read each commit `node scripts/clips-drift.js` lists. If a clip may show something different,
-  record that clip again (`npm run build:playground && CLIPS=<name> node scripts/docs-clips.js`) and
-  watch it, then run `node scripts/clips-drift.js --checked`. Record a clip only when what it shows
-  changed: each recording stays in the history for good, about 12 MB for the tour's GIF and video.
+- Read each commit `node scripts/clips-drift.js` lists, then run `node scripts/clips-drift.js --checked`.
+  Record a clip again only when the way the report works changed in what it shows: a different drag
+  and drop, export buttons in another place, views created or shown differently, chart choices moved
+  into another level, a new layout. A changed text, file name or colour is no reason. The clips show
+  in under a minute what pivotkit does and how it feels; the docs and screenshots carry the details.
+  Each recording stays in the history for good, about 12 MB for the tour's GIF and video. To record
+  one: `npm run build:playground && CLIPS=<name> node scripts/docs-clips.js`, then watch it.
 
 ### 2. Prepare one pull request
 
@@ -163,7 +166,8 @@ After the merge:
 - Before approving on npm, read `.github/workflows/release.yml` at the tag. That version ran.
 - `publish` stages the tarball with provenance (`npm stage publish`).
 - Provenance comes from the workflow's `--provenance`, not from `publishConfig`.
-- Staging needs npm 11.15.0 or later. Trusted publishing needs Node 22.14.0 or later.
+- Staging needs npm 11.15.0 or later. Trusted publishing needs Node 22.14.0 or later. The pinned npm
+  states the Node versions it runs on in its `engines`; the `publish` job's `node-version` must meet them.
 - `publish` runs the npm version that `NPM_VERSION` pins in `.github/workflows/release.yml`.
   It installs npm only from a tarball whose integrity matches `NPM_INTEGRITY` there.
 - Raise npm as [step 2](#2-prepare-one-pull-request) says. Dependabot does not update the pin.

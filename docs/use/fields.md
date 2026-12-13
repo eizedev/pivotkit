@@ -118,8 +118,9 @@ Escape closes it.
 
 Every field in a zone is a chip. A chip shows what is set on it:
 
-- "3 of 4" for a filter. A chip in Filters names what it keeps instead when that is at most 3
-  items and at most 20 characters, such as "Year: 2025". See
+- "3 of 4" for a filter on Rows or Columns. A chip in Filters says what it keeps after its name:
+  "Year: 2025", "Country: 4 of 15", or "Year: all" without a filter. When only rules, Top N or a
+  value condition filter it, its badges say so instead. See
   [where a filter works](filters.md#where-a-filter-works).
 - "Top 5"
 - a value condition such as "Sum of Revenue > 1,000". A long condition ends in "…".

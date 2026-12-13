@@ -44,8 +44,8 @@ dictionaries for labels, Float64 for measures. Returns `Encoded`.
 `Encoded` has these members:
 
 - `length` and `columns`.
-- `schema.fields`: name, type, and `detected` when a text column holds only numbers. A UI can then
-  offer `inferNumbers` or a `types` override.
+- `schema.fields`: name, type, `detected` when a text column holds only numbers (a UI can then offer
+  `inferNumbers` or a `types` override), and the `order` of [month or day names](../concepts/filters.md#calendar-order).
 - `column(name)`: a case-insensitive lookup.
 - `timeZone`.
 - `issues`: column names that collide case-insensitively, of type `EncodeIssue`.
@@ -91,7 +91,8 @@ gives the same pivot as the same rows as objects.
 ### `fieldItems(data, field, options?)`
 
 The distinct values of a field with label and row count, as a filter list shows them. The field may
-also be a derived field of `options.view`. The values come in the table's label order, blank last.
+also be a derived field of `options.view`. The values come in the table's label order, A to Z and
+blank last, also where the table shows a [calendar order](../concepts/filters.md#calendar-order).
 Counts are over all rows, before filters.
 
 Each item's `kept` says whether the field's own rules on items keep it:

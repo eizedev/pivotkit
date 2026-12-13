@@ -6,6 +6,16 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.11.0` (was `^0.10.0`) and `pivotkit-server` `^0.11.0` (was `^0.10.1`).
+- **Breaking:** the MCP tools' pivots sort a text field of month or day names, such as a `Month` column of "Jan"
+  to "Jun", in calendar order when the view does not sort it, from pivotkit-core.
+  `{ "field": "Month", "by": "label" }` in the view keeps A to Z
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+
 ## [0.10.1] - 2026-12-12
 
 ### Changed
@@ -444,7 +454,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.11.0...HEAD
+[0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.1...pivotkit-mcp@0.11.0
 [0.10.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.10.0...pivotkit-mcp@0.10.1
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.9.0...pivotkit-mcp@0.10.0
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.8.0...pivotkit-mcp@0.9.0

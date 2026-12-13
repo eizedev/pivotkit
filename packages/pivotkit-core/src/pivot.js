@@ -191,13 +191,18 @@ function aggregateCells(data, measures, columnOf, locale, rows, rowTree, colTree
     return { value, has };
 }
 
-/** Sorts the children of every node: by label (natural order, blank last), by a value or in a custom order, per field. */
+/**
+ * Sorts the children of every node: by label (natural order, blank last), by a value or in a custom
+ * order, per field. A field the view does not sort goes by label, or in its column's calendar order
+ * when it holds month or day names (Column.order).
+ */
 function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
     const walk = (node) => {
         if (node.children.length === 0) {
             return;
         }
-        const spec = sortOf.get(fields[node.depth]) ?? { by: "label", order: "asc" };
+        const own = columns[node.depth].order;
+        const spec = sortOf.get(fields[node.depth]) ?? (own ? { by: "custom", order: "asc", items: own } : { by: "label", order: "asc" });
         const dir = spec.order === "desc" ? -1 : 1;
         const r = ranks(columns[node.depth]);
         const rank = (n) => (n.code < 0 ? Infinity : r[n.code]);

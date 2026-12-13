@@ -176,7 +176,9 @@ or by the value you pick there.
 Top N on Rows or Columns also sorts the items it keeps by that value, largest first:
 
 - It sorts when you turn Top N on, also from Bottom, and the field has no sort yet. A sort you set
-  stays, and so does the order an application gives a field, such as months.
+  stays, and so does the order an application gives a field, such as the seasons. Month and day
+  names in [calendar order](#month-and-day-names) have no sort yet: Top N ranks them by the value
+  too, and **Default order** brings the calendar back.
 - When you pick another value later, its sort follows to the new value. A new count keeps it.
 - **Off** and **Bottom** keep the sort. Choose **A to Z** to undo it.
 - Editing a Top N does not sort: one that comes from a template or a loaded view keeps its order,
@@ -213,7 +215,7 @@ Type numbers the way the report's own language writes them: "1.000,5" in a Germa
 | --- | --- | --- |
 | A value's name, such as "Sum of Revenue" | sorts the innermost field in Rows by it, largest first | smallest first, then the field's own order again |
 | A column's name, such as "Jul" | sorts the rows by that column's values, largest first; rows without a value there come last | smallest first, then the field's own order |
-| A field's name, such as "Region" | Z to A | back to A to Z, then Z to A again |
+| A field's name, such as "Region" | Z to A; A to Z for [month or day names](#month-and-day-names) | back to A to Z, then Z to A again |
 
 The **Grand Total** column's name sorts by the whole row. A value's name does nothing while Rows is
 empty. Every name that sorts has a mark behind it, so you see that it sorts:
@@ -230,8 +232,8 @@ innermost field in Rows, the value's name shows it too while that name is on scr
 field's name sorts the field A to Z.
 
 A screen reader hears each sorted name's order: ascending or descending on a value's name and for
-A to Z or Z to A; "other" on a field's name sorted by a value or in a custom order, with the order
-in words.
+A to Z or Z to A; "other" on a field's name sorted by a value or in a custom or calendar order, with
+the order in words.
 
 The tooltip of a sorted name says its order, then what the next click does, such as "Sorted:
 largest Sum of Revenue first. Click: smallest Sum of Revenue first". On any other name it says what
@@ -246,17 +248,39 @@ The menu of a row or column field offers:
   Numbers and dates sort by value. This is the default. "(blank)" comes last.
 - **Largest … first** and **Smallest … first** sort by a value, within each group. With several
   values, **Sort by value** lists them.
-- **Custom order** sorts in an order the application gives the field, such as the seasons. A field
-  with such an order is sorted in it when you place it. Choose A to Z to use names instead.
-- **Default order** takes the field back to its own order: A to Z, oldest first for a date, or the
-  order the application gives it. It is not the report's start view. It ends a sort by a value or by
-  a column too. It is greyed out while the field already sorts this way.
+- **Custom order** sorts in the order the application gives the field, such as the seasons, or in
+  one a saved view stores. The application's order wins, and the field is sorted in it when you
+  place it. Choose A to Z to use names instead.
+- **Calendar order** sorts [month and day names](#month-and-day-names) January or Monday first.
+- **Default order** takes the field back to its own order: A to Z, oldest first for a date, or its
+  custom or calendar order. It is not the report's start view. It ends a sort by a value or by a
+  column too. It is greyed out while the field already sorts this way.
 
 ??? info "Values that cannot sort"
     Values that give no number cannot sort: a list of distinct values, the first or last entry of a
     text, and the average, median, minimum or maximum of dates.
 
 Undo takes back every filter and sort step.
+
+### Month and day names { #month-and-day-names }
+
+A field whose items are all month names or all day names sorts in calendar order, January or Monday
+first. Only the items in the data are listed: January to June stays January to June. These items
+count:
+
+- English and German names, in full or short, with or without a dot: "Jan", "Sept.", "Mär", "Mrz",
+  "Jänner", "Thurs", "Sonnabend". Case does not matter, except for the German two-letter days: "Mo"
+  and "Fr" count, the country codes "MO" and "FR" do not.
+- Every item is a name of one language, and at least 3 different months or days occur. Blanks do
+  not count. A column of first names with "May" among them keeps A to Z.
+
+The calendar order is the field's default order:
+
+- A click on the field's name sorts A to Z, then Z to A. **Default order** in the field's menu
+  brings the calendar back.
+- [Top N](#top-n) ranks the items it keeps by the value. **Default order** brings the calendar back.
+- The filter's checklist and a list of distinct values stay A to Z.
+- There is no reversed calendar order yet ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 
 ## See also
 

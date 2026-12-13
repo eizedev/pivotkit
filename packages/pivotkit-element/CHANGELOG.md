@@ -6,6 +6,14 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- The toolbar keeps Export, More and the "?" of **How do I…?** at its right end once Views, Start
+  over and Data are in **More**. See pivotkit-react's changelog
+  ([#1413](https://github.com/eizedev/pivotkit/issues/1413)).
+
+## [0.17.0] - 2026-12-13
+
 ### Added
 
 - On a touch screen the Fields drawer's hint says that a long press drags a field. See
@@ -13,21 +21,38 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- Bundles pivotkit-core 0.15.0, pivotkit-react 0.17.0 and pivotkit-report 0.11.0.
+- **Breaking:** a text field of month or day names is in calendar order when it is placed on Rows or
+  Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- **Breaking:** Top N also sorts the items it keeps by its value, largest first, when the field is still in its
+  default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
+- **Breaking:** a chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
+  changelog ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
+- **Breaking:** the status notes are no live region any more; the newest note is read from a region
+  of its own. See pivotkit-react's changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
+- **Breaking:** Download view names the file after a loaded file without its extension: `quarter.csv` gives
+  `quarter.pivotkit.json`. See pivotkit-react's changelog ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
-- The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
-  with this change ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
-- Top N also sorts the items it keeps by its value, largest first, when the field is still in its
-  default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
-- The first load's size budget is 170.7 KiB gzip (was 170.6 KiB): CI measured this change's live
-  regions just over 170.6 KiB ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
-- The drag and drop group's size budget is 32.4 KiB gzip (was 32.1 KiB): a touch drag's own edges
-  for scrolling bring it just over 32.3 KiB, as CI measures it
-  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
-- A chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
-  changelog ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
-- The drag and drop group's size budget is 32.7 KiB gzip (was 32.4 KiB): CI measured it at 32.6 KiB
-  with the focus that stays on a dropped chip ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- The first load's size budget is 172.2 KiB gzip (was 170.6 KiB). It rose in five steps,
+  each just above what CI measured: 170.7 KiB for the status notes' live regions
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)), 170.8 KiB for the touch screen's hint
+  in the Fields drawer ([#1291](https://github.com/eizedev/pivotkit/issues/1291)), 171.0 KiB for the
+  zones' wait before they fold ([#1289](https://github.com/eizedev/pivotkit/issues/1289)),
+  171.5 KiB for a chip in Filters that names what it keeps
+  ([#1299](https://github.com/eizedev/pivotkit/issues/1299)), and 172.2 KiB, measured at 172.1 KiB,
+  for the calendar order of month and day names, whose name tables load with `encode()`, and its
+  "Calendar order" texts ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- The menus group's size budget is 64.1 KiB gzip (was 63.8 KiB). CI measured it just over 63.8 KiB
+  with the download's name without the loaded file's extension, so the budget became 63.9 KiB
+  ([#1389](https://github.com/eizedev/pivotkit/issues/1389)), and just over 64 KiB with the calendar
+  order in the field's menu ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- The drag and drop group's size budget is 32.7 KiB gzip (was 32.1 KiB). CI measured a touch drag's
+  own edges for scrolling just over 32.3 KiB, so the budget became 32.4 KiB
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)), and 32.6 KiB with the focus that stays
+  on a dropped chip ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- The size budget of a language's first texts (German) is 6.4 KiB gzip (was 6.3 KiB):
+  "Kalenderreihenfolge" brings them just over 6.3 KiB ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ### Fixed
 
@@ -35,8 +60,6 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - On a phone, a field dragged from the Fields drawer lands in the zone the finger aims at. See
   pivotkit-react's changelog ([#1290](https://github.com/eizedev/pivotkit/issues/1290)).
-- Download view names the file after a loaded file without its extension: `quarter.csv` gives
-  `quarter.pivotkit.json`. See pivotkit-react's changelog ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
 - The zones no longer fold right after a drop when the report is too low for them. See
   pivotkit-react's changelog ([#1289](https://github.com/eizedev/pivotkit/issues/1289)).
 - A chart whose code cannot be loaded says so, with **Try again**, as a menu does. See
@@ -940,7 +963,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.0...HEAD
+[0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.0...pivotkit-element@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.15.0...pivotkit-element@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.14.0...pivotkit-element@0.15.0

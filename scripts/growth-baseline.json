@@ -8,15 +8,15 @@
             "docs/model-data.md": [548],
             "docs/privacy.md": [513],
             "docs/reference/cli.md": [731],
-            "docs/reference/core.md": [676],
+            "docs/reference/core.md": [677],
             "docs/reference/mcp.md": [888],
-            "docs/reference/react.md": [855],
+            "docs/reference/react.md": [854],
             "docs/reference/rest.md": [953],
             "docs/reference/sources.md": [985],
             "docs/security.md": [891],
             "docs/use/charts.md": [488]
         },
-        "totalLines": 25764
+        "totalLines": 25816
     },
     "functions": {
         "complexity": {
@@ -40,7 +40,6 @@
             "packages/pivotkit-react/src/fields.jsx Function 'FieldPanel'": [29],
             "packages/pivotkit-react/src/filter-level.jsx Function 'FilterLevel'": [56],
             "packages/pivotkit-react/src/import-ui.jsx Function 'ImportDialog'": [33],
-            "packages/pivotkit-react/src/menu-topics.js Function 'axisTopics'": [28],
             "packages/pivotkit-react/src/menu-topics.js Function 'chartTopics'": [62],
             "packages/pivotkit-react/src/popover.jsx Arrow function": [27],
             "packages/pivotkit-react/src/popover.jsx Function 'MenuButton'": [27],
@@ -126,7 +125,7 @@
             "packages/pivotkit-react/src/levels.jsx Function 'LevelMenu'": [157],
             "packages/pivotkit-react/src/popover.jsx Function 'Popover'": [205],
             "packages/pivotkit-react/src/quick-choices.jsx Function 'QuickChoices'": [349],
-            "packages/pivotkit-react/src/table.jsx Function 'PivotTable'": [339],
+            "packages/pivotkit-react/src/table.jsx Function 'PivotTable'": [336],
             "packages/pivotkit-react/src/toolbar-panels.jsx Function 'ViewsPanel'": [139],
             "packages/pivotkit-react/src/toolbar.jsx Function 'Toolbar'": [143],
             "packages/pivotkit-react/src/zones.jsx Function 'Zones'": [139],

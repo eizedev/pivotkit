@@ -4,7 +4,7 @@ import { computePivot, encode, normalize, toGrid } from "pivotkit-core";
 import {
     addField, defaultAgg, filterZoneFields, groupField, isEmptyView, isFiltered, moveField, removeAt, reorder,
     searchItems, selectedItems, setChart, RULE_OPS, ruleOp, opOf, hiddenNot, pickFilter, emptyPick, setSort, swapAxes, toggleCollapsed, numberRange, withHostOrders, zoneOverLimit,
-    setChartDisplay, rowFolding, numericResult, sameRef, headerSortTarget, headerSortState, nextHeaderSort, sortEntry
+    setChartDisplay, rowFolding, numericResult, sameRef, headerSortTarget, headerSortState, nextHeaderSort, sortEntry, ownOrderOf, shownSort
 } from "../src/view-ops.js";
 import {
     binProblem, filterState, measureChoices, removeRules, setItemFilter, setLabelFilter, setTopFilter,
@@ -127,6 +127,41 @@ test("label conditions and top N", () => {
     v = setTopFilter(norm({ ...v, values: [{ field: "Units", agg: "sum" }] }), "Region", { count: 1, by: { field: "Units", agg: "sum" } });
     assert.deepEqual(computePivot(data, v).rowRoot.children.map((n) => n.key), ["South"]);
     assert.deepEqual(setTopFilter(v, "Region", null).filters, []);
+});
+
+test("Top N on a field in calendar order ranks by its value; Default order brings the calendar back (#1297)", () => {
+    const months = encode([
+        { Month: "Jan", Units: 2 }, { Month: "Feb", Units: 9 }, { Month: "Mar", Units: 5 }, { Month: "Apr", Units: 1 }
+    ]);
+    const units = { field: "Units", agg: "sum" };
+    const v = normalize({ rows: ["Month"], values: [units] }, months).view;
+    const shown = (view) => computePivot(months, normalize(view, months).view).rowRoot.children.map((n) => n.key);
+    assert.deepEqual(shown(v), ["Jan", "Feb", "Mar", "Apr"], "the calendar order needs no sort entry");
+    // the calendar order is the field's default order: Top N ranks the months it keeps by their value
+    const top = setTopFilter(v, "Month", { count: 3, bottom: false, by: units });
+    assert.deepEqual(top.sort, [{ field: "Month", by: "value", order: "desc", value: units }]);
+    assert.deepEqual(shown(top), ["Feb", "Mar", "Jan"]);
+    // "Default order" removes the sort entry: the kept months come in calendar order again
+    assert.deepEqual(shown(setSort(top, "Month", null)), ["Jan", "Feb", "Mar"]);
+});
+
+test("a field's own order: the host's, else the calendar order of month names, said as Calendar order (#1297)", () => {
+    const months = encode([{ Month: "Jan", Region: "North" }, { Month: "Feb", Region: "South" }, { Month: "Mar", Region: "West" }]);
+    const v = normalize({ rows: ["Month", "Region"] }, months).view;
+    assert.equal(ownOrderOf(v, "Month", months), "calendar");
+    assert.equal(ownOrderOf(v, "Month", months, ["Mar", "Jan"]), "host", "the host's order wins");
+    assert.equal(ownOrderOf(v, "Region", months), null);
+    assert.equal(ownOrderOf(v, "Region", months, []), null, "an empty order is none");
+    // a grouping has items of its own, even under a column's name
+    const grouped = { ...v, derived: [{ name: "Month", field: "Region", by: "first" }] };
+    assert.equal(ownOrderOf(grouped, "Month", months), null);
+    // without an entry the calendar order is shown, in words "Calendar order"; a host's order stays "Custom order"
+    const calendar = shownSort(v, "Month", "calendar");
+    assert.deepEqual([sortText(v, calendar, LABELS.en), sortText(v, calendar, LABELS.en, undefined, { state: true })], ["Calendar order", "calendar order"]);
+    assert.deepEqual([sortText(v, calendar, LABELS.de), sortText(v, calendar, LABELS.de, undefined, { state: true })], ["Kalenderreihenfolge", "Kalenderreihenfolge"]);
+    assert.equal(sortText(v, shownSort(v, "Month", "host"), LABELS.en), "Custom order");
+    // an entry wins: A to Z set on the month field is said as A to Z
+    assert.equal(sortText(v, shownSort(setSort(v, "Month", { by: "label", order: "asc" }), "Month", "calendar"), LABELS.en), "A to Z");
 });
 
 test("Top N ranks the items it keeps by its value, largest first, unless the field has a sort of its own (#1298)", () => {
@@ -555,7 +590,7 @@ test("a table header sorts: a value's header the innermost row field by it, a ro
 test("a click on a value's header: largest first, smallest first, the default order; on a row field's name: A to Z and Z to A (#55)", () => {
     const units = { field: "Units", agg: "sum" };
     const byValue = { field: "Region", ref: units };
-    const click = (v, target, hostOrdered = false) => setSort(v, target.field, nextHeaderSort(v, target, hostOrdered));
+    const click = (v, target, own = null) => setSort(v, target.field, nextHeaderSort(v, target, own));
     let v = norm({ rows: ["Region"], values: [{ field: "Units", agg: "sum" }] });
     assert.deepEqual(headerSortState(v, byValue), { order: null, chosen: false });
     v = click(v, byValue);
@@ -579,9 +614,13 @@ test("a click on a value's header: largest first, smallest first, the default or
     // a field with the host's order: A to Z stays an entry, and a value's sort turned off gives the field's default back
     const custom = setSort(v, "Region", { by: "custom", order: "asc", items: ["West"] });
     assert.deepEqual(headerSortState(custom, byLabel), { order: "other", chosen: false });
-    assert.deepEqual(nextHeaderSort(custom, byLabel, true), { by: "label", order: "asc" });
-    assert.deepEqual(nextHeaderSort(custom, byLabel, false), null);
+    assert.deepEqual(nextHeaderSort(custom, byLabel, "host"), { by: "label", order: "asc" });
+    assert.deepEqual(nextHeaderSort(custom, byLabel, null), null);
     assert.deepEqual(headerSortState(custom, byValue), { order: null, chosen: false });
+    // a field in calendar order without an entry (month names, #1297): "other", and a click gives A to Z as an entry
+    assert.deepEqual(headerSortState(v, byLabel, "calendar"), { order: "other", chosen: false });
+    assert.deepEqual(nextHeaderSort(v, byLabel, "calendar"), { by: "label", order: "asc" });
+    assert.deepEqual(nextHeaderSort(click(v, byLabel, "calendar"), byLabel, "calendar"), { by: "label", order: "desc" });
 });
 
 test("a sort by a value shows on the field's name when no value's name can show it: an outer row field, a column field (#1087)", () => {
@@ -633,7 +672,7 @@ test("the innermost row field's sort by a value shows on its name, also where no
 
 test("sortEntry: A to Z is no entry unless the field has the host's order", () => {
     assert.equal(sortEntry({ by: "label", order: "asc" }), null);
-    assert.deepEqual(sortEntry({ by: "label", order: "asc" }, true), { by: "label", order: "asc" });
+    assert.deepEqual(sortEntry({ by: "label", order: "asc" }, "host"), { by: "label", order: "asc" });
     assert.deepEqual(sortEntry({ by: "label", order: "desc" }), { by: "label", order: "desc" });
 });
 

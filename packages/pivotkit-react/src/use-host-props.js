@@ -9,6 +9,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { fieldInfoOf, typesOf } from "./field-info.js";
 import { hasLabels, onLabels, removedLabels, resolveLabels } from "./labels.js";
 import { importLimitsOf } from "./import-limits.js";
+import { isHostOrder } from "./view-ops.js";
 import { warnOnce } from "./warn-once.js";
 import { zonesStart } from "./use-zone-fold.js";
 
@@ -64,7 +65,7 @@ export function useHostProps(props) {
     // the host's custom orders (fieldDefaults.order), compared by value: every view shown sorts by them
     const ordersKey = JSON.stringify(
         fieldDefaults && typeof fieldDefaults === "object"
-            ? Object.entries(fieldDefaults).filter(([, d]) => d && Array.isArray(d.order) && d.order.length > 0).map(([field, d]) => [field, d.order])
+            ? Object.entries(fieldDefaults).filter(([, d]) => d && isHostOrder(d.order)).map(([field, d]) => [field, d.order])
             : []
     );
     const orderOf = useMemo(() => ordersOf(ordersKey), [ordersKey]);

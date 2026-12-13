@@ -6,6 +6,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-13
+
 ### Added
 
 - `withoutExtension(name)` gives a loaded file's name without its extension, for the files made from
@@ -16,6 +18,15 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Changed
 
+- **Breaking:** a text field whose items are all month names or all day names sorts in calendar order
+  when the view does not sort it: "Jan, Feb, Mar" instead of "Feb, Jan, Mar". `encode()` gives such
+  a column its items in calendar order as `order` in `schema.fields`, and `computePivot` sorts the
+  field in it, so every output that uses pivotkit-core follows. English and German names count, in
+  full or short ("Jan", "Sept.", "Mär", "Mo"), with or without a dot, in any case except German's
+  two-letter days: "Mo" and "Fr" count, the country codes "MO" and "FR" do not.
+  Every item must be a name of one language, and at least 3 different months or days must occur. A
+  sort entry of the view wins: `by: "label"` keeps A to Z
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
 
@@ -926,7 +937,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...pivotkit-core@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.13.0...pivotkit-core@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...pivotkit-core@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.0...pivotkit-core@0.12.1

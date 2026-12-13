@@ -221,11 +221,10 @@ Settings per field, by key:
   user chose behaves the same way.
 - `drillFormat`: formats the field's own values in the drill-down, else `format` does. `"text"` shows
   a numeric identifier as it is (40072, not 40,072). `"date"` shows a date without its time.
-- `order`: the field's own order of items (`["Spring", "Summer", "Autumn", "Winter"]`). The report
-  sorts the field in this order when it is placed on Rows or Columns. The view gets a `custom` sort,
-  so a template keeps it. A field on Rows or Columns of a view or template without a sort entry for
-  it is sorted this way too. The field's menu offers "Custom order" and "Custom order, reversed".
-  "A to Z" stays a sort entry of its own. Items not listed follow by label.
+- `order`: the field's own order of items (`["Spring", "Summer", "Autumn", "Winter"]`). It wins over
+  the calendar order of month or day names. The report sorts the field in it on Rows or Columns, also
+  in a view or template without a sort entry for it, as a `custom` sort of the view, so a template
+  keeps it. [Sorting in a view](../concepts/filters.md#sorting) says what the field's menu then offers.
 - `label`, `description`, `href` and `type`: the field's display name, its description behind an
   "i", a "Learn more" link (https) and its column type. [Field descriptions and
   names](../concepts/fields.md) says what the report does with each, and how pivotkit-core's
@@ -730,7 +729,7 @@ result, the most important first.
   reaches the x, and the focus then goes to the next tip.
 
 More has "Show tips", "Show explanations" and "Show dismissed tips again". A screen reader hears
-the newest note once, without its buttons: through a polite live region, errors through an alert.
+new tips through a polite live region.
 
 The notes, in the order the report shows them, and when:
 
