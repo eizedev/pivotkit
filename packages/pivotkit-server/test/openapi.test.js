@@ -129,11 +129,41 @@ test("every route of the document is answered by the server (no 404 or 405), a m
     }
 });
 
+/**
+ * Calls every operation of the document on a REST server with OAuth, as the person "ana", with its
+ * example: the source the server's first one, a named view "open". `visit` gets each answer, the
+ * operation and a way to call the same path with another method.
+ * @param {Record<string, any>} options  the server's: sources, policy, auth (merged into the OAuth sign-in)
+ * @param {(at: { key: string, op: any, res: Awaited<ReturnType<typeof call>>, other: (method: string, body?: unknown) => ReturnType<typeof call> }) => void | Promise<void>} visit
+ */
+async function eachOperation(options, visit) {
+    const local = await localIssuer();
+    const auth = { mode: "oauth", issuer: local.url, resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], ...options.auth };
+    const [id] = Object.keys(options.sources);
+    let server;
+    try {
+        server = await restServer({ ...options, auth, http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() });
+        await untilReady(server, 100);
+        const token = await local.token({ aud: "https://pk.example.com/api/v1", sub: "ana" });
+        for (const [path, methods] of Object.entries(openApiDocument().paths)) {
+            const url = `${server.url}${path.replace("{id}", id).replace("{name}", "open")}`;
+            for (const [method, op] of Object.entries(methods)) {
+                const example = op.requestBody?.content["application/json"].example;
+                const body = example && Object.hasOwn(example, "source") ? { ...example, source: id } : example;
+                const res = await call(url, { method: method.toUpperCase(), body, token });
+                await visit({ key: `${method} ${path}`, op, res, other: (m, b) => call(url, { method: m, body: b, token }) });
+            }
+        }
+    } finally {
+        await server?.close();
+        await local.close();
+    }
+}
+
 // #1106: the rows route answered 502 SOURCE_UNAVAILABLE when its source failed, and the document named no 502.
 // The check is driven by a source whose load fails. The other 502s (UPLOAD_FAILED of render and draft, a
 // print template the server cannot read) come from routes that read a source too, so they are in this set.
 test("a route lists 502 exactly when it answers 502 for a source that fails; a named view of it is read without its data", async () => {
-    const local = await localIssuer();
     const sources = {
         broken: {
             load: async () => {
@@ -145,46 +175,71 @@ test("a route lists 502 exactly when it answers 502 for a source that fails; a n
             views: { open: { rows: ["Region"] } }
         }
     };
-    const auth = { mode: "oauth", issuer: local.url, resource: "https://pk.example.com/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], defaultProfile: "staff" };
-    let server;
-    try {
-        // a person whose profile reads the rows of the source, so the rows route reaches its load too
-        server = await restServer({ sources, policy: { results: true, profiles: { staff: { records: ["broken"] } } }, output: { dir: "out" }, auth, http: { publicUrl: "https://pk.example.com/" }, baseDir: workspace() });
-        await untilReady(server, 100);
-        const token = await local.token({ aud: "https://pk.example.com/api/v1", sub: "ana" });
-        const doc = openApiDocument();
-        const answered = [];
-        const listed = [];
-        /** @type {Record<string, number>} */
-        const statuses = {};
-        for (const [path, methods] of Object.entries(doc.paths)) {
-            for (const [method, op] of Object.entries(methods)) {
-                const example = op.requestBody?.content["application/json"].example;
-                const body = example && Object.hasOwn(example, "source") ? { ...example, source: "broken" } : example;
-                const res = await call(`${server.url}${path.replace("{id}", "broken").replace("{name}", "open")}`, { method: method.toUpperCase(), body, token });
-                statuses[`${method} ${path}`] = res.status;
-                if (res.status === 502) {
-                    assert.equal(res.data.code, "SOURCE_UNAVAILABLE", `${method} ${path}`);
-                    answered.push(`${method} ${path}`);
-                }
-                if (Object.hasOwn(op.responses, "502")) {
-                    listed.push(`${method} ${path}`);
-                }
-            }
+    const doc = openApiDocument();
+    const answered = [];
+    const listed = [];
+    /** @type {Record<string, number>} */
+    const statuses = {};
+    // a person whose profile reads the rows of the source, so the rows route reaches its load too
+    await eachOperation({ sources, policy: { results: true, profiles: { staff: { records: ["broken"] } } }, output: { dir: "out" }, auth: { defaultProfile: "staff" } }, ({ key, op, res }) => {
+        statuses[key] = res.status;
+        if (res.status === 502) {
+            assert.equal(res.data.code, "SOURCE_UNAVAILABLE", key);
+            answered.push(key);
         }
-        assert.ok(answered.includes("post /api/v1/sources/records"), JSON.stringify(statuses));
-        // the exchange route issues its token without reading the source
-        assert.equal(statuses["post /api/v1/sources/records/token"], 200, JSON.stringify(statuses));
-        assert.deepEqual(listed, answered, JSON.stringify(statuses));
-        // the named view route reads no data, so it lists none of reading's problems
-        assert.equal(statuses["get /api/v1/sources/{id}/views/{name}"], 200, JSON.stringify(statuses));
-        assert.deepEqual(
-            [422, 502, 504].filter((s) => Object.hasOwn(doc.paths["/api/v1/sources/{id}/views/{name}"].get.responses, String(s))),
-            []
-        );
-    } finally {
-        await server?.close();
-        await local.close();
+        if (Object.hasOwn(op.responses, "502")) {
+            listed.push(key);
+        }
+    });
+    assert.ok(answered.includes("post /api/v1/sources/records"), JSON.stringify(statuses));
+    // the exchange route issues its token without reading the source
+    assert.equal(statuses["post /api/v1/sources/records/token"], 200, JSON.stringify(statuses));
+    assert.deepEqual(listed, answered, JSON.stringify(statuses));
+    // the named view route reads no data, so it lists none of reading's problems
+    assert.equal(statuses["get /api/v1/sources/{id}/views/{name}"], 200, JSON.stringify(statuses));
+    assert.deepEqual(
+        [422, 502, 504].filter((s) => Object.hasOwn(doc.paths["/api/v1/sources/{id}/views/{name}"].get.responses, String(s))),
+        []
+    );
+});
+
+// #1119: the document listed 409 on every POST route and no 405 or 500. A server without an output
+// directory and a source without a link, bound to the person who asks, answers 409 on each route that
+// can: render NO_OUTPUT, link NO_LINK, draft NOT_SCHEDULABLE. The other method (GET for a POST route,
+// POST for a GET route) answers 405 with Allow naming the path's methods.
+test("a route lists 409 exactly when it answers 409, and 405 for the other method on every route", async () => {
+    const sales = { load: async () => [{ Region: "North", Sales: 10 }], params: { team: { type: "string", claim: "sub", pattern: "^[a-z]{1,20}$" } }, views: { open: { rows: ["Region"] } } };
+    const doc = openApiDocument();
+    const answered = [];
+    const listed = [];
+    /** @type {Record<string, number>} */
+    const statuses = {};
+    await eachOperation({ sources: { sales }, policy: { results: true } }, async ({ key, op, res, other }) => {
+        statuses[key] = res.status;
+        if (res.status === 409) {
+            answered.push(key);
+        }
+        if (Object.hasOwn(op.responses, "409")) {
+            listed.push(key);
+        }
+        const path = key.slice(key.indexOf(" ") + 1);
+        const method = key.startsWith("get ") ? "POST" : "GET";
+        const wrong = await other(method, method === "POST" ? {} : undefined);
+        assert.equal(wrong.status, 405, `${method} ${path}`);
+        assert.equal(wrong.data.code, "METHOD_NOT_ALLOWED", `${method} ${path}`);
+        assert.equal(wrong.headers.get("allow"), Object.keys(doc.paths[path]).map((m) => m.toUpperCase()).join(", "), `${method} ${path}`);
+        assert.ok(Object.hasOwn(op.responses, "405"), key);
+    });
+    assert.deepEqual(answered, ["post /api/v1/views/render", "post /api/v1/views/link", "post /api/v1/schedules/draft"], JSON.stringify(statuses));
+    assert.deepEqual(listed, answered, JSON.stringify(statuses));
+});
+
+// A 500 is an unexpected failure, which no request can drive from outside: listed on every route, not proven here.
+test("every route lists 500", () => {
+    for (const [path, methods] of Object.entries(openApiDocument().paths)) {
+        for (const [method, op] of Object.entries(methods)) {
+            assert.ok(Object.hasOwn(op.responses, "500"), `${method} ${path}`);
+        }
     }
 });
 

@@ -30,14 +30,32 @@ const PROBLEMS = Object.freeze({
     401: "No token, or one the service does not accept (INVALID_TOKEN).",
     403: "Not allowed: a scope missing, files by path, a host or origin refused, or (rows) no person, no right or a field below show.",
     404: "No such source or route.",
-    409: "The server cannot do this: no output directory, no link page, not schedulable.",
+    405: "The route does not take this method (METHOD_NOT_ALLOWED). The Allow header lists the methods it takes.",
+    409: "The server cannot do this. Render: no output directory (NO_OUTPUT). Link: no link page for the source, or data sent in the request (NO_LINK). Schedule draft: a source that cannot have a schedule (NOT_SCHEDULABLE), or no room in the output directory (NO_OUTPUT).",
     413: "A limit: the body, the file, the data sent, the result or (rows) the rows or cells are too large.",
     415: "The body is not JSON (or multipart/form-data with data, where allowed), or the file's format is not read.",
     422: "The file cannot be read, or (file route) the view has errors.",
     429: "Too many requests: wait as Retry-After says.",
+    500: "Anything else (INTERNAL). Give the operator the request id; the details are only in the server's log.",
     502: "A source failed or took too long, or an html report's print template cannot be read: SOURCE_UNAVAILABLE. A report could not be stored (render and draft only): UPLOAD_FAILED. retryable says whether to try again; Retry-After says when, if known. Give the operator the request id.",
     503: "Busy or not ready: try again as Retry-After says.",
     504: "The report took longer than the server allows."
+});
+
+/** The headers a problem's answer carries, by status. */
+const PROBLEM_HEADERS = Object.freeze({
+    405: { Allow: { description: "The methods the route takes.", schema: { type: "string" } } }
+});
+
+/**
+ * A problem's response component: its words, its headers (PROBLEM_HEADERS), a problem document.
+ * @param {string} status
+ * @param {string} description
+ */
+const problemResponse = (status, description) => ({
+    description,
+    ...(Object.hasOwn(PROBLEM_HEADERS, status) ? { headers: PROBLEM_HEADERS[/** @type {keyof typeof PROBLEM_HEADERS} */ (Number(status))] } : {}),
+    content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } }
 });
 
 /** "describe_source" as "DescribeSource". */
@@ -110,23 +128,60 @@ const outputSchemaOf = (route) => (route.answer === "view" ? `${pascal(route.id)
 /** The rows route's name for withViewRef: it takes a view by name, as the operations in NAMED_VIEW_OPERATIONS do. */
 const RECORDS_ROUTE = "records";
 
+/**
+ * The problems of each kind of route, before 409 and EVERY_ROUTE. A route's kind is how it is
+ * called: post, a POST with a body; byId, a GET of one source by its id (a path parameter); list, a
+ * GET of the whole list.
+ */
+const KIND_ERRORS = Object.freeze({
+    post: [400, 401, 403, 404, 413, 415, 422, 429, 502, 503, 504],
+    byId: [400, 401, 403, 404, 422, 429, 502, 503, 504],
+    list: [401, 403, 429, 503]
+});
+
+/**
+ * A route's kind (KIND_ERRORS).
+ * @param {(typeof REST_ROUTES)[number]} route
+ * @returns {keyof typeof KIND_ERRORS}
+ */
+function kindOf(route) {
+    if (route.method === "POST") {
+        return "post";
+    }
+    return route.path.includes("{") ? "byId" : "list";
+}
+
 /** The routes with an input and output of their own, by their answer: the schemas' name, the 200's words, the problems. */
 const OWN_ROUTES = Object.freeze({
-    records: { schema: "ReadRecords", ok: "The rows, columnar. The answer is written in pieces (no Content-Length).", errors: [400, 401, 403, 404, 413, 415, 422, 429, 502, 503, 504] },
+    records: { schema: "ReadRecords", ok: "The rows, columnar. The answer is written in pieces (no Content-Length).", errors: KIND_ERRORS.post },
     browserToken: { schema: "IssueBrowserToken", ok: "The browser token.", errors: [400, 401, 403, 413, 415, 422, 429, 503] }
 });
 
 /** The problems of reading and computing a source's data: a file it cannot read, the source failing, time running out. */
 const READ_STATUSES = [422, 502, 504];
 
+/** The problems of every route: another method on its path, and anything unexpected. */
+const EVERY_ROUTE = [405, 500];
+
 /**
- * A route's problems without those of reading data when it reads no source: a named view (views.js
- * viewOf) reads the operator's view, not the source's data, and answers a view file it cannot read
- * as an unknown name (400).
+ * Whether a route reads a source's data. A named view (views.js viewOf) reads the operator's view
+ * instead, so it has none of reading's problems: it answers a view file it cannot read as an unknown
+ * name (400).
  * @param {(typeof REST_ROUTES)[number]} route
- * @param {number[]} statuses
  */
-const withoutUnread = (route, statuses) => (route.answer === "view" ? statuses.filter((s) => !READ_STATUSES.includes(s)) : statuses);
+const readsData = (route) => route.answer !== "view";
+
+/**
+ * A route's problems: its own list (OWN_ROUTES) or its kind's, 409 where the route can answer it
+ * (routes.js `conflicts`), those of every route; without reading's where it reads no data.
+ * test/openapi.test.js checks the 409s, 405s and 502s against the server's answers.
+ * @param {(typeof REST_ROUTES)[number]} route
+ */
+function errorsOf(route) {
+    const base = Object.hasOwn(OWN_ROUTES, route.answer) ? OWN_ROUTES[/** @type {keyof typeof OWN_ROUTES} */ (route.answer)].errors : KIND_ERRORS[kindOf(route)];
+    const statuses = [...base, ...(route.conflicts ? [409] : []), ...EVERY_ROUTE];
+    return readsData(route) ? statuses : statuses.filter((s) => !READ_STATUSES.includes(s));
+}
 
 /**
  * The operation of a route with an input and output of its own (OWN_ROUTES): the rows route and the
@@ -145,7 +200,7 @@ function ownOperation(route, security) {
         requestBody: { required: true, content: { "application/json": { schema: { $ref: `#/components/schemas/${own.schema}Input` }, example: route.example.input } } },
         responses: {
             200: { description: own.ok, content: { "application/json": { schema: { $ref: `#/components/schemas/${own.schema}Output` }, example: route.example.output } } },
-            ...Object.fromEntries(own.errors.map((status) => [status, { $ref: `#/components/responses/Problem${status}` }]))
+            ...Object.fromEntries(errorsOf(route).map((status) => [status, { $ref: `#/components/responses/Problem${status}` }]))
         }
     };
 }
@@ -240,7 +295,7 @@ export function openApiDocument(options = {}) {
     /** @type {Record<string, any>} */
     const responses = {};
     for (const [status, description] of Object.entries(PROBLEMS)) {
-        responses[`Problem${status}`] = { description, content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } } };
+        responses[`Problem${status}`] = problemResponse(status, description);
     }
 
     // the rows route (records.js): no operation of the table, its own input and output
@@ -258,9 +313,6 @@ export function openApiDocument(options = {}) {
     }
     for (const route of REST_ROUTES.filter((r) => !Object.hasOwn(OWN_ROUTES, r.answer))) {
         const op = OPERATIONS[route.operation];
-        // reading's problems (READ_STATUSES: 422, 502, 504) on every route that reads a source;
-        // test/openapi.test.js checks the 502s against the answers
-        const errors = withoutUnread(route, route.method === "GET" ? (route.path.includes("{") ? [400, 401, 403, 404, 422, 429, 502, 503, 504] : [401, 403, 429, 503]) : [400, 401, 403, 404, 409, 413, 415, 422, 429, 502, 503, 504]);
         const okContent =
             route.answer === "file"
                 ? Object.fromEntries(Object.values(RENDER_FORMATS).map((f) => [f.mediaType.split(";")[0], {}]))
@@ -288,7 +340,7 @@ export function openApiDocument(options = {}) {
                 : {}),
             responses: {
                 200: route.answer === "file" ? { description: `The file (${Object.keys(RENDER_FORMATS).join(", ")}), as an attachment.`, headers: { "Content-Disposition": { schema: { type: "string" } } }, content: okContent } : { description: okTextOf(route), content: okContent },
-                ...Object.fromEntries(errors.map((s) => [s, { $ref: `#/components/responses/Problem${s}` }]))
+                ...Object.fromEntries(errorsOf(route).map((s) => [s, { $ref: `#/components/responses/Problem${s}` }]))
             }
         };
     }
