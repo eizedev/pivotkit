@@ -37,7 +37,7 @@
     "clips:drift": "node scripts/clips-drift.js"
   },
   "devDependencies": {
-    "@cfworker/json-schema": "4.1.6",
+    "@cfworker/json-schema": "4.1.8",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@types/react": "18.3.31",
