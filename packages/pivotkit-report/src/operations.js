@@ -99,11 +99,11 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
 
 /**
  * The data's name for a report's file: a file's name without its extension (pivotkit-core's rule),
- * a source's own name as it is ("orders.v2"). A file's name that rule leaves empty ("報告.csv")
- * stays whole, so the file keeps the person's own word.
+ * a source's own name as it is ("orders.v2"); "report" when that leaves no name ("報告.csv", as
+ * withoutExtension asks), never a file's name with its extension.
  * @param {SourceData} source
  */
-const dataFileName = (source) => (source.nameIsFile && withoutExtension(source.name)) || source.name || "report";
+const dataFileName = (source) => (source.nameIsFile ? withoutExtension(source.name) : source.name) || "report";
 
 // ---------------------------------------------------------------------------------------------
 // The table

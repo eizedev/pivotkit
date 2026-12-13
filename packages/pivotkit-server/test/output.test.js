@@ -215,12 +215,14 @@ test("output.draftMaxAgeDays: drafts that still wait go after that many days, al
 });
 
 test("a report without a name is named after its data: a file: path's name without its extension, an operator source's title with its dots (#1393)", async () => {
-    const dir = workspace({ "sales.csv": SALES_CSV, "quarter.csv": SALES_CSV });
+    const dir = workspace({ "sales.csv": SALES_CSV, "quarter.csv": SALES_CSV, "報告.csv": SALES_CSV });
     const context = await createContext({ log: "off", sources: { orders: { file: "data/sales.csv", title: "orders.v2", policy: { default: "show" } } }, files: { allowDirs: ["data"], policy: { default: "show" } }, output: { dir: "out" }, baseDir: dir });
     try {
         const nameOf = async (source) => (await present(context, "render_view", { source, view: BY_REGION, format: "csv" }, callerOf("none", undefined))).result.output.name;
         assert.equal(await nameOf("file:quarter.csv"), "quarter.pivotkit-out.csv");
         assert.equal(await nameOf("orders"), "orders.v2.pivotkit-out.csv");
+        // no Latin letter or digit left without the extension: the default name, not "報告.csv"
+        assert.equal(await nameOf("file:報告.csv"), "report.pivotkit-out.csv");
     } finally {
         await context.close();
     }

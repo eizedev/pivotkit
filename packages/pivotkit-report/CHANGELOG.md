@@ -8,13 +8,13 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ### Fixed
 
-- `render_view` names a file without a `name` or `title` after the data with pivotkit-core's
-  `withoutExtension`, and only where the data's name is a file's name: a front end says so with the
-  new `nameIsFile` of the data it returns. A source's own name keeps its dots: `orders.v2` stays
-  `orders.v2` (was `orders`), and `Report v2.5` stays as it is (was `Report v2`). A file's name with no
-  Latin letter or digit left without its extension (`報告.csv`) stays whole. A host whose `data()`
-  names the data by its file sets `nameIsFile: true`; without it, `sales.csv` now stays `sales.csv`
-  ([#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+- **Breaking:** `render_view` drops an extension from the data's name only where the front end says
+  the name is a file's name, with the new `nameIsFile: true` on what `data()` returns, and then by
+  pivotkit-core's `withoutExtension`. A host whose `data()` names the data by its file sets it;
+  without it, a file named after `sales.csv` keeps that name (was `sales`). A source's own name keeps
+  its dots: `orders.v2` stays `orders.v2` (was `orders`), `Report v2.5` stays as it is (was
+  `Report v2`). A file's name with no Latin letter or digit left without its extension (`報告.csv`)
+  gives `report` ([#1393](https://github.com/eizedev/pivotkit/issues/1393)).
 
 ## [0.10.0] - 2026-12-10
 
