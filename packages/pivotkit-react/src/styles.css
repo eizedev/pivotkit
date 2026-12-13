@@ -4109,6 +4109,8 @@
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
+/* the ring stands in for the focus outline of the marked control; a value inside a marked list keeps
+   its own. In forced colours the ring is an outline itself (below), so the outline stays there */
 @media (forced-colors: none) {
     .pk-root [data-pk-guided]:focus-visible {
         outline: none;

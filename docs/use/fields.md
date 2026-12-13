@@ -238,7 +238,8 @@ The menu of a value is on [Values and formats](values.md#the-menu-of-a-value).
     - Long row labels wrap, so on a phone numbers stay in view next to them. See [small screens](layout.md#small-screens).
     - A long table draws only the rows in view, so it stays fast. A row label is then cut to one
       line. The status line under the table shows the whole label of the row the focus is on, or of
-      a label you tap. The cut label's tooltip shows it too.
+      a label you tap. It follows the focus as you use the arrow keys, and clears when that row
+      scrolls out of view or the focus leaves the table. The cut label's tooltip shows it too.
 
 ![Table settings: the totals, each with an "i", a total that changes nothing greyed out with what it needs, then Expand all and Collapse all](../assets/screenshots/explanations-light.png#only-light)
 ![Table settings: the totals, each with an "i", a total that changes nothing greyed out with what it needs, then Expand all and Collapse all](../assets/screenshots/explanations-dark.png#only-dark)

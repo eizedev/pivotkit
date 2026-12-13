@@ -22,6 +22,17 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   view's name open More at Views. Before, Reset and New stood apart as two entries, and Data and Views
   opened a menu of their own in More's place. New menu texts: `atStartView` and `noViewLoaded`
   ([#1414](https://github.com/eizedev/pivotkit/issues/1414)).
+- In a long table the status line keeps the whole label of the row the focus is on when the table
+  scrolls right after the focus moved. Before, the label could vanish while a cell kept the focus.
+  The arrow keys now also scroll a cell they move to into the middle of the rows below the sticky
+  header, measured, so it is never hidden under the header
+  ([#632](https://github.com/eizedev/pivotkit/issues/632),
+  [#1411](https://github.com/eizedev/pivotkit/pull/1411), thanks @ChinesePrince07).
+- The control **Show me** marks shows one ring when it has the keyboard focus, not the focus outline
+  inside the guide's ring. A value inside a marked list keeps its focus outline, and in forced colours
+  the mark stays an outline in the system's highlight
+  ([#1200](https://github.com/eizedev/pivotkit/issues/1200),
+  [#1204](https://github.com/eizedev/pivotkit/pull/1204), thanks @Archanachaurasiya30).
 
 ## [0.17.0] - 2026-12-13
 

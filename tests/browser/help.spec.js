@@ -264,7 +264,9 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     const chip = page.getByTestId("chip-menu-City");
     await expect(chip).toHaveAttribute("data-pk-guided", "");
     await expect(chip).toBeFocused();
-    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+    // a keyboard focus, so the browser would draw the outline: the guide ring stands in for it (#1200)
+    expect(await chip.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
     await expect(page.locator(".pk-popover:not(.pk-guide-card)")).toHaveCount(0);
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 3");
     await expect(page.getByTestId("help-card-text")).toHaveText("Click “City” to open its menu.");
@@ -285,7 +287,8 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     const marked = page.locator(".pk-chip-menu [data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-filter");
     await expect(marked).toBeFocused();
-    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+    expect(await marked.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 2 of 3");
     await expect(page.getByTestId("help-card-text")).toHaveText("Choose “Filter”.");
     await expect.poll(() => judge(page)).toBe("ok");
@@ -302,18 +305,23 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
     await expect(chip).toBeFocused();
-    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
     // by the keyboard: Enter on each marked control takes the step, to the values; Done ends it
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
     await page.getByTestId("help-show").click();
     await expect(chip).toBeFocused();
-    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-pk-guided]")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 3 of 3");
-    await expect(page.locator('[data-testid="level-filter"] .pk-values')).toHaveAttribute("data-pk-guided", "");
+    const values = page.locator('[data-testid="level-filter"] .pk-values');
+    await expect(values).toHaveAttribute("data-pk-guided", "");
+    // the ring marks the list, so a value in it keeps its own focus outline (#1200)
+    const firstValue = values.locator('input[type="checkbox"]').first();
+    await firstValue.focus();
+    expect(await firstValue.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => firstValue.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
     // the last step: the reader unticks values, the card stays; Done ends it, the menu stays open
     await page.locator('[data-testid="level-filter"] .pk-values input[type="checkbox"]').first().click();
     await expect(page.getByTestId("help-card")).toBeVisible();
@@ -794,16 +802,22 @@ test("in forced colours the marks are outlines in the system's highlight, the di
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
-    await page.getByTestId("help-show").click();
+    await page.getByTestId("help-show").focus();
+    await page.keyboard.press("Enter");
+    const style = (el) => {
+        const s = getComputedStyle(el);
+        return { style: s.outlineStyle, width: s.outlineWidth };
+    };
+    // the marked chip has the keyboard focus: the outline is the mark here, so it stays (#1200)
+    const chip = page.getByTestId("chip-menu-City");
+    await expect(chip).toBeFocused();
+    expect(await chip.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => chip.evaluate(style)).toEqual({ style: "solid", width: "3px" });
     const origin = page.locator('[data-chip="City"]');
     await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
     await page.getByTestId("help-do").click();
     const marked = page.locator("[data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-filter");
-    const style = (el) => {
-        const s = getComputedStyle(el);
-        return { style: s.outlineStyle, width: s.outlineWidth };
-    };
     await expect.poll(() => marked.evaluate(style)).toEqual({ style: "solid", width: "3px" });
     await expect.poll(() => page.getByTestId("help-origin").evaluate(style)).toEqual({ style: "solid", width: "3px" });
     // the outline's colour is the system's highlight, as the browser maps it

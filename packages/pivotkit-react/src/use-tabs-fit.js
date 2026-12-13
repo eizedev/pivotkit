@@ -2,12 +2,15 @@
  * Whether the row beside the tabs Table and Chart takes its next shorter form (view-tabs.jsx, #706,
  * #943): on a report that is not narrow, the buttons' short form ("Settings" and the icons of Enlarge
  * and Full screen, as in the narrow layout) when the row has no room for their whole names; on a
- * narrow report, the tabs without their icons when the row has no room for them. On every resize of
- * the row, the tabs or the buttons (a font that loads, a zoom) the hook compares the width the longer
- * form needs with the row's. That width is measured only while the longer form shows: a font that
- * loads while the shorter one shows leaves it as it was, until what the row holds changes (a text, a
- * tab, a button) or the row grows past it; either shows the longer form again, so it is measured anew
- * (#1083). Only when even the shortest form has no room do the buttons move to a line above the tabs
+ * narrow report, the tabs without their icons when the row has no room for them and would fit
+ * without them.
+ *
+ * On every resize of the row, the tabs or the buttons (a font that loads, a zoom), the hook compares
+ * the width the longer form needs with the row's. It measures that width only while the longer form
+ * shows. A font that loads while the shorter form shows is therefore not measured. The longer form
+ * shows again, and is measured anew, when what the row holds changes, when the row grows wide enough
+ * for the longer form, or, for the tabs' icons, when the row gets too narrow even without them.
+ * Only when even the shortest form has no room do the buttons move to a line above the tabs
  * (styles.css).
  */
 

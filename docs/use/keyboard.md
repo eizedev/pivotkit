@@ -31,9 +31,9 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
 
 - An empty cell of the table is a stop too. It says "No rows" when no rows are behind it, and
   "No value" when its rows have no number.
-- In a long table, the report cuts row labels to one line. Focus a value or tap a label to see its full
-  label under the table. It follows the focus as you use the arrow keys and clears when the row
-  scrolls out of view or the focus leaves the table.
+- In a long table, a row label is cut to one line on screen only. Its row header keeps the whole
+  label for a screen reader. The status line that shows it whole is not read aloud. See
+  [the table](fields.md#the-table).
 - A chip's name says what is set on it. The chip's tooltip has the same words. The name covers:
     - the filter, such as "3 of 4", or in Filters what it keeps, such as "Year: 2025, filtered"
     - its rules, such as "last 5 years (2022–2026)" or "from 2022"
