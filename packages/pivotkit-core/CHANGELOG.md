@@ -9,8 +9,10 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 ### Added
 
 - `withoutExtension(name)` gives a loaded file's name without its extension, for the files made from
-  it: `quarter.csv` gives `quarter`. Only a dot and 1 to 5 Latin letters or digits at the end count
-  ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
+  it: `quarter.csv` gives `quarter`, `報告.csv` gives `報告`. Only a dot and 1 to 8 Latin letters or
+  digits at the end count. `sluggable(name)` says whether a slug of a name keeps a Latin letter or
+  digit, so a caller that makes one takes a name of its own for `報告`
+  ([#1389](https://github.com/eizedev/pivotkit/issues/1389), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
 
 ### Changed
 

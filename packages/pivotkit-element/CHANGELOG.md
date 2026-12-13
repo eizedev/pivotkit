@@ -17,10 +17,10 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
-- The menus group's size budget is 64 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
-  with the extension-free file names, and at 64 KiB with the calendar order in the field's menu
-  ([#1389](https://github.com/eizedev/pivotkit/issues/1389), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
-- The first load's size budget is 172.2 KiB gzip (was 171.5 KiB): CI measured it just over 172 KiB
+- The menus group's size budget is 64.1 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
+  with the extension-free file names, and just over 64 KiB with the calendar order in the field's
+  menu ([#1389](https://github.com/eizedev/pivotkit/issues/1389), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- The first load's size budget is 172.2 KiB gzip (was 171.5 KiB): CI measured it at 172.1 KiB
   with the calendar order of month and day names, whose name tables load with `encode()`, and its
   "Calendar order" texts ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - The size budget of a language's first texts (German) is 6.4 KiB gzip (was 6.3 KiB):

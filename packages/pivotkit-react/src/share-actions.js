@@ -5,7 +5,7 @@
  * what it knows (use-share-link.js: the share context), the menu its texts (with the menus' own).
  */
 
-import { toViewFile, viewFileName, viewFileText, withoutExtension } from "pivotkit-core";
+import { sluggable, toViewFile, viewFileName, viewFileText, withoutExtension } from "pivotkit-core";
 import { copyText, safeFileName, saveBlob } from "./files.js";
 import { fill } from "./labels.js";
 import { linkNow, loadCheck, loadLink, paramsText, readLinkParam, shareBase, viewFromObject, viewFromText, withLinkParam, withQuery } from "./share.js";
@@ -81,7 +81,8 @@ export function shareActions(ctx, labels) {
             // "<name>.pivotkit.json": the view's name, else the data's (a loaded file's without its
             // extension: "quarter.csv" gives "quarter"), else the host's fileName, also when the loaded
             // file's name has no Latin letter or digit left
-            const dataName = ctx.loadedName !== null ? withoutExtension(ctx.loadedName) : sourceName;
+            const stem = withoutExtension(ctx.loadedName);
+            const dataName = ctx.loadedName !== null ? (sluggable(stem) ? stem : "") : sourceName;
             const file = viewFileName(viewName || dataName || safeFileName(ctx.fileName));
             const blob = new Blob([viewFile()], { type: "application/json" });
             // the host sees the file first, as every export (kind "json"); false keeps it from the download

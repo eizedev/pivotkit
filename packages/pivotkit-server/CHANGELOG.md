@@ -13,6 +13,15 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
+### Fixed
+
+- **Breaking:** a report without a name keeps the dots of an operator's source title and of the name
+  of data sent in a request: `orders.v2` gives `orders.v2.pivotkit-out.csv` (was
+  `orders.pivotkit-out.csv`), and data sent as `sales.csv` gives `sales.csv.pivotkit-out.csv`. A
+  `file:` path still loses its extension (`file:quarter.csv` gives `quarter.pivotkit-out.csv`), now
+  by pivotkit-core's `withoutExtension`; one with nothing left (`file:.csv`) gives `report`
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+
 ## [0.10.1] - 2026-12-12
 
 ### Changed

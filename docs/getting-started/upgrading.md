@@ -129,6 +129,8 @@ These changes are on `main` and come with the next release.
 | --- | --- | --- |
 | A text field whose items are all month names or all day names, English or German, sorts in calendar order when the view does not sort it: "Jan, Feb, Mar" instead of "Feb, Jan, Mar". `encode()` gives the field the order as `order` in `schema.fields` ([month and day names](../concepts/filters.md#calendar-order)) | your data has such a field on Rows or Columns, and a CLI run, a server or MCP answer, an export or a test expects its A to Z order | to keep A to Z, give the field a sort in the view: `{ "field": "Month", "by": "label" }` |
 | Such a field has a new key in `schema.fields`: `order`, its items in calendar order ([`encode`](../reference/core.md#encoderows-options)) | your code or a test compares `schema.fields` with a fixed value | expect the `order` key on month and day name fields |
+| pivotkit-report's `render_view` drops an extension from the data's name only where `data()` returns `nameIsFile: true`. Data sent in a request keeps its name's dots (`Tickets.v2`) | your own front end runs pivotkit-report's operations and names the data by its file | return `nameIsFile: true` with such a name |
+| pivotkit-server names a report without a `name` or `title` after a source's title or the sent data's name with its dots: a source titled `orders.v2` gives `orders.v2.pivotkit-out.csv` (was `orders.pivotkit-out.csv`), data sent as `sales.csv` gives `sales.csv.pivotkit-out.csv` (was `sales`). A `file:` path still drops its extension | a script or link expects a report's old file name in the output directory | pass `name` with the render, or read the name from the answer's `output.name` |
 
 ### From 0.16.0 to 0.16.1 { #from-0-16-0 }
 
