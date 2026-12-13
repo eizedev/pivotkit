@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- Depends on `jose` `6.3.0` (was `6.2.18`), which checks the access tokens. It adds features only;
+  the server's token checks are unchanged ([#1353](https://github.com/eizedev/pivotkit/pull/1353)).
+
 ### Fixed
 
 - A report whose name ends with the format's extension no longer gets that extension twice: data sent
