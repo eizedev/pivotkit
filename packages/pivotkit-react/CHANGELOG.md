@@ -13,6 +13,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   view included, still overflow one line. Before, it took two lines as soon as all of them were in
   More, even with room to spare, and they sat at the left with a gap at the right end
   ([#1413](https://github.com/eizedev/pivotkit/issues/1413)).
+- Start over, Data and Views keep their menus when they move into **More**. Each is a row like every
+  row that opens a level: its icon, its name, its state on the right and "›". Start over says "At
+  the start view" while there is nothing to reset. Data shows the data's name and rows, Views the
+  loaded view's name or "No view loaded", each with a dot for a file's data or unsaved changes. The
+  row opens the button's own menu inside More, under "‹ Back" and "More › Views". Escape and the left
+  arrow go back to More with the focus on the row. A tip that asks for Views and a click on the loaded
+  view's name open More at Views. Before, Reset and New stood apart as two entries, and Data and Views
+  opened a menu of their own in More's place. New menu texts: `atStartView` and `noViewLoaded`
+  ([#1414](https://github.com/eizedev/pivotkit/issues/1414)).
 
 ## [0.17.0] - 2026-12-13
 

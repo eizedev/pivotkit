@@ -8,10 +8,12 @@
  * the focus goes back to its button, Tab closes it and moves on. A level with form controls (a
  * filter, a name) is a panel: a group with its heading, Tab through its controls, Escape back. Every
  * choice applies at once. A search above the first level finds any choice of any level (topics in
- * menu-topics.js). Loaded with the menus (menus.js).
+ * menu-topics.js). A "nested" topic's level is another menu in levels (a toolbar button's menu in
+ * More): that menu draws the one head, its title after the outer one's ("More › Views › Save as"),
+ * and Back on its first level goes back to the outer menu. Loaded with the menus (menus.js).
  */
 
-import React, { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { activeIn, rootOf, stopAfter } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { fill, plural } from "./labels.js";
@@ -63,6 +65,13 @@ export function useMoreBelow() {
     }, [node]);
     return setNode;
 }
+
+/**
+ * The outer menu around a "nested" topic's level: its name, the level's title and its Back. Null
+ * everywhere else.
+ * @type {React.Context<{ name: string, title: string, back: () => void } | null>}
+ */
+const Within = createContext(/** @type {{ name: string, title: string, back: () => void } | null} */ (null));
 
 /** The items of a menu: its own, not those of a menu inside it. */
 const ITEM = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
@@ -344,7 +353,7 @@ function ColorPick({ id, value, shown, label, pick }) {
 
 /**
  * A topic's row on the first level: its title, what is set on its right (a dot before it when it is
- * not the default), and a chevron: it opens the topic's level.
+ * not the default, read as `changedWord`, else as "changed"), and a chevron: it opens the topic's level.
  * @param {{ topic: import("./menu-topics.js").Topic, labels: any, onOpen: () => void }} props
  */
 function TopicRow({ topic, labels, onOpen }) {
@@ -356,7 +365,7 @@ function TopicRow({ topic, labels, onOpen }) {
             text={topic.title}
             plain={topic.title}
             icon={topic.icon}
-            label={rowName(topic.title, topic.state, topic.changed, labels.sectionChanged)}
+            label={rowName(topic.title, topic.state, topic.changed, topic.changedWord ?? labels.sectionChanged)}
             haspopup={topic.kind === "menu" ? "menu" : "dialog"}
             className="pk-topic-row"
             onSelect={onOpen}
@@ -411,8 +420,13 @@ function TopicFirst({ topic, labels, onPick, onOpen }) {
     if (topic.hidden) {
         return null;
     }
-    if (topic.kind === "menu" || topic.kind === "panel") {
-        return <TopicRow topic={topic} labels={labels} onOpen={onOpen} />;
+    if (topic.kind === "menu" || topic.kind === "panel" || topic.kind === "nested") {
+        return (
+            <>
+                {topic.rule ? <div role="separator" className="pk-level-sep pk-group-rule" /> : null}
+                <TopicRow topic={topic} labels={labels} onOpen={onOpen} />
+            </>
+        );
     }
     const choices = topic.groups?.[0]?.choices ?? [];
     if (topic.kind === "segmented") {
@@ -494,25 +508,29 @@ function SearchHits({ hits, more, labels, onPick, onOpen, close }) {
  * @param {{ name: string, labels: any, topics: import("./menu-topics.js").Topic[], close: () => void,
  *   onPick: (choice: import("./menu-topics.js").Choice) => void, panel: (id: string, back: (focus?: string) => void, hint?: string) => React.ReactNode,
  *   head?: React.ReactNode, foot?: React.ReactNode, search?: boolean, focusAgain?: unknown,
- *   filter?: (query: string) => import("./menu-topics.js").Topic[], searchText?: string }} props
+ *   filter?: (query: string) => import("./menu-topics.js").Topic[], searchText?: string, start?: string | null }} props
  *   `onPick`: applies a choice (the menu then goes back to its first level, unless the choice closes
  *   it); `panel`: the form of a "panel" topic, with `back` (one level back, the focus where the level
  *   was opened from, or `focus`); `foot`: items after the topics (Remove field); `focusAgain`: when it
  *   changes, the focus goes once more where the last step sent it (that element may come later);
  *   `filter`: the search shows the first level with the topics this gives for what is typed, instead
  *   of the hits of every level (a menu of fields searched as the field list is); `searchText`: the
- *   search's name and placeholder instead of "Search in the menu of …"
+ *   search's name and placeholder instead of "Search in the menu of …"; `start`: the topic whose level
+ *   shows first (More opened at Views), Back goes to its row
  */
-export function LevelMenu({ name, labels, topics, close, onPick, panel, head, foot, search = false, focusAgain, filter, searchText }) {
+export function LevelMenu({ name, labels, topics, close, onPick, panel, head, foot, search = false, focusAgain, filter, searchText, start = null }) {
     // the levels open (a topic's id with the focus that goes back to where it was opened from; none:
     // the first level) and where the focus goes once it shows: "level" the level's first control,
     // "search" the search, "row:<topic>" a topic's row, "item:<choice>" a choice
-    const [nav, setNav] = useState(/** @type {{ stack: Array<{ level: string, from: string, hint?: string }>, focus: string | null }} */ ({ stack: [], focus: null }));
+    const [nav, setNav] = useState(/** @type {() => { stack: Array<{ level: string, from: string, hint?: string }>, focus: string | null }} */ () => (start ? { stack: [{ level: start, from: `row:${start}` }], focus: "level" } : { stack: [], focus: null }));
+    // the outer menu, where this one is a nested topic's level
+    const within = useContext(Within);
     const level = nav.stack.length ? nav.stack[nav.stack.length - 1].level : null;
     const [query, setQuery] = useState("");
     const box = useRef(/** @type {HTMLDivElement | null} */ (null));
     const titleId = useId();
     const topic = level ? topics.find((t) => t.id === level) ?? null : null;
+    const nested = topic?.kind === "nested";
     useLayoutEffect(() => {
         const el = box.current;
         const want = nav.focus;
@@ -523,7 +541,10 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
         const [kind, id] = [want.slice(0, at), want.slice(at + 1)];
         /** @type {HTMLElement | null} */
         const target =
-            want === "level"
+            want === "level" && nested
+                ? // the nested menu's own first item (its roving tab stop, set before this effect runs)
+                  el.querySelector(`.pk-level-first ${ITEM}[tabindex="0"]`) ?? el.querySelector(".pk-level-back")
+                : want === "level"
                 ? el.querySelector(".pk-level-body [data-autofocus]") ?? el.querySelector('.pk-level-body [role="menuitemradio"][aria-checked="true"]') ?? el.querySelector(".pk-level-body :is(button, input, select):not([disabled])") ?? el.querySelector(".pk-level-back")
                 : want === "search"
                   ? el.querySelector(".pk-level-search input")
@@ -531,7 +552,7 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
         target?.focus({ preventScroll: true });
         target?.scrollIntoView?.({ block: "nearest" });
         // `focusAgain` changes when what the focus goes to may have come later (a view deleted)
-    }, [nav, focusAgain]);
+    }, [nav, focusAgain, nested]);
     /** Opens a topic's level; `hint` tells its panel what to show and focus first ("conditions"). */
     const open = (id, from = `row:${id}`, hint = undefined) => {
         setQuery("");
@@ -640,39 +661,71 @@ export function LevelMenu({ name, labels, topics, close, onPick, panel, head, fo
             </>
         );
     };
+    const title = topic ? fill(labels.levelTitle, { name: within ? within.title : name, topic: topic.levelTitle ?? topic.title }) : "";
     return (
-        <div ref={box} className="pk-levels" onKeyDown={onKeyDown} data-level={level ?? ""}>
-            {topic ? (
-                <>
-                    <div className="pk-level-head">
-                        <button type="button" className="pk-link pk-level-back" onClick={() => back()} aria-label={fill(labels.backTo, { name })} data-testid="level-back">
-                            <Icon name="chevronRight" size={16} className="pk-flip" />
-                            {labels.back}
-                        </button>
-                        <h3 id={titleId} className="pk-level-title" data-testid="level-title">
-                            {fill(labels.levelTitle, { name, topic: topic.levelTitle ?? topic.title })}
-                        </h3>
-                        {topic.info ? <SettingInfo id={topic.info} name={topic.title} /> : null}
-                    </div>
-                    <Scroller className="pk-level-body" testId={`level-${topic.id}`}>
-                        {topic.kind === "menu" ? (
-                            <>
-                                {topic.intro ? <p id={`${titleId}-intro`} className="pk-hint pk-menu-hint">{topic.intro}</p> : null}
-                                <MenuList labelledBy={titleId} describedBy={topic.intro ? `${titleId}-intro` : undefined} close={close} lang={labels.lang}>
-                                    <Groups topic={topic} onPick={pick} />
-                                </MenuList>
-                            </>
-                        ) : (
-                            <div role="group" aria-labelledby={titleId} className="pk-level-panel">
-                                {panel(topic.id, back, nav.stack[nav.stack.length - 1]?.hint)}
-                            </div>
-                        )}
-                    </Scroller>
-                </>
-            ) : (
-                first()
-            )}
+        // a nested menu's own levels are not the outer menu's: what is inside it sees none
+        <Within.Provider value={null}>
+            <div ref={box} className="pk-levels" onKeyDown={onKeyDown} data-level={level ?? ""}>
+                {nested ? (
+                    // another menu in levels, which draws the head
+                    <Within.Provider value={{ name, title, back: () => back() }}>{panel(topic.id, back)}</Within.Provider>
+                ) : topic ? (
+                    <TopicLevel topic={topic} title={title} labels={labels} titleId={titleId} back={back} backName={name} close={close} pick={pick} body={() => panel(topic.id, back, nav.stack[nav.stack.length - 1]?.hint)} />
+                ) : (
+                    <>
+                        {/* a nested topic's level: the outer menu's Back on its first level */}
+                        {within ? <LevelHead labels={labels} titleId={titleId} title={within.title} onBack={within.back} backName={within.name} /> : null}
+                        {first()}
+                    </>
+                )}
+            </div>
+        </Within.Provider>
+    );
+}
+
+/**
+ * The head of a level: Back (to the menu of `backName`), the level's title and its "i" (`info`).
+ * @param {{ labels: any, titleId: string, title: string, onBack: () => void, backName: string, info?: { id: string, name: string } | null }} props
+ */
+function LevelHead({ labels, titleId, title, onBack, backName, info }) {
+    return (
+        <div className="pk-level-head">
+            <button type="button" className="pk-link pk-level-back" onClick={() => onBack()} aria-label={fill(labels.backTo, { name: backName })} data-testid="level-back">
+                <Icon name="chevronRight" size={16} className="pk-flip" />
+                {labels.back}
+            </button>
+            <h3 id={titleId} className="pk-level-title" data-testid="level-title">
+                {title}
+            </h3>
+            {info ? <SettingInfo id={info.id} name={info.name} /> : null}
         </div>
+    );
+}
+
+/**
+ * A topic's level: its head, then its choices (a "menu") or its form (a "panel", `body`).
+ * @param {{ topic: import("./menu-topics.js").Topic, title: string, labels: any, titleId: string, back: (focus?: string) => void, backName: string,
+ *   close: () => void, pick: (choice: import("./menu-topics.js").Choice) => void, body: () => React.ReactNode }} props
+ */
+function TopicLevel({ topic, title, labels, titleId, back, backName, close, pick, body }) {
+    return (
+        <>
+            <LevelHead labels={labels} titleId={titleId} title={title} onBack={back} backName={backName} info={topic.info ? { id: topic.info, name: topic.title } : null} />
+            <Scroller className="pk-level-body" testId={`level-${topic.id}`}>
+                {topic.kind === "menu" ? (
+                    <>
+                        {topic.intro ? <p id={`${titleId}-intro`} className="pk-hint pk-menu-hint">{topic.intro}</p> : null}
+                        <MenuList labelledBy={titleId} describedBy={topic.intro ? `${titleId}-intro` : undefined} close={close} lang={labels.lang}>
+                            <Groups topic={topic} onPick={pick} />
+                        </MenuList>
+                    </>
+                ) : (
+                    <div role="group" aria-labelledby={titleId} className="pk-level-panel">
+                        {body()}
+                    </div>
+                )}
+            </Scroller>
+        </>
     );
 }
 

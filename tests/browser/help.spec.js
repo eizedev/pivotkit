@@ -717,7 +717,7 @@ test("on a phone: the answer says first what is folded away or in More; opening 
     // Views in More: the answer says so first
     await openHelp(page);
     await page.getByTestId("help-share").click();
-    await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("“Views” is under “More” now: open “More”, then “Views…”.");
+    await expect(page.getByTestId("help-steps").getByRole("listitem").first()).toHaveText("“Views” is under “More” now: open “More”, then “Views”.");
 });
 
 test("where there is nothing to show, one sentence says so instead of Show me", async ({ page }) => {

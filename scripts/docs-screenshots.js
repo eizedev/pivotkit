@@ -540,7 +540,7 @@ const SHOTS = [
         }
     },
     {
-        // More on a phone: Tips and help first, then Start over's two entries and Views, a rule between the groups
+        // More on a phone: Tips and help first, then a rule and the rows of Start over and Views with their states
         name: "more-menu",
         query: "data=sales",
         size: PHONE,

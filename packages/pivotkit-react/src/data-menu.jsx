@@ -34,11 +34,12 @@ export function DataMenu({ api, close, labels }) {
         // a new try: attempt
     }, [mod, attempt]);
     useEffect(() => {
-        // loaded after the menu opened: the focus goes to its first entry, as on an open
+        // loaded after the menu opened: the focus goes to its first entry, as on an open; in a level of
+        // More it waited on the level's Back
         const popover = box.current?.closest(".pk-popover");
         const now = activeIn(popover);
-        if (late && popover && (now === popover || !now || !popover.contains(now))) {
-            /** @type {HTMLElement | null} */ (popover.querySelector("[data-pk-option], [data-autofocus]"))?.focus({ preventScroll: true });
+        if (late && popover && (now === popover || !now || !popover.contains(now) || now.matches(".pk-level-back"))) {
+            /** @type {HTMLElement | null} */ (box.current?.querySelector("[data-pk-option], [data-autofocus]"))?.focus({ preventScroll: true });
         }
     }, [late, mod, failed]);
     return (

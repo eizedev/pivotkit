@@ -9,8 +9,8 @@ import { expect, pinFont, test, toolbar } from "./fixtures.js";
 import { fileOf, pickThroughMenu } from "./import-helpers.js";
 
 const WIDTHS = [1000, 1280, 1440, 1920];
-/** The buttons that can move, by the test id of their button and of their entry in More. */
-const BUTTONS = { "start-over": "more-reset", views: "more-views" };
+/** The buttons that can move, by the test id of their button and of their row in More. */
+const BUTTONS = { "start-over": "more-start-over", views: "more-views" };
 /** The same with the Data button. */
 const WITH_DATA = { ...BUTTONS, data: "more-data" };
 

@@ -197,8 +197,8 @@ test("a narrow report: Start over and Views below Help in More; Settings, Enlarg
     await page.getByTestId("more").click();
     const items = await page.locator(".pk-popover [data-pk-option]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
     expect(items[0]).toBe("more-help");
-    expect(items).toEqual(expect.arrayContaining(["more-reset", "more-new-report", "more-views"]));
-    // Views from More opens its panel
+    expect(items).toEqual(expect.arrayContaining(["more-start-over", "more-views"]));
+    // Views from More opens its menu in a level of More
     await page.getByTestId("more-views").click();
     await expect(page.locator(".pk-popover").getByTestId("save-as")).toBeVisible();
 });

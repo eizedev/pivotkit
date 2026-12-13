@@ -9,7 +9,7 @@ import { MenuPanel } from "./lazy-menus.jsx";
 import { Toolbar } from "./toolbar.jsx";
 
 /**
- * @param {{ view: import("pivotkit-core").View, labels: any, size: string, shown: string, empty: boolean, exportData: import("./index.js").PivotReportProps["exportData"],
+ * @param {{ view: import("pivotkit-core").View, labels: any, locale: string, size: string, shown: string, empty: boolean, exportData: import("./index.js").PivotReportProps["exportData"],
  *   history: any, data: ReturnType<typeof import("./use-shown-data.js").useShownData>, steps: ReturnType<typeof import("./use-steps.js").useSteps>,
  *   loads: ReturnType<typeof import("./use-view-loading.js").useViewLoading>, saved: ReturnType<typeof import("./use-saved-views.js").useSavedViews>,
  *   share: import("./share-actions.js").ShareContext, exporting: ReturnType<typeof import("./use-export.js").useExport>, chartReady: boolean,
@@ -17,7 +17,7 @@ import { Toolbar } from "./toolbar.jsx";
  *   dataMenu: object | null, help: ReturnType<typeof import("./use-help.js").useHelp>, fields: ReturnType<typeof import("./use-fields.js").useFields> }} props
  *   shown: what the result shows; chartReady: a chart is shown and drawn; dataMenu: the Data menu's props (allowImport), else null
  */
-export function ReportToolbar({ view, labels, size, shown, empty, exportData, history, data, steps, loads, saved, share, exporting, chartReady, drawer, dismissed, dataMenu, help, fields }) {
+export function ReportToolbar({ view, labels, locale, size, shown, empty, exportData, history, data, steps, loads, saved, share, exporting, chartReady, drawer, dismissed, dataMenu, help, fields }) {
     return (
         <Toolbar
             view={view}
@@ -49,7 +49,7 @@ export function ReportToolbar({ view, labels, size, shown, empty, exportData, hi
             canSave={saved.canSave}
             help={help}
             fields={fields}
-            data={dataMenu ? { loaded: Boolean(data.imported), panel: (/** @type {() => void} */ close) => <MenuPanel name="DataMenu" loadingText={labels.loadingMenu} props={{ ...dataMenu, close, labels }} /> } : null}
+            data={dataMenu ? { loaded: Boolean(data.imported), name: data.sourceName ?? null, rows: data.encoded.length, locale, panel: (/** @type {() => void} */ close) => <MenuPanel name="DataMenu" loadingText={labels.loadingMenu} props={{ ...dataMenu, close, labels }} /> } : null}
         />
     );
 }

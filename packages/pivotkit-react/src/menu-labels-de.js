@@ -36,6 +36,8 @@ export const de = {
     back: "Zurück",
     backTo: "Zurück zum Menü von {name}",
     levelTitle: "{name} › {topic}",
+    atStartView: "In der Startansicht",
+    noViewLoaded: "Keine Ansicht geladen",
     searchMenu: "Im Menü von {name} suchen",
     searchMenuShort: "In diesem Menü suchen (Taste /)",
     searchResults: "Treffer",

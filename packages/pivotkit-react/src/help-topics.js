@@ -442,7 +442,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I save or share a view?", de: "Wie speichere oder teile ich eine Ansicht?" },
         keywords: { en: "save share link url send bookmark", de: "speichern teilen link adresse senden lesezeichen" },
         steps: [
-            { en: "“{views}” is under “{more}” now: open “{more}”, then “{views}…”.", de: "„{views}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{views}…“.", needs: "viewsInMore" },
+            { en: "“{views}” is under “{more}” now: open “{more}”, then “{views}”.", de: "„{views}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{views}“.", needs: "viewsInMore" },
             { en: "Open “{views}” and choose “{saveView}…” to keep this view.", de: "Öffne „{views}“ und wähle „{saveView}…“, um diese Ansicht zu behalten.", needs: "save", unless: "viewsInMore" },
             { en: "There, “{saveView}…” keeps this view.", de: "Dort behält „{saveView}…“ diese Ansicht.", needs: ["save", "viewsInMore"] },
             { en: "“{copyLink}” under “{views}” copies an address that opens the same report.", de: "„{copyLink}“ unter „{views}“ kopiert eine Adresse, die denselben Bericht öffnet.", needs: "link" }
@@ -457,7 +457,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I use my own file?", de: "Wie nutze ich meine eigene Datei?" },
         keywords: { en: "load import open upload csv json excel file data paste clipboard cells google sheets", de: "laden importieren öffnen hochladen csv json excel datei daten einfügen zwischenablage zellen google sheets" },
         steps: [
-            { en: "“{data}” is under “{more}” now: open “{more}”, then “{data}…”.", de: "„{data}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{data}…“.", needs: "dataInMore" },
+            { en: "“{data}” is under “{more}” now: open “{more}”, then “{data}”.", de: "„{data}“ steht gerade unter „{more}“: Öffne „{more}“ und dann „{data}“.", needs: "dataInMore" },
             { en: "Drop a CSV, JSON or Excel file onto the report, or open “{data}” and choose “{loadData}”. The file is read in this browser. Nothing is uploaded.", de: "Ziehe eine CSV-, JSON- oder Excel-Datei auf den Bericht, oder öffne „{data}“ und wähle „{loadData}“. Die Datei wird in diesem Browser gelesen. Nichts wird hochgeladen." },
             { en: "Cells copied in Excel or Google Sheets: click the report and press {pasteKeys}.", de: "In Excel oder Google Sheets kopierte Zellen: Klicke in den Bericht und drücke {pasteKeys}." }
         ],
@@ -478,7 +478,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I start over?", de: "Wie fange ich neu an?" },
         keywords: { en: "start over reset new empty clear begin again", de: "neu beginnen zurücksetzen leer anfangen" },
         steps: [
-            { en: "Open “{more}” and choose “{reset}” to go back to the start view. On a narrow report, “{startOver}” is there.", de: "Öffne „{more}“ und wähle „{reset}“, um zur Startansicht zurückzukehren. Auf einem schmalen Bericht steht „{startOver}“ dort.", needs: "startOverInMore" },
+            { en: "Open “{more}”, then “{startOver}”, and choose “{reset}” to go back to the start view.", de: "Öffne „{more}“, dann „{startOver}“, und wähle „{reset}“, um zur Startansicht zurückzukehren.", needs: "startOverInMore" },
             { en: "Open “{startOver}” and choose “{reset}” to go back to the start view.", de: "Öffne „{startOver}“ und wähle „{reset}“, um zur Startansicht zurückzukehren.", unless: "startOverInMore" },
             { en: "“{newEmpty}” there empties the report. {undo} brings it back.", de: "„{newEmpty}“ leert dort den Bericht. {undo} holt ihn zurück." }
         ],

@@ -216,8 +216,8 @@ export const pinFont = (page) => page.addStyleTag({ content: '.pk-root { --pk-fo
 export const twoFrames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
 /**
- * Clicks a toolbar action: its own button, or its entry in "More" when the report is too narrow for
- * all buttons. `scope` is the page or one report of several (a locator, also a web component's host).
+ * Clicks a toolbar action: its own button, or its row in "More" (which opens the button's menu in a
+ * level there) when the report is too narrow for all buttons. `scope` is the page or one report of several (a locator, also a web component's host).
  * `testId` is the button's ("redo", "views", "more", "export"), an action of Start over
  * ("reset", "new-report": its menu, then the action), "help" (More with the tips' switches: its group
  * Tips and help, or with help={false} its level Help), or a menu
@@ -254,8 +254,10 @@ export async function toolbar(scope, testId) {
         if ((await own.getAttribute("aria-expanded")) !== "true") await own.click();
         if (button !== testId) await scope.getByTestId(testId).click();
     } else {
+        // in More: the button's row opens its menu in a level there
         await scope.getByTestId("more").click();
-        await scope.getByTestId(`more-${testId}`).click();
+        await scope.getByTestId(`more-${button}`).click();
+        if (button !== testId) await scope.getByTestId(testId).click();
     }
     // a menu takes the focus a frame after it opens (from More once its panel is there): wait for it,
     // so a test that moves the focus inside does not lose it to that

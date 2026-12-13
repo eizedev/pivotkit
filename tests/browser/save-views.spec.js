@@ -56,6 +56,57 @@ test("on a phone, with Views in More: More carries the dot for unsaved changes t
     await page.getByTestId(chart ? "show-table" : "show-chart").click();
     await expect(page.getByTestId("more").getByTestId("more-changed")).toHaveText("Unsaved changes");
     await expect(page.getByTestId("view-changed")).toHaveCount(1);
+    // Views' row in More: the view's name as its state, the mark read as unsaved changes (#1414)
+    await page.getByTestId("more").click();
+    await expect(page.getByTestId("topic-state-views")).toHaveText("● Median lead time by month");
+    await expect(page.getByTestId("more-views")).toHaveAccessibleName("Views, Median lead time by month, Unsaved changes");
+});
+
+test("on a phone, Views is a row of More that opens the Views menu in a level, one head and one Back at every depth (#1414)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("?data=tickets");
+    await page.getByTestId("more").click();
+    const row = page.getByTestId("more-views");
+    await expect(row).toHaveAccessibleName("Views, No view loaded");
+    await row.press("Enter");
+    const head = page.locator(".pk-popover .pk-level-head");
+    await expect(head).toHaveCount(1);
+    await expect(page.getByTestId("level-title")).toHaveText("More › Views");
+    await expect(page.getByTestId("level-back")).toHaveAccessibleName("Back to the menu of More");
+    // the Views menu itself, its first entry focused
+    await expect(page.getByTestId("save-as")).toBeFocused();
+    await expect(page.getByTestId("copy-json")).toBeVisible();
+    // its own levels chain their title and go back one level
+    await page.keyboard.press("Enter");
+    await expect(head).toHaveCount(1);
+    await expect(page.getByTestId("level-title")).toHaveText("More › Views › Save current view");
+    await expect(page.getByTestId("saved-view-name")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("level-title")).toHaveText("More › Views");
+    await expect(page.getByTestId("save-as")).toBeFocused();
+    // the left arrow (as Escape) goes back to More, the focus on the row
+    await page.keyboard.press("ArrowLeft");
+    await expect(head).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.getByTestId("level-back").click();
+    await expect(row).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("more")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("more")).toBeFocused();
+
+    // a view loaded: a click on its name opens More at Views; Back goes to More, then More opens at its first level again
+    await toolbar(page, "views");
+    await page.getByTestId("saved-view-Median lead time by month").click();
+    await page.getByTestId("view-name").click();
+    await expect(page.getByTestId("level-title")).toHaveText("More › Views");
+    await expect(page.getByTestId("save-loaded")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(row).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("more").click();
+    await expect(head).toHaveCount(0);
+    await expect(page.getByTestId("more-help")).toBeFocused();
 });
 
 test("Save writes the loaded view under its name; the toolbar marks unsaved changes", async ({ page }) => {

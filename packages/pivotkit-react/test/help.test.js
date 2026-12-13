@@ -199,7 +199,7 @@ test("Show me of the toolbar and the result: the button its menu opens from, the
     assert.deepEqual(short(showPlan("load-data", state(view))).at(-1), ["load-file"]);
     assert.deepEqual(short(showPlan("load-data", state(view, { features: { ...FEATURES, dataInMore: true } }))), [['[data-testid="more"]', "origin"], ["more-data"], ["load-file"]]);
     assert.deepEqual(short(showPlan("start-over", state(view))), [['[data-testid="start-over"]', "origin"], ["reset"]]);
-    assert.deepEqual(short(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } }))), [['[data-testid="more"]', "origin"], ["more-reset"]]);
+    assert.deepEqual(short(showPlan("start-over", state(view, { features: { ...FEATURES, startOverInMore: true } }))), [['[data-testid="more"]', "origin"], ["more-start-over"], ["reset"]]);
 });
 
 test("an entry greyed out now is not marked: the answer says why (UX review of round 3)", () => {

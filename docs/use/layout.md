@@ -104,16 +104,22 @@ The report adapts to its own width, not the window's.
       keeps more buttons.
     - While a menu of the toolbar is open, nothing moves, even when the window gets narrower or the
       language changes. The buttons settle when the menu closes.
-    - A menu opened from **More** closes when its own button fits in the toolbar again.
     - Undo with Redo next to it, Export, More and **How do I…?** always stay. Short of room, **How do
       I…?** shows its **?** alone first, before any button moves.
-    - Below Tips and help the entries come in groups with a line between them. The first group holds
-      Start over's **Reset** and **New, empty report** as entries of their own. Then come Data and Views.
+    - Below Tips and help and a line, each button that moved is a row: Start over, Data, Views. Like
+      every row that opens a level, it shows its icon, its name, its state on the right and "›".
+      Start over says "At the start view" while there is nothing to reset. Data shows the data's name
+      and rows, Views the name of the view you loaded, or "No view loaded". A dot marks a file's data
+      and unsaved changes.
+    - A row opens the button's own menu inside **More**, under "‹ Back" and the title "More › Views".
+      Its deeper levels add to the title, such as "More › Views › Save as". **Escape** or **Left**
+      goes back one level, from the button's menu to **More**, with the focus on its row.
     - The name of the view you loaded takes the room that is left on its line. The report shortens it
-      with "…", never to less than a few letters. A tap on it opens Views.
+      with "…", never to less than a few letters. A tap on it opens Views, in **More** while Views
+      is there. So does a tip that asks for Views.
 
-    ![More on a phone: Tips and help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-light.png#only-light)
-    ![More on a phone: Tips and help first, then Reset and New, empty report, then Views, with a line between the groups](../assets/screenshots/more-menu-dark.png#only-dark)
+    ![More on a phone: Tips and help first, then a line and the rows Start over and Views, each with its state on the right](../assets/screenshots/more-menu-light.png#only-light)
+    ![More on a phone: Tips and help first, then a line and the rows Start over and Views, each with its state on the right](../assets/screenshots/more-menu-dark.png#only-dark)
 
 ### A low report
 

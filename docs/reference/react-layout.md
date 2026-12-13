@@ -29,8 +29,9 @@ fits. Then each of them that the room left still holds comes back.
 
 - The report measures each button's room with the texts of the report's labels, in the font the
   toolbar is drawn in (`toolbarRoom`). A shorter language keeps more buttons.
-- "More" lists them below Help in groups (`MORE_GROUPS`): Start over's Reset and New as entries of
-  their own, then Data, then Views.
+- "More" lists them below Help as rows (`MORE_GROUPS`): Start over, then Data, then Views. Each row
+  shows the button's state and opens the button's own menu in a level of More, from the same
+  definition (`actions` in `toolbar.jsx`).
 - The report decides all this before the first paint.
 
 Measured in the playground with the sales data, in Chromium, the toolbar keeps these buttons.
