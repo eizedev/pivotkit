@@ -101,28 +101,54 @@ function measuredRoom(el, texts, alone) {
 }
 
 /**
+ * Whether the toolbar's parts overflow one line. A toolbar on two lines is measured without its class
+ * for that (pk-wrap), put back at once: nothing is drawn in between, and no part is rendered anew, so
+ * a button keeps its focus.
+ * @param {HTMLElement} el  the toolbar
+ */
+function overflowsOneLine(el) {
+    const wrapped = el.classList.contains("pk-wrap");
+    el.classList.remove("pk-wrap");
+    const over = el.scrollWidth > el.clientWidth + 1;
+    if (wrapped) {
+        el.classList.add("pk-wrap");
+    }
+    return over;
+}
+
+/**
  * Which entries of OVERFLOW_ORDER are in "More", and whether the help's button shows its "?" alone:
  * toolbarFit() of the toolbar's width and the room of its parts with the texts shown (measuredRoom);
  * the help's button short first, then more of the entries, in the order, only while the buttons
  * still do not fit (a font that came later, the name of a loaded view). Measured
  * again when the width or the texts change.
+ * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
+ * the texts (another language) waits until it closes, so an open menu keeps its button, its place
+ * and its focus. (A panel opened from "More" is not held: it closes when its button fits again.)
+ * `wrap`: everything that can move is in "More", the help's button is short, and the toolbar still
+ * does not fit on one line: two lines. The name of a loaded view keeps at least 4em, so a long name
+ * can force them. Always measured as one line (overflowsOneLine), so it changes only when the answer
+ * does.
  * @param {React.RefObject<HTMLElement | null>} ref
- * @param {string} key  changes when the buttons change (another language, another size)
+ * @param {string} key  changes when the room the parts take changes without the toolbar's width:
+ *   another language, another size, the name of a loaded view coming or going, a mark on More
  * @param {boolean} narrow  the report is narrow (the Fields button is in the toolbar)
  * @param {string[]} present  the entries of OVERFLOW_ORDER this toolbar has
  * @param {ReturnType<typeof toolbarTexts>} texts
  * @param {boolean} help  the help's button is in the toolbar
- * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
- * the texts (another language) waits until it closes, so an open menu keeps its button, its place
- * and its focus. (A panel opened from "More" is not held: it closes when its button fits again.)
- * @returns {{ hidden: string[], short: boolean }}
+ * @returns {{ hidden: string[], short: boolean, wrap: boolean }}
  */
 function useOverflow(ref, key, narrow, present, texts, help) {
     const [decided, setDecided] = useState(/** @type {{ hidden: string[], short: boolean }} */ ({ hidden: [], short: false }));
-    // how many more steps than decided, because the toolbar still does not fit: the help's button
-    // short first, then those shown, in the order
-    const [extra, setExtra] = useState(0);
+    // a new decision, each one counted: what was measured on the layout before it does not carry over
     const [measure, setMeasure] = useState(0);
+    // how many more steps than decided, because the toolbar still does not fit: the help's button
+    // short first, then those shown, in the order. They count only for the decision they were
+    // measured at, so a step measured in the same commit as a new decision never adds to it.
+    const [steps, setSteps] = useState({ at: 0, extra: 0 });
+    const extra = steps.at === measure ? steps.extra : 0;
+    // nothing left to move and one line still too narrow: two lines
+    const [wrap, setWrap] = useState(false);
     const [lastKey, setLastKey] = useState(key);
     const latest = useRef({ texts, present, help });
     // a decision that waits for an open menu to close
@@ -154,7 +180,6 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             const { texts: now, present: own, help: withHelp } = latest.current;
             const room = measuredRoom(el, now, alone) ?? TOOLBAR_ROOM;
             setDecided(toolbarFit(room === TOOLBAR_ROOM ? width / em : width, narrow, own, room, withHelp));
-            setExtra(0);
             setMeasure((m) => m + 1);
         };
         const ro = new ResizeObserver(([entry]) => {
@@ -189,26 +214,82 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     const more = shown.slice(0, Math.max(0, extra - shortStep));
     useIsoLayoutEffect(() => {
         const el = ref.current;
-        if (el && !isOpen(el) && el.scrollWidth > el.clientWidth + 1 && extra < shown.length + shortStep) {
-            setExtra(extra + 1);
+        if (!el || isOpen(el)) {
+            return;
+        }
+        const over = overflowsOneLine(el);
+        if (over && extra < shown.length + shortStep) {
+            setSteps({ at: measure, extra: extra + 1 });
+        } else {
+            setWrap(over);
         }
     }, [ref, extra, measure, key, shown.length, shortStep]);
-    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0) };
+    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0), wrap };
 }
 
 /**
  * The name of the view loaded, next to Views (before Export while Views is in "More"); it takes the
  * room left and is cut with "…"; a click opens Views (Save is one click more, also on a phone, where
- * Views is in "More"). With a mark while the view has unsaved changes.
- * @param {{ view: { name: string, changed: boolean }, labels: any, mark: (testId: string) => React.ReactNode, onOpen: () => void }} props
+ * Views is in "More"). With a mark while the view has unsaved changes. Its place differs on one line
+ * and on two, and the order to Tab through follows the order on screen: going to its other place it
+ * is drawn anew there (a key for each place), and takes its focus along (`focus`, useViewNameAt).
+ * @param {{ view: { name: string, changed: boolean }, labels: any, mark: (testId: string) => React.ReactNode, onOpen: () => void, focus: { current: boolean } }} props
  */
-function ViewName({ view, labels, mark, onOpen }) {
+function ViewName({ view, labels, mark, onOpen, focus }) {
+    const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
+    useIsoLayoutEffect(() => {
+        if (focus.current) {
+            button.current?.focus({ preventScroll: true });
+        }
+        // runs before the button leaves the page, while it still has the focus
+        return () => {
+            focus.current = activeIn(button.current) === button.current;
+        };
+    }, [focus]);
     return (
-        <button type="button" className="pk-view-name" aria-haspopup="dialog" title={view.changed ? `${view.name} (${labels.unsavedChanges})` : view.name} onClick={onOpen} data-testid="view-name">
+        <button ref={button} type="button" className="pk-view-name" aria-haspopup="dialog" title={view.changed ? `${view.name} (${labels.unsavedChanges})` : view.name} onClick={onOpen} data-testid="view-name">
             <span className="pk-view-name-text">{view.name}</span>
             {view.changed ? mark("view-changed") : null}
         </button>
     );
+}
+
+/**
+ * What changes the room the toolbar's parts take without changing its width (useOverflow's `key`):
+ * one named part per input.
+ * @param {{ labels: any, size: string, present: string[], help: { inToolbar: boolean }, loadedView: { changed: boolean } | null | undefined, data: { loaded?: boolean } | null | undefined }} parts
+ */
+function roomKeyOf({ labels, size, present, help, loadedView, data }) {
+    return JSON.stringify({
+        lang: labels.lang,
+        texts: [labels.undo, labels.more, labels.helpButton],
+        size,
+        present,
+        helpInToolbar: help.inToolbar,
+        // the name of a loaded view keeps at least 4em
+        name: Boolean(loadedView),
+        // a mark widens More: unsaved changes while Views is in More, a file's data while Data is. Both
+        // flags count, as whether their button is in More is what this key decides again
+        changed: Boolean(loadedView?.changed),
+        loaded: Boolean(data?.loaded)
+    });
+}
+
+/**
+ * Puts the name of the loaded view into the toolbar: once in its place on one line, once in its place
+ * on two lines, each with a key of its own. When the toolbar switches, the name leaves one place and
+ * comes into the other in the same render. If it had the focus, it gets it back in its new place.
+ * The flag that carries the focus is cleared after every render, so it never reaches a later one.
+ * @param {{ name: string, changed: boolean } | null | undefined} view
+ * @param {{ labels: any, mark: (testId: string) => React.ReactNode, onOpen: () => void }} props
+ * @returns {(place: string) => React.ReactNode}  the name for a place ("name-line", "name-wrap"), or nothing without a loaded view
+ */
+function useViewNameAt(view, props) {
+    const focus = useRef(false);
+    useIsoLayoutEffect(() => {
+        focus.current = false;
+    });
+    return (/** @type {string} */ place) => (view ? <ViewName key={place} view={view} focus={focus} {...props} /> : null);
 }
 
 /**
@@ -288,7 +369,7 @@ export function Toolbar(props) {
     // the entries of OVERFLOW_ORDER this toolbar has (no Data button without allowImport: its place costs nothing)
     const present = OVERFLOW_ORDER.filter((id) => ORDER.includes(id));
     const help = props.help;
-    const fit = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${labels.helpButton}:${size}:${present.join()}:${help.inToolbar}`, size === "narrow", present, texts, help.inToolbar);
+    const fit = useOverflow(bar, roomKeyOf({ labels, size, present, help, loadedView, data }), size === "narrow", present, texts, help.inToolbar);
     const hidden = new Set(fit.hidden);
     const helpCtx = { props, bar, more, hidden, mod };
     // a panel opened from "More" closes when its own button is back in the toolbar
@@ -324,10 +405,10 @@ export function Toolbar(props) {
         </span>
     );
     const changedMark = (testId) => dot(testId, labels.unsavedChanges);
-    const name = loadedView ? <ViewName key="name" view={loadedView} labels={labels} mark={changedMark} onOpen={() => (hidden.has("views") ? setPanel("views") : viewsButton.current?.click())} /> : null;
+    const nameAt = useViewNameAt(loadedView, { labels, mark: changedMark, onOpen: () => (hidden.has("views") ? setPanel("views") : viewsButton.current?.click()) });
     const end = buttons("end");
     const at = hidden.has("views") ? end.length : end.length - 1;
-    const wrap = hidden.size > 0 && hidden.size >= present.length;
+    const wrap = fit.wrap;
     // More, below Help: what moved, in its groups, a rule between them (Start over's group named for a screen reader).
     // These are the toolbar's own entries (Option), not topics of More's LevelMenu: each is defined once
     // with its button (`actions`), and an entry carries a mark a topic's choice has no place for (the dot
@@ -359,7 +440,7 @@ export function Toolbar(props) {
             {buttons("history")}
             <span className="pk-grow" />
             {end.slice(0, at)}
-            {wrap ? null : name}
+            {wrap ? null : nameAt("name-line")}
             {end.slice(at)}
             {/* a dialog, not a menu: Tab reaches the "i" of each format; it loads with the menus */}
             <MenuButton label={labels.exportLabel} icon="download" text={labels.exportLabel} role="dialog" align="end" testId="export">
@@ -372,7 +453,7 @@ export function Toolbar(props) {
             {help.inToolbar ? <HelpButton labels={labels} short={fit.short} ctx={helpCtx} /> : null}
             <HelpLater ctx={helpCtx} />
             {/* a toolbar in two lines (a phone): the name last, in the room left on its line */}
-            {wrap ? name : null}
+            {wrap ? nameAt("name-wrap") : null}
             {panel ? (
                 <Popover open anchor={more} onClose={closePanel} label={panel === "views" ? labels.views : labels.data} role="dialog" align="end">
                     {panels[panel](closePanel)}

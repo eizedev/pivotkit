@@ -875,9 +875,15 @@
     min-width: 0;
 }
 
-/* everything that can go into "More" is there and it still does not fit: two lines */
+/* everything that can go into "More" is there and one line still does not hold the rest (useOverflow
+   in toolbar.jsx): two lines. The spacer goes, and the name of a loaded view comes last (toolbar.jsx),
+   in the room left on its line */
 .pk-toolbar.pk-wrap {
     flex-wrap: wrap;
+}
+
+.pk-toolbar.pk-wrap .pk-grow {
+    display: none;
 }
 
 .pk-toolbar > * {
@@ -4105,6 +4111,12 @@
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
+@media (forced-colors: none) {
+    .pk-root [data-pk-guided]:focus-visible {
+        outline: none;
+    }
+}
+
 /* the same ring over an element of the host page that an own question's "Show me" marks
    (help-guide.jsx): the report's styles do not reach the page, so it is drawn in the report's layer */
 .pk-guide-ring {
@@ -4850,10 +4862,6 @@
         outline: var(--pk-guide-width) solid Highlight;
         outline-offset: calc(-1 * var(--pk-guide-width));
     }
-}
-
-.pk-toolbar.pk-wrap .pk-grow {
-    display: none;
 }
 
 .pk-search input:focus-visible {
