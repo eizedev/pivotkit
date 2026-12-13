@@ -15,7 +15,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
-- Bundles pivotkit-core 0.14.1 and pivotkit-react 0.17.0. pivotkit-report 0.10.0 stays.
+- Bundles pivotkit-core 0.15.0, pivotkit-react 0.17.0 and pivotkit-report 0.11.0.
+- **Breaking:** a text field of month or day names is in calendar order when it is placed on Rows or
+  Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - **Breaking:** Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - **Breaking:** a chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
@@ -24,20 +26,27 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   of its own. See pivotkit-react's changelog ([#1292](https://github.com/eizedev/pivotkit/issues/1292)).
 - **Breaking:** Download view names the file after a loaded file without its extension: `quarter.csv` gives
   `quarter.pivotkit.json`. See pivotkit-react's changelog ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
-- The first load's size budget is 171.5 KiB gzip (was 170.6 KiB), as CI measures it with all
-  changes of this release. The status notes' live regions brought it just over 170.6 KiB
-  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)). The touch screen's hint in the Fields
-  drawer added about 0.1 KiB ([#1291](https://github.com/eizedev/pivotkit/issues/1291)). The zones'
-  wait before they fold brought it just over 170.9 KiB
-  ([#1289](https://github.com/eizedev/pivotkit/issues/1289)). A chip in Filters that names what it
-  keeps added about 0.4 KiB, to 171.4 KiB ([#1299](https://github.com/eizedev/pivotkit/issues/1299)).
-- The menus group's size budget is 63.9 KiB gzip (was 63.8 KiB): CI measured it just over 63.8 KiB
-  with the download's name without the loaded file's extension
-  ([#1389](https://github.com/eizedev/pivotkit/issues/1389)).
-- The drag and drop group's size budget is 32.7 KiB gzip (was 32.1 KiB), as CI measures it. A touch
-  drag's own edges for scrolling brought it just over 32.3 KiB
-  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)). The focus that stays on a dropped chip
-  brought it to 32.6 KiB ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
+  pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
+- The first load's size budget is 172.2 KiB gzip (was 170.6 KiB). It rose in five steps,
+  each just above what CI measured: 170.7 KiB for the status notes' live regions
+  ([#1292](https://github.com/eizedev/pivotkit/issues/1292)), 170.8 KiB for the touch screen's hint
+  in the Fields drawer ([#1291](https://github.com/eizedev/pivotkit/issues/1291)), 171.0 KiB for the
+  zones' wait before they fold ([#1289](https://github.com/eizedev/pivotkit/issues/1289)),
+  171.5 KiB for a chip in Filters that names what it keeps
+  ([#1299](https://github.com/eizedev/pivotkit/issues/1299)), and 172.2 KiB, measured at 172.1 KiB,
+  for the calendar order of month and day names, whose name tables load with `encode()`, and its
+  "Calendar order" texts ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- The menus group's size budget is 64.1 KiB gzip (was 63.8 KiB). CI measured it just over 63.8 KiB
+  with the download's name without the loaded file's extension, so the budget became 63.9 KiB
+  ([#1389](https://github.com/eizedev/pivotkit/issues/1389)), and just over 64 KiB with the calendar
+  order in the field's menu ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- The drag and drop group's size budget is 32.7 KiB gzip (was 32.1 KiB). CI measured a touch drag's
+  own edges for scrolling just over 32.3 KiB, so the budget became 32.4 KiB
+  ([#1290](https://github.com/eizedev/pivotkit/issues/1290)), and 32.6 KiB with the focus that stays
+  on a dropped chip ([#1288](https://github.com/eizedev/pivotkit/issues/1288)).
+- The size budget of a language's first texts (German) is 6.4 KiB gzip (was 6.3 KiB):
+  "Kalenderreihenfolge" brings them just over 6.3 KiB ([#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ### Fixed
 

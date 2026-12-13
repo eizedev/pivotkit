@@ -10,8 +10,8 @@ import { join } from "node:path";
 import { outputMeans, whyNot } from "../src/context.js";
 import { prune } from "../src/present.js";
 import { makeRoom, outputErrorOf } from "../src/output.js";
-import { checkConfig } from "pivotkit-server";
-import { BY_REGION, call, factsOf, restServer, workspace, runBin, tempDir } from "./helpers.js";
+import { callerOf, checkConfig, createContext, present } from "pivotkit-server";
+import { BY_REGION, SALES_CSV, call, factsOf, restServer, workspace, runBin, tempDir } from "./helpers.js";
 
 /** The reports and drafts pivotkit wrote into a directory (by the mark in their names). */
 const reports = (dir) => readdirSync(dir).filter((n) => /\.pivotkit-out\.(xlsx|html|csv|json|svg|report\.json)$/i.test(n));
@@ -212,6 +212,36 @@ test("output.draftMaxAgeDays: drafts that still wait go after that many days, al
     assert.equal(check.status, 1, check.stdout);
     assert.match(factsOf(check.stdout), /PROBLEM: output\.draftMaxAgeDays in a directory that holds the configuration or a source, template or token file; give the reports a directory of their own -> the server does not start/);
     await assert.rejects(restServer({ sources: { sales: { file: "data/sales.csv" } }, output: { dir: "data", draftMaxAgeDays: 7 }, baseDir: kept }), /output\.dir: is the configuration's directory or holds a source, template or token file, which output\.draftMaxAgeDays could delete/);
+});
+
+test("a report without a name is named after its data: a file: path's name without its extension, an operator source's title and a request's data name with their dots (#1393)", async () => {
+    const dir = workspace({ "sales.csv": SALES_CSV, "quarter.csv": SALES_CSV, "報告.csv": SALES_CSV, "数据.csv": SALES_CSV, "notes.backup2024x.csv": SALES_CSV });
+    const options = { sources: { orders: { file: "data/sales.csv", title: "orders.v2", policy: { default: "show" } } }, files: { allowDirs: ["data"], policy: { default: "show" } }, output: { dir: "out" }, baseDir: dir };
+    const context = await createContext({ log: "off", ...options });
+    try {
+        const nameOf = async (input) => (await present(context, "render_view", { view: BY_REGION, format: "csv", ...input }, callerOf("none", undefined))).result.output.name;
+        assert.equal(await nameOf({ source: "file:quarter.csv" }), "quarter.pivotkit-out.csv");
+        assert.equal(await nameOf({ source: "orders" }), "orders.v2.pivotkit-out.csv");
+        assert.equal(await nameOf({ source: "inline:", data: { name: "Tickets.v2", columns: ["Region", "Sales"], rows: [["North", 1]], rowCount: 1 } }), "tickets.v2.pivotkit-out.csv");
+        // only the last part goes: one longer than 8 characters is no extension
+        assert.equal(await nameOf({ source: "file:notes.backup2024x.csv" }), "notes.backup2024x.pivotkit-out.csv");
+        // a name in another script: its slug is hashed, so two such names stay two files
+        const [report, data] = [await nameOf({ source: "file:報告.csv" }), await nameOf({ source: "file:数据.csv" })];
+        assert.match(report, /^report-[0-9a-f]{8}\.pivotkit-out\.csv$/);
+        assert.match(data, /^report-[0-9a-f]{8}\.pivotkit-out\.csv$/);
+        assert.notEqual(report, data);
+    } finally {
+        await context.close();
+    }
+    // REST reads no file: paths; its file route keeps a name's own characters, here a source's title
+    const server = await restServer({ sources: { report: { file: "data/sales.csv", title: "報告", policy: { default: "show", results: true } } }, baseDir: dir });
+    try {
+        const got = await call(`${server.api}/views/render/file`, { body: { source: "report", view: BY_REGION, format: "csv" } });
+        assert.equal(got.status, 200, JSON.stringify(got.data));
+        assert.equal(got.headers.get("content-disposition"), `attachment; filename="__.csv"; filename*=UTF-8''${encodeURIComponent("報告.csv")}`);
+    } finally {
+        await server.close();
+    }
 });
 
 test("the file count holds when many reports are written at once", async () => {

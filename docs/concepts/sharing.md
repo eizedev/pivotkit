@@ -27,7 +27,8 @@ them and what people see while a view loads. For the host:
 - **Copy link** shows only with `shareLink` ([Links](#links-for-developers)).
 - **Download view** names the file `<name>.pivotkit.json`. The name is the view's name, else
   for a loaded file its name without its extension (core's `withoutExtension`), for the host's data
-  `source.name`, else `fileName`. Without any of them the file is `pivot.pivotkit.json`. Download view passes
+  `source.name`, else `fileName`. A loaded file's name that leaves no slug (`報告.csv`, core's
+  `sluggable`) goes straight to `fileName`. Without any of them the file is `pivot.pivotkit.json`. Download view passes
   `onExport` (`"json"`) first.
 - **Open view file…** caps the text at 1,000,000 characters and a file at 1,000,000 bytes before it
   parses them. It reads a view file, a bare view's JSON or a link, and normalizes what it gets against

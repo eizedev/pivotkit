@@ -13,7 +13,7 @@ import { fill, plural } from "./labels.js";
 import { dateRangeText, dateDisplayLocale } from "./date-context.js";
 import { calendarDays, groupHint, groupStats } from "./group-context.js";
 import { columnText, groupingName, refLabel, relativeText, sortGlyph, sortText, valueLabels } from "./names.js";
-import { ZONES, dateSpan, filterZoneFields, filtersOf, groupField, groupingOf, hiddenAfter, isFiltered, moveField, numericResult, reorder, sameRef, setSort, sortEntry, sortOf, sourceOf } from "./view-ops.js";
+import { ZONES, dateSpan, filterZoneFields, filtersOf, groupField, groupingOf, hiddenAfter, isFiltered, moveField, numericResult, ownOrderOf, reorder, sameRef, setSort, shownSort, sortEntry, sortOf, sourceOf } from "./view-ops.js";
 import { CHART_TYPES, SLICE_TYPES } from "./chart-types.js";
 import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind, setQuickRange, setRule, setTopFilter, totalNoEffect, updateValue, withMeasure } from "./menu-ops.js";
 
@@ -111,21 +111,99 @@ function moveTopic(view, zone, index, count, labels, name, type, defaults) {
 
 /**
  * Default order: back to the order of a new view from any sort, by a column too (#917), as Reset
- * filter does for the filter. That order has no sort entry (A to Z, oldest first), or it is the
- * host's order, which comes back without one (withHostOrders). Greyed out while the field sorts so.
- * @param {any} view @param {string} field @param {string} name the field's name in the note
- * @param {any} sort the field's sort entry, if any
- * @param {boolean} hosted the host gives the field an order: `hostOrder` (fieldDefaults.order)
- * @param {any[]} hostOrder
- * @param {any} labels
+ * filter does for the filter. That order has no sort entry (A to Z, oldest first, or the calendar
+ * order of month or day names), or it is the host's order, which comes back without one
+ * (withHostOrders). Greyed out while the field sorts so.
+ * `name`: the field's name in the note; `sort`: the field's sort entry, if any; `own`: the field's own
+ * order (ownOrderOf); `hostOrder`: the host's order (fieldDefaults.order) when `own` is "host".
+ * @param {{ view: any, field: string, name: string, sort: any, own: import("./view-ops.js").OwnOrder, hostOrder?: any[], labels: any }} options
  * @returns {Topic}
  */
-function defaultOrderTopic(view, field, name, sort, hosted, hostOrder, labels) {
+function defaultOrderTopic({ view, field, name, sort, own, hostOrder = [], labels }) {
     // a custom order's items may have taken the field's type: compared entry by entry, as text
     const isHostOrder = () => sort.by === "custom" && sort.order === "asc" && sort.items.length === hostOrder.length && sort.items.every((x, i) => String(x) === String(hostOrder[i]));
-    const isDefault = !sort || (hosted ? isHostOrder() : sort.by === "label" && sort.order === "asc");
+    const isDefault = !sort || (own === "host" ? isHostOrder() : own !== "calendar" && sort.by === "label" && sort.order === "asc");
     const choice = { id: "sort-default", text: labels.sortDefault, icon: "reset", keywords: labels.sortDefaultKeywords, disabled: isDefault, reason: isDefault ? labels.sortIsDefault : undefined, change: () => ({ view: setSort(view, field, null), note: { step: "sortDefault", field: name } }) };
     return { id: "sortDefault", title: labels.sortOrder, kind: "inline", groups: [{ choices: [choice] }] };
+}
+
+/**
+ * The orders a field's menu offers: its own order (`own`, ownOrderOf), the host's order when that is
+ * it (`hostOrder`, fieldDefaults.order), and the items of "Custom order" (`customItems`: the view's
+ * custom order, else the host's). Month or day names without the host's order are "calendar":
+ * pivotkit-core sorts them in calendar order while the field has no entry, so that order is
+ * "Calendar order" with no entry, and A to Z an entry. A grouped field has items of its own.
+ * @param {any} view @param {string} field @param {any} sort the field's sort entry, if any
+ * @param {((field: string) => any) | undefined} defaultsOf @param {any} encoded
+ */
+function ordersOf(view, field, sort, defaultsOf, encoded) {
+    const own = ownOrderOf(view, field, encoded, defaultsOf?.(field)?.order);
+    const hostOrder = own === "host" ? defaultsOf?.(field)?.order : undefined;
+    const customItems = sort?.by === "custom" ? sort.items : hostOrder ?? null;
+    return { own, hostOrder, customItems };
+}
+
+/**
+ * The sort topics of a field's menu on Rows or Columns: sort by label (side by side), sort by a value
+ * or in a custom order, Default order.
+ * @returns {Topic[]}
+ */
+function sortTopics({ view, field, name, date, types, labels, locale, defaultsOf, encoded, limits }) {
+    const sort = sortOf(view, field);
+    // the values a sort can go by (one the view no longer shows stays a choice while it sorts)
+    const measures = withMeasure(measureChoices(view, (f) => types.get(f.toLowerCase())), sort?.by === "value" ? sort.value : null);
+    const { own, hostOrder, customItems } = ordersOf(view, field, sort, defaultsOf, encoded);
+    const calendar = own === "calendar";
+    // the menu's choices sort by the whole row: none is checked while one column decides (#70)
+    const isSort = (by, order, ref) => (sort ? sort.by === by && sort.order === order && (by !== "value" || (sameRef(sort.value, ref) && !sort.column)) : by === (calendar ? "custom" : "label") && order === "asc");
+    /** @returns {Choice} */
+    const sortChoice = (id, text, by, order, ref, icon) => ({
+        id: `sort-${id}`,
+        text,
+        icon,
+        checked: isSort(by, order, ref),
+        change: () => {
+            // the calendar stands for "Calendar order" only while the view stores no items of its own
+            const toCalendar = calendar && by === "custom" && order === "asc" && sort?.by !== "custom";
+            const spec = toCalendar ? null : by === "value" ? { by, order, value: ref } : by === "custom" ? { by, order, items: [...customItems] } : { by, order };
+            return { view: setSort(view, field, spec && sortEntry(spec, own)), note: { step: "sort", field: name } };
+        }
+    });
+    const byValue = measures.flatMap((m, i) => {
+        const value = refLabel(view, m, labels);
+        // every sort choice and topic: the glyph of the chip and the table's header for its order (#1087)
+        return [
+            sortChoice(`value-desc-${i}`, fill(labels.sortValueDesc, { value }), "value", "desc", m, sortGlyph({ by: "value", order: "desc" })),
+            sortChoice(`value-asc-${i}`, fill(labels.sortValueAsc, { value }), "value", "asc", m, sortGlyph({ by: "value", order: "asc" }))
+        ];
+    });
+    // one value with its two choices stays inline; the calendar order (a field's default, as A to Z
+    // is) does not push the value's choices a level deeper, a custom order does
+    const inline = byValue.length + (customItems ? 2 : 0) <= 2;
+    // the calendar order reversed would store today's items, which a later month would not join
+    if (customItems || calendar) {
+        byValue.push(sortChoice("custom", calendar && !customItems ? labels.sortCalendar : labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })));
+    }
+    if (customItems) {
+        byValue.push(sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, sortGlyph({ by: "custom", order: "desc" })));
+    }
+    const shown = shownSort(view, field, calendar ? own : null);
+    const otherSort = shown && shown.by !== "label" ? sortText(view, shown, labels, shown.column && encoded ? columnText(view, shown.column, encoded, labels, locale, limits) : undefined) : null;
+    return [
+        {
+            id: "sort",
+            title: labels.sort,
+            kind: "segmented",
+            icon: sortGlyph({ by: "label", order: "asc" }),
+            // a sort by a value (or a custom order) is said here too: the segments then show none
+            state: otherSort,
+            changed: Boolean(otherSort),
+            groups: [{ choices: [sortChoice("label-asc", date ? labels.sortOldestShort : labels.sortLabelAsc, "label", "asc", null), sortChoice("label-desc", date ? labels.sortNewestShort : labels.sortLabelDesc, "label", "desc", null)] }]
+        },
+        // one value: largest and smallest first right here; more: a level of their own
+        { id: "sortValue", title: labels.sortByValue, kind: inline ? "inline" : "menu", icon: sortGlyph({ by: "value", order: "desc" }), state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
+        defaultOrderTopic({ view, field, name, sort, own, hostOrder, labels })
+    ];
 }
 
 /**
@@ -143,58 +221,10 @@ export function axisTopics({ view, zone, index, field, types, labels, locale, st
     const sourceType = types.get(source.toLowerCase());
     const date = sourceType === "date";
     const grouping = groupingOf(view, field);
-    const sort = sortOf(view, field);
     const number = (x) => x.toLocaleString(locale, { maximumFractionDigits: 6 });
-    // the values a sort can go by (one the view no longer shows stays a choice while it sorts)
-    const measures = withMeasure(measureChoices(view, (f) => types.get(f.toLowerCase())), sort?.by === "value" ? sort.value : null);
-    // the custom order of the view, else the host's for the field (fieldDefaults.order); a grouped
-    // field has items of its own
-    const hostOrder = source === field ? defaultsOf?.(source)?.order : undefined;
-    const hosted = Array.isArray(hostOrder) && hostOrder.length > 0;
-    const customItems = sort?.by === "custom" ? sort.items : hosted ? hostOrder : null;
-    // the menu's choices sort by the whole row: none is checked while one column decides (#70)
-    const isSort = (by, order, ref) => (sort ? sort.by === by && sort.order === order && (by !== "value" || (sameRef(sort.value, ref) && !sort.column)) : by === "label" && order === "asc");
-    /** @returns {Choice} */
-    const sortChoice = (id, text, by, order, ref, icon) => ({
-        id: `sort-${id}`,
-        text,
-        icon,
-        checked: isSort(by, order, ref),
-        change: () => {
-            const spec = by === "value" ? { by, order, value: ref } : by === "custom" ? { by, order, items: [...customItems] } : { by, order };
-            return { view: setSort(view, field, sortEntry(spec, hosted)), note: { step: "sort", field: name } };
-        }
-    });
-    const byValue = measures.flatMap((m, i) => {
-        const value = refLabel(view, m, labels);
-        // every sort choice and topic: the glyph of the chip and the table's header for its order (#1087)
-        return [
-            sortChoice(`value-desc-${i}`, fill(labels.sortValueDesc, { value }), "value", "desc", m, sortGlyph({ by: "value", order: "desc" })),
-            sortChoice(`value-asc-${i}`, fill(labels.sortValueAsc, { value }), "value", "asc", m, sortGlyph({ by: "value", order: "asc" }))
-        ];
-    });
-    if (customItems) {
-        byValue.push(
-            sortChoice("custom", labels.sortCustom, "custom", "asc", null, sortGlyph({ by: "custom", order: "asc" })),
-            sortChoice("custom-desc", labels.sortCustomDesc, "custom", "desc", null, sortGlyph({ by: "custom", order: "desc" }))
-        );
-    }
-    const otherSort = sort && sort.by !== "label" ? sortText(view, sort, labels, sort.column && encoded ? columnText(view, sort.column, encoded, labels, locale, limits) : undefined) : null;
     /** @type {Topic[]} */
     const topics = [
-        {
-            id: "sort",
-            title: labels.sort,
-            kind: "segmented",
-            icon: sortGlyph({ by: "label", order: "asc" }),
-            // a sort by a value (or a custom order) is said here too: the segments then show none
-            state: otherSort,
-            changed: Boolean(otherSort),
-            groups: [{ choices: [sortChoice("label-asc", date ? labels.sortOldestShort : labels.sortLabelAsc, "label", "asc", null), sortChoice("label-desc", date ? labels.sortNewestShort : labels.sortLabelDesc, "label", "desc", null)] }]
-        },
-        // one value: largest and smallest first right here; more: a level of their own
-        { id: "sortValue", title: labels.sortByValue, kind: byValue.length <= 2 ? "inline" : "menu", icon: sortGlyph({ by: "value", order: "desc" }), state: otherSort, changed: Boolean(otherSort), groups: [{ choices: byValue }] },
-        defaultOrderTopic(view, field, name, sort, hosted, hostOrder, labels),
+        ...sortTopics({ view, field, name, date, types, labels, locale, defaultsOf, encoded, limits }),
         filterTopic({ view, field, labels, locale, state, encoded })
     ];
     if (date) {

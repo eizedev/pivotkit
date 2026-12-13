@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h3 align="center">The pivot report people build themselves.<br>Your apps, scripts and AI clients reuse it.</h3>
+<h3 align="center">The pivot report people build themselves,<br>and your apps, scripts and AI clients reuse it.</h3>
 
 <p align="center">pivotkit looks good, handles a million rows in the browser, and people get started
 without reading a manual first. Put it into the app you have, open it filtered from your dashboards, and let your

@@ -123,18 +123,26 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ### From 0.16.1 to 0.17.0 { #from-0-16-1 }
 
-A minor round: pivotkit-react and pivotkit-element 0.17.0, pivotkit-core 0.14.1 and pivotkit-server
-0.10.2. The other packages stay. The table lists the changes that need an action. The packages'
-changelogs mark them **Breaking** and list the fixes.
+Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
+pivotkit-element from 0.16 to 0.17, pivotkit-core from 0.14 to 0.15, pivotkit-server, pivotkit-mcp
+and pivotkit-cli from 0.10 to 0.11, pivotkit-xlsx from 0.11 to 0.12, pivotkit-report from 0.10 to
+0.11 and pivotkit-node from 0.5 to 0.6. The table lists the changes that need an action. The
+packages' changelogs mark them **Breaking** and list the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| pivotkit-react 0.17.0 needs pivotkit-core 0.14.1: its menus import `withoutExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.14.1 together with pivotkit-react 0.17.0; else every menu says "This menu could not be loaded." |
-| pivotkit-server 0.10.2 takes pivotkit-element 0.17.0 for the [viewer page](../reference/records.md#records-viewer). Server 0.10.1 asks for 0.16, so npm refuses pivotkit-element 0.17.0 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.10.2 pivotkit-element@0.17.0` |
-| New and changed texts: a chip in Filters names what it keeps ("Year: 2025", "Country: 4 of 15", "Year: all", `filterKept` and `filterKeptAll`), the Fields drawer on a touch screen says how a finger drags (`fieldsTouchHint`), and a chart that cannot load says so (`chartFailed`) | your tests select the default texts, or your `labels` give a language of your own | match the new texts; translate the new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.17.0: core 0.15.0, report 0.11.0, xlsx 0.12.0 |
+| pivotkit-react 0.17.0 needs pivotkit-core 0.15.0: its menus import `withoutExtension` and `sluggable` | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.15.0 together with pivotkit-react 0.17.0; else every menu says "This menu could not be loaded." |
+| pivotkit-mcp 0.11 needs pivotkit-server 0.11 | you run pivotkit-server and pivotkit-mcp | [update both in one command](#update-global) |
+| pivotkit-server 0.11.0 takes pivotkit-element 0.17.0 for the [viewer page](../reference/records.md#records-viewer). Server 0.10.1 asks for 0.16, so npm refuses pivotkit-element 0.17.0 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.11.0 pivotkit-element@0.17.0` |
+| A text field whose items are all month names or all day names, English or German, sorts in calendar order when the view does not sort it: "Jan, Feb, Mar" instead of "Feb, Jan, Mar". `encode()` gives the field the order as `order` in `schema.fields` ([month and day names](../concepts/filters.md#calendar-order)) | your data has such a field on Rows or Columns, and a CLI run, a server or MCP answer, an export or a test expects its A to Z order | to keep A to Z, give the field a sort in the view: `{ "field": "Month", "by": "label" }` |
+| Such a field has a new key in `schema.fields`: `order`, its items in calendar order ([`encode`](../reference/core.md#encoderows-options)) | your code or a test compares `schema.fields` with a fixed value | expect the `order` key on month and day name fields |
+| New and changed texts: a chip in Filters names what it keeps ("Year: 2025", "Country: 4 of 15", "Year: all", `filterKept` and `filterKeptAll`), the Fields drawer on a touch screen says how a finger drags (`fieldsTouchHint`), a chart that cannot load says so (`chartFailed`), and a field in calendar order says **Calendar order** (`sortCalendar` and `stateCalendar`) | your tests select the default texts, or your `labels` give a language of your own | match the new texts; translate the new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
 | The status notes are no live region any more: the newest note's text is read from a hidden `role="status"` of its own, an error's from a hidden `role="alert"` | your tests find a note through `role="status"` or `role="alert"` on the notes | find the note by its text, or read the announcement from those regions: they fill 100 ms after the note and empty after 8 seconds, so wait for the text |
 | Download view names the file after a loaded file without its extension: `quarter.csv` gives `quarter.pivotkit.json`, not `quarter-csv.pivotkit.json` | your tests or scripts expect the old file name | match the new name |
 | Top N, set on a field still in its default order, also sorts the items it keeps by the value it ranks by, and the view stores that sort | your tests or code read the view or the items' order after Top N is set | expect the sort, largest first |
+| pivotkit-report's `render_view` drops an extension from the data's name only where `data()` returns `nameIsFile: true`. Data sent in a request keeps its name's dots (`Tickets.v2`) | your own front end runs pivotkit-report's operations and names the data by its file | return `nameIsFile: true` with such a name |
+| pivotkit-server names a report without a `name` or `title` after a source's title or the sent data's name with its dots: a source titled `orders.v2` gives `orders.v2.pivotkit-out.csv` (was `orders.pivotkit-out.csv`), data sent as `sales.csv` gives `sales.csv.pivotkit-out.csv` (was `sales`). A `file:` path still drops its extension | a script or link expects a report's old file name in the output directory | pass `name` with the render, or read the name from the answer's `output.name` |
 
 ### From 0.16.0 to 0.16.1 { #from-0-16-0 }
 

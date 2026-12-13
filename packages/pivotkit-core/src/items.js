@@ -25,9 +25,10 @@ import { normalize } from "./view.js";
  */
 
 /**
- * The values of a field in the order the table sorts them by label (blank last), each with its row
- * count over all rows of the data. At most `limits.items` values are listed (`truncated` says when
- * there are more), the number a filter can name.
+ * The values of a field in the order the table sorts them by label (blank last), A to Z also where
+ * the table shows a calendar order (Column.order, #1297), each with its row count over all rows of
+ * the data. At most `limits.items` values are listed (`truncated` says when there are more), the
+ * number a filter can name.
  * @param {import("./encode.js").Encoded} data  from encode()
  * @param {string} field  a column of the data or a derived field of `options.view`
  * @param {object} [options]

@@ -24,7 +24,7 @@ import { fill } from "./labels.js";
 import { MenuButton } from "./popover.jsx";
 import { useFits } from "./use-fits.js";
 import { useSaid } from "./use-said.js";
-import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, removeAt, selectedItems, sortOf, sourceOf } from "./view-ops.js";
+import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange, ownOrderOf, removeAt, selectedItems, shownSort, sourceOf } from "./view-ops.js";
 
 /**
  * What is set on a field: its item filter as "shown of total" with the labels of the items kept when
@@ -37,8 +37,10 @@ import { ZONES, dateSpan, filterZoneFields, filtersOf, isEmptyPick, numberRange,
  * @param {string} locale
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} sourceType  the type of the field's source (a grouped date is a date)
+ * @param {Partial<import("pivotkit-core").Limits> | undefined} limits  the host's (LimitsContext)
+ * @param {unknown[]} [hostOrder]  the host's order of the field (fieldDefaults.order), for ownOrderOf
  */
-function fieldState(view, field, encoded, locale, labels, sourceType, limits) {
+function fieldState(view, field, encoded, locale, labels, sourceType, limits, hostOrder) {
     const items = filtersOf(view, field, ["in"]).filter((f) => !isEmptyPick(f));
     const compared = filtersOf(view, field, ["compare"]);
     // the items' labels: for "3 of 12", and a grouping's key in words ("from Mar 2025")
@@ -57,7 +59,8 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits) {
     const rules = filtersOf(view, field, ["relative", "compare", "text"]).map((f) => itemRuleText(f, labels, locale, { timeZone: encoded.timeZone, date, labelOf, span, weekStart: view.formatting?.weekStart }));
     const top = filtersOf(view, field, ["top"])[0] ?? null;
     const condition = filtersOf(view, field, ["value"])[0] ?? null;
-    const sort = sortOf(view, field);
+    // without an entry, the field's own order: month or day names in calendar order
+    const sort = shownSort(view, field, ownOrderOf(view, field, encoded, hostOrder));
     // a sort by one column says which, as the table names it (#70)
     const sortColumn = sort?.column ? columnText(view, sort.column, encoded, labels, locale, limits) : undefined;
     // `picked`: the field has a pick, counted in `summary` unless its items are over the limits
@@ -419,11 +422,11 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
         const map = new Map();
         for (const zone of ["filters", "cols", "rows"]) {
             for (const e of entries[zone]) {
-                map.set(e.field, fieldState(view, e.field, encoded, locale, labels, e.type, limits));
+                map.set(e.field, fieldState(view, e.field, encoded, locale, labels, e.type, limits, defaultsOf?.(e.field)?.order));
             }
         }
         return map;
-    }, [entries, view, encoded, locale, labels, limits]);
+    }, [entries, view, encoded, locale, labels, limits, defaultsOf]);
     // the numbers of a field, for the range form of its menu
     const rangeOf = useCallback((field) => numberRange(encoded, field), [encoded]);
     const root = useRef(/** @type {HTMLDivElement | null} */ (null));

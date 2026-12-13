@@ -18,7 +18,7 @@
     "custom-element",
     "reporting",
     "echarts",
-    "self-service-bi",
+    "data-analysis",
     "pivot-grid",
     "pivottable",
     "angular",
@@ -66,9 +66,9 @@
   "devDependencies": {
     "@dnd-kit/dom": "0.5.3",
     "echarts": "6.1.0",
-    "pivotkit-core": "0.14.1",
+    "pivotkit-core": "0.15.0",
     "pivotkit-react": "0.17.0",
-    "pivotkit-report": "0.10.0",
+    "pivotkit-report": "0.11.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

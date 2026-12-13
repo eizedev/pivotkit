@@ -277,8 +277,14 @@ also have `details`:
 - `retryable`
 - `retryAfter`, in seconds
 
-`data(source)` may give `asOf`: when the data is from, in UTC to the second. `render_view` then passes
-it to `render` as `dataAsOf`.
+`data(source)` gives the data with its `name`, how a report names it. It may also give:
+
+- `nameIsFile: true`: the name is a file's name. When `render_view` names its file after the data,
+  it drops the extension ([`withoutExtension`](core.md#view-files)): `quarter.csv` gives `quarter`,
+  `報告.csv` gives `報告`, and `.csv`, with nothing left, gives `report`. Without it the name stays whole, so a
+  source's `orders.v2` and the name of data sent in a request keep their dots.
+- `asOf`: when the data is from, in UTC to the second. `render_view` then passes it to `render` as
+  `dataAsOf`.
 
 `render_view`'s `inline` input is for front ends: it asks for the result as text for a reader beside
 the file, `{ numbers, maxCells }`, with a count of the values `"shown"` writes as 0 though they are

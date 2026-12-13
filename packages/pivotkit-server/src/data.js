@@ -431,8 +431,9 @@ export async function fileData(spec) {
         const info = await stat(/** @type {string} */ (spec.path));
         const key = JSON.stringify([spec.path, info.dev, info.ino, info.size, info.mtimeMs, spec.sheet ?? null, spec.levels, spec.timeZone ?? null, spec.limits, spec.hardLinks ?? false]);
         // the cache keeps what the file gives; what the source says about it (its name, whether it may be
-        // scheduled) is added on every call, since one file can be a source and a file: at once
-        const of = (read) => ({ ...read, name: spec.name, schedulable: spec.schedulable });
+        // scheduled) is added on every call, since one file can be a source and a file: at once. A file:
+        // path is named by its file, so a report's file named after it drops the extension
+        const of = (read) => ({ ...read, name: spec.name, schedulable: spec.schedulable, ...(spec.kind === "file" ? { nameIsFile: true } : {}) });
         if (cache.has(key)) {
             return of(remember(key, cache.get(key)));
         }

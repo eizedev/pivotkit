@@ -6,6 +6,17 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-13
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.15.0` (was `^0.14.0`): a host updates both together, or it gets two
+  copies of pivotkit-core.
+- The workbook's pivot sorts a text field of month or day names, such as a `Month` column of "Jan"
+  to "Jun", in calendar order when the view does not sort it, from pivotkit-core.
+  `{ "field": "Month", "by": "label" }` in the view keeps A to Z
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+
 ## [0.11.0] - 2026-12-10
 
 ### Changed
@@ -176,7 +187,8 @@ First release.
   worker is started and a strict Content-Security-Policy works. `dist/` holds a bundle for pages
   without a bundler, with `THIRD_PARTY_LICENSES.txt`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.11.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.0...HEAD
+[0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.11.0...pivotkit-xlsx@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.10.0...pivotkit-xlsx@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.9.1...pivotkit-xlsx@0.10.0
 [0.9.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.9.0...pivotkit-xlsx@0.9.1

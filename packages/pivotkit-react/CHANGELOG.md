@@ -17,7 +17,18 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
-- Depends on `pivotkit-core` `^0.14.1` (was `^0.14.0`).
+- Depends on `pivotkit-core` `^0.15.0` (was `^0.14.0`) and `pivotkit-report` `^0.11.0` (was `^0.10.0`).
+- **Breaking:** a text field of month or day names, such as a `Month` column of "Jan" to "Jun", is in
+  calendar order on Rows and Columns, from pivotkit-core. Its menu, the table's header and its chip
+  call that order **Calendar order**, with the new label keys `sortCalendar` and `stateCalendar`
+  (German "Kalenderreihenfolge"). Choosing it writes no sort entry, and **A to Z** is a sort of its
+  own. "Custom order, reversed" is offered only for a stored or the host's custom order. The host's
+  `order` wins and keeps the name **Custom order**. Top N on such a field ranks the items it keeps by
+  its value, as on a field in A to Z; **Default order** brings the calendar back. The chart's tip to
+  switch a line to bars counts the calendar as an order. See pivotkit-core's
+  changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
+  pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
 - **Breaking:** Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
   still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
   The sort is stored in the view as any sort of the field and can be changed there

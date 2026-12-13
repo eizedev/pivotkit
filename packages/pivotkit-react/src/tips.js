@@ -10,7 +10,7 @@
 import { CATALOG, stacksToPercent, suggestDateUnit, valueAddsUp } from "pivotkit-core";
 import { CHART_TYPES, MANY_SERIES, SLICE_TYPES, chartPlan } from "./chart-types.js";
 import { NOTICES, activeEntries, chart, fieldName, seriesOf } from "./notices.js";
-import { sourceOf } from "./view-ops.js";
+import { ownOrderOf, shownSort, sourceOf } from "./view-ops.js";
 
 export { TIP_LIMIT, tipActionText, tipContext, tipText } from "./notices.js";
 
@@ -124,8 +124,8 @@ export const TIPS = Object.freeze([
     },
     {
         // a line or an area over categories without an order (countries, teams) draws a trend
-        // between things that follow no line: bars fit better. Dates, number ranges and a custom
-        // order (seasons) are an order
+        // between things that follow no line: bars fit better. Dates, number ranges, a custom
+        // order (seasons) and month or day names are an order
         id: "chartTrend",
         icon: "chart",
         action: "bars",
@@ -135,7 +135,8 @@ export const TIPS = Object.freeze([
                 return null;
             }
             const field = ctx.view.rows[ctx.view.rows.length - 1];
-            const ordered = ["date", "number"].includes(ctx.typeOf(field)) || ctx.view.sort.some((s) => s.by === "custom" && String(s.field).toLowerCase() === String(field).toLowerCase());
+            // a custom order, or month or day names in calendar order without an entry
+            const ordered = ["date", "number"].includes(ctx.typeOf(field)) || shownSort(ctx.view, field, ownOrderOf(ctx.view, field, ctx.encoded))?.by === "custom";
             return ordered ? null : {};
         }
     },

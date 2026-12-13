@@ -44,8 +44,8 @@ dictionaries for labels, Float64 for measures. Returns `Encoded`.
 `Encoded` has these members:
 
 - `length` and `columns`.
-- `schema.fields`: name, type, and `detected` when a text column holds only numbers. A UI can then
-  offer `inferNumbers` or a `types` override.
+- `schema.fields`: name, type, `detected` when a text column holds only numbers (a UI can then offer
+  `inferNumbers` or a `types` override), and the `order` of [month or day names](../concepts/filters.md#calendar-order).
 - `column(name)`: a case-insensitive lookup.
 - `timeZone`.
 - `issues`: column names that collide case-insensitively, of type `EncodeIssue`.
@@ -91,7 +91,8 @@ gives the same pivot as the same rows as objects.
 ### `fieldItems(data, field, options?)`
 
 The distinct values of a field with label and row count, as a filter list shows them. The field may
-also be a derived field of `options.view`. The values come in the table's label order, blank last.
+also be a derived field of `options.view`. The values come in the table's label order, A to Z and
+blank last, also where the table shows a [calendar order](../concepts/filters.md#calendar-order).
 Counts are over all rows, before filters.
 
 Each item's `kept` says whether the field's own rules on items keep it:
@@ -231,7 +232,8 @@ uses. pivotkit-react shares it as JSON, as a file and, in its link profile, as a
 | `fromViewFile(input, { data, sourceId })` | `ViewFileRead` | Reads a view file, a bare view or a template `{ name, view }` from its text or parsed object. It never throws. The result: `view` as parsed, not normalized, `null` when it cannot be used. Also `envelope`, `name`, `description`, `createdAt`, `generator` and `source`. `failed`: `"empty"`, `"tooLarge"`, `"notJson"`, `"notView"`, `"newerFormat"`, `"newerView"`. `issues`: what was left out of the envelope. With `data` it adds `compatible` `{ ok, source: "same" \| "other" \| "unknown", missing, changed, needs }`. |
 | `viewFileText(file)` | `string` | The file as JSON with a 2-space indent and a trailing newline. |
 | `viewFileName(name)` | `string` | `"<slug>.pivotkit.json"`: "Revenue by region" gives `revenue-by-region.pivotkit.json`. A name without a letter or digit gives `view.pivotkit.json`. |
-| `withoutExtension(name)` | `string` | A loaded file's name without its extension, for the files made from it: "quarter.csv" gives `quarter`. A rule of thumb: a dot and 1 to 8 Latin letters or digits at the end count, so "Q1 v2.5 report" stays as it is. `""` when no Latin letter or digit is left ("報告.csv"), so the caller takes a name of its own. Not for a view's or a source's own name. |
+| `withoutExtension(name)` | `string` | A loaded file's name without its extension, for the files made from it: "quarter.csv" gives `quarter`, "報告.csv" gives `報告`. A rule of thumb: a dot and 1 to 8 Latin letters or digits at the end count, so "Q1 v2.5 report" stays as it is. `""` when nothing is left (".csv"). Not for a view's or a source's own name. |
+| `sluggable(name)` | `boolean` | Whether a slug of the name, as `viewFileName` makes it, keeps a letter A to Z or a digit once accents are removed: `false` for "報告", whose slug would be the same as every other such name's, so the caller takes a name of its own. |
 | `viewFileFields(view)` | `string[]` | The data's fields a view uses, each once: rows, columns, values, filters, sort. A grouping counts as its source field. |
 | `VIEW_FILE_FORMAT`, `VIEW_FILE_VERSION`, `VIEW_FILE_SCHEMA`, `VIEW_FILE_LIMITS` | | `"pivotkit-view"`, `2` (the version written, while 1 is read too), the schema's address, and `{ text: 1000000, name: 256, description: 2000, fields: 1000 }`. |
 

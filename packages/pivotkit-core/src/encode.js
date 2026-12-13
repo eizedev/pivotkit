@@ -5,6 +5,7 @@
  * per-row objects. Dates are wall-clock milliseconds in the data's time zone (see time.js).
  */
 
+import { calendarOrder } from "./calendar-order.js";
 import { checkLimit, expect } from "./errors.js";
 import { resolveLimits } from "./limits.js";
 import { isIsoDate, resolveTimeZone, toWallMs, wallClock } from "./time.js";
@@ -28,6 +29,8 @@ import { MS_PER_DAY, createCache, optionsOf } from "./util.js";
  * @property {boolean} [dateOnly] date columns: true when no value has a clock time
  * @property {boolean} [derived]  computed from another column by a derived field
  * @property {(value: any, locale: string) => string} [labeler]  display label of a dict value
+ * @property {string[]} [order]   text columns of month or day names: the values in calendar order
+ *   (calendar-order.js); a field without a sort of its own sorts in it
  */
 
 /**
@@ -36,6 +39,8 @@ import { MS_PER_DAY, createCache, optionsOf } from "./util.js";
  * @property {ColumnType} type     the type the column is encoded with
  * @property {ColumnType} detected the type found in the values; "number" for a string column whose
  *   values are all numeric text, so a UI can offer `inferNumbers` or a `types` override
+ * @property {string[]} [order]    a text column of month or day names: its values in calendar order,
+ *   the order the field sorts in when the view gives it no sort of its own
  */
 
 /**
@@ -238,6 +243,10 @@ function encodeColumn(name, raw, type, toWall) {
     if (type === "date") {
         column.dateOnly = dateOnly;
     }
+    const order = type === "string" ? calendarOrder(dict) : null;
+    if (order) {
+        column.order = order;
+    }
     return column;
 }
 
@@ -422,7 +431,7 @@ function makeEncoded(length, columns, meta) {
     const encoded = {
         length,
         columns,
-        schema: { fields: columns.map((c) => ({ name: c.name, type: c.type, detected: meta.detected.get(c.key) ?? c.type })) },
+        schema: { fields: columns.map((c) => ({ name: c.name, type: c.type, detected: meta.detected.get(c.key) ?? c.type, ...(c.order && { order: c.order }) })) },
         column: (name) => (typeof name === "string" ? byKey.get(name.toLowerCase()) : undefined),
         timeZone: meta.timeZone,
         issues: meta.issues

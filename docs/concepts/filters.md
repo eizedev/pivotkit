@@ -204,7 +204,8 @@ with the value at the cut.
 Each field on rows or columns has its own sort:
 
 - `by: "label"` sorts by the item's label. Text sorts in natural order for the locale ("Item 2" before
-  "Item 10"). Numbers and dates sort by value. This is the default. Blank sorts last.
+  "Item 10"). Numbers and dates sort by value. This is the default, except for
+  [month and day names](#calendar-order). Blank sorts last.
 - `by: "value"` sorts by an aggregated value. `value` names which one. The default is the view's
   first. Items sort within their parent group.
 - A row field's `value` sort can name one column in `column`: its items, from the outermost column
@@ -217,6 +218,17 @@ Each field on rows or columns has its own sort:
   their order, named as filter items name them. The field's other items follow by label. `order:
   "desc"` reverses both. Blank sorts last unless it is listed (`null`).
 
+### Month and day names { #calendar-order }
+
+A text field whose items are all month names or all day names sorts in calendar order when the view
+has no sort entry for it. [Month and day names](../use/filters.md#month-and-day-names) says which
+names count. `encode()` finds them and gives the field its items in that order as `order` in
+`schema.fields` ([`encode`](../reference/core.md#encoderows-options)), and `computePivot` sorts by
+it as a `custom` sort. So the report, the CLI, the server, MCP and every export show the same order. The order stays
+in the data, not in the view: a view saved on January to June sorts July and August into place when
+the data has them. A sort entry of the view wins: `{ "field": "Month", "by": "label" }` sorts the
+months A to Z.
+
 The menu of a row or column field writes these entries ([Sorting](../use/filters.md#sorting) has the
 menu as people see it):
 
@@ -225,7 +237,8 @@ menu as people see it):
 | "A to Z", "Z to A" | a `label` sort |
 | "Largest … first", "Smallest … first" | a `value` sort naming the value. Without a value the sort counts rows. |
 | "Custom order" | a `custom` sort |
-| "Default order" | no entry: the field's entry is removed, and a field order the host gives comes back |
+| "Calendar order" | no entry: [month or day names](#calendar-order) sort in calendar order without one |
+| "Default order" | no entry: the field's entry is removed, and the host's order or the calendar order comes back |
 
 A click on a header of the table writes the same entries
 ([sort with a click on a header](../use/filters.md#sort-with-a-click-on-a-header)):
@@ -234,14 +247,21 @@ A click on a header of the table writes the same entries
   Under a column, or a column's own name with one value, it names that `column`.
 - A row or column field's name writes a `label` sort.
 
-The menu offers "Custom order" when the view has a custom sort for the field, or when the host gives
-the field an order with the report's `fieldDefaults` prop ([React](../reference/react.md#prop-fielddefaults),
-[element](../reference/element.md#prop-fielddefaults)): `{ Season: { order: ["Spring", "Summer", "Autumn", "Winter"] } }`. The report sorts a field with such an order in it as soon as you place it on Rows or Columns.
-The order is a `custom` sort in the view, so a saved template keeps it.
+The menu offers "Custom order" and "Custom order, reversed" when the view has a custom sort for the
+field, or when the host gives the field an order with the report's `fieldDefaults` prop
+([React](../reference/react.md#prop-fielddefaults), [element](../reference/element.md#prop-fielddefaults)):
+`{ Season: { order: ["Spring", "Summer", "Autumn", "Winter"] } }`. The host's order wins over a
+calendar order. The report sorts a field with such an order in it as soon as you place it on Rows or
+Columns. The order is a `custom` sort in the view, so a saved template keeps it. Items it does not
+list follow by label. A view or template with the field on Rows or Columns and no sort entry for it
+gets the same `custom` sort when the report shows it.
 
-A view or template may have the field on Rows or Columns without a sort entry for it. It gets the
-same `custom` sort when the report shows it. If you then pick "A to Z" in the menu, the view keeps it
-as a sort entry of its own, so the host's order does not come back.
+A field of [month or day names](#calendar-order) without the host's order has "Calendar order"
+instead: choosing it writes no entry. A reversed calendar order is not offered: as a `custom` sort it
+would store today's items ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+
+In both cases "A to Z" in the menu is a sort entry of its own, so the field's order does not come
+back, and "Default order" removes the entry.
 
 ## What the report's menus write { #filters-in-the-ui }
 
