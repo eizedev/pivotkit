@@ -26,7 +26,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `order` wins and keeps the name **Custom order**. Top N on such a field ranks the items it keeps by
   its value, as on a field in A to Z; **Default order** brings the calendar back. The chart's tip to
   switch a line to bars counts the calendar as an order. See pivotkit-core's
-  changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
 - **Breaking:** Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is

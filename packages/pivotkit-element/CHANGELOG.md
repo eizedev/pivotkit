@@ -17,7 +17,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - Bundles pivotkit-core 0.15.0, pivotkit-react 0.17.0 and pivotkit-report 0.11.0.
 - **Breaking:** a text field of month or day names is in calendar order when it is placed on Rows or
-  Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - **Breaking:** Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - **Breaking:** a chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's

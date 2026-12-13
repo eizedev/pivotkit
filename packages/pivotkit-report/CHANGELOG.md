@@ -14,7 +14,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - The report's pivot sorts a text field of month or day names, such as a `Month` column of "Jan" to
   "Jun", in calendar order when the view does not sort it, from pivotkit-core.
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ### Fixed
 
@@ -24,7 +24,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   without it, a file named after `sales.csv` keeps that name (was `sales`). A source's own name keeps
   its dots: `orders.v2` stays `orders.v2` (was `orders`), `Report v2.5` stays as it is (was
   `Report v2`). `報告.csv` gives `報告`; a name with nothing left (`.csv`) gives `report`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
 
 ## [0.10.0] - 2026-12-10
 

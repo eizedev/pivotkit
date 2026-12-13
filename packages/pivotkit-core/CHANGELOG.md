@@ -26,7 +26,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   two-letter days: "Mo" and "Fr" count, the country codes "MO" and "FR" do not.
   Every item must be a name of one language, and at least 3 different months or days must occur. A
   sort entry of the view wins: `by: "label"` keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-1), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
 
