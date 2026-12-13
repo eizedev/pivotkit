@@ -485,23 +485,20 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
     const win = virtual ? windowOf({ count: bodyCount, scrollTop: scroll.top - head, viewport: scroll.height, rowHeight }) : { start: 0, end: bodyCount, padTop: 0, padBottom: 0 };
     const rows = useMemo(() => sliceRows(grid, win.start, win.end), [grid, win.start, win.end]);
 
-    // the body row the status line names, while it does
-    // (with its grid: a row of another grid names nothing)
-    const [shownRow, setLabelRow] = useState(/** @type {{ r: number, span: number, grid: unknown } | null} */ (null));
-    const labelRow = shownRow && shownRow.grid === grid ? shownRow : null;
-    // a label shown for another grid (or a table no longer virtual) would name the wrong row
+    // A scroll can follow focus before the next render. Check the row just named in the status line.
+    const shownRow = useRef(/** @type {{ r: number, span: number } | null} */ (null));
     useEffect(() => {
+        shownRow.current = null;
         onRowLabel?.(null);
     }, [grid, onRowLabel]);
-    const showRowLabel = virtual && onRowLabel
-        ? (/** @type {number} */ r, span = 1) => {
-              setLabelRow({ r, span, grid });
-              onRowLabel(rowLabelOf(grid, r));
-          }
-        : undefined;
+    const canShowRowLabel = virtual && onRowLabel;
+    const showRowLabel = (/** @type {number} */ r, span = 1) => {
+        shownRow.current = { r, span };
+        onRowLabel?.(rowLabelOf(grid, r));
+    };
     const clearRowLabel = () => {
-        if (labelRow !== null) {
-            setLabelRow(null);
+        if (shownRow.current !== null) {
+            shownRow.current = null;
             onRowLabel?.(null);
         }
     };
@@ -509,7 +506,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
     const onScroll = (/** @type {React.UIEvent<HTMLDivElement>} */ e) => {
         const box = e.currentTarget;
         setScroll({ top: box.scrollTop, height: box.clientHeight });
-        const row = labelRow;
+        const row = shownRow.current;
         if (row !== null) {
             // the rows it names (a merged label: all of them), against the box under the sticky header
             const y = head + row.r * rowHeight - box.scrollTop;
@@ -554,9 +551,10 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         setActive({ r, c });
         const el = wrap.current;
         if (virtual && el) {
-            const y = (grid.headerRows + r) * rowHeight;
-            if (y < el.scrollTop + rowHeight * grid.headerRows || y + rowHeight > el.scrollTop + el.clientHeight) {
-                el.scrollTop = Math.max(0, y - el.clientHeight / 2);
+            const y = r * rowHeight;
+            const room = el.clientHeight - head;
+            if (y < el.scrollTop || y + rowHeight > el.scrollTop + room) {
+                el.scrollTop = Math.max(0, y - Math.max(0, room - rowHeight) / 2);
             }
         }
     };
@@ -694,7 +692,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
     const bodyCell = ({ cell, col, rowSpan, colSpan }, r) => {
         if (cell.kind === "rowHeader") {
             return (
-                <th key={col} scope="row" className={`pk-th pk-rowHeader pk-sticky${totalClass(cell.total)}${rowSpan > 1 ? " pk-span" : ""}`} style={stickyStyle(col)} rowSpan={rowSpan > 1 ? rowSpan : undefined} colSpan={colSpan > 1 ? colSpan : undefined} title={virtual ? cell.text : undefined} onClick={showRowLabel ? () => showRowLabel(r, rowSpan) : undefined}>
+                <th key={col} scope="row" className={`pk-th pk-rowHeader pk-sticky${totalClass(cell.total)}${rowSpan > 1 ? " pk-span" : ""}`} style={stickyStyle(col)} rowSpan={rowSpan > 1 ? rowSpan : undefined} colSpan={colSpan > 1 ? colSpan : undefined} title={virtual ? cell.text : undefined} onClick={canShowRowLabel ? () => showRowLabel(r, rowSpan) : undefined}>
                     <span className="pk-th-content" style={fixedWidths && colSpan <= 1 && fixedWidths[col] !== undefined ? { width: fixedWidths[col] } : undefined}>
                         {cell.toggle ? <Toggle toggle={cell.toggle} text={cell.text} labels={labels} onToggle={onToggle} /> : null}
                         <span className="pk-th-text">{cell.text}</span>
@@ -716,7 +714,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
                 tabIndex={isValue ? (focus ? 0 : -1) : undefined}
                 {...guided(guide, `cell-${r}-${col}`)}
                 onClick={clickable ? () => { setActive({ r, c: col }); onCell(cell); } : undefined}
-                onFocus={showRowLabel ? () => showRowLabel(r) : undefined}
+                onFocus={canShowRowLabel ? () => showRowLabel(r) : undefined}
             >
                 {cell.text}
                 {/* an empty cell is still a stop of the arrow keys: a screen reader hears why it is empty */}

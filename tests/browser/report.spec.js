@@ -4,7 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { DARK_TOKENS, LIGHT_TOKENS } from "pivotkit-report";
-import { chipMenu, chips, drag, expect, expectChartType, openLevel, openSaveAs, tableRows, test, TEXTS, textOf, toolbar } from "./fixtures.js";
+import { animationsSettled, chipMenu, chips, drag, expect, expectChartType, openLevel, openSaveAs, tableRows, test, TEXTS, textOf, toolbar } from "./fixtures.js";
 import { fill } from "../../packages/pivotkit-react/src/labels.js";
 import { rgb } from "./report-contrast.js";
 
@@ -412,6 +412,18 @@ test("virtual table: a cut row label is shown whole in the status line, for a fo
     await wrap.locator('tbody tr[data-r="0"] td').first().focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
     await expect(page.getByTestId("row-label")).toHaveText(new RegExp(` / ${cycle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+    // Focus and scroll in one turn, before React has rendered the new label. Row 4 leaves view.
+    const next = wrap.locator('tbody tr[data-r="6"]');
+    const nextCycle = (await next.locator("th").last().textContent()).trim();
+    await wrap.evaluate((el) => {
+        const cell = el.querySelector('tbody tr[data-r="6"] td');
+        el.scrollTop = 6 * cell.getBoundingClientRect().height;
+        cell.focus({ preventScroll: true });
+        el.dispatchEvent(new Event("scroll"));
+    });
+    await animationsSettled(page);
+    await expect(next.locator("td").first()).toBeFocused();
+    await expect(page.getByTestId("row-label")).toContainText(` / ${nextCycle}`);
     // the focus leaves the table: the label goes
     await page.getByTestId("export").focus();
     await expect(page.getByTestId("row-label")).toHaveCount(0);
