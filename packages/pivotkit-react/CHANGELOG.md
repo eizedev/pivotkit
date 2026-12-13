@@ -21,6 +21,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   its own. "Custom order, reversed" is offered only for a stored custom order. The host's `order`
   wins. The chart's tip to switch a line to bars counts the calendar as an order. See pivotkit-core's
   changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+- npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
+  pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
 - Top N also sorts the items it keeps by the value it ranks by, largest first, when the field is
   still in its default order, so "Top 3" reads as a ranking, not A to Z. A sort the person set stays.
   The sort is stored in the view as any sort of the field and can be changed there

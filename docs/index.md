@@ -1,6 +1,5 @@
 ---
 title: Overview
-description: pivotkit is Excel's PivotTable for web applications and the command line - people load their own file, drag fields, filter, chart and export to Excel, and the report is a safe JSON view that renders again in CI. React, web component, engine, CLI, REST service and MCP server; MIT.
 hide:
   - navigation
   - toc
@@ -12,7 +11,7 @@ hide:
 
 # pivotkit
 
-<p class="hero-lead"><strong>The pivot report people build themselves.<br>Your apps, scripts and AI clients reuse it.</strong></p>
+<p class="hero-lead"><strong>The pivot report people build themselves,<br>and your apps, scripts and AI clients reuse it.</strong></p>
 
 <p class="hero-lead">pivotkit looks good, handles a million rows in the browser, and people get started without reading a manual first. Put it into the app you have, open it filtered from your dashboards, and let your own server feed it live data per person.</p>
 
