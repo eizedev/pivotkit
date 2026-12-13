@@ -107,7 +107,8 @@ function measuredRoom(el, texts, alone) {
  * still do not fit (a font that came later, the name of a loaded view). Measured
  * again when the width or the texts change.
  * @param {React.RefObject<HTMLElement | null>} ref
- * @param {string} key  changes when the buttons change (another language, another size)
+ * @param {string} key  changes when the buttons change (another language, another size) or the name of
+ *   a loaded view comes or goes (it keeps 4em)
  * @param {boolean} narrow  the report is narrow (the Fields button is in the toolbar)
  * @param {string[]} present  the entries of OVERFLOW_ORDER this toolbar has
  * @param {ReturnType<typeof toolbarTexts>} texts
@@ -297,7 +298,7 @@ export function Toolbar(props) {
     // the entries of OVERFLOW_ORDER this toolbar has (no Data button without allowImport: its place costs nothing)
     const present = OVERFLOW_ORDER.filter((id) => ORDER.includes(id));
     const help = props.help;
-    const fit = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${labels.helpButton}:${size}:${present.join()}:${help.inToolbar}`, size === "narrow", present, texts, help.inToolbar);
+    const fit = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${labels.helpButton}:${size}:${present.join()}:${help.inToolbar}:${Boolean(loadedView)}`, size === "narrow", present, texts, help.inToolbar);
     const hidden = new Set(fit.hidden);
     const helpCtx = { props, bar, more, hidden, mod };
     // a panel opened from "More" closes when its own button is back in the toolbar
