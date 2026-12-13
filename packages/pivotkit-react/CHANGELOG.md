@@ -9,9 +9,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Fixed
 
 - The toolbar keeps Export, More and the "?" of **How do I…?** at its right end once Views, Start over
-  and Data are in **More** and one line holds the rest. Before, it took two lines' layout as soon as
-  every such button was in More, and they sat at the left with a gap at the right end. Two lines
-  remain for a toolbar that does not fit even so, such as on a phone
+  and Data are in **More** and one line holds the rest. Before, it switched to the two-line layout as
+  soon as every such button was in More, and they sat at the left with a gap at the right end. Two
+  lines remain for a toolbar that does not fit even so, such as on a phone, and now also where the
+  name of a loaded view or the mark of unsaved changes on More needs them, so no button is cut off
   ([#1413](https://github.com/eizedev/pivotkit/issues/1413)).
 
 ## [0.17.0] - 2026-12-13

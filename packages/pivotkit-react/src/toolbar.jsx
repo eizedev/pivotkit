@@ -101,24 +101,40 @@ function measuredRoom(el, texts, alone) {
 }
 
 /**
+ * Whether the toolbar's parts overflow one line. A toolbar on two lines is measured without its class
+ * for that (pk-wrap), put back at once: nothing is drawn in between, and no part is rendered anew, so
+ * a button keeps its focus.
+ * @param {HTMLElement} el  the toolbar
+ */
+function overflowsOneLine(el) {
+    const wrapped = el.classList.contains("pk-wrap");
+    el.classList.remove("pk-wrap");
+    const over = el.scrollWidth > el.clientWidth + 1;
+    if (wrapped) {
+        el.classList.add("pk-wrap");
+    }
+    return over;
+}
+
+/**
  * Which entries of OVERFLOW_ORDER are in "More", and whether the help's button shows its "?" alone:
  * toolbarFit() of the toolbar's width and the room of its parts with the texts shown (measuredRoom);
  * the help's button short first, then more of the entries, in the order, only while the buttons
  * still do not fit (a font that came later, the name of a loaded view). Measured
  * again when the width or the texts change.
- * @param {React.RefObject<HTMLElement | null>} ref
- * @param {string} key  changes when the buttons change (another language, another size) or the name of
- *   a loaded view comes or goes (it keeps 4em)
- * @param {boolean} narrow  the report is narrow (the Fields button is in the toolbar)
- * @param {string[]} present  the entries of OVERFLOW_ORDER this toolbar has
- * @param {ReturnType<typeof toolbarTexts>} texts
- * @param {boolean} help  the help's button is in the toolbar
  * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
  * the texts (another language) waits until it closes, so an open menu keeps its button, its place
  * and its focus. (A panel opened from "More" is not held: it closes when its button fits again.)
  * `wrap`: everything that can move is in "More", the help's button is short, and the toolbar still
- * does not fit on one line (the name of a loaded view keeps its least width): two lines. Measured on
- * one line once per decision, then kept until the next one (on two lines it fits by itself).
+ * does not fit on one line (the name of a loaded view keeps its least width): two lines. Always
+ * measured as one line (overflowsOneLine), so it changes only when the answer does.
+ * @param {React.RefObject<HTMLElement | null>} ref
+ * @param {string} key  changes when the room the parts take changes: another language, another
+ *   size, the name of a loaded view coming or going (it keeps 4em), a mark on More
+ * @param {boolean} narrow  the report is narrow (the Fields button is in the toolbar)
+ * @param {string[]} present  the entries of OVERFLOW_ORDER this toolbar has
+ * @param {ReturnType<typeof toolbarTexts>} texts
+ * @param {boolean} help  the help's button is in the toolbar
  * @returns {{ hidden: string[], short: boolean, wrap: boolean }}
  */
 function useOverflow(ref, key, narrow, present, texts, help) {
@@ -127,8 +143,8 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     // short first, then those shown, in the order
     const [extra, setExtra] = useState(0);
     const [measure, setMeasure] = useState(0);
-    // the decision (`measure`) at which the toolbar did not fit with nothing left to move: two lines
-    const [wrapAt, setWrapAt] = useState(-1);
+    // nothing left to move and one line still too narrow: two lines
+    const [wrap, setWrap] = useState(false);
     const [lastKey, setLastKey] = useState(key);
     const latest = useRef({ texts, present, help });
     // a decision that waits for an open menu to close
@@ -195,15 +211,17 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     const more = shown.slice(0, Math.max(0, extra - shortStep));
     useIsoLayoutEffect(() => {
         const el = ref.current;
-        if (el && !isOpen(el) && wrapAt !== measure && el.scrollWidth > el.clientWidth + 1) {
-            if (extra < shown.length + shortStep) {
-                setExtra(extra + 1);
-            } else {
-                setWrapAt(measure);
-            }
+        if (!el || isOpen(el)) {
+            return;
         }
-    }, [ref, extra, measure, key, shown.length, shortStep, wrapAt]);
-    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0), wrap: wrapAt === measure };
+        const over = overflowsOneLine(el);
+        if (over && extra < shown.length + shortStep) {
+            setExtra(extra + 1);
+        } else {
+            setWrap(over);
+        }
+    }, [ref, extra, measure, key, shown.length, shortStep]);
+    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0), wrap };
 }
 
 /**
@@ -298,7 +316,7 @@ export function Toolbar(props) {
     // the entries of OVERFLOW_ORDER this toolbar has (no Data button without allowImport: its place costs nothing)
     const present = OVERFLOW_ORDER.filter((id) => ORDER.includes(id));
     const help = props.help;
-    const fit = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${labels.helpButton}:${size}:${present.join()}:${help.inToolbar}:${Boolean(loadedView)}`, size === "narrow", present, texts, help.inToolbar);
+    const fit = useOverflow(bar, `${labels.lang}:${labels.undo}:${labels.more}:${labels.helpButton}:${size}:${present.join()}:${help.inToolbar}:${Boolean(loadedView)}:${Boolean(loadedView?.changed)}:${Boolean(data?.loaded)}`, size === "narrow", present, texts, help.inToolbar);
     const hidden = new Set(fit.hidden);
     const helpCtx = { props, bar, more, hidden, mod };
     // a panel opened from "More" closes when its own button is back in the toolbar

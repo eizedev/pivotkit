@@ -152,6 +152,10 @@ function helpAtEnd(page) {
             helpShort: !help.querySelector(".pk-btn-text"),
             // either way: a help's button past the end is as wrong as one short of it
             fromEnd: Math.abs(end - help.getBoundingClientRect().right),
+            // the room left on one line, and the least a view's name takes there (4em and the gap)
+            free: bar.querySelector(".pk-grow").getBoundingClientRect().width,
+            nameLeast: 4 * parseFloat(style.fontSize) + parseFloat(style.columnGap),
+            fits: bar.scrollWidth <= bar.clientWidth + 1,
             oneLine: Math.max(...middles) - Math.min(...middles) < 4 && bar.scrollWidth <= bar.clientWidth + 1
         };
     });
@@ -186,15 +190,17 @@ test("with every button in More and one line enough, the help's button stays at 
     // a phone: the toolbar does not fit even so and takes two lines
     await page.setViewportSize({ width: 390, height: 900 });
     await settled(page);
-    expect((await helpAtEnd(page)).oneLine, "390 px: two lines").toBe(false);
+    expect((await helpAtEnd(page)).oneLine, "390 px: Undo, Redo, Export, More and the help's \"?\" are wider than the toolbar, so two lines").toBe(false);
     // and back: one line again, the help's button at the right end
     await page.setViewportSize({ width: widest, height: 900 });
     await settled(page);
     atEnd(await helpAtEnd(page), `${widest} px again`);
-    // where the room left is small, a view's name comes and goes: two lines while it does not fit
-    // beside the buttons (it keeps 4em), nothing cut off; one line again without it
+    // where the room left is smaller than a view's name takes, the name brings two lines, nothing cut
+    // off; a focused name keeps its focus while the window changes; one line again without the name
     await page.setViewportSize({ width: tightest, height: 900 });
     await settled(page);
+    const before = await helpAtEnd(page);
+    expect(before.free, `${tightest} px: less room left than a name takes`).toBeLessThan(before.nameLeast);
     await toolbar(page, "views");
     await page.getByTestId("save-as").click();
     await page.getByTestId("saved-view-name").fill("Mine");
@@ -203,10 +209,55 @@ test("with every button in More and one line enough, the help's button stays at 
     await page.keyboard.press("Escape");
     await settled(page);
     const named = await helpAtEnd(page);
-    if (named.oneLine) expect(named.fromEnd, `${tightest} px with a name: the help's button at the right end`).toBeLessThan(2);
-    else expect(await page.locator(".pk-toolbar").evaluate((bar) => bar.scrollWidth <= bar.clientWidth + 1), `${tightest} px with a name: nothing cut off`).toBe(true);
+    expect(named.oneLine, `${tightest} px with a name: two lines`).toBe(false);
+    expect(named.fits, `${tightest} px with a name: nothing cut off`).toBe(true);
+    await page.getByTestId("view-name").focus();
+    // the name is not taken out of the toolbar meanwhile, not even for a moment (a move can drop the focus)
+    await page.locator(".pk-toolbar").evaluate((bar) => {
+        window.nameMoves = 0;
+        new MutationObserver((records) => {
+            for (const r of records) window.nameMoves += [...r.removedNodes].filter((n) => n.dataset?.testid === "view-name").length;
+        }).observe(bar, { childList: true });
+    });
+    for (const width of [tightest - 8, tightest]) {
+        await page.setViewportSize({ width, height: 900 });
+        await settled(page);
+        await expect(page.getByTestId("view-name"), `${width} px: the name keeps its focus`).toBeFocused();
+    }
+    expect(await page.evaluate(() => window.nameMoves), "the name stays in its place while the window changes").toBe(0);
     await toolbar(page, "new-report");
     await expect(page.getByTestId("view-name")).toHaveCount(0);
     await settled(page);
     atEnd(await helpAtEnd(page), `${tightest} px without the name`);
+});
+
+test("the mark of unsaved changes on More and the name never push the toolbar's buttons out of it (#1413)", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto("?data=sales&lang=en");
+    await settled(page);
+    await toolbar(page, "views");
+    await page.getByTestId("save-as").click();
+    await page.getByTestId("saved-view-name").fill("Mine");
+    await page.getByTestId("saved-view-name").press("Enter");
+    await expect(page.getByTestId("view-name")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // narrowing while the name with every button in More still fits on one line: a change of the view
+    // adds its mark to More and to the name, and the toolbar takes two lines where that does not fit
+    let checked = 0;
+    for (let width = 1000; width >= 300; width -= 8) {
+        await page.setViewportSize({ width, height: 900 });
+        await settled(page);
+        const s = await helpAtEnd(page);
+        if (s.moved !== Object.keys(WITH_DATA).length) continue;
+        if (!s.oneLine) break;
+        await page.getByTestId("swap").click();
+        await expect(page.getByTestId("more-changed")).toBeVisible();
+        await settled(page);
+        expect((await helpAtEnd(page)).fits, `${width} px with the mark: nothing cut off`).toBe(true);
+        await page.getByTestId("undo").click();
+        await expect(page.getByTestId("more-changed")).toHaveCount(0);
+        checked++;
+    }
+    expect(checked, "widths with the name on one line").toBeGreaterThan(0);
 });
