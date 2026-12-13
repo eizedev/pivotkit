@@ -15,6 +15,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   pivotkit-report 0.11.1; the MCP tool `render_view` describes it in its `name` input, so clients
   that keep the tool list reconnect once
   ([#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+- The OpenAPI document (`GET /openapi.json`, `docs/openapi.json`) lists 405 `METHOD_NOT_ALLOWED` and
+  500 `INTERNAL` on every route, and 409 only on the routes that answer it: render, link and the
+  schedule draft. It listed 409 on every POST route before, and never 405 or 500
+  ([#1119](https://github.com/eizedev/pivotkit/issues/1119),
+  [#1211](https://github.com/eizedev/pivotkit/pull/1211), thanks @santhoshreddynarra).
 
 ## [0.11.0] - 2026-12-13
 
