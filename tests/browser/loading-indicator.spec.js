@@ -129,7 +129,7 @@ test("web component: a child with slot=\"loading\" shows in place of the shapes,
     // changes inside the slotted spinner render nothing; its slot attribute does. Each render looks the
     // slotted child up, so the lookups count the renders.
     const renders = () =>
-        own.evaluate(async (el) => {
+        own.evaluate(async () => {
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             return window.__lookups;
         });
