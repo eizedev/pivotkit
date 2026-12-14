@@ -1,5 +1,5 @@
 {
-    "checked": "deb2d284c69a3889439a62252f7ebc0011fa2ec6",
+    "checked": "8c551e1aa60b4210167935d5dcd8dbb3f71ec9dc",
     "watch": [
         "packages/pivotkit-core/src/",
         "packages/pivotkit-react/src/",
