@@ -20,6 +20,10 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - Start over, Data and Views keep their menus when they move into **More**: each is a row with its
   state that opens the button's own menu in a level of More. See pivotkit-react's changelog
   ([#1414](https://github.com/eizedev/pivotkit/issues/1414)).
+- In a long table the status line keeps the label of the row the focus is on when the table
+  scrolls. See pivotkit-react's changelog ([#632](https://github.com/eizedev/pivotkit/issues/632)).
+- The control **Show me** marks shows one ring when it has the keyboard focus. See pivotkit-react's
+  changelog ([#1200](https://github.com/eizedev/pivotkit/issues/1200)).
 
 ## [0.17.0] - 2026-12-13
 
