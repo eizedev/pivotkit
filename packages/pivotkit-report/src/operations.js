@@ -17,8 +17,7 @@
  * check, and the helpers its operations share).
  */
 
-import { describeSource, describeView, normalize, toViewFile, validate, viewFileFields, withLinkFragment, withoutExtension } from "pivotkit-core";
-import { withoutOwnExtension } from "pivotkit-core/internal";
+import { describeSource, describeView, normalize, toViewFile, validate, viewFileFields, withLinkFragment, withoutExtension, withoutOwnExtension } from "pivotkit-core";
 import { encodeViewLink } from "pivotkit-core/link";
 import { RENDER_FORMATS, VIEW_READ, render } from "./render.js";
 import { checkInput } from "./operations/check-input.js";

@@ -1,6 +1,7 @@
 /*
  * The name of a file a front end writes: the rule that keeps a format's extension from being added
- * twice. A file of its own, so pivotkit-react's first load takes it without view-file-write.js.
+ * twice, shared by pivotkit-report and pivotkit-react. A file of its own, so the report's first load
+ * takes it without view-file-write.js (pivotkit-element's build).
  */
 
 /**

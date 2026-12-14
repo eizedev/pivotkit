@@ -3,7 +3,7 @@
  * data: URLs, so a Content-Security-Policy without data: in connect-src does not stop the PNG export.
  */
 
-import { withoutOwnExtension } from "pivotkit-core/internal";
+import { withoutOwnExtension } from "pivotkit-core";
 
 /** Characters no file system takes, path separators and control characters. */
 // eslint-disable-next-line no-control-regex

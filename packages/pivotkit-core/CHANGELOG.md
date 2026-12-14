@@ -6,10 +6,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- `pivotkit-core/internal`, for this repository's packages, has the rule that keeps a format's
-  extension from being added twice to a file's name, so pivotkit-report and pivotkit-react share it
+- `withoutOwnExtension(name, extension)` gives a name without the extension of the format a file is
+  written in, when it ends with it: `sales.csv` as CSV is `sales`, as Excel it stays `sales.csv`. A
+  front end that adds the extension then writes it once. pivotkit-report and pivotkit-react use it
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.15.0] - 2026-12-13
