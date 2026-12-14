@@ -96,8 +96,8 @@ The report adapts to its own width, not the window's.
     **More** is always at the end of the toolbar, before **How do I…?** ([Help](help.md)). Its first
     group is **Tips and help**. Toolbar buttons that do not fit move into **More**, below it.
 
-    - They move in a fixed order: Data first, then Start over and Views last. Start over holds New,
-      and Views is where you save.
+    - They move in a fixed order: Data first, then Start over and Views last. Start over holds Reset
+      and New, and Views is where you save.
     - Only the buttons that the room left in the toolbar cannot hold move. A button that fits stays,
       even when one before it in that order had to go.
     - The report measures the room with the texts of the report's language, so a shorter language
@@ -106,6 +106,8 @@ The report adapts to its own width, not the window's.
       language changes. The buttons settle when the menu closes.
     - Undo with Redo next to it, Export, More and **How do I…?** always stay. Short of room, **How do
       I…?** shows its **?** alone first, before any button moves.
+    - The toolbar takes two lines only when its buttons, the name of a loaded view included, still do
+      not fit one line. Export, More and **How do I…?** stay at its right end.
     - Below Tips and help and a line, each button that moved is a row: Start over, Data, Views. Like
       every row that opens a level, it shows its icon, its name, its state on the right and "›".
       Start over says "At the start view" while there is nothing to reset. Data shows the data's name
@@ -230,8 +232,9 @@ their first level stays short:
     Share this view. Save as…, Open view file… and the questions before a delete or a publish open
     levels of their own. See [views](views.md#the-views-menu). In **Chart settings**, below the chart
     types, Value labels, Legend, Title, Axis, Tooltip, Entries and Layout are rows that open levels. See
-    [charts](charts.md#display-settings). In **More**, **Help** opens a level. The Export menus and
-    **Start over** are flat lists. No menu folds.
+    [charts](charts.md#display-settings). In **More**, **Help**, **Start over**, **Data** and **Views**
+    are rows that open a level. The Export menus and **Start over** in the toolbar are flat lists. No
+    menu folds.
 
     Every menu draws its groups alike. Each group stands under its title in bold, with a line between one
     group and the next:

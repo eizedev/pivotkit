@@ -22,10 +22,13 @@ The report adapts to its own width, not the window's:
 The toolbar holds what applies to the whole report: Undo, Redo, Start over, Data (with
 `allowImport`), Views, Export and "More". The [tabs Table and Chart](#table-and-chart) sit on the result.
 
-"More" is always the toolbar's last button. Help is its first entry. Toolbar buttons move into
-"More", below Help, by a fixed priority: Data, then Start over, and Views last.
+"More" is always the toolbar's last button but one: the help button "?" follows it. Help is its
+first entry. Toolbar buttons move into "More", below Help, by a fixed priority: Data, then Start
+over, and Views last.
 Only the buttons the room left cannot hold move. The first ones in the order go until the rest
 fits. Then each of them that the room left still holds comes back.
+The toolbar takes two lines only when its buttons, the name of a loaded view included, still do
+not fit one line. Export, More and "?" stay at its right end.
 
 - The report measures each button's room with the texts of the report's labels, in the font the
   toolbar is drawn in (`toolbarRoom`). A shorter language keeps more buttons.
