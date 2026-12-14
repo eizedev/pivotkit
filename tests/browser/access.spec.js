@@ -394,8 +394,8 @@ test.describe("notes", () => {
         await undo.focus();
         await page.clock.fastForward(SHOWN_MS + 800);
         await expect(undo).toBeFocused();
-        // the reader switches to another window: the button gets a blur with nothing after it, but
-        // keeps the document's focus, and the note's timer runs again
+        // the reader switches to another window, simulated: the button gets a blur with nothing after
+        // it, but keeps the document's focus, and the note's timer runs again
         await undo.dispatchEvent("focusout", { relatedTarget: null });
         await page.clock.fastForward(SHOWN_MS + 800);
         await expect(note).toHaveCount(0);

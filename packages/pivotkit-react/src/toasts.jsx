@@ -3,8 +3,8 @@
  * button (Undo). They sit at the bottom edge of the part of the report that is on screen (under the
  * table, or at the bottom of the window when the report reaches past it) and go away after a few
  * seconds; while the pointer or the focus is on them they stay. Errors stay until they are closed. A
- * note that goes while it has the focus leaves it on the report: closed by its own button, or timed
- * out (the window lost the focus, which starts the timers again, while a note's button had it). A screen reader hears each note once,
+ * note closed by its own button leaves the focus on the report, and so does a note that goes while it
+ * has the focus: replaced, or timed out (switching windows blurs its button and restarts the timers). A screen reader hears each note once,
  * its text without its buttons, from a live region of its own (polite, an error assertive) that holds
  * only the newest note: the notes on screen are no live region.
  */
@@ -80,7 +80,8 @@ export function useToasts() {
 
 /**
  * One note on screen. When it goes while it has the focus, the focus moves to the report first, so
- * the report's keys keep working: the browser would drop it to the page.
+ * the report's keys keep working: the browser would drop it to the page. Its buttons move the focus
+ * to the report on a click too, whether or not the click focused them (Safari's does not).
  * @param {{ toast: Toast, dismiss: (id: number) => void, closeLabel: string }} props
  */
 function Note({ toast: t, dismiss, closeLabel }) {
@@ -94,6 +95,10 @@ function Note({ toast: t, dismiss, closeLabel }) {
             }
         };
     }, []);
+    const close = (/** @type {React.MouseEvent} */ e) => {
+        focusReportOf(e.currentTarget);
+        dismiss(t.id);
+    };
     return (
         <div ref={note} className={`pk-toast${t.tone === "error" ? " pk-error" : ""}`}>
             {t.tone === "error" ? <Icon name="info" size={14} /> : null}
@@ -102,15 +107,15 @@ function Note({ toast: t, dismiss, closeLabel }) {
                 <button
                     type="button"
                     className="pk-link pk-toast-action"
-                    onClick={() => {
-                        dismiss(t.id);
+                    onClick={(e) => {
+                        close(e);
                         t.action?.run();
                     }}
                 >
                     {t.action.label}
                 </button>
             ) : null}
-            <button type="button" className="pk-icon-btn pk-toast-x" aria-label={closeLabel} title={closeLabel} onClick={() => dismiss(t.id)}>
+            <button type="button" className="pk-icon-btn pk-toast-x" aria-label={closeLabel} title={closeLabel} onClick={close}>
                 <Icon name="x" size={14} />
             </button>
         </div>
