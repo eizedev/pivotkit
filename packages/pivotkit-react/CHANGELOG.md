@@ -11,9 +11,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - **Show me** draws one strong ring per step, on the control to click now. The ring of the control
   a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and paler,
   and never on the marked control. Before, the step that opens a menu drew two equal rings on the
-  same control, and in the next step the origin's ring was as strong as the marked entry's. New
-  token `--pk-guide-origin-width` (`2px`); `--pk-guide-origin` is now `#c46e33` in light and
-  `#966640` in dark (was `--pk-guide-ring`)
+  same control, and in the next step the origin's ring was as strong as the marked entry's.
+  `--pk-guide-origin` is now `--pk-guide-ring` mixed into `--pk-surface` (was `--pk-guide-ring`), by
+  the new token `--pk-guide-origin-mix` (`80%` light, `60%` dark); its width is the new token
+  `--pk-guide-origin-width` (`2px`). A host that sets `--pk-guide-ring` gets a matching origin ring
   ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 
 ### Fixed

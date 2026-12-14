@@ -220,16 +220,14 @@ function useOrigin(guide, marked) {
 /**
  * Where the origin's ring goes: around the origin, or, where the menu the marked control is in covers
  * the origin (a bottom sheet, a menu over the chip in a short window), around the words of the menu's
- * head or level title (the field's name), with the zone; where the menu has neither, nowhere. Nowhere
- * either while the marked control is the origin or inside it (the step that opens the menu): its own
- * ring is the step's one ring.
+ * head or level title (the field's name), with the zone; where the menu has neither, nowhere.
  * @param {HTMLElement} marked
  * @param {{ el: HTMLElement, from?: string } | null} origin
  * @param {Record<string, string>} zones
  * @returns {{ box: DOMRect, from: string | null } | null}
  */
 function originBox(marked, origin, zones) {
-    if (!origin?.el.isConnected || origin.el.contains(marked)) {
+    if (!origin?.el.isConnected) {
         return null;
     }
     const menu = marked.closest(".pk-popover");
@@ -434,7 +432,10 @@ function usePlace(marked, root, layer, card, origin, zones, hostTarget, act) {
             const dim = sheet || hostTarget || forced ? null : { ...fromOrigin({ top: report.top, left: report.left }, zero), width: report.width, height: report.height, path: dimPath(report, dimHoles(kept, report, HOLE_PAD)) };
             const boxOf = (/** @type {DOMRect} */ b) => ({ ...fromOrigin({ top: b.top, left: b.left }, zero), width: b.width, height: b.height });
             const ring = hostTarget ? boxOf(box) : null;
-            const next = { marked, card: fromOrigin({ top: at.top, left: at.left }, zero), side: at.side, arrow: at.arrow, ring, dim, origin: from ? { ...boxOf(from.box), from: from.from } : null };
+            // the origin's ring: not while the marked control is the origin or inside it (the step that
+            // opens the menu), whose own ring is the step's one ring; it still keeps the card off it
+            const originRing = from && !origin.current?.el.contains(marked) ? { ...boxOf(from.box), from: from.from } : null;
+            const next = { marked, card: fromOrigin({ top: at.top, left: at.left }, zero), side: at.side, arrow: at.arrow, ring, dim, origin: originRing };
             const key = JSON.stringify({ ...next, marked: null });
             if (key !== last) {
                 last = key;

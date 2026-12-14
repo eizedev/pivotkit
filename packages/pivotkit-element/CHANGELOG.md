@@ -6,6 +6,18 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- **Show me** draws one strong ring per step; the ring of the control a menu opened from comes from
+  the next step on, dashed and quieter (new tokens `--pk-guide-origin-mix` and
+  `--pk-guide-origin-width`). See pivotkit-react's changelog
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
+### Fixed
+
+- A control **Show me** marks shows the keyboard focus inside its ring. See pivotkit-react's
+  changelog ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed

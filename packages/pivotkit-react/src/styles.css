@@ -114,12 +114,13 @@
     --pk-help-all-count-bg: var(--pk-surface-2);
     /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
        its width, the card with the step beside it (fill, frame, text) and its arrow's size, the quieter
-       dashed ring of the control the menu opened from (its width, its room outside the control; its
-       colour is in each theme's block) */
+       dashed ring of the control the menu opened from (its colour, the guide's ring mixed into the
+       surface by each theme's --pk-guide-origin-mix; its width, its room outside the control) */
     --pk-guide-width: 3px;
     --pk-guide-card-bg: var(--pk-surface-raised);
     --pk-guide-card-text: var(--pk-text);
     --pk-guide-arrow: 14px;
+    --pk-guide-origin: color-mix(in srgb, var(--pk-guide-ring) var(--pk-guide-origin-mix), var(--pk-surface));
     --pk-guide-origin-width: 2px;
     --pk-guide-origin-offset: 3px;
     /* the main action of a dialog (Apply, Save, Load): its fill and frame, text, fill on hover */
@@ -168,8 +169,9 @@
     --pk-warn: #8a5a00;
     --pk-focus: #2b5fd9;
     --pk-guide-ring: #b54a00;
-    /* the guide's ring, paler: 3.5:1 on --pk-surface-2, so it still shows (WCAG 1.4.11) */
-    --pk-guide-origin: #c46e33;
+    /* how much of the guide's ring the origin's takes, the rest the surface: 3.2:1 on --pk-surface-3,
+       so it still shows (WCAG 1.4.11) */
+    --pk-guide-origin-mix: 80%;
     --pk-guide-card-border: #b54a00;
     /* the report around what "Show me" marks, dimmed */
     --pk-guide-dim: rgb(10 14 22 / 0.3);
@@ -249,8 +251,8 @@
     --pk-warn: #f3c56b;
     --pk-focus: #84a3ff;
     --pk-guide-ring: #ffa65c;
-    /* 3.1:1 on --pk-surface-raised, a bottom sheet's head */
-    --pk-guide-origin: #966640;
+    /* 3.3:1 on --pk-surface-3 */
+    --pk-guide-origin-mix: 60%;
     --pk-guide-card-border: #ffa65c;
     --pk-guide-dim: rgb(0 0 0 / 0.5);
     --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3);
@@ -4115,7 +4117,8 @@
 }
 
 /* the marked control with the keyboard focus: the focus ring inside the guide's ring, so tabbing away
-   and back shows (WCAG 2.4.7); a menu clips what is outside. A value inside a marked list keeps its
+   and back shows (WCAG 2.4.7); a menu clips what is outside. Their hues and the band twice as wide
+   tell them apart, not their lightness. A value inside a marked list keeps its
    own outline. In forced colours the ring is an outline itself (below) */
 @media (forced-colors: none) {
     .pk-root [data-pk-guided]:focus-visible {
@@ -4140,8 +4143,8 @@
 
 /* the ring of the control a menu opened from (a chip, a field's row, a toolbar button), drawn over it
    from the next step to the guide's end; over a bottom sheet's head while the sheet covers the
-   control, the zone after it. Dashed, thinner and paler than the marked control's ring, which is the
-   one to click. An outline, which forced colours keep: there it is told apart by its dashes alone */
+   control, the zone after it. Dashed, thinner and of less contrast than the marked control's ring,
+   which is the one to click. An outline, which forced colours keep: there it is told apart by its dashes alone */
 .pk-guide-origin {
     position: fixed;
     z-index: 61;

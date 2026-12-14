@@ -89,7 +89,8 @@ question, a wrong `own` none of its own.
   otherwise. Escape, Done, a click elsewhere or the control going away ends it. The marked control's
   `aria-describedby` names the card's text. The control a menu opens from gets
   `data-pk-guide-origin`, and from the next step to the end a quieter ring over it: dashed, thinner
-  and paler (`--pk-guide-origin`), so each step has one strong ring, on the control to click. Where
+  and of less contrast (`--pk-guide-origin`), so each step has one strong ring, on the control to
+  click. Where
   the menu covers it (a bottom sheet, a short window) that ring goes around the menu's head or level
   title, with the zone after it. The rest of the report is dimmed
   (`--pk-guide-dim`), except in forced colours. An element of the page is not marked: the report

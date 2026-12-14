@@ -17,8 +17,13 @@ const PHONE = { width: 390, height: 844 };
 /** The ring's colour in each theme (styles.css: --pk-guide-ring). */
 const RING = { light: "rgb(181, 74, 0)", dark: "rgb(255, 166, 92)" };
 /** The origin's quieter ring (--pk-guide-origin) and the focus ring (--pk-focus) in each theme. */
-const ORIGIN = { light: "rgb(196, 110, 51)", dark: "rgb(150, 102, 64)" };
+const ORIGIN = { light: "rgb(196, 110, 51)", dark: "rgb(162, 109, 67)" };
 const FOCUS = { light: "rgb(43, 95, 217)", dark: "rgb(132, 163, 255)" };
+/** A colour as rgb(): browsers give a color-mix() token as color(srgb r g b), each from 0 to 1. */
+const rgbOf = (colour) => {
+    const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);
+    return m ? `rgb(${m.slice(1).map((v) => Math.round(Number(v) * 255)).join(", ")})` : colour;
+};
 
 /** The playground as the docs site embeds it (a date in Columns), or another data set, with its data and toolbar settled. */
 async function open(page, query = "", data = "weather") {
@@ -141,7 +146,7 @@ async function walk(page, id, theme = "light") {
             const s = getComputedStyle(ring);
             return { style: s.outlineStyle, colour: s.outlineColor, aroundMarked: Boolean(el.closest("[data-pk-guide-origin]")) };
         });
-        if (originRing) expect(originRing, `${id}: step ${n}: the origin's ring`).toEqual({ style: "dashed", colour: ORIGIN[theme], aroundMarked: false });
+        if (originRing) expect({ ...originRing, colour: rgbOf(originRing.colour) }, `${id}: step ${n}: the origin's ring`).toEqual({ style: "dashed", colour: ORIGIN[theme], aroundMarked: false });
         // one step: no count
         const [at, of] = (await page.getByTestId("help-card-count").count()) ? (await page.getByTestId("help-card-count").textContent()).match(/\d+/g).map(Number) : [1, 1];
         expect([at, of], id).toEqual([n, total ?? of]);
@@ -328,7 +333,10 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
         const o = getComputedStyle(el);
         return { style: o.outlineStyle, width: o.outlineWidth, colour: o.outlineColor };
     };
-    await expect.poll(() => page.getByTestId("help-origin").evaluate(outline)).toEqual({ style: "dashed", width: "2px", colour: ORIGIN.light });
+    await expect.poll(async () => {
+        const o = await page.getByTestId("help-origin").evaluate(outline);
+        return { ...o, colour: rgbOf(o.colour) };
+    }).toEqual({ style: "dashed", width: "2px", colour: ORIGIN.light });
     // the focus shows inside the guide's ring, and goes when the focus does (WCAG 2.4.7)
     await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(FOCUS.light);
     await page.keyboard.press("ArrowDown");
@@ -865,10 +873,16 @@ test("in forced colours the marks are outlines in the system's highlight, the di
     await expect.poll(() => chip.evaluate(style)).toEqual({ style: "double", width: "6px" });
     const origin = page.locator('[data-chip="City"]');
     await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
-    await page.getByTestId("help-do").click();
+    await page.keyboard.press("Enter");
     const marked = page.locator("[data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-filter");
-    await expect.poll(() => marked.evaluate(style)).toEqual(await marked.evaluate((el) => el.matches(":focus-visible")) ? { style: "double", width: "6px" } : { style: "solid", width: "3px" });
+    await expect(marked).toBeFocused();
+    expect(await marked.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => marked.evaluate(style)).toEqual({ style: "double", width: "6px" });
+    // the focus on the next entry: the mark alone
+    await page.keyboard.press("ArrowDown");
+    await expect(marked).not.toBeFocused();
+    await expect.poll(() => marked.evaluate(style)).toEqual({ style: "solid", width: "3px" });
     // the origin's ring: dashed and thinner, apart from the mark by its shape
     await expect.poll(() => page.getByTestId("help-origin").evaluate(style)).toEqual({ style: "dashed", width: "2px" });
     // the outline's colour is the system's highlight, as the browser maps it
