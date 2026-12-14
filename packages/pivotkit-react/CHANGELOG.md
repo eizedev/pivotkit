@@ -9,7 +9,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Changed
 
 - **Show me** draws one strong ring per step, on the control to click now. The ring of the control
-  a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and paler,
+  a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and of less contrast,
   and never on the marked control. Before, the step that opens a menu drew two equal rings on the
   same control, and in the next step the origin's ring was as strong as the marked entry's.
   `--pk-guide-origin` is now `--pk-guide-ring` mixed into `--pk-surface` (was `--pk-guide-ring`), by

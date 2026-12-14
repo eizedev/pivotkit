@@ -138,7 +138,7 @@ async function walk(page, id, theme = "light") {
         expect(await marked.evaluate((el) => el.matches(":disabled, [aria-disabled='true']")), `${id}: step ${n} greyed out`).toBe(false);
         await expect.poll(() => judge(page), { message: `${id}: step ${n}` }).toBe("ok");
         // one strong ring, its own (a cell's ring fades in); the origin's, where there is one, dashed,
-        // paler and never around the marked control (#1426)
+        // of less contrast and never around the marked control (#1426)
         await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow), { message: `${id}: step ${n}` }).toContain(RING[theme]);
         const originRing = await marked.evaluate((el) => {
             const ring = el.getRootNode().querySelector('[data-testid="help-origin"]');
@@ -328,7 +328,7 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
     await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
     await expect.poll(() => onOrigin(page)).toBe(true);
-    // the origin's ring now: dashed, thinner, paler than the marked control's (#1426)
+    // the origin's ring now: dashed, thinner, of less contrast than the marked control's (#1426)
     const outline = (el) => {
         const o = getComputedStyle(el);
         return { style: o.outlineStyle, width: o.outlineWidth, colour: o.outlineColor };

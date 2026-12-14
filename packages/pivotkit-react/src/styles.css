@@ -170,7 +170,8 @@
     --pk-focus: #2b5fd9;
     --pk-guide-ring: #b54a00;
     /* how much of the guide's ring the origin's takes, the rest the surface: 3.2:1 on --pk-surface-3,
-       so it still shows (WCAG 1.4.11) */
+       so it still shows (WCAG 1.4.11). It stands outside the control, on a surface, never on a
+       chip's zone fill */
     --pk-guide-origin-mix: 80%;
     --pk-guide-card-border: #b54a00;
     /* the report around what "Show me" marks, dimmed */
@@ -4163,7 +4164,7 @@
     position: absolute;
     top: 50%;
     left: 100%;
-    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-width) + 6px);
+    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-origin-width) + 6px);
     color: var(--pk-muted);
     white-space: nowrap;
     transform: translateY(-50%);

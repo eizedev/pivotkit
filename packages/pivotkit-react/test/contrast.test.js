@@ -64,6 +64,7 @@ const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["
 
 /** The origin's ring as styles.css mixes it: --pk-guide-origin-mix of --pk-guide-ring in --pk-surface, per theme. */
 const mixOf = (selector) => Number(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{[^}]*--pk-guide-origin-mix:\\s*(\\d+)%`).exec(css)?.[1]) / 100;
+assert.match(css, /--pk-guide-origin: color-mix\(in srgb, var\(--pk-guide-ring\) var\(--pk-guide-origin-mix\), var\(--pk-surface\)\);/, "the origin's ring as mixed below");
 for (const [theme, selector] of [[light, ":where(.pk-root)"], [dark, ':where(.pk-root[data-pk-theme="dark"])']]) {
     const share = mixOf(selector);
     assert.ok(share > 0 && share < 1, `--pk-guide-origin-mix in ${selector}`);

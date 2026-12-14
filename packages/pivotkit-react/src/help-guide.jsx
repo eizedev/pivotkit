@@ -4,10 +4,10 @@
  * "Do it for me" (the guide clicks the control) or, at the last step, "Done". The reader's click on the
  * marked control, or Enter on it, takes the step; nothing that changes the report happens otherwise.
  * One strong ring per step, on the control to click now. The control a menu opens from (the origin: a
- * field's chip, a toolbar button) keeps a quieter ring of its own (dashed, paler) to the end, from
- * the step after it was clicked: never on the marked control. In a bottom sheet, which covers it, the
- * sheet's head carries it. The rest of the report is dimmed. Escape, "Done", a click elsewhere or the marked control going away (its menu closed) ends
- * it. A step that opens what the next one needs (the zones folded away, the field list, the other tab)
+ * field's chip, a toolbar button) keeps a quieter ring of its own (dashed, of less contrast) to the
+ * end, from the step after it was clicked: never on the marked control. In a bottom sheet, which
+ * covers it, the sheet's head carries it. The rest of the report is dimmed. Escape, "Done", a click
+ * elsewhere or the marked control going away (its menu closed) ends it. A step that opens what the next one needs (the zones folded away, the field list, the other tab)
  * is skipped where that shows already; a step whose menu closed meanwhile (a view saved) opens it again.
  * A single step (an own question's, Swap, Undo) is a card alone: the reader's next press or key ends it.
  *
