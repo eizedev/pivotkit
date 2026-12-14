@@ -747,9 +747,10 @@ test.describe("menus in levels", () => {
         await expect(png).toContainText("Switch to Chart first.");
         // outside a menu too, a disabled option keeps its focus, so a keyboard and a screen reader
         // reach why it is off; it does nothing
-        await page.keyboard.press("End");
-        await expect(page.getByTestId("export-svg")).toBeFocused();
-        await page.keyboard.press("ArrowUp");
+        await expect(page.getByTestId("export-xlsx")).toBeFocused();
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowDown");
         await expect(png).toBeFocused();
         await expect(png).toHaveAttribute("aria-disabled", "true");
         await expect(png).toHaveAccessibleDescription("Switch to Chart first.");
