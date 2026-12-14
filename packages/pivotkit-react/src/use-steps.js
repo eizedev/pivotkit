@@ -35,11 +35,11 @@ function stepText(labels, note) {
 /**
  * @param {{ history: ReturnType<typeof import("./use-view-history.js").useViewHistory>, labels: any, limits: object | undefined,
  *   locale: string, announce: (text: string, extra?: object) => void, moveData: ((back: boolean) => string | null) | null,
- *   newStep: () => void, onChange: () => void, onAdded: () => void }} options  moveData: Undo (true) or Redo of a
- *   data step, null without the import UI; newStep: drops the data steps undone; onChange: the view changed by a
+ *   newStep: () => void, onChange: () => void, onAdded: () => void, dataSteps: { past: readonly unknown[] } }} options  moveData: Undo (true) or Redo of a
+ *   data step, null without the import UI; dataSteps: the data steps (a file loaded), which Undo takes too; newStep: drops the data steps undone; onChange: the view changed by a
  *   step; onAdded: a field was placed by it (use-zone-fold.js: keepOpen)
  */
-export function useSteps({ history, labels, limits, locale, announce, moveData, newStep, onChange, onAdded }) {
+export function useSteps({ history, labels, limits, locale, announce, moveData, newStep, onChange, onAdded, dataSteps }) {
     // Undo and Redo: the view's own steps first, then a data step (a file loaded, the original data)
     const undo = () => {
         const note = history.canUndo || !moveData ? history.undo() : moveData(true);
@@ -98,5 +98,7 @@ export function useSteps({ history, labels, limits, locale, announce, moveData, 
         },
         [history, labels, announce, limits, locale, newStep, onChange, onAdded, undoAction]
     );
-    return { commit, undo, redo, reset, undoLatest, undoAction };
+    // whether Undo has a step to take: the toolbar's Undo, the note of a result that failed
+    const canUndo = history.canUndo || dataSteps.past.length > 0;
+    return { commit, undo, redo, reset, undoLatest, undoAction, canUndo };
 }

@@ -22,6 +22,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - `--pk-tab-mark-color` sets the colour of the line on top of the tab shown (Table, Chart), apart
   from `--pk-accent`. It defaults to `--pk-accent`
   ([#618](https://github.com/eizedev/pivotkit/issues/618)).
+- `loadingIndicator` puts the host page's own loading indicator in place of the skeleton's grey
+  shapes, wherever the report shows its skeleton; `null` or `false` shows nothing there. The status
+  message for assistive technology stays. Without the prop nothing changes
+  ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
 ### Fixed
 
@@ -29,10 +33,29 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   element above the report, such as `<html>`, `<body>` or the host of its shadow root. Before, a
   host that switched its theme that way saw the chart's old colours until the next draw
   ([#956](https://github.com/eizedev/pivotkit/issues/956)).
+- A status note that times out or is replaced by a newer one while one of its buttons has the focus
+  hands the focus to the report, as a note closed by its own button does. A note can time out that
+  way after you switch to another window, because the switch takes the focus off its button. Before,
+  the focus dropped to the page, and the report's keys did nothing until you clicked into it again ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
+- The toolbar no longer takes two lines at widths where its buttons fit one line with Undo and
+  Redo as icons. Once Start over, Data and Views are in **More** and the "?" of **How do I…?** shows
+  alone, Undo and Redo now show their icons alone where that keeps Undo, Redo, Export, More and the
+  "?" on one line. Their names stay as tooltip and accessible name, and the focus stays on them.
+  Where even that is too wide, as on a phone, the toolbar takes two lines with their texts, as before.
+  The name of a loaded view counts with its least width
+  ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+- A host's test that finds Undo or Redo by its visible text may miss them at those widths. By their
+  role and name it finds them.
 - A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
   downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
   the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
   next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+- An error while the table or the chart renders no longer takes the whole report down. The result
+  shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
+  field list, the zones, the toolbar and the menus keep working. Any change of the view or the data
+  shows the result again. Start over goes back to the start view, or to an empty report when the
+  report already shows it. Two new texts, `resultFailed` and `resultFailedHint`, in English and
+  German ([#853](https://github.com/eizedev/pivotkit/issues/853)).
 
 ## [0.17.1] - 2026-12-14
 

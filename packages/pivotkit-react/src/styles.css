@@ -958,6 +958,14 @@
     padding-inline: 0.55em;
 }
 
+/* a button with its icon alone where the toolbar is short of room (toolbar.jsx: useOverflow): the
+   help's "?", then Undo and Redo. As narrow as an icon button (a finger's width on a touch screen,
+   below); a narrow report keeps its own padding (above), which is more specific */
+.pk-toolbar .pk-help-short,
+.pk-toolbar .pk-btn-bare {
+    padding-inline: 0.35em;
+}
+
 .pk-root[data-pk-size="narrow"] .pk-toolbar .pk-caret,
 .pk-result-head[data-pk-short] .pk-caret {
     display: none;
@@ -968,8 +976,8 @@
 }
 
 /* the name of the view loaded, next to Views: it takes the room left and is cut with "…", never
-   below 4em, so a few letters always show; where even that does not fit, useOverflow (toolbar.jsx)
-   moves the next button of OVERFLOW_ORDER into "More", Views last. A dot while the view has
+   below 4em, so a few letters always show; useOverflow (toolbar.jsx) counts that much of it, and
+   where it does not fit moves the next button of OVERFLOW_ORDER into "More", Views last. A dot while the view has
    unsaved changes */
 .pk-toolbar > .pk-view-name {
     display: inline-flex;
@@ -4149,12 +4157,6 @@
     color: var(--pk-help-button-text);
 }
 
-/* its "?" alone where the toolbar is short of room: as narrow as an icon button (a finger's width on a
-   touch screen, below) */
-.pk-toolbar .pk-help-short {
-    padding-inline: 0.35em;
-}
-
 /* the control "Show me" marks: its own ring, inside its box (a menu clips what is outside) */
 .pk-root [data-pk-guided] {
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
@@ -4689,6 +4691,13 @@
     display: flex;
     height: 100%;
     padding: 0;
+}
+
+/* a host's loadingIndicator in the shapes' place: centred in the report or the result */
+.pk-skeleton-own {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .pk-skel-layout {

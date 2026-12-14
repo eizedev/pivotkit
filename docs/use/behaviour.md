@@ -133,7 +133,8 @@ not know. The report leaves those parts out and shows the rest. It puts a warnin
 | A filter leaves nothing | A note that always shows, with **Remove filter**. |
 | A layout over a limit | What to change: "This layout makes more than 500,000 groups of rows and columns. Remove a field with many values from Rows or Columns, or filter it." See [limits](../concepts/limits.md#limits). |
 | A menu or the chart whose code could not be loaded, for example offline | That it could not be loaded, with **Try again**. |
-| Any other error | "The report cannot be shown:" and the error's message. |
+| Any other error while the report computes the result | "The report cannot be shown:" and the error's message. |
+| An error while the table or the chart is drawn | "This result could not be shown." in the result's place, with **Undo** and **Start over**. The fields, the zones and the menus keep working, and any change of the view shows the result again. |
 
 ## Loading
 
@@ -147,6 +148,8 @@ the grey shapes show without a word, and a screen reader hears nothing. So the r
 English first. After 4 seconds without them, the report shows in English.
 
 !!! note "For developers"
-    `loading` shows the skeleton. A menu or chart chunk that is not deployed (`dist/chunks/`) is one reason for
-    Try again: see [files the package loads](../reference/react.md#files-the-package-loads). Errors
-    and limits are in [Locale, time zones, limits and errors](../concepts/limits.md).
+    `loading` shows the skeleton. `loadingIndicator` puts the page's own indicator in its place:
+    [React](../reference/react.md#prop-loading), [web component](../reference/element.md#properties-and-attributes).
+    A menu or chart chunk that is not deployed (`dist/chunks/`) is one reason for Try again: see
+    [files the package loads](../reference/react.md#files-the-package-loads). Errors and limits are in
+    [Locale, time zones, limits and errors](../concepts/limits.md).

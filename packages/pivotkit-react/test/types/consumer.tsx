@@ -57,6 +57,8 @@ export const elements = [
     <PivotReport key="c" view={start} onViewChange={() => undefined} labels={wrong} />,
     <PivotReport key="i" data={columnar} allowImport plugins={[jsonl]} onDataLoad={onLoad} importWorker={() => new Worker(new URL("pivotkit-react/import-worker", import.meta.url), { type: "module" })} />,
     <PivotReport key="t" data={[]} tips={allowed} />,
+    <PivotReport key="l" data={[]} loading loadingIndicator={<span aria-hidden="true">…</span>} />,
+    <PivotReport key="n" data={[]} loading loadingIndicator={null} />,
     <PivotReport key="h" data={[]} helpTopics={helpTopics} docsUrl={(topic) => `https://wiki.example/${topic}`} />,
     <PivotReport key="h3" data={[]} helpLink={{ url: "https://wiki.example/", text: { en: "Team wiki", de: "Team-Wiki" } }} docsUrl={(topic) => (topic === "export" ? undefined : null)} />,
     <PivotReport key="h4" data={[]} helpLink={false} />,
