@@ -17,6 +17,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
 - A host's test that finds Undo or Redo by its visible text may miss them at those widths. By their
   role and name it finds them.
+- A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
+  downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
+  next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 
