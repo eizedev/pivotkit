@@ -6,4 +6,4 @@
 export { CodedError, limitText } from "./errors.js";
 export { localeDecimal } from "./locale-decimal.js";
 export { contrastOf, TEXT_CONTRAST } from "./chart-colors.js";
-export { withoutOwnExtension } from "./view-file-write.js";
+export { withoutOwnExtension } from "./file-name.js";
