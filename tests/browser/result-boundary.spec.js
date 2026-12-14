@@ -9,7 +9,10 @@ import { ROWS, VIEW } from "./chart/report.js";
 const BROKEN = "pivotkit test: the table broke";
 
 // React logs the error the boundary caught (React 18 and 19, production builds: the error itself)
-test.use({ ignoreConsole: [new RegExp(`^(Error: )?${BROKEN}\\n`)] });
+// Chromium logs it with its stack after a line break, WebKit the message alone, Firefox only "Error"
+// (the text of an Error object in its console); this spec throws no other error
+// (one pattern: Playwright reads an option of two items as a value and its options)
+test.use({ ignoreConsole: [new RegExp(`^((Error: )?${BROKEN}(\\n|$)|Error$)`)] });
 
 /**
  * Run in the page: the table's ResizeObserver throws while `broken` is set (installed once).
