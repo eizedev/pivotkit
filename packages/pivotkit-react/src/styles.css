@@ -908,6 +908,14 @@
     padding-inline: 0.55em;
 }
 
+/* a button with its icon alone where the toolbar is short of room (toolbar.jsx: useOverflow): the
+   help's "?", then Undo and Redo. As narrow as an icon button (a finger's width on a touch screen,
+   below) */
+.pk-toolbar .pk-help-short,
+.pk-toolbar .pk-btn-bare {
+    padding-inline: 0.35em;
+}
+
 .pk-root[data-pk-size="narrow"] .pk-toolbar .pk-caret,
 .pk-result-head[data-pk-short] .pk-caret {
     display: none;
@@ -4096,12 +4104,6 @@
     border-color: var(--pk-help-button-border);
     background: var(--pk-help-button-bg);
     color: var(--pk-help-button-text);
-}
-
-/* its "?" alone where the toolbar is short of room: as narrow as an icon button (a finger's width on a
-   touch screen, below) */
-.pk-toolbar .pk-help-short {
-    padding-inline: 0.35em;
 }
 
 /* the control "Show me" marks: its own ring, inside its box (a menu clips what is outside) */

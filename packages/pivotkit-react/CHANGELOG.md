@@ -6,6 +6,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- The toolbar no longer takes two lines at widths where its buttons fit one line with Undo and
+  Redo as icons. Once Start over, Data and Views are in **More** and the "?" of **How do I…?** shows
+  alone, Undo and Redo now show their icons alone where the rest still does not fit. Their names
+  stay as tooltip and accessible name, and the focus stays on them. Two lines come only after that
+  ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed

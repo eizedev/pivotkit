@@ -81,13 +81,13 @@ test("toolbar: the help's button shows its ? alone before any button moves into 
     const fixed = 100;
     const all = fixed + 45;
     // room for everything: the help keeps its text, nothing moves; without the help nothing of it counts
-    assert.deepEqual(toolbarFit(all + 25, false, present, room, true), { hidden: [], short: false });
-    assert.deepEqual(toolbarFit(all, false, present, room, false), { hidden: [], short: false });
+    assert.deepEqual(toolbarFit(all + 25, false, present, room, true), { hidden: [], short: false, bare: false });
+    assert.deepEqual(toolbarFit(all, false, present, room, false), { hidden: [], short: false, bare: false });
     // a little less: the "?" alone, and nothing moves
-    assert.deepEqual(toolbarFit(all + 24, false, present, room, true), { hidden: [], short: true });
-    assert.deepEqual(toolbarFit(all + 8, false, present, room, true), { hidden: [], short: true });
+    assert.deepEqual(toolbarFit(all + 24, false, present, room, true), { hidden: [], short: true, bare: false });
+    assert.deepEqual(toolbarFit(all + 8, false, present, room, true), { hidden: [], short: true, bare: false });
     // less than that: the buttons go in their order, beside the "?"
-    assert.deepEqual(toolbarFit(all + 7, false, present, room, true), { hidden: ["data"], short: true });
+    assert.deepEqual(toolbarFit(all + 7, false, present, room, true), { hidden: ["data"], short: true, bare: false });
     // a narrow report has the Fields button too
     assert.equal(toolbarFit(all + 25, true, present, room, true).short, true);
     // for every width: the "?" alone only while the help's text does not fit beside every button, and
@@ -109,4 +109,27 @@ test("toolbar: the help's button shows its ? alone before any button moves into 
     assert.deepEqual([measured.help, measured.helpShort], [30 + "Wie geht …?".length + 6, 31]);
     assert.equal(toolbarRoom(toolbarTexts(LABELS.de), (t) => t.length, { ...chrome, least: 44 }).helpShort, 50);
     assert.equal(toolbarRoom(toolbarTexts(LABELS.de), (t) => t.length, { ...chrome, alone: 20 }).helpShort, 26);
+});
+
+test("toolbar: Undo and Redo show their icons alone last, where every button is in More and the rest still does not fit (#1429)", () => {
+    const present = ["data", "startOver", "views"];
+    const room = { undo: 18, redo: 18, export: 59, data: 30, startOver: 5, views: 10, more: 5, help: 25, helpShort: 8, fields: 12 };
+    // Undo, Redo, Export, More and the "?": 108; with the Fields button of a narrow report 120
+    const rest = 108;
+    assert.deepEqual(toolbarFit(rest, false, present, room, true), { hidden: present, short: true, bare: false });
+    assert.deepEqual(toolbarFit(rest - 1, false, present, room, true), { hidden: present, short: true, bare: true });
+    assert.equal(toolbarFit(rest + 11, true, present, room, true).bare, true, "a narrow report: the Fields button too");
+    // without the help's button: the same, with nothing of it
+    assert.deepEqual(toolbarFit(rest - 8, false, present, room, false), { hidden: present, short: false, bare: false });
+    assert.equal(toolbarFit(rest - 9, false, present, room, false).bare, true);
+    // for every width: bare only after every button moved and the help went short, and only where the
+    // texts do not fit beside them
+    for (let w = 0; w <= rest + 60; w += 1) {
+        const { hidden, short, bare } = toolbarFit(w, false, present, room, true);
+        if (bare) {
+            assert.deepEqual(hidden, present, `${w}: every button in More first`);
+            assert.equal(short, true, `${w}: the "?" first`);
+        }
+        assert.equal(bare, rest > w, `${w}: bare`);
+    }
 });

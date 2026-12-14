@@ -6,7 +6,8 @@
  * stays even when one before it in the order had to go. TOOLBAR_ROOM is the estimate where nothing
  * can be measured. More is always there: its help first, then a row for each button that moved (MORE_GROUPS).
  * The "How do I…?" button (help) stands after More: short of room, it shows its "?" alone first,
- * before any button moves into More (toolbarFit). Pure, tested without a DOM.
+ * before any button moves into More. Where even that is too wide with every button in More, Undo and
+ * Redo show their icons alone (toolbarFit). Pure, tested without a DOM.
  */
 
 /**
@@ -15,8 +16,8 @@
  * first. Start over and Views go last: Start over holds New, which must be as easy to find as Reset,
  * and Views is where a user saves the report. "data" is the place of a Data button (loading data):
  * a toolbar without one leaves it out and pays nothing for it. Redo is not in the list: it stays next
- * to Undo, which always stays, as do Export, More itself (its help is its first entry) and the
- * "How do I…?" button, which shows its "?" alone instead.
+ * to Undo, which always stays (with its icon alone, last), as do Export, More itself (its help is its
+ * first entry) and the "How do I…?" button, which shows its "?" alone instead.
  */
 export const OVERFLOW_ORDER = Object.freeze(["data", "startOver", "views"]);
 
@@ -107,20 +108,26 @@ export function toolbarRoom(texts, measure, chrome) {
 const fixedRoom = (narrow, room, help) => (narrow ? room.fields : 0) + room.undo + room.redo + room.export + room.more + help;
 
 /**
- * Which entries of OVERFLOW_ORDER go into "More" in a toolbar `width` wide, and whether the help's
- * button shows its "?" alone (`short`): where it does not fit with its text beside every other
- * button. It goes short first; then the buttons go as overflowHidden() says, beside the "?".
+ * Which entries of OVERFLOW_ORDER go into "More" in a toolbar `width` wide, whether the help's button
+ * shows its "?" alone (`short`) and whether Undo and Redo show their icons alone (`bare`). The help's
+ * button goes short first, where it does not fit with its text beside every other button; then the
+ * buttons go as overflowHidden() says, beside the "?"; last, where every one of them is in More and
+ * the rest still does not fit, Undo and Redo lose their texts.
  * @param {number} width  in the unit of `room`
  * @param {boolean} narrow  the report is narrow: the Fields button is there too
  * @param {ReadonlyArray<string>} present  the entries of OVERFLOW_ORDER this toolbar has
  * @param {Readonly<Record<string, number>>} room
  * @param {boolean} help  the help's button is in the toolbar
- * @returns {{ hidden: string[], short: boolean }}
+ * @returns {{ hidden: string[], short: boolean, bare: boolean }}
  */
 export function toolbarFit(width, narrow, present, room, help) {
-    const all = OVERFLOW_ORDER.filter((id) => present.includes(id)).reduce((sum, id) => sum + (room[id] ?? 0), 0);
+    const order = OVERFLOW_ORDER.filter((id) => present.includes(id));
+    const all = order.reduce((sum, id) => sum + (room[id] ?? 0), 0);
     const short = help && fixedRoom(narrow, room, room.help) + all > width;
-    return { hidden: overflowHidden(width, narrow, present, room, help ? (short ? room.helpShort : room.help) : 0), short };
+    const helpRoom = help ? (short ? room.helpShort : room.help) : 0;
+    const hidden = overflowHidden(width, narrow, present, room, helpRoom);
+    const bare = hidden.length === order.length && fixedRoom(narrow, room, helpRoom) > width;
+    return { hidden, short, bare };
 }
 
 /**

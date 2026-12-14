@@ -106,6 +106,8 @@ The report adapts to its own width, not the window's.
       language changes. The buttons settle when the menu closes.
     - Undo with Redo next to it, Export, More and **How do I…?** always stay. Short of room, **How do
       I…?** shows its **?** alone first, before any button moves.
+    - Once every button that can move is in **More** and the rest still does not fit, Undo and Redo
+      show their icons alone. Their names stay as tooltips and for screen readers.
     - The toolbar takes two lines only when its buttons, the name of a loaded view included, still do
       not fit one line. Export, More and **How do I…?** stay at its right end while one line holds them.
     - Below Tips and help and a line, each button that moved is a row: Start over, Data, Views. Like
