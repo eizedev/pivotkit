@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- A `file-name` that already ends with the extension of the format exported gets it once:
+  `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed

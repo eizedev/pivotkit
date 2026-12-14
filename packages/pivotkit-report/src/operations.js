@@ -18,6 +18,7 @@
  */
 
 import { describeSource, describeView, normalize, toViewFile, validate, viewFileFields, withLinkFragment, withoutExtension } from "pivotkit-core";
+import { withoutOwnExtension } from "pivotkit-core/internal";
 import { encodeViewLink } from "pivotkit-core/link";
 import { RENDER_FORMATS, VIEW_READ, render } from "./render.js";
 import { checkInput } from "./operations/check-input.js";
@@ -104,19 +105,6 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
 const dataFileName = (source) => {
     const name = String(source.name ?? "");
     return (source.nameIsFile ? withoutExtension(name) : name) || "report";
-};
-
-/**
- * A file's name without the extension of the format it is written in, when it ends with it (in any
- * case): every front end adds that extension, so "sales.csv" as CSV is saved as "sales.csv", not
- * "sales.csv.csv". Nothing else comes off: "sales.csv" as Excel gives "sales.csv.xlsx", "orders.v2"
- * stays. A name that is only the extension stays as it is.
- * @param {string} name
- * @param {string} extension  without the dot ("csv", "report.json")
- */
-const withoutOwnExtension = (name, extension) => {
-    const end = `.${extension}`;
-    return name.length > end.length && name.slice(-end.length).toLowerCase() === end ? name.slice(0, -end.length) : name;
 };
 
 // ---------------------------------------------------------------------------------------------

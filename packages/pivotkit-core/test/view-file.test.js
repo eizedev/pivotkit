@@ -235,6 +235,17 @@ test("a loaded file's name without its extension names the files made from it (#
     assert.deepEqual(["quarter", "données été", "Q1"].map(sluggable), [true, true, true]);
 });
 
+test("a name without its own format's extension, so a front end that adds it writes it once (#1420)", async () => {
+    const { withoutOwnExtension } = await import("pivotkit-core/internal");
+    assert.equal(withoutOwnExtension("sales.csv", "csv"), "sales");
+    assert.equal(withoutOwnExtension("SALES.CSV", "csv"), "SALES");
+    assert.equal(withoutOwnExtension("sales.csv", "xlsx"), "sales.csv");
+    assert.equal(withoutOwnExtension("orders.v2", "csv"), "orders.v2");
+    assert.equal(withoutOwnExtension("weekly.report.json", "report.json"), "weekly");
+    // only the extension: nothing would be left
+    assert.equal(withoutOwnExtension(".csv", "csv"), ".csv");
+});
+
 test("reference lines on: a file leaves out the high and low points while they are off, so a reader of 0.8 takes it without a warning", () => {
     const lines = { ...view, chart: { ...view.chart, referenceLines: { average: true, trend: false, target: null, extremes: false } } };
     assert.deepEqual(toViewFile(lines).view.chart.referenceLines, { average: true, trend: false, target: null });

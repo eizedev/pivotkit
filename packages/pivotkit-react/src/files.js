@@ -3,6 +3,8 @@
  * data: URLs, so a Content-Security-Policy without data: in connect-src does not stop the PNG export.
  */
 
+import { withoutOwnExtension } from "pivotkit-core/internal";
+
 /** Characters no file system takes, path separators and control characters. */
 // eslint-disable-next-line no-control-regex
 const UNSAFE = /[<>:"/\\|?*\u0000-\u001F\u007F]+/g;
@@ -23,6 +25,15 @@ export function safeFileName(name) {
     const cleaned = trimEnd(text.replace(UNSAFE, "-").replace(/^[\s.-]+/, "").slice(0, 120));
     return cleaned && !RESERVED.test(cleaned) ? cleaned : "pivot";
 }
+
+/**
+ * A file's name from a safe name and the extension of its format, the extension written once:
+ * "sales" gives "sales.csv", and so does "sales.csv" (not "sales.csv.csv"), the rule the server's and
+ * the CLI's reports follow (pivotkit-core's withoutOwnExtension).
+ * @param {string} base  from safeFileName()
+ * @param {string} extension  without the dot
+ */
+export const fileNameWith = (base, extension) => `${withoutOwnExtension(base, extension)}.${extension}`;
 
 /** The text without trailing dots and white space; a loop, since /[\s.]+$/ backtracks quadratically. */
 function trimEnd(text) {
