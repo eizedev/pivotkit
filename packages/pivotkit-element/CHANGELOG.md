@@ -10,6 +10,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - A status note that times out or is replaced while it has the focus hands the focus to the report. See
   pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
+- A `file-name` that already ends with the extension of the format exported gets it once:
+  `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 

@@ -12,6 +12,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   hands the focus to the report, as a note closed by its own button does. A note can time out that
   way after you switch to another window, because the switch takes the focus off its button. Before,
   the focus dropped to the page, and the report's keys did nothing until you clicked into it again ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
+- A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
+  downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
+  next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 

@@ -90,3 +90,4 @@ export { linkFragment, linkParam, withLinkFragment } from "./link-fragment.js";
 export { suggestLayout, viewFromLayout, isIdentifierName, SUGGEST_LIMITS, LAYOUT_LIMITS } from "./suggest.js";
 export { fromViewFile, renameFields, viewFileFields, VIEW_FILE_FORMAT, VIEW_FILE_VERSION, VIEW_FILE_SCHEMA, VIEW_FILE_LIMITS } from "./view-file.js";
 export { sluggable, toViewFile, viewFileText, viewFileName, withoutExtension } from "./view-file-write.js";
+export { withoutOwnExtension } from "./file-name.js";

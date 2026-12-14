@@ -337,7 +337,7 @@ export class PivotReportElement extends Base {
         this.#write("time-zone", value);
     }
 
-    /** Name of exported files without extension (default "pivot"). */
+    /** Name of exported files (default "pivot"); an export adds its extension unless the name ends with it. */
     get fileName() {
         return /** @type {string | undefined} */ (this.#read("file-name"));
     }
