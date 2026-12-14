@@ -22,11 +22,14 @@ on:
 permissions:
   contents: read
 
-# a newer push to the same pull request replaces the run in progress; its own group name, since
-# groups are shared across workflows and ci.yml's group would cancel this run
+# a newer push to the same pull request replaces the run in progress. A push to main has a group of
+# its own commit, as in ci.yml: its run is never cancelled, neither while it runs nor while it waits,
+# so a merge right after another does not end the first merge's run that a release waits for. Its own
+# group name, since groups are shared across workflows and ci.yml's group would cancel this run. In a
+# workflow called by ci.yml, github.event_name is ci.yml's event
 concurrency:
-  group: browser-${{ github.ref }}
-  cancel-in-progress: true
+  group: browser-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The playground (examples/playground), the host pages and the web component's pages
 # (tests/browser/pages), on React 18 (the workspace's, as
