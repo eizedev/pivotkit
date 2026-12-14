@@ -4,6 +4,7 @@
 // text, and the checks of commands read it line by line.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { workspacesToCheck } from "../scripts/check-pack.js";
 import { GUARD_NAMES } from "../scripts/growth.js";
@@ -291,6 +292,31 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     // the same for its browser jobs (browser.yml, called by ci.yml, so its event is ci.yml's): a second
     // merge to main does not cancel the first merge's browser run (#1435)
     assert.deepEqual(workflow("browser.yml").concurrency, { group: "browser-${{ github.event_name == 'push' && github.sha || github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}" });
+});
+
+// browser-done is the one browser check main's rules require (#1384): the browser jobs' names change
+// with the matrix, and a pull request that skips them would leave a required check on them waiting. It
+// runs whatever its needs ended with, since a skipped job counts as passed for a required check, and
+// its step decides from their results. Its run is executed here with each case
+test("browser-done passes only when the browser tests passed or were not needed", () => {
+    const job = jobOf("ci.yml", "browser-done");
+    assert.deepEqual(job.needs, ["changes", "browser-pr"]);
+    assert.equal(job.if, "always() && github.event_name == 'pull_request'", "a push runs neither changes nor browser-pr: browser-done would turn main red");
+    assert.equal(job.name, undefined, "the check's name is the job's: main's rules name it");
+    assert.equal(job.steps.length, 1);
+    const [step] = job.steps;
+    assert.deepEqual(step.env, {
+        CHANGES: "${{ needs.changes.result }}",
+        BROWSER: "${{ needs.changes.outputs.browser }}",
+        TESTS: "${{ needs.browser-pr.result }}",
+    });
+    const passes = (CHANGES, BROWSER, TESTS) =>
+        spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env: { PATH: process.env.PATH, CHANGES, BROWSER, TESTS } }).status === 0;
+    assert.ok(passes("success", "true", "success"), "the browser tests passed");
+    assert.ok(passes("success", "false", "skipped"), "only docs, Markdown or the Angular example changed");
+    for (const tests of ["failure", "cancelled"]) assert.ok(!passes("success", "true", tests), `browser tests ${tests}`);
+    assert.ok(!passes("success", "true", "skipped"), "the browser tests were needed but skipped: the test job failed");
+    for (const changes of ["failure", "cancelled", "skipped"]) assert.ok(!passes(changes, "", "skipped"), `changes ${changes}: nobody knows whether the browser tests were needed`);
 });
 
 // The changes job's pattern decides which files skip the browser tests: run it on paths it must skip
