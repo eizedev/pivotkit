@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { VIEW_FILE_FORMAT, VIEW_FILE_LIMITS, VIEW_FILE_SCHEMA, VIEW_FILE_VERSION, VIEW_VERSION, encode, fromViewFile, normalize, sluggable, toViewFile, viewFileFields, viewFileName, viewFileText, withoutExtension } from "pivotkit-core";
+import { VIEW_FILE_FORMAT, VIEW_FILE_LIMITS, VIEW_FILE_SCHEMA, VIEW_FILE_VERSION, VIEW_VERSION, encode, fromViewFile, normalize, sluggable, toViewFile, viewFileFields, viewFileName, viewFileText, withoutExtension, withoutOwnExtension } from "pivotkit-core";
 import { decodeViewLink, encodeViewLink } from "pivotkit-core/link";
 import { SALES } from "./fixtures.js";
 
@@ -233,6 +233,16 @@ test("a loaded file's name without its extension names the files made from it (#
     assert.equal(withoutExtension(undefined), "");
     assert.deepEqual(["報告", "…", "", undefined].map(sluggable), [false, false, false, false]);
     assert.deepEqual(["quarter", "données été", "Q1"].map(sluggable), [true, true, true]);
+});
+
+test("a name without its own format's extension, so a front end that adds it writes it once (#1420)", () => {
+    assert.equal(withoutOwnExtension("sales.csv", "csv"), "sales");
+    assert.equal(withoutOwnExtension("SALES.CSV", "csv"), "SALES");
+    assert.equal(withoutOwnExtension("sales.csv", "xlsx"), "sales.csv");
+    assert.equal(withoutOwnExtension("orders.v2", "csv"), "orders.v2");
+    assert.equal(withoutOwnExtension("weekly.report.json", "report.json"), "weekly");
+    // only the extension: nothing would be left
+    assert.equal(withoutOwnExtension(".csv", "csv"), ".csv");
 });
 
 test("reference lines on: a file leaves out the high and low points while they are off, so a reader of 0.8 takes it without a warning", () => {

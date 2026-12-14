@@ -155,7 +155,8 @@
  * @property {string} [label]  the name of the report's region landmark (default the labels' `report`);
  *   several reports on one page each need their own
  * @property {string} [className]
- * @property {string} [fileName]  name of exported files without extension (default "pivot"); made safe
+ * @property {string} [fileName]  name of exported files (default "pivot"); made safe. Each export adds
+ *   its format's extension unless the name ends with it ("sales.csv" as CSV is "sales.csv")
  * @property {(file: ExportFile) => unknown} [onExport]  every exported file before its download, and
  *   every copy before it goes on the clipboard; returning false skips the download or the copy (the
  *   host keeps the file or the text, for example to upload it)
