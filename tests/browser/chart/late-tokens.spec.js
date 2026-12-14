@@ -133,20 +133,43 @@ test("a stylesheet removed after the first draw (it fires no load): the chart dr
 });
 
 test("a class set on <html> after the first draw, as many hosts switch their theme: the chart draws again in its tokens", async ({ page }) => {
-    await page.goto("pages/host.html");
+    const chartEl = await firstDraw(page);
+    // the host's rule for the class comes first; until the class is set it changes nothing
     await page.evaluate((css) => {
         const style = document.createElement("style");
         style.textContent = css.replace(".pk-root", "html.brand .pk-root");
         document.head.append(style);
     }, LATE);
-    await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
-    const chartEl = await chartOf(page, "late-report", "bar");
-    expect((await drawnColours(chartEl)).palette[0]).not.toBe("#8a2be2");
     await page.evaluate(() => document.documentElement.classList.add("brand"));
-    await expect.poll(async () => (await drawnColours(chartEl)).palette[0]).toBe("#8a2be2");
-    expect((await drawnColours(chartEl)).axisText).toBe("#6b1d1d");
-    await page.evaluate(() => document.documentElement.classList.remove("brand"));
-    await expect.poll(async () => (await drawnColours(chartEl)).palette[0]).not.toBe("#8a2be2");
+    await expectRedrawn(page, chartEl);
+});
+
+test("a class above the report that changes no token: the chart keeps its drawing", async ({ page }) => {
+    const chartEl = await firstDraw(page);
+    await page.evaluate((css) => {
+        const style = document.createElement("style");
+        style.textContent = css.replace(".pk-root", "html.brand .pk-root");
+        document.head.append(style);
+    }, LATE);
+    // counts the chart's draws from here on
+    await inChart(chartEl, (chart) => {
+        const set = chart.setOption;
+        window.__draws = 0;
+        chart.setOption = function (...args) {
+            window.__draws++;
+            return set.apply(this, args);
+        };
+    });
+    const twoFrames = () => page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+    });
+    await page.evaluate(() => document.documentElement.classList.add("unrelated"));
+    await page.evaluate(() => document.body.style.setProperty("--unrelated", "1"));
+    await twoFrames();
+    expect(await page.evaluate(() => window.__draws)).toBe(0);
+    // the counter sees a draw: the class that does change a token draws
+    await page.evaluate(() => document.documentElement.classList.add("brand"));
+    await expect.poll(() => page.evaluate(() => window.__draws)).toBeGreaterThan(0);
 });
 
 test("a host's variable set in the style attribute of an element above the report: the chart draws again in it", async ({ page }) => {

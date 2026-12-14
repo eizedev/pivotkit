@@ -346,13 +346,18 @@ The dot beside a tile in Entries and the tooltip's mark show the tile; the picke
 colour. Colours are read as the screen draws them, without their alpha. To keep every tile's colour,
 set `--pk-chart-tile-contrast: 0`; the contrast is then yours.
 
-The chart reads these tokens when it draws. It draws again when the theme changes, when a stylesheet
-loads or is removed, and when a `<style>` is added or its text changes, in the page or the report's
-shadow root. It also draws again when a `class` or `style` attribute changes on an element above the
-report, such as `<html>`, `<body>` or the host of its shadow root: that is how many apps switch their
-theme. A token changed any other way shows at the chart's next draw: a new size, view or theme. Such
-ways are `insertRule()`, `adoptedStyleSheets`, a sheet's `media` or `disabled`, an attribute other
-than `class` and `style`, such as `data-theme`, and a new root font size under a `rem` token.
+The chart reads these tokens when it draws. It draws again in new tokens when:
+
+- the theme changes;
+- a stylesheet loads or is removed, or a `<style>` is added or its text changes, in the page or the
+  report's shadow root;
+- a `class` or `style` attribute changes on an element above the report, such as `<html>`, `<body>`
+  or the host of its shadow root. Many apps switch their theme this way.
+
+A token changed any other way shows at the chart's next draw: a new size, view or theme. Such ways
+are `insertRule()`, `adoptedStyleSheets`, a sheet's `media` or `disabled`, an attribute such as
+`data-brand`, a `data-theme` value other than `light` and `dark`, and a new root font size under a
+`rem` token. A report moved under other elements follows their attributes from its next draw.
 
 The heatmap's colours work in any form the browser reads, `oklch()` too. The chart mixes the colour
 of each cell from them. It takes them as plain sRGB colours: a scale colour's alpha is dropped, and a
