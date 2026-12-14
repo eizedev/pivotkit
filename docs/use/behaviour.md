@@ -11,9 +11,9 @@ at the bottom, a note above the result, an empty table.
 ## Greyed-out buttons and entries
 
 A button or menu entry that would do nothing is greyed out. Where the reason is not obvious, a short
-line under it says why, only while it is greyed out. In a menu in levels, such as a chip's menu or
-Table settings, the arrow keys still stop on a greyed-out entry, so a screen reader hears the reason. Start
-over and More work the same way.
+line under it says why, only while it is greyed out. The arrow keys and **Tab** still stop on a
+greyed-out entry, so a screen reader hears the reason: in a chip's menu, Table settings, Start over
+and More, and in Export and the chart types too.
 
 | Entry | Available when |
 | --- | --- |

@@ -11,8 +11,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A disabled option outside a menu, such as **PNG** in Export without a chart or **Bars and lines**
   with one value, keeps its keyboard focus (`aria-disabled`), as menu entries do. So the arrow keys
   and a screen reader reach the reason under it. It looks like a disabled menu entry now: muted
-  instead of faded. A host's test that checks such an option with the `disabled` attribute checks
-  `aria-disabled` instead; Playwright's `toBeDisabled()` covers both.
+  instead of faded. A host's test or style that finds such an option by the `disabled` attribute or
+  `:disabled` finds it by `aria-disabled="true"` instead. Playwright's `toBeDisabled()` covers both.
 
 ## [0.17.1] - 2026-12-14
 

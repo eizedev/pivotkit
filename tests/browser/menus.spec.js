@@ -757,6 +757,8 @@ test.describe("menus in levels", () => {
         await page.keyboard.press("Enter");
         await page.keyboard.press("Space");
         await expect(png).toBeFocused();
+        // a download starts at once; a moment later there is still none
+        await page.waitForTimeout(300);
         expect(downloads).toEqual([]);
     });
 

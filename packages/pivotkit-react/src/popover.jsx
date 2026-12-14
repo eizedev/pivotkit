@@ -30,7 +30,7 @@ const PRESS_MS = 1000;
 /** The layer element and the size class of the report ("wide", "medium", "narrow"). */
 export const LayerContext = createContext({ layer: /** @type {HTMLElement | null} */ (null), size: "wide" });
 
-const OPTION = "[data-pk-option]:not([disabled])";
+const OPTION = "[data-pk-option]";
 
 /**
  * Whether the browser has the Popover API, so a popover goes into the top layer. Read when a popover

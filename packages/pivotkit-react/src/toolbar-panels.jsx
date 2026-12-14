@@ -807,7 +807,8 @@ export function ExportOption({ icon, text, info, onSelect, testId, disabled, rea
         </Option>
     );
     return info ? (
-        <div className="pk-setting-row" onPointerEnter={onIntent} onPointerDown={onIntent} onFocus={onIntent}>
+        // an entry that does nothing now prepares nothing either
+        <div className="pk-setting-row" {...(disabled ? {} : { onPointerEnter: onIntent, onPointerDown: onIntent, onFocus: onIntent })}>
             {option}
             <SettingInfo id={/** @type {any} */ (info)} name={text} />
         </div>

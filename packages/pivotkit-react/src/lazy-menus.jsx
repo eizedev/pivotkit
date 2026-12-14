@@ -103,7 +103,7 @@ function focusFirst(el) {
     const popover = el.closest(".pk-popover");
     const now = activeIn(el);
     if (popover && (now === popover || !now || !popover.contains(now))) {
-        const first = /** @type {HTMLElement | null} */ (popover.querySelector("[data-autofocus], [data-pk-option]:not([disabled]), button:not([disabled])"));
+        const first = /** @type {HTMLElement | null} */ (popover.querySelector("[data-autofocus], [data-pk-option], button:not([disabled])"));
         first?.focus({ preventScroll: true });
     }
 }
