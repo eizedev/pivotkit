@@ -352,12 +352,13 @@ The chart reads these tokens when it draws. It draws again in new tokens when:
 - a stylesheet loads or is removed, or a `<style>` is added or its text changes, in the page or the
   report's shadow root;
 - a `class` or `style` attribute changes on an element above the report, such as `<html>`, `<body>`
-  or the host of its shadow root. Many apps switch their theme this way.
+  or the host of its shadow root. Many apps switch their theme this way. A report moved under other
+  elements follows theirs from its next draw.
 
 A token changed any other way shows at the chart's next draw: a new size, view or theme. Such ways
-are `insertRule()`, `adoptedStyleSheets`, a sheet's `media` or `disabled`, an attribute such as
-`data-brand`, a `data-theme` value other than `light` and `dark`, and a new root font size under a
-`rem` token. A report moved under other elements follows their attributes from its next draw.
+are `insertRule()`, `adoptedStyleSheets`, a sheet's `media` or `disabled`, another attribute, such
+as `data-brand`, and a new root font size under a `rem` token. For `data-theme`, see
+[Light and dark](#light-and-dark).
 
 The heatmap's colours work in any form the browser reads, `oklch()` too. The chart mixes the colour
 of each cell from them. It takes them as plain sRGB colours: a scale colour's alpha is dropped, and a

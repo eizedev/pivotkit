@@ -34,6 +34,22 @@ async function expectRedrawn(page, chartEl) {
     expect(late).toEqual(await drawnColours(await chartOf(page, "late-report", "bar")));
 }
 
+/** Waits `n` frames in the page: what the chart compares in the next frame is compared by then. */
+const frames = (page, n = 2) =>
+    page.evaluate(async (n) => {
+        for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done));
+    }, n);
+
+/** Adds the host's rule for `html.brand` and waits past its own load: until the class is set it changes nothing. */
+async function addBrandRule(page) {
+    await page.evaluate((css) => {
+        const style = document.createElement("style");
+        style.textContent = css.replace(".pk-root", "html.brand .pk-root");
+        document.head.append(style);
+    }, LATE);
+    await frames(page);
+}
+
 test("a stylesheet that loads after the first draw: the chart draws again in its tokens", async ({ page }) => {
     let release;
     const held = new Promise((done) => (release = done));
@@ -134,23 +150,14 @@ test("a stylesheet removed after the first draw (it fires no load): the chart dr
 
 test("a class set on <html> after the first draw, as many hosts switch their theme: the chart draws again in its tokens", async ({ page }) => {
     const chartEl = await firstDraw(page);
-    // the host's rule for the class comes first; until the class is set it changes nothing
-    await page.evaluate((css) => {
-        const style = document.createElement("style");
-        style.textContent = css.replace(".pk-root", "html.brand .pk-root");
-        document.head.append(style);
-    }, LATE);
+    await addBrandRule(page);
     await page.evaluate(() => document.documentElement.classList.add("brand"));
     await expectRedrawn(page, chartEl);
 });
 
 test("a class above the report that changes no token: the chart keeps its drawing", async ({ page }) => {
     const chartEl = await firstDraw(page);
-    await page.evaluate((css) => {
-        const style = document.createElement("style");
-        style.textContent = css.replace(".pk-root", "html.brand .pk-root");
-        document.head.append(style);
-    }, LATE);
+    await addBrandRule(page);
     // counts the chart's draws from here on
     await inChart(chartEl, (chart) => {
         const set = chart.setOption;
@@ -160,12 +167,9 @@ test("a class above the report that changes no token: the chart keeps its drawin
             return set.apply(this, args);
         };
     });
-    const twoFrames = () => page.evaluate(async () => {
-        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
-    });
     await page.evaluate(() => document.documentElement.classList.add("unrelated"));
     await page.evaluate(() => document.body.style.setProperty("--unrelated", "1"));
-    await twoFrames();
+    await frames(page);
     expect(await page.evaluate(() => window.__draws)).toBe(0);
     // the counter sees a draw: the class that does change a token draws
     await page.evaluate(() => document.documentElement.classList.add("brand"));
@@ -193,13 +197,13 @@ test("inside a shadow root: a class set on its host draws the chart again", asyn
     const palette = async () => (await page.evaluate(() => window.__chartOption()))?.palette?.[0] ?? null;
     await expect.poll(palette).not.toBeNull();
     expect(await palette()).not.toBe("#8a2be2");
-    // the host's rule comes first and changes nothing; its load has passed when two frames have
-    await page.evaluate(async () => {
+    // the host's rule comes first and changes nothing
+    await page.evaluate(() => {
         const style = document.createElement("style");
         style.textContent = ":host(.brand) .pk-root { --pk-chart-1: #8a2be2; }";
         document.getElementById("shadow-host").shadowRoot.append(style);
-        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
     });
+    await frames(page);
     expect(await palette()).not.toBe("#8a2be2");
     await page.evaluate(() => document.getElementById("shadow-host").classList.add("brand"));
     await expect.poll(palette).toBe("#8a2be2");
