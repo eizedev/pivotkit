@@ -7,8 +7,9 @@
  * field's chip, a toolbar button) keeps a quieter ring of its own (dashed, of less contrast) to the
  * end, from the step after it was clicked: never on the marked control. In a bottom sheet, which
  * covers it, the sheet's head carries it. The rest of the report is dimmed. Escape, "Done", a click
- * elsewhere or the marked control going away (its menu closed) ends it. A step that opens what the next one needs (the zones folded away, the field list, the other tab)
- * is skipped where that shows already; a step whose menu closed meanwhile (a view saved) opens it again.
+ * elsewhere or the marked control going away (its menu closed) ends it. A step that opens what the
+ * next one needs (the zones folded away, the field list, the other tab) is skipped where that shows
+ * already; a step whose menu closed meanwhile (a view saved) opens it again.
  * A single step (an own question's, Swap, Undo) is a card alone: the reader's next press or key ends it.
  *
  * Controls draw their mark themselves by their key (HelpContext's `guide`); one found by its selector
