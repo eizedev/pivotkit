@@ -24,7 +24,7 @@ import { ViewTabs, tabId } from "./view-tabs.jsx";
  *   recover: import("./recover.js").Recover }} props  waiting: the data, a
  *   link or the import UI for a paste loads; start: the start screen shows (an empty view, with the table); table, chart: null when there is none;
  *   empty: the start screen's props but its labels; viewKey, encoded: the view and the data,
- *   whose change shows the result again after an error; recover: what the note of an error in the panel offers;
+ *   whose change shows the result again after an error, as does the end of a wait; recover: what the note of an error in the panel offers;
  *   loadingIndicator: the host's, in the skeleton's place (skeleton.jsx)
  */
 function ResultSection({ id, shown, waiting, loadingIndicator, error, start, labels, locale, table, chart, empty, viewKey, encoded, recover }) {
@@ -32,24 +32,27 @@ function ResultSection({ id, shown, waiting, loadingIndicator, error, start, lab
     const [split, setSplit] = useState(/** @type {number} */ (SPLIT.start));
     return (
         <section className="pk-result" id={id} role="tabpanel" aria-labelledby={tabId(id, shown)}>
-            <ResultBoundary labels={labels} resetKey={viewKey} data={encoded} recover={recover}>
-                {waiting ? (
-                    <Skeleton text={labels.loadingReport} indicator={loadingIndicator} />
-                ) : error ? (
-                    <div className="pk-message pk-error" role="alert">
-                        <Icon name="info" />
-                        <p>{errorText(error, labels, locale)}</p>
-                    </div>
-                ) : start ? (
-                    <EmptyState {...empty} labels={labels} />
-                ) : shown === "both" ? (
-                    <SideBySide labels={labels} split={split} onSplit={setSplit} table={table} chart={chart} />
-                ) : shown === "chart" && chart ? (
-                    chart
-                ) : (
-                    table
-                )}
-            </ResultBoundary>
+            {waiting ? (
+                // outside the boundary: a wait shows even after an error, and the result after it starts afresh
+                <Skeleton text={labels.loadingReport} indicator={loadingIndicator} />
+            ) : (
+                <ResultBoundary labels={labels} resetKey={viewKey} data={encoded} recover={recover}>
+                    {error ? (
+                        <div className="pk-message pk-error" role="alert">
+                            <Icon name="info" />
+                            <p>{errorText(error, labels, locale)}</p>
+                        </div>
+                    ) : start ? (
+                        <EmptyState {...empty} labels={labels} />
+                    ) : shown === "both" ? (
+                        <SideBySide labels={labels} split={split} onSplit={setSplit} table={table} chart={chart} />
+                    ) : shown === "chart" && chart ? (
+                        chart
+                    ) : (
+                        table
+                    )}
+                </ResultBoundary>
+            )}
         </section>
     );
 }

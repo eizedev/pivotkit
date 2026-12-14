@@ -49,9 +49,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - An error while the table or the chart renders no longer takes the whole report down. The result
   shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
   field list, the zones, the toolbar and the menus keep working. Any change of the view or the data
-  shows the result again. Start over goes back to the start view, or to an empty report when the
-  report already shows it. Two new texts, `resultFailed` and `resultFailedHint`, in English and
-  German ([#853](https://github.com/eizedev/pivotkit/issues/853)).
+  shows the result again, and so does a new load: while it lasts, the report shows its skeleton or
+  the host's `loadingIndicator`, not the note. Start over goes back to the start view, or to an
+  empty report when the report already shows it. Two new texts, `resultFailed` and
+  `resultFailedHint`, in English and German ([#853](https://github.com/eizedev/pivotkit/issues/853),
+  [#1455](https://github.com/eizedev/pivotkit/issues/1455)).
 
 ## [0.17.1] - 2026-12-14
 
