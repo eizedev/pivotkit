@@ -10,7 +10,9 @@
  * report is too narrow for every button, the help's button shows its "?" alone first, then the less
  * used ones move into More below its help (OVERFLOW_ORDER), only those the room left cannot hold,
  * measured with the texts shown; More holds them as rows (MORE_GROUPS), each opening the button's own
- * menu in a level of More. Undo with Redo, Export and More always stay, with their text.
+ * menu in a level of More. Undo with Redo, Export and More always stay; where they and the "?" do not
+ * fit one line with their texts but do without, Undo and Redo show their icons alone, their names as
+ * name and tooltip.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -23,8 +25,12 @@ import { HelpButton, HelpLater } from "./help-button.jsx";
 import { activeIn, ariaModKey, focusReportOf, modKey } from "./dom.js";
 import { plural } from "./labels.js";
 
-/** @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string }} props  `shortcut` as shown, `keys` as aria-keyshortcuts names them */
-function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) {
+/**
+ * @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string, bare?: boolean }} props
+ *   `shortcut` as shown, `keys` as aria-keyshortcuts names them; `bare`: its icon alone, `label` its
+ *   name and (with the shortcut) its tooltip
+ */
+function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys, bare = false }) {
     const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
     // a step that leaves the button disabled while it has the focus (Undo with no step left, by a click,
     // Enter or Ctrl+Z): the focus moves to the report before the browser drops it to the page
@@ -34,9 +40,9 @@ function TextButton({ icon, label, onClick, disabled, testId, shortcut, keys }) 
         }
     });
     return (
-        <button ref={button} type="button" className="pk-btn" onClick={onClick} disabled={disabled} title={shortcut ? `${label} (${shortcut})` : undefined} aria-keyshortcuts={keys} data-testid={testId}>
+        <button ref={button} type="button" className={`pk-btn${bare ? " pk-btn-bare" : ""}`} onClick={onClick} disabled={disabled} title={shortcut ? `${label} (${shortcut})` : bare ? label : undefined} aria-label={bare ? label : undefined} aria-keyshortcuts={keys} data-testid={testId}>
             <Icon name={icon} />
-            <span className="pk-btn-text">{label}</span>
+            {bare ? null : <span className="pk-btn-text">{label}</span>}
         </button>
     );
 }
@@ -48,14 +54,32 @@ let measuring;
 const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 
 /**
+ * What was measured of the toolbar's buttons as last drawn, kept for when they show otherwise:
+ * `alone` the help's button with its "?" alone, `bare` Undo with its icon alone; `text` and `icon`
+ * what Undo has around its text and around its icon alone, measured while it shows its text. A zoom
+ * while Undo is bare keeps the old values until it shows its text again.
+ * @typedef {{ alone?: number, bare?: number, text?: number, icon?: number }} Drawn
+ */
+
+/**
+ * The room (px) a loaded view's name keeps on the toolbar's line: its least width and the gap after
+ * it. Every fit decision counts it, so buttons go to More before the name would push them off.
+ * @param {HTMLElement} el  the toolbar
+ */
+function nameRoom(el) {
+    const name = el.querySelector("[data-testid='view-name']");
+    return name ? (parseFloat(getComputedStyle(name).minWidth) || 0) + (parseFloat(getComputedStyle(el).columnGap) || 0) : 0;
+}
+
+/**
  * The room (px) of each part of the toolbar, measured: its texts in the report's language, in the
  * font the toolbar is drawn in, plus what the buttons on screen have around their text. Null where
  * the browser cannot measure (then overflowHidden's estimate in em applies).
  * @param {HTMLElement} el  the toolbar
  * @param {ReturnType<typeof toolbarTexts>} texts
- * @param {{ current: number | undefined }} alone  the help's button with its "?" alone as last drawn
+ * @param {Drawn} drawn  kept from one measuring to the next
  */
-function measuredRoom(el, texts, alone) {
+function measuredRoom(el, texts, drawn) {
     const doc = el.ownerDocument;
     if (measuring === undefined) {
         try {
@@ -67,14 +91,15 @@ function measuredRoom(el, texts, alone) {
     const undo = el.querySelector("[data-testid='undo']");
     const menu = el.querySelector("[data-testid='export']");
     const textOf = (node) => node?.querySelector(".pk-btn-text");
-    if (!measuring || !undo || !menu || !textOf(undo) || !textOf(menu)) {
+    // Undo with its icon alone: what it has around its text as measured before, while it showed it
+    if (!measuring || !undo || !menu || !textOf(menu) || (!textOf(undo) && drawn.text === undefined)) {
         return null;
     }
     const view = doc.defaultView;
     if (!view) {
         return null;
     }
-    const font = fontOf(view.getComputedStyle(/** @type {Element} */ (textOf(undo))));
+    const font = fontOf(view.getComputedStyle(/** @type {Element} */ (textOf(menu))));
     const ctx = measuring;
     const measure = (text) => {
         ctx.font = font;
@@ -86,15 +111,23 @@ function measuredRoom(el, texts, alone) {
     // the help's button showing its "?" alone: measured as it is, and kept for when it shows its text
     const help = el.querySelector("[data-testid='help']");
     if (help && !textOf(help)) {
-        alone.current = help.getBoundingClientRect().width;
+        drawn.alone = help.getBoundingClientRect().width;
+    }
+    if (textOf(undo)) {
+        drawn.text = w(undo) - tw(textOf(undo));
+        // a button with its icon alone: without the room between icon and text
+        drawn.icon = drawn.text - (parseFloat(own.columnGap) || 0);
+    } else {
+        drawn.bare = w(undo);
     }
     const chrome = {
-        text: w(undo) - tw(textOf(undo)),
+        text: /** @type {number} */ (drawn.text),
         menu: w(menu) - tw(textOf(menu)),
-        // a button with its icon alone: without the room between icon and text; at least its least width
-        icon: w(undo) - tw(textOf(undo)) - (parseFloat(own.columnGap) || 0),
+        // at least its least width
+        icon: drawn.icon,
         least: parseFloat(own.minWidth) || 0,
-        alone: alone.current,
+        alone: drawn.alone,
+        bare: drawn.bare,
         // one more px per part: text widths are fractional, the buttons round them
         gap: (parseFloat(view.getComputedStyle(el).columnGap) || 0) + 1
     };
@@ -118,11 +151,12 @@ function overflowsOneLine(el) {
 }
 
 /**
- * Which entries of OVERFLOW_ORDER are in "More", and whether the help's button shows its "?" alone:
- * toolbarFit() of the toolbar's width and the room of its parts with the texts shown (measuredRoom);
- * the help's button short first, then more of the entries, in the order, only while the buttons
- * still do not fit (a font that came later, the name of a loaded view). Measured
- * again when the width or the texts change.
+ * Which entries of OVERFLOW_ORDER are in "More", whether the help's button shows its "?" alone and
+ * whether Undo and Redo show their icons alone: toolbarFit() of the toolbar's width and the room of
+ * its parts with the texts shown (measuredRoom); then one step more at a time, only while the buttons
+ * still do not fit (a font that came later, the name of a loaded view): the help's button short
+ * first, then more of the entries, in the order. Undo and Redo go bare only as toolbarFit() says,
+ * where that is enough for one line. Measured again when the width or the texts change.
  * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
  * the texts (another language) waits until it closes, so an open menu keeps its button, its place
  * and its focus; so does a button's menu shown in "More".
@@ -137,10 +171,10 @@ function overflowsOneLine(el) {
  * @param {string[]} present  the entries of OVERFLOW_ORDER this toolbar has
  * @param {ReturnType<typeof toolbarTexts>} texts
  * @param {boolean} help  the help's button is in the toolbar
- * @returns {{ hidden: string[], short: boolean, wrap: boolean }}
+ * @returns {{ hidden: string[], short: boolean, bare: boolean, wrap: boolean }}
  */
 function useOverflow(ref, key, narrow, present, texts, help) {
-    const [decided, setDecided] = useState(/** @type {{ hidden: string[], short: boolean }} */ ({ hidden: [], short: false }));
+    const [decided, setDecided] = useState(/** @type {ReturnType<typeof toolbarFit>} */ ({ hidden: [], short: false, bare: false }));
     // a new decision, each one counted: what was measured on the layout before it does not carry over
     const [measure, setMeasure] = useState(0);
     // how many more steps than decided, because the toolbar still does not fit: the help's button
@@ -154,8 +188,8 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     const latest = useRef({ texts, present, help });
     // a decision that waits for an open menu to close
     const waiting = useRef(false);
-    // the help's button with its "?" alone, once drawn so (px): till then its room is an estimate
-    const alone = useRef(/** @type {number | undefined} */ (undefined));
+    // the buttons as last drawn (measuredRoom)
+    const drawn = useRef(/** @type {Drawn} */ ({}));
     // before the effect below, which reads it
     useIsoLayoutEffect(() => {
         latest.current = { texts, present, help };
@@ -179,8 +213,9 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             waiting.current = false;
             const em = parseFloat(getComputedStyle(el).fontSize) || 14;
             const { texts: now, present: own, help: withHelp } = latest.current;
-            const room = measuredRoom(el, now, alone) ?? TOOLBAR_ROOM;
-            setDecided(toolbarFit(room === TOOLBAR_ROOM ? width / em : width, narrow, own, room, withHelp));
+            const room = measuredRoom(el, now, drawn.current) ?? TOOLBAR_ROOM;
+            const named = nameRoom(el);
+            setDecided(toolbarFit(room === TOOLBAR_ROOM ? (width - named) / em : width - named, narrow, own, room, withHelp));
             setMeasure((m) => m + 1);
         };
         const ro = new ResizeObserver(([entry]) => {
@@ -206,26 +241,33 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             ro.disconnect();
             mo?.disconnect();
         };
-        // the help's button going short or back: decided again, with the "?" measured as it is drawn
-    }, [ref, narrow, key, decided.short]);
+        // the help's button going short or back, Undo and Redo going bare or back: decided again,
+        // with the buttons measured as they are drawn
+    }, [ref, narrow, key, decided.short, decided.bare]);
     const order = OVERFLOW_ORDER.filter((id) => present.includes(id));
     const shown = order.filter((id) => !decided.hidden.includes(id));
     // the first extra step makes the help's button short, where it is there and has its text
     const shortStep = help && !decided.short ? 1 : 0;
     const more = shown.slice(0, Math.max(0, extra - shortStep));
+    const stepCount = shortStep + shown.length;
     useIsoLayoutEffect(() => {
         const el = ref.current;
         if (!el || isOpen(el)) {
             return;
         }
         const over = overflowsOneLine(el);
-        if (over && extra < shown.length + shortStep) {
+        if (over && extra < stepCount) {
             setSteps({ at: measure, extra: extra + 1 });
         } else {
             setWrap(over);
         }
-    }, [ref, extra, measure, key, shown.length, shortStep]);
-    return { hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)), short: decided.short || (shortStep > 0 && extra > 0), wrap };
+    }, [ref, extra, measure, key, stepCount]);
+    return {
+        hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)),
+        short: decided.short || (shortStep > 0 && extra > 0),
+        bare: decided.bare,
+        wrap
+    };
 }
 
 /**
@@ -467,8 +509,8 @@ export function Toolbar(props) {
             ) : null}
             {/* Undo and Redo stay together, also when the toolbar wraps */}
             <span className="pk-toolbar-pair">
-                <TextButton icon="undo" label={labels.undo} onClick={onUndo} disabled={!canUndo} testId="undo" shortcut={`${mod}Z`} keys={`${ariaModKey()}Z`} />
-                <TextButton icon="redo" label={labels.redo} onClick={onRedo} disabled={!canRedo} testId="redo" shortcut={`${mod}⇧Z`} keys={`${ariaModKey()}Shift+Z`} />
+                <TextButton icon="undo" label={labels.undo} onClick={onUndo} disabled={!canUndo} testId="undo" shortcut={`${mod}Z`} keys={`${ariaModKey()}Z`} bare={fit.bare} />
+                <TextButton icon="redo" label={labels.redo} onClick={onRedo} disabled={!canRedo} testId="redo" shortcut={`${mod}⇧Z`} keys={`${ariaModKey()}Shift+Z`} bare={fit.bare} />
             </span>
             {buttons("history")}
             <span className="pk-grow" />
