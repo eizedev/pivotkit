@@ -283,9 +283,13 @@ export function noteText(note, texts, where) {
     }
     const values = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "number" ? v.toLocaleString(where.locale) : String(v ?? "")]));
     if (code === "SEPARATOR") {
-        values.separatorName = Object.hasOwn(texts.separatorNames, String(p.separator))
-            ? texts.separatorNames[String(p.separator)]
-            : `"${p.separator}"`;
+        if (typeof p.separator !== "string") {
+            // a plugin's note without the separator: its own words
+            return String(note.message ?? code);
+        }
+        values.separatorName = Object.hasOwn(texts.separatorNames, p.separator) ? texts.separatorNames[p.separator] : `"${p.separator}"`;
+        // a host's own text written for the reader's former params.name keeps working
+        values.name = values.separatorName;
     } else if (code === "DATE_ORDER") {
         values.order = Object.hasOwn(texts.dateOrders, String(p.order)) ? /** @type {any} */ (texts.dateOrders)[String(p.order)] : values.order;
     } else if (code === "VALUES_NOT_CONVERTED") {

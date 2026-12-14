@@ -127,7 +127,7 @@ These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| The CSV reader's `SEPARATOR` note has the separator only in its `params`: `{ separator: ";" }`, no `name` ("semicolons"). pivotkit-react names it in the report's language ("Werte getrennt durch Semikolons.") | your code reads `params.name` of that note, or your `labels` give a language of your own | name the separator from `params.separator`; in your `labels`, write `{separatorName}` in the note's text and add `separatorNames` with the four names ([#940](https://github.com/eizedev/pivotkit/issues/940)) |
+| The CSV reader's `SEPARATOR` note has the separator only in its `params`: `{ separator: ";" }`, no `name` ("semicolons"). pivotkit-react names it in the report's language ("Werte getrennt durch Semikolons.") | your code reads `params.name` of that note, or your `labels` give a language of your own | name the separator from `params.separator`; in your `labels`, add `separatorNames` with the four names, or they read in English ([#940](https://github.com/eizedev/pivotkit/issues/940)) |
 
 ### From 0.17.0 to 0.17.1 { #from-0-17-0 }
 

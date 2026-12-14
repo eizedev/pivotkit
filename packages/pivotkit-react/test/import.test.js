@@ -225,6 +225,14 @@ test("a host's texts for loading data (labels.dataImport) win over the defaults,
     assert.equal(t.apply, "Daten laden");
     assert.equal(importLabels(labels), t, "merged once per labels object");
     assert.equal(importLabels(resolveLabels("fr-FR")).apply, "Load data", "English for a language without its texts");
+    // the separator's name: a host's own text with {separatorName}, or still with the former {name}
+    const where = { lang: "de", locale: "de-DE" };
+    const own = importLabels(resolveLabels("de-DE", { dataImport: { separatorNames: { ";": "Strichpunkte" }, notes: { SEPARATOR: "Trenner: {separatorName}." } } }));
+    assert.equal(noteText({ code: "SEPARATOR", params: { separator: ";" } }, own, where), "Trenner: Strichpunkte.");
+    assert.equal(noteText({ code: "SEPARATOR", params: { separator: "," } }, own, where), "Trenner: Kommas.", "the other names stay");
+    const former = importLabels(resolveLabels("de-DE", { dataImport: { notes: { SEPARATOR: "Getrennt durch {name}." } } }));
+    assert.equal(noteText({ code: "SEPARATOR", params: { separator: "\t" } }, former, where), "Getrennt durch Tabs.");
+    assert.equal(noteText({ code: "SEPARATOR", message: "Values separated by pipes.", params: {} }, t, where), "Values separated by pipes.", "a note without its separator keeps its own words");
 });
 
 test("the file picker takes what the readers read: the host's plugins first; the formats in words", () => {

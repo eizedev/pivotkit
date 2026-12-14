@@ -11,7 +11,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - **Breaking:** the CSV reader's `SEPARATOR` note has no `name` in its `params` any more, only
   `separator`, so each language names the separator in its own words. The note's English `message`
   stays ("Values separated by semicolons.")
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), ([#940](https://github.com/eizedev/pivotkit/issues/940), [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#940](https://github.com/eizedev/pivotkit/issues/940), [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
 
 ## [0.15.0] - 2026-12-13
 
