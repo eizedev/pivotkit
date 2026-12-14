@@ -46,7 +46,7 @@ Installation and a first example are in [Getting started with React](../getting-
 | `limits` | `Partial<Limits>` |  | pivotkit-core's [limits](../concepts/limits.md#limits) for the host's data. [More](#prop-limits) |
 | `label` | `string` | `labels.report` | The name of the report's region landmark ("Pivot report"). Several reports on one page need one name each (`label="Tickets per team"`), so a screen reader can tell them apart. |
 | `className` | `string` |  | Added to the root element `.pk-root`. |
-| `fileName` | `string` | `"pivot"` | Name of exported files. Each export adds its format's extension, unless the name already ends with it: `sales.csv` gives `sales.csv` as CSV and `sales.csv.xlsx` as Excel. Path separators and characters a file system refuses are replaced. |
+| `fileName` | `string` | `"pivot"` | Name of exported files. Each export adds its format's extension, unless the name already ends with it: `sales.csv` gives `sales.csv` as CSV and `sales.csv.xlsx` as Excel. [Source data](#prop-exportdata) adds `-data` and its extension. Path separators and characters a file system refuses are replaced. |
 | `onExport` | `({ kind, fileName, blob, text, rows }) => unknown` |  | Every exported file before it is downloaded, and every copy before it goes on the clipboard; returning `false` skips it. [More](#prop-onexport) |
 | `tips` | `"on"` or `"off"` or `string` or `string[]` | `"on"` | The [tips](#tips) above the result: `"on"`, `"off"` (none, and no switch in More), or the ids of the tips allowed, as an array or a comma-separated text. |
 | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More, only the entry (`"more"`), or none (`false`). [More](help.md) |

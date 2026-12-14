@@ -15,7 +15,8 @@ const UNSAFE = /[<>:"/\\|?*\u0000-\u001F\u007F]+/g;
 const RESERVED = /^(con|prn|aux|nul|com[\d¹²³]|lpt[\d¹²³])(\.|$)/i;
 
 /**
- * A file name without extension from the host's `fileName`: no path, no characters a file system
+ * A safe name from the host's `fileName`, an extension it ends with kept (fileNameWith adds the
+ * format's once): no path, no characters a file system
  * refuses, no leading dots, at most 120 characters; "pivot" when nothing is left.
  * @param {unknown} name
  */
@@ -29,7 +30,7 @@ export function safeFileName(name) {
 /**
  * A file's name from a safe name and the extension of its format, the extension written once:
  * "sales" gives "sales.csv", and so does "sales.csv" (not "sales.csv.csv"), the rule the server's and
- * the CLI's reports follow (pivotkit-core's withoutOwnExtension).
+ * the MCP server's reports follow (pivotkit-core's withoutOwnExtension).
  * @param {string} base  from safeFileName()
  * @param {string} extension  without the dot
  */

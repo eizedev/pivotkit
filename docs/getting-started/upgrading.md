@@ -127,7 +127,8 @@ These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| pivotkit-react's exports follow the rule the services follow since 0.17.1: a `fileName` that ends with the format's extension gets it once. `fileName="sales.csv"` downloads `sales.csv` from CSV (0.17.1: `sales.csv.csv`); Excel still gives `sales.csv.xlsx`. pivotkit-react needs the next pivotkit-core for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)) | your `fileName` ends with an extension and your tests, scripts or `onExport` expect the doubled name; or your page maps `pivotkit-core` with an import map | match the new name; map the next pivotkit-core together with the next pivotkit-react |
+| A `fileName` that ends with the format's extension gets it once: `fileName="sales.csv"` downloads `sales.csv` from CSV (0.17.1: `sales.csv.csv`) and `sales.csv.xlsx` from Excel ([#1420](https://github.com/eizedev/pivotkit/issues/1420)) | your tests, scripts or `onExport` expect the doubled name | match the new name |
+| pivotkit-react needs the next pivotkit-core: its exports import `withoutOwnExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map the next pivotkit-core together with the next pivotkit-react |
 
 ### From 0.17.0 to 0.17.1 { #from-0-17-0 }
 
