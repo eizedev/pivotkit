@@ -2,7 +2,7 @@
 // readable. Every test here fails without its fix.
 import { chipMenu, chips, expect, openLevel, openZones, tableRows, test, toolbar, untilStable } from "./fixtures.js";
 
-test("narrow: on a phone, where the toolbar takes two lines anyway, every toolbar button keeps its text; the rest is in a labelled More menu", async ({ page }) => {
+test("narrow: on a small tablet (one line) and on a phone (two lines) every toolbar button keeps its text; the rest is in a labelled More menu", async ({ page }) => {
     for (const width of [640, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("?data=sales");
@@ -12,7 +12,8 @@ test("narrow: on a phone, where the toolbar takes two lines anyway, every toolba
         const texts = await buttons.evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
         expect(texts.every((t) => t.length > 0), `${width}: ${JSON.stringify(texts)}`).toBe(true);
         const lines = await buttons.evaluateAll((els) => new Set(els.filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top))).size);
-        expect(lines, `${width}: two lines`).toBeGreaterThan(1);
+        // a small tablet holds them on one line with their texts; a phone needs two even with icons alone
+        expect(lines, `${width}: lines`).toBe(width < 500 ? 2 : 1);
         const help = page.getByTestId("help");
         if (!(await help.textContent()).trim()) {
             await expect(help).toHaveAccessibleName("How do I…?");
