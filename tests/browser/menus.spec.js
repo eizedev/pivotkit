@@ -754,12 +754,36 @@ test.describe("menus in levels", () => {
         await expect(png).toBeFocused();
         await expect(png).toHaveAttribute("aria-disabled", "true");
         await expect(png).toHaveAccessibleDescription("Switch to Chart first.");
+        // the export menu is a dialog: Tab stops on it too, back from the "i" before it
+        await page.keyboard.press("Shift+Tab");
+        await expect(page.getByTestId("setting-info-exportHtml")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(png).toBeFocused();
         await page.keyboard.press("Enter");
         await page.keyboard.press("Space");
         await expect(png).toBeFocused();
         // a download starts at once; a moment later there is still none
         await page.waitForTimeout(300);
         expect(downloads).toEqual([]);
+    });
+
+    test("while the chart loads, its image entries are off and say so (#1117)", async ({ page }) => {
+        let release = () => {};
+        const held = new Promise((resolve) => (release = resolve));
+        await page.route(/\/chunks\/echarts-[^/]+\.js$/, async (route) => {
+            await held;
+            await route.continue();
+        });
+        await page.goto("?data=sales");
+        await toolbar(page, "chart-settings");
+        await page.getByTestId("chart-bar").click();
+        await toolbar(page, "export");
+        const png = page.getByTestId("export-png");
+        await expect(png).toBeDisabled();
+        await expect(png).toHaveAccessibleDescription(textOf("loadingChart"));
+        await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("loadingChart"));
+        release();
+        await expect(png).toBeEnabled();
     });
 
     test("Show explanations off hides every i and keeps the reasons; back on, the export formats explain themselves again", async ({ page }) => {
