@@ -23,7 +23,7 @@ export function ReportToolbar({ view, labels, locale, size, shown, empty, export
             view={view}
             labels={labels}
             size={size}
-            canUndo={history.canUndo || data.steps.past.length > 0}
+            canUndo={steps.canUndo}
             canRedo={history.canRedo || data.steps.future.length > 0}
             canReset={history.canReset}
             startEmpty={history.startEmpty}

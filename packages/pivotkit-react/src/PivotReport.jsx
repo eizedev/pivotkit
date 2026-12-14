@@ -350,7 +350,7 @@ function Report(props) {
     const fields = useFields({ view, encoded, labels, info: host.info, fieldDefaults: props.fieldDefaults, orderOf: host.orderOf, locale, context: pivot.context });
     const fold = useZoneFold({ zones: props.zones, short, empty });
     const activity = useActivity();
-    const steps = useSteps({ history, labels, limits, locale, announce, moveData: imp.moveData, newStep: data.newStep, onChange: activity.countChange, onAdded: fold.keepOpen });
+    const steps = useSteps({ history, labels, limits, locale, announce, moveData: imp.moveData, newStep: data.newStep, onChange: activity.countChange, onAdded: fold.keepOpen, dataSteps: data.steps });
     const { commit } = steps;
     const notes = useUnusedNotes(props, { imported, encoded, limits, keyOf: history.keyOf, view, result: pivot.result, empty, locale });
     const loads = useViewLoading(props, { history, encoded, limits, labels, locale, announce, sourceId: data.sourceId, empty, commit, undoAction: steps.undoAction, remember: data.remember, noteLoad: notes.noteLoad, viaSheet: imp.viaSheet, runAfterSheet: imp.runAfterSheet });
@@ -380,7 +380,7 @@ function Report(props) {
     // the start screen of an empty view: saved views to try and, with allowImport, a file to load
     const startScreen = { templates: saved.entries, onTemplate: loads.openTemplate, onLoad: imp.pickLater, noData: allowImport && fields.fields.length === 0 };
     // an error while the result renders: its note's Undo and Start over
-    const recover = { history, dataSteps: data.steps, undo: steps.undo, reset: steps.reset, newReport: loads.newReport };
+    const recover = { history, canUndo: steps.canUndo, undo: steps.undo, reset: steps.reset, newReport: loads.newReport };
     return (
         <div
             ref={root}

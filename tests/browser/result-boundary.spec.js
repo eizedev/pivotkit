@@ -110,11 +110,15 @@ test("the note's texts are German in a German report", async ({ page }) => {
     await expect(note.getByRole("button")).toHaveText(["Rückgängig", "Neu beginnen"]);
 });
 
-test("a result that fails at the first render takes the focus off the page; without a step to undo, the note offers Start over alone", async ({ page }) => {
+test("a result that fails at the first render leaves the focus on the page; without a step to undo, the note offers Start over alone", async ({ page }) => {
     await brokenFromStart(page);
+    // a page nobody used yet: Playwright's navigation counts as use (sticky activation), a person's does not
+    await page.addInitScript(() => Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false } }));
     await page.goto("?data=sales");
     const note = page.getByTestId("result-failed");
-    await expect(note).toBeFocused();
+    await expect(note).toBeVisible();
+    // its focus is not the report's to take
+    await expect(note).not.toBeFocused();
     await expect(note.getByRole("button")).toHaveText([textOf("startOver")]);
     await breakTable(page, false);
     // at the start view, Start over is New: the start screen, and the focus in the report
@@ -134,4 +138,18 @@ plain("a result that fails while the menus cannot load says so, with Try again",
     blocked = false;
     await failed.getByRole("button", { name: textOf("tryAgain") }).click();
     await expect(page.getByTestId("result-failed")).toContainText(textOf("resultFailedHint"));
+});
+
+test("a result that fails while the focus has dropped to the page takes the focus", async ({ page }) => {
+    await page.goto("?data=sales");
+    await page.locator(".pk-table td").first().click();
+    await breakTable(page, true);
+    // the tabs clicked from script: the focus stays on the page's body, where it dropped
+    await page.evaluate(() => {
+        document.activeElement?.blur();
+        const tab = (name) => [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.trim() === name);
+        tab("Chart").click();
+        requestAnimationFrame(() => tab("Table").click());
+    });
+    await expect(page.getByTestId("result-failed")).toBeFocused();
 });

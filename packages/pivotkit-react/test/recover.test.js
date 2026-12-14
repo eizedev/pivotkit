@@ -1,16 +1,13 @@
-// What the note of an error in the result offers (recover.js): Undo and Start over as the toolbar's.
+// The step the note of an error in the result takes for Start over (recover.js): as the toolbar's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recoverOf } from "../src/recover.js";
+import { startOverOf } from "../src/recover.js";
 
-test("Undo is there for a step of the view or of the data; Start over is Reset, or New at the start view", () => {
+test("Start over is Reset, or New at the start view or with an empty start view", () => {
     const reset = () => {};
     const newReport = () => {};
-    const of = (history, past = []) => recoverOf({ history: { canUndo: false, canReset: true, startEmpty: false, ...history }, dataSteps: { past }, undo: () => {}, reset, newReport });
-    assert.equal(of({}).canUndo, false);
-    assert.equal(of({ canUndo: true }).canUndo, true);
-    assert.equal(of({}, ["a file"]).canUndo, true);
-    assert.equal(of({}).startOver, reset);
-    assert.equal(of({ canReset: false }).startOver, newReport);
-    assert.equal(of({ startEmpty: true }).startOver, newReport);
+    const of = (history) => startOverOf({ history: { canReset: true, startEmpty: false, ...history }, canUndo: false, undo: () => {}, reset, newReport });
+    assert.equal(of({}), reset);
+    assert.equal(of({ canReset: false }), newReport);
+    assert.equal(of({ startEmpty: true }), newReport);
 });
