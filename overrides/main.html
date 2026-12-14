@@ -4,9 +4,9 @@
   docs/assets/ by scripts/docs-demo.js). Title and description follow the page's <title> and
   description meta tag; the address is the page's canonical URL.
 
-  A page's `page_title` in its front matter is its whole <title>, without " - pivotkit", while its
-  `title` stays the name in the navigation: the start page says what pivotkit is in search results
-  and shared links, and is still "Overview" in the navigation (#1432).
+  A page's `page_title` in its front matter is its whole <title>, without " - pivotkit", and its
+  Open Graph and Twitter title: the start page says what pivotkit is in search results and shared
+  links (#1432). The navigation keeps its own name for the page (zensical.toml's nav).
 -#}
 {% extends "base.html" %}
 {% block htmltitle %}
