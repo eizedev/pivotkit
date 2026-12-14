@@ -68,7 +68,7 @@ Installation and a first example are in [Getting started with React](../getting-
 | `shareLink` | `boolean` or `string` | off | "Copy link" in the Views menu, and opening a shared link: `true` links to the page's own address without its query string (origin, path, fragment), a string is the base URL as it is. [More](#prop-sharelink) |
 | `persistView` | `"session"` |  | `"session"`: the view is kept in `sessionStorage` (`pivotkit:view:<storageKey>`) for this tab and shown again after a reload; read after the first render; a link wins. [More](#prop-persistview) |
 | `loading` | `boolean` | `false` | The host is loading the data: before the report has had data it shows its skeleton (toolbar, zones and table rows in the theme, `role="status"` with "Loading the report…", announced once). [More](#prop-loading) |
-| `loadingIndicator` | `ReactNode` | the skeleton | Your page's own loading indicator in place of the skeleton's grey shapes, or `null` for none. The status message stays. [More](#prop-loading) |
+| `loadingIndicator` | `ReactNode` | the skeleton | Your page's own loading indicator in place of the skeleton's grey shapes; `null` or `false` for none. The status message stays. [More](#prop-loading) |
 | `allowImport` | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped or cells pasted onto the report, a preview before it replaces the data; nothing is uploaded. [More](#prop-allowimport) |
 | `importLimits` | `Partial<Limits>` | `limits` | The limits of a file people load, merged key by key over `limits`. [More](#prop-importlimits) |
 | `plugins` | `ReaderPlugin[]` |  | Reader plugins for more formats ([pivotkit-xlsx](plugins.md#pivotkit-xlsx) for Excel); CSV, TSV, text and JSON are built in. [More](#prop-plugins) |
@@ -542,17 +542,13 @@ Reset goes to the start view, which the tab then keeps.
 
 Type: `boolean`; default: `false`.
 
-The host is loading the data.
+The host is loading the data. Before the report has had data, it shows its skeleton: toolbar, zones
+and table rows in the theme, `role="status"` with "Loading the report…", announced once. Later it
+covers only the result; the view and its history stay. Over 10,000 rows, the first encoding shows it too.
 
-- Before the report has had data, it shows its skeleton: toolbar, zones and table rows in the
-  theme, and `role="status"` with "Loading the report…", announced once.
-- Later, the skeleton covers only the result. The view and its history stay.
-- `loadingIndicator` puts your own element, such as a spinner, centred in the place of the grey
-  shapes, in both cases; `null` shows nothing there. The status message stays beside it, so give an
-  indicator that only spins `aria-hidden="true"`.
-
-A data set of more than 10,000 rows shows the skeleton by itself while the report encodes it the
-first time.
+`loadingIndicator` shows your own node centred wherever the skeleton would show its grey shapes;
+`null` or `false` (what a host can pass as JSON) shows none. The status message stays beside it, so
+give an indicator without text or `role`, such as a spinner with `aria-hidden="true"`.
 
 ### `allowImport` { #prop-allowimport }
 

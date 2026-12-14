@@ -220,6 +220,17 @@ const UPGRADED = [...ATTRIBUTES.map((def) => def.prop), ...OBJECT_PROPS];
 /** Where the page's own loading indicator shows, a child of the element with slot="loading". */
 const LOADING_SLOT = React.createElement("slot", { name: "loading" });
 
+/**
+ * PivotReport's loadingIndicator: null for "none", the slot for a child with slot="loading", else
+ * undefined (the grey shapes).
+ * @param {string | undefined} value the attribute loading-indicator
+ * @param {HTMLElement} host
+ */
+function indicatorOf(value, host) {
+    if (value?.trim().toLowerCase() === "none") return null;
+    return host.querySelector(':scope > [slot="loading"]') ? LOADING_SLOT : undefined;
+}
+
 export class PivotReportElement extends Base {
     static get observedAttributes() {
         return [...BY_ATTR.keys(), "lang"];
@@ -233,8 +244,11 @@ export class PivotReportElement extends Base {
     #container = null;
     /** @type {MutationObserver | null} */
     #observer = null;
-    /** The element's children: a slot="loading" added or removed renders the report again. */
-    /** @type {MutationObserver | null} */
+    /**
+     * The element's children: a child with slot="loading" added, removed or (re)named renders the
+     * report again.
+     * @type {MutationObserver | null}
+     */
     #children = null;
     #queued = false;
     /** The values of the object properties and of the JSON attributes. */
@@ -876,8 +890,11 @@ export class PivotReportElement extends Base {
         const observer = new MutationObserver(() => this.#syncTheme());
         observer.observe(container, { childList: true });
         this.#observer = observer;
-        this.#children = new MutationObserver(() => this.#update());
-        this.#children.observe(this, { childList: true });
+        // only the element's own children and slot attributes: changes inside a slotted spinner do not count
+        this.#children = new MutationObserver((records) => {
+            if (records.some((r) => r.target === this || r.attributeName === "slot")) this.#update();
+        });
+        this.#children.observe(this, { childList: true, subtree: true, attributeFilter: ["slot"] });
     }
 
     #unmount() {
@@ -957,7 +974,7 @@ export class PivotReportElement extends Base {
             shareLink: this.shareLink,
             persistView: this.persistView,
             loading: this.loading,
-            loadingIndicator: this.loadingIndicator?.trim().toLowerCase() === "none" ? null : this.querySelector(':scope > [slot="loading"]') ? LOADING_SLOT : undefined,
+            loadingIndicator: indicatorOf(this.loadingIndicator, this),
             fieldInfo: this.fieldInfo,
             zoneInfo: this.zoneInfo,
             settingInfo: this.settingInfo,

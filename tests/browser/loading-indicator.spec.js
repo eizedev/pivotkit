@@ -108,4 +108,16 @@ test("web component: a child with slot=\"loading\" shows in place of the shapes,
         el.querySelector(".page-spinner").remove();
     });
     await expect(own.locator(".pk-result .pk-skel-table")).toBeVisible();
+    // a child that is already there and gets slot="loading" later takes the shapes' place too
+    await own.evaluate((el) => {
+        const late = document.createElement("div");
+        late.className = "late-spinner";
+        late.textContent = "late";
+        el.append(late);
+    });
+    await expect(own.locator(".pk-result .pk-skel-table")).toBeVisible();
+    await expect(own.locator(".late-spinner")).toBeHidden();
+    await own.evaluate((el) => (el.querySelector(".late-spinner").slot = "loading"));
+    await expect(own.locator(".late-spinner")).toBeVisible();
+    await expect(own.locator(".pk-skel")).toHaveCount(0);
 });
