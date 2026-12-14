@@ -267,6 +267,8 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     // a keyboard focus, so the browser would draw the outline: the guide ring stands in for it (#1200)
     expect(await chip.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
     await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+    // its ring is the origin's, around the whole chip (checked below), so the name draws none itself
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
     await expect(page.locator(".pk-popover:not(.pk-guide-card)")).toHaveCount(0);
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 3");
     await expect(page.getByTestId("help-card-text")).toHaveText("Click “City” to open its menu.");

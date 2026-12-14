@@ -24,7 +24,7 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
 | **+ Add** | **Enter** or **Space** opens its menu with the focus in the search. Type to narrow the fields. **Down** moves into the list, **Enter** adds the field. **Escape** closes the menu, and the focus goes back to **+ Add**. |
 | A chip's menu, Table settings, Chart settings, More, Views (in levels) | One stop of **Tab**. The arrow keys move, **Left** and **Right** between choices side by side. A letter jumps. **Enter**, **Space** or **Right** on a row opens its level. **Escape** or **Left** goes back, with the focus on that row. **Escape** on the first level closes the menu, and the focus goes back to its button. **Tab** closes the menu and moves on. In a level with fields, **Tab** moves between them. **Tab** past the last field, or **Shift+Tab** before the first, closes the menu, and the focus goes back to its button. A bottom sheet keeps **Tab** inside. **/** goes to the search, **Down** in it moves into its hits, **Enter** runs one. |
 | Text fields in menus | **Escape** empties the field first. The next Escape closes the menu. In a level of a chip's menu, a field applies as you type. There, **Escape** gives back what applies, then goes back a level, and **Enter** applies at once. **Ctrl+Z** in the field brings back text its **×** emptied. |
-| Table | The arrow keys move between values. **Enter** or **Space** opens the rows behind one. A field's or value's name in the header is a button: **Tab** to it, and **Enter** or **Space** sorts. See [sort with a click on a header](filters.md#sort-with-a-click-on-a-header). |
+| Table | The arrow keys move between values and scroll the value into view. **Enter** or **Space** opens the rows behind one. A field's or value's name in the header is a button: **Tab** to it, and **Enter** or **Space** sorts. See [sort with a click on a header](filters.md#sort-with-a-click-on-a-header). |
 | Drill-down panel | When the panel is enlarged, **Escape** reduces it first, then closes it. |
 
 ## What a screen reader hears
@@ -32,8 +32,8 @@ and what changed. In the report itself, **How do I…?**, **Keyboard shortcuts**
 - An empty cell of the table is a stop too. It says "No rows" when no rows are behind it, and
   "No value" when its rows have no number.
 - In a long table, a row label is cut to one line on screen only. Its row header keeps the whole
-  label for a screen reader. The status line that shows it whole is not read aloud. See
-  [the table](fields.md#the-table).
+  label for a screen reader. The line under the table that shows the row's whole label is not read
+  aloud; status notes are. See [the table](fields.md#the-table).
 - A chip's name says what is set on it. The chip's tooltip has the same words. The name covers:
     - the filter, such as "3 of 4", or in Filters what it keeps, such as "Year: 2025, filtered"
     - its rules, such as "last 5 years (2022–2026)" or "from 2022"

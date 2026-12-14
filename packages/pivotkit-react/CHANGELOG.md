@@ -24,8 +24,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1414](https://github.com/eizedev/pivotkit/issues/1414)).
 - In a long table the status line keeps the whole label of the row the focus is on when the table
   scrolls right after the focus moved. Before, the label could vanish while a cell kept the focus.
-  The arrow keys now also scroll a cell they move to into the middle of the rows below the sticky
-  header, measured, so it is never hidden under the header
+  The arrow keys now scroll the value they move to into view below the table's header
   ([#632](https://github.com/eizedev/pivotkit/issues/632),
   [#1411](https://github.com/eizedev/pivotkit/pull/1411), thanks @ChinesePrince07).
 - The control **Show me** marks shows one ring when it has the keyboard focus, not the focus outline
