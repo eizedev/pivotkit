@@ -554,7 +554,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
-    height: calc(2.35em - var(--pk-space-3));
+    /* the group's height less its padding above and below */
+    height: calc(2.35em - 2 * 1.5 * var(--pk-space-1));
     padding: 0 0.75em;
     border: 0;
     border-radius: var(--pk-radius-sm);
@@ -3487,12 +3488,14 @@
 .pk-both-divider::before {
     content: "";
     position: absolute;
-    inset: 0 var(--pk-space-2);
+    /* a 1 px line in the middle, whatever the divider's width */
+    inset: 0 calc(50% - 0.5 * 1px);
     background: var(--pk-border);
 }
 
 .pk-both-divider:is(:hover, :focus-visible, :active)::before {
-    inset: 0 calc(var(--pk-space-1) * 1.5);
+    /* 3 px wide */
+    inset: 0 calc(50% - 1.5 * 1px);
     background: var(--pk-accent);
 }
 
@@ -3522,6 +3525,7 @@
     }
 
     .pk-both-divider::before {
+        /* 2 px wide */
         inset: 0 calc(50% - 1px);
     }
 }
