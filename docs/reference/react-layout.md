@@ -316,8 +316,8 @@ as, Excel and CSV in the export menu, and Labels and Group labels of the chart.
 - The export menu is a dialog, so Tab reaches each format's "i".
 
 The report disables an entry that would change nothing. It uses `aria-disabled`, so the arrow keys
-and Tab still reach it, in a menu and in a dialog such as the export menu. While the entry is
-disabled, a short line under it says why:
+still reach it in a menu, and the arrow keys and Tab in a dialog such as the export menu. While the
+entry is disabled, a short line under it says why:
 
 - The grand total row needs a field in Rows.
 - The grand total column needs one in Columns.
