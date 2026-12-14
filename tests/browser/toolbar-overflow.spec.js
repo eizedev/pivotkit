@@ -4,8 +4,9 @@
 // room left in the toolbar cannot hold it (measured with the texts shown), More is always there, and
 // the toolbar stays on one line while one line holds the rest, its last buttons at its right end; two
 // lines only where even with every button in More it does not fit (#1413). Before any button moves, the help's "How do I…?" shows its "?" alone,
-// and only when its text does not fit (#919). Table, Chart and their settings are on the result, not here (#580).
-import { expect, pinFont, test, toolbar } from "./fixtures.js";
+// and only when its text does not fit (#919); after every button moved, Undo and Redo show their icons
+// alone where that keeps the toolbar on one line (#1429). Table, Chart and their settings are on the result, not here (#580).
+import { expect, pinFont, test, textOf, toolbar } from "./fixtures.js";
 import { fileOf, pickThroughMenu } from "./import-helpers.js";
 
 const WIDTHS = [1000, 1280, 1440, 1920];
@@ -152,6 +153,9 @@ function helpAtEnd(page) {
         return {
             moved: Number(bar.dataset.overflow),
             helpShort: !help.querySelector(".pk-btn-text"),
+            // Undo and Redo with their icons alone, and the room they take so
+            bare: ["undo", "redo"].map((id) => !bar.querySelector(`[data-testid="${id}"] .pk-btn-text`)),
+            bareWidth: ["undo", "redo"].reduce((n, id) => n + bar.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().width, 0),
             // either way: a help's button past the end is as wrong as one short of it
             fromEnd: Math.abs(end - help.getBoundingClientRect().right),
             // the room left on one line, and the least a view's name takes there (4em and the gap)
@@ -311,4 +315,67 @@ test("the mark of unsaved changes on More and the name never push the toolbar's 
         checked++;
     }
     expect(checked, "widths with the name on one line").toBeGreaterThan(0);
+});
+
+test("Undo and Redo show their icons alone where one line holds the rest only so; on two lines they keep their texts; their names stay (#1429)", async ({ page }) => {
+    test.slow();
+    await openWide(page);
+    // a step to undo: Undo is on and takes the focus
+    await page.getByTestId("swap").click();
+    const undo = page.getByTestId("undo");
+    const redo = page.getByTestId("redo");
+    // Undo and Redo with their texts, before anything gives way
+    const full = await page.locator(".pk-toolbar").evaluate((bar) => ["undo", "redo"].reduce((n, id) => n + bar.querySelector(`[data-testid="${id}"]`).getBoundingClientRect().width, 0));
+    await undo.focus();
+    let oneLineBare = null;
+    let twoLines = null;
+    for (let width = 1000; width >= 300; width -= 8) {
+        await widthOf(page, width);
+        const s = await helpAtEnd(page);
+        const where = `${width} px`;
+        expect(s.bare[0], `${where}: Undo and Redo together`).toBe(s.bare[1]);
+        if (s.bare[0]) {
+            // the last step: every button is in More, the help shows its "?"
+            expect(s.moved, `${where}: every button in More first`).toBe(Object.keys(WITH_DATA).length);
+            expect(s.helpShort, `${where}: the help's "?" first`).toBe(true);
+            // their texts would not fit in the room left (one px per part for rounding, as above)
+            expect(s.free + s.bareWidth, `${where}: Undo and Redo's texts would fit`).toBeLessThan(full + 12);
+            // and only where that keeps one line
+            expect(s.oneLine, `${where}: bare on two lines`).toBe(true);
+            oneLineBare ??= width;
+        }
+        // where all of it does not fit one line even so: two lines, with their texts
+        if (!s.oneLine) twoLines ??= width;
+        // the button stays the same, so its focus does
+        await expect(undo, `${where}: Undo keeps its focus`).toBeFocused();
+    }
+    expect(oneLineBare, "a width where one line holds the toolbar with Undo and Redo bare").not.toBeNull();
+    expect(twoLines, "a width where even that is too wide").not.toBeNull();
+    // bare, each keeps its name, for a screen reader and as its tooltip, and its shortcut
+    await widthOf(page, oneLineBare);
+    for (const [button, key] of [[undo, "undo"], [redo, "redo"]]) {
+        await expect(button).toHaveAccessibleName(textOf(key));
+        await expect(button).toHaveAttribute("title", new RegExp(`^${textOf(key)} \\(`));
+        await expect(button).toHaveAttribute("aria-keyshortcuts", /Z$/);
+    }
+    await expect(page.getByRole("button", { name: textOf("undo"), exact: true })).toBeFocused();
+    // wider again: their texts are back
+    await widthOf(page, 1000);
+    await expect(undo.locator(".pk-btn-text")).toHaveText(textOf("undo"));
+    await expect(redo.locator(".pk-btn-text")).toHaveText(textOf("redo"));
+    await expect(undo).toBeFocused();
+    // a loaded view's name keeps its least width on the line: Undo and Redo go bare where that keeps
+    // one line with it, and never on two lines
+    await saveView(page);
+    let namedBare = null;
+    for (let width = 1000; width >= 300; width -= 8) {
+        await widthOf(page, width);
+        const s = await helpAtEnd(page);
+        if (s.bare[0]) {
+            expect(s.oneLine, `${width} px with a name: bare on two lines`).toBe(true);
+            namedBare ??= width;
+        }
+    }
+    expect(namedBare, "a width where the name and Undo and Redo bare hold one line").not.toBeNull();
+    expect(namedBare, "the name makes them bare at a wider window").toBeGreaterThan(oneLineBare);
 });

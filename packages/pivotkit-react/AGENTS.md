@@ -94,7 +94,7 @@ The first load holds only what the first render needs. Everything else loads on 
 
 - Follow principle 5 in [PRODUCT.md](../../PRODUCT.md#principles): frequent tasks visible and in few clicks, the rest one level deeper in the same menu pattern.
 - Text at least 14 px. Controls at least 24 x 24 px (`--pk-target`).
-- Buttons show visible text. An icon alone only where the text stands next to it, or for the help's "?" short of room (its text as name and tooltip).
+- Buttons show visible text. An icon alone only where the text stands next to it, or in the toolbar short of room: the help's "?", then Undo and Redo where that keeps one line (their texts as name and tooltip).
 - Every action works by keyboard and from a menu. Drag and drop is never the only way.
 - Keep or move focus on purpose after every change.
 - Code that reads focus or clicks must be shadow-root safe. Use `dom.js` and `composedPath()`.
@@ -105,19 +105,25 @@ The first load holds only what the first render needs. Everything else loads on 
 
 Visual values come from `--pk-*` tokens. A host can then match its design without overriding selectors.
 
-- Colours, font weights, radii, font families and ring geometry are tokens everywhere.
+- Colours, font weights, radii, font families, ring geometry, spacing and px sizes are tokens everywhere.
 - Literals live only in the token blocks of `styles.css`: `:where(.pk-root)` and its dark theme.
+- Spacing (padding, gaps, margins, offsets) takes a step of `--pk-space-*`, a multiple of one, or a
+  step plus a hairline.
+  A width, a height or a line other than a hairline takes a named size token.
 - Styles set from code use tokens too: the chart, its tooltip, the table's label probe.
 - Font sizes are `--pk-font-size`, `--pk-small`, a token built on them, or `em` of them.
 - The printed report uses `--pk-print-size` and `--pk-print-small`, in pt.
-- A new visual value gets a token. A literal becomes one when its rule is touched.
-- Shapes such as `999px` pills, `50%` circles and `0` are not theme values.
+- A new visual value gets a token.
+- Not theme values: `0`, `1px` hairlines, `999px` pills, `50%` circles, and lengths in `em`, `%` or
+  viewport units. The few rules that keep a px length of their own are listed, with why, in `OWN_LENGTHS`.
 
 ### Checks and consumers
 
 - Document each token in `docs/reference/theming.md`.
 - `test/tokens.test.js` fails on literals in the stylesheet, the root's `tests/code-tokens.test.js` on
   those set from the code of pivotkit-react, -element, -report and -core.
+- px lengths set from code, mostly the chart's layout on its canvas, are counted per file in
+  `KNOWN_LENGTHS` there. The counts may only shrink.
 - `test/contrast.test.js` checks both themes.
 - The chart reads tokens through pivotkit-core's `chartThemeFrom` and `decorateOption`.
 - Exports read the light tokens. The HTML report also takes the dark ones (`theme-tokens.js`).

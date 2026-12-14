@@ -560,7 +560,7 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 
 | Loaded | Files | Size | gzip |
 | --- | ---: | ---: | ---: |
-| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 516 KiB | 172.8 KiB |
+| First (`index.js` and its static imports: React, ReactDOM, pivotkit-react, pivotkit-core, the styles the first render uses) | 17 | 520 KiB | 173.4 KiB |
 | Before the first render of a German report only (the German texts of the first render) | 1 | 18 KiB | 6.3 KiB |
 | Right after the first render (the tips' table) | 1 | 4 KiB | 1.6 KiB |
 | On the first pointer over, press on or focus of a field, chip or header (drag and drop's library, @dnd-kit) | 1 | 98 KiB | 32.6 KiB |
@@ -568,7 +568,7 @@ CI fails when a group is over `SIZE_BUDGET_KIB` in `build.js`:
 | On the first export or copy (pivotkit-core's export, and fflate as a chunk it shares with the link; the Export menu and the drill-down's start loading it when they open) | 4 | 32 KiB | 13.7 KiB |
 | On the first HTML report, chart as SVG or print, and when Print is pointed at or focused (pivotkit-report, ECharts' SVG renderer and pivotkit-core's view description, beyond the chart group) | 3 | 77 KiB | 30.2 KiB |
 | On the first shared link, Copy link or loaded link (pivotkit-core's link with fflate) | 2 | 15 KiB | 7.4 KiB |
-| Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 6 | 195 KiB | 64 KiB |
+| Right after the first render (the menus' panels with their levels, the Filter level with its summary, quick choices, items and rules, the Export menu, the drill-down's panel and its table, sharing's copy, download and load, the English texts and the style rules only they use) | 6 | 200 KiB | 64.9 KiB |
 | With the menus, for a German report only (the menus' German texts) | 1 | 26 KiB | 9 KiB |
 | When a view has unused parts (their plain words: English, and German for a German report) | 2 | 18 KiB | 6.2 KiB |
 | With `allow-import`, on the first use of the Data menu, a drop, a paste or the empty report's Load data… (the import UI with its English and German texts, pivotkit-core's readers) | 6 | 64 KiB | 25.3 KiB |
