@@ -25,6 +25,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- The toolbar no longer takes two lines at widths where its buttons fit one line with Undo and
+  Redo as icons. Once Start over, Data and Views are in **More** and the "?" of **How do I…?** shows
+  alone, Undo and Redo now show their icons alone where that keeps Undo, Redo, Export, More and the
+  "?" on one line. Their names stay as tooltip and accessible name, and the focus stays on them.
+  Where even that is too wide, as on a phone, the toolbar takes two lines with their texts, as before.
+  The name of a loaded view counts with its least width
+  ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+- A host's test that finds Undo or Redo by its visible text may miss them at those widths. By their
+  role and name it finds them.
 - A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
   downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
   the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the

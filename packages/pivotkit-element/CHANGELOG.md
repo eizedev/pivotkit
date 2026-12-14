@@ -14,6 +14,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
+  pivotkit-react's changelog ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
 - A `file-name` that already ends with the extension of the format exported gets it once:
   `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
