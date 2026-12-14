@@ -7,6 +7,8 @@
  * Its frame has the report's width class (data-pk-size), so it lays out as the report at that width:
  * on a phone no field list (a closed drawer there), the zones in one column, the toolbar wrapping.
  * Where the report will start with its zones folded, one line takes their place.
+ * A host's `loadingIndicator` takes the shapes' place, centred, beside the same status message; null
+ * or false shows the message alone.
  */
 
 import React from "react";
@@ -16,9 +18,22 @@ const ROWS = 6;
 
 /**
  * The whole report waiting (`full`), or only its result area (the report is there, its data reloads).
- * @param {{ text: string, full?: boolean, folded?: boolean }} props  folded: the zones as one line
+ * @param {{ text: string, full?: boolean, folded?: boolean, indicator?: React.ReactNode }} props  folded: the zones as one line;
+ *   indicator: the host's loadingIndicator, undefined for the shapes
  */
-export function Skeleton({ text, full = false, folded = false }) {
+export function Skeleton({ text, full = false, folded = false, indicator }) {
+    const className = full ? "pk-skeleton pk-skeleton-full" : "pk-skeleton";
+    if (indicator !== undefined) {
+        // the host's element beside the status message, not in it: its own words are not said twice
+        return (
+            <div className={`${className} pk-skeleton-own`} data-testid="skeleton">
+                <span className="pk-sr" role="status">
+                    {text}
+                </span>
+                {indicator}
+            </div>
+        );
+    }
     const rows = (
         <div className="pk-skel-table" aria-hidden="true">
             {Array.from({ length: ROWS }, (_, i) => (
@@ -32,7 +47,7 @@ export function Skeleton({ text, full = false, folded = false }) {
         </div>
     );
     return (
-        <div className={full ? "pk-skeleton pk-skeleton-full" : "pk-skeleton"} role="status" data-testid="skeleton">
+        <div className={className} role="status" data-testid="skeleton">
             <span className="pk-sr">{text}</span>
             {full ? (
                 <div className="pk-skel-layout" aria-hidden="true">

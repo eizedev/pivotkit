@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- A child with `slot="loading"` shows in place of the skeleton's grey shapes while the report waits,
+  and `loading-indicator="none"` (property `loadingIndicator`) shows none. See pivotkit-react's
+  changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed

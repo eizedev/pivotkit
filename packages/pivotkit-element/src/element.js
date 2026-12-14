@@ -217,6 +217,8 @@ const Base = /** @type {typeof HTMLElement} */ (typeof HTMLElement === "undefine
 const BY_ATTR = new Map(ATTRIBUTES.map((def) => [def.attr, def]));
 /** Every property a page may have set before the element was defined. */
 const UPGRADED = [...ATTRIBUTES.map((def) => def.prop), ...OBJECT_PROPS];
+/** Where the page's own loading indicator shows, a child of the element with slot="loading". */
+const LOADING_SLOT = React.createElement("slot", { name: "loading" });
 
 export class PivotReportElement extends Base {
     static get observedAttributes() {
@@ -231,6 +233,9 @@ export class PivotReportElement extends Base {
     #container = null;
     /** @type {MutationObserver | null} */
     #observer = null;
+    /** The element's children: a slot="loading" added or removed renders the report again. */
+    /** @type {MutationObserver | null} */
+    #children = null;
     #queued = false;
     /** The values of the object properties and of the JSON attributes. */
     #values = /** @type {Record<string, any>} */ ({});
@@ -605,6 +610,18 @@ export class PivotReportElement extends Base {
         this.#write("loading", value);
     }
 
+    /**
+     * While the report waits: "none" shows no grey shapes, only the status message for assistive
+     * technology (attribute loading-indicator). A child element with `slot="loading"` shows in their
+     * place, the page's own indicator. Anything else, or no attribute, keeps the shapes.
+     */
+    get loadingIndicator() {
+        return /** @type {string | undefined} */ (this.#read("loading-indicator"));
+    }
+    set loadingIndicator(value) {
+        this.#write("loading-indicator", value);
+    }
+
     // ---- views: properties, also set by the JSON attributes view and default-view ----
 
     /** Controlled: the view to show; set it again from every pivot-view-change. Undefined: uncontrolled. */
@@ -859,11 +876,15 @@ export class PivotReportElement extends Base {
         const observer = new MutationObserver(() => this.#syncTheme());
         observer.observe(container, { childList: true });
         this.#observer = observer;
+        this.#children = new MutationObserver(() => this.#update());
+        this.#children.observe(this, { childList: true });
     }
 
     #unmount() {
         this.#observer?.disconnect();
         this.#observer = null;
+        this.#children?.disconnect();
+        this.#children = null;
         this.#root?.unmount();
         this.#root = null;
         this.#container?.remove();
@@ -936,6 +957,7 @@ export class PivotReportElement extends Base {
             shareLink: this.shareLink,
             persistView: this.persistView,
             loading: this.loading,
+            loadingIndicator: this.loadingIndicator?.trim().toLowerCase() === "none" ? null : this.querySelector(':scope > [slot="loading"]') ? LOADING_SLOT : undefined,
             fieldInfo: this.fieldInfo,
             zoneInfo: this.zoneInfo,
             settingInfo: this.settingInfo,

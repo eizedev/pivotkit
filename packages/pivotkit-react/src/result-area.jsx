@@ -17,18 +17,18 @@ import { PivotTable } from "./table.jsx";
 import { ViewTabs, tabId } from "./view-tabs.jsx";
 
 /**
- * @param {{ id: string, shown: "table" | "chart" | "both", waiting: boolean, error: unknown, start: boolean, labels: any, locale: string,
+ * @param {{ id: string, shown: "table" | "chart" | "both", waiting: boolean, loadingIndicator: React.ReactNode, error: unknown, start: boolean, labels: any, locale: string,
  *   table: React.ReactNode, chart: React.ReactNode, empty: Omit<Parameters<typeof EmptyState>[0], "labels"> }} props  waiting: the data, a
  *   link or the import UI for a paste loads; start: the start screen shows (an empty view, with the table); table, chart: null when there is none;
- *   empty: the start screen's props but its labels
+ *   empty: the start screen's props but its labels; loadingIndicator: the host's, in the skeleton's place (skeleton.jsx)
  */
-function ResultSection({ id, shown, waiting, error, start, labels, locale, table, chart, empty }) {
+function ResultSection({ id, shown, waiting, loadingIndicator, error, start, labels, locale, table, chart, empty }) {
     // the table's share of Both, kept while the report is shown (side-by-side.jsx)
     const [split, setSplit] = useState(/** @type {number} */ (SPLIT.start));
     return (
         <section className="pk-result" id={id} role="tabpanel" aria-labelledby={tabId(id, shown)}>
             {waiting ? (
-                <Skeleton text={labels.loadingReport} />
+                <Skeleton text={labels.loadingReport} indicator={loadingIndicator} />
             ) : error ? (
                 <div className="pk-message pk-error" role="alert">
                     <Icon name="info" />
@@ -49,7 +49,7 @@ function ResultSection({ id, shown, waiting, error, start, labels, locale, table
 
 /**
  * @param {{ id: string, hintId: string, view: import("pivotkit-core").View, labels: any, locale: string, size: string, themeName: string,
- *   root: React.MutableRefObject<HTMLDivElement | null>, big: any, waiting: boolean, encoded: import("pivotkit-core").Encoded, viewKey: string,
+ *   root: React.MutableRefObject<HTMLDivElement | null>, big: any, waiting: boolean, loadingIndicator: React.ReactNode, encoded: import("pivotkit-core").Encoded, viewKey: string,
  *   pivot: ReturnType<typeof import("./use-pivot-result.js").usePivotResult>, chart: ReturnType<typeof import("./use-chart-state.js").useChartState>,
  *   chartHost: { chartOptions: any, colorMap: any }, drill: ReturnType<typeof import("./use-drill.js").useDrill>,
  *   fields: ReturnType<typeof import("./use-fields.js").useFields>, showInfo: boolean, onSort: (field: string, sort: any) => boolean,
@@ -59,7 +59,7 @@ function ResultSection({ id, shown, waiting, error, start, labels, locale, table
  *   value; showInfo: the fields' "i"; onSort: a table header's sort; empty: the start screen's props but its labels;
  *   source: the import UI's line of the data shown, or null
  */
-export function ResultArea({ id, hintId, view, labels, locale, size, themeName, root, big, waiting, encoded, viewKey, pivot, chart, chartHost, drill, fields, showInfo, onSort, steps, empty, source }) {
+export function ResultArea({ id, hintId, view, labels, locale, size, themeName, root, big, waiting, loadingIndicator, encoded, viewKey, pivot, chart, chartHost, drill, fields, showInfo, onSort, steps, empty, source }) {
     // the whole label of the row in use while the table is virtual (table.jsx: onRowLabel)
     const [rowLabel, setRowLabel] = useState(/** @type {string | null} */ (null));
     const chartEl = pivot.chartResult ? (
@@ -72,7 +72,7 @@ export function ResultArea({ id, hintId, view, labels, locale, size, themeName, 
         <>
             {/* side by side needs a wide report (#51) */}
             <ViewTabs view={view} labels={labels} panelId={id} narrow={size === "narrow"} shown={pivot.shown} both={size === "wide"} big={big} plan={pivot.plan} encoded={encoded} lineChecks={chart.lineChecks} locale={locale} chartSeries={pivot.series} chartColors={{ chart: chart.chartRef }} {...steps.tabs} />
-            <ResultSection id={id} shown={pivot.shown} waiting={waiting} error={pivot.error} start={pivot.start} labels={labels} locale={locale} table={tableEl} chart={chartEl} empty={empty} />
+            <ResultSection id={id} shown={pivot.shown} waiting={waiting} loadingIndicator={loadingIndicator} error={pivot.error} start={pivot.start} labels={labels} locale={locale} table={tableEl} chart={chartEl} empty={empty} />
             <StatusLine result={pivot.result} ranges={pivot.context.ranges} labels={labels} locale={locale} rowLabel={pivot.tableOnScreen ? rowLabel : null} source={source} />
         </>
     );

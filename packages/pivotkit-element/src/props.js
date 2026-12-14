@@ -49,6 +49,7 @@ export const ATTRIBUTES = Object.freeze([
     { attr: "share-link", prop: "shareLink", kind: "flag-or-url" },
     { attr: "persist-view", prop: "persistView", kind: "session" },
     { attr: "loading", prop: "loading", kind: "flag" },
+    { attr: "loading-indicator", prop: "loadingIndicator", kind: "string" },
     { attr: "field-info", prop: "fieldInfo", kind: "on-off" },
     { attr: "zone-info", prop: "zoneInfo", kind: "on-off" },
     { attr: "setting-info", prop: "settingInfo", kind: "on-off" },

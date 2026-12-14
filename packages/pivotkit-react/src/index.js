@@ -229,6 +229,10 @@
  *   the zones stack). The user can still fold or open them until the page is loaded again
  * @property {boolean} [loading]  the host is loading the data: the report shows its skeleton (before
  *   the first data) or covers its result (later loads)
+ * @property {import("react").ReactNode} [loadingIndicator]  what the report shows while it waits, in
+ *   place of its skeleton's grey shapes: the host's own element (a spinner), or null or false for
+ *   nothing. The whole report's place before its first data, the result's on later loads. The status
+ *   message for assistive technology ("Loading the report…") stays. Unset: the skeleton
  * @property {boolean} [allowImport]  people may load a file into the report in the browser: a Data
  *   button with "Load data…", a file dropped onto the report, a preview before it replaces the data
  *   (nothing is uploaded; Undo and "Back to original data" bring the host's data back). With a

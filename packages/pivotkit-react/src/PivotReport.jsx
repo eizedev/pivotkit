@@ -261,7 +261,7 @@ function useTipsTable() {
  * @param {import("./index.js").PivotReportProps & { silent?: boolean, slow?: any, failed?: import("./use-server-rows.js").LiveRows | null }} props
  *   slow: server-module.js, once loading the server's rows takes a while (its words over the skeleton)
  */
-function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto", height = 640, className, label, view, defaultView, zones, silent = false, slow = null, failed = null }) {
+function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto", height = 640, className, label, view, defaultView, zones, loadingIndicator, silent = false, slow = null, failed = null }) {
     const root = useRef(/** @type {HTMLDivElement | null} */ (null));
     const labelsKey = JSON.stringify(customLabels ?? null);
     const labels = useMemo(() => resolveLabels(locale, JSON.parse(labelsKey)), [locale, labelsKey]);
@@ -275,7 +275,7 @@ function WaitingReport({ locale = "en-US", labels: customLabels, theme = "auto",
     const folded = zonesStart(zones) ?? (short && placed);
     return (
         <div ref={root} className={`pk-root${className ? ` ${className}` : ""}`} data-pk-theme={themeName} data-pk-size={size} lang={silent ? undefined : labels.lang} role="region" aria-label={label || (silent ? undefined : labels.report)} style={{ height }}>
-            {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full folded={folded} text={silent ? "" : labels.loadingReport} />}
+            {failed ? <FailedState failed={failed} labels={labels} locale={locale} /> : <Skeleton full folded={folded} text={silent ? "" : labels.loadingReport} indicator={loadingIndicator} />}
             {slow && !silent && !failed ? <slow.SlowLine labels={labels} /> : null}
         </div>
     );
@@ -421,7 +421,7 @@ function Report(props) {
                             <ReportToolbar view={view} labels={labels} locale={locale} size={size} shown={shown} empty={empty} exportData={exportData} history={history} data={data} steps={steps} loads={loads} saved={saved} share={link.context} exporting={exporting} chartReady={pivot.chartShown && chart.ready} drawer={drawer} dismissed={dismissed} dataMenu={allowImport ? { api } : null} help={helpParts} fields={fields} />
                             <Zones view={view} types={fields.types} labels={labels} commit={commit} encoded={encoded} locale={fields.dateLocale} onSwap={results.onSwap} id={zonesId} folded={fold.folded} onFold={() => fold.setFolded(!fold.folded)} defaultsOf={fields.defaultsOf} infoOf={fields.infoOf} titleOf={fields.titleOf} earlier={history.earlier} explain={dismissed.explainZones} showInfo={dismissed.showFieldInfo} adding={placing.adding} />
                             <AboveResult labels={labels} view={view} types={fields.types} context={pivot.context} narrow={drawer.narrow} enlarged={big.enlarged} hint={pivot.tableOnScreen && view.values.length ? hintId : null} link={link} notes={notes} tips={tips} onTipDismiss={dismissed.dismiss} focusReport={focusReport} />
-                            <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening || imp.pasting} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} />
+                            <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening || imp.pasting} loadingIndicator={props.loadingIndicator} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} />
                             {/* the status notes at the bottom edge of what is on screen of the report */}
                             <div className="pk-toast-dock">
                                 <Toasts toasts={toasts} said={said} dismiss={dismiss} pause={pause} closeLabel={labels.close} />

@@ -4640,6 +4640,13 @@
     padding: 0;
 }
 
+/* a host's loadingIndicator in the shapes' place: centred in the report or the result */
+.pk-skeleton-own {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .pk-skel-layout {
     min-width: 0;
 }

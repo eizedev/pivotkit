@@ -6,6 +6,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- `loadingIndicator` puts the host page's own loading indicator in place of the skeleton's grey
+  shapes, in the whole report before its first data and in the result on later loads; `null` shows
+  nothing there. The status message for assistive technology stays. Without the prop nothing changes
+  ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed
