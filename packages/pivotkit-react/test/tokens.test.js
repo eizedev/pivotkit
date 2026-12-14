@@ -1,7 +1,9 @@
-// Every colour, font weight, corner radius, font family and focus-ring or inset-ring geometry of the
-// stylesheet comes from a --pk-* token, so a host matches its corporate design by setting tokens
-// (docs/reference/theming.md), never by overriding selectors. Literals are allowed only in the token
-// blocks, :where(.pk-root) and its dark theme. Shapes are no theme values: 0, a 50% circle, a 999px pill.
+// Every colour, font weight, corner radius, font family, focus-ring or inset-ring geometry, spacing and
+// size in px of the stylesheet comes from a --pk-* token, so a host matches its corporate design by
+// setting tokens (docs/reference/theming.md), never by overriding selectors. Literals are allowed only
+// in the token blocks, :where(.pk-root) and its dark theme. Shapes are no theme values: 0, a 50%
+// circle, a 999px pill; nor is a 1px hairline (also the 1 px box of a visually hidden text). Lengths in em, % and viewport units follow the text or
+// the box, not the theme.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -260,6 +262,80 @@ const ownDurations = (text) => {
         .filter((d) => d.value.split(/,(?![^(]*\))/).some((part) => !/^(D|0m?s)$/.test(lengthOf(part) ?? "")))
         .map((d) => `line ${d.line}: ${d.prop}: ${d.value}`);
 };
+
+/**
+ * The rules whose px lengths are no theme values, each with why. The list may only shrink: a rule
+ * that no longer has a px length fails until its entry goes.
+ */
+const OWN_LENGTHS = Object.freeze({
+    ".pk-empty-art": "the empty report's drawing, its frame",
+    ".pk-empty-chip": "the empty report's drawing, a chip",
+    ".pk-c1": "the empty report's drawing, the first chip's place",
+    ".pk-c2": "the empty report's drawing, the second chip's place",
+    ".pk-c3": "the empty report's drawing, the third chip's place",
+    ".pk-both-divider::after": "the drawn grip on the divider between the table and the chart",
+    ".pk-table thead .pk-th-field": "--pk-th-zone-shift: half of the 14 px icon table.jsx draws"
+});
+
+/** A px length other than 0, a 1px hairline and a 999px pill. */
+const PX = /(?<![\w.-])-?(?!0px|1px|999px)\d*\.?\d+px\b/;
+
+/**
+ * What in a stylesheet sets a length in px by a literal outside the token blocks: padding, gaps,
+ * margins, offsets, widths and heights, also inside calc(), min() and max() and in a custom property
+ * a rule sets. A rule of OWN_LENGTHS keeps its own.
+ * @param {string} text
+ * @param {Readonly<Record<string, string>>} [own]
+ * @returns {string[]}  one line per finding: line, selector, declaration
+ */
+function spacing(text, own = OWN_LENGTHS) {
+    const found = [];
+    for (const { selector, prop, value, line } of declarations(text)) {
+        if ((TOKEN_BLOCKS.has(selector) && prop.startsWith("--")) || Object.hasOwn(own, selector)) {
+            continue;
+        }
+        if (PX.test(value.replace(/var\(--[\w-]+/g, ""))) {
+            found.push(`${line}: ${selector} { ${prop}: ${value} }`);
+        }
+    }
+    return found;
+}
+
+test("the spacing check finds px lengths outside the token blocks and passes hairlines, pills, tokens and relative units", () => {
+    const sample = `
+        :where(.pk-root) { --pk-space-2: 4px; --pk-menu-w: 340px; }
+        .a { padding: var(--pk-space-2) calc(var(--pk-space-1) * 1.5); margin: calc(-1 * var(--pk-space-2)); border: 1px solid var(--pk-border); }
+        .b { border-radius: 999px; width: 100%; gap: 0.4em; top: -1px; inset: 0; min-width: 0px; max-width: var(--pk-x, 0px); width: min(30em, 92%); }
+        .c { gap: 6px; }
+        .d { margin: 0 -4px; }
+        .e { max-width: min(380px, calc(100vw - var(--pk-space-8))); }
+        .f { height: calc(var(--pk-target) + 2px); }
+        .g { --pk-local: 280px; }
+        .h { border: 1.5px solid var(--pk-border); }
+        .own { width: 132px; }`;
+    assert.deepEqual(
+        spacing(sample, { ".own": "a drawing" }).map((f) => f.replace(/^\d+: /, "")),
+        [
+            ".c { gap: 6px }",
+            ".d { margin: 0 -4px }",
+            ".e { max-width: min(380px, calc(100vw - var(--pk-space-8))) }",
+            ".f { height: calc(var(--pk-target) + 2px) }",
+            ".g { --pk-local: 280px }",
+            ".h { border: 1.5px solid var(--pk-border) }"
+        ]
+    );
+});
+
+test("styles.css: spacing and sizes in px only from --pk-* tokens outside the token blocks", () => {
+    const found = spacing(css);
+    assert.deepEqual(found, [], `use a --pk-space-* step or a size token (docs/reference/theming.md) instead of:\n${found.join("\n")}`);
+});
+
+test("styles.css: every rule that keeps its own px lengths still has one (the list only shrinks)", () => {
+    const own = new Set(declarations(css).filter((d) => PX.test(d.value)).map((d) => d.selector));
+    const stale = Object.keys(OWN_LENGTHS).filter((selector) => !own.has(selector));
+    assert.deepEqual(stale, [], "remove these rules from OWN_LENGTHS: they take their lengths from tokens now");
+});
 
 test("the duration check finds a literal length and passes --pk-duration and none; a delay is not checked", () => {
     assert.deepEqual(ownDurations(".pk-x { animation: pk-flash 600ms ease; transition: color 0.2s; }"), ["line 1: animation: pk-flash 600ms ease", "line 1: transition: color 0.2s"]);

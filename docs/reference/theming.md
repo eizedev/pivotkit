@@ -7,8 +7,9 @@ description: Style a pivotkit report with the --pk-* CSS custom properties - col
 
 # Theming
 
-Every colour, font, font weight, size, corner, focus ring and duration of the report is a CSS custom
-property whose name starts with `--pk-`. Set the ones you want to change. The rest keep their
+Every colour, font, font weight, spacing, size, corner, focus ring and duration of the report is a
+CSS custom property whose name starts with `--pk-`, apart from the few fixed sizes
+[below](#sizes-and-motion). Set the ones you want to change. The rest keep their
 defaults. There is no other styling interface: no class names to target, no `::part()` names. The
 chart, the HTML report, print and the Excel export take the same tokens.
 
@@ -105,16 +106,16 @@ size through the element.
 | `--pk-focus-width`<br>`--pk-focus-offset`<br>`--pk-glow-width`<br>`--pk-ring-width` | The focus ring's width and its gap to the control (in a list, a cell or a segmented button it sits inside the control, as wide); the soft ring around a focused text field and a zone a field is dragged over; the inset ring of a zone a field is dropped on to remove it (a clickable cell's hover ring is three quarters of it, a file drop's one and a half) | `2px`<br>`2px`<br>`3px`<br>`2px` | as light |
 | `--pk-shadow`<br>`--pk-shadow-lg` | Chips and buttons; popovers, drawer, drag preview | see `styles.css` | see `styles.css` |
 | `--pk-row-h` | Height of a table row | `2.45em` | as light |
-| `--pk-panel-w` | Width of the field list; at most 284 px in the medium layout | `288px` | as light |
+| `--pk-panel-w` | Width of the field list; at most `--pk-panel-w-medium` in the medium layout | `288px` | as light |
 | `--pk-rail-w` | Width of the field list collapsed to a rail | `40px` | as light |
-| `--pk-section-rule`<br>`--pk-section-space` | The section of the zones ("Fields in the report"): the rules above and below it; the space between a rule and the heading row, and between the row and the open zones | `var(--pk-border)`<br>`4px` | as light |
+| `--pk-section-rule`<br>`--pk-section-space` | The section of the zones ("Fields in the report"): the rules above and below it; the space between a rule and the heading row, and between the row and the open zones | `var(--pk-border)`<br>`var(--pk-space-2)` (4 px) | as light |
 | `--pk-section-chevron`<br>`--pk-section-title-size` | The size of the chevron that folds the zones (its colour is `--pk-muted`); the size of the heading | `16px`<br>`max(15px, 1.07em)` | as light |
-| `--pk-section-indent`<br>`--pk-section-bg`<br>`--pk-section-pad` | The open zones' panel: its indent to the heading's text, its background and its padding (its corners are `--pk-radius`). On a phone the panel takes no indent and half its side padding | `26px`<br>`var(--pk-surface-2)`<br>`6px` | as light |
-| `--pk-shelf-gap`<br>`--pk-shelf-pad`<br>`--pk-shelf-pad-block` | The zones as shelves in a grid: the room between shelves; a shelf's padding at its sides; its padding at its top and bottom | `4px`<br>`4px`<br>`calc(var(--pk-shelf-pad) + 2px)` | as light |
+| `--pk-section-indent`<br>`--pk-section-bg`<br>`--pk-section-pad` | The open zones' panel: its indent to the heading's text, its background and its padding (its corners are `--pk-radius`). On a phone the panel takes no indent and half its side padding | `26px`<br>`var(--pk-surface-2)`<br>`var(--pk-space-3)` (6 px) | as light |
+| `--pk-shelf-gap`<br>`--pk-shelf-pad`<br>`--pk-shelf-pad-block` | The zones as shelves in a grid: the room between shelves; a shelf's padding at its sides; its padding at its top and bottom | `var(--pk-space-2)` (4 px)<br>`var(--pk-space-2)` (4 px)<br>`calc(var(--pk-shelf-pad) + var(--pk-space-1))` (6 px) | as light |
 | `--pk-shelf-min` | The least width of a half of the zones' grid. Where a half would be narrower, the shelves stand in one column | `17em` | as light |
 | `--pk-zone-border` | The frame of each zone at rest. While something is dragged it turns into the dashed `--pk-drop-border` | `var(--pk-border-strong)` | `var(--pk-border-strong)` |
-| `--pk-chip-gap`<br>`--pk-chip-h` | The room between chips and between a shelf's title and its chips; a chip's height, also the least height of a shelf's title row | `6px`<br>`2.2em` | as light |
-| `--pk-add-gap`<br>`--pk-add-hover` | "+ Add" in each zone: its distance from the zone's title and "i"; its background on hover and while its menu is open (its text is `--pk-accent`) | `12px`<br>`var(--pk-accent-soft)` | as light |
+| `--pk-chip-gap`<br>`--pk-chip-h` | The room between chips and between a shelf's title and its chips; a chip's height, also the least height of a shelf's title row | `var(--pk-space-3)` (6 px)<br>`2.2em` | as light |
+| `--pk-add-gap`<br>`--pk-add-hover` | "+ Add" in each zone: its distance from the zone's title and "i"; its background on hover and while its menu is open (its text is `--pk-accent`) | `var(--pk-space-6)` (12 px)<br>`var(--pk-accent-soft)` | as light |
 | `--pk-tab-mark` | The line in `--pk-accent` on top of the tab shown (Table, Chart) | `3px` | as light |
 | `--pk-tab-bg`<br>`--pk-tab-text` | A tab not shown (Table, Chart): its background and its text. On hover the text is `--pk-text` | `transparent`<br>`var(--pk-muted)` | as light |
 | `--pk-tab-selected-bg`<br>`--pk-tab-selected-text` | The tab shown: its background and its text | `var(--pk-surface)`<br>`var(--pk-accent)` | as light |
@@ -231,7 +232,7 @@ The browser draws a weight the font has no face for with another face. Above 500
 heavier one. With a font of only 400 and 700, it draws a weight of 550 at 700. Pick weights the font
 has, or use a variable font.
 
-## Sizes and motion
+## Spacing, sizes and motion { #sizes-and-motion }
 
 - Text is never smaller than 14 px, whatever the page's font size (`--pk-font-size`, `--pk-small`). This holds for the chart's text too (`--pk-chart-text-size`).
 - Every control is at least 24 x 24 px (`--pk-target`).
@@ -240,6 +241,73 @@ has, or use a variable font.
   The chart has lengths of its own, and none at `0ms`.
   The flash of a zone that takes a field and the floating chips of the empty report are multiples
   of it, so a longer value makes them longer too.
+
+### Spacing { #spacing }
+
+The padding, gaps, margins and offsets of the report are steps of one scale. A step's number is its
+default in px, halved: `--pk-space-4` is 8 px. A length between two steps is a multiple of one, such
+as 3 px, `calc(var(--pk-space-1) * 1.5)`.
+
+| Token | Default |
+| --- | --- |
+| `--pk-space-1` | `2px` |
+| `--pk-space-2` | `4px` |
+| `--pk-space-3` | `6px` |
+| `--pk-space-4` | `8px` |
+| `--pk-space-5` | `10px` |
+| `--pk-space-6` | `12px` |
+| `--pk-space-7` | `14px` |
+| `--pk-space-8` | `16px` |
+| `--pk-space-10` | `20px` |
+| `--pk-space-12` | `24px` |
+| `--pk-space-16` | `32px` |
+
+Set a step to change every place that uses it. The zones' tokens (`--pk-section-space`,
+`--pk-section-pad`, `--pk-shelf-gap`, `--pk-shelf-pad`, `--pk-shelf-pad-block`, `--pk-chip-gap`,
+`--pk-add-gap`) default to a step: set one of them to change only that part. A step in `em` grows
+with the text of the part that uses it.
+
+```css
+/* a denser report */
+.pk-root {
+    --pk-space-3: 4px;
+    --pk-space-4: 6px;
+    --pk-space-5: 8px;
+}
+
+/* spacing that grows with the text */
+.pk-root {
+    --pk-space-2: 0.3em;
+    --pk-space-4: 0.6em;
+}
+```
+
+### Sizes { #sizes }
+
+| Token | What | Default |
+| --- | --- | --- |
+| `--pk-stroke`<br>`--pk-stroke-thick` | Lines heavier than a hairline: a zone's frame, the dashed frame that shows where a dropped field is removed, a picker's arrow; the line beside a date filter's More choices, the loading spinner's ring, the frame of a file drop and, in forced colours, of the tab shown | `1.5px`<br>`2px` |
+| `--pk-min-h` | The report's least height until it is measured | `320px` |
+| `--pk-result-least`<br>`--pk-result-least-narrow` | The result's least height; on a narrow report. The report grows to keep it, or folds its zones. In px | `240px`<br>`280px` |
+| `--pk-panel-w-medium`<br>`--pk-drawer-w` | The field list's width in the medium layout, at most; on a narrow report, where it opens as a drawer (at most 88 % of the report) | `284px`<br>`320px` |
+| `--pk-menu-min-w`<br>`--pk-menu-max-w` | Every menu's least and greatest width. A menu stays `--pk-space-8` narrower than the window | `220px`<br>`380px` |
+| `--pk-chip-menu-w`<br>`--pk-filter-menu-w`<br>`--pk-chart-menu-w` | The menu of a field's chip; the filter; Chart settings | `420px`<br>`340px`<br>`340px` |
+| `--pk-picker-w`<br>`--pk-info-w` | A date picker; the explanation of a setting (its "i") | `280px`<br>`320px` |
+| `--pk-help-w`<br>`--pk-guide-card-w` | The help "How do I…?"; the card of "Show me" | `380px`<br>`320px` |
+| `--pk-drill-w`<br>`--pk-import-w` | The drill-down's panel (at most 92 % of the report); the dialog that loads a file | `560px`<br>`900px` |
+| `--pk-split-w` | The divider between the table and the chart side by side. On a touch screen it is `--pk-target` | `9px` |
+| `--pk-server-mark`<br>`--pk-server-mark-sm`<br>`--pk-spinner` | A live report's states: the mark beside a message; in a banner; the loading spinner | `56px`<br>`32px`<br>`18px` |
+
+These sizes are fixed:
+
+- 1 px lines (borders, rules, the grid) and the 1 px box of a text only screen readers read.
+- Lengths in `em`, `%` or the window's units. They follow the text or the box, not the theme.
+- The empty report's drawing and the grip on the divider between the table and the chart.
+- The HTML report's own spacing, and the size of the chart it draws.
+- The chart's layout on its canvas: the legend's column of 160 px on the right, and the width of
+  480 px below which the legend moves under the chart; the room of a legend above or below (at least
+  24 or 32 px) and below the title (16 px); the width of a heatmap's slanted column names (120 px)
+  and of its row names (80 px); the gaps between labels and marks; the tooltip's series marker.
 
 ## Chart colours and sizes { #chart-colours }
 
