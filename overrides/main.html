@@ -3,11 +3,24 @@
   description and the social preview (assets/social-preview.png from eizedev/brand, copied into
   docs/assets/ by scripts/docs-demo.js). Title and description follow the theme's own <title> and
   description meta tag; the address is the page's canonical URL.
+
+  A page's `page_title` in its front matter is its whole <title>, without " - pivotkit", while its
+  `title` stays the name in the navigation: the start page says what pivotkit is in search results
+  and shared links, and is still "Overview" in the navigation (#1432).
 -#}
 {% extends "base.html" %}
+{% block htmltitle %}
+  {% if page.meta and page.meta.page_title %}
+    <title>{{ page.meta.page_title | e }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
 {% block extrahead %}
   {% set is_home = page.is_homepage or page.canonical_url == config.site_url %}
-  {% if is_home %}
+  {% if page.meta and page.meta.page_title %}
+    {% set og_title = page.meta.page_title %}
+  {% elif is_home %}
     {% set og_title = config.site_name %}
   {% elif page.meta and page.meta.title %}
     {% set og_title = page.meta.title ~ " - " ~ config.site_name %}
