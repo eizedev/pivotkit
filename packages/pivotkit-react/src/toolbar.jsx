@@ -55,7 +55,9 @@ const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSi
 /**
  * What was measured of the toolbar's buttons as last drawn, kept for when they show otherwise:
  * `alone` the help's button with its "?" alone; `text` and `icon` what Undo has around its text and
- * around its icon alone, measured while it shows its text.
+ * around its icon alone, measured while it shows its text. A zoom while Undo is bare keeps the old
+ * values until it shows its text again; the steps of useOverflow, which measure the toolbar as drawn,
+ * still keep it from overflowing.
  * @typedef {{ alone?: number, text?: number, icon?: number }} Drawn
  */
 
