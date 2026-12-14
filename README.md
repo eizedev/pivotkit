@@ -290,6 +290,8 @@ Before you update, read [Upgrading](https://pivotkit.eize.dev/getting-started/up
 
 - Questions, ideas and what you built with pivotkit:
   [Discussions](https://github.com/eizedev/pivotkit/discussions).
+- Tried pivotkit? Tell us where it got in your way:
+  [Feedback wanted](https://github.com/eizedev/pivotkit/discussions/1460).
 - Bugs and concrete feature requests: [issues](https://github.com/eizedev/pivotkit/issues).
 - Security problems: report them [privately](https://github.com/eizedev/pivotkit/security/advisories/new).
 
