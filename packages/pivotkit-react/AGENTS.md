@@ -107,7 +107,8 @@ Visual values come from `--pk-*` tokens. A host can then match its design withou
 
 - Colours, font weights, radii, font families, ring geometry, spacing and px sizes are tokens everywhere.
 - Literals live only in the token blocks of `styles.css`: `:where(.pk-root)` and its dark theme.
-- Spacing (padding, gaps, margins, offsets) takes a step of `--pk-space-*`, or a multiple of one.
+- Spacing (padding, gaps, margins, offsets) takes a step of `--pk-space-*`, a multiple of one, or a
+  step plus a hairline.
   A width, a height or a line other than a hairline takes a named size token.
 - Styles set from code use tokens too: the chart, its tooltip, the table's label probe.
 - Font sizes are `--pk-font-size`, `--pk-small`, a token built on them, or `em` of them.

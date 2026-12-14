@@ -79,8 +79,9 @@
     --pk-guide-card-w: 320px;
     --pk-drill-w: 560px;
     --pk-import-w: 900px;
-    /* the divider between the table and the chart side by side (a touch screen: --pk-target) */
+    /* the divider between the table and the chart side by side; on a touch screen */
     --pk-split-w: 9px;
+    --pk-split-w-touch: 24px;
     /* a live report's states: the mark of a message, as large and in a banner; the loading spinner */
     --pk-server-mark: 56px;
     --pk-server-mark-sm: 32px;
@@ -3517,7 +3518,7 @@
 /* on a touch screen the line takes a finger's width */
 @media (pointer: coarse) {
     .pk-both {
-        grid-template-columns: minmax(0, var(--pk-split, 50%)) var(--pk-target) minmax(0, 1fr);
+        grid-template-columns: minmax(0, var(--pk-split, 50%)) var(--pk-split-w-touch) minmax(0, 1fr);
     }
 
     .pk-both-divider::before {

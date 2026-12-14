@@ -278,7 +278,7 @@ const OWN_LENGTHS = Object.freeze({
 });
 
 /** A px length other than 0, a 1px hairline and a 999px pill. */
-const PX = /(?<![\w.-])-?(?!0px|1px|999px)\d*\.?\d+px\b/;
+const PX = /(?<![\w.-])-?(?!0px|1px|999px)\d*\.?\d+px\b/i;
 
 /**
  * What in a stylesheet sets a length in px by a literal outside the token blocks: padding, gaps,

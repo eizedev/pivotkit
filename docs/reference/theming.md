@@ -8,10 +8,10 @@ description: Style a pivotkit report with the --pk-* CSS custom properties - col
 # Theming
 
 Every colour, font, font weight, spacing, size, corner, focus ring and duration of the report is a
-CSS custom property whose name starts with `--pk-`, apart from the few fixed sizes
+CSS custom property whose name starts with `--pk-`, apart from a few exceptions
 [below](#sizes-and-motion). Set the ones you want to change. The rest keep their
 defaults. There is no other styling interface: no class names to target, no `::part()` names. The
-chart, the HTML report, print and the Excel export take the same tokens.
+chart, the HTML report, print and the Excel export take the same colour, font and corner tokens.
 
 The tokens are not part of the [versioning promise](../versioning.md#what-is-public-interface). A
 minor release can change them. The changelog names the change.
@@ -295,7 +295,7 @@ with the text of the part that uses it.
 | `--pk-picker-w`<br>`--pk-info-w` | A date picker; the explanation of a setting (its "i") | `280px`<br>`320px` |
 | `--pk-help-w`<br>`--pk-guide-card-w` | The help "How do I…?"; the card of "Show me" | `380px`<br>`320px` |
 | `--pk-drill-w`<br>`--pk-import-w` | The drill-down's panel (at most 92 % of the report); the dialog that loads a file | `560px`<br>`900px` |
-| `--pk-split-w` | The divider between the table and the chart side by side. On a touch screen it is `--pk-target` | `9px` |
+| `--pk-split-w`<br>`--pk-split-w-touch` | The divider between the table and the chart side by side; on a touch screen | `9px`<br>`24px` |
 | `--pk-server-mark`<br>`--pk-server-mark-sm`<br>`--pk-spinner` | A live report's states: the mark beside a message; in a banner; the loading spinner | `56px`<br>`32px`<br>`18px` |
 
 These sizes are fixed:
