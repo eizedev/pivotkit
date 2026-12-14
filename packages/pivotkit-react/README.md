@@ -65,7 +65,7 @@ it as user input and checks it against the data. A view cannot run code.
 - Undo and redo.
 - Saved and shared views as JSON files.
 - Export to Excel, CSV, HTML report, PNG and SVG, and printing.
-- Your look: every colour, font and size is a `--pk-*` CSS token, in light and dark, and the exports
+- Your look: every colour, font, spacing and size is a `--pk-*` CSS token, in light and dark, and the exports
   take the same tokens ([theming](https://pivotkit.eize.dev/reference/theming/)).
 
 Three more features are off until the host turns them on:

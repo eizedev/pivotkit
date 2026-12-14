@@ -1,7 +1,9 @@
 // Styles set from code in the packages that draw the report take colours, font weights, corner radii,
 // font sizes and font families from the --pk-* tokens (docs/reference/theming.md), as pivotkit-react's
 // stylesheet does (its test/tokens.test.js): a host that sets the tokens changes the chart, its
-// tooltip, the table's probe and the HTML report too.
+// tooltip, the table's probe and the HTML report too. Lengths in px set from code are on a list that
+// may only shrink (KNOWN_LENGTHS): the chart draws on a canvas, where a host's CSS does not reach, and
+// its sizes become tokens in their own change (docs/reference/theming.md names them).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -25,6 +27,77 @@ function codeLiteral(line) {
         /font-family:\s*(?!var\(|inherit|\$)[\w"']/.test(line)
     );
 }
+
+/**
+ * What a line of code sets as a length in px: a constant named for a room, a gap, a padding, a
+ * distance or a size of 2 or more; an ECharts option or a style of such a length; a px length in a
+ * string (a style, a code-built stylesheet). 0, 1 (a hairline) and percentages are no theme values.
+ * It cannot tell a length in a sum or a Math.max() from a count: those stay unseen (chart.js's legend room).
+ * @param {string} line
+ */
+function codeLength(line) {
+    return (
+        /\bconst (?:[A-Z0-9_]*_)?(GAP|PAD|PADDING|ROOM|MARGIN|DISTANCE|INSET|HALO|DOT|SPACE|WIDTH|HEIGHT|SIZE|FRAME_X)\s*=\s*(Object\.freeze\(\{[^}]*)?\b([2-9]|[1-9]\d+)\b(?![.\d]*%)/.test(line) ||
+        /\b(padding|itemGap|itemWidth|itemHeight|margin|gap|size|symbolSize|top|left|right|bottom|width|height|along|across)\s*:\s*\[?\s*-?([2-9]|[1-9]\d+)\b(?![.\d]*%)/.test(line) ||
+        /["'`][^"'`]*(?<![\w.-])(?!0px|1px)\d*\.?\d+px\b/.test(line) ||
+        /(^|[{;\s])[a-z-]+:[^;{}]*(?<![\w.-])(?!0px|1px)\d*\.?\d+px\b/.test(line)
+    );
+}
+
+/**
+ * The px lengths set from code today, by file: the chart's layout (pivotkit-core's chart modules and
+ * pivotkit-react's chart helpers), the HTML report's stylesheet (pivotkit-report's report-css.js) and
+ * a few measures of the UI's code. A file may only have fewer: lower its count, or remove it, when a
+ * length becomes a token (#1431). A file not listed has none.
+ */
+const KNOWN_LENGTHS = Object.freeze({
+    // the chart: room for the legend and the labels, label widths, gaps and paddings (#1431)
+    "pivotkit-core/src/chart.js": 4,
+    "pivotkit-core/src/chart-fit.js": 8,
+    "pivotkit-core/src/chart-layout.js": 5,
+    "pivotkit-core/src/chart-measure.js": 4,
+    "pivotkit-core/src/chart-style.js": 6,
+    "pivotkit-core/src/chart-zoom.js": 1,
+    "pivotkit-react/src/chart-decorate.js": 1,
+    // the tooltip's series marker
+    "pivotkit-react/src/chart-tooltip.js": 2,
+    // the HTML report's own stylesheet and its chart's size
+    "pivotkit-report/src/report-css.js": 9,
+    "pivotkit-report/src/render.js": 1,
+    // measures the UI's code computes with: a popover's room and gaps to the window and its anchor,
+    // the help's card and the hole around what it marks, the first guess of the table's height, the
+    // height below which the report is compact
+    "pivotkit-react/src/place.js": 3,
+    "pivotkit-react/src/help-place.js": 1,
+    "pivotkit-react/src/help-guide.jsx": 1,
+    "pivotkit-react/src/table.jsx": 1,
+    "pivotkit-react/src/use-report-size.js": 1
+});
+
+test("the length check finds px lengths set from code and passes ratios, counts, hairlines and tokens", () => {
+    const bad = [
+        "const LABEL_PAD = 4;",
+        "export const BOTTOM_LEGEND_ROOM = 32;",
+        "export const ZOOM_SLIDER = Object.freeze({ size: 24, gap: 8 });",
+        "const legend = { itemWidth: 12, itemHeight: 12 };",
+        "const grid = { left: 12, right: 24 };",
+        'el.style.gap = "8px";',
+        ".pk-report{padding:24px}"
+    ];
+    const good = [
+        "const CHAR_WIDTH = 0.55;", "const BAR_GAP = 0.3;", "const WIDE_WIDTH = 1;", "height: 100%;", "border:1px solid var(--pk-border)",
+        'el.style.gap = "var(--pk-space-4)";', "export const HINT_LIMITS = Object.freeze({ candidates: 1_000, length: 64, distance: 3 });", "let best = { sep, score: -1, width: 1 };",
+        "const TOOLTIP_OTHER_LINES = 3;", "return { top: 0, bottom: 0 };", "const defaultCount = (unit) => Math.max(2, reach(unit));"
+    ];
+    assert.deepEqual(bad.filter((l) => !codeLength(l)), []);
+    assert.deepEqual(good.filter(codeLength), []);
+});
+
+// pivotkit-report's tokens.js is its token block, a kept copy of pivotkit-react's stylesheet's;
+// pivotkit-core has no tokens: its DEFAULT_THEME (defaults.js) is what a host without a stylesheet
+// gets, kept in step with the tokens by pivotkit-report's tokens.test.js, and its chartThemeFrom
+// reads the tokens
+const KEPT = new Set(["pivotkit-report/src/tokens.js", "pivotkit-core/src/defaults.js"]);
 
 test("the code check finds colours, weights, radii, font sizes and font families written as literals", () => {
     const bad = [
@@ -58,15 +131,10 @@ test("the code check finds colours, weights, radii, font sizes and font families
 
 test("styles set from code take colours, weights, radii and sizes from tokens too (the chart, its tooltip, the table's probe, the HTML report)", () => {
     const found = [];
-    // pivotkit-report's tokens.js is its token block, a kept copy of pivotkit-react's stylesheet's;
-    // pivotkit-core has no tokens: its DEFAULT_THEME (defaults.js) is what a host without a stylesheet
-    // gets, kept in step with the tokens by pivotkit-report's tokens.test.js, and its chartThemeFrom
-    // reads the tokens
-    const kept = new Set(["pivotkit-report/src/tokens.js", "pivotkit-core/src/defaults.js"]);
     for (const pkg of ["pivotkit-react", "pivotkit-element", "pivotkit-report", "pivotkit-core"]) {
         const dir = `packages/${pkg}/src/`;
         const url = new URL(`../${dir}`, import.meta.url);
-        for (const name of readdirSync(url).filter((n) => /\.jsx?$/.test(n) && !kept.has(`${pkg}/src/${n}`))) {
+        for (const name of readdirSync(url).filter((n) => /\.jsx?$/.test(n) && !KEPT.has(`${pkg}/src/${n}`))) {
             // without comments: they name issues (#136) and colours in words
             const code = readFileSync(new URL(name, url), "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
             code.split("\n").forEach((line, i) => {
@@ -77,4 +145,22 @@ test("styles set from code take colours, weights, radii and sizes from tokens to
         }
     }
     assert.deepEqual(found, [], `use a --pk-* token (var(--pk-...) or theme.js) instead of:\n${found.join("\n")}`);
+});
+
+test("px lengths set from code: no new ones, and the list of known ones only shrinks", () => {
+    const found = {};
+    for (const pkg of ["pivotkit-react", "pivotkit-element", "pivotkit-report", "pivotkit-core"]) {
+        const url = new URL(`../packages/${pkg}/src/`, import.meta.url);
+        for (const name of readdirSync(url).filter((n) => /\.jsx?$/.test(n) && !KEPT.has(`${pkg}/src/${n}`))) {
+            const code = readFileSync(new URL(name, url), "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+            const count = code.split("\n").filter(codeLength).length;
+            if (count) {
+                found[`${pkg}/src/${name}`] = count;
+            }
+        }
+    }
+    const grown = Object.entries(found).filter(([file, n]) => n > (KNOWN_LENGTHS[file] ?? 0)).map(([file, n]) => `${file}: ${n}, known ${KNOWN_LENGTHS[file] ?? 0}`);
+    assert.deepEqual(grown, [], "take the length from a --pk-* token (var(--pk-space-*) in a style, the chart's theme) instead");
+    const shrunk = Object.entries(KNOWN_LENGTHS).filter(([file, n]) => (found[file] ?? 0) < n).map(([file, n]) => `${file}: ${found[file] ?? 0}, known ${n}`);
+    assert.deepEqual(shrunk, [], "lower these counts in KNOWN_LENGTHS: the list only shrinks");
 });
