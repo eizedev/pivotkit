@@ -11,6 +11,10 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 ### Changed
 
 - Depends on `pivotkit-report` `^0.11.1` (was `^0.11.0`) and `pivotkit-server` `^0.11.1` (was `^0.11.0`).
+- The `name` input of `render_view` says that a name ending with the format's extension does not
+  get it twice: `sales.csv` written as CSV gives `sales.csv`. Clients that keep the tool list
+  reconnect once to read it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0),
+  [#1417](https://github.com/eizedev/pivotkit/issues/1417)).
 
 ## [0.11.0] - 2026-12-13
 

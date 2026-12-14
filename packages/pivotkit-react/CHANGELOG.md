@@ -25,7 +25,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   loaded view's name or "No view loaded", each with a dot for a file's data or unsaved changes. The
   row opens the button's own menu inside More, under "‹ Back" and "More › Views". Escape and the left
   arrow go back to More with the focus on the row. A tip that asks for Views and a click on the loaded
-  view's name open More at Views. Before, Reset and New stood apart as two entries, and Data and Views
+  view's name open More at Views. The tips that point into More name the row: "Open More, then Start
+  over, and choose Reset". Before, Reset and New stood apart as two entries, and Data and Views
   opened a menu of their own in More's place. New menu texts: `atStartView` and `noViewLoaded`
   ([#1414](https://github.com/eizedev/pivotkit/issues/1414)).
 - In a long table the status line keeps the whole label of the row the focus is on when the table

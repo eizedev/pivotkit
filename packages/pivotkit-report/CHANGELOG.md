@@ -14,9 +14,12 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   end does not add it twice: data named `sales.csv`, written as CSV, gives `sales.csv`, not
   `sales.csv.csv`. The extension is compared in any case. Nothing else comes off: as Excel it gives
   `sales.csv.xlsx`, and `orders.v2` gives `orders.v2.csv`. A draft of `draft_schedule` named
-  `weekly.report.json` gives `weekly`. The description of `render_view`'s `name` input says so; MCP
-  clients that keep the tool list reconnect once to read it
-  ([#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+  `weekly.report.json` gives `weekly`. The rule is in the operations, so pivotkit-server's REST
+  service and MCP tools and pivotkit-mcp have it; pivotkit-react's export does not yet
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)). The description of `render_view`'s
+  `name` input says so; MCP clients that keep the tool list reconnect once to read it
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0),
+  [#1417](https://github.com/eizedev/pivotkit/issues/1417)).
 
 ## [0.11.0] - 2026-12-13
 

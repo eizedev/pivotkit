@@ -12,9 +12,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - Depends on `pivotkit-node` `^0.6.1` (was `^0.6.0`) and `pivotkit-report` `^0.11.1` (was `^0.11.0`).
 - Takes `pivotkit-element` `^0.17.1` as an optional peer dependency (was `^0.17.0`), the version
-  that bundles pivotkit-react 0.17.1. With an older pivotkit-element installed, the viewer page still
-  serves it, and the start's log line and `check-config` warn as before
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0)).
+  that bundles pivotkit-react 0.17.1. npm does not keep pivotkit-element 0.17.0 next to it: install
+  both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0)).
 - Depends on `jose` `6.3.0` (was `6.2.18`), which checks the access tokens. It adds features only;
   the server's token checks are unchanged ([#1353](https://github.com/eizedev/pivotkit/pull/1353)).
 
@@ -24,9 +23,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   as `sales.csv`, or a source titled so, written as CSV is stored as `sales.pivotkit-out.csv` and
   downloaded as `sales.csv`, not `sales.csv.csv`; its MCP `resource_link` has the title `sales`. As
   Excel it is still `sales.csv.xlsx`, and a name keeps its dots otherwise. This comes from
-  pivotkit-report 0.11.1; the MCP tool `render_view` describes it in its `name` input, so clients
-  that keep the tool list reconnect once
-  ([#1417](https://github.com/eizedev/pivotkit/issues/1417)).
+  pivotkit-report 0.11.1's operations; pivotkit-react's export does not have it yet
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)). The MCP tool `render_view` describes it
+  in its `name` input, so clients that keep the tool list reconnect once
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0), [#1417](https://github.com/eizedev/pivotkit/issues/1417)).
 - The OpenAPI document (`GET /openapi.json`, `docs/openapi.json`) lists 405 `METHOD_NOT_ALLOWED` and
   500 `INTERNAL` on every route, and 409 only on the routes that answer it: render, link and the
   schedule draft. It listed 409 on every POST route before, and never 405 or 500
