@@ -9,8 +9,8 @@
 
 /**
  * The report's parts the note needs (PivotReport.jsx).
- * @typedef {{ history: { viewKey: string, canUndo: boolean, canReset: boolean, startEmpty: boolean }, encoded: unknown,
- *   dataSteps: { past: readonly unknown[] }, undo: () => void, reset: () => void, newReport: () => void, focusReport: () => void }} Recover
+ * @typedef {{ history: { canUndo: boolean, canReset: boolean, startEmpty: boolean },
+ *   dataSteps: { past: readonly unknown[] }, undo: () => void, reset: () => void, newReport: () => void }} Recover
  */
 
 /**

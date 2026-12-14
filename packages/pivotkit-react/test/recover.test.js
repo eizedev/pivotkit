@@ -6,7 +6,7 @@ import { recoverOf } from "../src/recover.js";
 test("Undo is there for a step of the view or of the data; Start over is Reset, or New at the start view", () => {
     const reset = () => {};
     const newReport = () => {};
-    const of = (history, past = []) => recoverOf({ history: { viewKey: "v", canUndo: false, canReset: true, startEmpty: false, ...history }, encoded: {}, dataSteps: { past }, undo: () => {}, reset, newReport, focusReport: () => {} });
+    const of = (history, past = []) => recoverOf({ history: { canUndo: false, canReset: true, startEmpty: false, ...history }, dataSteps: { past }, undo: () => {}, reset, newReport });
     assert.equal(of({}).canUndo, false);
     assert.equal(of({ canUndo: true }).canUndo, true);
     assert.equal(of({}, ["a file"]).canUndo, true);

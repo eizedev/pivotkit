@@ -9,6 +9,7 @@
  */
 
 import React, { useEffect, useRef } from "react";
+import { focusReportOf } from "./dom.js";
 import { recoverOf } from "./recover.js";
 
 /**
@@ -17,6 +18,8 @@ import { recoverOf } from "./recover.js";
 export function ResultFailed({ labels, recover, onDone }) {
     const note = useRef(/** @type {HTMLDivElement | null} */ (null));
     useEffect(() => {
+        // the page's own activeElement, on purpose: it is the body only when the focus dropped, also from
+        // inside a shadow root (pivotkit-element); focus elsewhere on the page stays where it is
         const doc = note.current?.ownerDocument;
         if (doc && (!doc.activeElement || doc.activeElement === doc.body)) {
             note.current?.focus({ preventScroll: true });
@@ -25,7 +28,7 @@ export function ResultFailed({ labels, recover, onDone }) {
     const { canUndo, startOver } = recoverOf(recover);
     /** @param {() => void} step */
     const run = (step) => {
-        recover.focusReport();
+        focusReportOf(note.current);
         step();
         onDone();
     };

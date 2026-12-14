@@ -1,7 +1,8 @@
 // An error while the result renders (#853): a note takes the result's place, the field list, the zones
 // and the toolbar keep working, and Undo or Start over shows the result again. The page breaks the
-// table on purpose: while window.__breakTable is set, the table's ResizeObserver throws as the table
+// table on purpose: while window.__breakTable.broken is set, the table's ResizeObserver throws as the table
 // mounts (table.jsx observes its box in an effect, and React passes an effect's error to the boundary).
+import { test as plain } from "@playwright/test";
 import { chips, expect, test, textOf } from "./fixtures.js";
 
 const BROKEN = "pivotkit test: the table broke";
@@ -9,24 +10,28 @@ const BROKEN = "pivotkit test: the table broke";
 // React logs the error the boundary caught (React 18 and 19, production builds: the error itself)
 test.use({ ignoreConsole: [new RegExp(`^(Error: )?${BROKEN}\\n`)] });
 
-/** @param {import("@playwright/test").Page} page */
-async function breakTable(page, broken) {
-    await page.evaluate(
-        ({ broken, message }) => {
-            if (!window.__observe) {
-                window.__observe = ResizeObserver.prototype.observe;
-                ResizeObserver.prototype.observe = function (target, ...rest) {
-                    if (window.__breakTable && target instanceof Element && target.classList.contains("pk-table-wrap")) {
-                        throw new Error(message);
-                    }
-                    return window.__observe.call(this, target, ...rest);
-                };
+/**
+ * Run in the page: the table's ResizeObserver throws while `broken` is set (installed once).
+ * @param {{ broken: boolean, message: string }} args
+ */
+const setBroken = ({ broken, message }) => {
+    if (!window.__breakTable) {
+        const observe = ResizeObserver.prototype.observe;
+        ResizeObserver.prototype.observe = function (target, ...rest) {
+            if (window.__breakTable.broken && target instanceof Element && target.classList.contains("pk-table-wrap")) {
+                throw new Error(message);
             }
-            window.__breakTable = broken;
-        },
-        { broken, message: BROKEN }
-    );
-}
+            return observe.call(this, target, ...rest);
+        };
+    }
+    window.__breakTable = { broken };
+};
+
+/** @param {import("@playwright/test").Page} page @param {boolean} broken */
+const breakTable = (page, broken) => page.evaluate(setBroken, { broken, message: BROKEN });
+
+/** The table fails from the page's first render on. @param {import("@playwright/test").Page} page */
+const brokenFromStart = (page) => page.addInitScript(setBroken, { broken: true, message: BROKEN });
 
 test("a result that fails shows a note in its place, the rest of the report stays, and Undo shows the result again", async ({ page }) => {
     await page.goto("?data=sales");
@@ -103,4 +108,30 @@ test("the note's texts are German in a German report", async ({ page }) => {
     const note = page.getByTestId("result-failed");
     await expect(note).toContainText("Dieses Ergebnis konnte nicht angezeigt werden.");
     await expect(note.getByRole("button")).toHaveText(["Rückgängig", "Neu beginnen"]);
+});
+
+test("a result that fails at the first render takes the focus off the page; without a step to undo, the note offers Start over alone", async ({ page }) => {
+    await brokenFromStart(page);
+    await page.goto("?data=sales");
+    const note = page.getByTestId("result-failed");
+    await expect(note).toBeFocused();
+    await expect(note.getByRole("button")).toHaveText([textOf("startOver")]);
+    await breakTable(page, false);
+    // at the start view, Start over is New: the start screen, and the focus in the report
+    await note.getByRole("button", { name: textOf("startOver") }).click();
+    await expect(page.getByTestId("empty-state")).toBeVisible();
+    await expect(page.locator(".pk-root")).toBeFocused();
+});
+
+// the note loads with the menus: where they cannot load, it still says what failed, and loads on Try again
+plain("a result that fails while the menus cannot load says so, with Try again", async ({ page }) => {
+    let blocked = true;
+    await page.route(/\/chunks\/menus-[^/]+\.js$/, (route) => (blocked ? route.abort() : route.continue()));
+    await brokenFromStart(page);
+    await page.goto("?data=sales");
+    const failed = page.getByTestId("menu-failed");
+    await expect(failed).toHaveText(`${textOf("resultFailed")}${textOf("tryAgain")}`);
+    blocked = false;
+    await failed.getByRole("button", { name: textOf("tryAgain") }).click();
+    await expect(page.getByTestId("result-failed")).toContainText(textOf("resultFailedHint"));
 });
