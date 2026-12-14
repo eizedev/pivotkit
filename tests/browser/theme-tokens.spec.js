@@ -493,3 +493,28 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
         expect(await frame("export")).toEqual({ width: "1px", style: "solid" });
     });
 });
+
+test.describe("a host's spacing tokens reach the rules that use them (#1424)", () => {
+    /** The gap between the tabs Table and Chart (a --pk-space-2 rule) and their font size, in px. */
+    const tabs = (scope) => scope.locator(".pk-tabs").first().evaluate((el) => ({ gap: parseFloat(getComputedStyle(el).columnGap), font: parseFloat(getComputedStyle(el).fontSize) }));
+
+    test("React: the default step, a step in px and a step in em", async ({ page }) => {
+        await page.goto("?data=sales&lang=en&theme=light");
+        await page.getByTestId("show-table").waitFor();
+        expect((await tabs(page)).gap).toBe(4);
+        const style = await page.addStyleTag({ content: ".pk-root { --pk-space-2: 10px; }" });
+        expect((await tabs(page)).gap).toBe(10);
+        await style.evaluate((el) => (el.textContent = ".pk-root { --pk-space-2: 0.5em; }"));
+        const now = await tabs(page);
+        expect(now.gap).toBeCloseTo(now.font / 2, 1);
+    });
+
+    test("pivotkit-element: a step set on the element reaches its shadow root", async ({ page }) => {
+        await page.goto("pages/element-two.html");
+        const report = page.locator("#sales");
+        await report.getByTestId("show-table").waitFor();
+        expect((await tabs(report)).gap).toBe(4);
+        await page.addStyleTag({ content: "pivot-report { --pk-space-2: 10px; }" });
+        expect((await tabs(report)).gap).toBe(10);
+    });
+});

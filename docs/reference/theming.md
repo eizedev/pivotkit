@@ -286,11 +286,12 @@ with the text of the part that uses it.
 
 | Token | What | Default |
 | --- | --- | --- |
-| `--pk-stroke`<br>`--pk-stroke-thick` | Lines heavier than a hairline: a zone's frame, the dashed frame that shows where a dropped field is removed, a picker's arrow; the line beside a date filter's More choices, the loading spinner's ring, the frame of a file drop and, in forced colours, of the tab shown | `1.5px`<br>`2px` |
+| `--pk-stroke` | A line heavier than a hairline: a zone's frame, the dashed frame that shows where a dropped field is removed, a picker's arrow | `1.5px` |
+| `--pk-stroke-thick` | A heavier line still: the line beside a date filter's More choices, the loading spinner's ring, the frame of a file drop, and in forced colours the frame of the tab shown | `2px` |
 | `--pk-min-h` | The report's least height until it is measured | `320px` |
 | `--pk-result-least`<br>`--pk-result-least-narrow` | The result's least height; on a narrow report. The report grows to keep it, or folds its zones. In px | `240px`<br>`280px` |
 | `--pk-panel-w-medium`<br>`--pk-drawer-w` | The field list's width in the medium layout, at most; on a narrow report, where it opens as a drawer (at most 88 % of the report) | `284px`<br>`320px` |
-| `--pk-menu-min-w`<br>`--pk-menu-max-w` | Every menu's least and greatest width. A menu stays `--pk-space-8` narrower than the window | `220px`<br>`380px` |
+| `--pk-menu-min-w`<br>`--pk-menu-max-w` | A menu's least width; the greatest width of a menu without a width of its own (below). Every menu stays `--pk-space-8` narrower than the window | `220px`<br>`380px` |
 | `--pk-chip-menu-w`<br>`--pk-filter-menu-w`<br>`--pk-chart-menu-w` | The menu of a field's chip; the filter; Chart settings | `420px`<br>`340px`<br>`340px` |
 | `--pk-picker-w`<br>`--pk-info-w` | A date picker; the explanation of a setting (its "i") | `280px`<br>`320px` |
 | `--pk-help-w`<br>`--pk-guide-card-w` | The help "How do I…?"; the card of "Show me" | `380px`<br>`320px` |
@@ -302,6 +303,7 @@ These sizes are fixed:
 
 - 1 px lines (borders, rules, the grid) and the 1 px box of a text only screen readers read.
 - Lengths in `em`, `%` or the window's units. They follow the text or the box, not the theme.
+- The widths at which the layout changes (640 px and 400 px of the report's main area): a container query cannot read a token.
 - The empty report's drawing, and the line and grip of the divider between the table and the chart.
 - The HTML report's own spacing, and the size of the chart it draws.
 - The chart's layout on its canvas: the legend's column of 160 px on the right, and the width of

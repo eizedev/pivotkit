@@ -8,8 +8,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Added
 
-- Spacing and sizes are theme tokens, like colours and corners. A spacing scale, `--pk-space-1` to
-  `--pk-space-16` (2 to 32 px), sets every padding, gap, margin and offset of the stylesheet. Named
+- Spacing and sizes are theme tokens, like colours and corners. A spacing scale of 11 steps,
+  `--pk-space-1` (2 px) to `--pk-space-16` (32 px), sets every padding, gap, margin and offset of the stylesheet. Named
   size tokens set the menus' widths (`--pk-menu-min-w`, `--pk-menu-max-w`, `--pk-chip-menu-w` and
   others), heavier lines (`--pk-stroke`, `--pk-stroke-thick`) and the report's least heights
   (`--pk-min-h`, `--pk-result-least`). A host that wants a denser or roomier report sets tokens
