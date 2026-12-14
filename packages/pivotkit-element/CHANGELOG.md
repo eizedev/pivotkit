@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
+  pivotkit-react's changelog ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed
