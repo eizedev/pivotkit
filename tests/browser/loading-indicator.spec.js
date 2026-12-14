@@ -126,4 +126,26 @@ test("web component: a child with slot=\"loading\" shows in place of the shapes,
     await own.evaluate((el) => (el.querySelector(".late-spinner").slot = "loading"));
     await expect(own.locator(".late-spinner")).toBeVisible();
     await expect(own.locator(".pk-skel")).toHaveCount(0);
+    // changes inside the slotted spinner render nothing; its slot attribute does. Each render looks the
+    // slotted child up, so the lookups count the renders.
+    const renders = () =>
+        own.evaluate(async (el) => {
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return window.__lookups;
+        });
+    await own.evaluate((el) => {
+        window.__lookups = 0;
+        el.querySelector = function (selector) {
+            if (selector.includes('slot="loading"')) window.__lookups += 1;
+            return HTMLElement.prototype.querySelector.call(this, selector);
+        };
+        const late = el.querySelector(".late-spinner");
+        late.textContent = "still late";
+        late.append(document.createElement("span"));
+        late.setAttribute("data-step", "2");
+    });
+    expect(await renders()).toBe(0);
+    await own.evaluate((el) => el.querySelector(".late-spinner").removeAttribute("slot"));
+    await expect(own.locator(".pk-result .pk-skel-table")).toBeVisible();
+    expect(await renders()).toBeGreaterThan(0);
 });

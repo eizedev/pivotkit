@@ -632,7 +632,7 @@ export class PivotReportElement extends Base {
     get loadingIndicator() {
         return /** @type {"none" | undefined} */ (this.#read("loading-indicator"));
     }
-    /** @param {"none" | false | null | undefined} value  false is "none", as in React */
+    /** @param {"none" | false | null | undefined} value  false is "none", as in React, and reads back as "none" */
     set loadingIndicator(value) {
         this.#write("loading-indicator", value);
     }
