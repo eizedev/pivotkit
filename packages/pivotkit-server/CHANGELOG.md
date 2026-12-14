@@ -1498,7 +1498,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.2...HEAD
+[0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.1...pivotkit-server@0.11.2
 [0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.0...pivotkit-server@0.11.1
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.1...pivotkit-server@0.11.0
 [0.10.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.0...pivotkit-server@0.10.1

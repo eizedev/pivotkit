@@ -946,7 +946,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.1...HEAD
+[0.15.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...pivotkit-core@0.15.1
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...pivotkit-core@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.13.0...pivotkit-core@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...pivotkit-core@0.13.0

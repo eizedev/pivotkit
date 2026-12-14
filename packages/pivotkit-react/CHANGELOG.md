@@ -43,6 +43,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- **Breaking:** a `fileName` that already ends with the extension of the format exported gets it
+  once: `sales.csv` downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. It takes
+  `withoutOwnExtension` from pivotkit-core 0.15.1 ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - The chart draws again in a host's new tokens when a `class` or `style` attribute changes on an
   element above the report, such as `<html>`, `<body>` or the host of its shadow root. Before, a
   host that switched its theme that way saw the chart's old colours until the next draw
@@ -59,21 +63,18 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   alone, Undo and Redo now show their icons alone where that keeps Undo, Redo, Export, More and the
   "?" on one line. Their names stay as tooltip and accessible name, and the focus stays on them.
   Where even that is too wide, as on a phone, the toolbar takes two lines with their texts, as before.
-  The name of a loaded view counts with its least width
+  The name of a loaded view counts with its least width. A host's test that finds Undo or Redo by
+  its visible text may miss them at those widths; by their role and name it finds them
   ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
-- A host's test that finds Undo or Redo by its visible text may miss them at those widths. By their
-  role and name it finds them.
-- **Breaking:** a `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
-  downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
-  the rule the server and the MCP server follow since pivotkit-report 0.11.1. It takes
-  `withoutOwnExtension` from pivotkit-core 0.15.1 ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - An error while the table or the chart renders no longer takes the whole report down. The result
   shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
   field list, the zones, the toolbar and the menus keep working. Any change of the view or the data
   shows the result again, and so does a new load: while it lasts, the report shows its skeleton or
   the host's `loadingIndicator`, not the note. Start over goes back to the start view, or to an
   empty report when the report already shows it. Two new texts, `resultFailed` and
-  `resultFailedHint`, in English and German ([#853](https://github.com/eizedev/pivotkit/issues/853),
+  `resultFailedHint`, in English and German. The error stays inside the report: an error boundary
+  of the host around it does not see it, and React logs it in the console
+  ([#853](https://github.com/eizedev/pivotkit/issues/853),
   [#1455](https://github.com/eizedev/pivotkit/issues/1455)).
 
 ## [0.17.1] - 2026-12-14
@@ -2120,7 +2121,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.18.0...HEAD
+[0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.1...pivotkit-react@0.18.0
 [0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.0...pivotkit-react@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...pivotkit-react@0.16.1

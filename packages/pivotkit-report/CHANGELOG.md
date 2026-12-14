@@ -401,7 +401,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.2...HEAD
+[0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.1...pivotkit-report@0.11.2
 [0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.0...pivotkit-report@0.11.1
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.10.0...pivotkit-report@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.9.0...pivotkit-report@0.10.0
