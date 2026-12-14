@@ -71,7 +71,8 @@ Then, depending on what you changed:
 
 Locally, run the browser specs your change touches, in Chromium. After the push, CI runs every
 package's tests and the node, cli and server tests on Windows and macOS; once the unit tests pass,
-every spec in Chromium, unless the change touches only docs, Markdown or the Angular example. Main
+every spec in Chromium, unless the change touches only docs, Markdown or the Angular example. The
+check `browser-done` sums them up: it passes when they passed or were not needed. Main
 runs them in Firefox and WebKit too; when a pull request needs that before the merge, a maintainer
 adds the label `full-browser` and re-runs the workflow. Run more locally only to reproduce a
 CI job that failed:
