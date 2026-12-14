@@ -3,10 +3,11 @@
 // - The build rewrites a <source src> as a link relative to the Markdown file, but leaves `poster` as it
 //   is. The page is served one folder deeper (fields.md is use/fields/), so the poster takes one "../" more.
 // - A clip plays only when asked: controls, no autoplay (WCAG 2.2.2), muted, nothing loaded before.
-// - A caption says in words what the clip shows (WCAG 1.2.1), and the video names it as its description.
-//   A clip whose steps take more than a line keeps them in a closed <details> below it, which the video
-//   names with aria-details: browsers leave the text of a closed <details> out of aria-describedby
-//   (Chromium gives an empty description), while aria-details points a screen reader to it.
+// - A caption names the clip, and the video names it as its description. The words for what the clip
+//   shows (WCAG 1.2.1) are in the caption, or, where they would take several lines, in a closed
+//   <details> right below it, which the video names with aria-details: a closed <details> keeps its
+//   text out of aria-describedby (Chromium reads only its summary), while aria-details points a screen
+//   reader to it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
