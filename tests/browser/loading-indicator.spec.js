@@ -99,6 +99,12 @@ test("web component: a child with slot=\"loading\" shows in place of the shapes,
     await expect(spinner).toBeVisible();
     await expect(own.locator(".pk-result .pk-skeleton-own")).toHaveCount(1);
     // "none" wins over the child; removing the attribute and the child brings the shapes back
+    // an unknown value is ignored; the property false is "none", as in React
+    await own.evaluate((el) => el.setAttribute("loading-indicator", "spinner"));
+    await expect(spinner).toBeVisible();
+    await own.evaluate((el) => (el.loadingIndicator = false));
+    await expect(spinner).toBeHidden();
+    expect(await own.evaluate((el) => el.getAttribute("loading-indicator"))).toBe("none");
     await own.evaluate((el) => el.setAttribute("loading-indicator", "None"));
     await expect(spinner).toBeHidden();
     await expect(own.getByTestId("skeleton").getByRole("status")).toHaveText(textOf("loadingReport"));

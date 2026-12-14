@@ -76,6 +76,7 @@ el.addEventListener("pivot-source-switch", (e) => {
 el.allowImport = true;
 // the page's own indicator goes into slot="loading"; "none" shows no shapes (#1281)
 el.loadingIndicator = "none";
+el.loadingIndicator = false;
 el.importLimits = { rows: 1_000 };
 // the import worker at an app's own path (#194): a URL as text or object, null for the default
 el.importWorkerUrl = "assets/import-worker.js";

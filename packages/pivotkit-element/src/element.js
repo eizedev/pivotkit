@@ -223,7 +223,7 @@ const LOADING_SLOT = React.createElement("slot", { name: "loading" });
 /**
  * PivotReport's loadingIndicator: null for "none", the slot for a child with slot="loading", else
  * undefined (the grey shapes).
- * @param {string | undefined} value the attribute loading-indicator
+ * @param {unknown} value the property loadingIndicator: "none" or undefined
  * @param {HTMLElement} host
  */
 function indicatorOf(value, host) {
@@ -632,6 +632,7 @@ export class PivotReportElement extends Base {
     get loadingIndicator() {
         return /** @type {"none" | undefined} */ (this.#read("loading-indicator"));
     }
+    /** @param {"none" | false | null | undefined} value  false is "none", as in React */
     set loadingIndicator(value) {
         this.#write("loading-indicator", value);
     }
@@ -890,10 +891,11 @@ export class PivotReportElement extends Base {
         const observer = new MutationObserver(() => this.#syncTheme());
         observer.observe(container, { childList: true });
         this.#observer = observer;
-        // only the element's own children: one added or removed, or its slot attribute changed. Changes
-        // inside a slotted spinner do not count.
+        // only the element's own children: one added or removed (childList on the element), or its slot
+        // attribute changed. Changes inside a slotted spinner do not count.
         this.#children = new MutationObserver((records) => {
-            if (records.some((r) => r.target === this || r.target.parentNode === this)) this.#update();
+            const own = (/** @type {MutationRecord} */ r) => (r.type === "childList" ? r.target === this : r.target.parentNode === this);
+            if (records.some(own)) this.#update();
         });
         this.#children.observe(this, { childList: true, subtree: true, attributeFilter: ["slot"] });
     }
