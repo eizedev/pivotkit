@@ -3,11 +3,13 @@
  * time, in the order a reader clicks them, with a card at it - "Step 2 of 3", what to do there, and
  * "Do it for me" (the guide clicks the control) or, at the last step, "Done". The reader's click on the
  * marked control, or Enter on it, takes the step; nothing that changes the report happens otherwise.
- * The control a menu opens from (the origin: a field's chip, a toolbar button) keeps a ring of its own
- * to the end; in a bottom sheet, which covers it, the sheet's head carries it. The rest of the report
- * is dimmed. Escape, "Done", a click elsewhere or the marked control going away (its menu closed) ends
- * it. A step that opens what the next one needs (the zones folded away, the field list, the other tab)
- * is skipped where that shows already; a step whose menu closed meanwhile (a view saved) opens it again.
+ * One strong ring per step, on the control to click now. The control a menu opens from (the origin: a
+ * field's chip, a toolbar button) keeps a quieter ring of its own (dashed, of less contrast) to the
+ * end, from the step after it was clicked: never on the marked control. In a bottom sheet, which
+ * covers it, the sheet's head carries it. The rest of the report is dimmed. Escape, "Done", a click
+ * elsewhere or the marked control going away (its menu closed) ends it. A step that opens what the
+ * next one needs (the zones folded away, the field list, the other tab) is skipped where that shows
+ * already; a step whose menu closed meanwhile (a view saved) opens it again.
  * A single step (an own question's, Swap, Undo) is a card alone: the reader's next press or key ends it.
  *
  * Controls draw their mark themselves by their key (HelpContext's `guide`); one found by its selector
@@ -120,7 +122,6 @@ function useMarked(root, layer, guide, act) {
             if (found && !el && step.via) {
                 // gone with its menu's first level (the reader saves a view): waits, opens it again
                 found.removeAttribute(MARK);
-                found.style.removeProperty("box-shadow");
                 found = null;
                 since = performance.now();
                 setMarked({ el: null, guide });
@@ -137,19 +138,14 @@ function useMarked(root, layer, guide, act) {
             if (el && found && el !== found) {
                 if (step.select) {
                     found.removeAttribute(MARK);
-                    found.style.removeProperty("box-shadow");
                 }
                 found = null;
             }
             if (el && !found) {
                 found = el;
-                // a control found by its selector gets the mark the others draw themselves; inside the
-                // origin (a chip's name) the origin's ring is its ring
+                // a control found by its selector gets the mark the others draw themselves
                 if (step.select) {
                     el.setAttribute(MARK, "");
-                    if (step.origin && el.closest(step.origin) !== el) {
-                        el.style.setProperty("box-shadow", "none");
-                    }
                 }
                 setMarked({ el, guide });
                 return;
@@ -190,7 +186,6 @@ function useMarked(root, layer, guide, act) {
             clearInterval(timer);
             if (step.select) {
                 found?.removeAttribute(MARK);
-                found?.style.removeProperty("box-shadow");
             }
         };
         // a new step, or the report's layer: the steps are fixed while the guide runs
@@ -438,7 +433,10 @@ function usePlace(marked, root, layer, card, origin, zones, hostTarget, act) {
             const dim = sheet || hostTarget || forced ? null : { ...fromOrigin({ top: report.top, left: report.left }, zero), width: report.width, height: report.height, path: dimPath(report, dimHoles(kept, report, HOLE_PAD)) };
             const boxOf = (/** @type {DOMRect} */ b) => ({ ...fromOrigin({ top: b.top, left: b.left }, zero), width: b.width, height: b.height });
             const ring = hostTarget ? boxOf(box) : null;
-            const next = { marked, card: fromOrigin({ top: at.top, left: at.left }, zero), side: at.side, arrow: at.arrow, ring, dim, origin: from ? { ...boxOf(from.box), from: from.from } : null };
+            // the origin's ring: not while the marked control is the origin or inside it (the step that
+            // opens the menu), whose own ring is the step's one ring; it still keeps the card off it
+            const originRing = from && !origin.current?.el.contains(marked) ? { ...boxOf(from.box), from: from.from } : null;
+            const next = { marked, card: fromOrigin({ top: at.top, left: at.left }, zero), side: at.side, arrow: at.arrow, ring, dim, origin: originRing };
             const key = JSON.stringify({ ...next, marked: null });
             if (key !== last) {
                 last = key;

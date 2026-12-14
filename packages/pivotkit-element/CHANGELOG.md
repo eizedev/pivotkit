@@ -15,11 +15,20 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   and `loading-indicator="none"` (property `loadingIndicator`, also `false`) shows none. See
   pivotkit-react's changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
+### Changed
+
+- **Show me** draws one strong ring per step; the ring of the control a menu opened from comes from
+  the next step on, dashed and quieter (new tokens `--pk-guide-origin-mix` and
+  `--pk-guide-origin-width`). See pivotkit-react's changelog
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
 ### Fixed
 
 - The chart draws again in a host's new tokens when a `class` or `style` attribute changes on
   `<pivot-report>` or an element above it. See pivotkit-react's changelog
   ([#956](https://github.com/eizedev/pivotkit/issues/956)).
+- A control **Show me** marks shows the keyboard focus inside its ring. See pivotkit-react's
+  changelog ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 - A status note that times out or is replaced while it has the focus hands the focus to the report. See
   pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 - The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
@@ -29,7 +38,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - An error while the table or the chart renders shows a note with **Undo** and **Start over** in the
   result's place, and the rest of the report keeps working. See pivotkit-react's changelog
-  ([#853](https://github.com/eizedev/pivotkit/issues/853)).
+  ([#853](https://github.com/eizedev/pivotkit/issues/853), [#1455](https://github.com/eizedev/pivotkit/issues/1455)).
 
 ## [0.17.1] - 2026-12-14
 

@@ -162,13 +162,15 @@
     --pk-help-all-text: var(--pk-accent);
     --pk-help-all-count-bg: var(--pk-surface-2);
     /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
-       its width, the card with the step beside it (fill, frame, text) and its arrow's size, the ring of
-       the control the menu opened from (its colour, its room outside the control) */
+       its width, the card with the step beside it (fill, frame, text) and its arrow's size, the quieter
+       dashed ring of the control the menu opened from (its colour, the guide's ring mixed into the
+       surface by each theme's --pk-guide-origin-mix; its width, its room outside the control) */
     --pk-guide-width: 3px;
     --pk-guide-card-bg: var(--pk-surface-raised);
     --pk-guide-card-text: var(--pk-text);
     --pk-guide-arrow: 14px;
-    --pk-guide-origin: var(--pk-guide-ring);
+    --pk-guide-origin: color-mix(in srgb, var(--pk-guide-ring) var(--pk-guide-origin-mix), var(--pk-surface));
+    --pk-guide-origin-width: 2px;
     --pk-guide-origin-offset: 3px;
     /* the main action of a dialog (Apply, Save, Load): its fill and frame, text, fill on hover */
     --pk-primary-bg: var(--pk-accent);
@@ -216,6 +218,10 @@
     --pk-warn: #8a5a00;
     --pk-focus: #2b5fd9;
     --pk-guide-ring: #b54a00;
+    /* how much of the guide's ring the origin's takes, the rest the surface: 3.2:1 on --pk-surface-3,
+       so it still shows (WCAG 1.4.11). It stands outside the control, on a surface, never on a
+       chip's zone fill */
+    --pk-guide-origin-mix: 80%;
     --pk-guide-card-border: #b54a00;
     /* the report around what "Show me" marks, dimmed */
     --pk-guide-dim: rgb(10 14 22 / 0.3);
@@ -295,6 +301,8 @@
     --pk-warn: #f3c56b;
     --pk-focus: #84a3ff;
     --pk-guide-ring: #ffa65c;
+    /* 3.3:1 on --pk-surface-3 */
+    --pk-guide-origin-mix: 60%;
     --pk-guide-card-border: #ffa65c;
     --pk-guide-dim: rgb(0 0 0 / 0.5);
     --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3);
@@ -4162,11 +4170,16 @@
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
-/* the ring stands in for the focus outline of the marked control; a value inside a marked list keeps
-   its own. In forced colours the ring is an outline itself (below), so the outline stays there */
+/* the marked control with the keyboard focus: the focus ring inside the guide's ring, so tabbing away
+   and back shows (WCAG 2.4.7); a menu clips what is outside. Their hues and the band twice as wide
+   tell them apart, not their lightness. A value inside a marked list keeps its
+   own outline. In forced colours the ring is an outline itself (below) */
 @media (forced-colors: none) {
     .pk-root [data-pk-guided]:focus-visible {
         outline: none;
+        box-shadow:
+            inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring),
+            inset 0 0 0 calc(var(--pk-guide-width) + var(--pk-focus-width)) var(--pk-focus);
     }
 }
 
@@ -4183,8 +4196,9 @@
 }
 
 /* the ring of the control a menu opened from (a chip, a field's row, a toolbar button), drawn over it
-   to the guide's end; over a bottom sheet's head while the sheet covers the control, the zone after it.
-   An outline, which forced colours keep */
+   from the next step to the guide's end; over a bottom sheet's head while the sheet covers the
+   control, the zone after it. Dashed, thinner and of less contrast than the marked control's ring,
+   which is the one to click. An outline, which forced colours keep: there it is told apart by its dashes alone */
 .pk-guide-origin {
     position: fixed;
     z-index: 61;
@@ -4194,7 +4208,7 @@
     border: 0;
     border-radius: var(--pk-radius);
     background: none;
-    outline: var(--pk-guide-width) solid var(--pk-guide-origin);
+    outline: var(--pk-guide-origin-width) dashed var(--pk-guide-origin);
     outline-offset: var(--pk-guide-origin-offset);
     pointer-events: none;
 }
@@ -4203,7 +4217,7 @@
     position: absolute;
     top: 50%;
     left: 100%;
-    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-width) + var(--pk-space-3));
+    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-origin-width) + var(--pk-space-3));
     color: var(--pk-muted);
     white-space: nowrap;
     transform: translateY(-50%);
@@ -4921,6 +4935,12 @@
     .pk-guide-ring {
         outline: var(--pk-guide-width) solid Highlight;
         outline-offset: calc(-1 * var(--pk-guide-width));
+    }
+
+    /* with the keyboard focus: a second line inside it (a double outline twice as wide) */
+    .pk-root [data-pk-guided]:focus-visible {
+        outline: calc(2 * var(--pk-guide-width)) double Highlight;
+        outline-offset: calc(-2 * var(--pk-guide-width));
     }
 }
 

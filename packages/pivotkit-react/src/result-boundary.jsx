@@ -5,9 +5,8 @@
  * values of the data; React logs the error in the console. While the menus load it says "Loading…";
  * where they cannot load, it says that the result could not be shown, with Try again.
  *
- * The note goes once the view or the data changes (boundary-state.js), and after its own Undo or Start
- * over, also when they change nothing: the result renders again. A result that fails again shows the
- * note again. Kept small: it is in the first load, the note is not.
+ * The note goes when boundary-state.js says, and after its own Undo or Start over, also when they
+ * change nothing. A result that fails again shows the note again. Kept small: it is in the first load, the note is not.
  */
 
 import React from "react";

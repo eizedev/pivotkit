@@ -16,6 +16,14 @@ import { mountReport } from "./chart/report.js";
 const PHONE = { width: 390, height: 844 };
 /** The ring's colour in each theme (styles.css: --pk-guide-ring). */
 const RING = { light: "rgb(181, 74, 0)", dark: "rgb(255, 166, 92)" };
+/** The origin's quieter ring (--pk-guide-origin) and the focus ring (--pk-focus) in each theme. */
+const ORIGIN = { light: "rgb(196, 110, 51)", dark: "rgb(162, 109, 67)" };
+const FOCUS = { light: "rgb(43, 95, 217)", dark: "rgb(132, 163, 255)" };
+/** A colour as rgb(): browsers give a color-mix() token as color(srgb r g b), each from 0 to 1. */
+const rgbOf = (colour) => {
+    const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);
+    return m ? `rgb(${m.slice(1).map((v) => Math.round(Number(v) * 255)).join(", ")})` : colour;
+};
 
 /** The playground as the docs site embeds it (a date in Columns), or another data set, with its data and toolbar settled. */
 async function open(page, query = "", data = "weather") {
@@ -129,8 +137,16 @@ async function walk(page, id, theme = "light") {
         await expect(marked, `${id}: step ${n}`).toHaveCount(1);
         expect(await marked.evaluate((el) => el.matches(":disabled, [aria-disabled='true']")), `${id}: step ${n} greyed out`).toBe(false);
         await expect.poll(() => judge(page), { message: `${id}: step ${n}` }).toBe("ok");
-        // its own ring, or the origin's around it (a cell's ring fades in)
-        await expect.poll(() => marked.evaluate((el) => (el.closest("[data-pk-guide-origin]") ? getComputedStyle(el.getRootNode().querySelector('[data-testid="help-origin"]')).outlineColor : getComputedStyle(el).boxShadow)), { message: `${id}: step ${n}` }).toContain(RING[theme]);
+        // one strong ring, its own (a cell's ring fades in); the origin's, where there is one, dashed,
+        // of less contrast and never around the marked control (#1426)
+        await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow), { message: `${id}: step ${n}` }).toContain(RING[theme]);
+        const originRing = await marked.evaluate((el) => {
+            const ring = el.getRootNode().querySelector('[data-testid="help-origin"]');
+            if (!ring) return null;
+            const s = getComputedStyle(ring);
+            return { style: s.outlineStyle, colour: s.outlineColor, aroundMarked: Boolean(el.closest("[data-pk-guide-origin]")) };
+        });
+        if (originRing) expect({ ...originRing, colour: rgbOf(originRing.colour) }, `${id}: step ${n}: the origin's ring`).toEqual({ style: "dashed", colour: ORIGIN[theme], aroundMarked: false });
         // one step: no count
         const [at, of] = (await page.getByTestId("help-card-count").count()) ? (await page.getByTestId("help-card-count").textContent()).match(/\d+/g).map(Number) : [1, 1];
         expect([at, of], id).toEqual([n, total ?? of]);
@@ -279,20 +295,20 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     const chip = page.getByTestId("chip-menu-City");
     await expect(chip).toHaveAttribute("data-pk-guided", "");
     await expect(chip).toBeFocused();
-    // a keyboard focus, so the browser would draw the outline: the guide ring stands in for it (#1200)
+    // a keyboard focus: the focus ring inside the guide's ring, no outline outside it (#1200, #1426)
     expect(await chip.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
     await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
-    // its ring is the origin's, around the whole chip (checked below), so the name draws none itself
-    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
+    await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(FOCUS.light);
     await expect(page.locator(".pk-popover:not(.pk-guide-card)")).toHaveCount(0);
     await expect(page.getByTestId("help-card-count")).toHaveText("Step 1 of 3");
     await expect(page.getByTestId("help-card-text")).toHaveText("Click “City” to open its menu.");
     await expect(page.getByTestId("help-do")).toHaveText(HELP_TEXTS.en.doIt);
-    // the whole chip is the origin: its ring over it, to the end; the rest of the report is dimmed
+    // the whole chip is the origin; its ring waits for the next step, so the chip has one ring (#1426);
+    // the rest of the report is dimmed
     const origin = page.locator('[data-chip="City"]');
     await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
-    await expect.poll(() => onOrigin(page)).toBe(true);
-    await expect.poll(() => page.getByTestId("help-origin").evaluate((el) => getComputedStyle(el).outlineColor)).toBe(RING.light);
+    await expect(page.getByTestId("help-origin")).toHaveCount(0);
     await expect(page.getByTestId("help-dim")).toBeVisible();
     // the card describes the marked control for a screen reader (N3 of the review)
     const status = page.getByTestId("help-card").getByRole("status");
@@ -312,6 +328,24 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
     await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
     await expect.poll(() => onOrigin(page)).toBe(true);
+    // the origin's ring now: dashed, thinner, of less contrast than the marked control's (#1426)
+    const outline = (el) => {
+        const o = getComputedStyle(el);
+        return { style: o.outlineStyle, width: o.outlineWidth, colour: o.outlineColor };
+    };
+    await expect.poll(async () => {
+        const o = await page.getByTestId("help-origin").evaluate(outline);
+        return { ...o, colour: rgbOf(o.colour) };
+    }).toEqual({ style: "dashed", width: "2px", colour: ORIGIN.light });
+    // the focus shows inside the guide's ring, and goes when the focus does (WCAG 2.4.7)
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(FOCUS.light);
+    await page.keyboard.press("ArrowDown");
+    await expect(marked).not.toBeFocused();
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain(FOCUS.light);
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(RING.light);
+    await page.keyboard.press("ArrowUp");
+    await expect(marked).toBeFocused();
+    await expect.poll(() => marked.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(FOCUS.light);
     // one Escape closes the menu and ends the guide; nothing marked, the focus back on the chip
     await page.keyboard.press("Escape");
     await expect(page.locator(".pk-popover")).toHaveCount(0);
@@ -832,18 +866,25 @@ test("in forced colours the marks are outlines in the system's highlight, the di
         const s = getComputedStyle(el);
         return { style: s.outlineStyle, width: s.outlineWidth };
     };
-    // the marked chip has the keyboard focus: the outline is the mark here, so it stays (#1200)
+    // the marked chip has the keyboard focus: the mark's outline takes a second line inside it (#1200, #1426)
     const chip = page.getByTestId("chip-menu-City");
     await expect(chip).toBeFocused();
     expect(await chip.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
-    await expect.poll(() => chip.evaluate(style)).toEqual({ style: "solid", width: "3px" });
+    await expect.poll(() => chip.evaluate(style)).toEqual({ style: "double", width: "6px" });
     const origin = page.locator('[data-chip="City"]');
     await expect(origin).toHaveAttribute("data-pk-guide-origin", "");
-    await page.getByTestId("help-do").click();
+    await page.keyboard.press("Enter");
     const marked = page.locator("[data-pk-guided]");
     await expect(marked).toHaveAttribute("data-testid", "topic-filter");
+    await expect(marked).toBeFocused();
+    expect(await marked.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await expect.poll(() => marked.evaluate(style)).toEqual({ style: "double", width: "6px" });
+    // the focus on the next entry: the mark alone
+    await page.keyboard.press("ArrowDown");
+    await expect(marked).not.toBeFocused();
     await expect.poll(() => marked.evaluate(style)).toEqual({ style: "solid", width: "3px" });
-    await expect.poll(() => page.getByTestId("help-origin").evaluate(style)).toEqual({ style: "solid", width: "3px" });
+    // the origin's ring: dashed and thinner, apart from the mark by its shape
+    await expect.poll(() => page.getByTestId("help-origin").evaluate(style)).toEqual({ style: "dashed", width: "2px" });
     // the outline's colour is the system's highlight, as the browser maps it
     const highlight = await page.evaluate(() => {
         const probe = document.createElement("span");

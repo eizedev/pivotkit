@@ -27,12 +27,26 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   message for assistive technology stays. Without the prop nothing changes
   ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
+### Changed
+
+- **Show me** draws one strong ring per step, on the control to click now. The ring of the control
+  a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and of less contrast,
+  and never on the marked control. Before, the step that opens a menu drew two equal rings on the
+  same control, and in the next step the origin's ring was as strong as the marked entry's.
+  `--pk-guide-origin` is now `--pk-guide-ring` mixed into `--pk-surface` (was `--pk-guide-ring`), by
+  the new token `--pk-guide-origin-mix` (`80%` light, `60%` dark); its width is the new token
+  `--pk-guide-origin-width` (`2px`). A host that sets `--pk-guide-ring` gets a matching origin ring
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
 ### Fixed
 
 - The chart draws again in a host's new tokens when a `class` or `style` attribute changes on an
   element above the report, such as `<html>`, `<body>` or the host of its shadow root. Before, a
   host that switched its theme that way saw the chart's old colours until the next draw
   ([#956](https://github.com/eizedev/pivotkit/issues/956)).
+- A control **Show me** marks shows the keyboard focus: the focus ring inside the guide's ring, a
+  double outline in forced colours. Before, the guide's ring looked the same with and without the
+  focus (WCAG 2.4.7) ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 - A status note that times out or is replaced by a newer one while one of its buttons has the focus
   hands the focus to the report, as a note closed by its own button does. A note can time out that
   way after you switch to another window, because the switch takes the focus off its button. Before,
@@ -53,9 +67,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - An error while the table or the chart renders no longer takes the whole report down. The result
   shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
   field list, the zones, the toolbar and the menus keep working. Any change of the view or the data
-  shows the result again. Start over goes back to the start view, or to an empty report when the
-  report already shows it. Two new texts, `resultFailed` and `resultFailedHint`, in English and
-  German ([#853](https://github.com/eizedev/pivotkit/issues/853)).
+  shows the result again, and so does a new load: while it lasts, the report shows its skeleton or
+  the host's `loadingIndicator`, not the note. Start over goes back to the start view, or to an
+  empty report when the report already shows it. Two new texts, `resultFailed` and
+  `resultFailedHint`, in English and German ([#853](https://github.com/eizedev/pivotkit/issues/853),
+  [#1455](https://github.com/eizedev/pivotkit/issues/1455)).
 
 ## [0.17.1] - 2026-12-14
 

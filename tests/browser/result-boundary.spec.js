@@ -4,6 +4,7 @@
 // mounts (table.jsx observes its box in an effect, and React passes an effect's error to the boundary).
 import { test as plain } from "@playwright/test";
 import { chips, expect, test, textOf } from "./fixtures.js";
+import { ROWS, VIEW } from "./chart/report.js";
 
 const BROKEN = "pivotkit test: the table broke";
 
@@ -153,3 +154,60 @@ test("a result that fails while the focus has dropped to the page takes the focu
     });
     await expect(page.getByTestId("result-failed")).toBeFocused();
 });
+
+/**
+ * Mounts a PivotReport with a table view on the host page, in a section #own at the top, with the
+ * page's spinner as loadingIndicator when `indicator` is set; window.__set(changes) renders it again.
+ * @param {import("@playwright/test").Page} page @param {{ indicator: boolean }} options
+ */
+async function mountHost(page, { indicator }) {
+    await page.goto("pages/host.html");
+    await page.evaluate(
+        async ({ rows, view, indicator }) => {
+            const React = await import("react");
+            const { createRoot } = await import("react-dom/client");
+            const { PivotReport } = await import("pivotkit-react");
+            const el = document.createElement("section");
+            el.id = "own";
+            document.body.prepend(el);
+            const root = createRoot(el);
+            const spinner = React.createElement("div", { className: "host-spinner", "aria-hidden": "true" }, "spinning");
+            let props = { data: rows, defaultView: view, height: 600, zones: "open", loading: false, ...(indicator ? { loadingIndicator: spinner } : {}) };
+            window.__set = (changes) => {
+                props = { ...props, ...changes };
+                root.render(React.createElement(PivotReport, props));
+            };
+            window.__set({});
+        },
+        { rows: ROWS, view: { ...VIEW, display: "table" }, indicator }
+    );
+}
+
+for (const indicator of [true, false]) {
+    test(`a new load after a failed result shows the ${indicator ? "host's indicator" : "skeleton"} and its status, then tries the result again`, async ({ page }) => {
+        await mountHost(page, { indicator });
+        const own = page.locator("#own");
+        await expect(own.locator(".pk-table")).toBeVisible();
+        await breakTable(page, true);
+        // a wait unmounts the table; after it the table mounts again and throws
+        await page.evaluate(() => window.__set({ loading: true }));
+        await page.evaluate(() => window.__set({ loading: false }));
+        await expect(own.getByTestId("result-failed")).toBeVisible();
+        // the host loads again: the wait shows, not the note
+        await page.evaluate(() => window.__set({ loading: true }));
+        const skeleton = own.getByTestId("skeleton");
+        await expect(skeleton).toBeVisible();
+        await expect(own.getByTestId("result-failed")).toHaveCount(0);
+        await expect(own.getByRole("status").filter({ hasText: textOf("loadingReport") })).toHaveCount(1);
+        await expect(indicator ? skeleton.locator(".host-spinner") : skeleton.locator(".pk-skel").first()).toBeVisible();
+        // the same view and data after the load: a result that still fails shows the note again ...
+        await page.evaluate(() => window.__set({ loading: false }));
+        await expect(own.getByTestId("result-failed")).toBeVisible();
+        // ... and one that renders now shows the table
+        await breakTable(page, false);
+        await page.evaluate(() => window.__set({ loading: true }));
+        await page.evaluate(() => window.__set({ loading: false }));
+        await expect(own.locator(".pk-table")).toBeVisible();
+        await expect(own.getByTestId("result-failed")).toHaveCount(0);
+    });
+}
