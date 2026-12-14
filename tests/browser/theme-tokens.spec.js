@@ -370,6 +370,7 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
         "--pk-tab-text": "rgb(10, 20, 30)",
         "--pk-tab-selected-bg": "rgb(40, 50, 60)",
         "--pk-tab-selected-text": "rgb(70, 80, 90)",
+        "--pk-tab-mark-color": "rgb(90, 60, 30)",
         "--pk-icon-button-text": "rgb(100, 110, 120)",
         "--pk-icon-button-hover-bg": "rgb(130, 140, 150)",
         "--pk-button-border": "rgb(160, 170, 180)",
@@ -382,6 +383,8 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
 
     /** A part's colours as the browser draws them. */
     const colours = (locator) => locator.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, text: getComputedStyle(el).color, border: getComputedStyle(el).borderTopColor }));
+    /** The colour of the selected tab's mark, the line on top of it. */
+    const mark = (locator) => locator.evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
 
     /** What a CSS colour expression resolves to inside the report (its tokens, its theme). */
     const resolve = (page, expr) =>
@@ -399,7 +402,7 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
         await scope.getByTestId("show-table").waitFor();
         // a dark report starts light for a frame: its colours are read once that transition has ended
         await page.waitForFunction(() => document.getAnimations().length === 0 && [...document.querySelectorAll("pivot-report")].every((el) => el.shadowRoot?.getAnimations().length === 0));
-        const out = { selected: await colours(scope.getByTestId("show-table")), tab: await colours(scope.getByTestId("show-chart")) };
+        const out = { selected: await colours(scope.getByTestId("show-table")), mark: await mark(scope.getByTestId("show-table")), tab: await colours(scope.getByTestId("show-chart")) };
         const icon = scope.getByTestId("collapse-fields");
         out.icon = await colours(icon);
         await icon.hover();
@@ -431,6 +434,7 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
             const v = async (expr) => resolve(page, expr);
             expect(p.selected.bg).toBe(await v("var(--pk-surface)"));
             expect(p.selected.text).toBe(await v("var(--pk-accent)"));
+            expect(p.mark).toBe(await v("var(--pk-accent)"));
             expect(p.tab.bg).toBe("rgba(0, 0, 0, 0)");
             expect(p.tab.text).toBe(await v("var(--pk-muted)"));
             expect(p.icon.text).toBe(await v("var(--pk-muted)"));
@@ -450,6 +454,7 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
         await page.addStyleTag({ content: rule(".pk-root") });
         const p = await parts(page, page);
         expect(p.selected).toMatchObject({ bg: PART_TOKENS["--pk-tab-selected-bg"], text: PART_TOKENS["--pk-tab-selected-text"] });
+        expect(p.mark).toBe(PART_TOKENS["--pk-tab-mark-color"]);
         expect(p.tab).toMatchObject({ bg: PART_TOKENS["--pk-tab-bg"], text: PART_TOKENS["--pk-tab-text"] });
         expect(p.icon.text).toBe(PART_TOKENS["--pk-icon-button-text"]);
         expect(p.iconHover.bg).toBe(PART_TOKENS["--pk-icon-button-hover-bg"]);
@@ -465,6 +470,7 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
         await page.addStyleTag({ content: rule("pivot-report") });
         const p = await parts(page, page.locator("#sales"));
         expect(p.selected).toMatchObject({ bg: PART_TOKENS["--pk-tab-selected-bg"], text: PART_TOKENS["--pk-tab-selected-text"] });
+        expect(p.mark).toBe(PART_TOKENS["--pk-tab-mark-color"]);
         expect(p.tab).toMatchObject({ bg: PART_TOKENS["--pk-tab-bg"], text: PART_TOKENS["--pk-tab-text"] });
         expect(p.icon.text).toBe(PART_TOKENS["--pk-icon-button-text"]);
         expect(p.iconHover.bg).toBe(PART_TOKENS["--pk-icon-button-hover-bg"]);
@@ -485,5 +491,30 @@ test.describe("a host's tokens for the tabs, icon buttons, button frames and pri
         const frame = (testId) => page.getByTestId(testId).evaluate((el) => ({ width: getComputedStyle(el).borderTopWidth, style: getComputedStyle(el).borderTopStyle }));
         expect(await frame("show-table")).toEqual({ width: "2px", style: "solid" });
         expect(await frame("export")).toEqual({ width: "1px", style: "solid" });
+    });
+});
+
+test.describe("a host's spacing tokens reach the rules that use them (#1424)", () => {
+    /** The gap between the tabs Table and Chart (a --pk-space-2 rule) and their font size, in px. */
+    const tabs = (scope) => scope.locator(".pk-tabs").first().evaluate((el) => ({ gap: parseFloat(getComputedStyle(el).columnGap), font: parseFloat(getComputedStyle(el).fontSize) }));
+
+    test("React: the default step, a step in px and a step in em", async ({ page }) => {
+        await page.goto("?data=sales&lang=en&theme=light");
+        await page.getByTestId("show-table").waitFor();
+        expect((await tabs(page)).gap).toBe(4);
+        const style = await page.addStyleTag({ content: ".pk-root { --pk-space-2: 10px; }" });
+        expect((await tabs(page)).gap).toBe(10);
+        await style.evaluate((el) => (el.textContent = ".pk-root { --pk-space-2: 0.5em; }"));
+        const now = await tabs(page);
+        expect(now.gap).toBeCloseTo(now.font / 2, 1);
+    });
+
+    test("pivotkit-element: a step set on the element reaches its shadow root", async ({ page }) => {
+        await page.goto("pages/element-two.html");
+        const report = page.locator("#sales");
+        await report.getByTestId("show-table").waitFor();
+        expect((await tabs(report)).gap).toBe(4);
+        await page.addStyleTag({ content: "pivot-report { --pk-space-2: 10px; }" });
+        expect((await tabs(report)).gap).toBe(10);
     });
 });
