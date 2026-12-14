@@ -411,11 +411,15 @@ test.describe("notes", () => {
         await page.getByRole("button", { name: textOf("removeField", { field: "Country" }) }).click();
         const first = page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Country" }) });
         await first.getByRole("button", { name: TEXTS.undo }).focus();
-        // another removal, done without moving the focus (a host's button, a shortcut): its note takes
-        // the first one's place
-        await page.getByRole("button", { name: textOf("removeField", { field: "Region" }) }).evaluate((b) => b.click());
-        await expect(page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Region" }) })).toBeVisible();
-        await expect(first).toHaveCount(0);
+        const gone = await first.elementHandle();
+        // by the shortcuts, not its button: two more notes come, and the report shows two at most, so
+        // the first goes while its Undo has the focus
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        await page.keyboard.press("ControlOrMeta+Shift+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await expect(page.locator(".pk-toast")).toHaveCount(2);
+        await expect.poll(() => gone.evaluate((e) => e.isConnected)).toBe(false);
         await expect(page.locator(".pk-root")).toBeFocused();
     });
 
