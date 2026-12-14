@@ -82,14 +82,16 @@ question, a wrong `own` none of its own.
   it did. Without `storageKey`, the report keeps it only while it is on the page.
 - **Show me** walks the steps a reader clicks: a chip or a toolbar button, the entry of its menu, the
   entry of its level. Each step marks one control with `data-pk-guided`, a ring of its own
-  (`--pk-guide-ring`), and gives it the focus. A card in the top layer says the step: "Step 2 of 3"
+  (`--pk-guide-ring`), and gives it the focus. While it has the keyboard focus, the focus ring shows
+  inside the guide's ring (a double outline in forced colours). A card in the top layer says the step: "Step 2 of 3"
   (`role="status"`), what to do, and **Do it for me** (a click on the control) or, at the last step,
   **Done**. The reader's click on the control, or Enter, takes the step. Nothing changes the report
   otherwise. Escape, Done, a click elsewhere or the control going away ends it. The marked control's
   `aria-describedby` names the card's text. The control a menu opens from gets
-  `data-pk-guide-origin` and a ring over it (`--pk-guide-origin`) to the end; where the menu covers
-  it (a bottom sheet, a short window) the ring goes around the menu's head or level title, with the
-  zone after it. The rest of the report is dimmed
+  `data-pk-guide-origin`, and from the next step to the end a quieter ring over it: dashed, thinner
+  and paler (`--pk-guide-origin`), so each step has one strong ring, on the control to click. Where
+  the menu covers it (a bottom sheet, a short window) that ring goes around the menu's head or level
+  title, with the zone after it. The rest of the report is dimmed
   (`--pk-guide-dim`), except in forced colours. An element of the page is not marked: the report
   draws the same ring over it (`help-ring`). Do it for me and Done take a pointer; by the keyboard,
   Enter on the marked control takes the step and Escape ends it.

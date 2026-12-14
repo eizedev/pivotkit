@@ -56,7 +56,9 @@ const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["
     ["--pk-sort-arrow", "--pk-surface-2"], ["--pk-sort-arrow", "--pk-surface-3"], ["--pk-sort-arrow", "--pk-total"], ["--pk-sort-arrow", "--pk-total-strong"],
     ["--pk-sort-arrow-rest", "--pk-surface-2"], ["--pk-sort-arrow-rest", "--pk-surface-3"], ["--pk-sort-arrow-rest", "--pk-total"], ["--pk-sort-arrow-rest", "--pk-total-strong"],
     // Show me's rings around a control and the origin, on the report and on a menu
-    ["--pk-guide-ring", "--pk-surface"], ["--pk-guide-ring", "--pk-surface-raised"], ["--pk-guide-ring", "--pk-surface-2"], ["--pk-guide-origin", "--pk-surface"], ["--pk-guide-origin", "--pk-surface-2"]];
+    ["--pk-guide-ring", "--pk-surface"], ["--pk-guide-ring", "--pk-surface-raised"], ["--pk-guide-ring", "--pk-surface-2"], ["--pk-guide-origin", "--pk-surface"], ["--pk-guide-origin", "--pk-surface-2"],
+    // the origin's ring around a bottom sheet's head
+    ["--pk-guide-origin", "--pk-surface-raised"]];
 
 const ZONES = ["--pk-zone-rows", "--pk-zone-columns", "--pk-zone-values", "--pk-zone-filters"];
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

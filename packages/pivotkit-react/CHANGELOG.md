@@ -6,6 +6,22 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- **Show me** draws one strong ring per step, on the control to click now. The ring of the control
+  a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and paler,
+  and never on the marked control. Before, the step that opens a menu drew two equal rings on the
+  same control, and in the next step the origin's ring was as strong as the marked entry's. New
+  token `--pk-guide-origin-width` (`2px`); `--pk-guide-origin` is now `#c46e33` in light and
+  `#966640` in dark (was `--pk-guide-ring`)
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
+### Fixed
+
+- A control **Show me** marks shows the keyboard focus: the focus ring inside the guide's ring, a
+  double outline in forced colours. Before, the guide's ring looked the same with and without the
+  focus (WCAG 2.4.7) ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed
