@@ -14,6 +14,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- The chart draws again in a host's new tokens when a `class` or `style` attribute changes on
+  `<pivot-report>` or an element above it. See pivotkit-react's changelog
+  ([#956](https://github.com/eizedev/pivotkit/issues/956)).
 - A `file-name` that already ends with the extension of the format exported gets it once:
   `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).

@@ -1,6 +1,7 @@
 // A host's --pk-* tokens that change after the chart's first draw, without a theme switch (#1000): a
 // stylesheet that loads late, a <style> added later or written into (a CSS-in-JS library), in the page
-// and in a shadow root. The chart draws again in the new tokens, as a fresh render with them draws it.
+// and in a shadow root, and a class or style attribute set above the report (#956). The chart draws
+// again in the new tokens, as a fresh render with them draws it.
 import { expect, test } from "../fixtures.js";
 import { chartOf, inChart, mountReport, ROWS, VIEW } from "./report.js";
 
@@ -129,4 +130,54 @@ test("a stylesheet removed after the first draw (it fires no load): the chart dr
     const after = await drawnColours(chartEl);
     await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
     expect(after).toEqual(await drawnColours(await chartOf(page, "late-report", "bar")));
+});
+
+test("a class set on <html> after the first draw, as many hosts switch their theme: the chart draws again in its tokens", async ({ page }) => {
+    await page.goto("pages/host.html");
+    await page.evaluate((css) => {
+        const style = document.createElement("style");
+        style.textContent = css.replace(".pk-root", "html.brand .pk-root");
+        document.head.append(style);
+    }, LATE);
+    await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
+    const chartEl = await chartOf(page, "late-report", "bar");
+    expect((await drawnColours(chartEl)).palette[0]).not.toBe("#8a2be2");
+    await page.evaluate(() => document.documentElement.classList.add("brand"));
+    await expect.poll(async () => (await drawnColours(chartEl)).palette[0]).toBe("#8a2be2");
+    expect((await drawnColours(chartEl)).axisText).toBe("#6b1d1d");
+    await page.evaluate(() => document.documentElement.classList.remove("brand"));
+    await expect.poll(async () => (await drawnColours(chartEl)).palette[0]).not.toBe("#8a2be2");
+});
+
+test("a host's variable set in the style attribute of an element above the report: the chart draws again in it", async ({ page }) => {
+    await page.goto("pages/host.html");
+    // the host's tokens read its own variable, which its theme switch sets on <body>
+    await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = ".pk-root { --pk-chart-1: var(--brand, #2e8b57); }";
+        document.head.append(style);
+    });
+    await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
+    const chartEl = await chartOf(page, "late-report", "bar");
+    expect((await drawnColours(chartEl)).palette[0]).toBe("#2e8b57");
+    await page.evaluate(() => document.body.style.setProperty("--brand", "#8a2be2"));
+    await expect.poll(async () => (await drawnColours(chartEl)).palette[0]).toBe("#8a2be2");
+});
+
+test("inside a shadow root: a class set on its host draws the chart again", async ({ page }) => {
+    await page.goto("pages/shadow.html");
+    await page.getByRole("tab", { name: "Chart" }).click();
+    const palette = async () => (await page.evaluate(() => window.__chartOption()))?.palette?.[0] ?? null;
+    await expect.poll(palette).not.toBeNull();
+    expect(await palette()).not.toBe("#8a2be2");
+    // the host's rule comes first and changes nothing; its load has passed when two frames have
+    await page.evaluate(async () => {
+        const style = document.createElement("style");
+        style.textContent = ":host(.brand) .pk-root { --pk-chart-1: #8a2be2; }";
+        document.getElementById("shadow-host").shadowRoot.append(style);
+        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+    });
+    expect(await palette()).not.toBe("#8a2be2");
+    await page.evaluate(() => document.getElementById("shadow-host").classList.add("brand"));
+    await expect.poll(palette).toBe("#8a2be2");
 });

@@ -25,6 +25,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- The chart draws again in a host's new tokens when a `class` or `style` attribute changes on an
+  element above the report, such as `<html>`, `<body>` or the host of its shadow root. Before, a
+  host that switched its theme that way saw the chart's old colours until the next draw
+  ([#956](https://github.com/eizedev/pivotkit/issues/956)).
 - A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
   downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
   the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the

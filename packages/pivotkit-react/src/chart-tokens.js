@@ -1,8 +1,9 @@
 /*
  * The chart draws again when the --pk-* tokens it was drawn with change without a theme switch (#1000):
- * a host's stylesheet that loads after the first draw, or a <style> it adds or writes into later (a
- * CSS-in-JS theme). Each draw notes the tokens it read and their values (tokenSignature); a
- * stylesheet's load and a stylesheet removed compare them again. A <style> fires `load` too, when it
+ * a host's stylesheet that loads after the first draw, a <style> it adds or writes into later (a
+ * CSS-in-JS theme), or a class or style attribute set on an element above the report (a host's own
+ * theme switch, #956). Each draw notes the tokens it read and their values (tokenSignature); a
+ * stylesheet's load, a stylesheet removed and such an attribute changed compare them again. A <style> fires `load` too, when it
  * is added and whenever its text changes, in Chromium, Firefox and WebKit alike. Loads with ECharts (echarts.js): only a drawn
  * chart needs it.
  */
@@ -30,14 +31,24 @@ function sheetRemoved(/** @type {MutationRecord} */ record) {
     return false;
 }
 
+/** The element above `node`: its parent, or the host of the shadow root it tops. */
+function above(/** @type {Element} */ node) {
+    if (node.parentElement) return node.parentElement;
+    const root = node.getRootNode();
+    return root.nodeType === 11 ? /** @type {ShadowRoot} */ (root).host : null;
+}
+
 /**
  * Watches the stylesheets of the chart's document and of every shadow root above it (a `load` does not
  * leave a shadow root): on a stylesheet's load (a <link>'s, a <style> added or its text changed) or a
  * stylesheet removed, the tokens the last draw read are compared with their values now, and
  * `onChange` runs when one differs. A stylesheet can be anywhere in the document, so the removals are
- * watched in all of it.
- * Not seen: a rule inserted into a sheet that is already there (insertRule, adoptedStyleSheets) and a
- * class or style attribute changed on an element above the report; the next draw reads those.
+ * watched in all of it. A class or style attribute changed on an element above the chart, shadow hosts
+ * included, is compared in the next frame, once for all the changes of that frame: a theme switch
+ * often sets several at once.
+ * Not seen: a rule inserted into a sheet that is already there (insertRule, adoptedStyleSheets), an
+ * attribute on an element that is not above the chart, and the elements above it changing after it
+ * mounted; the next draw reads those.
  * @param {HTMLElement} el  the chart's element
  * @param {() => void} onChange  draws the chart again
  * @returns {{ drawn: (root: HTMLElement, names: Iterable<string>) => void, dispose: () => void }}
@@ -55,12 +66,26 @@ export function tokenWatcher(el, onChange) {
     const onLoad = (/** @type {Event} */ e) => {
         if (e.target && isSheet(/** @type {Node} */ (e.target))) check();
     };
-    const mo =
-        typeof MutationObserver === "function"
-            ? new MutationObserver((records) => {
-                  if (records.some(sheetRemoved)) check();
-              })
-            : null;
+    let frame = 0;
+    const checkNextFrame = () => {
+        if (!frame) {
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                check();
+            });
+        }
+    };
+    const watching = typeof MutationObserver === "function";
+    const mo = watching
+        ? new MutationObserver((records) => {
+              if (records.some(sheetRemoved)) check();
+          })
+        : null;
+    // its own observer: the stylesheets' one watches a whole subtree, this one only the elements above
+    const attributes = watching ? new MutationObserver(checkNextFrame) : null;
+    for (let node = above(el); attributes && node; node = above(node)) {
+        attributes.observe(node, { attributes: true, attributeFilter: ["class", "style"] });
+    }
     /** @type {Array<Document | ShadowRoot>} */
     const roots = [];
     let top = el.getRootNode();
@@ -81,6 +106,8 @@ export function tokenWatcher(el, onChange) {
         },
         dispose: () => {
             mo?.disconnect();
+            attributes?.disconnect();
+            cancelAnimationFrame(frame);
             for (const root of roots) root.removeEventListener("load", onLoad, true);
         }
     };
