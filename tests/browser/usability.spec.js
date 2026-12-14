@@ -2,11 +2,12 @@
 // readable. Every test here fails without its fix.
 import { chipMenu, chips, expect, openLevel, openZones, tableRows, test, toolbar, untilStable } from "./fixtures.js";
 
-test("narrow: every toolbar button keeps its text; the rest is in a labelled More menu", async ({ page }) => {
+test("narrow: on a phone, where the toolbar takes two lines anyway, every toolbar button keeps its text; the rest is in a labelled More menu", async ({ page }) => {
     for (const width of [640, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("?data=sales");
-        // the help's "?" is the one icon alone (#919): its whole text is its name and its tooltip
+        // the help's "?" is the one icon alone here (#919): its whole text is its name and its tooltip;
+        // Undo and Redo show theirs alone only where that keeps one line (#1429)
         const buttons = page.locator('.pk-toolbar button:not([data-testid="help"])');
         const texts = await buttons.evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
         expect(texts.every((t) => t.length > 0), `${width}: ${JSON.stringify(texts)}`).toBe(true);

@@ -204,7 +204,10 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             const em = parseFloat(getComputedStyle(el).fontSize) || 14;
             const { texts: now, present: own, help: withHelp } = latest.current;
             const room = measuredRoom(el, now, drawn.current) ?? TOOLBAR_ROOM;
-            setDecided(toolbarFit(room === TOOLBAR_ROOM ? width / em : width, narrow, own, room, withHelp));
+            // the name of a loaded view keeps its least width on the line: the room left is less
+            const name = el.querySelector("[data-testid='view-name']");
+            const named = name ? (parseFloat(getComputedStyle(name).minWidth) || 0) + (parseFloat(getComputedStyle(el).columnGap) || 0) : 0;
+            setDecided(toolbarFit(room === TOOLBAR_ROOM ? (width - named) / em : width - named, narrow, own, room, withHelp));
             setMeasure((m) => m + 1);
         };
         const ro = new ResizeObserver(([entry]) => {

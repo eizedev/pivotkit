@@ -364,4 +364,18 @@ test("Undo and Redo show their icons alone where one line holds the rest only so
     await expect(undo.locator(".pk-btn-text")).toHaveText(textOf("undo"));
     await expect(redo.locator(".pk-btn-text")).toHaveText(textOf("redo"));
     await expect(undo).toBeFocused();
+    // a loaded view's name keeps its least width on the line: Undo and Redo go bare where that keeps
+    // one line with it, and never on two lines
+    await saveView(page);
+    let namedBare = null;
+    for (let width = 1000; width >= 300; width -= 8) {
+        await widthOf(page, width);
+        const s = await helpAtEnd(page);
+        if (s.bare[0]) {
+            expect(s.oneLine, `${width} px with a name: bare on two lines`).toBe(true);
+            namedBare ??= width;
+        }
+    }
+    expect(namedBare, "a width where the name and Undo and Redo bare hold one line").not.toBeNull();
+    expect(namedBare, "the name makes them bare at a wider window").toBeGreaterThan(oneLineBare);
 });

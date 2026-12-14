@@ -98,7 +98,8 @@ export function toolbarRoom(texts, measure, chrome) {
     // button with its icon only, at least as wide as a button may be
     const iconOnly = Math.max(chrome.icon ?? chrome.text, chrome.least ?? 0);
     room.helpShort = (chrome.alone ?? iconOnly) + chrome.gap;
-    room.undoBare = (chrome.bare ?? iconOnly) + chrome.gap;
+    // Undo and Redo bare: until drawn so, as wide as the help's "?" alone, which the same rule draws
+    room.undoBare = (chrome.bare ?? chrome.alone ?? iconOnly) + chrome.gap;
     room.redoBare = room.undoBare;
     return room;
 }
