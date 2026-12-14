@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The spacing and size tokens of pivotkit-react (`--pk-space-*`, the menus' widths and others) and
+  `--pk-tab-mark-color` work on `<pivot-report>` too. See pivotkit-react's changelog
+  ([#1424](https://github.com/eizedev/pivotkit/issues/1424), [#618](https://github.com/eizedev/pivotkit/issues/618)).
+
 ### Fixed
 
 - The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
