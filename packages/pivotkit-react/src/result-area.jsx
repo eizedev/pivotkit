@@ -22,9 +22,9 @@ import { ViewTabs, tabId } from "./view-tabs.jsx";
  * @param {{ id: string, shown: "table" | "chart" | "both", waiting: boolean, loadingIndicator: React.ReactNode, error: unknown, start: boolean, labels: any, locale: string,
  *   table: React.ReactNode, chart: React.ReactNode, empty: Omit<Parameters<typeof EmptyState>[0], "labels">, viewKey: string, encoded: unknown,
  *   recover: import("./recover.js").Recover }} props  waiting: the data, a
- *   link or the import UI for a paste loads; start: the start screen shows (an empty view, with the table); table, chart: null when there is none;
+ *   link or the import UI for a paste loads, and the boundary is not mounted, so the result after it starts afresh; start: the start screen shows (an empty view, with the table); table, chart: null when there is none;
  *   empty: the start screen's props but its labels; viewKey, encoded: the view and the data,
- *   whose change shows the result again after an error, as does the end of a wait; recover: what the note of an error in the panel offers;
+ *   whose change shows the result again after an error; recover: what the note of an error in the panel offers;
  *   loadingIndicator: the host's, in the skeleton's place (skeleton.jsx)
  */
 function ResultSection({ id, shown, waiting, loadingIndicator, error, start, labels, locale, table, chart, empty, viewKey, encoded, recover }) {
@@ -33,7 +33,7 @@ function ResultSection({ id, shown, waiting, loadingIndicator, error, start, lab
     return (
         <section className="pk-result" id={id} role="tabpanel" aria-labelledby={tabId(id, shown)}>
             {waiting ? (
-                // outside the boundary: a wait shows even after an error, and the result after it starts afresh
+                // outside the boundary: a wait shows even after an error (boundary-state.js)
                 <Skeleton text={labels.loadingReport} indicator={loadingIndicator} />
             ) : (
                 <ResultBoundary labels={labels} resetKey={viewKey} data={encoded} recover={recover}>

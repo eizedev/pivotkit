@@ -189,6 +189,7 @@ for (const indicator of [true, false]) {
         const own = page.locator("#own");
         await expect(own.locator(".pk-table")).toBeVisible();
         await breakTable(page, true);
+        // a wait unmounts the table; after it the table mounts again and throws
         await page.evaluate(() => window.__set({ loading: true }));
         await page.evaluate(() => window.__set({ loading: false }));
         await expect(own.getByTestId("result-failed")).toBeVisible();
