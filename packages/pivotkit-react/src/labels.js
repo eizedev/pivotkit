@@ -352,6 +352,8 @@ export const en = {
     // the chart whose code could not be loaded, with tryAgain
     chartFailed: "The chart could not be loaded.",
     tryAgain: "Try again",
+    // the result that failed to render (result-boundary.jsx): also what its note says when it cannot load
+    resultFailed: "This result could not be shown.",
     axisEvery: "One label in every {n} is shown; point at a bar or point for its name.",
     // the × in a text field
     clearText: "Clear",

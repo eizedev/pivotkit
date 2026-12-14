@@ -22,6 +22,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - `--pk-tab-mark-color` sets the colour of the line on top of the tab shown (Table, Chart), apart
   from `--pk-accent`. It defaults to `--pk-accent`
   ([#618](https://github.com/eizedev/pivotkit/issues/618)).
+- `loadingIndicator` puts the host page's own loading indicator in place of the skeleton's grey
+  shapes, wherever the report shows its skeleton; `null` or `false` shows nothing there. The status
+  message for assistive technology stays. Without the prop nothing changes
+  ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
 ### Changed
 
@@ -56,6 +60,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
   the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
   next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+- An error while the table or the chart renders no longer takes the whole report down. The result
+  shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
+  field list, the zones, the toolbar and the menus keep working. Any change of the view or the data
+  shows the result again. Start over goes back to the start view, or to an empty report when the
+  report already shows it. Two new texts, `resultFailed` and `resultFailedHint`, in English and
+  German ([#853](https://github.com/eizedev/pivotkit/issues/853)).
 
 ## [0.17.1] - 2026-12-14
 

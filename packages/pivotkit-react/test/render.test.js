@@ -194,3 +194,22 @@ test("Undo and Redo name their keys for assistive technology as ARIA does, in ev
         else delete globalThis.navigator;
     }
 });
+
+test("loadingIndicator: the host's element or nothing in the skeleton's place, beside the same status message", () => {
+    const status = /<span class="pk-sr" role="status">Loading the report…<\/span>/;
+    const own = render({ data: rows, loading: true, loadingIndicator: React.createElement("p", { className: "host-spinner" }, "Please wait") });
+    assert.deepEqual(own.errors, []);
+    assert.match(own.html, /<div class="pk-skeleton pk-skeleton-full pk-skeleton-own" data-testid="skeleton">/);
+    assert.match(own.html, status);
+    assert.match(own.html, /<p class="host-spinner">Please wait<\/p>/);
+    assert.doesNotMatch(own.html, /pk-skel-/);
+    for (const off of [null, false]) {
+        const { html } = render({ data: rows, loading: true, loadingIndicator: off });
+        assert.match(html, status);
+        assert.doesNotMatch(html, /pk-skel-/);
+    }
+    // unset: the skeleton's shapes in the status region, as before
+    const shapes = render({ data: rows, loading: true });
+    assert.match(shapes.html, /<div class="pk-skeleton pk-skeleton-full" role="status" data-testid="skeleton"><span class="pk-sr">Loading the report…<\/span>/);
+    assert.match(shapes.html, /pk-skel-table/);
+});

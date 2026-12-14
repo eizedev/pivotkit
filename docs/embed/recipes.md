@@ -36,6 +36,7 @@ Each recipe names a task and the page with its worked example. The recipes cover
 | --- | --- |
 | Pass rows the app rebuilds on every render | [`dataKey`](../getting-started/react.md#data-key) |
 | Show the skeleton while the data loads | [`loading`](../reference/react.md#prop-loading) |
+| Show your page's own loading indicator in the skeleton's place | [`loadingIndicator`](../reference/react.md#prop-loading) |
 | Give fields clear names, descriptions and links | [Field descriptions and names](../concepts/fields.md) |
 | Take labels and descriptions from a JSON Schema or OpenAPI document | [`fieldDefaultsFromSchema`](../concepts/fields.md#from-a-json-schema-or-an-openapi-document) |
 | Set how a field is summarized and formatted, its order of items | [`fieldDefaults`](../getting-started/react.md#field-defaults) |

@@ -11,6 +11,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - The spacing and size tokens of pivotkit-react (`--pk-space-*`, the menus' widths and others) and
   `--pk-tab-mark-color` work on `<pivot-report>` too. See pivotkit-react's changelog
   ([#1424](https://github.com/eizedev/pivotkit/issues/1424), [#618](https://github.com/eizedev/pivotkit/issues/618)).
+- A child with `slot="loading"` shows in place of the skeleton's grey shapes while the report waits,
+  and `loading-indicator="none"` (property `loadingIndicator`, also `false`) shows none. See
+  pivotkit-react's changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
 ### Changed
 
@@ -30,6 +33,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A `file-name` that already ends with the extension of the format exported gets it once:
   `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+- An error while the table or the chart renders shows a note with **Undo** and **Start over** in the
+  result's place, and the rest of the report keeps working. See pivotkit-react's changelog
+  ([#853](https://github.com/eizedev/pivotkit/issues/853)).
 
 ## [0.17.1] - 2026-12-14
 
