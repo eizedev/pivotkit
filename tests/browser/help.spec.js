@@ -38,6 +38,22 @@ async function openHelp(page) {
 }
 
 /**
+ * Starts the open question's Show me by the keyboard, as a keyboard reader does: Tab from its title to
+ * Back, to Show me, then Enter. The guide's focus moves then count as keyboard focus (:focus-visible)
+ * in every engine. A scripted focus() on Show me after pointer clicks is no keyboard focus; Chromium and
+ * WebKit still count the guide's focus move after the Enter as one, Firefox does not.
+ */
+async function showByKeyboard(page) {
+    await expect(page.getByTestId("help-title")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("help-back")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("help-show")).toBeFocused();
+    expect(await page.getByTestId("help-show").evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    await page.keyboard.press("Enter");
+}
+
+/**
  * Whether the marked control is in the window and not under anything else of the page, and the card
  * is in the window, covering neither the control nor the origin, nor the menu the control is in (a
  * bottom sheet's full width leaves room above it only: there, when the window has it), nor ever that
@@ -258,8 +274,7 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
-    await page.getByTestId("help-show").focus();
-    await page.keyboard.press("Enter");
+    await showByKeyboard(page);
     // step 1: the chip of the first field in Rows, its menu not open yet; the chip takes the focus
     const chip = page.getByTestId("chip-menu-City");
     await expect(chip).toHaveAttribute("data-pk-guided", "");
@@ -308,7 +323,8 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await page.keyboard.press("Shift+Tab");
     await expect(chip).toBeFocused();
     await expect.poll(() => chip.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
-    // by the keyboard: Enter on each marked control takes the step, to the values; Done ends it
+    // by the keyboard: Enter on each marked control takes the step, to the values; Done ends it.
+    // Show me by a click here: the Enters make the guide's later focus moves keyboard focus
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
     await page.getByTestId("help-show").click();
@@ -321,7 +337,14 @@ test("Show me walks the steps the reader clicks: the chip, Filter, the values; o
     await expect(values).toHaveAttribute("data-pk-guided", "");
     // the ring marks the list, so a value in it keeps its own focus outline (#1200)
     const firstValue = values.locator('input[type="checkbox"]').first();
-    await firstValue.focus();
+    // by Tab from the search, past All and None, as a keyboard reader goes (see showByKeyboard)
+    await expect(page.getByTestId("filter-search")).toBeFocused();
+    for (const stop of ["select-all", "select-none"]) {
+        await page.keyboard.press("Tab");
+        await expect(page.getByTestId(stop)).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(firstValue).toBeFocused();
     expect(await firstValue.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
     await expect.poll(() => firstValue.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
     // the last step: the reader unticks values, the card stays; Done ends it, the menu stays open
@@ -804,8 +827,7 @@ test("in forced colours the marks are outlines in the system's highlight, the di
     await open(page);
     await page.getByTestId("help").click();
     await page.getByTestId("help-filter").click();
-    await page.getByTestId("help-show").focus();
-    await page.keyboard.press("Enter");
+    await showByKeyboard(page);
     const style = (el) => {
         const s = getComputedStyle(el);
         return { style: s.outlineStyle, width: s.outlineWidth };
