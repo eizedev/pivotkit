@@ -273,12 +273,14 @@ const OWN_LENGTHS = Object.freeze({
     ".pk-c1": "the empty report's drawing, the first chip's place",
     ".pk-c2": "the empty report's drawing, the second chip's place",
     ".pk-c3": "the empty report's drawing, the third chip's place",
+    ".pk-both-divider::before": "the divider's line in its middle: 1 px, 2 px on a touch screen",
+    ".pk-both-divider:is(:hover, :focus-visible, :active)::before": "the divider's line in its middle, 3 px while pointed at",
     ".pk-both-divider::after": "the drawn grip on the divider between the table and the chart",
     ".pk-table thead .pk-th-field": "--pk-th-zone-shift: half of the 14 px icon table.jsx draws"
 });
 
-/** A px length other than 0, a 1px hairline and a 999px pill. */
-const PX = /(?<![\w.-])-?(?!0px|1px|999px)\d*\.?\d+px\b/i;
+/** A px length other than 0, a 1px hairline and a 999px pill; also a fraction of a hairline (1.5 * 1px). */
+const PX = /(?<![\w.-])-?(?!0px|1px|999px)\d*\.?\d+px\b|\d*\.\d+\s*\*\s*1px\b/i;
 
 /**
  * What in a stylesheet sets a length in px by a literal outside the token blocks: padding, gaps,
@@ -312,6 +314,7 @@ test("the spacing check finds px lengths outside the token blocks and passes hai
         .f { height: calc(var(--pk-target) + 2px); }
         .g { --pk-local: 280px; }
         .h { border: 1.5px solid var(--pk-border); }
+        .i { inset: 0 calc(50% - 1.5 * 1px); height: calc(var(--pk-target) + 2 * 1px); }
         .own { width: 132px; }`;
     assert.deepEqual(
         spacing(sample, { ".own": "a drawing" }).map((f) => f.replace(/^\d+: /, "")),
@@ -321,7 +324,8 @@ test("the spacing check finds px lengths outside the token blocks and passes hai
             ".e { max-width: min(380px, calc(100vw - var(--pk-space-8))) }",
             ".f { height: calc(var(--pk-target) + 2px) }",
             ".g { --pk-local: 280px }",
-            ".h { border: 1.5px solid var(--pk-border) }"
+            ".h { border: 1.5px solid var(--pk-border) }",
+            ".i { inset: 0 calc(50% - 1.5 * 1px) }"
         ]
     );
 });

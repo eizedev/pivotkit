@@ -11,7 +11,7 @@ Every colour, font, font weight, spacing, size, corner, focus ring and duration 
 CSS custom property whose name starts with `--pk-`, apart from a few exceptions
 [below](#sizes-and-motion). Set the ones you want to change. The rest keep their
 defaults. There is no other styling interface: no class names to target, no `::part()` names. The
-chart, the HTML report, print and the Excel export take the same colour, font and corner tokens.
+chart, the HTML report, print and the Excel export take the tokens that apply to what they draw.
 
 The tokens are not part of the [versioning promise](../versioning.md#what-is-public-interface). A
 minor release can change them. The changelog names the change.
@@ -295,14 +295,14 @@ with the text of the part that uses it.
 | `--pk-picker-w`<br>`--pk-info-w` | A date picker; the explanation of a setting (its "i") | `280px`<br>`320px` |
 | `--pk-help-w`<br>`--pk-guide-card-w` | The help "How do I…?"; the card of "Show me" | `380px`<br>`320px` |
 | `--pk-drill-w`<br>`--pk-import-w` | The drill-down's panel (at most 92 % of the report); the dialog that loads a file | `560px`<br>`900px` |
-| `--pk-split-w`<br>`--pk-split-w-touch` | The divider between the table and the chart side by side; on a touch screen | `9px`<br>`24px` |
+| `--pk-split-w`<br>`--pk-split-w-touch` | The divider between the table and the chart side by side; on a touch screen. Its line stays 1 px wide in its middle | `9px`<br>`24px` |
 | `--pk-server-mark`<br>`--pk-server-mark-sm`<br>`--pk-spinner` | A live report's states: the mark beside a message; in a banner; the loading spinner | `56px`<br>`32px`<br>`18px` |
 
 These sizes are fixed:
 
 - 1 px lines (borders, rules, the grid) and the 1 px box of a text only screen readers read.
 - Lengths in `em`, `%` or the window's units. They follow the text or the box, not the theme.
-- The empty report's drawing and the grip on the divider between the table and the chart.
+- The empty report's drawing, and the line and grip of the divider between the table and the chart.
 - The HTML report's own spacing, and the size of the chart it draws.
 - The chart's layout on its canvas: the legend's column of 160 px on the right, and the width of
   480 px below which the legend moves under the chart; the room of a legend above or below (at least

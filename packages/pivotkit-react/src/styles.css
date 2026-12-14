@@ -3489,13 +3489,13 @@
     content: "";
     position: absolute;
     /* a 1 px line in the middle, whatever the divider's width */
-    inset: 0 calc(50% - 0.5 * 1px);
+    inset: 0 calc(50% - 0.5px);
     background: var(--pk-border);
 }
 
 .pk-both-divider:is(:hover, :focus-visible, :active)::before {
     /* 3 px wide */
-    inset: 0 calc(50% - 1.5 * 1px);
+    inset: 0 calc(50% - 1.5px);
     background: var(--pk-accent);
 }
 
