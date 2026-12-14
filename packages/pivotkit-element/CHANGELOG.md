@@ -8,7 +8,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
-- A status note that times out while it has the focus hands the focus to the report. See
+- A status note that times out or is replaced while it has the focus hands the focus to the report. See
   pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 
 ## [0.17.1] - 2026-12-14

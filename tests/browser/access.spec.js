@@ -405,6 +405,20 @@ test.describe("notes", () => {
         await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
     });
 
+    test("a note replaced by a newer one while its button has the focus hands the focus to the report (#1284)", async ({ page }) => {
+        await page.goto("?data=sales");
+        await page.locator('[data-testid="pivot-table"]').waitFor();
+        await page.getByRole("button", { name: textOf("removeField", { field: "Country" }) }).click();
+        const first = page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Country" }) });
+        await first.getByRole("button", { name: TEXTS.undo }).focus();
+        // another removal, done without moving the focus (a host's button, a shortcut): its note takes
+        // the first one's place
+        await page.getByRole("button", { name: textOf("removeField", { field: "Region" }) }).evaluate((b) => b.click());
+        await expect(page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Region" }) })).toBeVisible();
+        await expect(first).toHaveCount(0);
+        await expect(page.locator(".pk-root")).toBeFocused();
+    });
+
     test("a removal is announced once, without its Undo; after Undo only the new note is (#1292)", async ({ page }) => {
         await page.goto("?data=sales");
         await page.locator('[data-testid="pivot-table"]').waitFor();

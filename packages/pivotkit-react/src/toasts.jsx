@@ -4,9 +4,9 @@
  * table, or at the bottom of the window when the report reaches past it) and go away after a few
  * seconds; while the pointer or the focus is on them they stay. Errors stay until they are closed. A
  * note closed by its own button leaves the focus on the report, and so does a note that goes while it
- * has the focus: replaced, or timed out (switching windows blurs its button and restarts the timers). A screen reader hears each note once,
- * its text without its buttons, from a live region of its own (polite, an error assertive) that holds
- * only the newest note: the notes on screen are no live region.
+ * has the focus: replaced, or timed out (switching windows blurs its button and restarts the timers).
+ * A screen reader hears each note once, its text without its buttons, from a live region of its own
+ * (polite, an error assertive) that holds only the newest note: the notes on screen are no live region.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";

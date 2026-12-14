@@ -9,9 +9,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Fixed
 
 - A status note that times out or is replaced by a newer one while one of its buttons has the focus
-  hands the focus to the report, as a note closed by its own button does. A note times out so when
-  you switch to another window while its button has the focus. Before, the focus dropped to the page, and the report's keys did
-  nothing until you clicked into it again ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
+  hands the focus to the report, as a note closed by its own button does. A note can time out that
+  way after you switch to another window, because the switch takes the focus off its button. Before,
+  the focus dropped to the page, and the report's keys did nothing until you clicked into it again ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 
 ## [0.17.1] - 2026-12-14
 
