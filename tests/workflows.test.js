@@ -288,6 +288,9 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     // a push run of ci.yml is never cancelled, running or waiting: its group is its own commit, so a
     // merge pushed while a release waits for the tagged commit's run cannot end that run
     assert.deepEqual(ci.concurrency, { group: "ci-${{ github.event_name == 'push' && github.sha || github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}" });
+    // the same for its browser jobs (browser.yml, called by ci.yml, so its event is ci.yml's): a second
+    // merge to main does not cancel the first merge's browser run (#1435)
+    assert.deepEqual(workflow("browser.yml").concurrency, { group: "browser-${{ github.event_name == 'push' && github.sha || github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}" });
 });
 
 // The changes job's pattern decides which files skip the browser tests: run it on paths it must skip
