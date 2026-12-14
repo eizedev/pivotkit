@@ -62,6 +62,16 @@ const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSi
  */
 
 /**
+ * The room (px) a loaded view's name keeps on the toolbar's line: its least width and the gap after
+ * it. Every fit decision counts it, so buttons go to More before the name would push them off.
+ * @param {HTMLElement} el  the toolbar
+ */
+function nameRoom(el) {
+    const name = el.querySelector("[data-testid='view-name']");
+    return name ? (parseFloat(getComputedStyle(name).minWidth) || 0) + (parseFloat(getComputedStyle(el).columnGap) || 0) : 0;
+}
+
+/**
  * The room (px) of each part of the toolbar, measured: its texts in the report's language, in the
  * font the toolbar is drawn in, plus what the buttons on screen have around their text. Null where
  * the browser cannot measure (then overflowHidden's estimate in em applies).
@@ -204,9 +214,7 @@ function useOverflow(ref, key, narrow, present, texts, help) {
             const em = parseFloat(getComputedStyle(el).fontSize) || 14;
             const { texts: now, present: own, help: withHelp } = latest.current;
             const room = measuredRoom(el, now, drawn.current) ?? TOOLBAR_ROOM;
-            // the name of a loaded view keeps its least width on the line: the room left is less
-            const name = el.querySelector("[data-testid='view-name']");
-            const named = name ? (parseFloat(getComputedStyle(name).minWidth) || 0) + (parseFloat(getComputedStyle(el).columnGap) || 0) : 0;
+            const named = nameRoom(el);
             setDecided(toolbarFit(room === TOOLBAR_ROOM ? (width - named) / em : width - named, narrow, own, room, withHelp));
             setMeasure((m) => m + 1);
         };

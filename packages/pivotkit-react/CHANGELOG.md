@@ -13,9 +13,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   alone, Undo and Redo now show their icons alone where that keeps Undo, Redo, Export, More and the
   "?" on one line. Their names stay as tooltip and accessible name, and the focus stays on them.
   Where even that is too wide, as on a phone, the toolbar takes two lines with their texts, as before.
-  The name of a loaded view counts with its least width. A host's test that finds Undo or Redo by its
-  visible text finds it by its role and name instead
+  The name of a loaded view counts with its least width
   ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+- A host's test that finds Undo or Redo by its visible text may miss them at those widths. By their
+  role and name it finds them.
 
 ## [0.17.1] - 2026-12-14
 
