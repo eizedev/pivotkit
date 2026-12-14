@@ -1,0 +1,106 @@
+// An error while the result renders (#853): a note takes the result's place, the field list, the zones
+// and the toolbar keep working, and Undo or Start over shows the result again. The page breaks the
+// table on purpose: while window.__breakTable is set, the table's ResizeObserver throws as the table
+// mounts (table.jsx observes its box in an effect, and React passes an effect's error to the boundary).
+import { chips, expect, test, textOf } from "./fixtures.js";
+
+const BROKEN = "pivotkit test: the table broke";
+
+// React logs the error the boundary caught (React 18 and 19, production builds: the error itself)
+test.use({ ignoreConsole: [new RegExp(`^(Error: )?${BROKEN}\\n`)] });
+
+/** @param {import("@playwright/test").Page} page */
+async function breakTable(page, broken) {
+    await page.evaluate(
+        ({ broken, message }) => {
+            if (!window.__observe) {
+                window.__observe = ResizeObserver.prototype.observe;
+                ResizeObserver.prototype.observe = function (target, ...rest) {
+                    if (window.__breakTable && target instanceof Element && target.classList.contains("pk-table-wrap")) {
+                        throw new Error(message);
+                    }
+                    return window.__observe.call(this, target, ...rest);
+                };
+            }
+            window.__breakTable = broken;
+        },
+        { broken, message: BROKEN }
+    );
+}
+
+test("a result that fails shows a note in its place, the rest of the report stays, and Undo shows the result again", async ({ page }) => {
+    await page.goto("?data=sales");
+    const table = page.locator(".pk-table");
+    await expect(table).toBeVisible();
+    await breakTable(page, true);
+    // the chart, then the table again: the table mounts and fails
+    await page.getByRole("tab", { name: textOf("chart") }).click();
+    await page.getByRole("tab", { name: textOf("table") }).click();
+    const note = page.getByTestId("result-failed");
+    await expect(note).toHaveRole("alert");
+    await expect(note).toContainText(textOf("resultFailed"));
+    await expect(note).toContainText(textOf("resultFailedHint"));
+    await expect(table).toHaveCount(0);
+    // the error's own message never shows: it can name values of the data
+    await expect(page.locator(".pk-root")).not.toContainText(BROKEN);
+    // the rest of the report is there: the zones, the field list and the toolbar
+    await expect(page.locator('[data-zone="rows"] .pk-chip').first()).toBeVisible();
+    await expect(page.getByTestId("undo")).toBeEnabled();
+    await expect(page.getByTestId("start-over")).toBeEnabled();
+
+    await breakTable(page, false);
+    await note.getByRole("button", { name: textOf("undo") }).click();
+    await expect(note).toHaveCount(0);
+    // the step before: the chart, and the focus in the report, not on the page
+    await expect(page.getByRole("tab", { name: textOf("chart") })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".pk-root")).toBeFocused();
+    await page.getByRole("tab", { name: textOf("table") }).click();
+    await expect(table).toBeVisible();
+});
+
+test("Start over goes back to the start view, and to an empty report from there; a change in the zones clears the note", async ({ page }) => {
+    await page.goto("?data=sales");
+    const table = page.locator(".pk-table");
+    await expect(table).toBeVisible();
+    const rows = await chips(page, "rows");
+    await page.getByTestId("swap").click();
+    await expect.poll(() => chips(page, "cols")).toEqual(rows);
+    const note = page.getByTestId("result-failed");
+    const fail = async () => {
+        await page.getByRole("tab", { name: textOf("chart") }).click();
+        await page.getByRole("tab", { name: textOf("table") }).click();
+        await expect(note).toBeVisible();
+    };
+    await breakTable(page, true);
+    await fail();
+    // Reset: the start view, whose table fails too, so the note shows again
+    await note.getByRole("button", { name: textOf("startOver") }).click();
+    await expect.poll(() => chips(page, "rows")).toEqual(rows);
+    await expect(note).toBeVisible();
+    // at the start view, Start over is New: the empty report's start screen
+    await note.getByRole("button", { name: textOf("startOver") }).click();
+    await expect(page.getByTestId("empty-state")).toBeVisible();
+    await expect(note).toHaveCount(0);
+    await breakTable(page, false);
+    await page.getByTestId("undo").click();
+    await expect(table).toBeVisible();
+
+    // the zones work under the note: a swap shows the result again
+    await breakTable(page, true);
+    await fail();
+    await breakTable(page, false);
+    await page.getByTestId("swap").click();
+    await expect(note).toHaveCount(0);
+    await expect(table).toBeVisible();
+});
+
+test("the note's texts are German in a German report", async ({ page }) => {
+    await page.goto("?data=sales&lang=de");
+    await expect(page.locator(".pk-table")).toBeVisible();
+    await breakTable(page, true);
+    await page.getByRole("tab", { name: "Diagramm" }).click();
+    await page.getByRole("tab", { name: "Tabelle" }).click();
+    const note = page.getByTestId("result-failed");
+    await expect(note).toContainText("Dieses Ergebnis konnte nicht angezeigt werden.");
+    await expect(note.getByRole("button")).toHaveText(["Rückgängig", "Neu beginnen"]);
+});

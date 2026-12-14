@@ -110,7 +110,7 @@ function focusFirst(el) {
 
 /**
  * One panel of menus.js with its props, or the help's list (HelpPanel, help-module.js: loaded with the menus).
- * @param {{ name: "AxisMenu" | "FilterMenu" | "ValueMenu" | "AddMenu" | "ChartSettingsPanel" | "TableSettingsPanel" | "MorePanel" | "ViewsPanel" | "ExportPanel" | "LoadCheck" | "FilterPopover" | "DrillPanel" | "DataMenu" | "PointMenu" | "HelpPanel", loadingText?: string, props: Record<string, any> }} props
+ * @param {{ name: "AxisMenu" | "FilterMenu" | "ValueMenu" | "AddMenu" | "ChartSettingsPanel" | "TableSettingsPanel" | "MorePanel" | "ViewsPanel" | "ExportPanel" | "LoadCheck" | "FilterPopover" | "DrillPanel" | "DataMenu" | "PointMenu" | "ResultFailed" | "HelpPanel", loadingText?: string, props: Record<string, any> }} props
  *   `loadingText`: shown while loading; without it nothing is (a popover or panel of its own).
  *   `props.labels` gives the texts of a failed load
  */

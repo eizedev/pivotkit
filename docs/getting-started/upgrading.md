@@ -121,6 +121,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| A result that fails to show says so in its place, with **Undo** and **Start over**: two new texts, `resultFailed` ("This result could not be shown.") and `resultFailedHint` | your `labels` give a language of your own | translate the two new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
+
 ### From 0.17.0 to 0.17.1 { #from-0-17-0 }
 
 A patch round: pivotkit-react and pivotkit-element 0.17.1, pivotkit-report, pivotkit-cli,
