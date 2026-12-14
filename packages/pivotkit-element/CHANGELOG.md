@@ -9,8 +9,14 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 ### Added
 
 - A child with `slot="loading"` shows in place of the skeleton's grey shapes while the report waits,
-  and `loading-indicator="none"` (property `loadingIndicator`) shows none. See pivotkit-react's
-  changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+  and `loading-indicator="none"` (property `loadingIndicator`, also `false`) shows none. See
+  pivotkit-react's changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+
+### Fixed
+
+- A `file-name` that already ends with the extension of the format exported gets it once:
+  `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 

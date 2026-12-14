@@ -9,9 +9,16 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Added
 
 - `loadingIndicator` puts the host page's own loading indicator in place of the skeleton's grey
-  shapes, in the whole report before its first data and in the result on later loads; `null` shows
-  nothing there. The status message for assistive technology stays. Without the prop nothing changes
+  shapes, wherever the report shows its skeleton; `null` or `false` shows nothing there. The status
+  message for assistive technology stays. Without the prop nothing changes
   ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+
+### Fixed
+
+- A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
+  downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
+  next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 

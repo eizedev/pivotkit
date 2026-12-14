@@ -12,7 +12,7 @@
 
 import { chartThemeFrom, toGrid } from "pivotkit-core";
 import { dataExportFor } from "./export-scope.js";
-import { copyImage, copyText, dataUrlToBlob, safeFileName, saveBlob } from "./files.js";
+import { copyImage, copyText, dataUrlToBlob, fileNameWith, safeFileName, saveBlob } from "./files.js";
 import { dropPrintFrame, preparePrintFrame, printHtml, releasePrintFrame, takePrintFrame } from "./print-frame.js";
 import { lazy } from "./lazy.js";
 import { themeTokens } from "./theme-tokens.js";
@@ -254,7 +254,7 @@ export async function runExport(kind, context) {
             const surface = root.current ? getComputedStyle(root.current).getPropertyValue("--pk-surface").trim() : "";
             // the picture of what is drawn, without the zoom slider (a control, not part of the chart)
             const url = chartRef.current?.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: surface || undefined, excludeComponents: ["dataZoom"] });
-            const file = `${base}.png`;
+            const file = fileNameWith(base, "png");
             if (kind === "copy-chart") {
                 if (!url) {
                     announce(labels.toastChartNotDrawn, { tone: "error" });
@@ -318,7 +318,7 @@ export async function runExport(kind, context) {
             try {
                 const [report, echarts] = reportModules ?? (await loadReport(/** @type {() => Promise<any>} */ (loadECharts)));
                 const rendered = await report.render(result.view, result.encoded, reportOptions(kind, { ...context, result, labels }, report, echarts));
-                const file = `${base}.${kind === "svg" ? "svg" : "html"}`;
+                const file = fileNameWith(base, kind === "svg" ? "svg" : "html");
                 const blob = new Blob([/** @type {BlobPart} */ (rendered.body)], { type: rendered.mediaType });
                 if (kind !== "print") {
                     if (deliver(blob, { kind, fileName: file, doc, onExport })) {
@@ -346,13 +346,13 @@ export async function runExport(kind, context) {
         const grid = toGrid(result, { locale, labels: labels.core, limits });
         if (kind === "copy-table" || kind === "copy-json") {
             const json = kind === "copy-json";
-            const done = await copyOut(json ? m.toJson(grid) : m.toTsv(grid), { kind, fileName: `${base}.${json ? "json" : "tsv"}`, type: json ? "application/json" : "text/tab-separated-values", container: root.current, onExport });
+            const done = await copyOut(json ? m.toJson(grid) : m.toTsv(grid), { kind, fileName: fileNameWith(base, json ? "json" : "tsv"), type: json ? "application/json" : "text/tab-separated-values", container: root.current, onExport });
             if (done !== "kept") {
                 announce(done === "copied" ? (json ? labels.toastDataCopied : labels.toastTableCopied) : labels.toastCopyBlocked, done === "copied" ? undefined : { tone: "error" });
             }
             return;
         }
-        const file = `${base}.${kind}`;
+        const file = fileNameWith(base, kind);
         const bytes = kind === "xlsx" ? m.toXlsx(grid, { sheetName: base, theme: xlsxTheme(root.current) }) : m.toCsvBytes(grid, { bom: true });
         if (deliver(new Blob([/** @type {BlobPart} */ (bytes)], { type: kind === "xlsx" ? XLSX_TYPE : "text/csv;charset=utf-8" }), { kind, fileName: file, doc, onExport })) {
             announce(fill(labels.toastExported, { file }));
