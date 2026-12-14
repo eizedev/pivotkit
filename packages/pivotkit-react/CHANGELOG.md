@@ -27,8 +27,22 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   message for assistive technology stays. Without the prop nothing changes
   ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
+### Changed
+
+- **Show me** draws one strong ring per step, on the control to click now. The ring of the control
+  a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and of less contrast,
+  and never on the marked control. Before, the step that opens a menu drew two equal rings on the
+  same control, and in the next step the origin's ring was as strong as the marked entry's.
+  `--pk-guide-origin` is now `--pk-guide-ring` mixed into `--pk-surface` (was `--pk-guide-ring`), by
+  the new token `--pk-guide-origin-mix` (`80%` light, `60%` dark); its width is the new token
+  `--pk-guide-origin-width` (`2px`). A host that sets `--pk-guide-ring` gets a matching origin ring
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
 ### Fixed
 
+- A control **Show me** marks shows the keyboard focus: the focus ring inside the guide's ring, a
+  double outline in forced colours. Before, the guide's ring looked the same with and without the
+  focus (WCAG 2.4.7) ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 - A status note that times out or is replaced by a newer one while one of its buttons has the focus
   hands the focus to the report, as a note closed by its own button does. A note can time out that
   way after you switch to another window, because the switch takes the focus off its button. Before,

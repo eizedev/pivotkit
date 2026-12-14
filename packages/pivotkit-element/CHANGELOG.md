@@ -15,8 +15,17 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   and `loading-indicator="none"` (property `loadingIndicator`, also `false`) shows none. See
   pivotkit-react's changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
 
+### Changed
+
+- **Show me** draws one strong ring per step; the ring of the control a menu opened from comes from
+  the next step on, dashed and quieter (new tokens `--pk-guide-origin-mix` and
+  `--pk-guide-origin-width`). See pivotkit-react's changelog
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
 ### Fixed
 
+- A control **Show me** marks shows the keyboard focus inside its ring. See pivotkit-react's
+  changelog ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
 - A status note that times out or is replaced while it has the focus hands the focus to the report. See
   pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 - The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
