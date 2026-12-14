@@ -14,6 +14,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Fixed
 
+- A status note that times out or is replaced while it has the focus hands the focus to the report. See
+  pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 - The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
   pivotkit-react's changelog ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
 - A `file-name` that already ends with the extension of the format exported gets it once:

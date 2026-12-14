@@ -77,8 +77,9 @@ export function activeIn(node) {
 }
 
 /**
- * Focuses the report an element is in. A click that disables or removes its own button (Undo with no
- * step left, a status note's Undo) would drop the focus to the page, outside the report and its keys.
+ * Focuses the report an element is in. A control that is disabled or goes away while it has the focus
+ * (Undo with no step left, a status note closed or timed out) would drop the focus to the page,
+ * outside the report and its keys.
  * @param {Element | null | undefined} el
  */
 export function focusReportOf(el) {

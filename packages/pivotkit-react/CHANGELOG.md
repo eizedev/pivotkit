@@ -25,6 +25,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A status note that times out or is replaced by a newer one while one of its buttons has the focus
+  hands the focus to the report, as a note closed by its own button does. A note can time out that
+  way after you switch to another window, because the switch takes the focus off its button. Before,
+  the focus dropped to the page, and the report's keys did nothing until you clicked into it again ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 - The toolbar no longer takes two lines at widths where its buttons fit one line with Undo and
   Redo as icons. Once Start over, Data and Views are in **More** and the "?" of **How do I…?** shows
   alone, Undo and Redo now show their icons alone where that keeps Undo, Redo, Export, More and the
