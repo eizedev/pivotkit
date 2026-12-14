@@ -147,7 +147,8 @@ the grey shapes show without a word, and a screen reader hears nothing. So the r
 English first. After 4 seconds without them, the report shows in English.
 
 !!! note "For developers"
-    `loading` shows the skeleton; `loadingIndicator` puts the page's own indicator in its place
-    ([React](../reference/react.md#prop-loading), [web component](../reference/element.md#properties-and-attributes)). A menu or chart chunk that is not deployed (`dist/chunks/`) is one reason for
-    Try again: see [files the package loads](../reference/react.md#files-the-package-loads). Errors
-    and limits are in [Locale, time zones, limits and errors](../concepts/limits.md).
+    `loading` shows the skeleton. `loadingIndicator` puts the page's own indicator in its place:
+    [React](../reference/react.md#prop-loading), [web component](../reference/element.md#properties-and-attributes).
+    A menu or chart chunk that is not deployed (`dist/chunks/`) is one reason for Try again: see
+    [files the package loads](../reference/react.md#files-the-package-loads). Errors and limits are in
+    [Locale, time zones, limits and errors](../concepts/limits.md).

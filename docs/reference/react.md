@@ -548,7 +548,7 @@ covers only the result; the view and its history stay. Over 10,000 rows, the fir
 
 `loadingIndicator` shows your own node centred wherever the skeleton would show its grey shapes;
 `null` or `false` (what a host can pass as JSON) shows none. The status message stays beside it, so
-give an indicator without text or `role`, such as a spinner with `aria-hidden="true"`.
+give the whole indicator `aria-hidden="true"` and no `role`: its own text is then not read twice.
 
 ### `allowImport` { #prop-allowimport }
 

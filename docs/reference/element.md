@@ -105,7 +105,7 @@ On an upgrade, a page that is still open keeps the old `index.js` and loads the 
 | `shareLink` | `share-link` | `boolean` or `string` | off | "Copy link" and opening shared links: the attribute alone (or `"true"`) links to the page's address without its query, a value is the base URL as it is, `"false"` is off ([Sharing](../concepts/sharing.md)). |
 | `persistView` | `persist-view` | `"session"` |  | `"session"` keeps the view for this tab (`sessionStorage`, per `storage-key`). |
 | `loading` | `loading` (boolean) | `boolean` | `false` | The page is loading the data: the skeleton before the first data, the result covered on later loads. |
-| `loadingIndicator` | `loading-indicator` | `"none"` |  | The page's own indicator in place of the skeleton's grey shapes: a child element with `slot="loading"`, centred, styled by the page (no text or `role`; a spinner with `aria-hidden="true"`). `"none"` shows nothing there, also over such a child; any other value is ignored. The status message stays. As the React prop [`loadingIndicator`](react.md#prop-loading). |
+| `loadingIndicator` | `loading-indicator` | `"none"` or `false` |  | The page's own indicator in place of the skeleton's grey shapes: a child element with `slot="loading"`, centred, styled by the page, shown only while the report waits (before the script loads, it is plain page content). Give it `aria-hidden="true"` and no `role`. `"none"`, or the property `false`, shows nothing there, also over such a child; any other value is ignored. The status message stays. As the React prop [`loadingIndicator`](react.md#prop-loading). |
 | `allowImport` | `allow-import` (boolean) | `boolean` | `false` | People may load a file into the report in the browser: a **Data** button, a file dropped or cells pasted onto the report, a preview first. Nothing is uploaded. [More](#prop-allowimport) |
 | `importLimits` |  | `Partial<Limits>` | `limits` | The limits of a file loaded with `allow-import`, merged key by key over `limits`. The page's data keeps `limits`. As the [`importLimits`](react.md#prop-importlimits) prop. |
 | `plugins` |  | `ReaderPlugin[]` |  | Reader plugins for more formats with `allow-import`: [pivotkit-xlsx](plugins.md#pivotkit-xlsx) for Excel. CSV, TSV, text and JSON are built in. |
@@ -126,7 +126,7 @@ also takes a JSON object, `share-link` a URL and `help` the word `"more"` (see t
 The element parses `view` and `default-view` as JSON objects. It ignores a text that is not one and
 writes a console warning. Setting the property does not write the attribute.
 
-A row without an attribute is a property only, set from script, as are `docsUrl` as a function and
+A row without an attribute is a property only, set from script. So are `docsUrl` as a function and
 `helpLink` as an object. The method `refresh()` reads the server's rows again ([live rows](live-rows.md#element)).
 
 A view is user input either way. pivotkit-core normalizes it against the data, and it cannot run code.

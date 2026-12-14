@@ -227,7 +227,7 @@ const LOADING_SLOT = React.createElement("slot", { name: "loading" });
  * @param {HTMLElement} host
  */
 function indicatorOf(value, host) {
-    if (value?.trim().toLowerCase() === "none") return null;
+    if (value === "none") return null;
     return host.querySelector(':scope > [slot="loading"]') ? LOADING_SLOT : undefined;
 }
 
@@ -625,12 +625,12 @@ export class PivotReportElement extends Base {
     }
 
     /**
-     * While the report waits: "none" shows no grey shapes, only the status message for assistive
-     * technology (attribute loading-indicator). A child element with `slot="loading"` shows in their
-     * place, the page's own indicator. Anything else, or no attribute, keeps the shapes.
+     * While the report waits: "none" (or false) shows no grey shapes, only the status message for
+     * assistive technology (attribute loading-indicator). A child element with `slot="loading"` shows
+     * in their place, the page's own indicator. Anything else, or no attribute, keeps the shapes.
      */
     get loadingIndicator() {
-        return /** @type {string | undefined} */ (this.#read("loading-indicator"));
+        return /** @type {"none" | undefined} */ (this.#read("loading-indicator"));
     }
     set loadingIndicator(value) {
         this.#write("loading-indicator", value);
@@ -890,9 +890,10 @@ export class PivotReportElement extends Base {
         const observer = new MutationObserver(() => this.#syncTheme());
         observer.observe(container, { childList: true });
         this.#observer = observer;
-        // only the element's own children and slot attributes: changes inside a slotted spinner do not count
+        // only the element's own children: one added or removed, or its slot attribute changed. Changes
+        // inside a slotted spinner do not count.
         this.#children = new MutationObserver((records) => {
-            if (records.some((r) => r.target === this || r.attributeName === "slot")) this.#update();
+            if (records.some((r) => r.target === this || r.target.parentNode === this)) this.#update();
         });
         this.#children.observe(this, { childList: true, subtree: true, attributeFilter: ["slot"] });
     }

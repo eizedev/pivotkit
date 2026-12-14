@@ -102,7 +102,7 @@ test("web component: a child with slot=\"loading\" shows in place of the shapes,
     await own.evaluate((el) => el.setAttribute("loading-indicator", "None"));
     await expect(spinner).toBeHidden();
     await expect(own.getByTestId("skeleton").getByRole("status")).toHaveText(textOf("loadingReport"));
-    expect(await own.evaluate((el) => el.loadingIndicator)).toBe("None");
+    expect(await own.evaluate((el) => el.loadingIndicator)).toBe("none");
     await own.evaluate((el) => {
         el.loadingIndicator = null;
         el.querySelector(".page-spinner").remove();
