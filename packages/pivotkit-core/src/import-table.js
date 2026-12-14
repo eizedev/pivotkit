@@ -22,6 +22,8 @@ const SEPARATOR_NAMES = Object.freeze({
     "\t": "tabs",
     "|": "vertical bars"
 });
+/** A separator's name in the English note: one of SEPARATOR_NAMES, else the character in quotes. */
+const separatorName = (separator) => (Object.hasOwn(SEPARATOR_NAMES, separator) ? SEPARATOR_NAMES[separator] : `"${separator}"`);
 
 /** The column types a loaded table can have (`encode`'s, without "null"). */
 export const IMPORT_TYPES = Object.freeze(["string", "number", "date", "boolean"]);
@@ -202,7 +204,7 @@ export function noteMessage(code, p) {
         case "ENCODING":
             return `Read as ${p.encoding}.`;
         case "SEPARATOR":
-            return `Values separated by ${SEPARATOR_NAMES[p.separator] ?? `"${p.separator}"`}.`;
+            return `Values separated by ${separatorName(p.separator)}.`;
         case "LINES_SKIPPED":
             return `${n(p.count)} line(s) above the column names were skipped (a title block).`;
         case "COLUMN_RENAMED":

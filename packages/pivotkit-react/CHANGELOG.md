@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- The import preview names the separator in the report's language: "Werte getrennt durch
+  Semikolons." in German, not "semicolons". The label tables have `separatorNames` for commas,
+  semicolons, tabs and vertical bars; another separator is shown in quotes ([#940](https://github.com/eizedev/pivotkit/issues/940), [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed

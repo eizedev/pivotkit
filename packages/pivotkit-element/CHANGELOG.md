@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- The import preview names the separator in the report's language. See pivotkit-react's changelog
+  ([#940](https://github.com/eizedev/pivotkit/issues/940)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed
