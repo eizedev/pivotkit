@@ -737,11 +737,26 @@ test.describe("menus in levels", () => {
         await expect(page.locator(".pk-info-pop")).toContainText("a subtotal row (“North Total”) under each group");
     });
 
-    test("the image export needs the chart: disabled, with the reason", async ({ page }) => {
+    test("the image export needs the chart: disabled, with the reason, which the arrow keys reach (#1117)", async ({ page }) => {
         await page.goto("?data=tickets");
+        const downloads = [];
+        page.on("download", (d) => downloads.push(d));
         await page.getByTestId("export").click();
-        await expect(page.getByTestId("export-png")).toBeDisabled();
-        await expect(page.getByTestId("export-png")).toContainText("Switch to Chart first.");
+        const png = page.getByTestId("export-png");
+        await expect(png).toBeDisabled();
+        await expect(png).toContainText("Switch to Chart first.");
+        // outside a menu too, a disabled option keeps its focus, so a keyboard and a screen reader
+        // reach why it is off; it does nothing
+        await page.keyboard.press("End");
+        await expect(page.getByTestId("export-svg")).toBeFocused();
+        await page.keyboard.press("ArrowUp");
+        await expect(png).toBeFocused();
+        await expect(png).toHaveAttribute("aria-disabled", "true");
+        await expect(png).toHaveAccessibleDescription("Switch to Chart first.");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Space");
+        await expect(png).toBeFocused();
+        expect(downloads).toEqual([]);
     });
 
     test("Show explanations off hides every i and keeps the reasons; back on, the export formats explain themselves again", async ({ page }) => {

@@ -1692,11 +1692,6 @@
     outline-offset: calc(-1 * var(--pk-focus-width));
 }
 
-.pk-option:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-
 .pk-option-icon {
     display: inline-grid;
     place-items: center;

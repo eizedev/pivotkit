@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- A disabled option outside a menu (an export format, a chart type) keeps its keyboard focus, so its
+  reason is reached; see pivotkit-react.
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed
