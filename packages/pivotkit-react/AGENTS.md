@@ -94,7 +94,7 @@ The first load holds only what the first render needs. Everything else loads on 
 
 - Follow principle 5 in [PRODUCT.md](../../PRODUCT.md#principles): frequent tasks visible and in few clicks, the rest one level deeper in the same menu pattern.
 - Text at least 14 px. Controls at least 24 x 24 px (`--pk-target`).
-- Buttons show visible text. An icon alone only where the text stands next to it, or in the toolbar short of room: the help's "?", then Undo and Redo (their texts as name and tooltip).
+- Buttons show visible text. An icon alone only where the text stands next to it, or in the toolbar short of room: the help's "?", then Undo and Redo where that keeps one line (their texts as name and tooltip).
 - Every action works by keyboard and from a menu. Drag and drop is never the only way.
 - Keep or move focus on purpose after every change.
 - Code that reads focus or clicks must be shadow-root safe. Use `dom.js` and `composedPath()`.

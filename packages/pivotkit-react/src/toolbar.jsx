@@ -10,8 +10,9 @@
  * report is too narrow for every button, the help's button shows its "?" alone first, then the less
  * used ones move into More below its help (OVERFLOW_ORDER), only those the room left cannot hold,
  * measured with the texts shown; More holds them as rows (MORE_GROUPS), each opening the button's own
- * menu in a level of More. Undo with Redo, Export and More always stay; where the rest still does not
- * fit one line, Undo and Redo show their icons alone, their names as name and tooltip.
+ * menu in a level of More. Undo with Redo, Export and More always stay; where they and the "?" do not
+ * fit one line with their texts but do without, Undo and Redo show their icons alone, their names as
+ * name and tooltip.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -54,11 +55,10 @@ const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSi
 
 /**
  * What was measured of the toolbar's buttons as last drawn, kept for when they show otherwise:
- * `alone` the help's button with its "?" alone; `text` and `icon` what Undo has around its text and
- * around its icon alone, measured while it shows its text. A zoom while Undo is bare keeps the old
- * values until it shows its text again; the steps of useOverflow, which measure the toolbar as drawn,
- * still keep it from overflowing.
- * @typedef {{ alone?: number, text?: number, icon?: number }} Drawn
+ * `alone` the help's button with its "?" alone, `bare` Undo with its icon alone; `text` and `icon`
+ * what Undo has around its text and around its icon alone, measured while it shows its text. A zoom
+ * while Undo is bare keeps the old values until it shows its text again.
+ * @typedef {{ alone?: number, bare?: number, text?: number, icon?: number }} Drawn
  */
 
 /**
@@ -107,6 +107,8 @@ function measuredRoom(el, texts, drawn) {
         drawn.text = w(undo) - tw(textOf(undo));
         // a button with its icon alone: without the room between icon and text
         drawn.icon = drawn.text - (parseFloat(own.columnGap) || 0);
+    } else {
+        drawn.bare = w(undo);
     }
     const chrome = {
         text: /** @type {number} */ (drawn.text),
@@ -115,6 +117,7 @@ function measuredRoom(el, texts, drawn) {
         icon: drawn.icon,
         least: parseFloat(own.minWidth) || 0,
         alone: drawn.alone,
+        bare: drawn.bare,
         // one more px per part: text widths are fractional, the buttons round them
         gap: (parseFloat(view.getComputedStyle(el).columnGap) || 0) + 1
     };
@@ -142,13 +145,13 @@ function overflowsOneLine(el) {
  * whether Undo and Redo show their icons alone: toolbarFit() of the toolbar's width and the room of
  * its parts with the texts shown (measuredRoom); then one step more at a time, only while the buttons
  * still do not fit (a font that came later, the name of a loaded view): the help's button short
- * first, then more of the entries, in the order, then Undo and Redo bare. Measured
- * again when the width or the texts change.
+ * first, then more of the entries, in the order. Undo and Redo go bare only as toolbarFit() says,
+ * where that is enough for one line. Measured again when the width or the texts change.
  * While a menu of a toolbar button is open (aria-expanded), nothing moves: a change of the width or
  * the texts (another language) waits until it closes, so an open menu keeps its button, its place
  * and its focus; so does a button's menu shown in "More".
- * `wrap`: everything that can move is in "More", the help's button is short, Undo and Redo are bare,
- * and the toolbar still does not fit on one line: two lines. The name of a loaded view keeps at least 4em, so a long name
+ * `wrap`: everything that can move is in "More", the help's button is short, and the toolbar still
+ * does not fit on one line: two lines. The name of a loaded view keeps at least 4em, so a long name
  * can force them. Always measured as one line (overflowsOneLine), so it changes only when the answer
  * does.
  * @param {React.RefObject<HTMLElement | null>} ref
@@ -165,7 +168,7 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     // a new decision, each one counted: what was measured on the layout before it does not carry over
     const [measure, setMeasure] = useState(0);
     // how many more steps than decided, because the toolbar still does not fit: the help's button
-    // short first, then those shown, in the order, then Undo and Redo bare. They count only for the decision they were
+    // short first, then those shown, in the order. They count only for the decision they were
     // measured at, so a step measured in the same commit as a new decision never adds to it.
     const [steps, setSteps] = useState({ at: 0, extra: 0 });
     const extra = steps.at === measure ? steps.extra : 0;
@@ -235,9 +238,7 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     // the first extra step makes the help's button short, where it is there and has its text
     const shortStep = help && !decided.short ? 1 : 0;
     const more = shown.slice(0, Math.max(0, extra - shortStep));
-    // the last one makes Undo and Redo bare
-    const bareStep = decided.bare ? 0 : 1;
-    const stepCount = shortStep + shown.length + bareStep;
+    const stepCount = shortStep + shown.length;
     useIsoLayoutEffect(() => {
         const el = ref.current;
         if (!el || isOpen(el)) {
@@ -253,7 +254,7 @@ function useOverflow(ref, key, narrow, present, texts, help) {
     return {
         hidden: order.filter((id) => decided.hidden.includes(id) || more.includes(id)),
         short: decided.short || (shortStep > 0 && extra > 0),
-        bare: decided.bare || (bareStep > 0 && extra >= stepCount),
+        bare: decided.bare,
         wrap
     };
 }

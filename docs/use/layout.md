@@ -106,10 +106,11 @@ The report adapts to its own width, not the window's.
       language changes. The buttons settle when the menu closes.
     - Undo with Redo next to it, Export, More and **How do I…?** always stay. Short of room, **How do
       I…?** shows its **?** alone first, before any button moves. When Undo, Redo, Export, More and
-      the **?** still do not fit one line after every other button moved, Undo and Redo show their
-      icons alone. Their names stay as tooltips and for screen readers.
+      the **?** still do not fit one line after every other button moved, but would without Undo's
+      and Redo's texts, Undo and Redo show their icons alone. Their names stay as tooltips and for
+      screen readers.
     - The toolbar takes two lines only when its buttons, the name of a loaded view included, still do
-      not fit one line. Undo and Redo then keep their icons alone. Export, More and **How do I…?** stay at its right end while one line holds them.
+      not fit one line. Undo and Redo then keep their texts. Export, More and **How do I…?** stay at its right end while one line holds them.
     - Below Tips and help and a line, each button that moved is a row: Start over, Data, Views. Like
       every row that opens a level, it shows its icon, its name, its state on the right and "›".
       Start over says "At the start view" while there is nothing to reset. Data shows the data's name

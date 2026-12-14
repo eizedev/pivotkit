@@ -7,7 +7,7 @@
  * can be measured. More is always there: its help first, then a row for each button that moved (MORE_GROUPS).
  * The "How do I…?" button (help) stands after More: short of room, it shows its "?" alone first,
  * before any button moves into More. Where even that is too wide with every button in More, Undo and
- * Redo show their icons alone (toolbarFit). Pure, tested without a DOM.
+ * Redo show their icons alone, if that is enough for one line (toolbarFit). Pure, tested without a DOM.
  */
 
 /**
@@ -32,7 +32,7 @@ export const MORE_GROUPS = Object.freeze([Object.freeze(["startOver", "data", "v
  * The room (em of the toolbar's font) each part of the toolbar takes, the gap after it included: the
  * estimate where the browser cannot measure (a server render, no canvas), with the longer of the
  * built-in languages' texts. The browser measures (toolbarRoom). `helpShort`: the help's button with
- * its "?" alone.
+ * its "?" alone; `undoBare`, `redoBare`: Undo and Redo with their icons alone.
  */
 export const TOOLBAR_ROOM = Object.freeze({
     fields: 6.4,
@@ -44,7 +44,9 @@ export const TOOLBAR_ROOM = Object.freeze({
     export: 7.5,
     more: 7.2,
     help: 9.2,
-    helpShort: 2.9
+    helpShort: 2.9,
+    undoBare: 2.9,
+    redoBare: 2.9
 });
 
 /** The parts of the toolbar that are buttons with a text, and those that open a menu (with a caret). */
@@ -77,10 +79,10 @@ export function toolbarTexts(labels) {
  * in the toolbar's font) plus the gap after it.
  * @param {ReturnType<typeof toolbarTexts>} texts
  * @param {(text: string) => number} measure
- * @param {{ text: number, menu: number, gap: number, icon?: number, least?: number, alone?: number }} chrome
+ * @param {{ text: number, menu: number, gap: number, icon?: number, least?: number, alone?: number, bare?: number }} chrome
  *   `icon`: a button around its icon alone (`text` without the room between icon and text), `least`: a
  *   button's least width (a finger's on a touch screen), `alone`: the help's button with its "?"
- *   alone, measured where it shows so
+ *   alone, `bare`: Undo with its icon alone, each measured where it shows so
  * @returns {Record<string, number>}
  */
 export function toolbarRoom(texts, measure, chrome) {
@@ -92,27 +94,32 @@ export function toolbarRoom(texts, measure, chrome) {
     for (const id of MENU_BUTTONS) {
         room[id] = chrome.menu + widest(texts[id]) + chrome.gap;
     }
-    // the help's button with its "?" alone: as drawn, else a button with its icon only, at least as
-    // wide as a button may be
-    room.helpShort = (chrome.alone ?? Math.max(chrome.icon ?? chrome.text, chrome.least ?? 0)) + chrome.gap;
+    // the help's button with its "?" alone, Undo and Redo with their icons alone: as drawn, else a
+    // button with its icon only, at least as wide as a button may be
+    const iconOnly = Math.max(chrome.icon ?? chrome.text, chrome.least ?? 0);
+    room.helpShort = (chrome.alone ?? iconOnly) + chrome.gap;
+    room.undoBare = (chrome.bare ?? iconOnly) + chrome.gap;
+    room.redoBare = room.undoBare;
     return room;
 }
 
 /**
- * The room every part but the movable buttons takes: Undo, Redo, Export, More, the Fields button of a
- * narrow report and the help's button as wide as `help`.
+ * The room every part but the movable buttons takes: Undo, Redo (with their icons alone where `bare`),
+ * Export, More, the Fields button of a narrow report and the help's button as wide as `help`.
  * @param {boolean} narrow
  * @param {Readonly<Record<string, number>>} room
  * @param {number} help
+ * @param {boolean} [bare]
  */
-const fixedRoom = (narrow, room, help) => (narrow ? room.fields : 0) + room.undo + room.redo + room.export + room.more + help;
+const fixedRoom = (narrow, room, help, bare = false) => (narrow ? room.fields : 0) + (bare ? room.undoBare + room.redoBare : room.undo + room.redo) + room.export + room.more + help;
 
 /**
  * Which entries of OVERFLOW_ORDER go into "More" in a toolbar `width` wide, whether the help's button
  * shows its "?" alone (`short`) and whether Undo and Redo show their icons alone (`bare`). The help's
  * button goes short first, where it does not fit with its text beside every other button; then the
  * buttons go as overflowHidden() says, beside the "?"; last, where every one of them is in More and
- * the rest still does not fit, Undo and Redo lose their texts.
+ * Undo, Redo, Export, More and the "?" still do not fit, Undo and Redo lose their texts: only where
+ * that makes them fit one line. Where it does not, the toolbar takes two lines with their texts.
  * @param {number} width  in the unit of `room`
  * @param {boolean} narrow  the report is narrow: the Fields button is there too
  * @param {ReadonlyArray<string>} present  the entries of OVERFLOW_ORDER this toolbar has
@@ -126,7 +133,7 @@ export function toolbarFit(width, narrow, present, room, help) {
     const short = help && fixedRoom(narrow, room, room.help) + all > width;
     const helpRoom = help ? (short ? room.helpShort : room.help) : 0;
     const hidden = overflowHidden(width, narrow, present, room, helpRoom);
-    const bare = hidden.length === order.length && fixedRoom(narrow, room, helpRoom) > width;
+    const bare = hidden.length === order.length && fixedRoom(narrow, room, helpRoom) > width && fixedRoom(narrow, room, helpRoom, true) <= width;
     return { hidden, short, bare };
 }
 

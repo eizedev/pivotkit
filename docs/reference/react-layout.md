@@ -28,9 +28,10 @@ over, and Views last.
 Only the buttons the room left cannot hold move. The first ones in the order go until the rest
 fits. Then each of them that the room left still holds comes back.
 When Undo, Redo, Export, "More" and "?" still do not fit one line with every movable button in
-"More", Undo and Redo show their icons alone, their names as `aria-label` and tooltip.
+"More", but would with Undo and Redo as icons, those show their icons alone, their names as
+`aria-label` and tooltip.
 The toolbar takes two lines only when its buttons, the name of a loaded view included, still do
-not fit one line. Undo and Redo then keep their icons alone. Export, More and "?" stay at its right end while one line holds them.
+not fit one line. Undo and Redo then keep their texts. Export, More and "?" stay at its right end while one line holds them.
 
 - The report measures each button's room with the texts of the report's labels, in the font the
   toolbar is drawn in (`toolbarRoom`). A shorter language keeps more buttons.

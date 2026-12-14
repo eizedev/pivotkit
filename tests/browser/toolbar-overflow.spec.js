@@ -5,7 +5,7 @@
 // the toolbar stays on one line while one line holds the rest, its last buttons at its right end; two
 // lines only where even with every button in More it does not fit (#1413). Before any button moves, the help's "How do I…?" shows its "?" alone,
 // and only when its text does not fit (#919); after every button moved, Undo and Redo show their icons
-// alone before the toolbar takes two lines (#1429). Table, Chart and their settings are on the result, not here (#580).
+// alone where that keeps the toolbar on one line (#1429). Table, Chart and their settings are on the result, not here (#580).
 import { expect, pinFont, test, textOf, toolbar } from "./fixtures.js";
 import { fileOf, pickThroughMenu } from "./import-helpers.js";
 
@@ -317,7 +317,7 @@ test("the mark of unsaved changes on More and the name never push the toolbar's 
     expect(checked, "widths with the name on one line").toBeGreaterThan(0);
 });
 
-test("Undo and Redo show their icons alone where one line holds the rest only so, before two lines; their names stay (#1429)", async ({ page }) => {
+test("Undo and Redo show their icons alone where one line holds the rest only so; on two lines they keep their texts; their names stay (#1429)", async ({ page }) => {
     test.slow();
     await openWide(page);
     // a step to undo: Undo is on and takes the focus
@@ -340,13 +340,12 @@ test("Undo and Redo show their icons alone where one line holds the rest only so
             expect(s.helpShort, `${where}: the help's "?" first`).toBe(true);
             // their texts would not fit in the room left (one px per part for rounding, as above)
             expect(s.free + s.bareWidth, `${where}: Undo and Redo's texts would fit`).toBeLessThan(full + 12);
-            if (s.oneLine) oneLineBare ??= width;
+            // and only where that keeps one line
+            expect(s.oneLine, `${where}: bare on two lines`).toBe(true);
+            oneLineBare ??= width;
         }
-        // two lines only once Undo and Redo show their icons alone
-        if (!s.oneLine) {
-            expect(s.bare[0], `${where}: two lines with Undo's text`).toBe(true);
-            twoLines ??= width;
-        }
+        // where all of it does not fit one line even so: two lines, with their texts
+        if (!s.oneLine) twoLines ??= width;
         // the button stays the same, so its focus does
         await expect(undo, `${where}: Undo keeps its focus`).toBeFocused();
     }
