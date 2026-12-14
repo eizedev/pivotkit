@@ -222,3 +222,29 @@ jobs:
     uses: ./.github/workflows/browser.yml
     with:
       full: ${{ needs.changes.outputs.full == 'true' }}
+
+  browser-done:
+    # the one browser check main's rules require: the browser jobs' names change with the matrix, and a
+    # pull request that skips them would leave a check on them waiting. It passes when the browser tests
+    # passed, or were not needed because only docs, Markdown or the Angular example changed. Anything
+    # else fails: a failed or cancelled browser run, or none because test or changes failed. always():
+    # a job skipped because a job it needs failed counts as passed for a required check
+    needs: [changes, browser-pr]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Browser tests passed or not needed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BROWSER: ${{ needs.changes.outputs.browser }}
+          TESTS: ${{ needs.browser-pr.result }}
+        run: |
+          if [ "$TESTS" = success ]; then
+            echo "The browser tests passed"
+          elif [ "$CHANGES" = success ] && [ "$BROWSER" = false ] && [ "$TESTS" = skipped ]; then
+            echo "Only docs, Markdown or the Angular example changed: no browser tests needed"
+          else
+            echo "::error::The browser tests did not pass: changes $CHANGES (browser tests needed: $BROWSER), browser tests $TESTS"
+            exit 1
+          fi
