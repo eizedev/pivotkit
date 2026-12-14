@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-14
+
 ### Added
 
 - The spacing and size tokens of pivotkit-react (`--pk-space-*`, the menus' widths and others) and
@@ -17,6 +19,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- Bundles pivotkit-core 0.15.1, pivotkit-react 0.18.0 and pivotkit-report 0.11.2.
 - **Show me** draws one strong ring per step; the ring of the control a menu opened from comes from
   the next step on, dashed and quieter (new tokens `--pk-guide-origin-mix` and
   `--pk-guide-origin-width`). See pivotkit-react's changelog
@@ -33,7 +36,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
 - The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
   pivotkit-react's changelog ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
-- A `file-name` that already ends with the extension of the format exported gets it once:
+- **Breaking:** a `file-name` that already ends with the extension of the format exported gets it once:
   `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - An error while the table or the chart renders shows a note with **Undo** and **Start over** in the

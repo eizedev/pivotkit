@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-14
+
 ### Added
 
 - Spacing and sizes are theme tokens, like colours and corners. A spacing scale of 11 steps,
@@ -29,6 +31,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.15.1` (was `^0.15.0`) and `pivotkit-report` `^0.11.2` (was `^0.11.1`).
 - **Show me** draws one strong ring per step, on the control to click now. The ring of the control
   a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and of less contrast,
   and never on the marked control. Before, the step that opens a menu drew two equal rings on the
@@ -60,10 +63,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
 - A host's test that finds Undo or Redo by its visible text may miss them at those widths. By their
   role and name it finds them.
-- A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
+- **Breaking:** a `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
   downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
-  the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
-  next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. It takes
+  `withoutOwnExtension` from pivotkit-core 0.15.1 ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - An error while the table or the chart renders no longer takes the whole report down. The result
   shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
   field list, the zones, the toolbar and the menus keep working. Any change of the view or the data

@@ -6,6 +6,13 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-14
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.15.1` (was `^0.15.0`), `pivotkit-node` `^0.6.2` (was `^0.6.1`),
+  `pivotkit-report` `^0.11.2` (was `^0.11.1`) and `pivotkit-xlsx` `^0.12.1` (was `^0.12.0`).
+
 ## [0.11.1] - 2026-12-14
 
 ### Changed

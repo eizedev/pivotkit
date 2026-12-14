@@ -6,11 +6,13 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-14
+
 ### Changed
 
 - The rule that keeps a format's extension from being added twice to a report's name comes from
-  pivotkit-core, shared with pivotkit-react. Nothing changes in what it gives. Depends on the next
-  `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+  pivotkit-core, shared with pivotkit-react. Nothing changes in what it gives. Depends on `pivotkit-core`
+  `^0.15.1` (was `^0.15.0`) for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.11.1] - 2026-12-14
 

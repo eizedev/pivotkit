@@ -6,6 +6,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-14
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.11.2` (was `^0.11.1`) and `pivotkit-server` `^0.11.2` (was `^0.11.1`).
+
 ## [0.11.1] - 2026-12-14
 
 ### Changed

@@ -6,6 +6,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-14
+
 ### Added
 
 - `withoutOwnExtension(name, extension)` gives a name without the extension of the format a file is

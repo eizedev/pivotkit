@@ -6,6 +6,12 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.15.1` (was `^0.15.0`).
+
 ## [0.12.0] - 2026-12-13
 
 ### Changed
