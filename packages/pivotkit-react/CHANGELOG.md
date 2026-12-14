@@ -6,6 +6,23 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Spacing and sizes are theme tokens, like colours and corners. A spacing scale of 11 steps,
+  `--pk-space-1` (2 px) to `--pk-space-16` (32 px), sets every padding, gap, margin and offset of the stylesheet. Named
+  size tokens set the menus' widths (`--pk-menu-min-w`, `--pk-menu-max-w`, `--pk-chip-menu-w` and
+  others), heavier lines (`--pk-stroke`, `--pk-stroke-thick`) and the report's least heights
+  (`--pk-min-h`, `--pk-result-least`). A host that wants a denser or roomier report sets tokens
+  instead of overriding selectors. Every default keeps today's value, so nothing looks different.
+  The zones' tokens (`--pk-shelf-gap`, `--pk-chip-gap`, `--pk-section-pad` and the others) keep
+  their names and now default to a step of the scale. The chart's tooltip takes its gaps from the
+  scale too. [Theming](https://pivotkit.eize.dev/reference/theming/#sizes-and-motion) lists
+  them all, and the few sizes that stay fixed, such as the chart's layout on its canvas
+  ([#1424](https://github.com/eizedev/pivotkit/issues/1424)).
+- `--pk-tab-mark-color` sets the colour of the line on top of the tab shown (Table, Chart), apart
+  from `--pk-accent`. It defaults to `--pk-accent`
+  ([#618](https://github.com/eizedev/pivotkit/issues/618)).
+
 ### Changed
 
 - **Show me** draws one strong ring per step, on the control to click now. The ring of the control
@@ -22,6 +39,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A control **Show me** marks shows the keyboard focus: the focus ring inside the guide's ring, a
   double outline in forced colours. Before, the guide's ring looked the same with and without the
   focus (WCAG 2.4.7) ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+- A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
+  downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
+  next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 

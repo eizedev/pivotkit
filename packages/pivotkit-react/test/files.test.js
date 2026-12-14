@@ -1,7 +1,7 @@
 // Files the report writes (files.js): a safe file name, and a data: URL as a Blob.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dataUrlToBlob, safeFileName } from "../src/files.js";
+import { dataUrlToBlob, fileNameWith, safeFileName } from "../src/files.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
 
 test("file names: no path, no reserved characters or names", () => {
@@ -25,6 +25,15 @@ test("file names: no path, no reserved characters or names", () => {
     assert.equal(safeFileName(""), "pivot");
     assert.equal(safeFileName(42), "pivot");
     assert.equal(safeFileName("x".repeat(300)).length, 120);
+});
+
+test("a file's name gets its format's extension once, in any case of the name (#1420)", () => {
+    assert.equal(fileNameWith("sales", "csv"), "sales.csv");
+    assert.equal(fileNameWith("sales.csv", "csv"), "sales.csv");
+    assert.equal(fileNameWith("SALES.CSV", "csv"), "SALES.csv");
+    // another format's extension is part of the name
+    assert.equal(fileNameWith("sales.csv", "xlsx"), "sales.csv.xlsx");
+    assert.equal(fileNameWith("csv", "csv"), "csv.csv");
 });
 
 test("a data: URL becomes a Blob without fetch()", async () => {

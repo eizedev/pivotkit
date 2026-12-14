@@ -178,7 +178,7 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
 ## Theming { #theming }
 
 - Light and dark, following the page or the system.
-- Developers: `--pk-*` CSS custom properties for colours, fonts, weights, sizes, corners and chart
+- Developers: `--pk-*` CSS custom properties for colours, fonts, weights, spacing, sizes, corners and chart
   colours. The chart, the HTML report, print and the Excel export take the same tokens, inside a
   shadow root too ([theming](reference/theming.md)).
 

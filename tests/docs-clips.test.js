@@ -3,7 +3,11 @@
 // - The build rewrites a <source src> as a link relative to the Markdown file, but leaves `poster` as it
 //   is. The page is served one folder deeper (fields.md is use/fields/), so the poster takes one "../" more.
 // - A clip plays only when asked: controls, no autoplay (WCAG 2.2.2), muted, nothing loaded before.
-// - A caption says in words what the clip shows (WCAG 1.2.1), and the video names it as its description.
+// - A caption names the clip, and the video names it as its description. The words for what the clip
+//   shows (WCAG 1.2.1) are in the caption, or, where they would take several lines, in a closed
+//   <details> right below it, which the video names with aria-details: a closed <details> keeps its
+//   text out of aria-describedby (Chromium reads only its summary), while aria-details points a screen
+//   reader to it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -39,6 +43,11 @@ for (const { page, figure, name } of clips()) {
         const caption = figure.match(/<figcaption\b[^>]*\bid="([^"]+)"[^>]*>([^<]+)<\/figcaption>/);
         assert.ok(caption, "a <figcaption> with an id says what the clip shows");
         assert.equal(attr(video, "aria-describedby"), caption[1], "the video names its caption as its description");
+        const details = attr(video, "aria-details");
+        if (details !== undefined) {
+            const block = readFileSync(page, "utf8").match(new RegExp(`<details\\b[^>]*\\bid="${details}"[^>]*>\\s*<summary>[^<]+</summary>\\s*\\S`));
+            assert.ok(block, `aria-details="${details}" names a <details> on the page with a <summary> and the steps in it`);
+        }
     });
 
     test(`a clip's files exist where the built page looks for them: ${name}`, () => {

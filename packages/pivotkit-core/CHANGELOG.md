@@ -6,6 +6,13 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- `withoutOwnExtension(name, extension)` gives a name without the extension of the format a file is
+  written in, when it ends with it: `sales.csv` as CSV is `sales`, as Excel it stays `sales.csv`. A
+  front end that adds the extension then writes it once. pivotkit-report and pivotkit-react use it
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+
 ## [0.15.0] - 2026-12-13
 
 ### Added

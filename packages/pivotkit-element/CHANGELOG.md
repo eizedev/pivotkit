@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The spacing and size tokens of pivotkit-react (`--pk-space-*`, the menus' widths and others) and
+  `--pk-tab-mark-color` work on `<pivot-report>` too. See pivotkit-react's changelog
+  ([#1424](https://github.com/eizedev/pivotkit/issues/1424), [#618](https://github.com/eizedev/pivotkit/issues/618)).
+
 ### Changed
 
 - **Show me** draws one strong ring per step; the ring of the control a menu opened from comes from
@@ -17,6 +23,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - A control **Show me** marks shows the keyboard focus inside its ring. See pivotkit-react's
   changelog ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+- A `file-name` that already ends with the extension of the format exported gets it once:
+  `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 
 ## [0.17.1] - 2026-12-14
 
