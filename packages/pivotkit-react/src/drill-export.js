@@ -9,7 +9,7 @@
 
 import { decodeRow } from "./drill.js";
 import { pickColumns } from "./export-scope.js";
-import { safeFileName } from "./files.js";
+import { fileNameWith, safeFileName } from "./files.js";
 import { fill, messageOf, plural } from "./labels.js";
 import { XLSX_TYPE, copyOut, deliver, exportersNow, loadExporters } from "./export-run.js";
 
@@ -66,7 +66,7 @@ export async function exportDrill(kind, { drill, encoded, labels, columns, onExp
             const text = json
                 ? JSON.stringify(Array.from(drill.indices, (i) => (columns ? pick(decodeRow(encoded, i), shown) : decodeRow(encoded, i))), null, 2)
                 : m.toTsv([shown.map((c) => c.label ?? c.name), ...drill.rows.map((row) => picked.map((c) => row[c]))]);
-            const done = await copyOut(text, { kind, fileName: `${base}.${json ? "json" : "tsv"}`, type: json ? "application/json" : "text/tab-separated-values", container: root, onExport, rows: part });
+            const done = await copyOut(text, { kind, fileName: fileNameWith(base, json ? "json" : "tsv"), type: json ? "application/json" : "text/tab-separated-values", container: root, onExport, rows: part });
             if (done !== "kept") {
                 announce(done === "copied" ? fill(json ? labels.drillCopiedJson : labels.drillCopied, { rows }) : labels.toastCopyBlocked, done === "copied" ? undefined : { tone: "error" });
             }
@@ -76,7 +76,7 @@ export async function exportDrill(kind, { drill, encoded, labels, columns, onExp
         // the headers as the panel shows them, yes/no in the report's words
         const fields = Object.fromEntries(shown.map((c) => [c.name, c.label ?? c.name]));
         const options = { locale, formats: drill.formats, columns: shown.map((c) => c.name), labels: { fields, true: labels.core.true, false: labels.core.false } };
-        const file = `${base}.${xlsx ? "xlsx" : "csv"}`;
+        const file = fileNameWith(base, xlsx ? "xlsx" : "csv");
         const bytes = xlsx ? m.rowsToXlsx(encoded, drill.indices, { ...options, sheetName: drill.name }) : m.rowsToCsvBytes(encoded, drill.indices, options);
         const blob = new Blob([/** @type {BlobPart} */ (bytes)], { type: xlsx ? XLSX_TYPE : "text/csv;charset=utf-8" });
         if (deliver(blob, { kind, fileName: file, doc: root?.ownerDocument, onExport, rows: part })) {

@@ -1,5 +1,6 @@
 ---
 title: Overview
+page_title: "pivotkit: pivot tables for React, web components and AI"
 hide:
   - navigation
   - toc

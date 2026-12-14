@@ -8,6 +8,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A `fileName` that already ends with the extension of the format exported gets it once: `sales.csv`
+  downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. Depends on the
+  next `pivotkit-core` for it ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
 - An error while the table or the chart renders no longer takes the whole report down. The result
   shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
   field list, the zones, the toolbar and the menus keep working. Any change of the view or the data

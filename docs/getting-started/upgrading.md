@@ -127,6 +127,8 @@ These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
+| A `fileName` that ends with the format's extension gets it once: `fileName="sales.csv"` downloads `sales.csv` from CSV (0.17.1: `sales.csv.csv`) and `sales.csv.xlsx` from Excel ([#1420](https://github.com/eizedev/pivotkit/issues/1420)) | your tests, scripts or `onExport` expect the doubled name | match the new name |
+| pivotkit-react needs the next pivotkit-core: its exports import `withoutOwnExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map the next pivotkit-core together with the next pivotkit-react |
 | A result that fails to show says so in its place, with **Undo** and **Start over**: two new texts, `resultFailed` ("This result could not be shown.") and `resultFailedHint` | your `labels` give a language of your own | translate the two new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
 
 ### From 0.17.0 to 0.17.1 { #from-0-17-0 }
