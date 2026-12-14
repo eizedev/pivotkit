@@ -116,7 +116,7 @@ size through the element.
 | `--pk-zone-border` | The frame of each zone at rest. While something is dragged it turns into the dashed `--pk-drop-border` | `var(--pk-border-strong)` | `var(--pk-border-strong)` |
 | `--pk-chip-gap`<br>`--pk-chip-h` | The room between chips and between a shelf's title and its chips; a chip's height, also the least height of a shelf's title row | `var(--pk-space-3)` (6 px)<br>`2.2em` | as light |
 | `--pk-add-gap`<br>`--pk-add-hover` | "+ Add" in each zone: its distance from the zone's title and "i"; its background on hover and while its menu is open (its text is `--pk-accent`) | `var(--pk-space-6)` (12 px)<br>`var(--pk-accent-soft)` | as light |
-| `--pk-tab-mark` | The line in `--pk-accent` on top of the tab shown (Table, Chart) | `3px` | as light |
+| `--pk-tab-mark`<br>`--pk-tab-mark-color` | The line on top of the tab shown (Table, Chart): its height and its colour | `3px`<br>`var(--pk-accent)` | as light |
 | `--pk-tab-bg`<br>`--pk-tab-text` | A tab not shown (Table, Chart): its background and its text. On hover the text is `--pk-text` | `transparent`<br>`var(--pk-muted)` | as light |
 | `--pk-tab-selected-bg`<br>`--pk-tab-selected-text` | The tab shown: its background and its text | `var(--pk-surface)`<br>`var(--pk-accent)` | as light |
 | `--pk-icon-button-text`<br>`--pk-icon-button-hover-bg` | A button that shows only its icon: a field's menu, Close, the field list's fold. Its icon's colour; its background on hover and while its menu is open (its icon is `--pk-text` then) | `var(--pk-muted)`<br>`var(--pk-surface-3)` | as light |

@@ -138,8 +138,9 @@
     --pk-chip-h: 2.2em;
     --pk-add-gap: var(--pk-space-6);
     --pk-add-hover: var(--pk-accent-soft);
-    /* the line on top of the tab shown (Table, Chart) */
+    /* the line on top of the tab shown (Table, Chart): its height and its colour */
     --pk-tab-mark: 3px;
+    --pk-tab-mark-color: var(--pk-accent);
     /* the tabs Table and Chart: background and text of a tab not shown, and of the tab shown */
     --pk-tab-bg: transparent;
     --pk-tab-text: var(--pk-muted);
@@ -2923,7 +2924,7 @@
     left: -1px;
     height: var(--pk-tab-mark);
     border-radius: var(--pk-radius-xs) var(--pk-radius-xs) 0 0;
-    background: var(--pk-accent);
+    background: var(--pk-tab-mark-color);
     content: "";
 }
 

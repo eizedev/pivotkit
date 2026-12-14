@@ -19,6 +19,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   scale too. [Theming](https://pivotkit.eize.dev/reference/theming/#sizes-and-motion) lists
   them all, and the few sizes that stay fixed, such as the chart's layout on its canvas
   ([#1424](https://github.com/eizedev/pivotkit/issues/1424)).
+- `--pk-tab-mark-color` sets the colour of the line on top of the tab shown (Table, Chart), apart
+  from `--pk-accent`. It defaults to `--pk-accent`
+  ([#618](https://github.com/eizedev/pivotkit/issues/618)).
 
 ## [0.17.1] - 2026-12-14
 
