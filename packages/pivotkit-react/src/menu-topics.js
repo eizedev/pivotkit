@@ -32,10 +32,11 @@ import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind
  *   hint?: string, icon?: string, closes?: boolean, checkbox?: boolean, disabled?: boolean, reason?: string, info?: string,
  *   keywords?: string, open?: string, dialog?: boolean, backTo?: string, actions?: Array<Choice & { label: string }>, current?: boolean, testId?: string, label?: string,
  *   color?: { id: string, value: string, shown?: string, label: string, pick: (color: string) => void },
- *   tags?: Array<{ icon: string, text: string }>, className?: string, note?: string, scale?: string[] }} Choice
+ *   tags?: Array<{ icon: string, text: string }>, className?: string, note?: string, noteInName?: boolean, scale?: string[] }} Choice
  * `tags`: small marks after the text (the zones a field is in), hidden from assistive technology;
  * `scale`: the colours of a colour scale, low to high, drawn as a strip after the text;
- * `note`: a line under the text that says what choosing it does, read with it; `className`: the
+ * `note`: a line under the text that says what choosing it does, read with it (`noteInName`: as part of
+ * its name, where it tells entries of the same text apart: a saved view's sheet); `className`: the
  * item's own class (a field's type).
  */
 

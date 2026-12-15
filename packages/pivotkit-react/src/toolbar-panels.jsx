@@ -626,6 +626,15 @@ function shareNote(share, labels) {
 }
 
 /**
+ * The line under a saved view's name that names its sheet: while a workbook's sheet is shown, for a view
+ * made on a sheet (two views of a name can be kept, one per sheet; one of another sheet reads that sheet
+ * when opened). The sheet tells such views apart, so it is part of the entry's name (#1466).
+ * @param {{ sheet?: string | null }} view  @param {string | null | undefined} shown  the sheet shown now
+ * @param {any} labels
+ */
+const sheetLine = (view, shown, labels) => (view.sheet && shown ? { note: fill(labels.viewSheet, { sheet: view.sheet }), noteInName: true } : {});
+
+/**
  * The Views menu in levels: what persists, as one list to scan in groups - "This view" (Save the
  * loaded view under its name, or why not; Save as…), "Shared views" (the host's, for everyone) and
  * "My views" (the user's own: the host's or the browser store's), each shown only when it has entries
@@ -669,9 +678,7 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
             id,
             testId: `saved-view-${t.name}`,
             text: t.name,
-            // while a workbook's sheet is shown, a view made on a sheet says which (two views of a
-            // name can be kept, one per sheet; one of another sheet reads that sheet when opened)
-            hint: t.sheet && actions.sheet ? fill(labels.viewSheet, { sheet: t.sheet }) : undefined,
+            ...sheetLine(t, actions.sheet, labels),
             icon: "bookmark",
             current: isLoadedEntry(t, actions.loaded),
             closes: true,

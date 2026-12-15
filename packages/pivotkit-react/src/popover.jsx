@@ -503,10 +503,11 @@ export function OptionLine({ id, describes = true, testId, children }) {
 
 /**
  * An option's second line: its reason while it is disabled, else its hint; and whether a screen reader
- * reads it as the option's description (a reason always, a hint unless `hintInName`).
+ * reads it as the option's description (a reason always, a hint unless `hintInName`). Option and
+ * levels.jsx's MenuItem (its `note` as the hint) share it.
  * @param {{ hint?: React.ReactNode, hintInName: boolean, reason?: React.ReactNode, disabled?: boolean }} option
  */
-function secondLineOf({ hint, hintInName, reason, disabled }) {
+export function secondLineOf({ hint, hintInName, reason, disabled }) {
     if (disabled && reason) {
         return { second: reason, describes: true };
     }

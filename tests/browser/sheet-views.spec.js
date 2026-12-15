@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { toViewFile } from "pivotkit-core";
-import { chips, drag, expect, tableRows, test, toolbar } from "./fixtures.js";
+import { animationsSettled, chips, drag, expect, tableRows, test, toolbar } from "./fixtures.js";
 import { SHEET_BOOKS, makeXlsx } from "../../packages/pivotkit-xlsx/test/make-xlsx.js";
 import { fieldNames, fileOf, pickThroughMenu } from "./import-helpers.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
@@ -119,6 +119,34 @@ test("sheets with the same columns: a view of the same name on each sheet is kep
     await page.getByTestId("undo").click();
     await expect(page.getByTestId("source-line")).toHaveText("months.xlsx, sheet “Jan”, only in this browser");
     await expect.poll(async () => (await tableRows(page)).sort()).toEqual([["Grand Total", "3"], ["North", "1"], ["South", "2"]]);
+});
+
+test("a saved view's sheet stands on a line under its name, also with a long name in a phone-wide menu, and is part of its name (#1466)", async ({ page }) => {
+    await page.goto("?data=sales&import");
+    await expect(page.getByTestId("pivot-table")).toBeVisible();
+    await load(page, quarters, "Q3");
+    const name = "Products of the third quarter by revenue";
+    await saveView(page, "Product", "Revenue", name);
+    await page.setViewportSize({ width: 375, height: 760 });
+    await toolbar(page, "views");
+    const entry = page.getByTestId(`saved-view-${name}`);
+    await expect(entry).toContainText("Sheet “Q3”");
+    await animationsSettled(page);
+    // the boxes of the name's text and of the sheet's: apart, the sheet below the name
+    const boxes = await entry.evaluate((el, sheet) => {
+        const text = [...el.querySelectorAll("*")].find((e) => e.textContent === sheet);
+        const node = [...el.querySelectorAll(".pk-option-text")].flatMap((e) => [...e.childNodes]).find((n) => n.nodeType === Node.TEXT_NODE);
+        const range = document.createRange();
+        range.selectNodeContents(/** @type {Node} */ (node));
+        const box = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+        return { name: box(range.getBoundingClientRect()), sheet: box(text.getBoundingClientRect()), item: box(el.getBoundingClientRect()) };
+    }, "Sheet “Q3”");
+    const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+    expect(apart(boxes.name, boxes.sheet), JSON.stringify(boxes)).toBe(true);
+    expect(boxes.sheet.top).toBeGreaterThanOrEqual(boxes.name.bottom);
+    expect(boxes.name.right).toBeLessThanOrEqual(boxes.item.right);
+    // two views of a name, one per sheet, differ by their sheet: a screen reader hears it with the name
+    await expect(entry).toHaveAccessibleName(`${name} Sheet “Q3”`);
 });
 
 test("a view whose sheet the workbook no longer has says so in plain words and keeps the sheet shown", async ({ page }) => {
