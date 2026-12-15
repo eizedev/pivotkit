@@ -482,6 +482,5 @@ export const de = {
     toastLinkTooLong: "Diese Ansicht ist zu groß für einen Link. Stattdessen „Ansicht herunterladen“ verwenden.",
     resultFailedHint: "Felder und Menüs funktionieren weiter. Den letzten Schritt rückgängig machen oder neu beginnen.",
     resultFailedHintUndo: "Felder und Menüs funktionieren weiter. Den letzten Schritt rückgängig machen.",
-    resultFailedHintStartOver: "Felder und Menüs funktionieren weiter. Oder neu beginnen.",
     resultFailedHintNone: "Felder und Menüs funktionieren weiter."
 };

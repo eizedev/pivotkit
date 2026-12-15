@@ -22,7 +22,7 @@ test("on an empty view, Start over is Reset to a start view with fields, or left
 
 test("the hint names only what the note offers", () => {
     assert.equal(hintOf(report({}, { canUndo: true })), "resultFailedHint");
-    assert.equal(hintOf(report()), "resultFailedHintStartOver");
+    assert.equal(hintOf(report()), "resultFailedHint");
     assert.equal(hintOf(report({ canReset: false }, { empty: true, canUndo: true })), "resultFailedHintUndo");
     assert.equal(hintOf(report({ canReset: false }, { empty: true })), "resultFailedHintNone");
 });

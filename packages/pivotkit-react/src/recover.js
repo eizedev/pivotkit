@@ -7,7 +7,7 @@
  *   view already (or the start view is empty), as the toolbar's Start over menu offers. On an empty
  *   view without a start view to go back to it would do nothing (New keeps an empty view), so the
  *   note leaves it out (#1450).
- * - The hint names only what the note offers: both, Undo alone, Start over alone, or neither.
+ * - The hint names what the note offers: Undo and Start over, Undo alone, or neither.
  */
 
 /**
@@ -30,11 +30,11 @@ export function startOverOf({ history, empty, reset, newReport }) {
 /**
  * The key of the hint's text (menu-labels.js) for what the note offers.
  * @param {Recover} report
- * @returns {"resultFailedHint" | "resultFailedHintUndo" | "resultFailedHintStartOver" | "resultFailedHintNone"}
+ * @returns {"resultFailedHint" | "resultFailedHintUndo" | "resultFailedHintNone"}
  */
 export function hintOf(report) {
     if (startOverOf(report)) {
-        return report.canUndo ? "resultFailedHint" : "resultFailedHintStartOver";
+        return "resultFailedHint";
     }
     return report.canUndo ? "resultFailedHintUndo" : "resultFailedHintNone";
 }

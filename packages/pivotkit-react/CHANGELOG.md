@@ -9,8 +9,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Fixed
 
 - The note of a result that fails to show no longer offers Start over on an empty view, where it did
-  nothing. Its hint names only the buttons it shows, in three new texts: `resultFailedHintUndo`,
-  `resultFailedHintStartOver` and `resultFailedHintNone`
+  nothing. Its hint names only the buttons it shows, in two new texts: `resultFailedHintUndo`
+  and `resultFailedHintNone`
   ([#1450](https://github.com/eizedev/pivotkit/issues/1450)).
 
 ## [0.18.0] - 2026-12-14

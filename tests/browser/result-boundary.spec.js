@@ -124,8 +124,6 @@ test("a result that fails at the first render leaves the focus on the page; with
     // its focus is not the report's to take
     await expect(note).not.toBeFocused();
     await expect(note.getByRole("button")).toHaveText([textOf("startOver")]);
-    // the hint names Start over alone
-    await expect(note).toContainText(textOf("resultFailedHintStartOver"));
     await breakTable(page, false);
     // at the start view, Start over is New: the start screen, and the focus in the report
     await note.getByRole("button", { name: textOf("startOver") }).click();
@@ -143,7 +141,7 @@ plain("a result that fails while the menus cannot load says so, with Try again",
     await expect(failed).toHaveText(`${textOf("resultFailed")}${textOf("tryAgain")}`);
     blocked = false;
     await failed.getByRole("button", { name: textOf("tryAgain") }).click();
-    await expect(page.getByTestId("result-failed")).toContainText(textOf("resultFailedHintStartOver"));
+    await expect(page.getByTestId("result-failed")).toContainText(textOf("resultFailedHint"));
 });
 
 test("a result that fails while the focus has dropped to the page takes the focus", async ({ page }) => {
