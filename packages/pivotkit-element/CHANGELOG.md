@@ -6,8 +6,18 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-15
+
+### Changed
+
+- Bundles pivotkit-core 0.15.1, pivotkit-react 0.18.1 and pivotkit-report 0.11.2.
+
 ### Fixed
 
+- The note of a result that fails to show offers **Undo** and **Start over** only where each does
+  something, and its hint names only the buttons it shows: three new texts for `labels`,
+  `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone`. See pivotkit-react's
+  changelog ([#1450](https://github.com/eizedev/pivotkit/issues/1450)).
 - A disabled option outside a menu (an export format, a chart type) keeps its keyboard focus, so its
   reason is reached, and the chart's images say whether the chart loads or failed to load. See
   pivotkit-react ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
@@ -1024,7 +1034,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.1...HEAD
+[0.18.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.0...pivotkit-element@0.18.1
 [0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.1...pivotkit-element@0.18.0
 [0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.0...pivotkit-element@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.17.0

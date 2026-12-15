@@ -121,6 +121,16 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### From 0.18.0 to 0.18.1 { #from-0-18-0 }
+
+A patch release of pivotkit-react and pivotkit-element. The other packages stay. The table lists the
+changes that need an action. The packages' changelogs list the fixes.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| The note of a failed result offers **Undo** and **Start over**, each only where it does something, and its hint names only the buttons shown: three new texts, `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone` ([#1450](https://github.com/eizedev/pivotkit/issues/1450)) | your `labels` give a language of your own, or override `resultFailedHint` | translate or override the three new ones too, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
+| A disabled option outside a menu, such as **PNG** in Export without a chart or a chart type that does not fit, has `aria-disabled="true"` and the class `pk-disabled` in place of the `disabled` attribute, so it keeps the keyboard focus ([#1117](https://github.com/eizedev/pivotkit/issues/1117)) | your tests or styles find such an option (`.pk-option`, `[data-pk-option]`) by `disabled` or `:disabled` | match `[aria-disabled="true"]` or `.pk-disabled`; Playwright's `toBeDisabled()` covers both |
+
 ### From 0.17 to 0.18 { #from-0-17 }
 
 pivotkit-react and pivotkit-element move from 0.17 to 0.18. The other packages are patch releases:
@@ -134,7 +144,6 @@ action. The packages' changelogs list the others.
 | pivotkit-react 0.18.0 needs pivotkit-core 0.15.1: its exports import `withoutOwnExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.15.1 together with pivotkit-react 0.18.0 |
 | pivotkit-server 0.11.2 takes pivotkit-element 0.18.0 for the [viewer page](../reference/records.md#records-viewer), so npm does not keep pivotkit-element 0.17 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.11.2 pivotkit-element@0.18.0` |
 | A result that fails to show says so in its place, with **Undo** and **Start over**: two new texts, `resultFailed` ("This result could not be shown.") and `resultFailedHint` | your `labels` give a language of your own | translate the two new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
-| 0.18.1: the note of a failed result offers **Undo** and **Start over**, each only where it does something, and its hint names only the buttons shown: three new texts, `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone` ([#1450](https://github.com/eizedev/pivotkit/issues/1450)) | your `labels` give a language of your own, or override `resultFailedHint` | translate or override the three new ones too, or they read in the locale's built-in language |
 | An error while the table or the chart renders stays inside the report: it shows the note in the result's place, and an error boundary of yours around the report no longer sees it. React logs the error in the console ([#853](https://github.com/eizedev/pivotkit/issues/853)) | your error boundary or monitoring reports errors of the report | read them from the console, or from your monitoring's console capture |
 | At widths where the toolbar fits one line only with Undo and Redo as icons, they show their icons alone; their names stay as tooltip and accessible name ([#1429](https://github.com/eizedev/pivotkit/issues/1429)) | your tests find Undo or Redo by their visible text | find them by role and name: `getByRole("button", { name: "Undo" })` |
 

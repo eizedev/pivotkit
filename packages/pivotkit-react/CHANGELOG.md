@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-15
+
 ### Fixed
 
 - The note of a result that fails to show no longer offers Start over on an empty view, where it did
@@ -2141,7 +2143,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.18.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.18.1...HEAD
+[0.18.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.18.0...pivotkit-react@0.18.1
 [0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.1...pivotkit-react@0.18.0
 [0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.0...pivotkit-react@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.17.0
