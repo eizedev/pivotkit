@@ -329,7 +329,8 @@ entry is disabled, a short line under it says why:
 - Column subtotals need two or more in Columns.
 - Every total needs a value. A disabled total shows no tick.
 - Expand all and Collapse all.
-- The chart image: "Switch to Chart first."
+- The chart image: "Switch to Chart first.", "Loading chart…" or "The chart could not be loaded."
+  ([greyed-out entries](../use/behaviour.md#greyed-out-buttons-and-entries)).
 - A pie's Labels, while value labels are off.
 
 ### The help { #help }

@@ -123,8 +123,10 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ### From 0.18.0 to 0.18.1 { #from-0-18-0 }
 
-A patch release of pivotkit-react and pivotkit-element. The other packages stay. The table lists the
-changes that need an action. The packages' changelogs list the fixes.
+A patch release of pivotkit-react and pivotkit-element. The other packages stay. pivotkit-server
+0.11.2 takes pivotkit-element 0.18.1 too: its peer range admits every 0.18 patch. So with
+pivotkit-server, update pivotkit-element alone. The table lists the changes that need an action. The packages'
+changelogs list the fixes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |

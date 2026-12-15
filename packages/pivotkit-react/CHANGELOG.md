@@ -12,8 +12,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 - The note of a result that fails to show no longer offers Start over on an empty view, where it did
   nothing. Its hint names only the buttons it shows, in three new texts: `resultFailedHintUndo`,
-  `resultFailedHintStartOver` and `resultFailedHintNone`. The toolbar's Start over takes the same
-  rule from one place
+  `resultFailedHintStartOver` and `resultFailedHintNone`
   ([#1450](https://github.com/eizedev/pivotkit/issues/1450)).
 - A disabled option outside a menu, such as **PNG** in Export without a chart or **Bars and lines**
   with one value, keeps its keyboard focus, as menu entries do. So the arrow keys and a screen
