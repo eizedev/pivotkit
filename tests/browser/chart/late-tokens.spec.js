@@ -1,6 +1,7 @@
 // A host's --pk-* tokens that change after the chart's first draw, without a theme switch (#1000): a
 // stylesheet that loads late, a <style> added later or written into (a CSS-in-JS library), in the page
-// and in a shadow root. The chart draws again in the new tokens, as a fresh render with them draws it.
+// and in a shadow root, and a class or style attribute set above the report (#956). The chart draws
+// again in the new tokens, as a fresh render with them draws it.
 import { expect, test } from "../fixtures.js";
 import { chartOf, inChart, mountReport, ROWS, VIEW } from "./report.js";
 
@@ -31,6 +32,22 @@ async function expectRedrawn(page, chartEl) {
     expect(late.axisText).toBe("#6b1d1d");
     await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
     expect(late).toEqual(await drawnColours(await chartOf(page, "late-report", "bar")));
+}
+
+/** Waits `n` frames in the page: what the chart compares in the next frame is compared by then. */
+const frames = (page, n = 2) =>
+    page.evaluate(async (n) => {
+        for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done));
+    }, n);
+
+/** Adds the host's rule for `html.brand` and waits past its own load: until the class is set it changes nothing. */
+async function addBrandRule(page) {
+    await page.evaluate((css) => {
+        const style = document.createElement("style");
+        style.textContent = css.replace(".pk-root", "html.brand .pk-root");
+        document.head.append(style);
+    }, LATE);
+    await frames(page);
 }
 
 test("a stylesheet that loads after the first draw: the chart draws again in its tokens", async ({ page }) => {
@@ -129,4 +146,65 @@ test("a stylesheet removed after the first draw (it fires no load): the chart dr
     const after = await drawnColours(chartEl);
     await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
     expect(after).toEqual(await drawnColours(await chartOf(page, "late-report", "bar")));
+});
+
+test("a class set on <html> after the first draw, as many hosts switch their theme: the chart draws again in its tokens", async ({ page }) => {
+    const chartEl = await firstDraw(page);
+    await addBrandRule(page);
+    await page.evaluate(() => document.documentElement.classList.add("brand"));
+    await expectRedrawn(page, chartEl);
+});
+
+test("a class above the report that changes no token: the chart keeps its drawing", async ({ page }) => {
+    const chartEl = await firstDraw(page);
+    await addBrandRule(page);
+    // counts the chart's draws from here on
+    await inChart(chartEl, (chart) => {
+        const set = chart.setOption;
+        window.__draws = 0;
+        chart.setOption = function (...args) {
+            window.__draws++;
+            return set.apply(this, args);
+        };
+    });
+    await page.evaluate(() => document.documentElement.classList.add("unrelated"));
+    await page.evaluate(() => document.body.style.setProperty("--unrelated", "1"));
+    await frames(page);
+    expect(await page.evaluate(() => window.__draws)).toBe(0);
+    // the counter sees a draw: the class that does change a token draws
+    await page.evaluate(() => document.documentElement.classList.add("brand"));
+    await expect.poll(() => page.evaluate(() => window.__draws)).toBeGreaterThan(0);
+});
+
+test("a host's variable set in the style attribute of an element above the report: the chart draws again in it", async ({ page }) => {
+    await page.goto("pages/host.html");
+    // the host's tokens read its own variable, which its theme switch sets on <body>
+    await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = ".pk-root { --pk-chart-1: var(--brand, #2e8b57); }";
+        document.head.append(style);
+    });
+    await mountReport(page, { id: "late-report", rows: ROWS, view: { ...VIEW, chart: { type: "bar" } }, theme: "light", height: 480 });
+    const chartEl = await chartOf(page, "late-report", "bar");
+    expect((await drawnColours(chartEl)).palette[0]).toBe("#2e8b57");
+    await page.evaluate(() => document.body.style.setProperty("--brand", "#8a2be2"));
+    await expect.poll(async () => (await drawnColours(chartEl)).palette[0]).toBe("#8a2be2");
+});
+
+test("inside a shadow root: a class set on its host draws the chart again", async ({ page }) => {
+    await page.goto("pages/shadow.html");
+    await page.getByRole("tab", { name: "Chart" }).click();
+    const palette = async () => (await page.evaluate(() => window.__chartOption()))?.palette?.[0] ?? null;
+    await expect.poll(palette).not.toBeNull();
+    expect(await palette()).not.toBe("#8a2be2");
+    // the host's rule comes first and changes nothing
+    await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = ":host(.brand) .pk-root { --pk-chart-1: #8a2be2; }";
+        document.getElementById("shadow-host").shadowRoot.append(style);
+    });
+    await frames(page);
+    expect(await palette()).not.toBe("#8a2be2");
+    await page.evaluate(() => document.getElementById("shadow-host").classList.add("brand"));
+    await expect.poll(palette).toBe("#8a2be2");
 });

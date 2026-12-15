@@ -275,6 +275,7 @@ export const de = {
     menuFailed: "Dieses Menü konnte nicht geladen werden.",
     chartFailed: "Das Diagramm konnte nicht geladen werden.",
     tryAgain: "Erneut versuchen",
+    resultFailed: "Dieses Ergebnis konnte nicht angezeigt werden.",
     axisEvery: "Jede {n}. Beschriftung wird gezeigt; auf einen Balken oder Punkt zeigen, um seinen Namen zu sehen.",
     clearText: "Leeren",
     toastViewLoaded: "Ansicht geladen",

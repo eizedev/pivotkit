@@ -6,6 +6,12 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.15.1` (was `^0.15.0`).
+
 ## [0.12.0] - 2026-12-13
 
 ### Changed
@@ -187,7 +193,8 @@ First release.
   worker is started and a strict Content-Security-Policy works. `dist/` holds a bundle for pages
   without a bundler, with `THIRD_PARTY_LICENSES.txt`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.1...HEAD
+[0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.0...pivotkit-xlsx@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.11.0...pivotkit-xlsx@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.10.0...pivotkit-xlsx@0.11.0
 [0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.9.1...pivotkit-xlsx@0.10.0

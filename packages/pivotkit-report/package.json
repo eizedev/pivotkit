@@ -1,6 +1,6 @@
 {
   "name": "pivotkit-report",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "Render pivotkit views without a browser: JSON, CSV, XLSX, SVG charts and a printable HTML report from a template, in Node and in the browser.",
   "license": "MIT",
   "author": "eizedev <oss@eize.dev>",
@@ -67,11 +67,11 @@
     }
   },
   "dependencies": {
-    "pivotkit-core": "^0.15.0"
+    "pivotkit-core": "^0.15.1"
   },
   "devDependencies": {
     "echarts": "6.1.0",
-    "pivotkit-xlsx": "0.12.0"
+    "pivotkit-xlsx": "0.12.1"
   },
   "types": "./types/index.d.ts",
   "publishConfig": {

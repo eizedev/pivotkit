@@ -383,6 +383,46 @@ test.describe("notes", () => {
         await expect(toast).toHaveCount(0);
     });
 
+    test("a note that times out while its button has the focus hands the focus to the report (#1284)", async ({ page }) => {
+        await page.clock.install();
+        await page.goto("?data=sales");
+        await page.locator('[data-testid="pivot-table"]').waitFor();
+        await page.getByRole("button", { name: textOf("removeField", { field: "Country" }) }).click();
+        const note = page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Country" }) });
+        const undo = note.getByRole("button", { name: TEXTS.undo });
+        // a keyboard user reaches the note's Undo: the note stays while it has the focus
+        await undo.focus();
+        await page.clock.fastForward(SHOWN_MS + 800);
+        await expect(undo).toBeFocused();
+        // the reader switches to another window, simulated: the button gets a blur with nothing after
+        // it, but keeps the document's focus, and the note's timer runs again
+        await undo.dispatchEvent("focusout", { relatedTarget: null });
+        await page.clock.fastForward(SHOWN_MS + 800);
+        await expect(note).toHaveCount(0);
+        // back in the window: the focus is in the report, whose keys work
+        await expect(page.locator(".pk-root")).toBeFocused();
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+    });
+
+    test("a note replaced by a newer one while its button has the focus hands the focus to the report (#1284)", async ({ page }) => {
+        await page.goto("?data=sales");
+        await page.locator('[data-testid="pivot-table"]').waitFor();
+        await page.getByRole("button", { name: textOf("removeField", { field: "Country" }) }).click();
+        const first = page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Country" }) });
+        await first.getByRole("button", { name: TEXTS.undo }).focus();
+        const gone = await first.elementHandle();
+        // by the shortcuts, not its button: two more notes come, and the report shows two at most, so
+        // the first goes while its Undo has the focus
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region", "Country"]);
+        await page.keyboard.press("ControlOrMeta+Shift+z");
+        await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+        await expect(page.locator(".pk-toast")).toHaveCount(2);
+        await expect.poll(() => gone.evaluate((e) => e.isConnected)).toBe(false);
+        await expect(page.locator(".pk-root")).toBeFocused();
+    });
+
     test("a removal is announced once, without its Undo; after Undo only the new note is (#1292)", async ({ page }) => {
         await page.goto("?data=sales");
         await page.locator('[data-testid="pivot-table"]').waitFor();

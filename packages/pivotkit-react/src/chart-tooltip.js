@@ -291,7 +291,7 @@ export function tooltipFormatter(doc, { hoverOf, ...options }) {
         const el = doc.createElement("div");
         el.style.display = "flex";
         el.style.alignItems = "center";
-        el.style.gap = "8px";
+        el.style.gap = "var(--pk-space-4)";
         const marker = doc.createElement("span");
         marker.style.display = "inline-block";
         marker.style.width = "10px";
@@ -315,14 +315,14 @@ export function tooltipFormatter(doc, { hoverOf, ...options }) {
         const value = doc.createElement("span");
         value.textContent = line.value;
         value.style.fontWeight = "var(--pk-weight-strong)";
-        value.style.marginLeft = "12px";
+        value.style.marginLeft = "var(--pk-space-6)";
         el.append(marker, name, value);
         if (line.share) {
             // its share after the value, in the muted colour
             const share = doc.createElement("span");
             share.textContent = line.share;
             share.style.color = "var(--pk-muted)";
-            share.style.marginLeft = "8px";
+            share.style.marginLeft = "var(--pk-space-4)";
             el.append(share);
         }
         return el;
@@ -334,7 +334,7 @@ export function tooltipFormatter(doc, { hoverOf, ...options }) {
             const head = doc.createElement("div");
             head.textContent = title;
             head.style.fontWeight = "var(--pk-weight-strong)";
-            head.style.marginBottom = "2px";
+            head.style.marginBottom = "var(--pk-space-1)";
             box.append(head);
         }
         for (const line of lines) {
@@ -349,8 +349,8 @@ export function tooltipFormatter(doc, { hoverOf, ...options }) {
         /** A line below a rule: the total, the first reference line. */
         const ruled = (/** @type {HTMLElement} */ el) => {
             el.style.borderTop = "1px solid var(--pk-border)";
-            el.style.marginTop = "4px";
-            el.style.paddingTop = "4px";
+            el.style.marginTop = "var(--pk-space-2)";
+            el.style.paddingTop = "var(--pk-space-2)";
             return el;
         };
         if (total) {

@@ -6,6 +6,15 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-14
+
+### Added
+
+- `withoutOwnExtension(name, extension)` gives a name without the extension of the format a file is
+  written in, when it ends with it: `sales.csv` as CSV is `sales`, as Excel it stays `sales.csv`. A
+  front end that adds the extension then writes it once. pivotkit-report and pivotkit-react use it
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+
 ## [0.15.0] - 2026-12-13
 
 ### Added
@@ -937,7 +946,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.1...HEAD
+[0.15.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...pivotkit-core@0.15.1
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...pivotkit-core@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.13.0...pivotkit-core@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.12.1...pivotkit-core@0.13.0

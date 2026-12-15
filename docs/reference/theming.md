@@ -7,10 +7,11 @@ description: Style a pivotkit report with the --pk-* CSS custom properties - col
 
 # Theming
 
-Every colour, font, font weight, size, corner, focus ring and duration of the report is a CSS custom
-property whose name starts with `--pk-`. Set the ones you want to change. The rest keep their
+Every colour, font, font weight, spacing, size, corner, focus ring and duration of the report is a
+CSS custom property whose name starts with `--pk-`, apart from a few exceptions
+[below](#sizes-and-motion). Set the ones you want to change. The rest keep their
 defaults. There is no other styling interface: no class names to target, no `::part()` names. The
-chart, the HTML report, print and the Excel export take the same tokens.
+chart, the HTML report, print and the Excel export take the tokens that apply to what they draw.
 
 The tokens are not part of the [versioning promise](../versioning.md#what-is-public-interface). A
 minor release can change them. The changelog names the change.
@@ -105,17 +106,17 @@ size through the element.
 | `--pk-focus-width`<br>`--pk-focus-offset`<br>`--pk-glow-width`<br>`--pk-ring-width` | The focus ring's width and its gap to the control (in a list, a cell or a segmented button it sits inside the control, as wide); the soft ring around a focused text field and a zone a field is dragged over; the inset ring of a zone a field is dropped on to remove it (a clickable cell's hover ring is three quarters of it, a file drop's one and a half) | `2px`<br>`2px`<br>`3px`<br>`2px` | as light |
 | `--pk-shadow`<br>`--pk-shadow-lg` | Chips and buttons; popovers, drawer, drag preview | see `styles.css` | see `styles.css` |
 | `--pk-row-h` | Height of a table row | `2.45em` | as light |
-| `--pk-panel-w` | Width of the field list; at most 284 px in the medium layout | `288px` | as light |
+| `--pk-panel-w` | Width of the field list; at most `--pk-panel-w-medium` in the medium layout | `288px` | as light |
 | `--pk-rail-w` | Width of the field list collapsed to a rail | `40px` | as light |
-| `--pk-section-rule`<br>`--pk-section-space` | The section of the zones ("Fields in the report"): the rules above and below it; the space between a rule and the heading row, and between the row and the open zones | `var(--pk-border)`<br>`4px` | as light |
+| `--pk-section-rule`<br>`--pk-section-space` | The section of the zones ("Fields in the report"): the rules above and below it; the space between a rule and the heading row, and between the row and the open zones | `var(--pk-border)`<br>`var(--pk-space-2)` (4 px) | as light |
 | `--pk-section-chevron`<br>`--pk-section-title-size` | The size of the chevron that folds the zones (its colour is `--pk-muted`); the size of the heading | `16px`<br>`max(15px, 1.07em)` | as light |
-| `--pk-section-indent`<br>`--pk-section-bg`<br>`--pk-section-pad` | The open zones' panel: its indent to the heading's text, its background and its padding (its corners are `--pk-radius`). On a phone the panel takes no indent and half its side padding | `26px`<br>`var(--pk-surface-2)`<br>`6px` | as light |
-| `--pk-shelf-gap`<br>`--pk-shelf-pad`<br>`--pk-shelf-pad-block` | The zones as shelves in a grid: the room between shelves; a shelf's padding at its sides; its padding at its top and bottom | `4px`<br>`4px`<br>`calc(var(--pk-shelf-pad) + 2px)` | as light |
+| `--pk-section-indent`<br>`--pk-section-bg`<br>`--pk-section-pad` | The open zones' panel: its indent to the heading's text, its background and its padding (its corners are `--pk-radius`). On a phone the panel takes no indent and half its side padding | `26px`<br>`var(--pk-surface-2)`<br>`var(--pk-space-3)` (6 px) | as light |
+| `--pk-shelf-gap`<br>`--pk-shelf-pad`<br>`--pk-shelf-pad-block` | The zones as shelves in a grid: the room between shelves; a shelf's padding at its sides; its padding at its top and bottom | `var(--pk-space-2)` (4 px)<br>`var(--pk-space-2)` (4 px)<br>`calc(var(--pk-shelf-pad) + var(--pk-space-1))` (6 px) | as light |
 | `--pk-shelf-min` | The least width of a half of the zones' grid. Where a half would be narrower, the shelves stand in one column | `17em` | as light |
 | `--pk-zone-border` | The frame of each zone at rest. While something is dragged it turns into the dashed `--pk-drop-border` | `var(--pk-border-strong)` | `var(--pk-border-strong)` |
-| `--pk-chip-gap`<br>`--pk-chip-h` | The room between chips and between a shelf's title and its chips; a chip's height, also the least height of a shelf's title row | `6px`<br>`2.2em` | as light |
-| `--pk-add-gap`<br>`--pk-add-hover` | "+ Add" in each zone: its distance from the zone's title and "i"; its background on hover and while its menu is open (its text is `--pk-accent`) | `12px`<br>`var(--pk-accent-soft)` | as light |
-| `--pk-tab-mark` | The line in `--pk-accent` on top of the tab shown (Table, Chart) | `3px` | as light |
+| `--pk-chip-gap`<br>`--pk-chip-h` | The room between chips and between a shelf's title and its chips; a chip's height, also the least height of a shelf's title row | `var(--pk-space-3)` (6 px)<br>`2.2em` | as light |
+| `--pk-add-gap`<br>`--pk-add-hover` | "+ Add" in each zone: its distance from the zone's title and "i"; its background on hover and while its menu is open (its text is `--pk-accent`) | `var(--pk-space-6)` (12 px)<br>`var(--pk-accent-soft)` | as light |
+| `--pk-tab-mark`<br>`--pk-tab-mark-color` | The line on top of the tab shown (Table, Chart): its height and its colour | `3px`<br>`var(--pk-accent)` | as light |
 | `--pk-tab-bg`<br>`--pk-tab-text` | A tab not shown (Table, Chart): its background and its text. On hover the text is `--pk-text` | `transparent`<br>`var(--pk-muted)` | as light |
 | `--pk-tab-selected-bg`<br>`--pk-tab-selected-text` | The tab shown: its background and its text | `var(--pk-surface)`<br>`var(--pk-accent)` | as light |
 | `--pk-icon-button-text`<br>`--pk-icon-button-hover-bg` | A button that shows only its icon: a field's menu, Close, the field list's fold. Its icon's colour; its background on hover and while its menu is open (its icon is `--pk-text` then) | `var(--pk-muted)`<br>`var(--pk-surface-3)` | as light |
@@ -123,9 +124,10 @@ size through the element.
 | `--pk-primary-bg`<br>`--pk-primary-text`<br>`--pk-primary-hover-bg` | The main action of a dialog (Apply, Save, Load): its fill and frame; its text; its fill on hover | `var(--pk-accent)`<br>`var(--pk-accent-text)`<br>`color-mix(in srgb, var(--pk-accent) 88%, var(--pk-text))` | as light |
 | `--pk-help-button-text`<br>`--pk-help-button-border`<br>`--pk-help-button-bg` | The help's button "How do I…?" after More: its text and icon, its frame, its fill | `var(--pk-accent)`<br>`var(--pk-accent)`<br>`var(--pk-surface)` | as light |
 | `--pk-help-all-text`<br>`--pk-help-all-count-bg` | The help's "All questions" below its list: its text and icon, the fill behind its count | `var(--pk-accent)`<br>`var(--pk-surface-2)` | as light |
-| `--pk-guide-ring`<br>`--pk-guide-width` | The ring of the control "Show me" marks, apart from the focus ring (both can show); its width, also of the card's frame and arrow and of the origin's ring | `#b54a00`<br>`3px` | `#ffa65c`<br>as light |
+| `--pk-guide-ring`<br>`--pk-guide-width` | The ring of the control "Show me" marks; with the keyboard focus, the focus ring shows inside it. Its width, also of the card's frame and arrow | `#b54a00`<br>`3px` | `#ffa65c`<br>as light |
 | `--pk-guide-card-bg`<br>`--pk-guide-card-border`<br>`--pk-guide-card-text`<br>`--pk-guide-arrow` | The card of "Show me" at what it marks: its fill, its frame and step count, its text, the size of its arrow (drawn in the card's fill and frame) | `var(--pk-surface-raised)`<br>`#b54a00`<br>`var(--pk-text)`<br>`14px` | as light<br>`#ffa65c`<br>as light<br>as light |
-| `--pk-guide-origin`<br>`--pk-guide-origin-offset` | The ring of the control "Show me"'s menu opened from (a chip, a toolbar button), kept to the end: its colour, its room outside the control | `var(--pk-guide-ring)`<br>`3px` | as light |
+| `--pk-guide-origin`<br>`--pk-guide-origin-mix` | The dashed ring of the control "Show me"'s menu opened from (a chip, a toolbar button), from the next step to the end. Its colour: `--pk-guide-ring` mixed into `--pk-surface`, so it follows a ring of your own. How much of the ring it takes: the defaults keep 3:1 on `--pk-surface`, `-2`, `-3` and `-raised`, which it stands on; check yours with your ring. In forced colours the system picks its colour, and its dashes tell it apart | `color-mix(in srgb, var(--pk-guide-ring) var(--pk-guide-origin-mix), var(--pk-surface))`<br>`80%` | as light<br>`60%` |
+| `--pk-guide-origin-width`<br>`--pk-guide-origin-offset` | That ring's width and its room outside the control | `2px`<br>`3px` | as light |
 | `--pk-guide-dim` | The report around what "Show me" marks, dimmed. None in forced colours | `rgb(10 14 22 / 0.3)` | `rgb(0 0 0 / 0.5)` |
 | `--pk-tooltip-name-w` | Widest series name in the chart's tooltip; a longer one ends in "…" | `12em` | as light |
 | `--pk-duration`<br>`--pk-ease` | Animations; `0ms` with `prefers-reduced-motion: reduce` | `180ms`<br>`cubic-bezier(0.2, 0.8, 0.2, 1)` | as light |
@@ -231,7 +233,7 @@ The browser draws a weight the font has no face for with another face. Above 500
 heavier one. With a font of only 400 and 700, it draws a weight of 550 at 700. Pick weights the font
 has, or use a variable font.
 
-## Sizes and motion
+## Spacing, sizes and motion { #sizes-and-motion }
 
 - Text is never smaller than 14 px, whatever the page's font size (`--pk-font-size`, `--pk-small`). This holds for the chart's text too (`--pk-chart-text-size`).
 - Every control is at least 24 x 24 px (`--pk-target`).
@@ -240,6 +242,75 @@ has, or use a variable font.
   The chart has lengths of its own, and none at `0ms`.
   The flash of a zone that takes a field and the floating chips of the empty report are multiples
   of it, so a longer value makes them longer too.
+
+### Spacing { #spacing }
+
+The padding, gaps, margins and offsets of the report are steps of one scale. A step's number is its
+default in px, halved: `--pk-space-4` is 8 px. A length between two steps is a multiple of one, such
+as 3 px, `calc(var(--pk-space-1) * 1.5)`.
+
+| Token | Default |
+| --- | --- |
+| `--pk-space-1` | `2px` |
+| `--pk-space-2` | `4px` |
+| `--pk-space-3` | `6px` |
+| `--pk-space-4` | `8px` |
+| `--pk-space-5` | `10px` |
+| `--pk-space-6` | `12px` |
+| `--pk-space-7` | `14px` |
+| `--pk-space-8` | `16px` |
+| `--pk-space-10` | `20px` |
+| `--pk-space-12` | `24px` |
+| `--pk-space-16` | `32px` |
+
+Set a step to change every place that uses it. The zones' tokens (`--pk-section-space`,
+`--pk-section-pad`, `--pk-shelf-gap`, `--pk-shelf-pad`, `--pk-shelf-pad-block`, `--pk-chip-gap`,
+`--pk-add-gap`) default to a step: set one of them to change only that part. A step in `em` grows
+with the text of the part that uses it.
+
+```css
+/* a denser report */
+.pk-root {
+    --pk-space-3: 4px;
+    --pk-space-4: 6px;
+    --pk-space-5: 8px;
+}
+
+/* spacing that grows with the text */
+.pk-root {
+    --pk-space-2: 0.3em;
+    --pk-space-4: 0.6em;
+}
+```
+
+### Sizes { #sizes }
+
+| Token | What | Default |
+| --- | --- | --- |
+| `--pk-stroke` | A line heavier than a hairline: a zone's frame, the dashed frame that shows where a dropped field is removed, a picker's arrow | `1.5px` |
+| `--pk-stroke-thick` | A heavier line still: the line beside a date filter's More choices, the loading spinner's ring, the frame of a file drop, and in forced colours the frame of the tab shown | `2px` |
+| `--pk-min-h` | The report's least height until it is measured | `320px` |
+| `--pk-result-least`<br>`--pk-result-least-narrow` | The result's least height; on a narrow report. The report grows to keep it, or folds its zones. In px | `240px`<br>`280px` |
+| `--pk-panel-w-medium`<br>`--pk-drawer-w` | The field list's width in the medium layout, at most; on a narrow report, where it opens as a drawer (at most 88 % of the report) | `284px`<br>`320px` |
+| `--pk-menu-min-w`<br>`--pk-menu-max-w` | A menu's least width; the greatest width of a menu without a width of its own (below). Every menu stays `--pk-space-8` narrower than the window | `220px`<br>`380px` |
+| `--pk-chip-menu-w`<br>`--pk-filter-menu-w`<br>`--pk-chart-menu-w` | The menu of a field's chip; the filter; Chart settings | `420px`<br>`340px`<br>`340px` |
+| `--pk-picker-w`<br>`--pk-info-w` | A date picker; the explanation of a setting (its "i") | `280px`<br>`320px` |
+| `--pk-help-w`<br>`--pk-guide-card-w` | The help "How do I…?"; the card of "Show me" | `380px`<br>`320px` |
+| `--pk-drill-w`<br>`--pk-import-w` | The drill-down's panel (at most 92 % of the report); the dialog that loads a file | `560px`<br>`900px` |
+| `--pk-split-w`<br>`--pk-split-w-touch` | The divider between the table and the chart side by side; on a touch screen. Its line stays 1 px wide in its middle | `9px`<br>`24px` |
+| `--pk-server-mark`<br>`--pk-server-mark-sm`<br>`--pk-spinner` | A live report's states: the mark beside a message; in a banner; the loading spinner | `56px`<br>`32px`<br>`18px` |
+
+These sizes are fixed:
+
+- 1 px lines (borders, rules, the grid) and the 1 px box of a text only screen readers read.
+- Lengths in `em`, `%` or the window's units. They follow the text or the box, not the theme.
+- The widths at which the layout changes (640 px and 400 px of the report's main area): a container query cannot read a token.
+- The empty report's drawing, and the line and grip of the divider between the table and the chart.
+- The HTML report's own spacing, and the size of the chart it draws.
+- The chart's layout on its canvas: the legend's column of 160 px on the right, and the width of
+  480 px below which the legend moves under the chart; the room of a legend above or below (at least
+  24 or 32 px) and below the title (16 px); the width of a heatmap's slanted column names (120 px)
+  and of its row names (80 px); the gaps between labels and marks; the tooltip's series marker.
 
 ## Chart colours and sizes { #chart-colours }
 
@@ -276,11 +347,19 @@ The dot beside a tile in Entries and the tooltip's mark show the tile; the picke
 colour. Colours are read as the screen draws them, without their alpha. To keep every tile's colour,
 set `--pk-chart-tile-contrast: 0`; the contrast is then yours.
 
-The chart reads these tokens when it draws. It draws again when the theme changes, when a stylesheet
-loads or is removed, and when a `<style>` is added or its text changes, in the page or the report's
-shadow root. A token changed any other way shows at the chart's next draw: a new size, view or
-theme. Such ways are a class on `<html>`, `insertRule()`, `adoptedStyleSheets`, a sheet's `media` or
-`disabled`, and a new root font size under a `rem` token.
+The chart reads these tokens when it draws. It draws again in new tokens when:
+
+- the theme changes;
+- a stylesheet loads or is removed, or a `<style>` is added or its text changes, in the page or the
+  report's shadow root;
+- a `class` or `style` attribute changes on an element above the report, such as `<html>`, `<body>`
+  or the host of its shadow root. Many apps switch their theme this way. A report moved under other
+  elements follows theirs from its next draw.
+
+A token changed any other way shows at the chart's next draw: a new size, view or theme. Such ways
+are `insertRule()`, `adoptedStyleSheets`, a sheet's `media` or `disabled`, another attribute, such
+as `data-brand`, and a new root font size under a `rem` token. For `data-theme`, see
+[Light and dark](#light-and-dark).
 
 The heatmap's colours work in any form the browser reads, `oklch()` too. The chart mixes the colour
 of each cell from them. It takes them as plain sRGB colours: a scale colour's alpha is dropped, and a

@@ -110,11 +110,11 @@ function focusFirst(el) {
 
 /**
  * One panel of menus.js with its props, or the help's list (HelpPanel, help-module.js: loaded with the menus).
- * @param {{ name: "AxisMenu" | "FilterMenu" | "ValueMenu" | "AddMenu" | "ChartSettingsPanel" | "TableSettingsPanel" | "MorePanel" | "ViewsPanel" | "ExportPanel" | "LoadCheck" | "FilterPopover" | "DrillPanel" | "DataMenu" | "PointMenu" | "HelpPanel", loadingText?: string, props: Record<string, any> }} props
+ * @param {{ name: "AxisMenu" | "FilterMenu" | "ValueMenu" | "AddMenu" | "ChartSettingsPanel" | "TableSettingsPanel" | "MorePanel" | "ViewsPanel" | "ExportPanel" | "LoadCheck" | "FilterPopover" | "DrillPanel" | "DataMenu" | "PointMenu" | "ResultFailed" | "HelpPanel", loadingText?: string, failedText?: string, props: Record<string, any> }} props
  *   `loadingText`: shown while loading; without it nothing is (a popover or panel of its own).
- *   `props.labels` gives the texts of a failed load
+ *   `props.labels` gives the texts of a failed load; `failedText` says what failed, in place of "This menu could not be loaded."
  */
-export function MenuPanel({ name, loadingText, props }) {
+export function MenuPanel({ name, loadingText, failedText, props }) {
     const labels = props.labels;
     const lang = labels?.lang;
     // a language's texts arrived or failed (here or for another panel): render again
@@ -175,7 +175,7 @@ export function MenuPanel({ name, loadingText, props }) {
                 <Panel {...props} labels={current ?? kept ?? labels} />
             ) : failed && labels ? (
                 <div className="pk-menu-failed" role="alert" data-testid="menu-failed">
-                    <p>{labels.menuFailed}</p>
+                    <p>{failedText ?? labels.menuFailed}</p>
                     <button
                         type="button"
                         className="pk-btn pk-small-btn"

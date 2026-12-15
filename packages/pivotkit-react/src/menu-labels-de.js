@@ -479,5 +479,6 @@ export const de = {
     toastLinkCopiedWith: "Link kopiert, mit {params}",
     toastJsonCopied: "Ansicht als JSON kopiert",
     toastCopyFailed: "Diese Seite erlaubt kein Kopieren. Stattdessen „Ansicht herunterladen“ verwenden.",
-    toastLinkTooLong: "Diese Ansicht ist zu groß für einen Link. Stattdessen „Ansicht herunterladen“ verwenden."
+    toastLinkTooLong: "Diese Ansicht ist zu groß für einen Link. Stattdessen „Ansicht herunterladen“ verwenden.",
+    resultFailedHint: "Felder und Menüs funktionieren weiter. Den letzten Schritt rückgängig machen oder neu beginnen."
 };

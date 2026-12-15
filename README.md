@@ -128,7 +128,7 @@ pivotkit takes on your company's look and name instead of showing its own.
     alt="Your --pk- CSS tokens style the table and chart in light and dark, the HTML report and print, and the Excel export alike; the server's branding settings put your name, icon and links on its pages">
 </picture>
 
-- **Your design.** Every colour, font, size, corner, focus ring and duration is a `--pk-*` CSS token.
+- **Your design.** Every colour, font, spacing, size, corner, focus ring and duration is a `--pk-*` CSS token.
   The chart, the HTML report, print and the Excel export take the same tokens. The report follows
   `data-theme` on your page or the system setting. [Theming](https://pivotkit.eize.dev/reference/theming/)
 - **Your words.** English and German built in. Replace any text, or add your own language.
@@ -250,7 +250,7 @@ its first start. Step by step:
 
 ```bash
 docker run -d --name pivotkit -p 127.0.0.1:3333:3333 \
-  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.11.1
+  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.11.2
 curl -H "Authorization: Bearer $(docker exec pivotkit pivotkit-server token show admin)" \
   http://127.0.0.1:3333/api/v1/sources
 ```
@@ -290,6 +290,8 @@ Before you update, read [Upgrading](https://pivotkit.eize.dev/getting-started/up
 
 - Questions, ideas and what you built with pivotkit:
   [Discussions](https://github.com/eizedev/pivotkit/discussions).
+- Tried pivotkit? Tell us where it got in your way:
+  [Feedback wanted](https://github.com/eizedev/pivotkit/discussions/1460).
 - Bugs and concrete feature requests: [issues](https://github.com/eizedev/pivotkit/issues).
 - Security problems: report them [privately](https://github.com/eizedev/pivotkit/security/advisories/new).
 

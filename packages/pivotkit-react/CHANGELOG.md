@@ -11,9 +11,81 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - A disabled option outside a menu, such as **PNG** in Export without a chart or **Bars and lines**
   with one value, keeps its keyboard focus (`aria-disabled`), as menu entries do. So the arrow keys
   and a screen reader reach the reason under it. While the chart loads, the image entries say
-  "Loading chart…". It looks like a disabled menu entry now: muted instead of faded. A host's test or style that finds such an option by the `disabled` attribute or
-  `:disabled` finds it by `aria-disabled="true"` instead. Playwright's `toBeDisabled()` covers both
+  "Loading chart…". It looks like a disabled menu entry now: muted instead of faded. A host's test
+  or style that finds such an option by the `disabled` attribute or `:disabled` finds it by
+  `aria-disabled="true"` instead. Playwright's `toBeDisabled()` covers both
   ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+
+## [0.18.0] - 2026-12-14
+
+### Added
+
+- Spacing and sizes are theme tokens, like colours and corners. A spacing scale of 11 steps,
+  `--pk-space-1` (2 px) to `--pk-space-16` (32 px), sets every padding, gap, margin and offset of the stylesheet. Named
+  size tokens set the menus' widths (`--pk-menu-min-w`, `--pk-menu-max-w`, `--pk-chip-menu-w` and
+  others), heavier lines (`--pk-stroke`, `--pk-stroke-thick`) and the report's least heights
+  (`--pk-min-h`, `--pk-result-least`). A host that wants a denser or roomier report sets tokens
+  instead of overriding selectors. Every default keeps today's value, so nothing looks different.
+  The zones' tokens (`--pk-shelf-gap`, `--pk-chip-gap`, `--pk-section-pad` and the others) keep
+  their names and now default to a step of the scale. The chart's tooltip takes its gaps from the
+  scale too. [Theming](https://pivotkit.eize.dev/reference/theming/#sizes-and-motion) lists
+  them all, and the few sizes that stay fixed, such as the chart's layout on its canvas
+  ([#1424](https://github.com/eizedev/pivotkit/issues/1424)).
+- `--pk-tab-mark-color` sets the colour of the line on top of the tab shown (Table, Chart), apart
+  from `--pk-accent`. It defaults to `--pk-accent`
+  ([#618](https://github.com/eizedev/pivotkit/issues/618)).
+- `loadingIndicator` puts the host page's own loading indicator in place of the skeleton's grey
+  shapes, wherever the report shows its skeleton; `null` or `false` shows nothing there. The status
+  message for assistive technology stays. Without the prop nothing changes
+  ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.15.1` (was `^0.15.0`) and `pivotkit-report` `^0.11.2` (was `^0.11.1`).
+- **Show me** draws one strong ring per step, on the control to click now. The ring of the control
+  a menu opened from (`.pk-guide-origin`) shows from the next step on, dashed, thinner and of less contrast,
+  and never on the marked control. Before, the step that opens a menu drew two equal rings on the
+  same control, and in the next step the origin's ring was as strong as the marked entry's.
+  `--pk-guide-origin` is now `--pk-guide-ring` mixed into `--pk-surface` (was `--pk-guide-ring`), by
+  the new token `--pk-guide-origin-mix` (`80%` light, `60%` dark); its width is the new token
+  `--pk-guide-origin-width` (`2px`). A host that sets `--pk-guide-ring` gets a matching origin ring
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
+### Fixed
+
+- **Breaking:** a `fileName` that already ends with the extension of the format exported gets it
+  once: `sales.csv` downloads as `sales.csv` from CSV, not `sales.csv.csv`, and as `sales.csv.xlsx` from Excel. This is
+  the rule the server and the MCP server follow since pivotkit-report 0.11.1. It takes
+  `withoutOwnExtension` from pivotkit-core 0.15.1 ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+- The chart draws again in a host's new tokens when a `class` or `style` attribute changes on an
+  element above the report, such as `<html>`, `<body>` or the host of its shadow root. Before, a
+  host that switched its theme that way saw the chart's old colours until the next draw
+  ([#956](https://github.com/eizedev/pivotkit/issues/956)).
+- A control **Show me** marks shows the keyboard focus: the focus ring inside the guide's ring, a
+  double outline in forced colours. Before, the guide's ring looked the same with and without the
+  focus (WCAG 2.4.7) ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+- A status note that times out or is replaced by a newer one while one of its buttons has the focus
+  hands the focus to the report, as a note closed by its own button does. A note can time out that
+  way after you switch to another window, because the switch takes the focus off its button. Before,
+  the focus dropped to the page, and the report's keys did nothing until you clicked into it again ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
+- The toolbar no longer takes two lines at widths where its buttons fit one line with Undo and
+  Redo as icons. Once Start over, Data and Views are in **More** and the "?" of **How do I…?** shows
+  alone, Undo and Redo now show their icons alone where that keeps Undo, Redo, Export, More and the
+  "?" on one line. Their names stay as tooltip and accessible name, and the focus stays on them.
+  Where even that is too wide, as on a phone, the toolbar takes two lines with their texts, as before.
+  The name of a loaded view counts with its least width. A host's test that finds Undo or Redo by
+  its visible text may miss them at those widths; by their role and name it finds them
+  ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+- An error while the table or the chart renders no longer takes the whole report down. The result
+  shows "This result could not be shown." in its place, with **Undo** and **Start over**, and the
+  field list, the zones, the toolbar and the menus keep working. Any change of the view or the data
+  shows the result again, and so does a new load: while it lasts, the report shows its skeleton or
+  the host's `loadingIndicator`, not the note. Start over goes back to the start view, or to an
+  empty report when the report already shows it. Two new texts, `resultFailed` and
+  `resultFailedHint`, in English and German. The error stays inside the report: an error boundary
+  of the host around it does not see it, and React logs it in the console
+  ([#853](https://github.com/eizedev/pivotkit/issues/853),
+  [#1455](https://github.com/eizedev/pivotkit/issues/1455)).
 
 ## [0.17.1] - 2026-12-14
 
@@ -2059,7 +2131,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.18.0...HEAD
+[0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.1...pivotkit-react@0.18.0
 [0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.17.0...pivotkit-react@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.1...pivotkit-react@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.16.0...pivotkit-react@0.16.1

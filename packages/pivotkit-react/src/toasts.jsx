@@ -3,14 +3,16 @@
  * button (Undo). They sit at the bottom edge of the part of the report that is on screen (under the
  * table, or at the bottom of the window when the report reaches past it) and go away after a few
  * seconds; while the pointer or the focus is on them they stay. Errors stay until they are closed. A
- * note closed by its own button leaves the focus on the report. A screen reader hears each note once,
- * its text without its buttons, from a live region of its own (polite, an error assertive) that holds
- * only the newest note: the notes on screen are no live region.
+ * note closed by its own button leaves the focus on the report, and so does a note that goes while it
+ * has the focus: replaced, or timed out (switching windows blurs its button and restarts the timers).
+ * A screen reader hears each note once, its text without its buttons, from a live region of its own
+ * (polite, an error assertive) that holds only the newest note: the notes on screen are no live region.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./icons.jsx";
-import { focusReportOf } from "./dom.js";
+import { activeIn, focusReportOf } from "./dom.js";
+import { useIsoLayoutEffect } from "./iso.js";
 import { withToast } from "./toast-list.js";
 import { useSaid } from "./use-said.js";
 
@@ -77,6 +79,50 @@ export function useToasts() {
 }
 
 /**
+ * One note on screen. When it goes while it has the focus, the focus moves to the report first, so
+ * the report's keys keep working: the browser would drop it to the page. Its buttons move the focus
+ * to the report on a click too, whether or not the click focused them (Safari's does not).
+ * @param {{ toast: Toast, dismiss: (id: number) => void, closeLabel: string }} props
+ */
+function Note({ toast: t, dismiss, closeLabel }) {
+    const note = useRef(/** @type {HTMLDivElement | null} */ (null));
+    useIsoLayoutEffect(() => {
+        const el = note.current;
+        // runs before the note leaves the page, while it still has the focus
+        return () => {
+            if (el?.contains(activeIn(el))) {
+                focusReportOf(el);
+            }
+        };
+    }, []);
+    const close = (/** @type {React.MouseEvent} */ e) => {
+        focusReportOf(e.currentTarget);
+        dismiss(t.id);
+    };
+    return (
+        <div ref={note} className={`pk-toast${t.tone === "error" ? " pk-error" : ""}`}>
+            {t.tone === "error" ? <Icon name="info" size={14} /> : null}
+            <span className="pk-toast-text">{t.text}</span>
+            {t.action ? (
+                <button
+                    type="button"
+                    className="pk-link pk-toast-action"
+                    onClick={(e) => {
+                        close(e);
+                        t.action?.run();
+                    }}
+                >
+                    {t.action.label}
+                </button>
+            ) : null}
+            <button type="button" className="pk-icon-btn pk-toast-x" aria-label={closeLabel} title={closeLabel} onClick={close}>
+                <Icon name="x" size={14} />
+            </button>
+        </div>
+    );
+}
+
+/**
  * @param {{ toasts: Toast[], said: { status: string, alert: string }, dismiss: (id: number) => void,
  *   pause: (on: boolean, list: Toast[]) => void, closeLabel: string }} props
  */
@@ -87,34 +133,11 @@ export function Toasts({ toasts, said, dismiss, pause, closeLabel }) {
             pause(false, toasts);
         }
     };
-    // its button goes with the note: the focus moves to the report first, so its keys keep working
-    const close = (/** @type {React.MouseEvent} */ e, id) => {
-        focusReportOf(e.currentTarget);
-        dismiss(id);
-    };
     return (
         <>
             <div className="pk-toasts" onMouseEnter={hold} onMouseLeave={() => release(null)} onFocus={hold} onBlur={release}>
                 {toasts.map((t) => (
-                    <div key={t.id} className={`pk-toast${t.tone === "error" ? " pk-error" : ""}`}>
-                        {t.tone === "error" ? <Icon name="info" size={14} /> : null}
-                        <span className="pk-toast-text">{t.text}</span>
-                        {t.action ? (
-                            <button
-                                type="button"
-                                className="pk-link pk-toast-action"
-                                onClick={(e) => {
-                                    close(e, t.id);
-                                    t.action?.run();
-                                }}
-                            >
-                                {t.action.label}
-                            </button>
-                        ) : null}
-                        <button type="button" className="pk-icon-btn pk-toast-x" aria-label={closeLabel} title={closeLabel} onClick={(e) => close(e, t.id)}>
-                            <Icon name="x" size={14} />
-                        </button>
-                    </div>
+                    <Note key={t.id} toast={t} dismiss={dismiss} closeLabel={closeLabel} />
                 ))}
             </div>
             <span className="pk-sr" role="status" aria-atomic="true" data-testid="toast-status">

@@ -11,6 +11,43 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A disabled option outside a menu (an export format, a chart type) keeps its keyboard focus, so its
   reason is reached; see pivotkit-react ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
 
+## [0.18.0] - 2026-12-14
+
+### Added
+
+- The spacing and size tokens of pivotkit-react (`--pk-space-*`, the menus' widths and others) and
+  `--pk-tab-mark-color` work on `<pivot-report>` too. See pivotkit-react's changelog
+  ([#1424](https://github.com/eizedev/pivotkit/issues/1424), [#618](https://github.com/eizedev/pivotkit/issues/618)).
+- A child with `slot="loading"` shows in place of the skeleton's grey shapes while the report waits,
+  and `loading-indicator="none"` (property `loadingIndicator`, also `false`) shows none. See
+  pivotkit-react's changelog ([#1281](https://github.com/eizedev/pivotkit/issues/1281)).
+
+### Changed
+
+- Bundles pivotkit-core 0.15.1, pivotkit-react 0.18.0 and pivotkit-report 0.11.2.
+- **Show me** draws one strong ring per step; the ring of the control a menu opened from comes from
+  the next step on, dashed and quieter (new tokens `--pk-guide-origin-mix` and
+  `--pk-guide-origin-width`). See pivotkit-react's changelog
+  ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+
+### Fixed
+
+- **Breaking:** a `file-name` that already ends with the extension of the format exported gets it once:
+  `sales.csv` downloads as `sales.csv` from CSV. See pivotkit-react's changelog
+  ([#1420](https://github.com/eizedev/pivotkit/issues/1420)).
+- The chart draws again in a host's new tokens when a `class` or `style` attribute changes on
+  `<pivot-report>` or an element above it. See pivotkit-react's changelog
+  ([#956](https://github.com/eizedev/pivotkit/issues/956)).
+- A control **Show me** marks shows the keyboard focus inside its ring. See pivotkit-react's
+  changelog ([#1426](https://github.com/eizedev/pivotkit/issues/1426)).
+- A status note that times out or is replaced while it has the focus hands the focus to the report. See
+  pivotkit-react's changelog ([#1284](https://github.com/eizedev/pivotkit/issues/1284)).
+- The toolbar no longer takes two lines where its buttons fit one with Undo and Redo as icons. See
+  pivotkit-react's changelog ([#1429](https://github.com/eizedev/pivotkit/issues/1429)).
+- An error while the table or the chart renders shows a note with **Undo** and **Start over** in the
+  result's place, and the rest of the report keeps working. See pivotkit-react's changelog
+  ([#853](https://github.com/eizedev/pivotkit/issues/853), [#1455](https://github.com/eizedev/pivotkit/issues/1455)).
+
 ## [0.17.1] - 2026-12-14
 
 ### Changed
@@ -981,7 +1018,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.0...HEAD
+[0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.1...pivotkit-element@0.18.0
 [0.17.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.0...pivotkit-element@0.17.1
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.1...pivotkit-element@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.16.0...pivotkit-element@0.16.1

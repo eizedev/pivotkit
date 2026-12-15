@@ -142,6 +142,16 @@ test("Export → Copy table and Copy data as JSON go to the host's onExport firs
     assert.deepEqual(refused, [[en.toastCopyBlocked, { tone: "error" }]]);
 });
 
+test("a fileName that ends with the format's extension gets it once: sales.csv as CSV is sales.csv (#1420)", async () => {
+    await loadExporters();
+    const files = [];
+    const context = { fileName: "sales.csv", result, locale: "en-US", labels: LABELS.en, limits: undefined, root: { current: null }, chartRef: { current: null }, announce: () => undefined, onExport: (f) => (files.push(f), false) };
+    await runExport("csv", context);
+    await runExport("xlsx", context);
+    await runExport("xlsx", { ...context, fileName: "Sales.XLSX" });
+    assert.deepEqual(files.map((f) => f.fileName), ["sales.csv", "sales.csv.xlsx", "Sales.xlsx"]);
+});
+
 test("Export → Source data: only with exportData; then every row through onExport as <fileName>-data", async () => {
     await loadExporters();
     const files = [];

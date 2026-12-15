@@ -1,7 +1,7 @@
 /*
- * pivotkit-react styles. Every colour, font weight and family, size, corner radius, focus-ring width
- * and duration is a --pk-* custom property; rules use the tokens, never a literal colour, weight,
- * radius, font family or ring width (test/tokens.test.js). The defaults sit in
+ * pivotkit-react styles. Every colour, font weight and family, size, spacing, corner radius, focus-ring
+ * width and duration is a --pk-* custom property; rules use the tokens, never a literal colour, weight,
+ * radius, font family, ring width or length in px (test/tokens.test.js names the few exceptions). The defaults sit in
  * :where() rules with zero specificity, so a host overrides any token with a plain rule on .pk-root
  * (or on its className), for example:
  *
@@ -41,6 +41,51 @@
        resolves it) */
     --pk-radius-card: 8px;
     --pk-radius-chart: var(--pk-radius-xs);
+    /* the spacing scale: the padding, gaps, margins and offsets of the rules are its steps, or a
+       multiple of one. A step's number is its default in px, halved; the scale has room for steps
+       between. A host sets the steps in em to let the spacing grow with the text */
+    --pk-space-1: 2px;
+    --pk-space-2: 4px;
+    --pk-space-3: 6px;
+    --pk-space-4: 8px;
+    --pk-space-5: 10px;
+    --pk-space-6: 12px;
+    --pk-space-7: 14px;
+    --pk-space-8: 16px;
+    --pk-space-10: 20px;
+    --pk-space-12: 24px;
+    --pk-space-16: 32px;
+    /* lines heavier than a 1 px hairline: a zone's frame, the remove hint's dashed frame, a picker's
+       chevron; the line beside the quick choices' More choices, a spinner's ring, a file drop's frame
+       and, in forced colours, the frame of the tab shown */
+    --pk-stroke: 1.5px;
+    --pk-stroke-thick: 2px;
+    /* the report's least height until it is measured; the result's least height, wide and narrow,
+       which the report reads in px (use-big-result.js): it grows to keep it, or folds its zones */
+    --pk-min-h: 320px;
+    --pk-result-least: 240px;
+    --pk-result-least-narrow: 280px;
+    /* the widths of the menus: any menu at least and at most (narrower than the window by
+       --pk-space-8); a chip's menu, the filter, the chart's settings, a date picker, a setting's "i",
+       the help, its "Show me" card; the drill-down's panel, the import dialog */
+    --pk-menu-min-w: 220px;
+    --pk-menu-max-w: 380px;
+    --pk-chip-menu-w: 420px;
+    --pk-filter-menu-w: 340px;
+    --pk-chart-menu-w: 340px;
+    --pk-picker-w: 280px;
+    --pk-info-w: 320px;
+    --pk-help-w: 380px;
+    --pk-guide-card-w: 320px;
+    --pk-drill-w: 560px;
+    --pk-import-w: 900px;
+    /* the divider between the table and the chart side by side; on a touch screen */
+    --pk-split-w: 9px;
+    --pk-split-w-touch: 24px;
+    /* a live report's states: the mark of a message, as large and in a banner; the loading spinner */
+    --pk-server-mark: 56px;
+    --pk-server-mark-sm: 32px;
+    --pk-spinner: 18px;
     /* the room between a data bar and its cell's left and right edge: keeps neighbouring bars apart */
     --pk-bar-inset: 3px;
     /* the code font of the JSON text field (a view or a template pasted) */
@@ -67,32 +112,36 @@
     /* the field list: room for a name of about 16 characters next to its grip, type, zone mark and menu */
     --pk-panel-w: 288px;
     --pk-rail-w: 40px;
+    /* the field list in the medium layout, at most (--pk-panel-w if narrower); on a narrow report, as a drawer */
+    --pk-panel-w-medium: 284px;
+    --pk-drawer-w: 320px;
     /* the section of the zones ("Fields in the report"): the rules above and below it, the space
        between a rule and its heading row (and between the row and the open panel), the chevron's
        size, the heading's size, the open panel's indent (to the heading's text), background and
        padding */
     --pk-section-rule: var(--pk-border);
-    --pk-section-space: 4px;
+    --pk-section-space: var(--pk-space-2);
     --pk-section-chevron: 16px;
     --pk-section-title-size: max(15px, 1.07em);
     --pk-section-indent: 26px;
     --pk-section-bg: var(--pk-surface-2);
-    --pk-section-pad: 6px;
+    --pk-section-pad: var(--pk-space-3);
     /* the zones as shelves in a grid: the room between shelves and between chips, a shelf's padding at
        its sides and at its top and bottom, the least width of a half (narrower: one column), its frame
        at rest, a chip's height; "+ Add" after the zone's title and "i", and its background on hover and
        while its menu is open */
-    --pk-shelf-gap: 4px;
-    --pk-shelf-pad: 4px;
-    --pk-shelf-pad-block: calc(var(--pk-shelf-pad) + 2px);
+    --pk-shelf-gap: var(--pk-space-2);
+    --pk-shelf-pad: var(--pk-space-2);
+    --pk-shelf-pad-block: calc(var(--pk-shelf-pad) + var(--pk-space-1));
     --pk-shelf-min: 17em;
     --pk-zone-border: var(--pk-border-strong);
-    --pk-chip-gap: 6px;
+    --pk-chip-gap: var(--pk-space-3);
     --pk-chip-h: 2.2em;
-    --pk-add-gap: 12px;
+    --pk-add-gap: var(--pk-space-6);
     --pk-add-hover: var(--pk-accent-soft);
-    /* the line on top of the tab shown (Table, Chart) */
+    /* the line on top of the tab shown (Table, Chart): its height and its colour */
     --pk-tab-mark: 3px;
+    --pk-tab-mark-color: var(--pk-accent);
     /* the tabs Table and Chart: background and text of a tab not shown, and of the tab shown */
     --pk-tab-bg: transparent;
     --pk-tab-text: var(--pk-muted);
@@ -113,13 +162,15 @@
     --pk-help-all-text: var(--pk-accent);
     --pk-help-all-count-bg: var(--pk-surface-2);
     /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
-       its width, the card with the step beside it (fill, frame, text) and its arrow's size, the ring of
-       the control the menu opened from (its colour, its room outside the control) */
+       its width, the card with the step beside it (fill, frame, text) and its arrow's size, the quieter
+       dashed ring of the control the menu opened from (its colour, the guide's ring mixed into the
+       surface by each theme's --pk-guide-origin-mix; its width, its room outside the control) */
     --pk-guide-width: 3px;
     --pk-guide-card-bg: var(--pk-surface-raised);
     --pk-guide-card-text: var(--pk-text);
     --pk-guide-arrow: 14px;
-    --pk-guide-origin: var(--pk-guide-ring);
+    --pk-guide-origin: color-mix(in srgb, var(--pk-guide-ring) var(--pk-guide-origin-mix), var(--pk-surface));
+    --pk-guide-origin-width: 2px;
     --pk-guide-origin-offset: 3px;
     /* the main action of a dialog (Apply, Save, Load): its fill and frame, text, fill on hover */
     --pk-primary-bg: var(--pk-accent);
@@ -167,6 +218,10 @@
     --pk-warn: #8a5a00;
     --pk-focus: #2b5fd9;
     --pk-guide-ring: #b54a00;
+    /* how much of the guide's ring the origin's takes, the rest the surface: 3.2:1 on --pk-surface-3,
+       so it still shows (WCAG 1.4.11). It stands outside the control, on a surface, never on a
+       chip's zone fill */
+    --pk-guide-origin-mix: 80%;
     --pk-guide-card-border: #b54a00;
     /* the report around what "Show me" marks, dimmed */
     --pk-guide-dim: rgb(10 14 22 / 0.3);
@@ -246,6 +301,8 @@
     --pk-warn: #f3c56b;
     --pk-focus: #84a3ff;
     --pk-guide-ring: #ffa65c;
+    /* 3.3:1 on --pk-surface-3 */
+    --pk-guide-origin-mix: 60%;
     --pk-guide-card-border: #ffa65c;
     --pk-guide-dim: rgb(0 0 0 / 0.5);
     --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3);
@@ -288,7 +345,7 @@
     /* until it is measured: then the report sets its own least height inline, what the toolbar, the
        zones, the tips and the result's least height need (use-big-result.js); a lower host box lets
        it grow, so the page scrolls */
-    min-height: 320px;
+    min-height: var(--pk-min-h);
     /* not clipped: the popovers' layer (.pk-layer) is in the root, and Safari clips a fixed popover
        to a clipping ancestor; the layout inside clips instead (.pk-layout) */
     border: 1px solid var(--pk-border);
@@ -373,8 +430,8 @@
 /* the link past the field list to the toolbar: out of sight until the keyboard reaches it */
 .pk-skip {
     position: absolute;
-    top: 6px;
-    left: 6px;
+    top: var(--pk-space-3);
+    left: var(--pk-space-3);
     z-index: 20;
     padding: 0.4em 0.8em;
     border: 1px solid var(--pk-accent);
@@ -495,9 +552,9 @@
 .pk-segmented {
     display: inline-flex;
     align-items: center;
-    padding: 3px;
-    gap: 2px;
-    border-radius: calc(var(--pk-radius-sm) + 3px);
+    padding: calc(var(--pk-space-1) * 1.5);
+    gap: var(--pk-space-1);
+    border-radius: calc(var(--pk-radius-sm) + var(--pk-space-1) * 1.5);
     background: var(--pk-surface-3);
 }
 
@@ -505,7 +562,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
-    height: calc(2.35em - 6px);
+    /* the group's height less its padding above and below */
+    height: calc(2.35em - 2 * 1.5 * var(--pk-space-1));
     padding: 0 0.75em;
     border: 0;
     border-radius: var(--pk-radius-sm);
@@ -560,7 +618,7 @@
 /* medium: the field list at most 284 px wide, and the skeleton's place for it; derived here, so
    --pk-panel-w stays the host's token */
 .pk-root[data-pk-size="medium"] :is(.pk-layout, .pk-skel-layout) {
-    grid-template-columns: min(var(--pk-panel-w), 284px) minmax(0, 1fr);
+    grid-template-columns: min(var(--pk-panel-w), var(--pk-panel-w-medium)) minmax(0, 1fr);
 }
 
 /* the field list collapsed to a rail: "Fields" upright and a search button (not on a narrow report) */
@@ -570,7 +628,7 @@
 
 .pk-rail {
     align-items: center;
-    padding: 8px 0;
+    padding: var(--pk-space-4) 0;
 }
 
 .pk-rail-open {
@@ -578,7 +636,7 @@
     justify-content: center;
     width: 100%;
     min-height: 6em;
-    padding: 8px 0;
+    padding: var(--pk-space-4) 0;
     border: 0;
     border-radius: var(--pk-radius-sm);
     background: none;
@@ -611,8 +669,8 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    gap: 10px;
-    padding: 10px 14px 0;
+    gap: var(--pk-space-5);
+    padding: var(--pk-space-5) var(--pk-space-7) 0;
 }
 
 /* ---- field panel ---- */
@@ -621,10 +679,10 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--pk-space-4);
     height: 100%;
     min-height: 0;
-    padding: 14px 10px 10px 14px;
+    padding: var(--pk-space-7) var(--pk-space-5) var(--pk-space-5) var(--pk-space-7);
     transition: background var(--pk-duration), box-shadow var(--pk-duration);
 }
 
@@ -641,7 +699,7 @@
 }
 
 .pk-panel > .pk-hint {
-    padding-right: 4px;
+    padding-right: var(--pk-space-2);
 }
 
 /* the drawer's hint on a long press (fields.jsx): only on a touch screen (below) */
@@ -690,8 +748,8 @@
 .pk-field-list {
     flex: 1;
     min-height: 0;
-    margin: 0 -4px 0 0;
-    padding: 2px 4px 8px 0;
+    margin: 0 calc(-1 * var(--pk-space-2)) 0 0;
+    padding: var(--pk-space-1) var(--pk-space-2) var(--pk-space-4) 0;
     overflow-y: auto;
     list-style: none;
     overscroll-behavior: contain;
@@ -700,10 +758,10 @@
 .pk-field {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--pk-space-3);
     min-height: 2.4em;
-    margin-bottom: 3px;
-    padding: 0 2px 0 4px;
+    margin-bottom: calc(var(--pk-space-1) * 1.5);
+    padding: 0 var(--pk-space-1) 0 var(--pk-space-2);
     border: 1px solid transparent;
     border-radius: var(--pk-radius-sm);
     background: transparent;
@@ -818,7 +876,7 @@
 
 .pk-badges {
     display: inline-flex;
-    gap: 2px;
+    gap: var(--pk-space-1);
 }
 
 .pk-badge {
@@ -851,13 +909,13 @@
 
 .pk-remove-hint {
     position: absolute;
-    inset: auto 12px 12px;
+    inset: auto var(--pk-space-6) var(--pk-space-6);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5em;
     padding: 0.7em;
-    border: 1.5px dashed color-mix(in srgb, var(--pk-danger) 60%, transparent);
+    border: var(--pk-stroke) dashed color-mix(in srgb, var(--pk-danger) 60%, transparent);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface);
     color: var(--pk-danger);
@@ -871,7 +929,7 @@
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--pk-space-3);
     min-width: 0;
 }
 
@@ -892,7 +950,7 @@
 
 .pk-toolbar-pair {
     display: inline-flex;
-    gap: 6px;
+    gap: var(--pk-space-3);
 }
 
 /* a little tighter than elsewhere: a wide report keeps every button in one line */
@@ -908,6 +966,14 @@
     padding-inline: 0.55em;
 }
 
+/* a button with its icon alone where the toolbar is short of room (toolbar.jsx: useOverflow): the
+   help's "?", then Undo and Redo. As narrow as an icon button (a finger's width on a touch screen,
+   below); a narrow report keeps its own padding (above), which is more specific */
+.pk-toolbar .pk-help-short,
+.pk-toolbar .pk-btn-bare {
+    padding-inline: 0.35em;
+}
+
 .pk-root[data-pk-size="narrow"] .pk-toolbar .pk-caret,
 .pk-result-head[data-pk-short] .pk-caret {
     display: none;
@@ -918,8 +984,8 @@
 }
 
 /* the name of the view loaded, next to Views: it takes the room left and is cut with "…", never
-   below 4em, so a few letters always show; where even that does not fit, useOverflow (toolbar.jsx)
-   moves the next button of OVERFLOW_ORDER into "More", Views last. A dot while the view has
+   below 4em, so a few letters always show; useOverflow (toolbar.jsx) counts that much of it, and
+   where it does not fit moves the next button of OVERFLOW_ORDER into "More", Views last. A dot while the view has
    unsaved changes */
 .pk-toolbar > .pk-view-name {
     display: inline-flex;
@@ -998,7 +1064,7 @@
     container: pk-section-row / inline-size;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--pk-space-3);
     min-width: 0;
 }
 
@@ -1009,7 +1075,7 @@
     flex: none;
     align-items: center;
     min-height: var(--pk-target);
-    padding: 0 6px 0 0;
+    padding: 0 var(--pk-space-3) 0 0;
     border: 0;
     border-radius: var(--pk-radius-sm);
     background: none;
@@ -1094,7 +1160,7 @@
     gap: var(--pk-chip-gap);
     min-width: 0;
     padding: var(--pk-shelf-pad-block) var(--pk-shelf-pad);
-    border: 1.5px solid var(--pk-zone-border);
+    border: var(--pk-stroke) solid var(--pk-zone-border);
     border-radius: var(--pk-radius);
     background: var(--pk-surface-2);
     transition: background var(--pk-duration), border-color var(--pk-duration), box-shadow var(--pk-duration);
@@ -1258,10 +1324,10 @@
 .pk-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--pk-space-2);
     max-width: 100%;
     height: var(--pk-chip-h);
-    padding: 0 2px 0 3px;
+    padding: 0 var(--pk-space-1) 0 calc(var(--pk-space-1) * 1.5);
     border: 1px solid var(--pk-border);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface);
@@ -1475,9 +1541,9 @@
        containing block that ends before the window (a classic scroll bar, a transformed host) would
        else narrow it on every placement, frame after frame */
     width: max-content;
-    min-width: 220px;
-    max-width: min(380px, calc(100vw - 16px));
-    padding: 6px;
+    min-width: var(--pk-menu-min-w);
+    max-width: min(var(--pk-menu-max-w), calc(100vw - var(--pk-space-8)));
+    padding: var(--pk-space-3);
     overflow-y: auto;
     /* its scroll stays here: the end of the list never scrolls the table or the page behind it */
     overscroll-behavior: contain;
@@ -1496,8 +1562,8 @@
 
 /* chip menus: in levels (levels.jsx); the level scrolls inside the popover */
 .pk-chip-menu {
-    width: 420px;
-    max-width: min(420px, calc(100vw - 16px));
+    width: var(--pk-chip-menu-w);
+    max-width: min(var(--pk-chip-menu-w), calc(100vw - var(--pk-space-8)));
 }
 
 /* a colour scale's colours as a strip after its name (Highlight › Colour scale › Colours) */
@@ -1583,7 +1649,7 @@
 /* the filter: a column like a chip menu's, its middle (the values and the condition) scrolls when the
    window is low, the head and Apply and Cancel stay in view */
 .pk-filter-popover {
-    width: 340px;
+    width: var(--pk-filter-menu-w);
     overflow: hidden;
 }
 
@@ -1597,7 +1663,7 @@
     max-height: 82dvh;
     position: fixed;
     border-radius: var(--pk-radius) var(--pk-radius) 0 0;
-    padding: 10px 10px max(10px, env(safe-area-inset-bottom));
+    padding: var(--pk-space-5) var(--pk-space-5) max(var(--pk-space-5), env(safe-area-inset-bottom));
     animation: pk-sheet-in calc(var(--pk-duration) * 1.4) var(--pk-ease);
 }
 
@@ -1623,25 +1689,25 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: 4px 0;
+    padding: var(--pk-space-2) 0;
 }
 
 /* a rule between a menu's groups (popover.jsx: Group), none above the first: the groups of every menu
    look alike (Export, Table settings, Views, Chart settings, More, a chip menu's levels) */
 .pk-section:not(:first-child) {
     border-top: 1px solid var(--pk-rule);
-    margin-top: 2px;
-    padding-top: 6px;
+    margin-top: var(--pk-space-1);
+    padding-top: var(--pk-space-3);
 }
 
 .pk-section-head {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--pk-space-1);
 }
 
 .pk-section-title {
-    padding: 2px 8px 4px;
+    padding: var(--pk-space-1) var(--pk-space-4) var(--pk-space-2);
     color: var(--pk-muted);
     font-size: var(--pk-small);
     font-weight: var(--pk-weight-strong);
@@ -1656,7 +1722,7 @@
 .pk-setting-row {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--pk-space-1);
     min-width: 0;
 }
 
@@ -1739,8 +1805,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 2px 6px 4px;
+    gap: var(--pk-space-3);
+    padding: var(--pk-space-1) var(--pk-space-3) var(--pk-space-2);
 }
 
 .pk-inline-form input[type="text"],
@@ -1830,7 +1896,7 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--pk-space-2);
     min-height: 0;
 }
 
@@ -1838,9 +1904,9 @@
 .pk-level-head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--pk-space-3);
     min-height: var(--pk-target);
-    padding: 0 4px 0 8px;
+    padding: 0 var(--pk-space-2) 0 var(--pk-space-4);
 }
 
 .pk-level-name-text,
@@ -1856,13 +1922,13 @@
 .pk-level-head {
     padding-left: 0;
     border-bottom: 1px solid var(--pk-border);
-    padding-bottom: 4px;
+    padding-bottom: var(--pk-space-2);
 }
 
 .pk-level-back {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--pk-space-1);
     flex: none;
 }
 
@@ -1887,7 +1953,7 @@
 
 .pk-level-search {
     flex: none;
-    margin: 0 2px;
+    margin: 0 var(--pk-space-1);
 }
 
 .pk-level-menu {
@@ -1897,7 +1963,7 @@
 }
 
 .pk-level-sep {
-    margin: 4px 0;
+    margin: var(--pk-space-2) 0;
     border-top: 1px solid var(--pk-border);
 }
 
@@ -1930,9 +1996,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: var(--pk-space-2) var(--pk-space-4);
     min-height: 2.2em;
-    padding: 2px 0 2px 0.45em;
+    padding: var(--pk-space-1) 0 var(--pk-space-1) 0.45em;
 }
 
 .pk-topic-seg-title {
@@ -1977,8 +2043,8 @@
 .pk-level-panel {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 4px 2px;
+    gap: var(--pk-space-4);
+    padding: var(--pk-space-2) var(--pk-space-1);
 }
 
 .pk-filter-level {
@@ -1990,15 +2056,15 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 2px 0 4px;
+    padding: var(--pk-space-1) 0 var(--pk-space-2);
     background: var(--pk-surface);
 }
 
 .pk-summary-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 10px;
-    padding: 8px 10px;
+    gap: var(--pk-space-1) var(--pk-space-5);
+    padding: var(--pk-space-4) var(--pk-space-5);
     border: 1px solid var(--pk-border);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface-2);
@@ -2047,7 +2113,7 @@
 .pk-fsection-head {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--pk-space-2);
 }
 
 .pk-fsection-toggle {
@@ -2058,7 +2124,7 @@
     gap: 0.35em;
     min-width: 0;
     min-height: var(--pk-target);
-    padding: 2px 4px;
+    padding: var(--pk-space-1) var(--pk-space-2);
     border: 0;
     border-radius: var(--pk-radius-sm);
     background: transparent;
@@ -2087,8 +2153,8 @@
 .pk-fsection-body {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 0 4px 10px;
+    gap: var(--pk-space-4);
+    padding: 0 var(--pk-space-2) var(--pk-space-5);
 }
 
 /* a date field's quick choices: "Last [5] years 2022–2026", the count typed in its line */
@@ -2124,7 +2190,7 @@
 .pk-rules,
 .pk-rule-list {
     flex-direction: column;
-    gap: 6px;
+    gap: var(--pk-space-3);
 }
 
 .pk-rule-list {
@@ -2140,7 +2206,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 6px;
+    gap: var(--pk-space-2) var(--pk-space-3);
 }
 
 .pk-rule-body {
@@ -2187,7 +2253,7 @@
     display: flex;
     flex-basis: 100%;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--pk-space-4);
     padding-left: 1.7em;
     color: var(--pk-muted);
     font-size: var(--pk-small);
@@ -2209,14 +2275,14 @@
 
 .pk-radio.pk-quick {
     flex-wrap: wrap;
-    padding-bottom: 4px;
+    padding-bottom: var(--pk-space-2);
 }
 
 .pk-quick-anchor {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: var(--pk-space-2) var(--pk-space-4);
     color: var(--pk-muted);
     font-size: var(--pk-small);
 }
@@ -2264,7 +2330,7 @@
     align-self: flex-start;
     gap: 0.35em;
     min-height: var(--pk-target);
-    padding: 2px 6px;
+    padding: var(--pk-space-1) var(--pk-space-3);
     border: 0;
     border-radius: var(--pk-radius-sm);
     background: transparent;
@@ -2281,10 +2347,10 @@
 .pk-quick-more {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--pk-space-3);
     margin-left: 0.6em;
     padding-left: 0.6em;
-    border-left: 2px solid var(--pk-border);
+    border-left: var(--pk-stroke-thick) solid var(--pk-border);
 }
 
 /* the selects and the date field of the quick choices: as high as the count beside them, a target's
@@ -2338,7 +2404,7 @@
 .pk-years {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--pk-space-3);
 }
 
 .pk-year-chip {
@@ -2346,7 +2412,7 @@
     align-items: center;
     gap: 0.4em;
     min-height: var(--pk-target);
-    padding: 2px 10px;
+    padding: var(--pk-space-1) var(--pk-space-5);
     border: 1px solid var(--pk-border-strong);
     border-radius: 999px;
     background: var(--pk-surface);
@@ -2365,7 +2431,7 @@
 
 /* the items a rule leaves out: a folded group at the end of the list, muted, their ticks kept */
 .pk-values-tail {
-    margin-top: 2px;
+    margin-top: var(--pk-space-1);
     border-top: 1px solid var(--pk-border);
 }
 
@@ -2375,7 +2441,7 @@
     gap: 0.35em;
     width: 100%;
     min-height: var(--pk-target);
-    padding: 2px 6px;
+    padding: var(--pk-space-1) var(--pk-space-3);
     border: 0;
     background: var(--pk-surface-2);
     color: var(--pk-muted);
@@ -2386,19 +2452,19 @@
 
 .pk-tail-list {
     margin: 0;
-    padding: 2px 0 0;
+    padding: var(--pk-space-1) 0 0;
     list-style: none;
 }
 
 .pk-values-more {
     margin: 0;
-    padding: 4px 8px;
+    padding: var(--pk-space-2) var(--pk-space-4);
 }
 
 /* a rule: its tools at the right, its result line under the sentence, its explanation folded */
 .pk-rule-tools {
     display: inline-flex;
-    gap: 2px;
+    gap: var(--pk-space-1);
     margin-left: auto;
 }
 
@@ -2419,7 +2485,7 @@
 .pk-rule-info-text {
     flex-basis: 100%;
     margin: 0;
-    padding: 6px 8px;
+    padding: var(--pk-space-3) var(--pk-space-4);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-accent-soft);
     font-size: var(--pk-small);
@@ -2428,7 +2494,7 @@
 
 /* the quick choice among the rules: a line to read, with the way to it */
 .pk-rule-quick {
-    padding: 6px 8px;
+    padding: var(--pk-space-3) var(--pk-space-4);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface-2);
     color: var(--pk-muted);
@@ -2455,18 +2521,18 @@
     right: 0.6em;
     width: 0.4em;
     height: 0.4em;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
+    border-right: var(--pk-stroke) solid currentColor;
+    border-bottom: var(--pk-stroke) solid currentColor;
     transform: rotate(45deg);
 }
 
 .pk-popover.pk-picker-pop {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--pk-space-3);
     min-width: 0;
-    width: min(280px, calc(100vw - 16px));
-    padding: 8px;
+    width: min(var(--pk-picker-w), calc(100vw - var(--pk-space-8)));
+    padding: var(--pk-space-4);
 }
 
 .pk-picker-search {
@@ -2490,7 +2556,7 @@
 .pk-picker-option {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--pk-space-4);
     min-height: 2em;
     padding: 0 0.5em;
     align-items: center;
@@ -2579,9 +2645,9 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--pk-space-4);
     min-height: 0;
-    padding: 6px 2px;
+    padding: var(--pk-space-3) var(--pk-space-1);
 }
 
 /* room for the focus ring (its width and offset) inside the scrolling middle; the rest lines up */
@@ -2594,7 +2660,7 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--pk-space-4);
     min-height: 0;
     margin-inline: 0;
     padding: calc(var(--pk-focus-width) + var(--pk-focus-offset));
@@ -2630,14 +2696,14 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--pk-space-4);
     font-size: var(--pk-small);
 }
 
 .pk-values {
     max-height: min(26em, 45vh);
     margin: 0;
-    padding: 2px;
+    padding: var(--pk-space-1);
     overflow-y: auto;
     list-style: none;
     border: 1px solid var(--pk-border);
@@ -2716,7 +2782,7 @@
 .pk-condition {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--pk-space-3);
     margin: 0;
     padding: 0;
     border: 0;
@@ -2730,7 +2796,7 @@
 }
 
 .pk-condition legend {
-    margin-bottom: 4px;
+    margin-bottom: var(--pk-space-2);
     color: var(--pk-muted);
     font-size: var(--pk-small);
     font-weight: var(--pk-weight-strong);
@@ -2739,7 +2805,7 @@
 .pk-popover-foot {
     display: flex;
     justify-content: flex-end;
-    gap: 6px;
+    gap: var(--pk-space-3);
 }
 
 /* ---- result ---- */
@@ -2806,9 +2872,9 @@
     flex-wrap: wrap-reverse;
     /* wrap-reverse swaps the cross axis: flex-start is the foot of the line, on the rule */
     align-items: flex-start;
-    gap: 6px;
+    gap: var(--pk-space-3);
     min-width: 0;
-    margin-bottom: -4px;
+    margin-bottom: calc(-1 * var(--pk-space-2));
     border-bottom: 1px solid var(--pk-border);
 }
 
@@ -2825,14 +2891,14 @@
    all a squeezed row leaves it, and its text would be cut */
 .pk-result-actions > .pk-btn {
     flex: none;
-    margin-bottom: 5px;
+    margin-bottom: calc(var(--pk-space-2) + 1px);
 }
 
 .pk-tabs {
     display: flex;
     flex: none;
     align-items: flex-end;
-    gap: 4px;
+    gap: var(--pk-space-2);
 }
 
 .pk-tab {
@@ -2871,7 +2937,7 @@
     left: -1px;
     height: var(--pk-tab-mark);
     border-radius: var(--pk-radius-xs) var(--pk-radius-xs) 0 0;
-    background: var(--pk-accent);
+    background: var(--pk-tab-mark-color);
     content: "";
 }
 
@@ -2882,7 +2948,7 @@
 }
 
 .pk-root[data-pk-size="narrow"] .pk-result-head {
-    gap: 4px;
+    gap: var(--pk-space-2);
 }
 
 /* the short form of the buttons (view-tabs.jsx): a narrow report, or a row without room for their
@@ -2915,8 +2981,6 @@
 }
 
 .pk-result {
-    /* the result's least height: the report grows to keep it (use-big-result.js), or folds its zones */
-    --pk-result-least: 240px;
     position: relative;
     display: flex;
     flex: 1;
@@ -3161,7 +3225,7 @@
 .pk-th-grip {
     display: inline-block;
     margin-left: 0.3em;
-    vertical-align: -2px;
+    vertical-align: calc(-1 * var(--pk-space-1));
     opacity: 0;
     transition: opacity var(--pk-duration);
 }
@@ -3413,7 +3477,7 @@
 /* the table and the chart side by side (#51): the table's share is --pk-split, the divider between */
 .pk-both {
     display: grid;
-    grid-template-columns: minmax(0, var(--pk-split, 50%)) 9px minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--pk-split, 50%)) var(--pk-split-w) minmax(0, 1fr);
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -3431,16 +3495,18 @@
     touch-action: none;
 }
 
-/* a line in the middle of the divider's 9 px; stronger while pointed at, dragged or focused */
+/* a line in the middle of the divider (--pk-split-w); stronger while pointed at, dragged or focused */
 .pk-both-divider::before {
     content: "";
     position: absolute;
-    inset: 0 4px;
+    /* a 1 px line in the middle, whatever the divider's width */
+    inset: 0 calc(50% - 0.5px);
     background: var(--pk-border);
 }
 
 .pk-both-divider:is(:hover, :focus-visible, :active)::before {
-    inset: 0 3px;
+    /* 3 px wide */
+    inset: 0 calc(50% - 1.5px);
     background: var(--pk-accent);
 }
 
@@ -3466,21 +3532,22 @@
 /* on a touch screen the line takes a finger's width */
 @media (pointer: coarse) {
     .pk-both {
-        grid-template-columns: minmax(0, var(--pk-split, 50%)) 24px minmax(0, 1fr);
+        grid-template-columns: minmax(0, var(--pk-split, 50%)) var(--pk-split-w-touch) minmax(0, 1fr);
     }
 
     .pk-both-divider::before {
-        inset: 0 11px;
+        /* 2 px wide */
+        inset: 0 calc(50% - 1px);
     }
 }
 
 .pk-chart-wrap {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--pk-space-4);
     flex: 1;
     min-width: 0;
-    padding: 10px;
+    padding: var(--pk-space-5);
 }
 
 .pk-chart-box {
@@ -3540,7 +3607,7 @@
     display: flex;
     flex: 1;
     align-items: center;
-    padding: 32px 20px;
+    padding: var(--pk-space-16) var(--pk-space-10);
     border-radius: var(--pk-radius);
     background: var(--pk-surface);
 }
@@ -3549,8 +3616,8 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 56px;
-    height: 56px;
+    width: var(--pk-server-mark);
+    height: var(--pk-server-mark);
     border-radius: 50%;
     background: var(--pk-surface-3);
     color: var(--pk-muted);
@@ -3569,7 +3636,7 @@
 .pk-server-words {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--pk-space-4);
 }
 
 /* in the message, .pk-empty h2 sizes it */
@@ -3592,9 +3659,9 @@
 
 .pk-server-banner {
     display: flex;
-    gap: 12px;
-    margin: 12px 12px 0;
-    padding: 12px 14px;
+    gap: var(--pk-space-6);
+    margin: var(--pk-space-6) var(--pk-space-6) 0;
+    padding: var(--pk-space-6) var(--pk-space-7);
     border: 1px solid var(--pk-border-strong);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface-2);
@@ -3611,14 +3678,14 @@
 }
 
 .pk-server-banner .pk-server-mark {
-    width: 32px;
-    height: 32px;
+    width: var(--pk-server-mark-sm);
+    height: var(--pk-server-mark-sm);
     background: transparent;
 }
 
 .pk-server-banner .pk-server-words {
     flex: 1;
-    gap: 4px;
+    gap: var(--pk-space-2);
 }
 
 .pk-server-banner .pk-empty-actions {
@@ -3631,10 +3698,10 @@
     top: 50%;
     transform: translate(-50%, -50%);
     display: flex;
-    gap: 12px;
-    width: min(30em, calc(100% - 32px));
+    gap: var(--pk-space-6);
+    width: min(30em, calc(100% - var(--pk-space-16)));
     box-sizing: border-box;
-    padding: 14px 16px;
+    padding: var(--pk-space-7) var(--pk-space-8);
     border: 1px solid var(--pk-border);
     border-radius: var(--pk-radius);
     background: var(--pk-surface-raised);
@@ -3665,11 +3732,11 @@
 
 .pk-server-spinner {
     flex: none;
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
+    width: var(--pk-spinner);
+    height: var(--pk-spinner);
+    margin-top: var(--pk-space-1);
     box-sizing: border-box;
-    border: 2px solid var(--pk-border-strong);
+    border: var(--pk-stroke-thick) solid var(--pk-border-strong);
     border-top-color: var(--pk-accent);
     border-radius: 50%;
     animation: pk-spin calc(var(--pk-duration) * 6) linear infinite;
@@ -3683,7 +3750,7 @@
 
     .pk-server-banner {
         flex-direction: column;
-        gap: 6px;
+        gap: var(--pk-space-3);
     }
 
     .pk-server-banner .pk-server-mark {
@@ -3695,9 +3762,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: var(--pk-space-7);
     margin: auto;
-    padding: 24px;
+    padding: var(--pk-space-12);
     max-width: 36em;
     text-align: center;
     animation: pk-rise calc(var(--pk-duration) * 1.6) var(--pk-ease);
@@ -3751,7 +3818,7 @@
 .pk-steps {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--pk-space-5);
     padding: 0;
     list-style: none;
     text-align: left;
@@ -3780,7 +3847,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: var(--pk-space-4);
 }
 
 /* drill-down */
@@ -3793,7 +3860,7 @@
     z-index: 45;
     display: flex;
     flex-direction: column;
-    width: min(560px, 92%);
+    width: min(var(--pk-drill-w), 92%);
     border-left: 1px solid var(--pk-border);
     background: var(--pk-surface-raised);
     box-shadow: var(--pk-shadow-lg);
@@ -3816,8 +3883,8 @@
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px 1em;
-    padding: 16px 16px 12px;
+    gap: var(--pk-space-4) 1em;
+    padding: var(--pk-space-8) var(--pk-space-8) var(--pk-space-6);
     border-bottom: 1px solid var(--pk-border);
 }
 
@@ -3831,7 +3898,7 @@
     flex: none;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--pk-space-3);
     margin-left: auto;
 }
 
@@ -3841,7 +3908,7 @@
 }
 
 .pk-drill-path {
-    margin-top: 2px !important;
+    margin-top: var(--pk-space-1) !important;
     font-weight: var(--pk-weight-strong);
 }
 
@@ -3902,17 +3969,17 @@
     height: 0;
     flex: none;
     /* takes no room: not even the gap of .pk-main before it */
-    margin-top: -10px;
+    margin-top: calc(-1 * var(--pk-space-5));
 }
 
 .pk-toasts {
     position: absolute;
     right: 0;
-    bottom: 6px;
+    bottom: var(--pk-space-3);
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 6px;
+    gap: var(--pk-space-3);
     max-width: 100%;
 }
 
@@ -3957,7 +4024,7 @@
 .pk-tips {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--pk-space-3);
     flex: none;
 }
 
@@ -4036,8 +4103,8 @@
 
 .pk-popover.pk-info-pop {
     min-width: 0;
-    max-width: min(320px, calc(100vw - 16px));
-    padding: 8px 10px;
+    max-width: min(var(--pk-info-w), calc(100vw - var(--pk-space-8)));
+    padding: var(--pk-space-4) var(--pk-space-5);
 }
 
 /* a description opened on a narrow report is a bottom sheet as wide as the window, like every sheet */
@@ -4061,15 +4128,15 @@
 
 .pk-shortcuts {
     display: grid;
-    gap: 4px;
-    margin: 4px 8px 6px;
+    gap: var(--pk-space-2);
+    margin: var(--pk-space-2) var(--pk-space-4) var(--pk-space-3);
     font-size: var(--pk-small);
 }
 
 .pk-shortcut {
     display: grid;
     grid-template-columns: minmax(7em, auto) 1fr;
-    gap: 8px;
+    gap: var(--pk-space-4);
 }
 
 .pk-shortcut dt,
@@ -4093,22 +4160,21 @@
     color: var(--pk-help-button-text);
 }
 
-/* its "?" alone where the toolbar is short of room: as narrow as an icon button (a finger's width on a
-   touch screen, below) */
-.pk-toolbar .pk-help-short {
-    padding-inline: 0.35em;
-}
-
 /* the control "Show me" marks: its own ring, inside its box (a menu clips what is outside) */
 .pk-root [data-pk-guided] {
     box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
 }
 
-/* the ring stands in for the focus outline of the marked control; a value inside a marked list keeps
-   its own. In forced colours the ring is an outline itself (below), so the outline stays there */
+/* the marked control with the keyboard focus: the focus ring inside the guide's ring, so tabbing away
+   and back shows (WCAG 2.4.7); a menu clips what is outside. Their hues and the band twice as wide
+   tell them apart, not their lightness. A value inside a marked list keeps its
+   own outline. In forced colours the ring is an outline itself (below) */
 @media (forced-colors: none) {
     .pk-root [data-pk-guided]:focus-visible {
         outline: none;
+        box-shadow:
+            inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring),
+            inset 0 0 0 calc(var(--pk-guide-width) + var(--pk-focus-width)) var(--pk-focus);
     }
 }
 
@@ -4125,8 +4191,9 @@
 }
 
 /* the ring of the control a menu opened from (a chip, a field's row, a toolbar button), drawn over it
-   to the guide's end; over a bottom sheet's head while the sheet covers the control, the zone after it.
-   An outline, which forced colours keep */
+   from the next step to the guide's end; over a bottom sheet's head while the sheet covers the
+   control, the zone after it. Dashed, thinner and of less contrast than the marked control's ring,
+   which is the one to click. An outline, which forced colours keep: there it is told apart by its dashes alone */
 .pk-guide-origin {
     position: fixed;
     z-index: 61;
@@ -4136,7 +4203,7 @@
     border: 0;
     border-radius: var(--pk-radius);
     background: none;
-    outline: var(--pk-guide-width) solid var(--pk-guide-origin);
+    outline: var(--pk-guide-origin-width) dashed var(--pk-guide-origin);
     outline-offset: var(--pk-guide-origin-offset);
     pointer-events: none;
 }
@@ -4145,7 +4212,7 @@
     position: absolute;
     top: 50%;
     left: 100%;
-    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-width) + 6px);
+    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-origin-width) + var(--pk-space-3));
     color: var(--pk-muted);
     white-space: nowrap;
     transform: translateY(-50%);
@@ -4154,9 +4221,9 @@
 .pk-guide-card {
     position: fixed;
     z-index: 61;
-    max-width: min(320px, calc(100vw - 16px));
+    max-width: min(var(--pk-guide-card-w), calc(100vw - var(--pk-space-8)));
     margin: 0;
-    padding: 8px 12px;
+    padding: var(--pk-space-4) var(--pk-space-6);
     overflow: visible;
     border: var(--pk-guide-width) solid var(--pk-guide-card-border);
     border-radius: var(--pk-radius);
@@ -4177,7 +4244,7 @@
 
 .pk-guide-text {
     display: grid;
-    gap: 2px;
+    gap: var(--pk-space-1);
     margin: 0;
 }
 
@@ -4188,7 +4255,7 @@
 }
 
 .pk-guide-btn {
-    margin-top: 8px;
+    margin-top: var(--pk-space-4);
 }
 
 /* the card's arrow at the marked control, on the edge that faces it: a square turned by 45°, its two
@@ -4251,12 +4318,12 @@
 .pk-help {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--pk-space-2);
     min-height: 0;
 }
 
 .pk-help-heading {
-    padding: 2px 8px 0;
+    padding: var(--pk-space-1) var(--pk-space-4) 0;
 }
 
 .pk-help-row .pk-option-text {
@@ -4264,7 +4331,7 @@
 }
 
 .pk-help-body {
-    padding: 4px 8px;
+    padding: var(--pk-space-2) var(--pk-space-4);
 }
 
 /* a host's long answer, or a long word in it or in a step (an address, a field's name), wraps inside
@@ -4273,7 +4340,7 @@
 .pk-help-answer {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: var(--pk-space-3);
     overflow-wrap: anywhere;
 }
 
@@ -4283,8 +4350,8 @@
 
 /* what Show me adds first (a field the question needs): a notice, not a grey hint */
 .pk-help-notice {
-    margin: 4px 0 0;
-    padding: 8px 10px;
+    margin: var(--pk-space-2) 0 0;
+    padding: var(--pk-space-4) var(--pk-space-5);
     border: 1px solid var(--pk-accent);
     border-radius: var(--pk-radius);
     background: var(--pk-note);
@@ -4295,8 +4362,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 16px;
-    margin-top: 10px;
+    gap: var(--pk-space-3) var(--pk-space-8);
+    margin-top: var(--pk-space-5);
 }
 
 .pk-help-show {
@@ -4310,14 +4377,14 @@
 }
 
 .pk-help-moved p {
-    padding: 4px 6px;
+    padding: var(--pk-space-2) var(--pk-space-3);
 }
 
 /* the help's popover keeps one width, whatever its list holds: a search that narrows the list, or
    finds nothing, does not make it jump */
 .pk-help-menu:not(.pk-sheet) {
-    width: 380px;
-    max-width: min(380px, calc(100vw - 16px));
+    width: var(--pk-help-w);
+    max-width: min(var(--pk-help-w), calc(100vw - var(--pk-space-8)));
 }
 
 /* the title of a question or of All questions takes the focus when it opens, so a screen reader
@@ -4335,7 +4402,7 @@
     gap: 0.55em;
     width: 100%;
     min-height: var(--pk-target);
-    margin-top: 2px;
+    margin-top: var(--pk-space-1);
     padding: 0.5em 0.6em 0.3em 0.45em;
     border: 0;
     border-top: 1px solid var(--pk-border);
@@ -4368,7 +4435,7 @@
 }
 
 .pk-help .pk-level-nothing .pk-link {
-    margin: 4px 8px;
+    margin: var(--pk-space-2) var(--pk-space-4);
 }
 
 /* the link to the documentation: last, below a rule like All questions (#1132) */
@@ -4419,8 +4486,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 4px 6px;
+    gap: var(--pk-space-3);
+    padding: var(--pk-space-2) var(--pk-space-3);
 }
 
 /* ---- narrow: field list as a drawer, zones stacked ---- */
@@ -4435,7 +4502,7 @@
     bottom: 0;
     left: 0;
     z-index: 42;
-    width: min(320px, 88%);
+    width: min(var(--pk-drawer-w), 88%);
     border-right: 1px solid var(--pk-border);
     box-shadow: var(--pk-shadow-lg);
     transform: translateX(-104%);
@@ -4464,12 +4531,12 @@
 
 /* the skeleton's main column too (skeleton.jsx), so it sits where the report's will */
 .pk-root[data-pk-size="narrow"] :is(.pk-main, .pk-skel-main) {
-    padding: 8px 8px 0;
-    gap: 8px;
+    padding: var(--pk-space-4) var(--pk-space-4) 0;
+    gap: var(--pk-space-4);
 }
 
 .pk-root[data-pk-size="narrow"] .pk-result {
-    --pk-result-least: 280px;
+    --pk-result-least: var(--pk-result-least-narrow);
 }
 
 /* a height of the host's (a card): the report stays in its box, the result scrolls inside it */
@@ -4502,13 +4569,13 @@
 /* room for the x inside the field */
 .pk-inline-form .pk-clear-input > input,
 .pk-condition .pk-clear-input > input {
-    padding-right: calc(var(--pk-target) + 6px);
+    padding-right: calc(var(--pk-target) + var(--pk-space-3));
 }
 
 .pk-clear-input > textarea {
     box-sizing: border-box;
     min-height: 6em;
-    padding: 0.45em calc(var(--pk-target) + 8px) 0.45em 0.6em;
+    padding: 0.45em calc(var(--pk-target) + var(--pk-space-4)) 0.45em 0.6em;
     border: 1px solid var(--pk-input-border);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface);
@@ -4532,7 +4599,7 @@
 
 .pk-clear-x {
     position: absolute;
-    right: 2px;
+    right: var(--pk-space-1);
     display: inline-grid;
     place-items: center;
     width: var(--pk-target);
@@ -4547,8 +4614,8 @@
 }
 
 .pk-clear-multi > .pk-clear-x {
-    top: 4px;
-    right: 4px;
+    top: var(--pk-space-2);
+    right: var(--pk-space-2);
 }
 
 .pk-clear-x:hover {
@@ -4562,7 +4629,7 @@
 }
 
 .pk-search .pk-clear-x {
-    right: -6px;
+    right: calc(-1 * var(--pk-space-3));
 }
 
 /* ---- menus: what is set, sharing, loading a view ---- */
@@ -4575,7 +4642,7 @@
 
 .pk-menu-hint {
     margin: 0;
-    padding: 2px 8px 6px;
+    padding: var(--pk-space-1) var(--pk-space-4) var(--pk-space-3);
     font-size: var(--pk-small);
 }
 
@@ -4601,7 +4668,7 @@
 }
 
 .pk-chart-menu {
-    width: 340px;
+    width: var(--pk-chart-menu-w);
 }
 
 /* the i next to a zone's title: as small as the title */
@@ -4613,7 +4680,7 @@
 .pk-axis-note {
     flex: none;
     margin: 0;
-    padding: 2px 12px 6px;
+    padding: var(--pk-space-1) var(--pk-space-6) var(--pk-space-3);
     color: var(--pk-muted);
     font-size: var(--pk-small);
     text-align: center;
@@ -4625,7 +4692,7 @@
 .pk-skeleton {
     flex: 1;
     min-height: 0;
-    padding: 12px;
+    padding: var(--pk-space-6);
     overflow: hidden;
 }
 
@@ -4635,6 +4702,13 @@
     padding: 0;
 }
 
+/* a host's loadingIndicator in the shapes' place: centred in the report or the result */
+.pk-skeleton-own {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .pk-skel-layout {
     min-width: 0;
 }
@@ -4642,8 +4716,8 @@
 .pk-skel-panel {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 16px 14px;
+    gap: var(--pk-space-5);
+    padding: var(--pk-space-8) var(--pk-space-7);
     border-right: 1px solid var(--pk-border);
     background: var(--pk-surface-2);
 }
@@ -4662,15 +4736,15 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--pk-space-6);
     min-width: 0;
-    padding: 12px;
+    padding: var(--pk-space-6);
 }
 
 .pk-skel-toolbar,
 .pk-skel-row {
     display: flex;
-    gap: 8px;
+    gap: var(--pk-space-4);
     align-items: center;
 }
 
@@ -4681,8 +4755,8 @@
 .pk-skel-table {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding-top: 4px;
+    gap: var(--pk-space-5);
+    padding-top: var(--pk-space-2);
 }
 
 .pk-skel {
@@ -4718,7 +4792,7 @@
 
 /* the zones folded: the section's one line with its block padding and its two rules */
 .pk-skel-fold {
-    height: calc(var(--pk-target) + 2 * var(--pk-section-space) + 2px);
+    height: calc(var(--pk-target) + 2 * var(--pk-section-space) + 2 * 1px);
 }
 
 .pk-skel-cell {
@@ -4751,7 +4825,7 @@
 @keyframes pk-pop-in {
     from {
         opacity: 0;
-        transform: translateY(-4px) scale(0.98);
+        transform: translateY(calc(-1 * var(--pk-space-2))) scale(0.98);
     }
 }
 
@@ -4782,14 +4856,14 @@
 @keyframes pk-rise {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(var(--pk-space-4));
     }
 }
 
 @keyframes pk-toast-in {
     from {
         opacity: 0;
-        transform: translateY(12px) scale(0.96);
+        transform: translateY(var(--pk-space-6)) scale(0.96);
     }
 }
 
@@ -4802,7 +4876,7 @@
 
 @keyframes pk-float {
     50% {
-        transform: translateX(10px);
+        transform: translateX(var(--pk-space-5));
     }
 }
 
@@ -4838,7 +4912,7 @@
 
     /* the tab shown: its accent line is a background, which forced colours drop; a frame instead */
     .pk-tab[aria-selected="true"] {
-        border: 2px solid Highlight;
+        border: var(--pk-stroke-thick) solid Highlight;
         border-bottom: 0;
     }
 
@@ -4863,6 +4937,12 @@
         outline: var(--pk-guide-width) solid Highlight;
         outline-offset: calc(-1 * var(--pk-guide-width));
     }
+
+    /* with the keyboard focus: a second line inside it (a double outline twice as wide) */
+    .pk-root [data-pk-guided]:focus-visible {
+        outline: calc(2 * var(--pk-guide-width)) double Highlight;
+        outline-offset: calc(-2 * var(--pk-guide-width));
+    }
 }
 
 .pk-search input:focus-visible {
@@ -4871,7 +4951,7 @@
 
 /* a described field: the "i" stands close to the badges and the menu, so the name keeps its room */
 .pk-field > .pk-info {
-    margin-inline: -3px -4px;
+    margin-inline: calc(-1 * var(--pk-space-1) * 1.5) calc(-1 * var(--pk-space-2));
 }
 
 /* a narrow report: a chip keeps its room for its name and badges; the description is at the top of
@@ -4885,8 +4965,8 @@
 .pk-load-check {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 2px 6px 4px;
+    gap: var(--pk-space-3);
+    padding: var(--pk-space-1) var(--pk-space-3) var(--pk-space-2);
 }
 
 .pk-load-check-title {
@@ -4911,7 +4991,7 @@
 .pk-load-check-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--pk-space-3);
 }
 
 /* a long source name wraps inside its button instead of leaving the panel */
@@ -4930,7 +5010,7 @@
 }
 
 .pk-menu-loading {
-    padding: 8px;
+    padding: var(--pk-space-4);
 }
 
 /* a menu that could not be loaded: what happened and "Try again" */
@@ -4938,8 +5018,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    padding: 8px;
+    gap: var(--pk-space-4);
+    padding: var(--pk-space-4);
     color: var(--pk-danger);
 }
 
@@ -4948,7 +5028,7 @@
     border: 1px solid var(--pk-accent);
     border-radius: var(--pk-radius-sm);
     background: var(--pk-surface-2);
-    padding: 4px;
+    padding: var(--pk-space-2);
 }
 
 /* ---- touch screens: the small controls get a hit area a finger finds (44 px) ---- */
@@ -4990,7 +5070,7 @@
 
     /* a chip holds its label and its x at a finger's size, inside its frame */
     .pk-root .pk-chip {
-        height: calc(var(--pk-target-touch) + 2px);
+        height: calc(var(--pk-target-touch) + 2 * 1px);
     }
 
     /* a row's fold chevron keeps its size in the table's row. A hit area lies over it: 44 px wide
@@ -5015,15 +5095,15 @@
        area reaches into another row. The grip's is 44 px wide (over the type's icon), the "i" and
        the menu share the room between the name and the row's end. */
     .pk-root .pk-field {
-        margin-bottom: max(3px, calc(var(--pk-target-touch) - 2.4em));
+        margin-bottom: max(var(--pk-space-1) * 1.5, calc(var(--pk-target-touch) - 2.4em));
     }
 
     /* the list scrolls: room above its first row for that row's hit area, and on its left for the
        grip's, which reaches 11 px past the row (the margin keeps the rows where they are) */
     .pk-root .pk-field-list {
-        margin-left: -8px;
-        padding-top: 6px;
-        padding-left: 8px;
+        margin-left: calc(-1 * var(--pk-space-4));
+        padding-top: var(--pk-space-3);
+        padding-left: var(--pk-space-4);
     }
 
     /* the drawer's hint says how a finger drags, in place of the generic one */
@@ -5082,9 +5162,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 16px 24px;
-    border: 2px dashed var(--pk-accent);
+    gap: var(--pk-space-3);
+    padding: var(--pk-space-8) var(--pk-space-12);
+    border: var(--pk-stroke-thick) dashed var(--pk-accent);
     border-radius: var(--pk-radius);
     background: var(--pk-surface-raised);
 }
@@ -5095,9 +5175,9 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    width: min(900px, calc(100vw - 24px));
+    width: min(var(--pk-import-w), calc(100vw - var(--pk-space-12)));
     height: fit-content;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - var(--pk-space-12));
     margin: auto;
     padding: 0;
     overflow: hidden;
@@ -5111,9 +5191,9 @@
 .pk-import-body {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--pk-space-6);
     min-height: 0;
-    padding: 12px 16px;
+    padding: var(--pk-space-6) var(--pk-space-8);
     overflow: auto;
 }
 
@@ -5137,7 +5217,7 @@
     display: block;
     width: 100%;
     min-width: 7.5em;
-    margin-top: 4px;
+    margin-top: var(--pk-space-2);
 }
 
 /* the decimal mark choice shows its whole option ("1234 (thousands)"): its column widens for it */
@@ -5146,7 +5226,7 @@
 }
 
 .pk-import > .pk-popover-foot {
-    padding: 12px 16px;
+    padding: var(--pk-space-6) var(--pk-space-8);
     border-top: 1px solid var(--pk-border);
 }
 
@@ -5158,14 +5238,14 @@
 }
 
 .pk-data-menu p {
-    padding: 0 8px;
+    padding: 0 var(--pk-space-4);
     overflow-wrap: anywhere;
 }
 
 /* on phones a chip's name may carry the years a grouping combines: a pixel more room for it,
    the pointer targets and badges keep their size */
 .pk-root[data-pk-size="narrow"] .pk-chip {
-    gap: 3px;
+    gap: calc(var(--pk-space-1) * 1.5);
 }
 
 /* under "Also show items with the same value as the last one": in line with its words */

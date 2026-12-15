@@ -56,7 +56,22 @@ const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["
     ["--pk-sort-arrow", "--pk-surface-2"], ["--pk-sort-arrow", "--pk-surface-3"], ["--pk-sort-arrow", "--pk-total"], ["--pk-sort-arrow", "--pk-total-strong"],
     ["--pk-sort-arrow-rest", "--pk-surface-2"], ["--pk-sort-arrow-rest", "--pk-surface-3"], ["--pk-sort-arrow-rest", "--pk-total"], ["--pk-sort-arrow-rest", "--pk-total-strong"],
     // Show me's rings around a control and the origin, on the report and on a menu
-    ["--pk-guide-ring", "--pk-surface"], ["--pk-guide-ring", "--pk-surface-raised"], ["--pk-guide-ring", "--pk-surface-2"], ["--pk-guide-origin", "--pk-surface"], ["--pk-guide-origin", "--pk-surface-2"]];
+    ["--pk-guide-ring", "--pk-surface"], ["--pk-guide-ring", "--pk-surface-raised"], ["--pk-guide-ring", "--pk-surface-2"], ["--pk-guide-origin", "--pk-surface"], ["--pk-guide-origin", "--pk-surface-2"],
+    // the origin's ring around a bottom sheet's head and beside a zone
+    ["--pk-guide-origin", "--pk-surface-raised"], ["--pk-guide-origin", "--pk-surface-3"],
+    // the focus ring inside the guide's ring of a marked entry in a menu
+    ["--pk-focus", "--pk-surface-raised"], ["--pk-focus", "--pk-surface-3"]];
+
+/** The origin's ring as styles.css mixes it: --pk-guide-origin-mix of --pk-guide-ring in --pk-surface, per theme. */
+const mixOf = (selector) => Number(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{[^}]*--pk-guide-origin-mix:\\s*(\\d+)%`).exec(css)?.[1]) / 100;
+assert.match(css, /\.pk-guide-origin \{[^}]*outline: var\(--pk-guide-origin-width\) dashed var\(--pk-guide-origin\);/, "the origin's ring drawn in its colour");
+assert.match(css, /--pk-guide-origin: color-mix\(in srgb, var\(--pk-guide-ring\) var\(--pk-guide-origin-mix\), var\(--pk-surface\)\);/, "the origin's ring as mixed below");
+for (const [theme, selector] of [[light, ":where(.pk-root)"], [dark, ':where(.pk-root[data-pk-theme="dark"])']]) {
+    const share = mixOf(selector);
+    assert.ok(share > 0 && share < 1, `--pk-guide-origin-mix in ${selector}`);
+    const [ring, surface] = [theme["--pk-guide-ring"], theme["--pk-surface"]].map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+    theme["--pk-guide-origin"] = `#${ring.map((v, i) => Math.round(v * share + surface[i] * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
+}
 
 const ZONES = ["--pk-zone-rows", "--pk-zone-columns", "--pk-zone-values", "--pk-zone-filters"];
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
