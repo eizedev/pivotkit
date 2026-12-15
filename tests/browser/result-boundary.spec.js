@@ -6,7 +6,7 @@ import { test as plain } from "@playwright/test";
 import { chips, expect, test, textOf } from "./fixtures.js";
 import { ROWS, VIEW } from "./chart/report.js";
 
-const BROKEN = "pivotkit test: the table broke";
+const BROKEN = "pivotkit test: the result broke";
 
 // React logs the error the boundary caught (React 18 and 19, production builds: the error itself)
 // Chromium logs it with its stack after a line break, WebKit the message alone, Firefox only "Error"
@@ -124,6 +124,8 @@ test("a result that fails at the first render leaves the focus on the page; with
     // its focus is not the report's to take
     await expect(note).not.toBeFocused();
     await expect(note.getByRole("button")).toHaveText([textOf("startOver")]);
+    // the hint names Start over alone
+    await expect(note).toContainText(textOf("resultFailedHintStartOver"));
     await breakTable(page, false);
     // at the start view, Start over is New: the start screen, and the focus in the report
     await note.getByRole("button", { name: textOf("startOver") }).click();
@@ -141,7 +143,7 @@ plain("a result that fails while the menus cannot load says so, with Try again",
     await expect(failed).toHaveText(`${textOf("resultFailed")}${textOf("tryAgain")}`);
     blocked = false;
     await failed.getByRole("button", { name: textOf("tryAgain") }).click();
-    await expect(page.getByTestId("result-failed")).toContainText(textOf("resultFailedHint"));
+    await expect(page.getByTestId("result-failed")).toContainText(textOf("resultFailedHintStartOver"));
 });
 
 test("a result that fails while the focus has dropped to the page takes the focus", async ({ page }) => {
@@ -159,11 +161,11 @@ test("a result that fails while the focus has dropped to the page takes the focu
 });
 
 /**
- * Mounts a PivotReport with a table view on the host page, in a section #own at the top, with the
- * page's spinner as loadingIndicator when `indicator` is set; window.__set(changes) renders it again.
- * @param {import("@playwright/test").Page} page @param {{ indicator: boolean }} options
+ * Mounts a PivotReport on the host page, in a section #own at the top, with a table view or `view`,
+ * and the page's spinner as loadingIndicator when `indicator` is set; window.__set(changes) renders it again.
+ * @param {import("@playwright/test").Page} page @param {{ indicator: boolean, view?: object }} options
  */
-async function mountHost(page, { indicator }) {
+async function mountHost(page, { indicator, view = { ...VIEW, display: "table" } }) {
     await page.goto("pages/host.html");
     await page.evaluate(
         async ({ rows, view, indicator }) => {
@@ -182,9 +184,41 @@ async function mountHost(page, { indicator }) {
             };
             window.__set({});
         },
-        { rows: ROWS, view: { ...VIEW, display: "table" }, indicator }
+        { rows: ROWS, view, indicator }
     );
 }
+
+// an empty view shows the start screen in the table's place, and the chart in the chart's: its draw breaks
+// (in an effect, it reads the theme's lengths through CSS.supports)
+test("on an empty view the note leaves out Start over, which would do nothing, and its hint names only what it offers (#1450)", async ({ page }) => {
+    await page.addInitScript((message) => {
+        const supports = CSS.supports;
+        CSS.supports = (...args) => {
+            if (args[0] === "margin-left") {
+                throw new Error(message);
+            }
+            return supports.apply(CSS, args);
+        };
+    }, BROKEN);
+    await mountHost(page, { indicator: false, view: { rows: [], cols: [], values: [], display: "chart" } });
+    const own = page.locator("#own");
+    const note = own.getByTestId("result-failed");
+    // the start view, empty: no step to undo, no view to go back to
+    await expect(note).toContainText(textOf("resultFailedHintNone"));
+    await expect(note).not.toContainText(textOf("resultFailedHintUndo"));
+    await expect(note.getByRole("button")).toHaveCount(0);
+    // the focus on the page's body: the note takes it, with no button too
+    await expect(note).toBeFocused();
+    // a step on the empty view: Undo alone
+    await own.getByRole("tab", { name: textOf("table") }).click();
+    await expect(own.getByTestId("empty-state")).toBeVisible();
+    await own.getByRole("tab", { name: textOf("chart") }).click();
+    await expect(note).toContainText(textOf("resultFailedHintUndo"));
+    await expect(note.getByRole("button")).toHaveText([textOf("undo")]);
+    await note.getByRole("button", { name: textOf("undo") }).click();
+    await expect(own.getByTestId("empty-state")).toBeVisible();
+    await expect(own.locator(".pk-root")).toBeFocused();
+});
 
 for (const indicator of [true, false]) {
     test(`a new load after a failed result shows the ${indicator ? "host's indicator" : "skeleton"} and its status, then tries the result again`, async ({ page }) => {

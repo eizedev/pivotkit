@@ -380,7 +380,7 @@ function Report(props) {
     // the start screen of an empty view: saved views to try and, with allowImport, a file to load
     const startScreen = { templates: saved.entries, onTemplate: loads.openTemplate, onLoad: imp.pickLater, noData: allowImport && fields.fields.length === 0 };
     // an error while the result renders: its note's Undo and Start over
-    const recover = { history, canUndo: steps.canUndo, undo: steps.undo, reset: steps.reset, newReport: loads.newReport };
+    const recover = { history, empty, canUndo: steps.canUndo, undo: steps.undo, reset: steps.reset, newReport: loads.newReport };
     return (
         <div
             ref={root}

@@ -134,7 +134,7 @@ not know. The report leaves those parts out and shows the rest. It puts a warnin
 | A layout over a limit | What to change: "This layout makes more than 500,000 groups of rows and columns. Remove a field with many values from Rows or Columns, or filter it." See [limits](../concepts/limits.md#limits). |
 | A menu or the chart whose code could not be loaded, for example offline | That it could not be loaded, with **Try again**. |
 | Any other error while the report computes the result | "The report cannot be shown:" and the error's message. |
-| An error while the table or the chart is drawn | "This result could not be shown." in the result's place, with **Undo** and **Start over**. The fields, the zones and the menus keep working, and any change of the view or the data, and every new load, shows the result again. If it still fails, the note comes back. |
+| An error while the table or the chart is drawn | "This result could not be shown." in the result's place, with **Undo** where there is a step to undo, and **Start over** unless the view is empty with nothing to go back to. The fields, the zones and the menus keep working, and any change of the view or the data, and every new load, shows the result again. If it still fails, the note comes back. |
 
 ## Loading
 

@@ -560,8 +560,12 @@ export const en = {
     toastJsonCopied: "View copied as JSON",
     toastCopyFailed: "This page does not allow copying. Use “Download view” instead.",
     toastLinkTooLong: "This view is too large for a link. Use “Download view” instead.",
-    // the result that failed to render (result-failed.jsx, resultFailed in labels.js), with undo and startOver
-    resultFailedHint: "The fields and menus still work. Undo your last step, or start over."
+    // the result that failed to render (result-failed.jsx, resultFailed in labels.js): what still works and the
+    // buttons it offers (recover.js), undo and startOver, Undo alone, Start over alone, or neither
+    resultFailedHint: "The fields and menus still work. Undo your last step, or start over.",
+    resultFailedHintUndo: "The fields and menus still work. Undo your last step.",
+    resultFailedHintStartOver: "The fields and menus still work. Or start over.",
+    resultFailedHintNone: "The fields and menus still work."
 };
 
 /**

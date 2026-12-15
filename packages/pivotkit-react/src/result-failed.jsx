@@ -4,13 +4,14 @@
  * loads with the menus (menus.js), as only an error shows it; its texts are the menus'
  * (menu-labels.js).
  *
- * Focus: where it dropped to the page with the table or the chart, the note takes it. After Undo or
- * Start over, whose button is gone, the report has it, where Undo's keys work.
+ * Focus: where it dropped to the page with the table or the chart, the note takes it, also when it
+ * offers no button. After Undo or Start over, whose button is gone, the report has it, where Undo's
+ * keys work.
  */
 
 import React, { useEffect, useRef } from "react";
 import { focusReportOf } from "./dom.js";
-import { startOverOf } from "./recover.js";
+import { hintOf, startOverOf } from "./recover.js";
 
 /**
  * @param {{ labels: any, recover: import("./recover.js").Recover, onDone: () => void }} props  onDone: the result renders again
@@ -37,17 +38,21 @@ export function ResultFailed({ labels, recover, onDone }) {
     return (
         <div ref={note} className="pk-empty" role="alert" tabIndex={-1} data-testid="result-failed">
             <h2>{labels.resultFailed}</h2>
-            <p>{labels.resultFailedHint}</p>
-            <div className="pk-empty-actions">
-                {recover.canUndo ? (
-                    <button type="button" className="pk-btn" onClick={() => run(recover.undo)}>
-                        <span className="pk-btn-text">{labels.undo}</span>
-                    </button>
-                ) : null}
-                <button type="button" className="pk-btn" onClick={() => run(startOver)}>
-                    <span className="pk-btn-text">{labels.startOver}</span>
-                </button>
-            </div>
+            <p>{labels[hintOf(recover)]}</p>
+            {recover.canUndo || startOver ? (
+                <div className="pk-empty-actions">
+                    {recover.canUndo ? (
+                        <button type="button" className="pk-btn" onClick={() => run(recover.undo)}>
+                            <span className="pk-btn-text">{labels.undo}</span>
+                        </button>
+                    ) : null}
+                    {startOver ? (
+                        <button type="button" className="pk-btn" onClick={() => run(startOver)}>
+                            <span className="pk-btn-text">{labels.startOver}</span>
+                        </button>
+                    ) : null}
+                </div>
+            ) : null}
         </div>
     );
 }
