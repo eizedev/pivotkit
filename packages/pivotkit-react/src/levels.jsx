@@ -222,7 +222,8 @@ export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, da
     const { guide } = useContext(HelpContext);
     const key = testId ?? id;
     const reasonId = useId();
-    // the line under the text: why it is off (nothing without a reason), or what choosing it does
+    // the line under the text: why it is off, or what choosing it does; a disabled item without a
+    // reason shows no note on purpose (unlike Option), as the note says what a pick would do
     const { second: sub, describes } = secondLineOf({ hint: disabled ? undefined : note, hintInName: Boolean(noteInName), reason, disabled });
     const describedBy = [sub && describes ? reasonId : null, description ? `${reasonId}-d` : null].filter(Boolean).join(" ") || undefined;
     return (

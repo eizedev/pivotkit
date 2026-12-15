@@ -626,10 +626,10 @@ function shareNote(share, labels) {
 }
 
 /**
- * The line under a saved view's name that names its sheet: while a workbook's sheet is shown, for a view
- * made on a sheet (two views of a name can be kept, one per sheet; one of another sheet reads that sheet
- * when opened). The sheet tells such views apart, so it is part of the entry's name (#1466).
- * @param {{ sheet?: string | null }} view  @param {string | null | undefined} shown  the sheet shown now
+ * The line under a saved view's name that names its sheet, while a workbook's sheet is shown. Two views
+ * of one name can be kept, one per sheet, so the sheet is part of the entry's name (#1466).
+ * @param {{ sheet?: string | null }} view
+ * @param {string | null | undefined} shown  the sheet shown now
  * @param {any} labels
  */
 const sheetLine = (view, shown, labels) => (view.sheet && shown ? { note: fill(labels.viewSheet, { sheet: view.sheet }), noteInName: true } : {});

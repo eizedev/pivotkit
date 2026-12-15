@@ -121,32 +121,37 @@ test("sheets with the same columns: a view of the same name on each sheet is kep
     await expect.poll(async () => (await tableRows(page)).sort()).toEqual([["Grand Total", "3"], ["North", "1"], ["South", "2"]]);
 });
 
-test("a saved view's sheet stands on a line under its name, also with a long name in a phone-wide menu, and is part of its name (#1466)", async ({ page }) => {
+test("a saved view's sheet stands on a line under its name, also with long names in a phone-wide menu, left of its buttons, and is part of its name (#1466)", async ({ page }) => {
+    // a sheet name as long as Excel allows (31 characters)
+    const sheet = "Monthly Customer Tickets Report";
+    const book = fileOf("tickets.xlsx", XLSX, makeXlsx({ sheets: [{ name: "Summary", rows: [["Region", "Units"], ["North", 1]] }, { name: sheet, rows: [["Product", "Revenue"], ["Alpha", 35], ["Beta", 70]] }] }));
     await page.goto("?data=sales&import");
     await expect(page.getByTestId("pivot-table")).toBeVisible();
-    await load(page, quarters, "Q3");
+    await load(page, book, sheet);
     const name = "Products of the third quarter by revenue";
     await saveView(page, "Product", "Revenue", name);
     await page.setViewportSize({ width: 375, height: 760 });
     await toolbar(page, "views");
     const entry = page.getByTestId(`saved-view-${name}`);
-    await expect(entry).toContainText("Sheet “Q3”");
+    const line = `Sheet “${sheet}”`;
+    await expect(entry).toContainText(line);
     await animationsSettled(page);
-    // the boxes of the name's text and of the sheet's: apart, the sheet below the name
-    const boxes = await entry.evaluate((el, sheet) => {
-        const text = [...el.querySelectorAll("*")].find((e) => e.textContent === sheet);
+    // the boxes of the name's text, of the sheet's and of the delete button beside the entry
+    const boxes = await entry.evaluate((el, [text, del]) => {
+        const sheetLine = [...el.querySelectorAll("*")].find((e) => e.textContent === text);
         const node = [...el.querySelectorAll(".pk-option-text")].flatMap((e) => [...e.childNodes]).find((n) => n.nodeType === Node.TEXT_NODE);
         const range = document.createRange();
         range.selectNodeContents(/** @type {Node} */ (node));
         const box = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
-        return { name: box(range.getBoundingClientRect()), sheet: box(text.getBoundingClientRect()), item: box(el.getBoundingClientRect()) };
-    }, "Sheet “Q3”");
-    const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
-    expect(apart(boxes.name, boxes.sheet), JSON.stringify(boxes)).toBe(true);
-    expect(boxes.sheet.top).toBeGreaterThanOrEqual(boxes.name.bottom);
-    expect(boxes.name.right).toBeLessThanOrEqual(boxes.item.right);
+        return { name: box(range.getBoundingClientRect()), sheet: box(sheetLine.getBoundingClientRect()), delete: box(document.querySelector(`[data-testid="${del}"]`).getBoundingClientRect()) };
+    }, [line, `delete-view-${name}`]);
+    const where = JSON.stringify(boxes);
+    // the sheet below the name, both left of the delete button
+    expect(boxes.sheet.top, where).toBeGreaterThanOrEqual(boxes.name.bottom);
+    expect(boxes.name.right, where).toBeLessThanOrEqual(boxes.delete.left);
+    expect(boxes.sheet.right, where).toBeLessThanOrEqual(boxes.delete.left);
     // two views of a name, one per sheet, differ by their sheet: a screen reader hears it with the name
-    await expect(entry).toHaveAccessibleName(`${name} Sheet “Q3”`);
+    await expect(entry).toHaveAccessibleName(`${name} ${line}`);
 });
 
 test("a view whose sheet the workbook no longer has says so in plain words and keeps the sheet shown", async ({ page }) => {

@@ -8,10 +8,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
-- In the Views menu, the sheet of a saved view (shown while a workbook's sheet is loaded) stands on
-  a line under the view's name. Before, it stood on the right and squeezed a long name, in a narrow
-  menu to a column of short lines. A screen reader still reads the sheet with the name, so two views
-  of the same name on different sheets stay apart
+- In the Views menu, a saved view's sheet now stands on a line under the view's name instead of
+  squeezing a long name from the right. A screen reader still reads the sheet with the name
   ([#1466](https://github.com/eizedev/pivotkit/issues/1466)).
 
 ## [0.18.0] - 2026-12-14
