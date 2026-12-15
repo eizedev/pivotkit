@@ -18,6 +18,18 @@ import { startOverStep } from "./start-over.js";
 const HINTS = { both: "resultFailedHint", undo: "resultFailedHintUndo", startOver: "resultFailedHintStartOver", none: "resultFailedHintNone" };
 
 /**
+ * Which buttons the note shows.
+ * @param {boolean} undo @param {boolean} startOver
+ * @returns {keyof typeof HINTS}
+ */
+function buttonsOf(undo, startOver) {
+    if (undo) {
+        return startOver ? "both" : "undo";
+    }
+    return startOver ? "startOver" : "none";
+}
+
+/**
  * What the note offers: Undo and Start over, each the step it takes or null where the note leaves
  * it out, and the key of the hint that names them.
  * @param {Recover} report
@@ -27,5 +39,6 @@ export function noteOffer({ history, empty, canUndo, undo, reset, newReport }) {
     const step = startOverStep({ ...history, empty });
     const startOver = step === "reset" ? reset : step === "new" ? newReport : null;
     const offered = canUndo ? undo : null;
-    return { undo: offered, startOver, hint: HINTS[offered ? (startOver ? "both" : "undo") : startOver ? "startOver" : "none"] };
+    const hint = HINTS[buttonsOf(Boolean(offered), Boolean(startOver))];
+    return { undo: offered, startOver, hint };
 }

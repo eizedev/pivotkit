@@ -392,16 +392,16 @@ function useOpenViews(request, inMore, buttons) {
  * Start over's two actions, in its menu and in its level of More: each says what it does, or, while it
  * does nothing, why. Reset is off where it would do what New does (the start view is the empty
  * report); the whole menu is off where neither does anything (start-over.js).
- * @param {{ labels: any, canReset: boolean, startEmpty: boolean, canNew: boolean, onReset: () => void, onNew: () => void }} props
+ * @param {{ labels: any, canReset: boolean, startEmpty: boolean, empty: boolean, onReset: () => void, onNew: () => void }} props
  * @returns {{ choices: import("./menu-topics.js").Choice[], off: string | undefined }}  off: why the menu is off
  */
-function startOverMenu({ labels, canReset, startEmpty, canNew, onReset, onNew }) {
-    const step = startOverStep({ canReset, startEmpty, empty: !canNew });
+function startOverMenu({ labels, canReset, startEmpty, empty, onReset, onNew }) {
+    const step = startOverStep({ canReset, startEmpty, empty });
     const resetWhy = step === "reset" ? undefined : !canReset ? labels.resetAlready : labels.resetStartEmpty;
     return {
         choices: [
             { id: "reset", testId: "reset", icon: "reset", text: labels.reset, note: labels.resetHint, disabled: Boolean(resetWhy), reason: resetWhy, closes: true, run: onReset },
-            { id: "new-report", testId: "new-report", icon: "newFile", text: labels.newEmpty, note: labels.newHint, disabled: !canNew, reason: labels.newAlready, closes: true, run: onNew }
+            { id: "new-report", testId: "new-report", icon: "newFile", text: labels.newEmpty, note: labels.newHint, disabled: empty, reason: labels.newAlready, closes: true, run: onNew }
         ],
         off: step ? undefined : labels.newAlready
     };
@@ -411,7 +411,7 @@ function startOverMenu({ labels, canReset, startEmpty, canNew, onReset, onNew })
  * @param {any} props  see PivotReport for what each one does
  */
 export function Toolbar(props) {
-    const { view, labels, size, canUndo, canRedo, canReset, startEmpty, canNew, onUndo, onRedo, onReset, onNew, loadedView, empty, templates, onLoadTemplate, templateActions, onExport, chartReady, onShowFields, share } = props;
+    const { view, labels, size, canUndo, canRedo, canReset, startEmpty, onUndo, onRedo, onReset, onNew, loadedView, empty, templates, onLoadTemplate, templateActions, onExport, chartReady, onShowFields, share } = props;
     const tips = { controls: props.tipsControls, on: props.tipsOn, onOn: props.onTipsOn, canReset: props.canResetTips, onReset: props.onResetTips };
     const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
     const more = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -428,7 +428,7 @@ export function Toolbar(props) {
     };
     // the dot while a file's data is shown (dot() below), with its words for a screen reader
     const loadedMark = (testId) => (data?.loaded ? dot(testId, labels.dataLoaded) : null);
-    const startOver = startOverMenu({ labels, canReset, startEmpty, canNew, onReset, onNew });
+    const startOver = startOverMenu({ labels, canReset, startEmpty, empty, onReset, onNew });
     /**
      * Every action that can move into "More", defined once: its button in the toolbar, and its row in
      * More (menu-topics.js: MovedButton), whose level shows the same menu as the button. `place` is the

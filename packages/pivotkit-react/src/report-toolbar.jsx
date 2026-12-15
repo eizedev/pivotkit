@@ -27,7 +27,6 @@ export function ReportToolbar({ view, labels, locale, size, shown, empty, export
             canRedo={history.canRedo || data.steps.future.length > 0}
             canReset={history.canReset}
             startEmpty={history.startEmpty}
-            canNew={!empty}
             onUndo={steps.undo}
             onRedo={steps.redo}
             onReset={steps.reset}
