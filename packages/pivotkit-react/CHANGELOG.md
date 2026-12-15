@@ -9,13 +9,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 ### Fixed
 
 - A disabled option outside a menu, such as **PNG** in Export without a chart or **Bars and lines**
-  with one value, keeps its keyboard focus (`aria-disabled`), as menu entries do. So the arrow keys
-  and a screen reader reach the reason under it. While the chart loads, the image entries say
-  "Loading chart…", and "The chart could not be loaded." when it failed. It looks like a disabled
-  menu entry now: muted instead of faded. A host's test or style that finds such an option by the
-  `disabled` attribute or `:disabled` finds it by `aria-disabled="true"` instead. Playwright's
-  `toBeDisabled()` covers both
-  ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+  with one value, keeps its keyboard focus, as menu entries do. So the arrow keys and a screen
+  reader reach the reason under it. While the chart loads, the chart's images say "Loading chart…",
+  and "The chart could not be loaded." when it failed. It looks like a disabled menu entry now:
+  muted instead of faded ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- For hosts: such an option (`.pk-option`, `[data-pk-option]`) has `aria-disabled="true"` and the
+  class `pk-disabled` in place of the `disabled` attribute, so `:disabled` no longer matches it. A
+  test or style that finds it by `disabled` uses `aria-disabled="true"`; Playwright's
+  `toBeDisabled()` covers both ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
 
 ## [0.18.0] - 2026-12-14
 

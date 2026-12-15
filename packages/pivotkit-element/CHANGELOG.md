@@ -9,8 +9,10 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 ### Fixed
 
 - A disabled option outside a menu (an export format, a chart type) keeps its keyboard focus, so its
-  reason is reached, and the chart's image exports say whether the chart loads or failed to load; it
-  is marked `aria-disabled="true"` instead of `disabled`. See pivotkit-react
+  reason is reached, and the chart's images say whether the chart loads or failed to load. See
+  pivotkit-react ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- For hosts: such an option has `aria-disabled="true"` and the class `pk-disabled` in place of the
+  `disabled` attribute, so `:disabled` no longer matches it. See pivotkit-react
   ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
 
 ## [0.18.0] - 2026-12-14

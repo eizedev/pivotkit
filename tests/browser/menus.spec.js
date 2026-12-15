@@ -787,17 +787,27 @@ test.describe("menus in levels", () => {
     test.describe("the chart's code blocked", () => {
         test.use({ ignoreConsole: [/^(Failed to load resource: |\[JavaScript Warning: "Loading failed for the module with source “[^”]+\/chunks\/echarts-[^/”]+\.js”\.")/] });
 
-        test("when the chart cannot be loaded, its image entries say so instead of loading for ever (#1117)", async ({ page }) => {
-            await page.route(/\/chunks\/echarts-[^/]+\.js$/, (route) => route.abort());
+        test("when the chart cannot be loaded, its image entries say so instead of loading for ever, and come on after Try again (#1117)", async ({ page }) => {
+            let blocked = true;
+            await page.route(/\/chunks\/echarts-[^/]+\.js$/, (route) => (blocked ? route.abort() : route.continue()));
             await page.goto("?data=sales");
             await toolbar(page, "chart-settings");
             await page.getByTestId("chart-bar").click();
-            await expect(page.locator(".pk-chart-note[role=alert]")).toContainText(textOf("chartFailed"));
+            const failed = page.locator(".pk-chart-note[role=alert]");
+            await expect(failed).toContainText(textOf("chartFailed"));
             await toolbar(page, "export");
             const png = page.getByTestId("export-png");
             await expect(png).toBeDisabled();
             await expect(png).toHaveAccessibleDescription(textOf("chartFailed"));
             await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("chartFailed"));
+            // Try again loads the chart: its images are on again
+            await page.keyboard.press("Escape");
+            blocked = false;
+            await failed.getByRole("button", { name: textOf("tryAgain") }).click();
+            await expect(failed).toHaveCount(0);
+            await toolbar(page, "export");
+            await expect(png).toBeEnabled();
+            await expect(page.getByTestId("export-copy-chart")).toBeEnabled();
         });
     });
 
@@ -812,10 +822,14 @@ test.describe("menus in levels", () => {
         }
         await expect(combo).toBeFocused();
         await expect(combo).toHaveAccessibleDescription(textOf("chartNeedsValues"));
+        const pressed = () => page.locator('[data-testid^="chart-"][aria-pressed="true"]').evaluateAll((els) => els.map((el) => el.dataset.testid));
+        const before = await pressed();
         await page.keyboard.press("Enter");
         await expect(combo).toBeVisible();
         await expect(combo).toBeFocused();
-        await expect(combo).toHaveAttribute("aria-pressed", "false");
+        // the chart type shown stays the one pressed before
+        expect(before).toContain("chart-auto");
+        expect(await pressed()).toEqual(before);
     });
 
     test("Show explanations off hides every i and keeps the reasons; back on, the export formats explain themselves again", async ({ page }) => {
