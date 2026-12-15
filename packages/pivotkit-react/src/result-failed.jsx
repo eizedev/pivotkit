@@ -11,7 +11,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { focusReportOf } from "./dom.js";
-import { hintOf, startOverOf } from "./recover.js";
+import { noteOffer } from "./recover.js";
 
 /**
  * @param {{ labels: any, recover: import("./recover.js").Recover, onDone: () => void }} props  onDone: the result renders again
@@ -28,7 +28,7 @@ export function ResultFailed({ labels, recover, onDone }) {
             note.current?.focus({ preventScroll: true });
         }
     }, []);
-    const startOver = startOverOf(recover);
+    const { undo, startOver, hint } = noteOffer(recover);
     /** @param {() => void} step */
     const run = (step) => {
         focusReportOf(note.current);
@@ -38,11 +38,11 @@ export function ResultFailed({ labels, recover, onDone }) {
     return (
         <div ref={note} className="pk-empty" role="alert" tabIndex={-1} data-testid="result-failed">
             <h2>{labels.resultFailed}</h2>
-            <p>{labels[hintOf(recover)]}</p>
-            {recover.canUndo || startOver ? (
+            <p>{labels[hint]}</p>
+            {undo || startOver ? (
                 <div className="pk-empty-actions">
-                    {recover.canUndo ? (
-                        <button type="button" className="pk-btn" onClick={() => run(recover.undo)}>
+                    {undo ? (
+                        <button type="button" className="pk-btn" onClick={() => run(undo)}>
                             <span className="pk-btn-text">{labels.undo}</span>
                         </button>
                     ) : null}

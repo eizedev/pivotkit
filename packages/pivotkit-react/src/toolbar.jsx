@@ -24,6 +24,7 @@ import { MORE_GROUPS, OVERFLOW_ORDER, TOOLBAR_ROOM, toolbarFit, toolbarRoom, too
 import { HelpButton, HelpLater } from "./help-button.jsx";
 import { activeIn, ariaModKey, focusReportOf, modKey } from "./dom.js";
 import { plural } from "./labels.js";
+import { startOverStep } from "./start-over.js";
 
 /**
  * @param {{ icon: any, label: string, onClick: () => void, disabled?: boolean, testId?: string, shortcut?: string, keys?: string, bare?: boolean }} props
@@ -388,6 +389,25 @@ function useOpenViews(request, inMore, buttons) {
 }
 
 /**
+ * Start over's two actions, in its menu and in its level of More: each says what it does, or, while it
+ * does nothing, why. Reset is off where it would do what New does (the start view is the empty
+ * report); the whole menu is off where neither does anything (start-over.js).
+ * @param {{ labels: any, canReset: boolean, startEmpty: boolean, canNew: boolean, onReset: () => void, onNew: () => void }} props
+ * @returns {{ choices: import("./menu-topics.js").Choice[], off: string | undefined }}  off: why the menu is off
+ */
+function startOverMenu({ labels, canReset, startEmpty, canNew, onReset, onNew }) {
+    const step = startOverStep({ canReset, startEmpty, empty: !canNew });
+    const resetWhy = step === "reset" ? undefined : !canReset ? labels.resetAlready : labels.resetStartEmpty;
+    return {
+        choices: [
+            { id: "reset", testId: "reset", icon: "reset", text: labels.reset, note: labels.resetHint, disabled: Boolean(resetWhy), reason: resetWhy, closes: true, run: onReset },
+            { id: "new-report", testId: "new-report", icon: "newFile", text: labels.newEmpty, note: labels.newHint, disabled: !canNew, reason: labels.newAlready, closes: true, run: onNew }
+        ],
+        off: step ? undefined : labels.newAlready
+    };
+}
+
+/**
  * @param {any} props  see PivotReport for what each one does
  */
 export function Toolbar(props) {
@@ -408,15 +428,7 @@ export function Toolbar(props) {
     };
     // the dot while a file's data is shown (dot() below), with its words for a screen reader
     const loadedMark = (testId) => (data?.loaded ? dot(testId, labels.dataLoaded) : null);
-    // Start over's two actions, in its menu and in its level of More: each says what it does, or,
-    // while it does nothing, why. Reset is off where it would do what New does (the start view is the
-    // empty report).
-    const resetWhy = !canReset ? labels.resetAlready : startEmpty ? labels.resetStartEmpty : undefined;
-    /** @type {import("./menu-topics.js").Choice[]} */
-    const startOverChoices = [
-        { id: "reset", testId: "reset", icon: "reset", text: labels.reset, note: labels.resetHint, disabled: Boolean(resetWhy), reason: resetWhy, closes: true, run: onReset },
-        { id: "new-report", testId: "new-report", icon: "newFile", text: labels.newEmpty, note: labels.newHint, disabled: !canNew, reason: labels.newAlready, closes: true, run: onNew }
-    ];
+    const startOver = startOverMenu({ labels, canReset, startEmpty, canNew, onReset, onNew });
     /**
      * Every action that can move into "More", defined once: its button in the toolbar, and its row in
      * More (menu-topics.js: MovedButton), whose level shows the same menu as the button. `place` is the
@@ -427,9 +439,9 @@ export function Toolbar(props) {
         startOver: {
             place: "history",
             button: () => (
-                <MenuButton key="startOver" label={labels.startOver} icon="reset" text={labels.startOver} testId="start-over" arrowOpens off={resetWhy && !canNew ? labels.newAlready : undefined}>
+                <MenuButton key="startOver" label={labels.startOver} icon="reset" text={labels.startOver} testId="start-over" arrowOpens off={startOver.off}>
                     {(close) =>
-                        startOverChoices.map((c) => (
+                        startOver.choices.map((c) => (
                             <Option key={c.id} inMenu icon={c.icon} hint={c.note} disabled={c.disabled} reason={c.reason} onSelect={() => { close(); c.run?.(); }} testId={c.testId}>
                                 {c.text}
                             </Option>
@@ -438,7 +450,7 @@ export function Toolbar(props) {
                 </MenuButton>
             ),
             // nothing to reset: the row says so
-            more: { id: "startOver", title: labels.startOver, icon: "reset", testId: "more-start-over", kind: "menu", choices: startOverChoices, state: (l) => (canReset ? null : l.atStartView), words: true }
+            more: { id: "startOver", title: labels.startOver, icon: "reset", testId: "more-start-over", kind: "menu", choices: startOver.choices, state: (l) => (canReset ? null : l.atStartView), words: true }
         },
         ...(data
             ? {
