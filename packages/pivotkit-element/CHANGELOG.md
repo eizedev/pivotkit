@@ -14,6 +14,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - For hosts: such an option has `aria-disabled="true"` and the class `pk-disabled` in place of the
   `disabled` attribute, so `:disabled` no longer matches it. See pivotkit-react
   ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- In the Views menu, a saved view's sheet now stands on a line under the view's name. See
+  pivotkit-react's changelog ([#1466](https://github.com/eizedev/pivotkit/issues/1466)).
 
 ## [0.18.0] - 2026-12-14
 

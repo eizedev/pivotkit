@@ -17,6 +17,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   class `pk-disabled` in place of the `disabled` attribute, so `:disabled` no longer matches it. A
   test or style that finds it by `disabled` uses `aria-disabled="true"`; Playwright's
   `toBeDisabled()` covers both ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- In the Views menu, a saved view's sheet now stands on a line under the view's name instead of
+  squeezing a long name from the right. A screen reader still reads the sheet with the name
+  ([#1466](https://github.com/eizedev/pivotkit/issues/1466)).
 
 ## [0.18.0] - 2026-12-14
 
