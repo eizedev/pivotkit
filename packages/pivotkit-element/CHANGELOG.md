@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Views menu, a saved view's sheet now stands on a line under the view's name. See
+  pivotkit-react's changelog ([#1466](https://github.com/eizedev/pivotkit/issues/1466)).
+
 ## [0.18.0] - 2026-12-14
 
 ### Added

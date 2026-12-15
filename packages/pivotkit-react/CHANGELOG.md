@@ -13,6 +13,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `resultFailedHintStartOver` and `resultFailedHintNone`. The toolbar's Start over takes the same
   rule from one place
   ([#1450](https://github.com/eizedev/pivotkit/issues/1450)).
+- In the Views menu, a saved view's sheet now stands on a line under the view's name instead of
+  squeezing a long name from the right. A screen reader still reads the sheet with the name
+  ([#1466](https://github.com/eizedev/pivotkit/issues/1466)).
 
 ## [0.18.0] - 2026-12-14
 

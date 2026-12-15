@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { toViewFile } from "pivotkit-core";
-import { chips, drag, expect, tableRows, test, toolbar } from "./fixtures.js";
+import { animationsSettled, chips, drag, expect, tableRows, test, toolbar } from "./fixtures.js";
 import { SHEET_BOOKS, makeXlsx } from "../../packages/pivotkit-xlsx/test/make-xlsx.js";
 import { fieldNames, fileOf, pickThroughMenu } from "./import-helpers.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
@@ -119,6 +119,39 @@ test("sheets with the same columns: a view of the same name on each sheet is kep
     await page.getByTestId("undo").click();
     await expect(page.getByTestId("source-line")).toHaveText("months.xlsx, sheet “Jan”, only in this browser");
     await expect.poll(async () => (await tableRows(page)).sort()).toEqual([["Grand Total", "3"], ["North", "1"], ["South", "2"]]);
+});
+
+test("a saved view's sheet stands on a line under its name, also with long names in a phone-wide menu, left of its buttons, and is part of its name (#1466)", async ({ page }) => {
+    // a sheet name as long as Excel allows (31 characters)
+    const sheet = "Monthly Customer Tickets Report";
+    const book = fileOf("tickets.xlsx", XLSX, makeXlsx({ sheets: [{ name: "Summary", rows: [["Region", "Units"], ["North", 1]] }, { name: sheet, rows: [["Product", "Revenue"], ["Alpha", 35], ["Beta", 70]] }] }));
+    await page.goto("?data=sales&import");
+    await expect(page.getByTestId("pivot-table")).toBeVisible();
+    await load(page, book, sheet);
+    const name = "Products of the third quarter by revenue";
+    await saveView(page, "Product", "Revenue", name);
+    await page.setViewportSize({ width: 375, height: 760 });
+    await toolbar(page, "views");
+    const entry = page.getByTestId(`saved-view-${name}`);
+    const line = `Sheet “${sheet}”`;
+    await expect(entry).toContainText(line);
+    await animationsSettled(page);
+    // the boxes of the name's text, of the sheet's and of the delete button beside the entry
+    const boxes = await entry.evaluate((el, [text, del]) => {
+        const sheetLine = [...el.querySelectorAll("*")].find((e) => e.textContent === text);
+        const node = [...el.querySelectorAll(".pk-option-text")].flatMap((e) => [...e.childNodes]).find((n) => n.nodeType === Node.TEXT_NODE);
+        const range = document.createRange();
+        range.selectNodeContents(/** @type {Node} */ (node));
+        const box = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+        return { name: box(range.getBoundingClientRect()), sheet: box(sheetLine.getBoundingClientRect()), delete: box(document.querySelector(`[data-testid="${del}"]`).getBoundingClientRect()) };
+    }, [line, `delete-view-${name}`]);
+    const where = JSON.stringify(boxes);
+    // the sheet below the name, both left of the delete button
+    expect(boxes.sheet.top, where).toBeGreaterThanOrEqual(boxes.name.bottom);
+    expect(boxes.name.right, where).toBeLessThanOrEqual(boxes.delete.left);
+    expect(boxes.sheet.right, where).toBeLessThanOrEqual(boxes.delete.left);
+    // two views of a name, one per sheet, differ by their sheet: a screen reader hears it with the name
+    await expect(entry).toHaveAccessibleName(`${name} ${line}`);
 });
 
 test("a view whose sheet the workbook no longer has says so in plain words and keeps the sheet shown", async ({ page }) => {

@@ -19,7 +19,7 @@ import { Icon } from "./icons.jsx";
 import { fill, plural } from "./labels.js";
 import { ClearInput } from "./clear-input.jsx";
 import { HelpContext, guided } from "./help.js";
-import { Group, OptionLine, menuItemRole } from "./popover.jsx";
+import { Group, OptionLine, menuItemRole, secondLineOf } from "./popover.jsx";
 import { SettingInfo } from "./section.jsx";
 import { rowName, searchEntries, searchHits, stepIndex, typeAheadIndex } from "./menu-topics.js";
 
@@ -209,21 +209,23 @@ export function MenuList({ label, labelledBy, describedBy, className, close, chi
  * @param {{ id: string, text: React.ReactNode, onSelect: () => void, checked?: boolean, checkbox?: boolean,
  *   hint?: string, icon?: string, danger?: boolean, testId?: string, start?: boolean, plain?: string,
  *   label?: string, className?: string, disabled?: boolean, reason?: string, haspopup?: "menu" | "dialog", level?: string,
- *   description?: string | null, current?: boolean, note?: string, children?: React.ReactNode }} props
+ *   description?: string | null, current?: boolean, note?: string, noteInName?: boolean, children?: React.ReactNode }} props
  *   `plain`: the text type-ahead matches; `start`: takes Tab first; `level`: the topic it opens;
  *   `note`: a line under the text of an entry that can be chosen (what a pick does); it and `reason` are
- *   read as the entry's description, not as part of its name;
+ *   read as the entry's description, not as part of its name; `noteInName`: the note is part of the name
+ *   instead (it tells entries of the same text apart, as a saved view's sheet does);
  *   `description`: an explanation a screen reader reads with it (the "i" next to it shows it);
  *   `current`: the entry shown now (the view loaded), with a check and aria-current
  */
-export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, danger, testId, start, plain, label, className, disabled, reason, haspopup, level, description, current, note, children }) {
+export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, danger, testId, start, plain, label, className, disabled, reason, haspopup, level, description, current, note, noteInName, children }) {
     const role = menuItemRole(checked, checkbox);
     const { guide } = useContext(HelpContext);
     const key = testId ?? id;
     const reasonId = useId();
-    // the line under the text: why it is off, or what choosing it does
-    const sub = disabled ? reason : note;
-    const describedBy = [sub ? reasonId : null, description ? `${reasonId}-d` : null].filter(Boolean).join(" ") || undefined;
+    // the line under the text: why it is off, or what choosing it does; a disabled item without a
+    // reason shows no note on purpose (unlike Option), as the note says what a pick would do
+    const { second: sub, describes } = secondLineOf({ hint: disabled ? undefined : note, hintInName: Boolean(noteInName), reason, disabled });
+    const describedBy = [sub && describes ? reasonId : null, description ? `${reasonId}-d` : null].filter(Boolean).join(" ") || undefined;
     return (
         <button
             type="button"
@@ -249,7 +251,7 @@ export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, da
             <span className="pk-option-text">
                 {text}
                 {sub ? (
-                    <OptionLine id={reasonId} testId={`${key}-${disabled ? "reason" : "note"}`}>
+                    <OptionLine id={reasonId} describes={describes} testId={`${key}-${disabled ? "reason" : "note"}`}>
                         {sub}
                     </OptionLine>
                 ) : null}
@@ -276,7 +278,7 @@ function ChoiceItem({ choice: c, onPick, start }) {
     const text = c.info && explain && labels?.settingInfo && Object.hasOwn(labels.settingInfo, c.info) ? labels.settingInfo[c.info] : null;
     const className = [c.open ? "pk-topic-row" : null, c.className].filter(Boolean).join(" ") || undefined;
     const item = (
-        <MenuItem id={c.id} testId={c.testId} text={c.text} label={c.label} hint={c.hint} icon={c.icon} checked={c.checked} checkbox={c.checkbox} current={c.current} disabled={c.disabled} reason={c.reason} description={text} note={c.note} start={start} haspopup={c.open || c.dialog ? "dialog" : undefined} className={className} onSelect={() => onPick(c)}>
+        <MenuItem id={c.id} testId={c.testId} text={c.text} label={c.label} hint={c.hint} icon={c.icon} checked={c.checked} checkbox={c.checkbox} current={c.current} disabled={c.disabled} reason={c.reason} description={text} note={c.note} noteInName={c.noteInName} start={start} haspopup={c.open || c.dialog ? "dialog" : undefined} className={className} onSelect={() => onPick(c)}>
             {(c.tags ?? []).map((t) => (
                 <span key={t.text} className="pk-tag" aria-hidden="true">
                     <Icon name={/** @type {any} */ (t.icon)} size={12} />
