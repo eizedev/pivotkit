@@ -475,8 +475,8 @@ Click a bar, a point, a slice or a heatmap cell, and a small menu opens at it:
 **Export**, **Copy chart image** puts the chart as a picture on the clipboard, to paste into a slide
 or a message. **Export**, **Chart image (.png)** saves the chart as it is drawn, at twice the screen's resolution,
 on the report's background colour. The picture has the chart's title, legend, value labels and group
-labels. While the table is shown, the entry is greyed out and says "Switch to Chart first." See
-[export](export.md).
+labels. While the chart is not shown or not drawn yet, both entries are greyed out and
+[say why](behaviour.md#greyed-out-buttons-and-entries). See [export](export.md).
 
 !!! note "For developers"
     [Charts](../concepts/charts.md) describes:

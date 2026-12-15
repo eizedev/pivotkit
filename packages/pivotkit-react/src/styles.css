@@ -1752,15 +1752,10 @@
     transition: background var(--pk-duration);
 }
 
-.pk-option:hover:not(:disabled),
+.pk-option:hover:not(.pk-disabled),
 .pk-option:focus-visible {
     background: var(--pk-surface-3);
     outline-offset: calc(-1 * var(--pk-focus-width));
-}
-
-.pk-option:disabled {
-    opacity: 0.45;
-    cursor: default;
 }
 
 .pk-option-icon {
@@ -4900,6 +4895,12 @@
 }
 
 @media (forced-colors: active) {
+    /* an entry that does nothing now (aria-disabled): the system's colour for that, as a native
+       disabled button gets */
+    .pk-option.pk-disabled {
+        color: GrayText;
+    }
+
     .pk-zone,
     .pk-section-fold,
     .pk-chip,

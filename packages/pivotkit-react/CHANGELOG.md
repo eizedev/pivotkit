@@ -13,6 +13,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `resultFailedHintStartOver` and `resultFailedHintNone`. The toolbar's Start over takes the same
   rule from one place
   ([#1450](https://github.com/eizedev/pivotkit/issues/1450)).
+- A disabled option outside a menu, such as **PNG** in Export without a chart or **Bars and lines**
+  with one value, keeps its keyboard focus, as menu entries do. So the arrow keys and a screen
+  reader reach the reason under it. While the chart loads, the chart's images say "Loading chart…",
+  and "The chart could not be loaded." when it failed. It looks like a disabled menu entry now:
+  muted instead of faded ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
+- For hosts: such an option (`.pk-option`, `[data-pk-option]`) has `aria-disabled="true"` and the
+  class `pk-disabled` in place of the `disabled` attribute, so `:disabled` no longer matches it. A
+  test or style that finds it by `disabled` uses `aria-disabled="true"`; Playwright's
+  `toBeDisabled()` covers both ([#1117](https://github.com/eizedev/pivotkit/issues/1117)).
 - In the Views menu, a saved view's sheet now stands on a line under the view's name instead of
   squeezing a long name from the right. A screen reader still reads the sheet with the name
   ([#1466](https://github.com/eizedev/pivotkit/issues/1466)).

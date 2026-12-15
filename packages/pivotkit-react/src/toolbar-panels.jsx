@@ -808,13 +808,15 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
  *   its "i")
  */
 export function ExportOption({ icon, text, info, onSelect, testId, disabled, reason, onIntent }) {
+    // an entry that does nothing now prepares nothing either
+    const intent = disabled ? undefined : onIntent;
     const option = (
         <Option icon={icon} onSelect={onSelect} disabled={disabled} reason={reason} testId={testId}>
             {text}
         </Option>
     );
     return info ? (
-        <div className="pk-setting-row" onPointerEnter={onIntent} onPointerDown={onIntent} onFocus={onIntent}>
+        <div className="pk-setting-row" onPointerEnter={intent} onPointerDown={intent} onFocus={intent}>
             {option}
             <SettingInfo id={/** @type {any} */ (info)} name={text} />
         </div>
@@ -832,10 +834,10 @@ export function ExportOption({ icon, text, info, onSelect, testId, disabled, rea
  * load when Print is pointed at or focused: use-export.js). An empty report (no field placed) has no table to export: those entries are off, and say
  * so; the source data is there all the same, while the data have rows (#585). The chart's images are off while the table is shown.
  * `dataExport`: the host's exportData with the data shown, read by export-scope.js (#259).
- * @param {{ labels: import("./labels.js").UiLabels, onExport: (kind: string) => void, chartReady: boolean, display: string, empty?: boolean,
+ * @param {{ labels: import("./labels.js").UiLabels, onExport: (kind: string) => void, chartState: "ready" | "loading" | "failed" | null, display: string, empty?: boolean,
  *   dataExport?: { exportData: unknown, encoded: import("pivotkit-core").Encoded | null }, prepare: (what: "menu" | "print") => (() => void) | undefined, close: () => void }} props
  */
-export function ExportPanel({ labels, onExport, chartReady, display, empty = false, dataExport, prepare, close }) {
+export function ExportPanel({ labels, onExport, chartState, display, empty = false, dataExport, prepare, close }) {
     const source = dataExport ? dataExportFor(dataExport.exportData, dataExport.encoded).source : false;
     useEffect(() => prepare("menu"), [prepare]);
     const run = (kind) => () => {
@@ -846,14 +848,18 @@ export function ExportPanel({ labels, onExport, chartReady, display, empty = fal
     const off = empty ? { disabled: true, reason: labels.exportNeedsField } : {};
     // no rows: the source data are off too; a field placed would not turn them on (#585)
     const noRows = (dataExport?.encoded?.length ?? 0) === 0 ? { disabled: true, reason: labels.exportNeedsRows } : {};
+    const chartReady = chartState === "ready";
+    // why an image entry is off: no table yet, the table shown, the chart still loading or failed to
+    // load; none when no chart is mounted (the result shows its error instead)
+    const imageOff = empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : chartState === "loading" ? labels.loadingChart : chartState === "failed" ? labels.chartFailed : undefined;
     return (
         <>
             <Section title={labels.exportDownload}>
                 <ExportOption icon="file" text={labels.exportXlsx} info="exportXlsx" onSelect={run("xlsx")} {...off} testId="export-xlsx" />
                 <ExportOption icon="file" text={labels.exportCsv} info="exportCsv" onSelect={run("csv")} {...off} testId="export-csv" />
                 <ExportOption icon="file" text={labels.exportHtml} info="exportHtml" onSelect={run("html")} {...off} testId="export-html" />
-                <ExportOption icon="image" text={labels.exportPng} disabled={empty || !chartReady} reason={empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : undefined} onSelect={run("png")} testId="export-png" />
-                <ExportOption icon="image" text={labels.exportSvg} disabled={empty || display === "table"} reason={empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : undefined} onSelect={run("svg")} testId="export-svg" />
+                <ExportOption icon="image" text={labels.exportPng} disabled={empty || !chartReady} reason={imageOff} onSelect={run("png")} testId="export-png" />
+                <ExportOption icon="image" text={labels.exportSvg} disabled={empty || display === "table"} reason={imageOff} onSelect={run("svg")} testId="export-svg" />
             </Section>
             <Section title={labels.exportPrintGroup}>
                 <ExportOption icon="print" text={labels.exportPrint} info="exportPrint" onSelect={run("print")} {...off} testId="export-print" onIntent={() => prepare("print")} />
@@ -861,7 +867,7 @@ export function ExportPanel({ labels, onExport, chartReady, display, empty = fal
             <Section title={labels.exportCopy}>
                 <ExportOption icon="copy" text={labels.copyTable} info="copyTable" onSelect={run("copy-table")} {...off} testId="export-copy-table" />
                 <ExportOption icon="copy" text={labels.copyDataJson} info="copyDataJson" onSelect={run("copy-json")} {...off} testId="export-copy-json" />
-                <ExportOption icon="image" text={labels.copyChart} disabled={empty || !chartReady} reason={empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : undefined} onSelect={run("copy-chart")} testId="export-copy-chart" />
+                <ExportOption icon="image" text={labels.copyChart} disabled={empty || !chartReady} reason={imageOff} onSelect={run("copy-chart")} testId="export-copy-chart" />
             </Section>
             {source ? (
                 <Section title={labels.exportDataGroup}>

@@ -25,12 +25,12 @@ copy hold the numbers as the table shows them. The CSV keeps all decimals, excep
 | **Excel workbook (.xlsx)** | The table only, no chart: every number with all its decimals, the number formats, the merged headers, the bold totals and the highlighting. | Calculating on in Excel. |
 | **Table as CSV (.csv)** | The table as text: percentages and "show as" calculations as the table shows them, other numbers with all their decimals. | Other programs. |
 | **HTML report (.html)** | A page with the table as it is shown, the chart when the chart is shown, and the filters. Opens in any browser, prints well. | Sending a report to read or to print. |
-| **Chart image (.png)** | The chart as drawn. Greyed out with "Switch to Chart first." while the table is shown. | A slide or a message. |
-| **Chart image (.svg)** | The chart as a vector image: sharp at any size. Greyed out with "Switch to Chart first." while the table is shown. | A document or a print layout. |
+| **Chart image (.png)** | The chart as drawn. Greyed out while the chart is not shown or not drawn yet, with the [reason](behaviour.md#greyed-out-buttons-and-entries) under it. | A slide or a message. |
+| **Chart image (.svg)** | The chart as a vector image, drawn anew from the view: sharp at any size. Greyed out only while the table is shown. | A document or a print layout. |
 | **Print or save as PDF…** | The HTML report in the browser's print dialog: print it, or pick "Save as PDF" there. | Paper, or a PDF. |
 | **Copy table** | The table as it is shown, tab-separated. | Pasting into Excel, Numbers or Google Sheets. |
 | **Copy data as JSON** | The table's data for a program. | A developer. |
-| **Copy chart image** | The chart as drawn, as a picture on the clipboard. Greyed out with "Switch to Chart first." while the table is shown. Where the page does not allow copying, the note offers **Download PNG**. | Pasting into a slide, a message or a document. |
+| **Copy chart image** | The chart as drawn, as a picture on the clipboard. Greyed out like **Chart image (.png)**. Where the page does not allow copying, the note offers **Download PNG**. | Pasting into a slide, a message or a document. |
 | **All rows as CSV (.csv)** | All the original rows behind the report, before grouping, filters and totals, with every field. | Your own analysis. Or a colleague who builds the report again with a script: give them this file and the view from **Views**, **Download view**. The [command line](../reference/cli.md) needs these two things. |
 | **All rows as JSON (.json)** | The same rows for a program: numbers as numbers, text as text, a blank as `null`. | A developer. |
 
