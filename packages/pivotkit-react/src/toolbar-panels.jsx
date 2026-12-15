@@ -801,14 +801,15 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
  *   its "i")
  */
 export function ExportOption({ icon, text, info, onSelect, testId, disabled, reason, onIntent }) {
+    // an entry that does nothing now prepares nothing either
+    const intent = disabled ? undefined : onIntent;
     const option = (
         <Option icon={icon} onSelect={onSelect} disabled={disabled} reason={reason} testId={testId}>
             {text}
         </Option>
     );
     return info ? (
-        // an entry that does nothing now prepares nothing either
-        <div className="pk-setting-row" {...(disabled ? {} : { onPointerEnter: onIntent, onPointerDown: onIntent, onFocus: onIntent })}>
+        <div className="pk-setting-row" onPointerEnter={intent} onPointerDown={intent} onFocus={intent}>
             {option}
             <SettingInfo id={/** @type {any} */ (info)} name={text} />
         </div>
@@ -826,10 +827,10 @@ export function ExportOption({ icon, text, info, onSelect, testId, disabled, rea
  * load when Print is pointed at or focused: use-export.js). An empty report (no field placed) has no table to export: those entries are off, and say
  * so; the source data is there all the same, while the data have rows (#585). The chart's images are off while the table is shown.
  * `dataExport`: the host's exportData with the data shown, read by export-scope.js (#259).
- * @param {{ labels: import("./labels.js").UiLabels, onExport: (kind: string) => void, chartReady: boolean, display: string, empty?: boolean,
+ * @param {{ labels: import("./labels.js").UiLabels, onExport: (kind: string) => void, chartState: "ready" | "loading" | "failed" | null, display: string, empty?: boolean,
  *   dataExport?: { exportData: unknown, encoded: import("pivotkit-core").Encoded | null }, prepare: (what: "menu" | "print") => (() => void) | undefined, close: () => void }} props
  */
-export function ExportPanel({ labels, onExport, chartReady, display, empty = false, dataExport, prepare, close }) {
+export function ExportPanel({ labels, onExport, chartState, display, empty = false, dataExport, prepare, close }) {
     const source = dataExport ? dataExportFor(dataExport.exportData, dataExport.encoded).source : false;
     useEffect(() => prepare("menu"), [prepare]);
     const run = (kind) => () => {
@@ -840,8 +841,10 @@ export function ExportPanel({ labels, onExport, chartReady, display, empty = fal
     const off = empty ? { disabled: true, reason: labels.exportNeedsField } : {};
     // no rows: the source data are off too; a field placed would not turn them on (#585)
     const noRows = (dataExport?.encoded?.length ?? 0) === 0 ? { disabled: true, reason: labels.exportNeedsRows } : {};
-    // why an image entry is off: no table yet, the table shown, or the chart still loading
-    const imageOff = empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : labels.loadingChart;
+    const chartReady = chartState === "ready";
+    // why an image entry is off: no table yet, the table shown, the chart still loading or failed to
+    // load; none when no chart is mounted (the result shows its error instead)
+    const imageOff = empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : chartState === "loading" ? labels.loadingChart : chartState === "failed" ? labels.chartFailed : undefined;
     return (
         <>
             <Section title={labels.exportDownload}>

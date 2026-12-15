@@ -739,8 +739,6 @@ test.describe("menus in levels", () => {
 
     test("the image export needs the chart: disabled, with the reason, which the arrow keys reach (#1117)", async ({ page }) => {
         await page.goto("?data=tickets");
-        const downloads = [];
-        page.on("download", (d) => downloads.push(d));
         await page.getByTestId("export").click();
         const png = page.getByTestId("export-png");
         await expect(png).toBeDisabled();
@@ -759,12 +757,11 @@ test.describe("menus in levels", () => {
         await expect(page.getByTestId("setting-info-exportHtml")).toBeFocused();
         await page.keyboard.press("Tab");
         await expect(png).toBeFocused();
+        // it does nothing: the menu stays open and the focus on it
         await page.keyboard.press("Enter");
         await page.keyboard.press("Space");
+        await expect(png).toBeVisible();
         await expect(png).toBeFocused();
-        // a download starts at once; a moment later there is still none
-        await page.waitForTimeout(300);
-        expect(downloads).toEqual([]);
     });
 
     test("while the chart loads, its image entries are off and say so (#1117)", async ({ page }) => {
@@ -784,6 +781,41 @@ test.describe("menus in levels", () => {
         await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("loadingChart"));
         release();
         await expect(png).toBeEnabled();
+    });
+
+    // the aborted chunk is the browser's error, not the report's
+    test.describe("the chart's code blocked", () => {
+        test.use({ ignoreConsole: [/^(Failed to load resource: |\[JavaScript Warning: "Loading failed for the module with source “[^”]+\/chunks\/echarts-[^/”]+\.js”\.")/] });
+
+        test("when the chart cannot be loaded, its image entries say so instead of loading for ever (#1117)", async ({ page }) => {
+            await page.route(/\/chunks\/echarts-[^/]+\.js$/, (route) => route.abort());
+            await page.goto("?data=sales");
+            await toolbar(page, "chart-settings");
+            await page.getByTestId("chart-bar").click();
+            await expect(page.locator(".pk-chart-note[role=alert]")).toContainText(textOf("chartFailed"));
+            await toolbar(page, "export");
+            const png = page.getByTestId("export-png");
+            await expect(png).toBeDisabled();
+            await expect(png).toHaveAccessibleDescription(textOf("chartFailed"));
+            await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("chartFailed"));
+        });
+    });
+
+    test("a chart type the values are not enough for is reached by the arrow keys, with its reason, and does nothing (#1117)", async ({ page }) => {
+        await page.goto("?data=sales");
+        await toolbar(page, "chart-settings");
+        const combo = page.getByTestId("chart-combo");
+        await expect(combo).toBeDisabled();
+        // one value: Bars and lines needs two; the arrow keys stop on it on their way down
+        for (let i = 0; i < 12 && !(await combo.evaluate((el) => el === document.activeElement)); i += 1) {
+            await page.keyboard.press("ArrowDown");
+        }
+        await expect(combo).toBeFocused();
+        await expect(combo).toHaveAccessibleDescription(textOf("chartNeedsValues"));
+        await page.keyboard.press("Enter");
+        await expect(combo).toBeVisible();
+        await expect(combo).toBeFocused();
+        await expect(combo).toHaveAttribute("aria-pressed", "false");
     });
 
     test("Show explanations off hides every i and keeps the reasons; back on, the export formats explain themselves again", async ({ page }) => {

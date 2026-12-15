@@ -23,7 +23,7 @@ Export and the chart types, **Tab** stops on it too.
 | **Start over** itself | one of its two entries is available. Otherwise it is greyed out with "The report is empty already." |
 | Export, every entry but **Source data** | a field is placed ("Add a field first.") |
 | Export, **Source data** | the data has rows |
-| Export, **Chart image (.png)** | the chart is shown and drawn ("Switch to Chart first.") |
+| Export, **Chart image (.png)** | the chart is shown and drawn ("Switch to Chart first.";<br>while it loads, "Loading chart…"; when it could not be loaded, "The chart could not be loaded.") |
 | More, **Show dismissed tips again** | you dismissed a tip |
 | Table settings, **Expand all**, **Collapse all**<br>Chart settings, Layout, **Show each …**, **Show … only** | it changes something. Otherwise the line under it says why not: "Nothing is collapsed.", "Needs two or more fields in Rows." or "Every group is collapsed already." |
 | Table settings, **Grand total row**, **Grand total column**, **Row subtotals**, **Column subtotals** | it changes something in this layout, and the layout has a field in Values. Otherwise the line under it says what it needs, and the greyed-out switch has no tick. |

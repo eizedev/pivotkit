@@ -12,12 +12,12 @@ import { Toolbar } from "./toolbar.jsx";
  * @param {{ view: import("pivotkit-core").View, labels: any, locale: string, size: string, shown: string, empty: boolean, exportData: import("./index.js").PivotReportProps["exportData"],
  *   history: any, data: ReturnType<typeof import("./use-shown-data.js").useShownData>, steps: ReturnType<typeof import("./use-steps.js").useSteps>,
  *   loads: ReturnType<typeof import("./use-view-loading.js").useViewLoading>, saved: ReturnType<typeof import("./use-saved-views.js").useSavedViews>,
- *   share: import("./share-actions.js").ShareContext, exporting: ReturnType<typeof import("./use-export.js").useExport>, chartReady: boolean,
+ *   share: import("./share-actions.js").ShareContext, exporting: ReturnType<typeof import("./use-export.js").useExport>, chartState: "ready" | "loading" | "failed" | null,
  *   drawer: ReturnType<typeof import("./use-drawer.js").useDrawer>, dismissed: ReturnType<typeof import("./use-dismissed.js").useDismissed>,
  *   dataMenu: object | null, help: ReturnType<typeof import("./use-help.js").useHelp>, fields: ReturnType<typeof import("./use-fields.js").useFields> }} props
- *   shown: what the result shows; chartReady: a chart is shown and drawn; dataMenu: the Data menu's props (allowImport), else null
+ *   shown: what the result shows; chartState: the chart shown is drawn, loading or failed to load, null when none is shown or mounted; dataMenu: the Data menu's props (allowImport), else null
  */
-export function ReportToolbar({ view, labels, locale, size, shown, empty, exportData, history, data, steps, loads, saved, share, exporting, chartReady, drawer, dismissed, dataMenu, help, fields }) {
+export function ReportToolbar({ view, labels, locale, size, shown, empty, exportData, history, data, steps, loads, saved, share, exporting, chartState, drawer, dismissed, dataMenu, help, fields }) {
     return (
         <Toolbar
             view={view}
@@ -40,7 +40,7 @@ export function ReportToolbar({ view, labels, locale, size, shown, empty, export
             onExport={exporting.run}
             prepareExport={exporting.prepare}
             dataExport={{ exportData, encoded: data.encoded }}
-            chartReady={chartReady}
+            chartState={chartState}
             display={shown}
             empty={empty}
             onShowFields={drawer.show}
