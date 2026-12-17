@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- The **Fields** opener of the field list folded to a rail takes the rail's whole width again. The field
+  list's padding had left it 15 px of 40, narrower than its upright label: Show me's ring ran through
+  the word, and the label stood off the rail's middle ([#1471](https://github.com/eizedev/pivotkit/issues/1471)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Fixed
