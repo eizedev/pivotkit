@@ -6,10 +6,11 @@ name: Browser tests
 # - a push to main runs the whole matrix, without waiting for anything else in that run: release.yml
 #   and image.yml need that green run for the tagged commit, and a release should not wait longer;
 # - a pull request runs it after ci.yml's test job passed, and only in Chromium (8 jobs), unless it
-#   carries the label full-browser. It skips the browser tests when it changes only docs, Markdown or
-#   the Angular example (ci.yml's changes job). ci.yml's browser-done job is the one browser check
-#   main's rules require.
-# A failure only Firefox or WebKit shows then appears on main after the merge, before any release.
+#   changes a browser spec or helper, or carries the label full-browser. It skips the browser tests
+#   when it changes only docs, Markdown or the Angular example (ci.yml's changes job). ci.yml's
+#   browser-done job is the one browser check main's rules require.
+# A failure only Firefox or WebKit shows in a component's change then appears on main after the merge,
+# before any release.
 # tests/workflows.test.js checks the triggers, the two job sets and the ignore list.
 on:
   workflow_call:
@@ -112,7 +113,8 @@ jobs:
 
   others:
     # Firefox and WebKit, with the same container and steps (YAML anchors): on main always, on a pull
-    # request only with the label full-browser, since most failures show in every engine
+    # request only when it changes a browser spec or helper or has the label full-browser, since most
+    # failures show in every engine
     if: inputs.full
     name: browser (${{ matrix.target.browser }} ${{ matrix.target.shard }}/${{ matrix.target.of }}, React ${{ matrix.react }})
     runs-on: ubuntu-latest

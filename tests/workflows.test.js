@@ -236,9 +236,11 @@ test("the browser jobs cover every engine and every shard on React 18 and 19", a
 
 // The browser matrix (browser.yml) is most of CI's runner time (#820, #1380). ci.yml calls it: on a push
 // to main the whole matrix, at once, so the green ci.yml run that release.yml and image.yml need holds
-// every browser test; on a pull request after the test job, Chromium only unless the label full-browser
-// asks for all, and not when the pull request changes only paths the browser jobs never read
+// every browser test; on a pull request after the test job, Chromium only unless it changes a browser
+// spec or helper or the label full-browser asks for all, and not when the pull request changes only
+// paths the browser jobs never read
 const BROWSER_IGNORED = "^(docs/|examples/angular/)|\\.md$";
+const BROWSER_SPECS = "^(tests/browser/|tests/(fill-contrast|snapshot-day|temp-dir)\\.js$|playwright\\.config\\.js$)";
 
 test("the browser tests: main runs all at once; a pull request runs Chromium after the unit tests, unless it changes only docs, Markdown or the Angular example", () => {
     const browser = workflow("browser.yml");
@@ -267,10 +269,12 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     assert.deepEqual(changes.permissions, { contents: "read", "pull-requests": "read" });
     assert.equal(changes.steps.length, 1);
     assert.equal(changes.steps[0].env.IGNORED, BROWSER_IGNORED);
+    assert.equal(changes.steps[0].env.SPECS, BROWSER_SPECS);
     assert.deepEqual(Object.keys(changes.outputs).sort(), ["browser", "full"]);
     const run = changes.steps[0].run;
     assert.match(run, /previous_filename/, "a renamed file counts with its old name too");
     assert.match(run, /pulls\/\$PR"? --jq '\.labels\[\]\.name'/, "the label is read when the job runs, so a re-run sees it");
+    assert.match(run, /grep -qEe "\$SPECS"/, "a change to a browser spec or helper runs every engine (#1465)");
     // a pull request's run of ci.yml has no full browser matrix: a release and the image take a push
     // run only. Both wait for it through scripts/release-wait.js, whose test checks that only a green run counts
     for (const [file, job] of [["release.yml", "build"], ["image.yml", "publish"]]) {
@@ -327,6 +331,25 @@ test("the changes job skips the browser tests only for docs, Markdown and the An
         assert.ok(ignored.test(path), `${path} skips the browser tests`);
     for (const path of ["packages/pivotkit-react/src/PivotReport.jsx", "examples/playground/src/main.jsx", "package.json", "tests/browser/report.spec.js", ".github/workflows/browser.yml", "scripts/docs.js"])
         assert.ok(!ignored.test(path), `${path} runs the browser tests`);
+});
+
+// A pull request that changes a browser spec or one of its helpers runs Firefox and WebKit too (#1465):
+// a spec that passed in Chromium alone failed in both on main. A helper is a file outside tests/browser/
+// that a spec imports from tests/, or the Playwright configuration; a new one has to join SPECS
+test("the changes job runs every engine for a change to a browser spec or helper, and only then", () => {
+    const specs = new RegExp(BROWSER_SPECS);
+    const helpers = readdirSync(new URL("tests/browser", root), { recursive: true })
+        .filter((name) => /\.m?js$/.test(name))
+        .flatMap((name) => {
+            const file = `tests/browser/${name.replaceAll("\\", "/")}`;
+            return [...readFileSync(new URL(file, root), "utf8").matchAll(/(?:from|import\()\s*["'](\.{1,2}\/[^"']+)["']/g)].map(([, to]) => new URL(to, new URL(file, root)).href.slice(root.href.length));
+        })
+        .filter((path) => path.startsWith("tests/") && !path.startsWith("tests/browser/"));
+    assert.ok(helpers.length > 0, "no browser spec imports a helper from tests/");
+    for (const path of ["tests/browser/report.spec.js", "tests/browser/fixtures.js", "tests/browser/chart/colors.spec.js", "playwright.config.js", ...new Set(helpers)])
+        assert.ok(specs.test(path), `${path} runs every engine`);
+    for (const path of ["packages/pivotkit-react/src/PivotReport.jsx", "examples/playground/src/main.jsx", "tests/workflows.test.js", "tests/browser-path.test.js", "docs/index.md", ".github/workflows/browser.yml"])
+        assert.ok(!specs.test(path), `${path} runs Chromium only`);
 });
 
 // what the browser jobs build, serve and test names no ignored path: a string such as "docs/x.md",
