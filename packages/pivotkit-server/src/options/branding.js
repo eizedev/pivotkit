@@ -64,19 +64,29 @@ const SCHEME_COLORS = { object: { accent: { custom: colorProblems }, accentText:
  */
 function addressProblems(value, { base = false } = {}) {
     const words = base ? "an http:// or https:// address without query or fragment, or null for no documentation links" : "an absolute http:// or https:// address";
+    const refused = (/** @type {string} */ cause = "") => [`must be ${words}${cause && `: ${cause}`}`];
+    if (typeof value !== "string") {
+        return refused();
+    }
     // spaces, quotes, angle brackets and control characters: never in an address the server writes
     // into a header or a link as it is
-    if (typeof value !== "string" || /[\s"'<>\\\p{Cc}]/u.test(value)) {
-        return [`must be ${words}`];
+    if (/[\s"'<>\\\p{Cc}]/u.test(value)) {
+        return refused("it has a space, a quote, an angle bracket, a backslash or a control character");
     }
     let url;
     try {
         url = new URL(value);
     } catch {
-        return [`must be ${words}`];
+        return refused();
     }
-    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password || (base && (url.search || url.hash || value.includes("?") || value.includes("#")))) {
-        return [`must be ${words}`];
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+        return refused(`it starts with ${url.protocol}`);
+    }
+    if (url.username || url.password) {
+        return refused("it has a user name or password");
+    }
+    if (base && (url.search || url.hash || value.includes("?") || value.includes("#"))) {
+        return refused("it has a query or fragment");
     }
     return [];
 }

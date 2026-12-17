@@ -11,6 +11,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version
   that bundles pivotkit-react 0.18.1. With pivotkit-element 0.18.0, the viewer page still serves it,
   and the start's log line and `check-config` say it is not tested with this pivotkit-server.
+- A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names its cause: a user
+  name or password, a space, quote or angle bracket, another scheme, or a query or fragment in
+  `docsUrl`. A `branding.icon` error prints the resolved path, as `check-config`'s icon line does
+  ([#1176](https://github.com/eizedev/pivotkit/issues/1176)).
 
 ## [0.11.2] - 2026-12-14
 

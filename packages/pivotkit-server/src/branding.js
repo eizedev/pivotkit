@@ -107,20 +107,20 @@ export async function iconOf(options) {
     const path = pathOf(options, given);
     const info = await stat(path).catch((e) => e);
     if (info instanceof Error) {
-        throw new ConfigError(`branding.icon: ${/** @type {any} */ (info).code === "ENOENT" ? "not found" : "cannot be read"} (${given})`);
+        throw new ConfigError(`branding.icon: ${/** @type {any} */ (info).code === "ENOENT" ? "not found" : "cannot be read"} (${path})`);
     }
     if (!info.isFile()) {
-        throw new ConfigError(`branding.icon: not a file (${given})`);
+        throw new ConfigError(`branding.icon: not a file (${path})`);
     }
     if (info.size > ICON_MAX_BYTES) {
-        throw new ConfigError(`branding.icon: ${info.size} bytes, more than the ${ICON_MAX_BYTES / 1024} KiB an icon may have (${given})`);
+        throw new ConfigError(`branding.icon: ${info.size} bytes, more than the ${ICON_MAX_BYTES / 1024} KiB an icon may have (${path})`);
     }
     const bytes = await readFile(path).catch(() => {
-        throw new ConfigError(`branding.icon: cannot be read (${given})`);
+        throw new ConfigError(`branding.icon: cannot be read (${path})`);
     });
     const png = pngOf(bytes);
     if ("problem" in png) {
-        throw new ConfigError(`branding.icon: ${png.problem} (${given})`);
+        throw new ConfigError(`branding.icon: ${png.problem} (${path})`);
     }
     return { bytes, src: `data:image/png;base64,${bytes.toString("base64")}`, width: png.width, height: png.height, path };
 }

@@ -250,7 +250,7 @@ of `auth.subjectClaim`.
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 
-`message` repeats `msg`, `ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have the event name
+`message` repeats `msg` on JSON lines (the field many log collectors read), `ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have the event name
 `warning`. Query by `msg`, `outcome` and `level` where you can.
 
 ## Error codes in the log { #codes }

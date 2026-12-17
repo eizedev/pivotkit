@@ -347,6 +347,15 @@ test("branding and http.page.url are checked: wrong values are refused with the 
     for (const [extra, message] of refused) {
         assert.throws(() => validateOptions({ ...base, ...extra }), message, JSON.stringify(extra));
     }
+    // the refusal names its cause (#1176)
+    for (const [url, cause] of [
+        ["https://user:secret@support.example/", "it has a user name or password"],
+        ["https://support.example/<b>", "it has a space, a quote, an angle bracket, a backslash or a control character"],
+        ["ftp://support.example/", "it starts with ftp:"],
+        ["not a url", null]
+    ]) {
+        assert.throws(() => validateOptions({ ...base, branding: { support: { name: "Help desk", url } } }), (e) => /branding\.support\.url/.test(e.message) && (cause ? e.message.includes(cause) : /an absolute http:\/\/ or https:\/\/ address/.test(e.message)), url);
+    }
     validateOptions({ ...base, branding: { name: "Team Reports", docsUrl: null }, http: { page: { url: "https://intranet.example/reports" } } });
     validateOptions({ ...base, branding: { docsUrl: "http://docs.intranet/pivot" } });
 });
@@ -356,7 +365,8 @@ test("branding.icon: a PNG within the cap; anything else stops the start, and ch
     writeFileSync(join(dir, "icon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
     writeFileSync(join(dir, "big.png"), Buffer.concat([PNG, Buffer.alloc(70 * 1024)]));
     for (const [icon, why] of [
-        ["missing.png", /branding\.icon: .*not found|branding\.icon: .*cannot be read/],
+        // the resolved path, as check-config's icon line prints it (#1176)
+        ["missing.png", new RegExp(`branding\\.icon: (not found|cannot be read) \\(${join(dir, "missing.png").replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}\\)`)],
         ["icon.svg", /branding\.icon: .*PNG/],
         ["big.png", /branding\.icon: .*64 KiB/]
     ]) {
