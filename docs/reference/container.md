@@ -21,8 +21,8 @@ To update a running container, see [Update an installation](../getting-started/u
 
 The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit.
 Before the push, it builds, starts and tests the image natively on both platforms, and scans it for
-known vulnerabilities. A maintainer approves each push. The workflow signs the image with cosign (keyless) and attaches a
-provenance and an SBOM attestation ([below](#verify)).
+known vulnerabilities. A maintainer approves each push. The workflow signs the image with cosign
+(keyless) and attaches a provenance and an SBOM attestation ([below](#verify)).
 
 ## Run it { #run }
 

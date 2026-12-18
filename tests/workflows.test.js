@@ -9,6 +9,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import { join } from "node:path";
 import { workspacesToCheck } from "../scripts/check-pack.js";
 import { GUARD_NAMES } from "../scripts/growth.js";
+import { parse } from "yaml";
 import { tempDir } from "./temp-dir.js";
 import { commandsOf, stringsOf, workflow, workflowFiles } from "./workflow.js";
 
@@ -558,8 +559,18 @@ test("the image's scan uploads findings only from the weekly run and fails only 
     assert.deepEqual([...new Set(scans.map((s) => s.name))].sort(), ["scan", "test"]);
     for (const { name, step } of scans) assert.equal(step.with.upload, name === "scan" ? "true" : "false", `${name} "${step.name}"`);
     assert.equal(scans.find((s) => s.name === "test").step.with.fail, "${{ github.event_name == 'pull_request' }}");
-    assert.equal(image.jobs.scan.if, "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.IMAGE_RELEASE_ENABLED == 'true'");
+    assert.equal(scans.find((s) => s.name === "test").step["continue-on-error"], "${{ github.event_name != 'pull_request' }}", "a release waits for the scanner");
+    assert.equal(image.jobs.scan.if, "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.IMAGE_RELEASE_ENABLED == 'true'");
     for (const [name, job] of Object.entries(image.jobs)) assert.equal(job.permissions?.["security-events"], name === "scan" ? "write" : undefined, `${name} may write to code scanning`);
+    // the action writes the findings to files only, prints their counts, and uploads only when asked
+    const action = parse(readFileSync(new URL(".github/actions/scan-image/action.yml", root), "utf8"));
+    const scan = action.runs.steps.find((s) => s.id === "scan");
+    const grype = commandsOf(scan).find((line) => line.startsWith('"$RUNNER_TEMP/grype/grype"'));
+    assert.ok(grype?.includes("--quiet") && grype.includes("--only-fixed"), "grype prints its table, or counts findings without a fix");
+    assert.deepEqual([...scan.run.matchAll(/--output "([^"]*)"/g)].map((m) => m[1]), ["json=$RUNNER_TEMP/grype.json", "sarif=$RUNNER_TEMP/grype.sarif"], "the findings go to files only");
+    const uploads = action.runs.steps.filter((s) => String(s.uses).startsWith("github/codeql-action/upload-sarif@"));
+    assert.deepEqual(uploads.map((s) => s.if), ["inputs.upload == 'true'"]);
+    assert.deepEqual(Object.keys(action.outputs).sort(), ["blocking", "counts"]);
     const issue = image.jobs["scan-issue"];
     assert.deepEqual(issue.permissions, { issues: "write" });
     assert.match(issue.if, /github\.ref == 'refs\/heads\/main'/);
