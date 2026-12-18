@@ -1,6 +1,7 @@
 // The table of the server's pages and their Content-Security-Policy in docs/security.md
 // (#server-pages) against the policies the code sends: each row's policy, with a page's style and
-// script hashes written <hash>, is the one its page answers with.
+// script hashes written <hash>, is the one its page answers with. The table is the one place in the
+// docs that writes these policies out; other pages link to it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

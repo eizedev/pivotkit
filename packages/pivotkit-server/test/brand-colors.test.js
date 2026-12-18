@@ -38,12 +38,15 @@ test("branding.colors and branding.support: only #rrggbb, both colours of a sche
     validateOptions({ ...base, branding: { colors: { dark: GREEN.dark } } });
 });
 
-test("a refused address names every cause it has, and never repeats a user name or password", () => {
+test("a refused address names every cause it has, and never repeats a part of the address but a known scheme", () => {
     const base = { sources: SOURCES };
     const ABSOLUTE = "branding.support.url: must be an absolute http:// or https:// address";
     const DOCS = "branding.docsUrl: must be an http:// or https:// address without query or fragment, or null for no documentation links";
     const refused = [
-        [{ branding: { support: { name: "IT", url: "/help" } } }, `${ABSOLUTE}; it is not absolute`],
+        [{ branding: { support: { name: "IT", url: "/help" } } }, ABSOLUTE],
+        // without "//", the text before ":" may be a user name or a host: never named as a scheme
+        [{ branding: { support: { name: "IT", url: "desk:secret@intranet.example/help" } } }, `${ABSOLUTE}; it has a user name or password`],
+        [{ branding: { support: { name: "IT", url: "intranet.example:8080/help" } } }, ABSOLUTE],
         [{ branding: { support: { name: "IT", url: "javascript:alert(1)" } } }, `${ABSOLUTE}; it has the scheme javascript:`],
         [{ branding: { support: { name: "IT", url: "mailto:help@example.com" } } }, `${ABSOLUTE}; it has the scheme mailto:`],
         [{ branding: { support: { name: "IT", url: 'https://intranet.example/"><b>' } } }, `${ABSOLUTE}; it has a quote; it has an angle bracket`],
@@ -59,7 +62,7 @@ test("a refused address names every cause it has, and never repeats a user name 
         assert.throws(
             () => validateOptions({ ...base, ...options }),
             // the whole message, up to the end of its line: no cause more, none less
-            (/** @type {Error} */ e) => `${e.message}\n`.includes(`${message}\n`) && !/secret/.test(e.message),
+            (/** @type {Error} */ e) => `${e.message}\n`.includes(`${message}\n`) && !/secret|desk|intranet/.test(e.message),
             `${JSON.stringify(options)}: ${message}`
         );
     }

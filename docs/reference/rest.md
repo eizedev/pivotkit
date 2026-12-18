@@ -513,7 +513,7 @@ Its headers, besides [those of every answer](#headers):
 | --- | --- |
 | `Content-Type` | the format's: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `text/csv;charset=utf-8`, `application/json`, `text/html;charset=utf-8`, `image/svg+xml` |
 | `Content-Disposition` | `attachment; filename="..."; filename*=UTF-8''...` (the name without path or control characters, at most 80 characters) |
-| `Content-Security-Policy` | `sandbox; default-src 'none'` (an HTML or SVG report runs nothing when a browser opens it) |
+| `Content-Security-Policy` | a sandboxing [policy](../security.md#server-pages): an HTML or SVG report runs nothing when a browser opens it |
 
 A view with errors answers 422 `VIEW_HAS_ERRORS` with its `findings`.
 

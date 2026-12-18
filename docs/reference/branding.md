@@ -122,9 +122,9 @@ out keeps pivotkit's blue.
 
 - Only the accent changes. The report's zone, chart and warning colours stay, and so do the pages'
   backgrounds and fonts.
-- The colours loosen no page's Content-Security-Policy. The viewer page loads the colours as a file of its
-  own, `/live/_/brand.css`. The download and MCP pages carry them in their style, which the policy
-  allows by its hash.
+- The colours loosen no page's Content-Security-Policy. The viewer page loads the colours as a
+  file of its own, `/live/_/brand.css`. The download and MCP pages carry them in their style, which
+  the policy allows by its hash.
 - `check-config` warns when `accentText` on `accent` is below 4.5:1. So it does for `accent` on the
   page, or on the light tint the report mixes from it for a chosen tab or a badge. The server starts
   anyway, and its log says the same once.

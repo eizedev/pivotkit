@@ -257,8 +257,8 @@ Every answer carries these headers:
 - `Cross-Origin-Resource-Policy: same-origin`
 
 A file also carries `Content-Disposition: attachment` and a sandboxing `Content-Security-Policy`.
-A page's policy allows only its own style and button, and a `data:` image for its favicon
-([the policies](../security.md#server-pages)).
+A page's policy allows only its own style and the button's script, each by its hash, and a `data:`
+image for its favicon ([the policies](../security.md#server-pages)).
 
 Ranges are not served. A download request takes a body of at most 1 KiB.
 

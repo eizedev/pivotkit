@@ -12,8 +12,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   that bundles pivotkit-react 0.18.1. With pivotkit-element 0.18.0, the viewer page still serves it,
   and the start's log line and `check-config` say it is not tested with this pivotkit-server.
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names every cause it has:
-  not absolute, another scheme, a user name or password, a query or fragment in `docsUrl`, or a
-  space, quote, angle bracket, backslash or control character. It never repeats the address
+  another scheme such as `mailto:`, a user name or password, a query or fragment in `docsUrl`, or a
+  space, quote, angle bracket, backslash or control character. Of the address it repeats only such
+  a known scheme
   ([#1176](https://github.com/eizedev/pivotkit/issues/1176), [#1496](https://github.com/eizedev/pivotkit/pull/1496)).
 - A `branding.icon` that cannot be used names the path the server looked at, not the name as written
   ([#1176](https://github.com/eizedev/pivotkit/issues/1176), [#1496](https://github.com/eizedev/pivotkit/pull/1496)).

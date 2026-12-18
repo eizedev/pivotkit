@@ -878,10 +878,9 @@ image and carries none. No page allows inline script or style without its hash
 - `<hash>` is the hash of the page's own style or script. The style holds the operator's
   [colours](reference/branding.md#colors), so its hash follows the configuration.
 - The download and MCP pages allow `img-src data:` for their favicon: the operator's
-  [icon](reference/branding.md#icon) or an empty image. Without a favicon, a browser would ask for
+  [icon](reference/branding.md#icon) or an empty image. Without a favicon, Firefox asks for
   `/favicon.ico`, which `default-src 'none'` refuses with an error in its console
   ([record 0028](decisions/0028-the-download-and-mcp-pages-allow-a-data-favicon.md)).
-- `tests/server-pages-csp.test.js` checks the table against the policies the code sends.
 
 ## Loading from another origin
 
