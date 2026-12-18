@@ -10,7 +10,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { REFUSED } from "./no-outbound.js";
+import { ACTIVE, REFUSED } from "./no-outbound.js";
 import { until } from "./until.js";
 import { BY_REGION, call, runBinAsync, startServe, workspace } from "../packages/pivotkit-server/test/helpers.js";
 import { localIssuer } from "../packages/pivotkit-server/test/auth/local-issuer.js";
@@ -21,6 +21,9 @@ const GUARD = pathToFileURL(fileURLToPath(new URL("./no-outbound.js", import.met
 const LOAD = `--import=${GUARD}`;
 /** The address people use. Links name it; the tests send their requests to the server's port instead. */
 const PUBLIC = "https://reports.example.com";
+
+/** The ids of the threads in whose output the guard said it runs. */
+const guardedThreads = (stderr) => [...stderr.matchAll(new RegExp(`^${ACTIVE} (\\d+)$`, "gm"))].map((m) => Number(m[1]));
 
 /** Fails with each refused attempt's stack when `stderr` holds any. */
 function assertNoRefusal(stderr, what) {
@@ -37,20 +40,32 @@ after(() => issuer.close());
 test("the guard refuses a connection and a name lookup outside loopback, with the caller's stack, and lets loopback through", () => {
     const probe = [
         'import { connect } from "node:net";',
-        'import { lookup } from "node:dns/promises";',
-        "const tries = { connect: () => connect(80, \"192.0.2.1\"), lookup: () => lookup(\"example.com\"), fetch: () => fetch(\"https://example.com/\") };",
+        'import { createSocket } from "node:dgram";',
+        'import { Resolver, lookup } from "node:dns/promises";',
+        "const tries = {",
+        "  connect: () => connect(80, \"192.0.2.1\"),",
+        "  lookup: () => lookup(\"example.com\"),",
+        "  fetch: () => fetch(\"https://example.com/\"),",
+        "  resolver: () => new Resolver().resolve4(\"example.com\"),",
+        "  datagram: () => createSocket(\"udp4\").send(\"x\", 53, \"192.0.2.1\"),",
+        "  ownLookup: () => connect({ host: \"localhost\", port: 80, lookup: (h, o, cb) => cb(null, \"192.0.2.1\", 4) })",
+        "};",
         "for (const [name, attempt] of Object.entries(tries)) { try { await attempt(); console.log(name, \"went out\"); } catch { console.log(name, \"refused\"); } }",
         "const local = connect(9, \"127.0.0.1\"); local.on(\"error\", () => {}); console.log(\"loopback\", typeof local.remotePort);"
     ].join("\n");
     const ran = spawnSync(process.execPath, [LOAD, "--input-type=module", "--eval", probe], { encoding: "utf8", timeout: 30_000 });
-    assert.equal(ran.stdout, "connect refused\nlookup refused\nfetch refused\nloopback undefined\n", ran.stderr);
+    assert.equal(ran.stdout, "connect refused\nlookup refused\nfetch refused\nresolver refused\ndatagram refused\nownLookup refused\nloopback undefined\n", ran.stderr);
     assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to 192\\.0\\.2\\.1:80\\n\\s+at `));
-    assert.match(ran.stderr, new RegExp(`${REFUSED} dns\\.lookup\\("example\\.com"\\)`));
+    assert.match(ran.stderr, new RegExp(`${REFUSED} dns\\.promises\\.lookup\\("example\\.com"\\)`));
     assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to example\\.com:443`));
-    assert.equal(ran.stderr.split(REFUSED).length - 1, 3, "loopback is not refused");
+    assert.match(ran.stderr, new RegExp(`${REFUSED} dns\\.promises\\.Resolver\\.resolve4\\("example\\.com"\\)`));
+    assert.match(ran.stderr, new RegExp(`${REFUSED} a datagram to 192\\.0\\.2\\.1`));
+    assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to localhost:80`), "a lookup of the caller's may not turn localhost into another address");
+    assert.equal(ran.stderr.split(REFUSED).length - 1, 6, "loopback is not refused");
+    assert.deepEqual(guardedThreads(ran.stderr), [0]);
 });
 
-test("pivotkit-server serve with a file source: REST exports in every format, an MCP suggest_view, a download link and the viewer page reach no other host", async () => {
+test("pivotkit-server serve with a file source: REST exports in every format, an MCP suggest_view, a download link and the viewer page reach no other host", async (t) => {
     const dir = workspace();
     const config = join(dir, "pivotkit.json");
     writeFileSync(
@@ -104,6 +119,7 @@ test("pivotkit-server serve with a file source: REST exports in every format, an
         // issuer's metadata (on loopback). Without a build of pivotkit-element the page answers 503.
         const page = await fetch(`${base}/live/sales`);
         assert.ok([200, 503].includes(page.status), String(page.status));
+        if (page.status === 503) t.diagnostic("pivotkit-element is not built here: the viewer page answered 503, and only its sign-in ran");
         const signIn = await until(async () => {
             const r = await fetch(`${base}/live/_/sign-in?to=${encodeURIComponent("/live/sales")}`, { redirect: "manual" });
             return r.status !== 503 && r;
@@ -111,7 +127,13 @@ test("pivotkit-server serve with a file source: REST exports in every format, an
         assert.equal(signIn.status, 302);
         assert.ok(String(signIn.headers.get("location")).startsWith(`${issuer.url}/authorize`));
 
+        // stopped as an operator stops it, so a request after the last answer shows up too
+        const exited = new Promise((resolve) => server.child.once("exit", resolve));
+        server.child.kill("SIGTERM");
+        assert.equal(await exited, 0);
         assertNoRefusal(server.stderr(), "pivotkit-server serve");
+        const threads = guardedThreads(server.stderr());
+        assert.ok(threads.includes(0) && threads.some((id) => id > 0), `the guard runs in the server and in a compute worker: threads ${threads.join(", ")}`);
     } finally {
         server.child.kill("SIGKILL");
     }
@@ -124,6 +146,7 @@ test("pivotkit-server check-config with a configuration that names no outside ad
     const checked = await runBinAsync(["check-config", "--config", config], { cwd: dir, node: [LOAD] });
     assert.equal(checked.status, 0, checked.stdout + checked.stderr);
     assertNoRefusal(checked.stderr + checked.stdout, "check-config");
+    assert.ok(guardedThreads(checked.stderr).includes(0), "the guard runs in check-config");
 });
 
 test("the command line's render, validate, describe and describe --suggest on local files reach no other host", async () => {
@@ -145,5 +168,6 @@ test("the command line's render, validate, describe and describe --suggest on lo
         const ran = await runCli(args, { cwd: dir, env });
         assert.equal(ran.code, 0, `pivotkit ${args.join(" ")}: ${ran.stderr}`);
         assertNoRefusal(ran.stderr, `pivotkit ${args.join(" ")}`);
+        assert.ok(guardedThreads(ran.stderr).includes(0), `the guard runs in pivotkit ${args.join(" ")}`);
     }
 });

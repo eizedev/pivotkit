@@ -76,14 +76,19 @@ export const runBinAsync = (args, options) =>
  * @param {{ env?: Record<string, string>, cwd?: string, node?: string[] }} [options]
  */
 export async function startServe(args, options) {
-    const child = spawn(...binProcess(["serve", ...args], options));
+    // no time limit of the process: a server runs until the test stops it
+    const [file, argv, spawnOptions] = binProcess(["serve", ...args], options);
+    const child = spawn(file, argv, { ...spawnOptions, timeout: undefined });
     let stderr = "";
     child.stderr.setEncoding("utf8").on("data", (c) => (stderr += c));
     const jsonLines = () => stderr.split("\n").slice(0, -1).filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
     try {
         const started = await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error(`not started: ${stderr}`)), 20_000);
-            child.once("exit", (code) => reject(new Error(`ended with ${code} before it started: ${stderr}`)));
+            child.once("exit", (code) => {
+                clearTimeout(timer);
+                reject(new Error(`ended with ${code} before it started: ${stderr}`));
+            });
             child.stderr.on("data", () => {
                 const line = jsonLines().find((l) => l.message === "started");
                 if (line) {
