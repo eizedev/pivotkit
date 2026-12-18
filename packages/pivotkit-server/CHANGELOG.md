@@ -13,15 +13,15 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   and the start's log line and `check-config` say it is not tested with this pivotkit-server.
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names its cause: a user name
   or password in the address, or spaces, quotes, angle brackets or backslashes in it
-  ([#1176](https://github.com/eizedev/pivotkit/issues/1176)).
+  ([#1176](https://github.com/eizedev/pivotkit/issues/1176), [#1496](https://github.com/eizedev/pivotkit/pull/1496)).
 - A `branding.icon` that cannot be used names the path the server looked at, not the name as written
-  ([#1176](https://github.com/eizedev/pivotkit/issues/1176)).
+  ([#1176](https://github.com/eizedev/pivotkit/issues/1176), [#1496](https://github.com/eizedev/pivotkit/pull/1496)).
 
 ### Fixed
 
 - The download pages no longer make Firefox log a Content-Security-Policy error for `/favicon.ico`.
   Without `branding.icon` they carry an empty `data:` favicon, and their policy allows `data:` images
-  ([#811](https://github.com/eizedev/pivotkit/issues/811)).
+  ([#811](https://github.com/eizedev/pivotkit/issues/811), [#1496](https://github.com/eizedev/pivotkit/pull/1496)).
 
 ## [0.11.2] - 2026-12-14
 
