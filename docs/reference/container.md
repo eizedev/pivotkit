@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
+description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image on Debian 13; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
 ---
 
 # Container image
@@ -8,20 +8,21 @@ description: The pivotkit container image - the REST service, the MCP server and
 `ghcr.io/eizedev/pivotkit` runs the [REST service](rest.md), the [MCP server](mcp.md) and the
 [command line](cli.md) from one install. It holds pivotkit-server, pivotkit-mcp and pivotkit-cli at
 the versions of one release, and the built files of pivotkit-element for the
-[viewer page](records.md#records-viewer). The base is a distroless Node 24 image, with no shell and no package
-manager. The image runs as the user 10001.
+[viewer page](records.md#records-viewer). The base is a distroless Node 24 image on Debian 13, with no shell
+and no package manager. The image runs as the user 10001.
 
 | Tag | What it is |
 | --- | --- |
 | `<version>`, the version of the release tag `pivotkit-server@<version>` | That release, unchanged |
 | `<major>.<minor>` | The latest release of that minor version |
-| `latest` | The image of the pivotkit-server release published last. That can be a new minor version, or an older version when a patch of an older minor version comes out later. Not for production |
+| `latest` | The highest pivotkit-server release. A patch of an older minor version does not move it. Not for production |
 
 To update a running container, see [Update an installation](../getting-started/upgrading.md#update-image).
 
-The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit. A
-maintainer approves each push. The workflow signs the image with cosign (keyless) and attaches a
-provenance and an SBOM attestation ([below](#verify)).
+The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit.
+Before the push, it builds, starts and tests the image natively on both platforms, and scans it for
+known vulnerabilities. A maintainer approves each push. The workflow signs the image with cosign
+(keyless) and attaches a provenance and an SBOM attestation ([below](#verify)).
 
 ## Run it { #run }
 
@@ -276,6 +277,9 @@ On `docker stop` (SIGTERM), the server takes no new connection. It lets running 
 to 25 seconds (`http.graceMs`). Give the container more time than that: `--stop-timeout 30` or
 `stop_grace_period: 30s`.
 
+The image needs no init process such as tini (`--init`): the server runs its work in worker threads, not
+child processes, so there is nothing to reap, and as PID 1 it handles SIGTERM and SIGINT itself.
+
 ## Behind a proxy, with OAuth { #oauth }
 
 Behind a proxy:
@@ -360,7 +364,16 @@ docker buildx imagetools inspect ghcr.io/eizedev/pivotkit:<version> --format '{{
 
 The image workflow builds the image from the release's commit with `npm ci --omit=dev --ignore-scripts`
 from the repository's lock file. The base images are pinned by digest
-([docker/Dockerfile](https://github.com/eizedev/pivotkit/blob/main/docker/Dockerfile)).
+([docker/Dockerfile](https://github.com/eizedev/pivotkit/blob/main/docker/Dockerfile)). The labels
+`org.opencontainers.image.base.name` and `org.opencontainers.image.base.digest` name the runtime base:
+
+```bash
+docker pull ghcr.io/eizedev/pivotkit:<version>
+docker inspect --format '{{ json .Config.Labels }}' ghcr.io/eizedev/pivotkit:<version>
+```
+
+Grype scans the published `latest` every week. A critical or high finding with a fix leads to a patch
+release ([SECURITY.md](https://github.com/eizedev/pivotkit/blob/main/SECURITY.md)).
 
 ## Without containers { #windows }
 

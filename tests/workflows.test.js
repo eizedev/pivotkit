@@ -5,9 +5,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { workspacesToCheck } from "../scripts/check-pack.js";
 import { GUARD_NAMES } from "../scripts/growth.js";
+import { parse } from "yaml";
+import { tempDir } from "./temp-dir.js";
 import { commandsOf, stringsOf, workflow, workflowFiles } from "./workflow.js";
 
 const root = new URL("../", import.meta.url);
@@ -497,6 +500,84 @@ test("the image workflow pushes only behind the ghcr environment", () => {
         assert.equal(job.permissions?.["id-token"], undefined, `${name} gets the OIDC token`);
     }
     assert.equal(image.permissions?.packages, undefined, "packages: write is granted to every job");
+});
+
+// latest names the highest pivotkit-server release only (#1487): a patch of an older minor version
+// keeps its <version> and <major>.<minor> and leaves latest where it is. The publish job's last step
+// runs here in a repository with real tags and a stand-in docker that records what it is asked;
+// the base step runs on this repository's Dockerfile, whose runtime base the labels name
+test("the image moves latest only for the highest release and labels its base", () => {
+    const job = jobOf("image.yml", "publish");
+    const at = (id) => job.steps.findIndex((s) => s.id === id);
+    const meta = job.steps[at("meta")];
+    assert.ok(at("base") < at("meta"), "the labels need the base");
+    assert.equal(at("latest"), job.steps.length - 1, "latest moves last, after the push and the signature");
+    assert.ok(commandsOf(job.steps[at("latest") - 1]).some((line) => line.startsWith("cosign sign")), "latest moves right after the signature");
+    assert.equal(meta.with.flavor, "latest=false", "metadata-action would add latest to every release");
+    assert.doesNotMatch(meta.with.tags, /latest/);
+    assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.name=\$\{\{ steps\.base\.outputs\.name \}\}$/m);
+    assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.digest=\$\{\{ steps\.base\.outputs\.digest \}\}$/m);
+    const repo = tempDir("image-latest");
+    const git = (...args) => {
+        const out = spawnSync("git", ["-c", "user.name=ci", "-c", "user.email=ci@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args], { cwd: repo, encoding: "utf8" });
+        assert.equal(out.status, 0, out.stderr);
+    };
+    mkdirSync(join(repo, "docker"));
+    mkdirSync(join(repo, "bin"));
+    copyFileSync(new URL("docker/Dockerfile", root), join(repo, "docker", "Dockerfile"));
+    writeFileSync(join(repo, "bin", "docker"), '#!/bin/sh\necho "$@" >> "$DOCKER_LOG"\n', { mode: 0o755 });
+    git("init", "--quiet");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "base");
+    git("remote", "add", "origin", repo);
+    // the tags in the order of their versions, not of their making
+    for (const tag of ["pivotkit-server@0.9.0", "pivotkit-server@0.10.0", "pivotkit-server@0.10.1", "pivotkit-server@0.9.1", "pivotkit-server@0.11.0-rc.1", "pivotkit-mcp@9.0.0"]) git("tag", tag);
+    const run = (step, env) => {
+        const output = join(repo, "output");
+        const log = join(repo, "docker.log");
+        writeFileSync(output, "");
+        writeFileSync(log, "");
+        const out = spawnSync("bash", ["-e", "-c", step.run], { cwd: repo, encoding: "utf8", env: { PATH: `${join(repo, "bin")}:${process.env.PATH}`, HOME: repo, GITHUB_OUTPUT: output, DOCKER_LOG: log, IMAGE: "ghcr.io/eizedev/pivotkit", ...env } });
+        assert.equal(out.status, 0, out.stderr);
+        return { outputs: Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").filter(Boolean).map((line) => line.split(/=(.*)/s).slice(0, 2))), docker: readFileSync(log, "utf8").trim() };
+    };
+    const latest = (TAG) => run(job.steps[at("latest")], { TAG, DIGEST: "sha256:" + "a".repeat(64) }).docker;
+    assert.equal(latest("pivotkit-server@0.10.1"), `buildx imagetools create --tag ghcr.io/eizedev/pivotkit:latest ghcr.io/eizedev/pivotkit@sha256:${"a".repeat(64)}`, "the highest release");
+    assert.equal(latest("pivotkit-server@0.9.1"), "", "a patch of an older minor version");
+    assert.equal(latest("pivotkit-server@0.10.0"), "", "a release with a higher patch");
+    const runtime = /^FROM (\S+)@(sha256:[0-9a-f]{64})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8").split(/^(?=FROM )/m).pop());
+    assert.ok(runtime, "the Dockerfile's last stage names its base by digest");
+    assert.deepEqual(run(job.steps[at("base")], {}).outputs, { name: runtime[1], digest: runtime[2] });
+});
+
+// The image's vulnerability findings stay with maintainers (SECURITY.md): only the weekly scan of
+// main uploads them to code scanning, which shows a pull request's findings to everyone who can read
+// it; its issue job writes issues only and runs no code of the repository
+test("the image's scan uploads findings only from the weekly run and fails only pull requests", () => {
+    const image = workflow("image.yml");
+    const scans = Object.entries(image.jobs).flatMap(([name, job]) => (job.steps ?? []).filter((s) => s.uses === "./.github/actions/scan-image").map((step) => ({ name, step })));
+    assert.deepEqual([...new Set(scans.map((s) => s.name))].sort(), ["scan", "test"]);
+    for (const { name, step } of scans) assert.equal(step.with.upload, name === "scan" ? "true" : "false", `${name} "${step.name}"`);
+    assert.equal(scans.find((s) => s.name === "test").step.with.fail, "${{ github.event_name == 'pull_request' }}");
+    assert.equal(scans.find((s) => s.name === "test").step["continue-on-error"], "${{ github.event_name != 'pull_request' }}", "a release waits for the scanner");
+    assert.equal(image.jobs.scan.if, "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.IMAGE_RELEASE_ENABLED == 'true'");
+    for (const [name, job] of Object.entries(image.jobs)) assert.equal(job.permissions?.["security-events"], name === "scan" ? "write" : undefined, `${name} may write to code scanning`);
+    // the action writes the findings to files only, prints their counts, and uploads only when asked
+    const action = parse(readFileSync(new URL(".github/actions/scan-image/action.yml", root), "utf8"));
+    const scan = action.runs.steps.find((s) => s.id === "scan");
+    const grype = commandsOf(scan).find((line) => line.startsWith('"$RUNNER_TEMP/grype/grype"'));
+    assert.ok(grype?.includes("--quiet") && grype.includes("--only-fixed"), "grype prints its table, or counts findings without a fix");
+    assert.deepEqual([...scan.run.matchAll(/--output "([^"]*)"/g)].map((m) => m[1]), ["json=$RUNNER_TEMP/grype.json", "sarif=$RUNNER_TEMP/grype.sarif"], "the findings go to files only");
+    const uploads = action.runs.steps.filter((s) => String(s.uses).startsWith("github/codeql-action/upload-sarif@"));
+    assert.deepEqual(uploads.map((s) => s.if), ["inputs.upload == 'true'"]);
+    assert.deepEqual(Object.keys(action.outputs).sort(), ["blocking", "counts"]);
+    const issue = image.jobs["scan-issue"];
+    assert.deepEqual(issue.permissions, { issues: "write" });
+    assert.match(issue.if, /github\.ref == 'refs\/heads\/main'/);
+    for (const step of issue.steps) {
+        assert.equal(step.uses, undefined, "the issue job uses an action");
+        assert.doesNotMatch(String(step.run), /\$\{\{/, "an expression in the issue job's run");
+    }
 });
 
 // The whole-change check (scripts/whole-change-check.js) runs again when the description is edited,

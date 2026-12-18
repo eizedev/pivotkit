@@ -6,15 +6,15 @@
 #
 #   docker build -f docker/Dockerfile -t pivotkit .
 #
-# The base images are pinned by digest; .github/workflows/image.yml builds, tests and publishes it.
-
-ARG BUILD_IMAGE=node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
-ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a
+# The base images are Debian 13 (trixie), pinned by the digest of their multi-platform index, so
+# amd64 and arm64 build from the same release. The pins stand in the FROM lines, where Dependabot
+# raises them; the two build stages name the same build image. .github/workflows/image.yml builds,
+# tests, scans and publishes it.
 
 # pivotkit-element, built from the packages here: pivotkit-server serves its dist/ to the viewer page
 # (/live/). Only the dist and the package.json go into the image, none of what builds them. Built on
 # the build machine's platform: the files are the same JavaScript on every platform
-FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS element
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS element
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/ packages/
@@ -24,7 +24,7 @@ COPY scripts/is-main.js scripts/third-party-licenses.js scripts/site-url.js scri
 RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --workspace pivotkit-element \
     && node packages/pivotkit-element/build.js
 
-FROM ${BUILD_IMAGE} AS build
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS build
 WORKDIR /src
 COPY package.json package-lock.json LICENSE ./
 COPY packages/ packages/
@@ -49,7 +49,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --include-workspace-
 COPY --from=element /src/packages/pivotkit-element/package.json /app/packages/pivotkit-element/
 COPY --from=element /src/packages/pivotkit-element/dist /app/packages/pivotkit-element/dist
 
-FROM ${RUNTIME_IMAGE}
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 LABEL org.opencontainers.image.title="pivotkit" \
       org.opencontainers.image.description="pivotkit's REST service, MCP server and command line" \
       org.opencontainers.image.licenses="MIT" \
