@@ -57,17 +57,32 @@ const colorProblems = (value) => (typeof value === "string" && COLOR.test(value)
 const SCHEME_COLORS = { object: { accent: { custom: colorProblems }, accentText: { custom: colorProblems } } };
 
 /**
+ * Characters never in an address the server writes into a header or a link as it is, each with the
+ * words that name it in a refusal.
+ * @type {[RegExp, string][]}
+ */
+const NOT_IN_ADDRESS = [
+    [/[\s\p{Cc}]/u, "spaces or control characters"],
+    [/["']/, "quotes"],
+    [/[<>]/, "angle brackets"],
+    [/\\/, "backslashes"]
+];
+
+/**
  * What is wrong with an address a browser or a client is sent to: absolute, http:// or https://,
- * no user name or password; `base` also without query and fragment (paths are added to it).
+ * no user name or password; `base` also without query and fragment (paths are added to it). The
+ * problem names its cause, so an operator sees what to change.
  * @param {unknown} value
  * @param {{ base?: boolean }} [how]
  */
 function addressProblems(value, { base = false } = {}) {
     const words = base ? "an http:// or https:// address without query or fragment, or null for no documentation links" : "an absolute http:// or https:// address";
-    // spaces, quotes, angle brackets and control characters: never in an address the server writes
-    // into a header or a link as it is
-    if (typeof value !== "string" || /[\s"'<>\\\p{Cc}]/u.test(value)) {
+    if (typeof value !== "string") {
         return [`must be ${words}`];
+    }
+    const found = NOT_IN_ADDRESS.find(([chars]) => chars.test(value));
+    if (found) {
+        return [`must be ${words}, without ${found[1]}`];
     }
     let url;
     try {
@@ -75,7 +90,13 @@ function addressProblems(value, { base = false } = {}) {
     } catch {
         return [`must be ${words}`];
     }
-    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password || (base && (url.search || url.hash || value.includes("?") || value.includes("#")))) {
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+        return [`must be ${words}`];
+    }
+    if (url.username || url.password) {
+        return [`must be ${words}, without a user name or password`];
+    }
+    if (base && (url.search || url.hash || value.includes("?") || value.includes("#"))) {
         return [`must be ${words}`];
     }
     return [];

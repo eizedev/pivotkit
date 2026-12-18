@@ -32,7 +32,8 @@ const SCRIPT_HASH = hashOf(PAGE_SCRIPT);
  */
 function styleOf(brand) {
     const style = PAGE_STYLE + pageColorsCss(brand.colors ?? null);
-    return { style, csp: `default-src 'none'; style-src ${hashOf(style)}; script-src ${SCRIPT_HASH}; form-action 'self'; frame-ancestors 'none'` };
+    // img-src data: for the favicon, the operator's or an empty one (pageOf)
+    return { style, csp: `default-src 'none'; style-src ${hashOf(style)}; script-src ${SCRIPT_HASH}; img-src data:; form-action 'self'; frame-ancestors 'none'` };
 }
 
 /** How a page writes a duration of whole minutes. */
@@ -82,8 +83,9 @@ export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#$
 /**
  * A short page: a heading (also the title), its body as HTML (escaped by the caller) and, for a
  * one-time link, the button. A page of status 500 or more names the request's id, for the operator.
- * The operator's name (branding.name) heads it: "<name> report"; the operator's icon
- * (branding.icon) is its favicon, a data: image its policy then allows.
+ * The operator's name (branding.name) heads it: "<name> report". Its favicon is the operator's icon
+ * (branding.icon), else an empty data: image: without one, a browser asks for /favicon.ico, which the
+ * policy refuses with an error in its console. The policy allows data: images for either.
  * @param {{ name: string, icon: { src: string } | null, colors?: import("../brand-colors.js").BrandColors | null }} brand  branding.js's
  */
 export function pageOf(brand, heading, body, { status = 200, form = false, headers = {} } = {}) {
@@ -91,9 +93,9 @@ export function pageOf(brand, heading, body, { status = 200, form = false, heade
     // the request id where the operator has something to look up: a failure of the server's own
     const tail = form ? `<form method="post"><button type="submit">Download</button></form><p id="status" role="status"></p><script>${PAGE_SCRIPT}</script>` : status >= 500 ? `<p class="ref">Request id: ${escapeHtml(requestId() ?? newRequestId())}</p>` : "";
     const brandLine = `${escapeHtml(brand.name)} report`;
-    const icon = brand.icon ? `<link rel="icon" type="image/png" href="${brand.icon.src}">` : "";
+    const icon = brand.icon ? `<link rel="icon" type="image/png" href="${brand.icon.src}">` : `<link rel="icon" href="data:,">`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(heading)} - ${brandLine}</title>${icon}<style>${style}</style></head><body><main><p class="brand">${brandLine}</p><h1>${escapeHtml(heading)}</h1>${body}${tail}</main></body></html>`;
-    return new Response(html, { status, headers: { ...BASE_HEADERS, "content-security-policy": brand.icon ? `${csp}; img-src data:` : csp, "content-type": "text/html; charset=utf-8", ...headers } });
+    return new Response(html, { status, headers: { ...BASE_HEADERS, "content-security-policy": csp, "content-type": "text/html; charset=utf-8", ...headers } });
 }
 
 /** Whether a request asks for JSON rather than a page (a program, not a browser). */

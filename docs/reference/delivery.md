@@ -256,10 +256,9 @@ Every answer carries these headers:
 - `X-Content-Type-Options: nosniff`
 - `Cross-Origin-Resource-Policy: same-origin`
 
-A file also carries `Content-Security-Policy: sandbox; default-src 'none'` and
-`Content-Disposition: attachment`. A page carries `default-src 'none'`, with only its own style (with
-your [colours](branding.md#colors)) and the button's script allowed by their hashes (`style-src`,
-`script-src`), `form-action 'self'` and `frame-ancestors 'none'`.
+A file also carries `Content-Disposition: attachment`. A file and a page each carry a
+`Content-Security-Policy` that runs nothing but the page's own style and button
+([the policies](../security.md#server-pages)).
 
 Ranges are not served. A download request takes a body of at most 1 KiB.
 

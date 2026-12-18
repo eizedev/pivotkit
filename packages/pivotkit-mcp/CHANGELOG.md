@@ -6,6 +6,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Fixed
+
+- The page at `/` no longer makes Firefox log a Content-Security-Policy error for `/favicon.ico`.
+  Without `branding.icon` it carries an empty `data:` favicon, and its policy allows `data:` images
+  ([#811](https://github.com/eizedev/pivotkit/issues/811)).
+
 ## [0.11.2] - 2026-12-14
 
 ### Changed

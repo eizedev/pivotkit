@@ -104,8 +104,8 @@ These still name pivotkit.eize.dev, since they name the format or the program:
 file, another format or a larger file stops the start.
 
 - MCP clients get it in `serverInfo.icons` as a `data:` address, with its size.
-- The MCP page and the download pages show it as their favicon. Their Content-Security-Policy then
-  allows `data:` images.
+- The MCP page and the download pages show it as their favicon
+  ([their policies](../security.md#server-pages)).
 - `/icon.png` serves it without sign-in. Without `branding.icon`, `/icon.png` is not found.
 
 ## Colours { #colors }

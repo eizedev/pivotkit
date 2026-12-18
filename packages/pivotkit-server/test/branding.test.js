@@ -283,7 +283,8 @@ test("defaults: the names, links and realms stay pivotkit's", async () => {
         assert.match(page, /<title>pivotkit MCP server<\/title>/);
         assert.match(page, /&quot;pivotkit&quot;: \{/);
         assert.match(page, /href="https:\/\/pivotkit\.eize\.dev\/getting-started\/mcp\/"/);
-        assert.doesNotMatch(page, /rel="icon"/);
+        // no operator icon: the empty favicon only, so no browser asks for /favicon.ico (#811)
+        assert.deepEqual(page.match(/<link rel="icon"[^>]*>/g), ['<link rel="icon" href="data:,">']);
         assert.equal((await fetch(`${server.url}/icon.png`)).status, 404);
         const html = await (await fetch(`${server.url}/downloads/no-such-link`, { headers: { accept: "text/html" } })).text();
         assert.match(html, /<title>[^<]* - pivotkit report<\/title>/);
@@ -356,14 +357,17 @@ test("branding.icon: a PNG within the cap; anything else stops the start, and ch
     writeFileSync(join(dir, "icon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
     writeFileSync(join(dir, "big.png"), Buffer.concat([PNG, Buffer.alloc(70 * 1024)]));
     for (const [icon, why] of [
-        ["missing.png", /branding\.icon: .*not found|branding\.icon: .*cannot be read/],
+        ["missing.png", /branding\.icon: not found/],
         ["icon.svg", /branding\.icon: .*PNG/],
         ["big.png", /branding\.icon: .*64 KiB/]
     ]) {
-        await assert.rejects(restServer({ sources: SOURCES, branding: { icon }, baseDir: dir }), why, icon);
+        // the message names the path the server looked at, not the name as written
+        const where = `(${join(dir, icon)})`;
+        await assert.rejects(restServer({ sources: SOURCES, branding: { icon }, baseDir: dir }), (e) => why.test(e.message) && e.message.endsWith(where), icon);
         const { text, problems } = await checkConfig({ sources: SOURCES, branding: { icon }, baseDir: dir }, { http: true, rest: true });
         assert.ok(problems >= 1, text);
         assert.match(factsOf(text), why);
+        assert.ok(factsOf(text).includes(where), text);
     }
 });
 

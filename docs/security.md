@@ -761,8 +761,8 @@ it ends. What it means for an operator:
 The [viewer page](reference/records.md#records-viewer) is a page of the server's own origin. It
 holds a browser token, so what may run in it matters:
 
-- Its `Content-Security-Policy` header is the [policy below](#content-security-policy) with
-  `frame-ancestors 'none'`: only the server's own files, no inline script or style, no frames.
+- Its `Content-Security-Policy` header ([the server's pages](#server-pages)) allows only the
+  server's own files: no inline script or style, no frames.
 - It escapes every stored text: `branding.name`, `branding.support` and a source's title. Its data
   is a JSON block with `<`, `>` and `&` escaped. Tests run with stored texts that try to break out.
 - It serves only its own script, style and colours and pivotkit-element's built files, from a list
@@ -838,6 +838,23 @@ Not covered:
 
 pivotkit-react has no measured policy of its own. What it needs depends on how your app is built and
 served.
+
+### The server's own pages { #server-pages }
+
+pivotkit-server sends each page it serves with a `Content-Security-Policy` header. No page allows
+inline script or style without its hash ([record 0027](decisions/0027-the-operators-colours-and-support-line-on-the-servers-pages.md)).
+
+| Page | Its policy |
+| --- | --- |
+| The [viewer page](#viewer-page), `/live/<source>` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| The [download pages](reference/delivery.md) | `default-src 'none'; style-src <hash>; script-src <hash>; img-src data:; form-action 'self'; frame-ancestors 'none'` |
+| A downloaded file | `sandbox; default-src 'none'` |
+| The [MCP page](reference/mcp.md#http) at `/` | `default-src 'none'; style-src <hash>; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+
+- `<hash>` is the hash of the page's own style or script. The style holds the operator's
+  [colours](reference/branding.md#colors), so its hash follows the configuration.
+- `img-src data:` lets the favicon through: the operator's [icon](reference/branding.md#icon) or an
+  empty image. Without a favicon, a browser asks for `/favicon.ico`, which the policy refuses.
 
 The readers of `pivotkit-core/import` and pivotkit-xlsx start no worker and evaluate no code, so the
 policy above is enough for them. This was measured for pivotkit-xlsx in Chromium, Firefox and

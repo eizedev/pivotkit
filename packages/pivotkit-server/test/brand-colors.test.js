@@ -30,8 +30,13 @@ test("branding.colors and branding.support: only #rrggbb, both colours of a sche
         [{ support: { name: "IT Service Desk" } }, /branding\.support: give both name and url/],
         [{ support: { name: "IT", url: "javascript:alert(1)" } }, /branding\.support\.url/],
         [{ support: { name: "IT", url: "mailto:help@example.com" } }, /branding\.support\.url/],
-        [{ support: { name: "IT", url: "/help" } }, /branding\.support\.url/],
-        [{ support: { name: "IT", url: 'https://intranet.example/"><b>' } }, /branding\.support\.url/],
+        [{ support: { name: "IT", url: "/help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address$/m],
+        [{ support: { name: "IT", url: 'https://intranet.example/"><b>' } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address, without quotes/],
+        // each refusal names its cause, so the operator sees what to change
+        [{ support: { name: "IT", url: "https://intranet.example/<help>" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address, without angle brackets/],
+        [{ support: { name: "IT", url: "https://intranet.example/it help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address, without spaces or control characters/],
+        [{ support: { name: "IT", url: "https://desk:secret@intranet.example/help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address, without a user name or password/],
+        [{ support: { name: "IT", url: "ftp://intranet.example/help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address$/m],
         [{ support: { name: "", url: "https://intranet.example/help" } }, /branding\.support\.name/],
         [{ support: { name: "IT\u202eDesk", url: "https://intranet.example/help" } }, /branding\.support\.name/]
     ];
