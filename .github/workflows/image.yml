@@ -307,7 +307,9 @@ jobs:
         # findings with a fix only, their counts on the log; never uploaded from here, as code scanning
         # shows a pull request's findings to everyone who can read it. A pull request fails on a
         # critical or high one: a newer base digest fixes it. A release does not wait for the base: it
-        # may carry a fix of pivotkit's own, and the weekly scan of latest reports what is left
+        # may carry a fix of pivotkit's own, and the weekly scan of latest reports what is left; nor
+        # does it wait for the scanner itself (a failed download or database update)
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         uses: ./.github/actions/scan-image
         with:
           image: docker:pivotkit:test
@@ -434,7 +436,9 @@ jobs:
 
   scan:
     # the published image, weekly: the base's packages meet new vulnerability data between releases
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.IMAGE_RELEASE_ENABLED == 'true'
+    # from main only: code scanning keeps the findings under the ref they were uploaded from. The
+    # package is public, so the scan reads it without signing in
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.IMAGE_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
