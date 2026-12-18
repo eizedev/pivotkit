@@ -3,10 +3,12 @@
 // loopback only: a request to another host fails there, also one a Node-level hook would miss, such
 // as one of a native module. docs/security.md#network lists every request pivotkit can make.
 //
-// With a configuration whose source "example" (the image's example data) shows every field, so its
-// reports get a plain download link: REST exports in every format the server writes, a report and its download link, an MCP
-// suggest_view, the command line's render, validate, describe and describe --suggest on local
-// files, and check-config. Each path must succeed; the job then reads the server's log for errors.
+// With a configuration whose source "example" (the image's example data) shows every field and
+// whose http.publicUrl is the container's loopback, so its reports get a plain download link: REST
+// exports in every format the server writes (PNG is the browser's export, not the server's), a
+// report and its download link, an MCP suggest_view, the command line's render, validate, describe
+// and describe --suggest on local files, and check-config. Each path must succeed; the job then
+// reads the server's log for errors.
 //
 //   docker exec -e PK_TOKEN=<token> <container> /nodejs/bin/node /check/offline-check.mjs
 import { execFileSync } from "node:child_process";
@@ -15,9 +17,11 @@ import { join } from "node:path";
 
 const BASE = "http://127.0.0.1:3333";
 const TOKEN = process.env.PK_TOKEN ?? "";
-// the image's paths; a run outside the image names its own
-const SERVER = [process.env.PK_SERVER ?? "/app/packages/pivotkit-server/bin/pivotkit-server.js"];
-const EXAMPLE = process.env.PK_EXAMPLE ?? "/app/examples/sales.csv";
+// the image's paths (IMAGE_PATHS in pivotkit-server's state.js)
+const SERVER = ["/app/packages/pivotkit-server/bin/pivotkit-server.js"];
+const EXAMPLE = "/app/examples/sales.csv";
+/** How long a request may take: a hung one fails its path, not the job's time limit. */
+const TIME = () => AbortSignal.timeout(30_000);
 const VIEW = { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }] };
 const failures = [];
 
@@ -26,7 +30,7 @@ const fail = (what, detail) => failures.push(`${what}: ${detail}`);
 
 /** A REST request with the token: the status and the body as bytes. */
 async function rest(path, body) {
-    const answer = await fetch(`${BASE}/api/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const answer = await fetch(`${BASE}/api/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(body), signal: TIME() });
     return { status: answer.status, bytes: new Uint8Array(await answer.arrayBuffer()) };
 }
 
@@ -44,7 +48,7 @@ if (rendered.status !== 200 || !report.output?.url) {
 } else {
     // the link names the server's own address; the request goes to loopback
     const link = new URL(report.output.url);
-    const download = await fetch(`${BASE}${link.pathname}${link.search}`);
+    const download = await fetch(`${BASE}${link.pathname}${link.search}`, { signal: TIME() });
     if (download.status !== 200 || (await download.arrayBuffer()).byteLength === 0) {
         fail("the download link", String(download.status));
     }
@@ -54,7 +58,7 @@ if (rendered.status !== 200 || !report.output?.url) {
 const MCP_HEADERS = { authorization: `Bearer ${TOKEN}`, "content-type": "application/json", accept: "application/json, text/event-stream" };
 /** One JSON-RPC message to /mcp; the answer's message, from JSON or from the last event of a stream. */
 async function mcp(message, session) {
-    const answer = await fetch(`${BASE}/mcp`, { method: "POST", headers: { ...MCP_HEADERS, ...(session ? { "mcp-session-id": session } : {}) }, body: JSON.stringify(message) });
+    const answer = await fetch(`${BASE}/mcp`, { method: "POST", headers: { ...MCP_HEADERS, ...(session ? { "mcp-session-id": session } : {}) }, body: JSON.stringify(message), signal: TIME() });
     const text = await answer.text();
     const data = (answer.headers.get("content-type") ?? "").includes("text/event-stream") ? text.split("\n").filter((line) => line.startsWith("data:")).pop()?.slice(5) : text;
     return { status: answer.status, session: answer.headers.get("mcp-session-id") ?? session, body: data ? JSON.parse(data) : null };
@@ -98,7 +102,7 @@ run("cli describe --suggest", ["cli", "describe", data, "--suggest", "-o", "draf
 run("check-config", ["check-config", "--host", "0.0.0.0"]);
 
 if (failures.length > 0) {
-    console.error(`Without a network, these paths failed:\n- ${failures.join("\n- ")}`);
+    console.error(`In the container without a network (--network none), these paths failed:\n- ${failures.join("\n- ")}`);
     process.exit(1);
 }
 console.log("REST, MCP, the command line and check-config work without a network.");

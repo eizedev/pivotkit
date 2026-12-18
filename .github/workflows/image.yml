@@ -307,23 +307,31 @@ jobs:
         # the main paths in a container with loopback only (--network none): REST exports, a download
         # link, MCP suggest_view, the command line and check-config, through docker exec
         # (docker/offline-check.mjs). A request to another host fails its path, also one that a hook
-        # in Node would miss; the server's log then has no warning or error. docs/security.md#network
-        # lists every request pivotkit can make
+        # in Node would miss. After a stop, so a request after the last answer counts too, the log
+        # has no warning, no error and no failed connection. docs/security.md#network lists every
+        # request pivotkit can make
+        timeout-minutes: 5
         run: |
           set -eu
           trap 'docker rm -f pk-offline > /dev/null 2>&1 || true' EXIT
           work="$RUNNER_TEMP/offline"
           mkdir -p "$work"
-          echo '{"sources":{"example":{"file":"/app/examples/sales.csv","policy":{"default":"show"}}},"output":{"dir":"/out"},"policy":{"results":true,"data":true}}' > "$work/pivotkit.json"
+          # every field shown and the loopback as the public address: reports get a plain download link
+          echo '{"sources":{"example":{"file":"/app/examples/sales.csv","policy":{"default":"show"}}},"output":{"dir":"/out"},"policy":{"results":true,"data":true},"http":{"publicUrl":"http://127.0.0.1:3333"}}' > "$work/pivotkit.json"
           chmod 0644 "$work/pivotkit.json"
-          docker run -d --name pk-offline --network none --read-only --tmpfs /tmp --tmpfs /out:uid=10001,gid=10001,mode=0700 \
-            -e PIVOTKIT_LOG_FORMAT=json -v "$work:/config:ro" -v pk-state:/var/lib/pivotkit -v "$PWD/docker:/check:ro" pivotkit:test
+          docker volume create pk-offline-state
+          docker run -d --name pk-offline --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+            --tmpfs /tmp --tmpfs /out:uid=10001,gid=10001,mode=0700 -e PIVOTKIT_LOG_FORMAT=json \
+            -v "$work:/config:ro" -v pk-offline-state:/var/lib/pivotkit -v "$PWD/docker:/check:ro" pivotkit:test
+          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' pk-offline)" = "none"
           for i in $(seq 1 30); do docker logs pk-offline 2>&1 | grep -q '"started"' && break; sleep 1; done
           docker logs pk-offline 2>&1 | grep -q '"started"' || { docker logs pk-offline; exit 1; }
           token="$(docker exec pk-offline pivotkit-server token show admin)"
           docker exec -e PK_TOKEN="$token" pk-offline /nodejs/bin/node /check/offline-check.mjs
-          if docker logs pk-offline 2>&1 | grep -E '"level":"(warn|error)"'; then
-            echo "::error::the server logged a warning or an error without a network"; exit 1
+          docker stop pk-offline
+          test "$(docker inspect --format '{{.State.ExitCode}}' pk-offline)" = "0"
+          if docker logs pk-offline 2>&1 | grep -E '"level":"(warn|error)"|ENOTFOUND|EAI_AGAIN|ENETUNREACH|ECONNREFUSED|fetch failed'; then
+            echo "::error::without a network, the server logged a warning, an error or a failed connection"; exit 1
           fi
       - name: Vulnerability scan
         # findings with a fix only, their counts on the log; never uploaded from here, as code scanning
