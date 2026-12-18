@@ -83,6 +83,7 @@ export { ConfigError } from "./options/shared.js";
  * @property {{ workers?: number, timeMs?: number, memoryMb?: number, queueMs?: number }} [compute]
  * @property {{ host?: string, port?: number, publicUrl?: string, allowHosts?: string[], allowOrigins?: string[], page?: boolean | { sources?: boolean, url?: string }, enable?: Array<"mcp" | "rest">, trustProxy?: boolean, graceMs?: number, maxConnectionsPerAddress?: number }} [http]
  * @property {{ name?: string, docsUrl?: string | null, icon?: string, colors?: { light?: { accent: string, accentText: string }, dark?: { accent: string, accentText: string } }, support?: { name: string, url: string } }} [branding]  the operator's name, documentation, icon, colours and support (options/branding.js)
+ * @property {{ serve?: "auto" | "on" | "off" }} [docs]  whether /docs/ serves the documentation the container image brings (options/docs.js)
  * @property {AuthOptions} [auth]
  * @property {RestOptions} [rest]
  * @property {{ rateLimit?: { perMinute?: number, burst?: number, failedAuthPerMinute?: number }, concurrency?: number, data?: false | { rows?: number, cells?: number, bytes?: number } }} [mcp]  the MCP endpoint over HTTP: its limits per caller, and per address for refused tokens; data: inline data off, or a lower cap
@@ -469,7 +470,7 @@ function urlOf(text, path) {
 function publicUrlOf(text) {
     const url = resourceUrlOf(text, "http.publicUrl (or --public-url)");
     if (url.pathname !== "/") {
-        throw new ConfigError("http.publicUrl (or --public-url): the address has a path, and pivotkit serves at the root of its host. Write the origin only, such as https://reports.example.com. On a shared host, give pivotkit a host name of its own, such as a subdomain, or route its paths at the root: /mcp, /.well-known/, /api/v1, /openapi.json, /downloads/, /live/ and /, and /icon.png with branding.icon");
+        throw new ConfigError("http.publicUrl (or --public-url): the address has a path, and pivotkit serves at the root of its host. Write the origin only, such as https://reports.example.com. On a shared host, give pivotkit a host name of its own, such as a subdomain, or route its paths at the root: /mcp, /.well-known/, /api/v1, /openapi.json, /downloads/, /live/ and /, /icon.png with branding.icon, and /docs/ in the container image");
     }
     return url;
 }

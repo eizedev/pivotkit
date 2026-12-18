@@ -38,7 +38,7 @@ Node 24 or later. It brings [pivotkit-report](report.md), pivotkit-xlsx, ECharts
 
 ## Routes { #routes }
 
-Every route is under `/api/v1` and answers JSON. The [viewer page](records.md#records-viewer) under `/live/` is a page, no route. A `GET` route answers `HEAD` too, without the body.
+Every route is under `/api/v1` and answers JSON. The [viewer page](records.md#records-viewer) under `/live/` is a page, no route, and so is the documentation the [container image](container.md#docs) serves under `/docs/`. A `GET` route answers `HEAD` too, without the body.
 The routes are RPC-style (`POST /views/validate`), one per operation of the
 [operation table](report.md#operations), and the [rows route](records.md#records):
 
@@ -881,13 +881,13 @@ example in Task Manager, ends it at once.
 | `output.downloads` | on (plain links for open sources) | The server's own [download links](delivery.md): `enabled`, `expiresMinutes` (60), `bind` (`signIn`, `once`, `none`), `key`, `signIn` |
 | `output.upload` | none | [Upload to your store](delivery.md#upload): `url` or `presign`, `headers`, `link`, `linkOrigins`, `method`, `timeMs`, `maxBytes`, `keepLocal`, `bind`, `intranet` |
 | `rest.openapi` | `"auth"` | Who gets `/openapi.json`, at the server's root |
-| `branding.name`, `.docsUrl`, `.icon`, `.colors`, `.support` | pivotkit's | The name end users see, the base of the documentation links or `null` for none, an icon, the pages' accent colour and the viewer page's support link ([your own name, colours and links](branding.md)) |
+| `branding.name`, `.docsUrl`, `.icon`, `.colors`, `.support`, `docs.serve` | pivotkit's | The name end users see, the base of the documentation links or `null` for none, an icon, the pages' accent colour, the viewer page's support link and whether `/docs/` serves the image's documentation ([your own name, colours and links](branding.md)) |
 
 Behind a reverse proxy:
 
 - Forward `/api/v1/`, `/openapi.json`, `/.well-known/oauth-protected-resource/api/v1` and
   `/downloads/`. With MCP, also forward `/mcp`, `/.well-known/` and `/`.
-- With `branding.icon`, forward `/icon.png`. With `http.page.url`, forward `/`.
+- With `branding.icon`, forward `/icon.png`. With `http.page.url`, `/`. With the image, [`/docs/`](container.md#docs).
 - Keep the `Host` header, or add the proxy's name to `http.allowHosts`.
 - Set `http.publicUrl` to the origin people open, such as `https://reports.example.com`.
 - `http.publicUrl` takes no path, user name, password, query or fragment. The server serves at the
@@ -904,7 +904,7 @@ Behind a reverse proxy:
 For nginx:
 
 ```nginx
-location ~ ^/(api/v1/|openapi\.json$|mcp$|\.well-known/|downloads/|healthz$|readyz$|icon\.png$|$) {
+location ~ ^/(api/v1/|openapi\.json$|mcp$|\.well-known/|downloads/|healthz$|readyz$|icon\.png$|docs/|docs$|$) {
     proxy_pass http://127.0.0.1:3333;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

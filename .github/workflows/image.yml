@@ -4,7 +4,8 @@ name: Container image
 # and the command line. Every pull request that touches what goes into it builds it natively for
 # linux/amd64 and for linux/arm64, on a runner of each, runs it as an operator would (read-only,
 # non-root, no capabilities): started without any configuration (the token made at the first start),
-# with tokens from secret files, and with the Compose example, and scans it for vulnerabilities;
+# with tokens from secret files, and with the Compose example, opens its documentation pages without a
+# way out of the network, and scans it for vulnerabilities;
 # nothing is pushed. A tag pivotkit-server@<version> runs the same checks, then builds it for both
 # platforms, pushes it to ghcr as <version> and <major>.<minor> with a provenance and an SBOM
 # attestation, signs it with cosign (keyless, the workflow's OIDC identity), and moves latest to it
@@ -21,8 +22,13 @@ on:
       - ".dockerignore"
       - "packages/**"
       - "package-lock.json"
+      - "scripts/docs-demo.js"
       - "scripts/examples.js"
       - "scripts/is-main.js"
+      - "scripts/site-url.js"
+      - "docs/**"
+      - "overrides/**"
+      - "zensical.toml"
       - "scripts/third-party-licenses.js"
       - "examples/playground/data/**"
       - "examples/report-templates/**"
@@ -218,6 +224,34 @@ jobs:
           test "$(get example)" = "200" || { echo "::error::the viewer page did not answer 200"; docker logs pk-viewer; exit 1; }
           # no warning that pivotkit-element is missing or outside pivotkit-server's range
           if docker logs pk-viewer 2>&1 | grep -q 'pivotkit-element'; then docker logs pk-viewer; exit 1; fi
+      - name: The documentation under /docs
+        # the pages from the image alone: Playwright's browser, in its image of the lock file's version,
+        # and the image on a network without a way out, so a page that loads anything from another
+        # origin fails here (docker/docs-check.mjs). The pages are the same on every platform: amd64 only.
+        # With a name of the operator's, or docs.serve off, every path under /docs answers 404
+        if: matrix.runner == 'ubuntu-latest'
+        run: |
+          set -eu
+          trap 'docker rm -f pivotkit pk-named > /dev/null 2>&1 || true; docker network rm pk-docs > /dev/null 2>&1 || true' EXIT
+          npm ci --ignore-scripts --no-audit --no-fund
+          docker network create --internal pk-docs
+          docker run -d --name pivotkit --network pk-docs --read-only --tmpfs /tmp -v pk-state:/var/lib/pivotkit \
+            pivotkit:test serve --host 0.0.0.0 --allow-host pivotkit
+          for i in $(seq 1 30); do docker logs pivotkit 2>&1 | grep -q '"started"' && break; sleep 1; done
+          docker logs pivotkit 2>&1 | grep '"started"' | grep -q '"docs":"served"' || { docker logs pivotkit; exit 1; }
+          docker run --rm --network pk-docs --ipc=host -v "$PWD:/repo:ro" -w /repo --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 \
+            node docker/docs-check.mjs http://pivotkit:3333
+          work="$RUNNER_TEMP/docs-named"
+          mkdir -p "$work"
+          echo '{"branding":{"name":"Reports"}}' > "$work/pivotkit.json"
+          chmod 0644 "$work/pivotkit.json"
+          docker run -d --name pk-named --read-only --tmpfs /tmp -p 127.0.0.1:3335:3333 -v "$work:/config:ro" -v pk-state:/var/lib/pivotkit pivotkit:test
+          for i in $(seq 1 30); do docker logs pk-named 2>&1 | grep -q '"started"' && break; sleep 1; done
+          docker logs pk-named 2>&1 | grep '"started"' | grep -q '"docs":"off"' || { docker logs pk-named; exit 1; }
+          for path in /docs /docs/ /docs/llms.txt; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3335$path")" = "404"
+          done
       - name: Run it as an operator would, with tokens of your own
         # read-only root, /tmp in memory, no capabilities, no new privileges, the image's own user,
         # the tokens from secret files (docker/pivotkit.secrets.example.json), data read-only,

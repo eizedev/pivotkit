@@ -239,7 +239,7 @@ of `auth.subjectClaim`.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `version`, `transport`, over HTTP `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, whether an output directory is set (`output`), `files` (only when pivotkit-mcp runs on its own: whether files by path are allowed), `logLevel`, `logFormat`, over HTTP `logAddress`, and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
+| `info` with `msg` `started` | The server listens: `version`, `transport`, over HTTP `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, whether an output directory is set (`output`), `files` (only when pivotkit-mcp runs on its own: whether files by path are allowed), `logLevel`, `logFormat`, over HTTP `logAddress` and `docs` (the [documentation](container.md#docs) under `/docs/`: `served`, `off`, or `none` where the installation has no pages), and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
 | `info` with `msg` `stopped` | The HTTP server has stopped after the running requests finished or the grace time ended (`ms`). Written after SIGTERM or SIGINT, before the process ends |
 | `call` | An MCP tool call |
 | `request` | A REST request that reached an operation |

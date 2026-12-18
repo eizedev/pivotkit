@@ -1,0 +1,147 @@
+// The documentation pages under /docs (src/docs.js), from a small site in a temporary folder in place
+// of the image's: open to everyone like /icon.png, every answer with a policy that loads nothing from
+// another origin and allows the site's inline code by its hashes, folders by their index.html, 404
+// for anything else; docs.serve and branding.name decide whether the server serves them, and the
+// started line and check-config say what it does.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkConfig } from "pivotkit-server";
+import { docsState, policyOf, readDocsSite } from "../src/docs.js";
+import { hashOf } from "../src/style-hash.js";
+import { raw, restServer, tempDir } from "./helpers.js";
+
+const SCHEME = "document.body.dataset.scheme = localStorage.scheme ?? 'light'";
+const CELL = "text-align: right;";
+// a stylesheet the site's script writes into a shadow root, with an at-rule around a rule
+const SEARCH_CSS = ".result{color:red}@media(max-width:700px){.result{display:none;margin:0 auto}}";
+const PAGE = `<!doctype html><html><head><script>${SCHEME}</script><link rel="stylesheet" href="assets/site.css"></head><body><h1>pivotkit</h1><table><tr><td style="${CELL}">1</td></tr></table><script src="assets/bundle.js"></script></body></html>`;
+
+/** The site's folder: a start page, a page in a folder, a stylesheet, a script and llms.txt. */
+let site;
+before(() => {
+    site = tempDir();
+    mkdirSync(join(site, "assets"));
+    mkdirSync(join(site, "concepts", "limits"), { recursive: true });
+    writeFileSync(join(site, "index.html"), PAGE);
+    writeFileSync(join(site, "concepts", "limits", "index.html"), "<!doctype html><h1>Limits</h1>");
+    writeFileSync(join(site, "assets", "site.css"), "h1{color:#123}");
+    writeFileSync(join(site, "assets", "bundle.js"), `var a="it's",b='${SEARCH_CSS}',c="a short text";`);
+    writeFileSync(join(site, "llms.txt"), "# pivotkit\n\n- [Limits](concepts/limits/index.md)\n");
+});
+
+/** The server with the site, its options otherwise those given. */
+const withSite = (options = {}) => restServer(options, { docsDir: site });
+
+test("the pages: a folder by its index.html, without sign-in, with the policy and the headers of every answer", async () => {
+    const server = await withSite();
+    try {
+        const page = await fetch(`${server.url}/docs/`);
+        assert.equal(page.status, 200);
+        assert.equal(await page.text(), PAGE);
+        assert.equal(page.headers.get("content-type"), "text/html; charset=utf-8");
+        for (const [name, value] of Object.entries({ "cache-control": "no-cache", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" })) {
+            assert.equal(page.headers.get(name), value, name);
+        }
+        const policy = page.headers.get("content-security-policy") ?? "";
+        assert.match(policy, /^default-src 'none'; /);
+        assert.ok(policy.includes(`script-src 'self' ${hashOf(SCHEME)};`), policy);
+        for (const style of [CELL, SEARCH_CSS]) {
+            assert.ok(policy.includes(hashOf(style)), `style-src allows ${style}`);
+        }
+        assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval|https?:|\*/, "nothing from another origin, no inline code but by its hash");
+        assert.match(policy, /frame-ancestors 'none'/);
+
+        const css = await fetch(`${server.url}/docs/assets/site.css`);
+        assert.equal(css.headers.get("content-type"), "text/css; charset=utf-8");
+        assert.equal(css.headers.get("content-security-policy"), policy, "every answer has the site's policy");
+        assert.equal((await fetch(`${server.url}/docs/llms.txt`)).headers.get("content-type"), "text/plain; charset=utf-8");
+        assert.equal(await (await fetch(`${server.url}/docs/concepts/limits/`)).text(), "<!doctype html><h1>Limits</h1>");
+    } finally {
+        await server.close();
+    }
+});
+
+test("the redirects: /docs and a folder without its slash get it, as the pages' relative links need", async () => {
+    const server = await withSite();
+    try {
+        for (const [from, to] of [["/docs", "/docs/"], ["/docs/concepts/limits", "/docs/concepts/limits/"]]) {
+            const answer = await fetch(`${server.url}${from}`, { redirect: "manual" });
+            assert.equal(answer.status, 308, from);
+            assert.equal(answer.headers.get("location"), to, from);
+        }
+    } finally {
+        await server.close();
+    }
+});
+
+test("404 for what the site does not have, also a path out of its folder; 405 for other methods; HEAD and 304", async () => {
+    const server = await withSite();
+    try {
+        for (const path of ["/docs/nothing/", "/docs/assets/missing.js", "/docs/../package.json", "/docs/%2e%2e/package.json", "/docs/assets/..%2f..%2fpackage.json", "/docs//etc/passwd", "/docs/%E0%A4%A"]) {
+            const answer = await raw(`${server.url}${path}`);
+            assert.equal(answer.status, 404, path);
+            assert.match(answer.headers["content-type"] ?? "", /application\/problem\+json/, path);
+        }
+        const post = await fetch(`${server.url}/docs/`, { method: "POST" });
+        assert.equal(post.status, 405);
+        assert.equal(post.headers.get("allow"), "GET, HEAD");
+
+        const head = await fetch(`${server.url}/docs/assets/site.css`, { method: "HEAD" });
+        assert.equal(head.status, 200);
+        assert.equal(head.headers.get("content-length"), "14");
+        assert.equal(await head.text(), "");
+        const etag = head.headers.get("etag") ?? "";
+        const again = await fetch(`${server.url}/docs/assets/site.css`, { headers: { "if-none-match": `W/${etag}` } });
+        assert.equal(again.status, 304);
+    } finally {
+        await server.close();
+    }
+});
+
+test("docs.serve: auto serves while the branding keeps the name, on serves anyway, off answers 404 everywhere; the started line says which", async () => {
+    for (const [options, state] of [[{}, "served"], [{ branding: { name: "Reports" } }, "off"], [{ branding: { name: "Reports" }, docs: { serve: "on" } }, "served"], [{ docs: { serve: "off" } }, "off"]]) {
+        const server = await withSite(options);
+        try {
+            const label = JSON.stringify(options);
+            assert.equal(server.log.find((line) => line.msg === "started")?.docs, state, label);
+            for (const path of ["/docs", "/docs/", "/docs/assets/site.css"]) {
+                const status = (await fetch(`${server.url}${path}`, { redirect: "manual" })).status;
+                assert.ok(state === "served" ? status !== 404 : status === 404, `${label} ${path}: ${status}`);
+            }
+        } finally {
+            await server.close();
+        }
+    }
+});
+
+test("an installation without the site, as from npm: none on the started line, 404 under /docs", async () => {
+    const empty = tempDir();
+    assert.equal(await readDocsSite(empty), null, "a folder without index.html is no site");
+    assert.equal(await readDocsSite(join(empty, "missing")), null);
+    assert.equal(docsState({}, null), "none");
+    const server = await restServer({}, { docsDir: empty });
+    try {
+        assert.equal(server.log.find((line) => line.msg === "started")?.docs, "none");
+        assert.equal((await fetch(`${server.url}/docs/`)).status, 404);
+    } finally {
+        await server.close();
+    }
+});
+
+test("the policy: a text in a script is allowed as a style only when it is a stylesheet", () => {
+    const script = `x="${"word ".repeat(20)}";y='a{b:c}${"d".repeat(60)}';z='${SEARCH_CSS}';w=\`${SEARCH_CSS}\${q}\`;`;
+    const policy = policyOf([], [script]);
+    assert.ok(policy.includes(hashOf(SEARCH_CSS)));
+    assert.equal(policy.match(/'sha256-/g)?.length, 1, "prose, a text that does not end with a rule and a template with ${} stay out");
+});
+
+test("check-config says what the server does with the docs", async () => {
+    const text = async (options, docsDir) => (await checkConfig(options, { http: true, env: {}, name: "pivotkit-server", rest: true, docsDir })).text;
+    assert.match(await text({}, site), /Documentation:\s+served at \/docs\/, without sign-in/);
+    assert.match(await text({ branding: { name: "Reports" } }, site), /off: branding\.name is set and the pages name pivotkit; docs\.serve "on"\s+serves them anyway/);
+    assert.match(await text({ docs: { serve: "off" } }, site), /off \(docs\.serve off\)/);
+    assert.match(await text({ docs: { serve: "on" } }, tempDir()), /none: this installation has no documentation\s+pages/);
+    assert.doesNotMatch(await text({}, tempDir()), /Documentation:/, "nothing to say without a site and without docs.serve");
+});

@@ -662,3 +662,14 @@ test("the release pull request check runs on every pull request, reads only, and
     assert.deepEqual(checkout.with, { "persist-credentials": false, "fetch-depth": 2 });
     assert.ok(stepRunning(job.steps, "node scripts/check-release-pr.js") !== -1, "no step runs scripts/check-release-pr.js");
 });
+
+// the image's docs stage builds the site with the Zensical and stylesheet of the commit of eizedev/brand
+// the public site is built with, so both show the same pages
+test("the image's docs stage pins the brand commit docs.yml builds the site with", () => {
+    const uses = Object.values(workflow("docs.yml").jobs).flatMap((job) => job.steps ?? []).map((step) => step.uses ?? "");
+    const site = uses.map((u) => /^eizedev\/brand\/docs-site@([0-9a-f]{40})$/.exec(u)?.[1]).filter(Boolean);
+    assert.equal(site.length, 1, "docs.yml builds the site with eizedev/brand/docs-site once, pinned by commit");
+    const pinned = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8"));
+    assert.ok(pinned, "the Dockerfile's docs stage pins BRAND_COMMIT by its full commit");
+    assert.equal(pinned[1], site[0], "the image's docs are built from another brand commit than the public site: raise BRAND_COMMIT with the docs.yml pin");
+});

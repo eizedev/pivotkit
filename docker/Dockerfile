@@ -1,14 +1,15 @@
 # syntax=docker/dockerfile:1
 #
 # The container image of pivotkit: the REST service, the MCP server and the command line from one
-# install, with pivotkit-element's built files for the viewer page (docs/reference/container.md). Built from this repository at a release tag, from the root
-# lock file (no install scripts), onto a distroless Node 24 image that runs as a fixed non-root user.
+# install, with pivotkit-element's built files for the viewer page and the documentation site for /docs
+# (docs/reference/container.md). Built from this repository at a release tag, from the root lock file
+# (no install scripts), onto a distroless Node 24 image that runs as a fixed non-root user.
 #
 #   docker build -f docker/Dockerfile -t pivotkit .
 #
 # The base images are Debian 13 (trixie), pinned by the digest of their multi-platform index, so
 # amd64 and arm64 build from the same release. The pins stand in the FROM lines, where Dependabot
-# raises them; the two build stages name the same build image. .github/workflows/image.yml builds,
+# raises them; the build stages name the same build image. .github/workflows/image.yml builds,
 # tests, scans and publishes it.
 
 # pivotkit-element, built from the packages here: pivotkit-server serves its dist/ to the viewer page
@@ -23,6 +24,43 @@ COPY zensical.toml ./
 COPY scripts/is-main.js scripts/third-party-licenses.js scripts/site-url.js scripts/
 RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --workspace pivotkit-element \
     && node packages/pivotkit-element/build.js
+
+# The documentation site, served at /docs/ (src/docs.js): the same pages as the public site, built
+# with the same Zensical and stylesheet from eizedev/brand. BRAND_COMMIT is the commit
+# .github/workflows/docs.yml builds with (tests/workflows.test.js keeps them equal). The site has
+# no address of its own: site_url is /docs/, so llms.txt links relatively, and it has no edit
+# links, canonical links, sitemap or robots.txt. The live demo stays out (scripts/docs-demo.js
+# --image). Python only lives in this stage. Built on the build machine's platform: the pages are
+# the same on every platform
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
+ARG BRAND_COMMIT=69688095a8ce7030f247388560cc7f53ee7b0a9f
+WORKDIR /src
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+RUN python3 -m venv /tmp/zensical \
+    && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check --requirement /tmp/brand/requirements.txt
+COPY package.json package-lock.json ./
+COPY packages/ packages/
+# the schema and the example files the pages link to (scripts/docs-demo.js --image)
+COPY scripts/docs-demo.js scripts/examples.js scripts/is-main.js scripts/site-url.js scripts/
+COPY examples/playground/src/data.js examples/playground/src/
+COPY examples/playground/data/ examples/playground/data/
+COPY examples/report-templates/ examples/report-templates/
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --include-workspace-root=false --workspace pivotkit-core
+COPY zensical.toml ./
+COPY overrides/ overrides/
+COPY docs/ docs/
+# the pages include the example manifest (pymdownx.snippets' base_path)
+COPY docker/kubernetes.example.yaml docker/
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+RUN node scripts/docs-demo.js --image \
+    && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+        -e '/^edit_uri = /d' zensical.toml \
+    && /tmp/zensical/bin/zensical build --strict --clean \
+    && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
+    && rm -f site/sitemap.xml site/robots.txt
 
 FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS build
 WORKDIR /src
@@ -48,6 +86,8 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --include-workspace-
 # where the install's link node_modules/pivotkit-element points
 COPY --from=element /src/packages/pivotkit-element/package.json /app/packages/pivotkit-element/
 COPY --from=element /src/packages/pivotkit-element/dist /app/packages/pivotkit-element/dist
+# where src/docs.js reads the site from
+COPY --from=docs /src/site /app/packages/pivotkit-server/site
 
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 LABEL org.opencontainers.image.title="pivotkit" \

@@ -6,6 +6,15 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- The container image holds the documentation site of its release and serves it at `/docs/`,
+  without a token and without loading anything from another origin, for installations without
+  internet access. `docs.serve` (`auto`, `on`, `off`) decides whether it is served: `auto` serves it
+  while `branding.name` is pivotkit's. The `started` line says what the server does in `docs`, and
+  `check-config` says it under "Documentation". The image grows by about 54 MB
+  ([#1477](https://github.com/eizedev/pivotkit/issues/1477)).
+
 ### Changed
 
 - The container image runs on distroless Node 24 on Debian 13 (was Debian 12), and builds on

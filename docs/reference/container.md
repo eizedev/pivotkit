@@ -7,8 +7,8 @@ description: The pivotkit container image - the REST service, the MCP server and
 
 `ghcr.io/eizedev/pivotkit` runs the [REST service](rest.md), the [MCP server](mcp.md) and the
 [command line](cli.md) from one install. It holds pivotkit-server, pivotkit-mcp and pivotkit-cli at
-the versions of one release, and the built files of pivotkit-element for the
-[viewer page](records.md#records-viewer). The base is a distroless Node 24 image on Debian 13, with no shell
+the versions of one release, the built files of pivotkit-element for the
+[viewer page](records.md#records-viewer), and this documentation for [`/docs/`](#docs). The base is a distroless Node 24 image on Debian 13, with no shell
 and no package manager. The image runs as the user 10001.
 
 | Tag | What it is |
@@ -279,6 +279,33 @@ to 25 seconds (`http.graceMs`). Give the container more time than that: `--stop-
 
 The image needs no init process such as tini (`--init`): the server runs its work in worker threads, not
 child processes, so there is nothing to reap, and as PID 1 it handles SIGTERM and SIGINT itself.
+
+## The documentation { #docs }
+
+The image holds this documentation site at its release's version and serves it at `/docs/`, so an
+installation without internet access has its documentation too. The pages answer without a token,
+like `/icon.png`, and load nothing from another origin. Every answer has a Content-Security-Policy
+that allows only the server's own origin. The search runs in the browser. The pages take about 54 MB
+of the image.
+
+The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
+the frames answer that the page is not found. Use pivotkit.eize.dev for those.
+
+`docs.serve` decides whether the server serves the pages:
+
+| `docs.serve` | What `/docs/` does |
+| --- | --- |
+| `"auto"` (default) | Serves the pages while `branding.name` is pivotkit's. With a name of your own, every path under `/docs` answers 404, since the pages name pivotkit |
+| `"on"` | Serves the pages with any name |
+| `"off"` | Every path under `/docs` answers 404 |
+
+The `started` line says what the server does in `docs`: `served`, `off`, or `none` where the
+installation has no pages, such as one from npm. `check-config` says it under "Documentation".
+
+The help and error links follow `branding.docsUrl`, not `/docs/`. To send them to the pages in the
+image, set `branding.docsUrl` to your server's address followed by `/docs/`, such as
+`https://reports.example.com/docs/` ([documentation links](branding.md#docs)). Behind a reverse
+proxy, forward `/docs/`.
 
 ## Behind a proxy, with OAuth { #oauth }
 
