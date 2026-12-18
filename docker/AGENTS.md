@@ -15,6 +15,10 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
 - It installs pivotkit-server, pivotkit-mcp and pivotkit-cli with `npm ci --omit=dev --ignore-scripts`.
 - The stage `element` builds pivotkit-element for the viewer page. Only its `dist/` and `package.json` go into the image.
   CI's step "The viewer page with pivotkit-element's files" checks that `/live/` serves them.
+- The stage `docs` builds the documentation site for `/docs/` with Zensical, Python only in that stage.
+  `BRAND_COMMIT` equals the eizedev/brand pin of `.github/workflows/docs.yml`; `tests/workflows.test.js` checks it.
+  The build fetches from GitHub, PyPI and Debian. CI's step "The documentation under /docs" runs `docs-check.mjs`.
+- CI's step "Without a network" runs `offline-check.mjs` in the image started with `--network none`.
 - The base is a distroless Node 24 image, pinned by digest. It runs as user 10001.
 - A new base image: update both digests in `Dockerfile`.
 - The state directory is `/var/lib/pivotkit`, mode 0700. The image declares no `VOLUME`.
