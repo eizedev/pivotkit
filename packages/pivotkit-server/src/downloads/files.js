@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { OUTPUT_MARK } from "../output.js";
 import { BASE_HEADERS } from "./pages.js";
 
-const FILE_CSP = "sandbox; default-src 'none'";
+/** The policy of a report file, from a download link or the REST service's file route: it runs nothing. */
+export const FILE_CSP = "sandbox; default-src 'none'";
 
 /** The media types of the files pivotkit writes, by extension. */
 const MEDIA_TYPES = Object.freeze({ xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", html: "text/html; charset=utf-8", csv: "text/csv; charset=utf-8", json: "application/json", svg: "image/svg+xml" });

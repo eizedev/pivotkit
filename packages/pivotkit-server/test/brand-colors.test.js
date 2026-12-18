@@ -28,25 +28,41 @@ test("branding.colors and branding.support: only #rrggbb, both colours of a sche
         [{ colors: { light: { accent: "#0b6e4f" } } }, /branding\.colors\.light: give both accent and accentText/],
         [{ colors: { sepia: { accent: "#0b6e4f", accentText: "#ffffff" } } }, /branding\.colors: unknown key "sepia"/],
         [{ support: { name: "IT Service Desk" } }, /branding\.support: give both name and url/],
-        [{ support: { name: "IT", url: "javascript:alert(1)" } }, /branding\.support\.url/],
-        [{ support: { name: "IT", url: "mailto:help@example.com" } }, /branding\.support\.url/],
-        [{ support: { name: "IT", url: "/help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address$/m],
-        [{ support: { name: "IT", url: 'https://intranet.example/"><b>' } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address; it has a quote/],
-        // each refusal names its cause, so the operator sees what to change
-        [{ support: { name: "IT", url: "https://intranet.example/<help>" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address; it has an angle bracket/],
-        [{ support: { name: "IT", url: "https://intranet.example/it help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address; it has a space or a control character/],
-        [{ support: { name: "IT", url: "https://desk:secret@intranet.example/help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address; it has a user name or password/],
-        [{ docsUrl: "https://reader:secret@docs.intranet.example/pivot" }, /branding\.docsUrl: must be an http:\/\/ or https:\/\/ address without query or fragment, or null for no documentation links; it has a user name or password/],
-        [{ support: { name: "IT", url: "ftp://intranet.example/help" } }, /branding\.support\.url: must be an absolute http:\/\/ or https:\/\/ address$/m],
         [{ support: { name: "", url: "https://intranet.example/help" } }, /branding\.support\.name/],
         [{ support: { name: "IT\u202eDesk", url: "https://intranet.example/help" } }, /branding\.support\.name/]
     ];
     for (const [branding, message] of refused) {
         assert.throws(() => validateOptions({ ...base, branding }), message, JSON.stringify(branding));
     }
-    assert.throws(() => validateOptions({ ...base, http: { page: { url: "https://intranet.example/it\\help" } } }), /http\.page\.url: must be an absolute http:\/\/ or https:\/\/ address; it has a backslash/);
     validateOptions({ ...base, branding: { colors: GREEN, support: { name: "IT Service Desk", url: "http://intranet.example/help" } } });
     validateOptions({ ...base, branding: { colors: { dark: GREEN.dark } } });
+});
+
+test("a refused address names every cause it has, and never repeats a user name or password", () => {
+    const base = { sources: SOURCES };
+    const ABSOLUTE = "branding.support.url: must be an absolute http:// or https:// address";
+    const DOCS = "branding.docsUrl: must be an http:// or https:// address without query or fragment, or null for no documentation links";
+    const refused = [
+        [{ branding: { support: { name: "IT", url: "/help" } } }, `${ABSOLUTE}; it is not absolute`],
+        [{ branding: { support: { name: "IT", url: "javascript:alert(1)" } } }, `${ABSOLUTE}; it has the scheme javascript:`],
+        [{ branding: { support: { name: "IT", url: "mailto:help@example.com" } } }, `${ABSOLUTE}; it has the scheme mailto:`],
+        [{ branding: { support: { name: "IT", url: 'https://intranet.example/"><b>' } } }, `${ABSOLUTE}; it has a quote; it has an angle bracket`],
+        [{ branding: { support: { name: "IT", url: "https://intranet.example/it help" } } }, `${ABSOLUTE}; it has a space or a control character`],
+        [{ branding: { support: { name: "IT", url: "https://intranet.example/help\u0007" } } }, `${ABSOLUTE}; it has a space or a control character`],
+        [{ branding: { support: { name: "IT", url: "https://desk:secret@intranet.example/help" } } }, `${ABSOLUTE}; it has a user name or password`],
+        [{ branding: { support: { name: "IT", url: "ftp://desk:secret@intranet.example/<help>" } } }, `${ABSOLUTE}; it has an angle bracket; it has the scheme ftp:; it has a user name or password`],
+        [{ branding: { docsUrl: "https://reader:secret@docs.intranet.example/pivot" } }, `${DOCS}; it has a user name or password`],
+        [{ branding: { docsUrl: "https://docs.intranet.example/pivot?lang=en" } }, `${DOCS}; it has a query or fragment`],
+        [{ http: { page: { url: "https://intranet.example/it\\help" } } }, "http.page.url: must be an absolute http:// or https:// address; it has a backslash"]
+    ];
+    for (const [options, message] of refused) {
+        assert.throws(
+            () => validateOptions({ ...base, ...options }),
+            // the whole message, up to the end of its line: no cause more, none less
+            (/** @type {Error} */ e) => `${e.message}\n`.includes(`${message}\n`) && !/secret/.test(e.message),
+            `${JSON.stringify(options)}: ${message}`
+        );
+    }
 });
 
 test("the colours' CSS: the pages' accent per preferred scheme, the report's tokens per its own theme, nothing without colours", () => {

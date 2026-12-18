@@ -36,6 +36,13 @@ export const ICON_MAX_BYTES = 64 * 1024;
 /** The route of the icon. */
 export const ICON_PATH = "/icon.png";
 
+/**
+ * The favicon of a page without the operator's icon: an empty data: image. Without any favicon a
+ * browser asks for /favicon.ico, which the download and MCP pages' policy (default-src 'none')
+ * refuses with an error in its console; their policy allows data: images for this.
+ */
+export const EMPTY_ICON_LINK = '<link rel="icon" href="data:,">';
+
 /** The first eight bytes of every PNG file. */
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 

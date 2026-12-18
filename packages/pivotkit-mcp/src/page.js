@@ -10,7 +10,7 @@
  */
 
 import { OPERATIONS } from "pivotkit-report/operations";
-import { docsLink, hashOf, pageColorsCss } from "pivotkit-server/internal";
+import { EMPTY_ICON_LINK, docsLink, hashOf, pageColorsCss } from "pivotkit-server/internal";
 
 /** Text as HTML. */
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
@@ -43,8 +43,8 @@ const pageStyle = (branding) => (branding.colors ? `${STYLE}${pageColorsCss(bran
 
 /**
  * The page's Content-Security-Policy: its style by its hash and its favicon as a data: image,
- * nothing else. The favicon is the operator's icon (branding.icon), else an empty one: without one, a
- * browser asks for /favicon.ico, which the policy refuses with an error in its console.
+ * nothing else. The favicon is the operator's icon (branding.icon), else the empty one
+ * (EMPTY_ICON_LINK).
  * @param {import("pivotkit-server").Branding} branding
  */
 export const pageCsp = (branding) => `default-src 'none'; style-src ${hashOf(pageStyle(branding))}; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
@@ -76,7 +76,7 @@ export function quickStartPage({ endpoint, version, auth, issuer, sources, brand
         .map((op) => `<li><code>${esc(op.name)}</code>: ${esc(op.title)}</li>`)
         .join("");
     const docs = branding.docs === null ? "" : `\n<h2>Documentation</h2>\n<p>${DOC_LINKS.map(([words, path]) => `<a href="${esc(docsLink(branding.docs, path))}">${words}</a>`).join(" · ")}</p>`;
-    const icon = branding.icon ? `\n<link rel="icon" type="image/png" href="${esc(branding.icon.src)}">` : `\n<link rel="icon" href="data:,">`;
+    const icon = branding.icon ? `\n<link rel="icon" type="image/png" href="${esc(branding.icon.src)}">` : `\n${EMPTY_ICON_LINK}`;
     const list = sources?.length ? `<h2>Sources</h2><ul>${sources.map((s) => `<li><code>${esc(s.id)}</code>${s.title !== s.id ? `: ${esc(s.title)}` : ""}</li>`).join("")}</ul>` : "";
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

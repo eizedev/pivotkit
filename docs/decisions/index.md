@@ -49,3 +49,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0025](0025-the-viewer-tab-keeps-the-view-until-another-link-opens.md) | The viewer tab keeps the view shown until another link opens | accepted | 2026-11-29 |
 | [0026](0026-patch-releases-keep-the-minor-on-the-upgrading-page.md) | A patch release keeps its minor release on the upgrading page | accepted | 2026-11-30 |
 | [0027](0027-the-operators-colours-and-support-line-on-the-servers-pages.md) | The operator's colours and support line on the server's own pages | accepted | 2026-12-01 |
+| [0028](0028-the-download-and-mcp-pages-allow-a-data-favicon.md) | The download and MCP pages allow a data favicon | accepted | 2026-12-18 |

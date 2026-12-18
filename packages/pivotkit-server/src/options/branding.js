@@ -70,8 +70,9 @@ const NOT_IN_ADDRESS = [
 
 /**
  * What is wrong with an address a browser or a client is sent to: absolute, http:// or https://,
- * no user name or password; `base` also without query and fragment (paths are added to it). The
- * problem names its cause, so an operator sees what to change.
+ * no user name or password; `base` also without query and fragment (paths are added to it). The one
+ * problem names every cause it finds, so an operator sees what to change. It never repeats the
+ * address, which may hold a password.
  * @param {unknown} value
  * @param {{ base?: boolean }} [how]
  */
@@ -80,26 +81,30 @@ function addressProblems(value, { base = false } = {}) {
     if (typeof value !== "string") {
         return [`must be ${words}`];
     }
-    const found = NOT_IN_ADDRESS.find(([chars]) => chars.test(value));
-    if (found) {
-        return [`must be ${words}; it has ${found[1]}`];
-    }
-    let url;
+    const causes = NOT_IN_ADDRESS.filter(([chars]) => chars.test(value)).map(([, what]) => `has ${what}`);
+    let url = null;
     try {
         url = new URL(value);
     } catch {
-        return [`must be ${words}`];
+        // a scheme (letters, then ":") is what makes an address absolute
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+            causes.push("is not absolute");
+        } else if (!causes.length) {
+            causes.push("is not a valid address");
+        }
     }
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
-        return [`must be ${words}`];
+    if (url) {
+        if (url.protocol !== "https:" && url.protocol !== "http:") {
+            causes.push(`has the scheme ${url.protocol}`);
+        }
+        if (url.username || url.password) {
+            causes.push("has a user name or password");
+        }
+        if (base && (url.search || url.hash || value.includes("?") || value.includes("#"))) {
+            causes.push("has a query or fragment");
+        }
     }
-    if (url.username || url.password) {
-        return [`must be ${words}; it has a user name or password`];
-    }
-    if (base && (url.search || url.hash || value.includes("?") || value.includes("#"))) {
-        return [`must be ${words}`];
-    }
-    return [];
+    return causes.length ? [[`must be ${words}`, ...causes.map((cause) => `it ${cause}`)].join("; ")] : [];
 }
 
 /**
