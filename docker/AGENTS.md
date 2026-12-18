@@ -15,8 +15,10 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
 - It installs pivotkit-server, pivotkit-mcp and pivotkit-cli with `npm ci --omit=dev --ignore-scripts`.
 - The stage `element` builds pivotkit-element for the viewer page. Only its `dist/` and `package.json` go into the image.
   CI's step "The viewer page with pivotkit-element's files" checks that `/live/` serves them.
-- The base is a distroless Node 24 image, pinned by digest. It runs as user 10001.
-- A new base image: update both digests in `Dockerfile`.
+- The base is a distroless Node 24 image on Debian 13, the build stages `node:24-trixie-slim`. It runs as user 10001.
+- Each base is pinned by the digest of its multi-platform index in its `FROM` line, where Dependabot raises it.
+  Never in an `ARG`: Dependabot does not read those. A new base image by hand: update every `FROM` line.
+- The init process: none. The server uses worker threads, not child processes, and `stopOnSignals` handles SIGTERM as PID 1.
 - The state directory is `/var/lib/pivotkit`, mode 0700. The image declares no `VOLUME`.
 - The launcher `docker/pivotkit-server` puts `pivotkit-server` on the PATH.
 - The image's paths are `IMAGE_PATHS` in pivotkit-server's `state.js`. `test/state.test.js` compares them with the Dockerfile.
@@ -27,5 +29,7 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
   CI's operator run uses them.
 - The Compose and Kubernetes examples name pivotkit-server's version in full. `tests/ci.test.js` checks it.
 - `kubernetes.example.yaml` is shown in `docs/getting-started/kubernetes.md` through `--8<--` snippets.
-- `.github/workflows/image.yml` builds it on pull requests and publishes on `pivotkit-server@*` tags.
+- `.github/workflows/image.yml` builds, tests and scans it natively on amd64 and arm64 on pull requests,
+  and publishes on `pivotkit-server@*` tags. `latest` moves only to the highest release.
+- The scan is `.github/actions/scan-image` (Grype, pinned by SHA-256). Its findings never go into a public log or issue (SECURITY.md).
 - Publishing steps: [RELEASING.md](../RELEASING.md#the-container-image).
