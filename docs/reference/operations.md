@@ -1,6 +1,6 @@
 ---
 title: Operations and logs
-description: Running pivotkit-server and pivotkit-mcp in production - the log's settings, levels, events and fields, request ids and trace ids, correlation with a reverse proxy, error codes in the log, what to do with a code and request id a reader sends, shipping the log with Docker's gelf and syslog drivers or a Kubernetes log agent, and sizing the memory for the compute workers.
+description: Running pivotkit-server and pivotkit-mcp in production - the log's settings, levels, events and fields, request ids and trace ids, correlation with a reverse proxy, error codes in the log, what to do with a code and request id a reader sends, shipping the log with Docker's gelf and syslog drivers or a Kubernetes log agent, how the fields map to the OpenTelemetry log data model, and sizing the memory for the compute workers.
 ---
 
 # Operations and logs
@@ -250,8 +250,11 @@ of `auth.subjectClaim`.
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 
-`message` repeats `msg`, `ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have the event name
-`warning`. Query by `msg`, `outcome` and `level` where you can.
+`message` repeats `msg` on `info`, `warning` and `debug` lines, and on the `error` line of a start
+that fails. It is the older field: lines had it before `msg` came, and it stays so that queries
+written for it keep working.
+`ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have
+the event name `warning`. Query by `msg`, `outcome` and `level` where you can.
 
 ## Error codes in the log { #codes }
 
@@ -480,10 +483,29 @@ on the node. `kubectl logs` reads that file, and a log agent of the cluster (Flu
 OpenTelemetry Collector, Grafana Alloy) ships it.
 
 - Keep `log.format` at `json`, the image's setting.
-- Let the agent parse each line as JSON.
+- Let the agent parse each line as JSON. [OpenTelemetry](#opentelemetry) says where each field goes.
 - Keep pivotkit's `level` and `requestId` as fields.
 
 See [Kubernetes](../getting-started/kubernetes.md) for the deployment itself.
+
+## OpenTelemetry { #opentelemetry }
+
+A collector that reads the JSON lines into the
+[OpenTelemetry log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/) maps the
+fields this way:
+
+| Field | OpenTelemetry |
+| --- | --- |
+| `time` | `Timestamp` |
+| `level` | `SeverityText` |
+| `severity` | `SeverityNumber`, converted: `debug` 5, `info` 9, `warn` 13, `error` 17. The two scales run in opposite directions, so do not copy the number |
+| `msg` | `Body` |
+| `traceId` | `TraceId`, on the lines written inside a request |
+| `service`, `version` | the resource attributes `service.name` and `service.version` |
+| `message`, `ok` | nothing needed: they repeat `msg` and `outcome` ([events](#events)), so a collector may drop them |
+| every other field | `Attributes`, under its own name |
+
+A line has no span id: `traceId` joins it to a trace, not to a span.
 
 ## Memory and workers { #sizing }
 
