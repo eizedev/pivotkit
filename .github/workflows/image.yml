@@ -5,14 +5,14 @@ name: Container image
 # linux/amd64 and for linux/arm64, on a runner of each, runs it as an operator would (read-only,
 # non-root, no capabilities): started without any configuration (the token made at the first start),
 # with tokens from secret files, with the Compose example and without a network, and scans it for
-# vulnerabilities; nothing is pushed. A tag pivotkit-server@<version> runs the same checks, then
-# builds it for both platforms, pushes it to ghcr as <version> and <major>.<minor> with a provenance
-# and an SBOM attestation, signs it with cosign (keyless, the workflow's OIDC identity), and moves
-# latest to it when it is the highest release. The push waits for a reviewer of the GitHub
-# environment "ghcr", as release.yml's publish waits for "npm": no token or tag alone puts an image
-# on ghcr. It runs only while the repository variable IMAGE_RELEASE_ENABLED is "true". See
-# RELEASING.md. Weekly, the published latest is scanned again: a critical or high finding with a fix
-# opens an issue, or comments on the open one, with the counts only (SECURITY.md).
+# vulnerabilities; nothing is pushed. A tag pivotkit-server@<version> runs the same checks, then builds it for both
+# platforms, pushes it to ghcr as <version> and <major>.<minor> with a provenance and an SBOM
+# attestation, signs it with cosign (keyless, the workflow's OIDC identity), and moves latest to it
+# when it is the highest release. The push waits for a reviewer of the GitHub environment "ghcr", as
+# release.yml's publish waits for "npm": no token or tag alone puts an image on ghcr. It runs only
+# while the repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md. Weekly, the
+# published latest is scanned again: a critical or high finding with a fix opens an issue, or comments
+# on the open one, with the counts only (SECURITY.md).
 on:
   # every base branch: a pull request stacked on another one is tested too
   pull_request:
@@ -306,27 +306,26 @@ jobs:
       - name: Without a network
         # the main paths in a container with loopback only (--network none): REST exports, a download
         # link, MCP suggest_view, the command line and check-config, through docker exec
-        # (docker/offline-check.mjs). A request to another host fails its path, also one that a hook
-        # in Node would miss. After a stop, so a request after the last answer counts too, the log
-        # has no warning, no error and no failed connection. docs/security.md#network lists every
-        # request pivotkit can make
-        timeout-minutes: 5
+        # (docker/offline-check.mjs). It proves that they work without a network, also where a native
+        # module or a child process would need one; the script first checks that the container has
+        # no network. After a stop, so a late attempt counts too, the log has no warning, no error and
+        # no failed connection. A request that the code tries and swallows at a level below warn is
+        # found by the Node-level guard (tests/no-outbound.test.js), which names its caller.
+        # docs/security.md#network lists every request pivotkit can make
+        timeout-minutes: 10
         run: |
           set -eu
           trap 'docker rm -f pk-offline > /dev/null 2>&1 || true' EXIT
-          work="$RUNNER_TEMP/offline"
-          mkdir -p "$work"
-          # every field shown and the loopback as the public address: reports get a plain download link
-          echo '{"sources":{"example":{"file":"/app/examples/sales.csv","policy":{"default":"show"}}},"output":{"dir":"/out"},"policy":{"results":true,"data":true},"http":{"publicUrl":"http://127.0.0.1:3333"}}' > "$work/pivotkit.json"
-          chmod 0644 "$work/pivotkit.json"
           docker volume create pk-offline-state
           docker run -d --name pk-offline --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
-            --tmpfs /tmp --tmpfs /out:uid=10001,gid=10001,mode=0700 --tmpfs /work:uid=10001,gid=10001,mode=0700 -e PIVOTKIT_LOG_FORMAT=json \
-            -v "$work:/config:ro" -v pk-offline-state:/var/lib/pivotkit -v "$PWD/docker:/check:ro" pivotkit:test
+            --tmpfs /tmp --tmpfs /out:uid=10001,gid=10001,mode=0700 --tmpfs /work:uid=10001,gid=10001,mode=0700 \
+            -e PIVOTKIT_LOG_FORMAT=json -e PIVOTKIT_CONFIG=/check/offline-check.json \
+            -v pk-offline-state:/var/lib/pivotkit -v "$PWD/docker:/check:ro" pivotkit:test
           test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' pk-offline)" = "none"
           for i in $(seq 1 30); do docker logs pk-offline 2>&1 | grep -q '"started"' && break; sleep 1; done
           docker logs pk-offline 2>&1 | grep -q '"started"' || { docker logs pk-offline; exit 1; }
           token="$(docker exec pk-offline pivotkit-server token show admin)"
+          echo "::add-mask::$token"
           docker exec -e PK_TOKEN="$token" pk-offline /nodejs/bin/node /check/offline-check.mjs
           docker stop pk-offline
           test "$(docker inspect --format '{{.State.ExitCode}}' pk-offline)" = "0"

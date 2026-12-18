@@ -1,18 +1,23 @@
 // The main paths of the image without a network (#1478), run by the image's job in CI
-// (.github/workflows/image.yml) inside a container started with --network none, so the container has
-// loopback only: a request to another host fails there, also one a Node-level hook would miss, such
-// as one of a native module. docs/security.md#network lists every request pivotkit can make.
+// (.github/workflows/image.yml) inside a container started with --network none. It first checks that
+// the container really has loopback only. Then each path must succeed, which proves it needs no
+// network, also where a native module or a child process would. The command line runs with --quiet
+// and must write nothing to stderr, so a warning about a failed request fails it too. A request that
+// is tried and swallowed without a word is found by the Node-level guard instead
+// (tests/no-outbound.test.js), which names its caller. docs/security.md#network lists every request
+// pivotkit can make.
 //
-// With a configuration whose source "example" (the image's example data) shows every field and
-// whose http.publicUrl is the container's loopback, so its reports get a plain download link: REST
-// exports in every format the server writes (PNG is the browser's export, not the server's), a
-// report and its download link, an MCP suggest_view, the command line's render, validate, describe
-// and describe --suggest on local files, and check-config. Each path must succeed; the job then
-// reads the server's log for errors.
+// The configuration is docker/offline-check.json: the source "example" (the image's example data)
+// shows every field and http.publicUrl is the container's loopback, so reports get a plain download
+// link. The paths: REST exports in every format the server writes (PNG is the browser's export, not
+// the server's), a report and its download link, an MCP suggest_view, the command line's render,
+// validate, describe and describe --suggest on local files, and check-config. The job then reads the
+// server's log for errors.
 //
 //   docker exec -e PK_TOKEN=<token> <container> /nodejs/bin/node /check/offline-check.mjs
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 
 const BASE = "http://127.0.0.1:3333";
@@ -20,13 +25,27 @@ const TOKEN = process.env.PK_TOKEN ?? "";
 // the image's paths (IMAGE_PATHS in pivotkit-server's state.js)
 const SERVER = ["/app/packages/pivotkit-server/bin/pivotkit-server.js"];
 const EXAMPLE = "/app/examples/sales.csv";
-/** How long a request may take: a hung one fails its path, not the job's time limit. */
-const TIME = () => AbortSignal.timeout(30_000);
+/** How long a request or a command may take: a hung one fails its path, not the job's time limit. */
+const LIMIT_MS = 30_000;
+const TIME = () => AbortSignal.timeout(LIMIT_MS);
 const VIEW = { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }] };
 const failures = [];
 
 /** Records a failure with what was asked and what came back. */
 const fail = (what, detail) => failures.push(`${what}: ${detail}`);
+
+// the container has loopback only: no other interface, and an address outside does not answer
+const interfaces = Object.keys(networkInterfaces());
+if (interfaces.some((name) => name !== "lo")) {
+    fail("the container's network", `interfaces ${interfaces.join(", ")}, not loopback only`);
+}
+const outside = await fetch("http://192.0.2.1/", { signal: AbortSignal.timeout(3000) }).then(
+    (answer) => `answered ${answer.status}`,
+    () => null
+);
+if (outside) {
+    fail("the container's network", `192.0.2.1 ${outside}`);
+}
 
 /** A REST request with the token: the status and the body as bytes. */
 async function rest(path, body) {
@@ -79,24 +98,27 @@ const work = "/work";
 writeFileSync(join(work, "by-region.pivotkit.json"), JSON.stringify(VIEW));
 const data = join(work, "sales.csv");
 writeFileSync(data, readFileSync(EXAMPLE));
-/** Runs pivotkit-server with `args` in the work folder; fails with its output when it exits with another code than 0. */
+/** Runs pivotkit-server with `args` in the work folder; fails when it exits with another code than 0 or writes to stderr. */
 function run(what, args) {
-    try {
-        execFileSync(process.execPath, [...SERVER, ...args], { cwd: work, encoding: "utf8", stdio: "pipe", timeout: 60_000 });
-    } catch (e) {
-        fail(what, `exit ${e.status} ${String(e.stderr ?? e.message).slice(0, 500)}`);
+    const ran = spawnSync(process.execPath, [...SERVER, ...args], { cwd: work, encoding: "utf8", timeout: LIMIT_MS });
+    if (ran.status !== 0 || ran.stderr !== "") {
+        fail(what, `exit ${ran.status ?? ran.signal ?? ran.error?.message} ${ran.stderr.slice(0, 500)}`);
     }
 }
 for (const output of ["report.html", "report.xlsx", "chart.svg"]) {
-    run(`cli render -o ${output}`, ["cli", "render", "by-region.pivotkit.json", "--data", data, "-o", output]);
-    if (!failures.some((f) => f.includes(output)) && statSync(join(work, output)).size === 0) {
-        fail(`cli render -o ${output}`, "an empty file");
+    run(`cli render -o ${output}`, ["cli", "render", "by-region.pivotkit.json", "--data", data, "-o", output, "--quiet"]);
+    try {
+        if (statSync(join(work, output)).size === 0) {
+            fail(`cli render -o ${output}`, "an empty file");
+        }
+    } catch (e) {
+        fail(`cli render -o ${output}`, `no file: ${e.code}`);
     }
 }
-run("cli validate", ["cli", "validate", "by-region.pivotkit.json", "--data", data]);
-run("cli describe of a view", ["cli", "describe", "by-region.pivotkit.json", "--data", data]);
-run("cli describe of data", ["cli", "describe", data]);
-run("cli describe --suggest", ["cli", "describe", data, "--suggest", "-o", "draft.pivotkit.json"]);
+run("cli validate", ["cli", "validate", "by-region.pivotkit.json", "--data", data, "--quiet"]);
+run("cli describe of a view", ["cli", "describe", "by-region.pivotkit.json", "--data", data, "--quiet"]);
+run("cli describe of data", ["cli", "describe", data, "--quiet"]);
+run("cli describe --suggest", ["cli", "describe", data, "--suggest", "-o", "draft.pivotkit.json", "--quiet"]);
 
 // check-config with the flags of the image's serve
 run("check-config", ["check-config", "--host", "0.0.0.0"]);
