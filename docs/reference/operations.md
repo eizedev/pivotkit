@@ -8,7 +8,7 @@ description: Running pivotkit-server and pivotkit-mcp in production - the log's 
 pivotkit-server and pivotkit-mcp write one line per event to stderr and keep no log file. On stdio,
 stdout is the MCP protocol. What happens to the lines is up to your container runtime or service
 manager: `docker logs`, journald, a log driver or a cluster's log agent. This page says what a line
-holds and how to get the lines where you search them. Whether a server is up and can take work is
+holds and how to get the lines where you search them, [OpenTelemetry](#opentelemetry) included. Whether a server is up and can take work is
 for `/healthz` and `/readyz`, not the log ([health checks](rest.md#running)). There is no metrics
 endpoint: count events from the log lines below. [Memory and workers](#sizing) says how much memory
 a container needs.
@@ -250,11 +250,11 @@ of `auth.subjectClaim`.
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 
-`message` repeats `msg` on `info`, `warning` and `debug` lines, and on the `error` line of a start
-that fails. It is the older field: lines had it before `msg` came, and it stays so that queries
-written for it keep working.
-`ok` repeats `outcome` on `call` lines (a cut-off `records` line has `ok: false`), and warnings have
-the event name `warning`. Query by `msg`, `outcome` and `level` where you can.
+On JSON lines, `message` repeats `msg` on `info`, `warning` and `debug` lines and on the `error`
+line of a start that fails. The text format leaves it out. It is kept for collectors and queries
+that read that name. `ok`, on the lines that carry it, agrees with `outcome` (a cut-off `records`
+line has `ok: false`), and warnings have the event name `warning`. Query by `msg`, `outcome` and
+`level` where you can.
 
 ## Error codes in the log { #codes }
 
@@ -404,16 +404,13 @@ the safe choice for a NAS's log center. Use `rfc5424` for a receiver that expect
 On a Synology NAS, Log Center receives syslog on port 514 and files it per sending host. Whether it
 takes UDP or TCP depends on the receiving rule in Log Center > Log Receiving.
 
-- The Docker syslog driver sends each line as one message with facility `daemon` and severity `err`
-  for everything on stderr, where pivotkit logs. This holds whatever pivotkit's own `level` says, so
-  map the level from the JSON.
-- The message text is pivotkit's JSON line.
-- A BSD (RFC 3164) receiving rule accepts the driver's `rfc3164` and `rfc5424` output over UDP and
-  TCP. Check one test line in your Log Center before relying on how it shows the tag and severity.
+A BSD (RFC 3164) receiving rule accepts the driver's `rfc3164` and `rfc5424` output over UDP and
+TCP. Check one test line in your Log Center before relying on how it shows the tag and severity.
 
 Both drivers put pivotkit's whole JSON line into the message (GELF `short_message`, the syslog
-message text). The driver's own level is the stream's, the same for every line of stderr, so it says
-nothing. Let the log server parse the message as JSON and use pivotkit's `level` (or `severity`).
+message text). The driver's own level is the stream's, the same for every line of stderr (the
+syslog driver: facility `daemon`, severity `err`), so it says nothing. Let the log server parse the
+message as JSON and use pivotkit's `level` (or `severity`).
 
 In Graylog, add a JSON extractor on the message (or a pipeline rule that parses it as JSON). Use its
 `level` and `severity` fields instead of the GELF level the driver sets. `time` stays a text field
@@ -451,30 +448,7 @@ module(load="imjournal")   # only where /etc/rsyslog.conf does not load it
 if $programname == 'pivotkit' then @@logs.example.com:514;RSYSLOG_SyslogProtocol23Format
 ```
 
-## The state volume { #state }
-
-When the server has a state directory (`/var/lib/pivotkit` in the [container image](container.md),
-`--state-dir` elsewhere), it keeps there:
-
-- in `secrets/`, the token `admin`, the key of the download links and the audit key it made at its
-  first start ([made at the first start](tokens.md#first-start))
-- in `out/`, the reports, where `output.dir` names it
-
-Back the volume up with the rest of the installation. Keep the backup as secret as the tokens: with
-the files, anyone can call the server and open its download links. A restore brings the same token
-and keys back. Without one, the server makes new ones, so clients need the new token and older links
-stop working.
-
-Rotate a value by replacing its file, without a restart:
-
-```bash
-docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/admin.token --force
-docker exec pivotkit pivotkit-server key new --for downloads --file /var/lib/pivotkit/secrets/downloads.key --force
-```
-
-The token's old value gets 401 at once, and links made with the old key stop working within a
-second. The audit key is read at start, so restart after replacing it. The same person then gets
-another hash. To make a value new at the next start instead, delete its file.
+<a id="state"></a>The state volume, its backup and how to rotate its token and keys: [tokens and keys](tokens.md#state).
 
 ## Kubernetes { #kubernetes }
 
@@ -500,12 +474,42 @@ fields this way:
 | `level` | `SeverityText` |
 | `severity` | `SeverityNumber`, converted: `debug` 5, `info` 9, `warn` 13, `error` 17. The two scales run in opposite directions, so do not copy the number |
 | `msg` | `Body` |
-| `traceId` | `TraceId`, on the lines written inside a request |
+| `traceId` | `TraceId`, on the lines written inside a request. One the server made itself, without a valid `traceparent`, joins no outside trace |
 | `service`, `version` | the resource attributes `service.name` and `service.version` |
-| `message`, `ok` | nothing needed: they repeat `msg` and `outcome` ([events](#events)), so a collector may drop them |
+| `message`, `ok` | they repeat `msg` and `outcome` ([events](#events)). Drop them only where nothing downstream reads them |
 | every other field | `Attributes`, under its own name |
 
-A line has no span id: `traceId` joins it to a trace, not to a span.
+A line has no span id: `traceId` joins it to a trace, not to a span. `address`, `peerAddress`,
+`upstreamRequestId` and, with [`audit.subject`](#audit-subject), `subject` can hold personal data
+([privacy](../privacy.md#logs)). `log.address` `off` leaves out the two addresses. Drop the others at
+the collector where you do not need them.
+
+The OpenTelemetry Collector's `filelog` receiver does the mapping with these operators. On
+Kubernetes, the `container` operator goes first: it takes the line out of the runtime's format.
+
+```yaml
+operators:
+  - type: json_parser
+    timestamp:
+      parse_from: attributes.time
+      layout: "%Y-%m-%dT%H:%M:%S.%LZ"
+    severity:
+      parse_from: attributes.level   # the default preset maps debug, info, warn and error
+    trace:
+      trace_id:
+        parse_from: attributes.traceId
+  - type: move
+    from: attributes.msg
+    to: body
+  - type: move
+    from: attributes.service
+    to: resource["service.name"]
+  - type: move
+    from: attributes.version
+    to: resource["service.version"]
+  - type: remove
+    field: attributes.severity   # the RFC 5424 number; SeverityNumber replaces it
+```
 
 ## Memory and workers { #sizing }
 

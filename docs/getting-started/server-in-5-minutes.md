@@ -160,7 +160,7 @@ and [pivotkit.example.json](https://github.com/eizedev/pivotkit/blob/pivotkit-se
 - `/var/lib/pivotkit` holds the token, the key of the download links and the reports.
 - Without a volume there, the server still starts. It warns that you lose them with the container.
 - With `--read-only` and no volume, the server does not start.
-- Back the volume up like any other. See [Operations](../reference/operations.md#state).
+- Back the volume up like any other. See [the state volume](../reference/tokens.md#state).
 
 ### A reader sends you a code { #reader-code }
 
