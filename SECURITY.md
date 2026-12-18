@@ -49,11 +49,11 @@ expected.
 
 ## The container image
 
-Grype scans the container image for known vulnerabilities: on every pull request that changes it,
-before each release's push, and weekly against the published `latest`. Only findings with a fix
-count. The public log, and the issue a weekly finding opens, show only how many there are of each
+Grype scans the container image for known vulnerabilities that have a fix: on every pull request
+that changes it, and weekly against the published `latest`. Older release images are not scanned.
+The public log, and the issue a weekly finding opens, say only how many findings there are of each
 severity. The findings themselves go to the repository's code scanning, which only maintainers see.
-A critical or high finding with a fix in the published image leads to a patch release.
+A critical or high finding with a fix in `latest` leads to a patch release.
 
 ## Supported versions
 

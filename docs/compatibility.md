@@ -182,7 +182,7 @@ The settings each Docker driver needs, and how a log server reads the level of e
 | Platform | Status | How |
 | --- | --- | --- |
 | The container image on linux/amd64 | Tested in CI | A change to the image builds it and runs it: the first start, refused starts, tokens of your own |
-| The container image on linux/arm64 | Tested at release | The release of an image starts it once on each platform |
+| The container image on linux/arm64 | Tested in CI | The same checks on an arm64 runner. The release starts the published image once on each platform |
 | Docker Compose | Tested in CI | The Compose example in `docker/` |
 | Kubernetes | Documented, not tested | [Kubernetes](getting-started/kubernetes.md) |
 | Behind a reverse proxy | Documented, not tested | [Behind a proxy](reference/delivery.md#proxy) |

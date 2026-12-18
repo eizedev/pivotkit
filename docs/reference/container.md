@@ -19,9 +19,9 @@ and no package manager. The image runs as the user 10001.
 
 To update a running container, see [Update an installation](../getting-started/upgrading.md#update-image).
 
-The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit. It
-starts and tests the image on both platforms before the push, and scans it for known vulnerabilities.
-A maintainer approves each push. The workflow signs the image with cosign (keyless) and attaches a
+The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit.
+Before the push, it builds, starts and tests the image natively on both platforms, and scans it for
+known vulnerabilities. A maintainer approves each push. The workflow signs the image with cosign (keyless) and attaches a
 provenance and an SBOM attestation ([below](#verify)).
 
 ## Run it { #run }
@@ -347,7 +347,8 @@ from the repository's lock file. The base images are pinned by digest
 `org.opencontainers.image.base.name` and `org.opencontainers.image.base.digest` name the runtime base:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/eizedev/pivotkit:<version> --format '{{ json .Image }}'
+docker pull ghcr.io/eizedev/pivotkit:<version>
+docker inspect --format '{{ json .Config.Labels }}' ghcr.io/eizedev/pivotkit:<version>
 ```
 
 Grype scans the published `latest` every week. A critical or high finding with a fix leads to a patch

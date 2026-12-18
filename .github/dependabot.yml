@@ -1,7 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # the workflows, and the composite actions in .github/actions
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: "weekly"
     cooldown:
@@ -82,3 +83,8 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "build(deps)"
+    ignore:
+      # the image's Node is the lowest Node the packages support (engines ">=24"), raised together
+      # with engines; the distroless image names its Node major in its name
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
