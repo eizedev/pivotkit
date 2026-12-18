@@ -8,8 +8,9 @@ description: Running pivotkit-server and pivotkit-mcp in production - the log's 
 pivotkit-server and pivotkit-mcp write one line per event to stderr and keep no log file. On stdio,
 stdout is the MCP protocol. What happens to the lines is up to your container runtime or service
 manager: `docker logs`, journald, a log driver or a cluster's log agent. This page says what a line
-holds and how to get the lines where you search them, [OpenTelemetry](#opentelemetry) included. Whether a server is up and can take work is
-for `/healthz` and `/readyz`, not the log ([health checks](rest.md#running)). There is no metrics
+holds and how to get the lines where you search them, [OpenTelemetry](#opentelemetry) included.
+Whether a server is up and can take work is for `/healthz` and `/readyz`, not the log
+([health checks](rest.md#running)). There is no metrics
 endpoint: count events from the log lines below. [Memory and workers](#sizing) says how much memory
 a container needs.
 
@@ -102,7 +103,7 @@ Lines of calls, requests, downloads and refusals add:
 | `subject` | `call`, `request`, `download`, `records` | The person, only with [`audit.subject`](#audit-subject) |
 | `source` | `call`, `request`, `download`, `records` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
 | `status` | `call`, `request`, `download`, `records`, `refused` | The HTTP status. On a `call` line, the status REST answers the same error with |
-| `outcome` | `call`, `request`, `download`, `records`, `refused` | `ok` or `error`. `ok` stays beside it on `call` lines |
+| `outcome` | `call`, `request`, `download`, `records`, `refused` | `ok` or `error`. The field `ok`, on `call` and `download` lines and a cut-off `records` line, agrees with it |
 | `code` | failures | The [error code](#codes) |
 | `ms` | `call`, `request`, `records` | The time the work took, in milliseconds |
 | `saved` | `call`, `request` | `false` for a `render_view` with `save: false`, which writes no file ([inline only](mcp.md#inline-only)) |
@@ -250,11 +251,10 @@ of `auth.subjectClaim`.
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 
-On JSON lines, `message` repeats `msg` on `info`, `warning` and `debug` lines and on the `error`
-line of a start that fails. The text format leaves it out. It is kept for collectors and queries
-that read that name. `ok`, on the lines that carry it, agrees with `outcome` (a cut-off `records`
-line has `ok: false`), and warnings have the event name `warning`. Query by `msg`, `outcome` and
-`level` where you can.
+On JSON lines, `message` repeats `msg` on the lines of the events `info` (`started` and `stopped`
+included), `warning` and `debug`, and on the `error` line of a start that fails. The text format
+leaves it out. It is kept for collectors and queries that read that name. Query by `msg`,
+`outcome` and `level` where you can.
 
 ## Error codes in the log { #codes }
 
@@ -371,10 +371,6 @@ services:
         tag: "pivotkit"
 ```
 
-```bash
-docker run --log-driver gelf --log-opt gelf-address=udp://graylog.example.com:12201 --log-opt tag=pivotkit ...
-```
-
 syslog (rsyslog, syslog-ng, a SIEM, a NAS's log center), in RFC 5424 format. Over TLS:
 
 ```yaml
@@ -457,8 +453,7 @@ on the node. `kubectl logs` reads that file, and a log agent of the cluster (Flu
 OpenTelemetry Collector, Grafana Alloy) ships it.
 
 - Keep `log.format` at `json`, the image's setting.
-- Let the agent parse each line as JSON. [OpenTelemetry](#opentelemetry) says where each field goes.
-- Keep pivotkit's `level` and `requestId` as fields.
+- Let the agent parse each line as JSON and keep its fields: [OpenTelemetry](#opentelemetry) says where each goes.
 
 See [Kubernetes](../getting-started/kubernetes.md) for the deployment itself.
 
@@ -474,9 +469,9 @@ fields this way:
 | `level` | `SeverityText` |
 | `severity` | `SeverityNumber`, converted: `debug` 5, `info` 9, `warn` 13, `error` 17. The two scales run in opposite directions, so do not copy the number |
 | `msg` | `Body` |
-| `traceId` | `TraceId`, on the lines written inside a request. One the server made itself, without a valid `traceparent`, joins no outside trace |
+| `traceId` | `TraceId`, on the lines written inside a request. Without a valid `traceparent` the server makes one, which cannot be told apart from a caller's, so a tracing tool shows such a request as a trace of its own lines only |
 | `service`, `version` | the resource attributes `service.name` and `service.version` |
-| `message`, `ok` | they repeat `msg` and `outcome` ([events](#events)). Drop them only where nothing downstream reads them |
+| `message`, `ok` | they repeat `msg` ([events](#events)) and `outcome` ([lines](#lines)). Drop them only where nothing downstream reads them |
 | every other field | `Attributes`, under its own name |
 
 A line has no span id: `traceId` joins it to a trace, not to a span. `address`, `peerAddress`,
@@ -493,8 +488,10 @@ operators:
     timestamp:
       parse_from: attributes.time
       layout: "%Y-%m-%dT%H:%M:%S.%LZ"
+      drop_field: true
     severity:
       parse_from: attributes.level   # the default preset maps debug, info, warn and error
+      drop_field: true
     trace:
       trace_id:
         parse_from: attributes.traceId
@@ -509,6 +506,9 @@ operators:
     to: resource["service.version"]
   - type: remove
     field: attributes.severity   # the RFC 5424 number; SeverityNumber replaces it
+  - type: remove                 # trace parsing keeps its field
+    field: attributes.traceId
+    if: "attributes.traceId != nil"
 ```
 
 ## Memory and workers { #sizing }
