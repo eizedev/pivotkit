@@ -62,10 +62,10 @@ const SCHEME_COLORS = { object: { accent: { custom: colorProblems }, accentText:
  * @type {[RegExp, string][]}
  */
 const NOT_IN_ADDRESS = [
-    [/[\s\p{Cc}]/u, "spaces or control characters"],
-    [/["']/, "quotes"],
-    [/[<>]/, "angle brackets"],
-    [/\\/, "backslashes"]
+    [/[\s\p{Cc}]/u, "a space or a control character"],
+    [/["']/, "a quote"],
+    [/[<>]/, "an angle bracket"],
+    [/\\/, "a backslash"]
 ];
 
 /**
@@ -82,7 +82,7 @@ function addressProblems(value, { base = false } = {}) {
     }
     const found = NOT_IN_ADDRESS.find(([chars]) => chars.test(value));
     if (found) {
-        return [`must be ${words}, without ${found[1]}`];
+        return [`must be ${words}; it has ${found[1]}`];
     }
     let url;
     try {
@@ -94,7 +94,7 @@ function addressProblems(value, { base = false } = {}) {
         return [`must be ${words}`];
     }
     if (url.username || url.password) {
-        return [`must be ${words}, without a user name or password`];
+        return [`must be ${words}; it has a user name or password`];
     }
     if (base && (url.search || url.hash || value.includes("?") || value.includes("#"))) {
         return [`must be ${words}`];

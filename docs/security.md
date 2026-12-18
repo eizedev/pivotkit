@@ -839,23 +839,6 @@ Not covered:
 pivotkit-react has no measured policy of its own. What it needs depends on how your app is built and
 served.
 
-### The server's own pages { #server-pages }
-
-pivotkit-server sends each page it serves with a `Content-Security-Policy` header. No page allows
-inline script or style without its hash ([record 0027](decisions/0027-the-operators-colours-and-support-line-on-the-servers-pages.md)).
-
-| Page | Its policy |
-| --- | --- |
-| The [viewer page](#viewer-page), `/live/<source>` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
-| The [download pages](reference/delivery.md) | `default-src 'none'; style-src <hash>; script-src <hash>; img-src data:; form-action 'self'; frame-ancestors 'none'` |
-| A downloaded file | `sandbox; default-src 'none'` |
-| The [MCP page](reference/mcp.md#http) at `/` | `default-src 'none'; style-src <hash>; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
-
-- `<hash>` is the hash of the page's own style or script. The style holds the operator's
-  [colours](reference/branding.md#colors), so its hash follows the configuration.
-- `img-src data:` lets the favicon through: the operator's [icon](reference/branding.md#icon) or an
-  empty image. Without a favicon, a browser asks for `/favicon.ico`, which the policy refuses.
-
 The readers of `pivotkit-core/import` and pivotkit-xlsx start no worker and evaluate no code, so the
 policy above is enough for them. This was measured for pivotkit-xlsx in Chromium, Firefox and
 WebKit (`tests/browser/xlsx.spec.js`). A host that runs them in a module worker of its own needs
@@ -877,6 +860,24 @@ Which Safari releases behave like which build was not measured.
 
 A policy whose `worker-src` does not allow the worker's origin makes the report read on the page
 instead. The browser logs the refusal.
+
+### The server's own pages { #server-pages }
+
+pivotkit-server and pivotkit-mcp send each page they serve with a `Content-Security-Policy` header.
+No page allows inline script or style without its hash
+([record 0027](decisions/0027-the-operators-colours-and-support-line-on-the-servers-pages.md)).
+
+| Page | Its policy |
+| --- | --- |
+| The [viewer page](#viewer-page), `/live/<source>` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| The [download pages](reference/delivery.md) | `default-src 'none'; style-src <hash>; script-src <hash>; img-src data:; form-action 'self'; frame-ancestors 'none'` |
+| A downloaded file | `sandbox; default-src 'none'` |
+| The [MCP page](reference/mcp.md#http) at `/` | `default-src 'none'; style-src <hash>; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+
+- `<hash>` is the hash of the page's own style or script. The style holds the operator's
+  [colours](reference/branding.md#colors), so its hash follows the configuration.
+- `img-src data:` lets the favicon through: the operator's [icon](reference/branding.md#icon) or an
+  empty image. Without a favicon, a browser asks for `/favicon.ico`, which the policy refuses.
 
 ## Loading from another origin
 
