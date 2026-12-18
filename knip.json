@@ -4,7 +4,7 @@
   "ignore": ["examples/angular/**"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.js", "bench/**/*.{js,jsx}", "examples/playground/src/main.jsx", "examples/playground/src/validator.js", "examples/playground/src/validator-theme.js", "examples/element/*.js", "tests/browser/pages/**/*.{js,jsx}"]
+      "entry": ["scripts/*.js", "docker/*.mjs", "bench/**/*.{js,jsx}", "examples/playground/src/main.jsx", "examples/playground/src/validator.js", "examples/playground/src/validator-theme.js", "examples/element/*.js", "tests/browser/pages/**/*.{js,jsx}"]
     },
     "packages/pivotkit-core": {
       "entry": ["scripts/*.js"]
