@@ -6,11 +6,13 @@
 // http, https and http2 modules and the global fetch (undici) all go through; dgram's send and
 // connect; and the lookups and queries of dns, dns/promises and their Resolver classes. Allowed: a
 // Unix socket or Windows pipe (a path), 127.0.0.0/8, ::1, the IPv4-mapped form of 127.0.0.0/8, and
-// the name "localhost" without a lookup function of the caller's. Any other attempt writes REFUSED,
+// the name "localhost", whose addresses a lookup function of the caller's must keep in loopback.
+// Any other attempt writes REFUSED,
 // the target and the caller's stack to stderr at once, and throws, so the test fails even where the
 // code catches the error and goes on.
 //
 // It is strict on purpose: "0.0.0.0", "127.1", "localhost." and "foo.localhost" count as outside.
+// "localhost" itself trusts the system's resolver to answer with a loopback address.
 // Each thread that loads it writes ACTIVE with its thread id, so a test can check that the guard runs
 // where it expects it, a worker thread included.
 //
@@ -43,21 +45,53 @@ const bare = (/** @type {string} */ host) => host.replace(/^\[|\]$/g, "");
  * not, since it needs a lookup first.
  * @param {string} host
  */
-export function isLoopback(host) {
+function isLoopback(host) {
     if (bare(host).toLowerCase() === "localhost") return true;
     const family = isIP(bare(host));
     return family !== 0 && loopback.check(bare(host), family === 4 ? "ipv4" : "ipv6");
 }
 
 /**
- * Writes the refusal with the caller's stack and throws it.
+ * The refusal, written with the caller's stack at once.
+ * @param {string} what
+ */
+function refusal(what) {
+    const error = new Error(`${REFUSED} ${what}`);
+    writeSync(2, `${error.stack}\n`);
+    return error;
+}
+
+/**
+ * Writes the refusal and throws it.
  * @param {string} what
  * @returns {never}
  */
 function refuse(what) {
-    const error = new Error(`${REFUSED} ${what}`);
-    writeSync(2, `${error.stack}\n`);
-    throw error;
+    throw refusal(what);
+}
+
+/** Marks a lookup function this module wrapped already. */
+const WRAPPED = Symbol("pivotkit-no-outbound");
+
+/**
+ * A caller's lookup function for a connection (net.connect's `lookup` option, which pivotkit-server's
+ * guarded fetch uses), wrapped: an address it gives outside loopback fails the connection.
+ * @param {Function} lookup
+ * @param {string} host
+ */
+function guardedLookupOption(lookup, host) {
+    if (/** @type {any} */ (lookup)[WRAPPED]) return lookup;
+    const wrapped = function (/** @type {string} */ name, /** @type {any} */ options, /** @type {Function} */ callback) {
+        const done = typeof options === "function" ? options : callback;
+        const answer = (/** @type {Error | null} */ error, /** @type {any} */ address, /** @type {unknown[]} */ ...rest) => {
+            const addresses = Array.isArray(address) ? address.map((a) => a.address) : [address];
+            const outside = !error && addresses.find((a) => typeof a === "string" && !isLoopback(a));
+            return outside ? done(refusal(`a connection to ${host}, which a lookup turned into ${outside}`)) : done(error, address, ...rest);
+        };
+        return typeof options === "function" ? lookup.call(this, name, answer) : lookup.call(this, name, options, answer);
+    };
+    Object.defineProperty(wrapped, WRAPPED, { value: true });
+    return wrapped;
 }
 
 /**
@@ -80,9 +114,13 @@ function targetOf(args) {
 const connect = Socket.prototype.connect;
 Socket.prototype.connect = function guardedConnect(...args) {
     const target = targetOf(args);
-    // a lookup function of the caller's can turn "localhost" into any address
-    if ("host" in target && (!isLoopback(target.host) || (isIP(bare(target.host)) === 0 && typeof target.lookup === "function"))) {
-        refuse(`a connection to ${target.host}:${String(target.port)}`);
+    if ("host" in target) {
+        if (!isLoopback(target.host)) refuse(`a connection to ${target.host}:${String(target.port)}`);
+        // a lookup function of the caller's can turn "localhost" into any address
+        if (typeof target.lookup === "function") {
+            const options = /** @type {{ lookup: Function }} */ (Array.isArray(args[0]) ? args[0][0] : args[0]);
+            options.lookup = guardedLookupOption(target.lookup, target.host);
+        }
     }
     return connect.apply(this, /** @type {any} */ (args));
 };
