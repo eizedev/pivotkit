@@ -76,6 +76,7 @@ Every line has these fields:
 | `severity` | The level as an RFC 5424 number: `error` 3, `warn` 4, `info` 6, `debug` 7 |
 | `event` | What happened ([events](#events)) |
 | `msg` | A short sentence: `describe_source failed`, `request refused: no_token`, the text of a warning |
+| `message` | Not on every line, and on JSON lines only: the same text as `msg` ([which lines](#events)) |
 | `service` | `pivotkit-server`, or `pivotkit-mcp` when pivotkit-mcp runs on its own |
 | `version` | The package's version |
 
@@ -103,13 +104,13 @@ Lines of calls, requests, downloads and refusals add:
 | `subject` | `call`, `request`, `download`, `records` | The person, only with [`audit.subject`](#audit-subject) |
 | `source` | `call`, `request`, `download`, `records` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
 | `status` | `call`, `request`, `download`, `records`, `refused` | The HTTP status. On a `call` line, the status REST answers the same error with |
-| `outcome` | `call`, `request`, `download`, `records`, `refused` | `ok` or `error`. The field `ok`, on `call` and `download` lines and a cut-off `records` line, agrees with it |
+| `outcome` | `call`, `request`, `download`, `records`, `viewer`, `refused` | `ok` or `error`. The field `ok`, where a line has it, is the same fact |
 | `code` | failures | The [error code](#codes) |
 | `ms` | `call`, `request`, `records` | The time the work took, in milliseconds |
 | `saved` | `call`, `request` | `false` for a `render_view` with `save: false`, which writes no file ([inline only](mcp.md#inline-only)) |
 | `rows`, `columns` | `call`, `request`, `records` | For [data sent in the request](rest.md#data) as JSON, or the rows an answer of the rows route holds: how many rows and columns, never a value or a name |
 | `format`, `bytes` | `request`, `download` | A file sent as data in the request, or the report the file route handed out: its format and size in bytes |
-| `via`, `bound`, `ok` | `download` | A [download link](delivery.md)'s line: `via: "link"`, its binding (`none`, `once` or `signIn`) and whether the file was handed out |
+| `via`, `bound` | `download` | A [download link](delivery.md)'s line: `via: "link"` and its binding (`none`, `once` or `signIn`) |
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
 | `limit` | `request` | For `LIMIT_EXCEEDED` and `BUSY`: the setting the request ran into, or a word where none applies. The values are listed [below the table](#limits) |
 | `limit`, `size` | `refused` | Not the same values as on `request` lines. For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
@@ -244,7 +245,7 @@ of `auth.subjectClaim`.
 | `request` | A REST request that reached an operation |
 | `download` | A file handed out: by the REST file route or a [download link](delivery.md) (`via: "link"`) |
 | `viewer` | A sign-in on the [viewer page](records.md#records-viewer): the browser token's ID (`token`), or the refusal's `code`, `reason` and `linkAccess` |
-| `records` | The end of an answer of the [rows route](records.md#records), whole or cut off. Besides the fields above: `profile` and the browser token's ID (`token`). Whole: `status` 200. Cut off: `ok: false`, a `reason` ([which](records.md#records-log)), no `status`, level `warn` |
+| `records` | The end of an answer of the [rows route](records.md#records), whole or cut off. Besides the fields above: `profile` and the browser token's ID (`token`). Whole: `status` 200. Cut off: `outcome` `error`, a `reason` ([which](records.md#records-log)), no `status`, level `warn` |
 | `refused` | A request refused before it reached an operation, with its `reason` |
 | `warning` | Something the operator should look at: a backend that failed, refused connections, a setting that does not fit, a static token's file that cannot be used, with the cause (at most once a minute per token) |
 | `info` | Something that changed: the issuer's metadata loaded, old reports deleted (to make room, or by `output.maxAgeDays`: one line per sweep, "reports and schedule drafts no longer waiting older than N days deleted", with the counts `reports` and `drafts` and `maxAgeDays`; or by `output.draftMaxAgeDays`: "schedule drafts still waiting for approval older than N days deleted", with `drafts` and `draftMaxAgeDays`) |
@@ -444,8 +445,6 @@ module(load="imjournal")   # only where /etc/rsyslog.conf does not load it
 if $programname == 'pivotkit' then @@logs.example.com:514;RSYSLOG_SyslogProtocol23Format
 ```
 
-<a id="state"></a>The state volume, its backup and how to rotate its token and keys: [tokens and keys](tokens.md#state).
-
 ## Kubernetes { #kubernetes }
 
 Kubernetes has no log driver per pod. The container runtime writes each container's stderr to a file
@@ -469,7 +468,7 @@ fields this way:
 | `level` | `SeverityText` |
 | `severity` | `SeverityNumber`, converted: `debug` 5, `info` 9, `warn` 13, `error` 17. The two scales run in opposite directions, so do not copy the number |
 | `msg` | `Body` |
-| `traceId` | `TraceId`, on the lines written inside a request. Without a valid `traceparent` the server makes one, which cannot be told apart from a caller's, so a tracing tool shows such a request as a trace of its own lines only |
+| `traceId` | `TraceId`, on the lines written inside a request. Without a valid `traceparent` the server makes a trace id itself. No field tells the two apart, so such a trace has only this server's lines |
 | `service`, `version` | the resource attributes `service.name` and `service.version` |
 | `message`, `ok` | they repeat `msg` ([events](#events)) and `outcome` ([lines](#lines)). Drop them only where nothing downstream reads them |
 | every other field | `Attributes`, under its own name |
@@ -480,7 +479,8 @@ A line has no span id: `traceId` joins it to a trace, not to a span. `address`, 
 the collector where you do not need them.
 
 The OpenTelemetry Collector's `filelog` receiver does the mapping with these operators. On
-Kubernetes, the `container` operator goes first: it takes the line out of the runtime's format.
+Kubernetes, the `container` operator goes first: it takes the line out of the runtime's format. The
+example keeps `message` and `ok`.
 
 ```yaml
 operators:

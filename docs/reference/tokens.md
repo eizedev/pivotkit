@@ -1,6 +1,6 @@
 ---
 title: Tokens and keys
-description: The secrets pivotkit-server makes and reads - token new and key new, tokens that expire, signed tokens the server issues, short-lived tokens from another system such as PowerShell Universal, listing, revoking and removing tokens, the token and keys the server makes at its first start, and backing up the state volume and rotating its values.
+description: The secrets pivotkit-server makes and reads - token new and key new, tokens that expire, signed tokens the server issues, short-lived tokens from another system such as PowerShell Universal, listing, revoking and removing tokens, and the token and keys the server makes at its first start.
 ---
 
 # Tokens and keys
@@ -415,27 +415,3 @@ The file is made where it is missing, also without a state directory. Its direct
 pivotkit refuses `create` with `env`, since it cannot set a variable. It also refuses `create` on a
 secret another system issues: a sign-in's `clientSecret`, a backend's header or client secret.
 
-## The state volume { #state }
-
-When the server has a state directory (`/var/lib/pivotkit` in the [container image](container.md),
-`--state-dir` elsewhere), it keeps there:
-
-- in `secrets/`, the token `admin`, the key of the download links and the audit key it made at its
-  [first start](#first-start)
-- in `out/`, the reports, where `output.dir` names it
-
-Back the volume up with the rest of the installation. Keep the backup as secret as the tokens: with
-the files, anyone can call the server and open its download links. A restore brings the same token
-and keys back. Without one, the server makes new ones, so clients need the new token and older links
-stop working.
-
-Rotate a value by replacing its file, without a restart:
-
-```bash
-docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/admin.token --force
-docker exec pivotkit pivotkit-server key new --for downloads --file /var/lib/pivotkit/secrets/downloads.key --force
-```
-
-The token's old value gets 401 at once, and links made with the old key stop working within a
-second. The audit key is read at start, so restart after replacing it. The same person then gets
-another hash. To make a value new at the next start instead, delete its file.

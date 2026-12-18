@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, health checks, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
+description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
 ---
 
 # Container image
@@ -77,8 +77,8 @@ This catches a typo such as `pivotkit.jsn`.
 
 Set the port with `PIVOTKIT_PORT` or `http.port` in the file. The health check reads both.
 
-The server reads a token file on every request, so a new token works without a restart:
-`docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/admin.token --force`.
+The server reads a token file on every request, so a new token works without a restart
+([rotate a value](#state-dir)).
 
 [docker/compose.example.yml](https://github.com/eizedev/pivotkit/blob/main/docker/compose.example.yml)
 and [docker/pivotkit.example.json](https://github.com/eizedev/pivotkit/blob/main/docker/pivotkit.example.json)
@@ -115,17 +115,38 @@ Behind a proxy that writes `X-Forwarded-For`, set `"http": { "trustProxy": true 
 
 ### The state directory { #state-dir }
 
-`/var/lib/pivotkit` is the state directory:
+`/var/lib/pivotkit` is the state directory (`--state-dir` or `$PIVOTKIT_STATE_DIR` outside the
+image). It holds the server's whole state:
 
-- It holds the token and keys made at the first start, in `secrets/`. The folder has mode 0700, each
-  file 0600.
-- It holds the reports in `out/` when `output.dir` names it.
+- `secrets/`, mode 0700, each file 0600: the token and keys made at the
+  [first start](tokens.md#first-start), and `signed/`, the signed tokens
+- `out/`, when `output.dir` names it: the reports, the schedule drafts and `.pivotkit-downloads/`,
+  which records the used [one-time links](delivery.md#once) and sign-ins
+
+How to run it:
+
 - Mount a named volume there. A new volume takes the image's owner (10001) and mode (0700).
 - The image declares no `VOLUME`. Without a volume, the server starts but warns that the token and
   keys are lost with the container. With `--read-only` and no volume, the server does not start,
   since it cannot make the token.
 - Use one container per volume, or several containers on one shared volume. Containers on one shared
   volume end up with one token.
+
+Back up the whole state directory with the rest of the installation. Keep the backup as secret as
+the tokens: with the files, anyone can call the server and open its download links. A restore brings
+the same token and keys back. Without one, the server makes new ones, so clients need the new token
+and older links stop working.
+
+Rotate a value by replacing its file, without a restart:
+
+```bash
+docker exec pivotkit pivotkit-server token new --file /var/lib/pivotkit/secrets/admin.token --force
+docker exec pivotkit pivotkit-server key new --for downloads --file /var/lib/pivotkit/secrets/downloads.key --force
+```
+
+The token's old value gets 401 at once, and links made with the old key stop working within a
+second. The audit key is read at start, so restart after replacing it. The same person then gets
+another hash. To make a value new at the next start instead, delete its file.
 
 ### An output directory in `/out` { #out-dir }
 
