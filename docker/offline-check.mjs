@@ -12,7 +12,7 @@
 //
 //   docker exec -e PK_TOKEN=<token> <container> /nodejs/bin/node /check/offline-check.mjs
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const BASE = "http://127.0.0.1:3333";
@@ -74,8 +74,8 @@ if (init.status !== 200 || !init.body?.result) {
     }
 }
 
-// the command line on local files, in a folder of the container's /tmp
-const work = mkdtempSync("/tmp/offline-");
+// the command line on local files, in the folder the job mounts for them (a tmpfs, gone with the container)
+const work = "/work";
 writeFileSync(join(work, "by-region.pivotkit.json"), JSON.stringify(VIEW));
 const data = join(work, "sales.csv");
 writeFileSync(data, readFileSync(EXAMPLE));
