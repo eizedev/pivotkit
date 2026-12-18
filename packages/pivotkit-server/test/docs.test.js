@@ -8,9 +8,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkConfig } from "pivotkit-server";
-import { docsState, policyOf, readDocsSite } from "../src/docs.js";
+import { docsState, readDocsSite } from "../src/docs.js";
+import { policyOf } from "../src/docs-policy.js";
 import { hashOf } from "../src/style-hash.js";
-import { raw, restServer, tempDir } from "./helpers.js";
+import { raw, restServer, tempDir, TOKEN } from "./helpers.js";
 
 const SCHEME = "document.body.dataset.scheme = localStorage.scheme ?? 'light'";
 const CELL = "text-align: right;";
@@ -58,6 +59,21 @@ test("the pages: a folder by its index.html, without sign-in, with the policy an
         assert.equal(css.headers.get("content-security-policy"), policy, "every answer has the site's policy");
         assert.equal((await fetch(`${server.url}/docs/llms.txt`)).headers.get("content-type"), "text/plain; charset=utf-8");
         assert.equal(await (await fetch(`${server.url}/docs/concepts/limits/`)).text(), "<!doctype html><h1>Limits</h1>");
+    } finally {
+        await server.close();
+    }
+});
+
+test("open under token auth, as /icon.png; the Host check and the body limit of the other pages", async () => {
+    const server = await restServer({ auth: { mode: "token" } }, { env: { PIVOTKIT_TOKEN: TOKEN }, docsDir: site, enable: ["rest", "mcp"] });
+    try {
+        assert.equal((await fetch(`${server.api}/sources`)).status, 401, "the REST service needs the token");
+        assert.equal((await fetch(`${server.url}/docs/`)).status, 200, "the pages do not");
+        const host = await raw(`${server.url}/docs/`, { headers: { host: "elsewhere.example" } });
+        assert.equal(host.status, 403);
+        assert.equal(server.log.find((line) => line.event === "refused" && line.path === "/docs")?.status, 403, "the refusal is on the log");
+        const big = await raw(`${server.url}/docs/`, { method: "POST", headers: { "content-length": "4096" }, body: "x".repeat(4096) });
+        assert.equal(big.status, 413);
     } finally {
         await server.close();
     }

@@ -3,8 +3,9 @@
 // clips and an embedded frame, and the search, from a container on a network without a way out.
 // It fails on any request to another origin and on any report of the pages' Content-Security-Policy,
 // so a page that loads a script, a font or an image from elsewhere, such as a theme feature fetched
-// from a CDN, fails here and not only offline at an operator's. It also checks that the pages name
-// no address of their own and that every link of llms.txt is relative.
+// from a CDN, fails here and not only offline at an operator's. It reads every page llms.txt lists
+// for a tag that would load from another origin, and checks that the pages name no address of their
+// own and that every link of llms.txt is relative.
 //
 //   node docker/docs-check.mjs http://pivotkit:3333
 /* global document */
@@ -68,6 +69,19 @@ try {
         const markdown = await fetch(new URL(links[0], llms.url));
         if (!markdown.ok || !markdown.headers.get("content-type")?.startsWith("text/markdown")) {
             failures.push(`${links[0]}: ${markdown.status} ${markdown.headers.get("content-type")}`);
+        }
+        // every page llms.txt lists, read as text: nothing that loads from another origin when the
+        // browser opens it (the pages above are only some), and no address of its own
+        for (const link of links) {
+            const url = new URL(link.replace(/index\.md$/, "").replace(/\.md$/, "/"), llms.url);
+            const answer = await fetch(url);
+            const html = answer.ok ? await answer.text() : "";
+            const elsewhere = [...html.matchAll(/<(?:img|script|iframe|video|audio|source|embed|object|link)\b[^>]*\s(?:src|srcset|poster|data|href)="(?:https?:)?\/\/[^"]*"[^>]*>/gi)]
+                // a link to another site is no load: only a stylesheet, an icon or a preload is
+                .filter(([tag]) => !/^<link\b/i.test(tag) || /\srel="[^"]*(?:stylesheet|icon|preload|modulepreload|manifest)[^"]*"/i.test(tag));
+            if (!answer.ok || elsewhere.length > 0 || /<link\s[^>]*rel="canonical"/i.test(html)) {
+                failures.push(`${url.pathname}: ${answer.status}${elsewhere.length > 0 ? `, loads from another origin: ${elsewhere[0][0].slice(0, 200)}` : ""}${/rel="canonical"/i.test(html) ? ", a canonical link" : ""}`);
+            }
         }
     }
 

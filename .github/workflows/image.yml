@@ -31,6 +31,7 @@ on:
       - "zensical.toml"
       - "scripts/third-party-licenses.js"
       - "examples/playground/data/**"
+      - "examples/playground/src/data.js"
       - "examples/report-templates/**"
       - ".github/workflows/image.yml"
       - ".github/actions/scan-image/**"
@@ -233,9 +234,10 @@ jobs:
         run: |
           set -eu
           trap 'docker rm -f pivotkit pk-named > /dev/null 2>&1 || true; docker network rm pk-docs > /dev/null 2>&1 || true' EXIT
+          docker volume create pk-docs-state
           npm ci --ignore-scripts --no-audit --no-fund
           docker network create --internal pk-docs
-          docker run -d --name pivotkit --network pk-docs --read-only --tmpfs /tmp -v pk-state:/var/lib/pivotkit \
+          docker run -d --name pivotkit --network pk-docs --read-only --tmpfs /tmp -v pk-docs-state:/var/lib/pivotkit \
             pivotkit:test serve --host 0.0.0.0 --allow-host pivotkit
           for i in $(seq 1 30); do docker logs pivotkit 2>&1 | grep -q '"started"' && break; sleep 1; done
           docker logs pivotkit 2>&1 | grep '"started"' | grep -q '"docs":"served"' || { docker logs pivotkit; exit 1; }
@@ -246,7 +248,7 @@ jobs:
           mkdir -p "$work"
           echo '{"branding":{"name":"Reports"}}' > "$work/pivotkit.json"
           chmod 0644 "$work/pivotkit.json"
-          docker run -d --name pk-named --read-only --tmpfs /tmp -p 127.0.0.1:3335:3333 -v "$work:/config:ro" -v pk-state:/var/lib/pivotkit pivotkit:test
+          docker run -d --name pk-named --read-only --tmpfs /tmp -p 127.0.0.1:3335:3333 -v "$work:/config:ro" -v pk-docs-state:/var/lib/pivotkit pivotkit:test
           for i in $(seq 1 30); do docker logs pk-named 2>&1 | grep -q '"started"' && break; sleep 1; done
           docker logs pk-named 2>&1 | grep '"started"' | grep -q '"docs":"off"' || { docker logs pk-named; exit 1; }
           for path in /docs /docs/ /docs/llms.txt; do

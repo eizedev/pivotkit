@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image on Debian 13; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
+description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image on Debian 13; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, the documentation it serves at /docs/, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
 ---
 
 # Container image
@@ -285,8 +285,7 @@ child processes, so there is nothing to reap, and as PID 1 it handles SIGTERM an
 The image holds this documentation site at its release's version and serves it at `/docs/`, so an
 installation without internet access has its documentation too. The pages answer without a token,
 like `/icon.png`, and load nothing from another origin. Every answer has a Content-Security-Policy
-that allows only the server's own origin. The search runs in the browser. The pages take about 54 MB
-of the image.
+that allows only the server's own origin. The search runs in the browser.
 
 The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
 the frames answer that the page is not found. Use pivotkit.eize.dev for those.

@@ -10,11 +10,7 @@
  * - Like /icon.png, the pages need no sign-in: they are the documentation of the software, not
  *   data of the installation.
  * - Every answer carries a Content-Security-Policy that allows the server's own origin and nothing
- *   else. Inline code and style are allowed by their hashes (style-hash.js), never by
- *   'unsafe-inline': the theme's inline scripts, the pages' style attributes, and the stylesheet the
- *   theme's search writes into its shadow root, a text its script holds as it is. A page that would
- *   load anything from another host, or a style the hashes miss after a theme update, fails in the
- *   browser, which the image's check in CI notices (docker/docs-check.mjs).
+ *   else, and the site's inline code by its hashes (docs-policy.js).
  */
 
 import { readdir, readFile, stat } from "node:fs/promises";
@@ -24,7 +20,8 @@ import { DEFAULT_NAME } from "./branding.js";
 import { allowedHosts, hostRefusal, hostRefusedLine } from "./checks.js";
 import { problemsFor } from "./rest/problem.js";
 import { createRouteHandler } from "./route-handler.js";
-import { hashOf } from "./style-hash.js";
+import { policyOf } from "./docs-policy.js";
+import { FILE_HEADERS, holdsEtag } from "./static-files.js";
 
 /** The path the site is served under, without its slash. */
 const DOCS_PATH = "/docs";
@@ -55,96 +52,8 @@ const TYPES = Object.freeze({
     gz: "application/gzip"
 });
 
-/**
- * The headers of every file: asked again on every use (the pages' names carry no version), never
- * sniffed, for this origin only, and kept out of search engines: the public site is the one to find.
- */
-const FILE_HEADERS = Object.freeze({ "cache-control": "no-cache", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" });
-
-/** A script written into a page, without `src` or `type`: the theme's own, such as its colour scheme. */
-const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script\s*>/gi;
-
-/** A style attribute of a page's element, such as a table cell's alignment. */
-const STYLE_ATTRIBUTE = /\sstyle="([^"]*)"/gi;
-
-/**
- * The texts in quotes in a script that are long enough to be a stylesheet, without escapes or a
- * template's ${. Every quote is tried as an opening one: a minified script puts quotes of one kind
- * inside texts of another, so reading the quotes in pairs from the start would miss texts.
- * @param {string} script
- */
-function* quotedTexts(script) {
-    for (const { 0: quote, index: start } of script.matchAll(/['"`]/g)) {
-        const end = script.indexOf(quote, start + 1);
-        const text = end === -1 ? "" : script.slice(start + 1, end);
-        if (text.length >= 64 && !/[\\\n]/.test(text) && !(quote === "`" && text.includes("${"))) {
-            yield text;
-        }
-    }
-}
-
-/**
- * Whether a text is a stylesheet: it starts with a selector or an at-rule, ends with a rule's
- * brace, its braces pair up (at-rules nest), and it declares something.
- * @param {string} text
- */
-function isStylesheet(text) {
-    if (!/^[.#@:*[a-z]/i.test(text) || !text.endsWith("}") || !/\{[^{}]*:[^{}]*\}/.test(text)) {
-        return false;
-    }
-    let depth = 0;
-    for (const c of text) {
-        depth += c === "{" ? 1 : c === "}" ? -1 : 0;
-        if (depth < 0) {
-            return false;
-        }
-    }
-    return depth === 0;
-}
-
-/**
- * The policy of the site: its own origin only, the inline scripts and style attributes of `pages`
- * and the stylesheets `scripts` write by their hashes. The theme draws its icons from data: images
- * in its stylesheets; the search runs in a worker of the site and reads search.json.
- * @param {string[]} pages  the text of every page
- * @param {string[]} [scripts]  the text of every script of the site
- */
-export function policyOf(pages, scripts = []) {
-    const inline = new Set();
-    const styles = new Set();
-    for (const script of scripts) {
-        for (const text of quotedTexts(script)) {
-            if (isStylesheet(text)) {
-                styles.add(hashOf(text));
-            }
-        }
-    }
-    for (const page of pages) {
-        for (const [, script] of page.matchAll(INLINE_SCRIPT)) {
-            inline.add(hashOf(script));
-        }
-        for (const [, style] of page.matchAll(STYLE_ATTRIBUTE)) {
-            // the attribute as the browser reads it: an entity of the HTML is a character of the style
-            styles.add(hashOf(style.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
-        }
-    }
-    const sorted = (set) => [...set].sort().join(" ");
-    return [
-        "default-src 'none'",
-        `script-src 'self' ${sorted(inline)}`.trimEnd(),
-        `style-src 'self'${styles.size ? ` 'unsafe-hashes' ${sorted(styles)}` : ""}`,
-        "img-src 'self' data:",
-        "media-src 'self'",
-        "font-src 'self'",
-        "connect-src 'self'",
-        "worker-src 'self'",
-        "frame-src 'self'",
-        "manifest-src 'self'",
-        "base-uri 'self'",
-        "form-action 'none'",
-        "frame-ancestors 'none'"
-    ].join("; ");
-}
+/** The headers of every page and file: those of the server's files, and kept out of search engines: the public site is the one to find. */
+const PAGE_HEADERS = Object.freeze({ ...FILE_HEADERS, "x-robots-tag": "noindex" });
 
 /**
  * @typedef {object} DocsSite
@@ -253,9 +162,9 @@ export function createDocsHandler(context, site) {
             // the pages' relative links need the folder's slash
             return site.files.has(`${name}/index.html`) ? redirect(`${DOCS_PATH}/${rest}/`) : notFound();
         }
-        const headers = { ...FILE_HEADERS, etag: file.etag, "content-security-policy": site.policy };
+        const headers = { ...PAGE_HEADERS, etag: file.etag, "content-security-policy": site.policy };
         const known = request.headers.get("if-none-match");
-        if (known !== null && known.split(",").some((t) => t.trim().replace(/^W\//, "") === file.etag)) {
+        if (holdsEtag(known, file.etag)) {
             return new Response(null, { status: 304, headers });
         }
         // a file gone since the start, which nobody should do to the image, is no page
