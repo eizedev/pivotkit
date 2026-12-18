@@ -10,7 +10,7 @@ import { EventEmitter } from "node:events";
 import { serve } from "pivotkit-server";
 import { fitsRange } from "../src/version-range.js";
 import { run } from "../src/runner.js";
-import { BIN, BY_REGION, call, factsOf, runBin, TOKEN, workspace } from "./helpers.js";
+import { BIN, BY_REGION, call, factsOf, runBin, startServe, TOKEN, workspace } from "./helpers.js";
 import { until } from "../../../tests/until.js";
 
 const { version: VERSION } = createRequire(import.meta.url)("../package.json");
@@ -174,23 +174,8 @@ test("check-config reads the file $PIVOTKIT_CONFIG names and says what REST woul
 
 test("serve from the command line: REST and MCP on one port, /healthz for healthcheck, and SIGTERM stops it", async (t) => {
     const dir = workspace();
-    const child = spawn(process.execPath, [BIN, "serve", "--source", "sales=data/sales.csv", "--port", "0", "--auth", "token"], { cwd: dir, env: { PATH: process.env.PATH ?? "", PIVOTKIT_TOKEN: TOKEN } });
-    // stderr as it comes: a piece can end in the middle of a line, and a line may be no JSON (a Node warning)
-    let stderr = "";
-    child.stderr.on("data", (c) => (stderr += c));
-    /** The complete JSON lines read so far. */
-    const jsonLines = () => stderr.split("\n").slice(0, -1).filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+    const { child, started } = await startServe(["--source", "sales=data/sales.csv", "--port", "0", "--auth", "token"], { cwd: dir, env: { PIVOTKIT_TOKEN: TOKEN } });
     try {
-        const started = await new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error(`not started: ${stderr}`)), 20_000);
-            child.stderr.on("data", () => {
-                const line = jsonLines().find((l) => l.message === "started");
-                if (line) {
-                    clearTimeout(timer);
-                    resolve(line);
-                }
-            });
-        });
         assert.deepEqual(started.serves, ["rest", "mcp"]);
         assert.equal((await call(`${started.url}/api/v1/sources`, { token: TOKEN })).status, 200);
         const mcp = await fetch(`${started.url}/mcp`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: "{}" });
