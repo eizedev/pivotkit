@@ -78,7 +78,8 @@ export const runBinAsync = (args, options) =>
 export async function startServe(args, options) {
     // no time limit of the process: a server runs until the test stops it
     const [file, argv, spawnOptions] = binProcess(["serve", ...args], options);
-    const child = spawn(file, argv, { ...spawnOptions, timeout: undefined });
+    // stdout unread would fill its pipe and stop the server; the log is on stderr
+    const child = spawn(file, argv, { ...spawnOptions, timeout: undefined, stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
     child.stderr.setEncoding("utf8").on("data", (c) => (stderr += c));
     const jsonLines = () => stderr.split("\n").slice(0, -1).filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));

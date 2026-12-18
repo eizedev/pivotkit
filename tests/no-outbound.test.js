@@ -8,8 +8,9 @@
 // download link, MCP suggest_view, the viewer page and its sign-in), check-config, the command line
 // on local files and with --url, and login, token and logout. What the list's requests reach, the
 // OAuth issuer, the HTTP source's backend and the sign-in provider, runs in this process on
-// loopback. Not run here: upload stores, token exchange, source-from-openapi, check-source and
-// healthcheck.
+// loopback. Not run here: upload stores, token exchange, an HTTP source's backend sign-in,
+// check-config asking an issuer and looking up an upload store's host, source-from-openapi,
+// check-source, healthcheck, and the statements on proxies.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -58,20 +59,25 @@ test("the guard refuses a connection and a name lookup outside loopback, with th
         "  fetch: () => fetch(\"https://example.com/\"),",
         "  resolver: () => new Resolver().resolve4(\"example.com\"),",
         "  datagram: () => createSocket(\"udp4\").send(\"x\", 53, \"192.0.2.1\"),",
-        "  ownLookup: () => new Promise((resolve, reject) => connect({ host: \"localhost\", port: 80, lookup: (h, o, cb) => cb(null, \"192.0.2.1\", 4) }).on(\"error\", reject).on(\"connect\", resolve))",
+        "  ownLookup: () => new Promise((resolve, reject) => connect({ host: \"localhost\", port: 80, lookup: (h, o, cb) => cb(null, \"192.0.2.1\", 4) }).on(\"error\", reject).on(\"connect\", resolve)),",
+        // later, and as the list net.connect asks for (all: true), whose second address is outside
+        "  laterList: () => new Promise((resolve, reject) => connect({ host: \"localhost\", port: 80, lookup: (h, o, cb) => setTimeout(() => (o.all ? cb(null, [{ address: \"127.0.0.1\", family: 4 }, { address: \"192.0.2.2\", family: 4 }]) : cb(null, \"192.0.2.2\", 4)), 5) }).on(\"error\", reject).on(\"connect\", resolve)),",
+        "  datagramLookup: () => new Promise((resolve, reject) => createSocket({ type: \"udp4\", lookup: (h, o, cb) => cb(null, \"192.0.2.3\", 4) }).send(\"x\", 53, \"localhost\", (e) => (e ? reject(e) : resolve()))),",
         "};",
         "for (const [name, attempt] of Object.entries(tries)) { try { await attempt(); console.log(name, \"went out\"); } catch { console.log(name, \"refused\"); } }",
         "const local = connect(9, \"127.0.0.1\"); local.on(\"error\", () => {}); console.log(\"loopback\", typeof local.remotePort);"
     ].join("\n");
     const ran = spawnSync(process.execPath, [LOAD, "--input-type=module", "--eval", probe], { encoding: "utf8", timeout: 30_000 });
-    assert.equal(ran.stdout, "connect refused\nlookup refused\nfetch refused\nresolver refused\ndatagram refused\nownLookup refused\nloopback undefined\n", ran.stderr);
+    assert.equal(ran.stdout, "connect refused\nlookup refused\nfetch refused\nresolver refused\ndatagram refused\nownLookup refused\nlaterList refused\ndatagramLookup refused\nloopback undefined\n", ran.stderr);
     assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to 192\\.0\\.2\\.1:80\\n\\s+at `));
     assert.match(ran.stderr, new RegExp(`${REFUSED} dns\\.promises\\.lookup\\("example\\.com"\\)`));
     assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to example\\.com:443`));
     assert.match(ran.stderr, new RegExp(`${REFUSED} dns\\.promises\\.Resolver\\.resolve4\\("example\\.com"\\)`));
     assert.match(ran.stderr, new RegExp(`${REFUSED} a datagram to 192\\.0\\.2\\.1`));
     assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to localhost, which a lookup turned into 192\\.0\\.2\\.1`), "a lookup of the caller's may not turn localhost into another address");
-    assert.equal(ran.stderr.split(REFUSED).length - 1, 6, "loopback is not refused");
+    assert.match(ran.stderr, new RegExp(`${REFUSED} a connection to localhost, which a lookup turned into 192\\.0\\.2\\.2`), "a later answer, and an outside address second in a list, are refused too");
+    assert.match(ran.stderr, new RegExp(`${REFUSED} a datagram, which a lookup turned into 192\\.0\\.2\\.3`));
+    assert.equal(ran.stderr.split(REFUSED).length - 1, 8, "loopback is not refused");
     assert.deepEqual(guardedThreads(ran.stderr), [0]);
 });
 

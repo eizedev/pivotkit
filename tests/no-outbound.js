@@ -3,18 +3,17 @@
 // <this file's URL>`; worker threads take the flag over from their process.
 //
 // It wraps net.Socket.prototype.connect, which net.connect, net.createConnection, tls.connect, the
-// http, https and http2 modules and the global fetch (undici) all go through; dgram's send and
-// connect; and the lookups and queries of dns, dns/promises and their Resolver classes. Allowed: a
-// Unix socket or Windows pipe (a path), 127.0.0.0/8, ::1, the IPv4-mapped form of 127.0.0.0/8, and
-// the name "localhost", whose addresses a lookup function of the caller's must keep in loopback.
-// Any other attempt writes REFUSED,
-// the target and the caller's stack to stderr at once, and throws, so the test fails even where the
-// code catches the error and goes on.
+// http, https and http2 modules and the global fetch (undici) all go through; dgram's createSocket,
+// send and connect; and the lookups and queries of dns, dns/promises and their Resolver classes.
+// Allowed: a Unix socket or Windows pipe (a path), 127.0.0.0/8, ::1, the IPv4-mapped form of
+// 127.0.0.0/8, and the name "localhost", whose addresses a lookup function of the caller's (TCP or
+// UDP) must keep in loopback. Any other attempt writes REFUSED, the target and the caller's stack to
+// stderr at once, and throws, so the test fails even where the code catches the error and goes on.
 //
 // It is strict on purpose: "0.0.0.0", "127.1", "localhost." and "foo.localhost" count as outside.
-// "localhost" itself trusts the system's resolver to answer with a loopback address.
-// Each thread that loads it writes ACTIVE with its thread id, so a test can check that the guard runs
-// where it expects it, a worker thread included.
+// "localhost" without a lookup function of the caller's trusts the system's resolver to answer with a
+// loopback address. Each thread that loads it writes ACTIVE with its thread id, so a test can check
+// that the guard runs where it expects it, a worker thread included.
 //
 // What it does not see: native modules, child processes that are not started with the flag, and
 // worker threads made from code text (`eval: true`). The container test with `--network none`
@@ -77,16 +76,16 @@ const WRAPPED = Symbol("pivotkit-no-outbound");
  * A caller's lookup function for a connection (net.connect's `lookup` option, which pivotkit-server's
  * guarded fetch uses), wrapped: an address it gives outside loopback fails the connection.
  * @param {Function} lookup
- * @param {string} host
+ * @param {string} what  what the refusal names: "a connection to localhost"
  */
-function guardedLookupOption(lookup, host) {
+function guardedLookupOption(lookup, what) {
     if (/** @type {any} */ (lookup)[WRAPPED]) return lookup;
     const wrapped = function (/** @type {string} */ name, /** @type {any} */ options, /** @type {Function} */ callback) {
         const done = typeof options === "function" ? options : callback;
         const answer = (/** @type {Error | null} */ error, /** @type {any} */ address, /** @type {unknown[]} */ ...rest) => {
             const addresses = Array.isArray(address) ? address.map((a) => a.address) : [address];
             const outside = !error && addresses.find((a) => typeof a === "string" && !isLoopback(a));
-            return outside ? done(refusal(`a connection to ${host}, which a lookup turned into ${outside}`)) : done(error, address, ...rest);
+            return outside ? done(refusal(`${what}, which a lookup turned into ${outside}`)) : done(error, address, ...rest);
         };
         return typeof options === "function" ? lookup.call(this, name, answer) : lookup.call(this, name, options, answer);
     };
@@ -119,10 +118,19 @@ Socket.prototype.connect = function guardedConnect(...args) {
         // a lookup function of the caller's can turn "localhost" into any address
         if (typeof target.lookup === "function") {
             const options = /** @type {{ lookup: Function }} */ (Array.isArray(args[0]) ? args[0][0] : args[0]);
-            options.lookup = guardedLookupOption(target.lookup, target.host);
+            options.lookup = guardedLookupOption(target.lookup, `a connection to ${target.host}`);
         }
     }
     return connect.apply(this, /** @type {any} */ (args));
+};
+
+const createSocket = dgram.createSocket;
+dgram.createSocket = function guardedCreateSocket(/** @type {any} */ type, /** @type {unknown[]} */ ...rest) {
+    // createSocket({ type, lookup }): the lookup resolves every address a send names
+    if (type !== null && typeof type === "object" && typeof type.lookup === "function") {
+        type = { ...type, lookup: guardedLookupOption(type.lookup, "a datagram") };
+    }
+    return createSocket.call(this, type, ...rest);
 };
 
 const send = dgram.Socket.prototype.send;
