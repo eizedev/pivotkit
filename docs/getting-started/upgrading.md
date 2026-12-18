@@ -75,8 +75,8 @@ says. A page loads the new version when it is reloaded.
 Each release of pivotkit-server builds the image. It holds pivotkit-mcp and pivotkit-cli of
 the same commit, so a release of pivotkit-cli or pivotkit-mcp alone reaches the image with the next
 pivotkit-server release. Its [tags](../reference/container.md): `<version>` never moves, `<major>.<minor>`
-follows that minor version's patches, and `latest` follows the release published last, which can be
-a new minor version. Use the exact version or its digest in production, and
+follows that minor version's patches, and `latest` follows the highest release, which can be a new
+minor version. Use the exact version or its digest in production, and
 [check the signature](../reference/container.md#verify) before you restart.
 
 Pulling a tag does not change a running container. Make it again:

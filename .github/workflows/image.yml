@@ -1,15 +1,18 @@
 name: Container image
 
 # The container image ghcr.io/eizedev/pivotkit (docker/Dockerfile): the REST service, the MCP server
-# and the command line. Every pull request that touches what goes into it builds it for linux/amd64
-# and runs it as an operator would (read-only, non-root, no capabilities): started without any
-# configuration (the token made at the first start), with tokens from secret files, and with the
-# Compose example; nothing is pushed. A tag pivotkit-server@<version> builds it for linux/amd64 and
-# linux/arm64, pushes it to ghcr as <version>, <major>.<minor> and latest (metadata-action's default)
-# with a provenance and an SBOM attestation, and signs it with cosign (keyless, the workflow's OIDC
-# identity). The push waits for a reviewer of the GitHub environment "ghcr", as release.yml's
-# publish waits for "npm": no token or tag alone puts an image on ghcr. It runs only while the
-# repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md.
+# and the command line. Every pull request that touches what goes into it builds it natively for
+# linux/amd64 and for linux/arm64, on a runner of each, runs it as an operator would (read-only,
+# non-root, no capabilities): started without any configuration (the token made at the first start),
+# with tokens from secret files, and with the Compose example, and scans it for vulnerabilities;
+# nothing is pushed. A tag pivotkit-server@<version> runs the same checks, then builds it for both
+# platforms, pushes it to ghcr as <version> and <major>.<minor>, and as latest when it is the highest
+# release, with a provenance and an SBOM attestation, and signs it with cosign (keyless, the
+# workflow's OIDC identity). The push waits for a reviewer of the GitHub environment "ghcr", as
+# release.yml's publish waits for "npm": no token or tag alone puts an image on ghcr. It runs only
+# while the repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md. Weekly, the
+# published latest is scanned again: a critical or high finding with a fix opens an issue, or comments
+# on the open one, with the counts only (SECURITY.md).
 on:
   # every base branch: a pull request stacked on another one is tested too
   pull_request:
@@ -24,8 +27,14 @@ on:
       - "examples/playground/data/**"
       - "examples/report-templates/**"
       - ".github/workflows/image.yml"
+      - ".github/actions/scan-image/**"
   push:
     tags: ["pivotkit-server@*"]
+  schedule:
+    # Mondays 04:00 UTC: the published image against the week's new vulnerability data
+    - cron: "0 4 * * 1"
+  # the weekly scan again, from main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,25 +48,48 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        # each platform built and run natively, with the same checks: a broken arm64 image is found
+        # before the publish job pushes it
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    name: test (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    permissions:
+      contents: read
+      # a tag's scan uploads its findings to code scanning, which only maintainers see
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build (linux/amd64, not pushed)
+      - name: Build (the runner's platform, not pushed)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/Dockerfile
-          platforms: linux/amd64
           load: true
           push: false
           tags: pivotkit:test
       - name: The image's size
         # in bytes, unpacked, on the job's log: what a change adds to the image shows in its pull request
         run: docker image inspect --format '{{.Size}}' pivotkit:test
+      - name: The image is built for the runner's platform
+        run: |
+          arch="$(docker image inspect --format '{{.Architecture}}' pivotkit:test)"
+          case "$RUNNER_ARCH" in X64) want=amd64 ;; ARM64) want=arm64 ;; *) want="$RUNNER_ARCH" ;; esac
+          test "$arch" = "$want" || { echo "::error::built for $arch on a $RUNNER_ARCH runner"; exit 1; }
+      - name: Vulnerability scan
+        # findings with a fix only; a pull request's log shows their counts, a tag's go to code scanning
+        uses: ./.github/actions/scan-image
+        with:
+          image: docker:pivotkit:test
+          category: image-tag-${{ matrix.runner }}
+          upload: ${{ github.event_name == 'push' }}
       - name: The command on the PATH
         # distroless has no shell and no /usr/bin/env: the launcher names /nodejs/bin/node
         run: |
@@ -316,13 +348,38 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$GITHUB_SHA is not on main"; exit 1; }
           # the tag is pushed right after the merge: wait for the commit's CI run (scripts/release-wait.js)
           node scripts/release-wait.js ci --minutes 120
+      - name: Whether this is the highest release, and the base image
+        id: release
+        # latest belongs to the highest release only: a patch of an older minor version never moves
+        # it. The tags are fetched again after the wait, so a newer release tagged meanwhile counts.
+        # The base is the runtime stage's, the Dockerfile's last FROM, pinned by its digest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --tags --force origin
+          highest="$(git tag --list 'pivotkit-server@*' --sort=-v:refname | grep -E '^pivotkit-server@[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)"
+          if [ "$TAG" = "$highest" ]; then latest=true; else latest=false; echo "$highest is higher than $TAG: latest stays"; fi
+          base="$(sed -n 's/^FROM \([^@ ]*\)@\(sha256:[0-9a-f]\{64\}\)$/\1 \2/p' docker/Dockerfile | tail -n 1)"
+          read -r base_name base_digest <<< "$base"
+          test -n "${base_digest:-}" || { echo "::error::the runtime stage of docker/Dockerfile names no base pinned by digest"; exit 1; }
+          {
+            echo "latest=$latest"
+            echo "base-name=$base_name"
+            echo "base-digest=$base_digest"
+          } >> "$GITHUB_OUTPUT"
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
+          flavor: latest=false
           tags: |
             type=match,pattern=^pivotkit-server@(\d+\.\d+\.\d+)$,group=1
             type=match,pattern=^pivotkit-server@(\d+\.\d+)\.\d+$,group=1
+            type=raw,value=latest,enable=${{ steps.release.outputs.latest }}
+          labels: |
+            org.opencontainers.image.base.name=${{ steps.release.outputs.base-name }}
+            org.opencontainers.image.base.digest=${{ steps.release.outputs.base-digest }}
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -353,7 +410,8 @@ jobs:
           provenance: mode=max
           sbom: true
       - name: The pushed image starts on both platforms
-        # the test job ran linux/amd64; arm64 is built under QEMU, so it is started here once
+        # the test job ran both platforms natively; the pushed arm64 image is built under QEMU, so it
+        # is started here once
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
@@ -367,3 +425,78 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         # the digest, not a tag: a tag can be moved, the signature names what was built
         run: cosign sign --yes "$IMAGE@$DIGEST"
+
+  scan:
+    # the published image, weekly: the base's packages meet new vulnerability data between releases
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.IMAGE_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # the findings go to code scanning, which only maintainers see
+      security-events: write
+    outputs:
+      counts: ${{ steps.result.outputs.counts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Vulnerability scan (linux/amd64)
+        id: amd64
+        uses: ./.github/actions/scan-image
+        with:
+          image: registry:${{ env.IMAGE }}:latest
+          platform: linux/amd64
+          category: image-latest-linux-amd64
+          upload: "true"
+          fail: "false"
+      - name: Vulnerability scan (linux/arm64)
+        id: arm64
+        uses: ./.github/actions/scan-image
+        with:
+          image: registry:${{ env.IMAGE }}:latest
+          platform: linux/arm64
+          category: image-latest-linux-arm64
+          upload: "true"
+          fail: "false"
+      - name: No critical or high finding with a fix
+        # a finding here calls for a patch release with the fixed packages (RELEASING.md)
+        id: result
+        env:
+          AMD64_BLOCKING: ${{ steps.amd64.outputs.blocking }}
+          ARM64_BLOCKING: ${{ steps.arm64.outputs.blocking }}
+          AMD64_COUNTS: ${{ steps.amd64.outputs.counts }}
+          ARM64_COUNTS: ${{ steps.arm64.outputs.counts }}
+        run: |
+          echo "counts=linux/amd64: $AMD64_COUNTS; linux/arm64: $ARM64_COUNTS" >> "$GITHUB_OUTPUT"
+          test "$AMD64_BLOCKING" = 0 && test "$ARM64_BLOCKING" = 0 || { echo "::error::critical or high findings with a fix in $IMAGE:latest; maintainers see them in code scanning"; exit 1; }
+
+  scan-issue:
+    # a failed weekly scan opens an issue, or comments on the open one: the counts and the run, never
+    # a finding (SECURITY.md). A scan that did not finish has no counts and says so
+    needs: scan
+    if: failure() && needs.scan.result == 'failure' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Weekly image scan failed"
+          COUNTS: ${{ needs.scan.outputs.counts }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # only the issue this workflow opened: anyone can open one with the same title
+          number="$(gh issue list --state open --author app/github-actions --search "in:title $TITLE" --json number,title,author \
+            --jq "[.[] | select(.title == \"$TITLE\" and .author.is_bot and .author.login == \"app/github-actions\")][0].number // empty")"
+          body="The weekly vulnerability scan of ghcr.io/eizedev/pivotkit:latest failed: $RUN"
+          if [ -n "$COUNTS" ]; then body="$body"$'\n\n'"Findings with a fix, by platform: $COUNTS. Maintainers see the findings in code scanning. A critical or high finding with a fix calls for a patch release."; else body="$body"$'\n\n'"The scan did not finish: its log says which step failed."; fi
+          if [ -z "$number" ]; then
+            gh issue create --title "$TITLE" --body "$body"
+          else
+            gh issue comment "$number" --body "$body"
+          fi

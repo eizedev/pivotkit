@@ -5,9 +5,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { workspacesToCheck } from "../scripts/check-pack.js";
 import { GUARD_NAMES } from "../scripts/growth.js";
+import { tempDir } from "./temp-dir.js";
 import { commandsOf, stringsOf, workflow, workflowFiles } from "./workflow.js";
 
 const root = new URL("../", import.meta.url);
@@ -497,6 +499,46 @@ test("the image workflow pushes only behind the ghcr environment", () => {
         assert.equal(job.permissions?.["id-token"], undefined, `${name} gets the OIDC token`);
     }
     assert.equal(image.permissions?.packages, undefined, "packages: write is granted to every job");
+});
+
+// latest names the highest pivotkit-server release only (#1487): a patch of an older minor version,
+// tagged later, keeps its <version> and <major>.<minor> and leaves latest where it is. The publish
+// job's step runs here in a repository with real tags, and with this repository's Dockerfile, whose
+// runtime base it names in the labels
+test("the image moves latest only for the highest release and labels its base", () => {
+    const job = jobOf("image.yml", "publish");
+    const step = job.steps.find((s) => s.id === "release");
+    const meta = job.steps.find((s) => s.id === "meta");
+    assert.ok(job.steps.indexOf(step) < job.steps.indexOf(meta), "the release step runs before the tags are made");
+    assert.equal(meta.with.flavor, "latest=false", "metadata-action would add latest to every release");
+    assert.ok(meta.with.tags.split("\n").includes("type=raw,value=latest,enable=${{ steps.release.outputs.latest }}"));
+    assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.name=\$\{\{ steps\.release\.outputs\.base-name \}\}$/m);
+    assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.digest=\$\{\{ steps\.release\.outputs\.base-digest \}\}$/m);
+    const repo = tempDir("image-latest");
+    const git = (...args) => {
+        const out = spawnSync("git", ["-c", "user.name=ci", "-c", "user.email=ci@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args], { cwd: repo, encoding: "utf8" });
+        assert.equal(out.status, 0, out.stderr);
+    };
+    mkdirSync(join(repo, "docker"));
+    copyFileSync(new URL("docker/Dockerfile", root), join(repo, "docker", "Dockerfile"));
+    git("init", "--quiet");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "base");
+    git("remote", "add", "origin", repo);
+    for (const tag of ["pivotkit-server@0.9.0", "pivotkit-server@0.10.0", "pivotkit-server@0.10.1", "pivotkit-server@0.9.1", "pivotkit-server@0.11.0-rc.1", "pivotkit-mcp@9.0.0"]) git("tag", tag);
+    const outputs = (TAG) => {
+        const file = join(repo, `out-${TAG}`);
+        writeFileSync(file, "");
+        const out = spawnSync("bash", ["-e", "-c", step.run], { cwd: repo, encoding: "utf8", env: { PATH: process.env.PATH, HOME: repo, TAG, GITHUB_OUTPUT: file } });
+        assert.equal(out.status, 0, out.stderr);
+        return Object.fromEntries(readFileSync(file, "utf8").trim().split("\n").map((line) => line.split(/=(.*)/s).slice(0, 2)));
+    };
+    assert.equal(outputs("pivotkit-server@0.10.1").latest, "true", "the highest release");
+    assert.equal(outputs("pivotkit-server@0.9.1").latest, "false", "a patch of an older minor version, tagged later");
+    assert.equal(outputs("pivotkit-server@0.10.0").latest, "false", "a release with a higher patch already tagged");
+    const runtime = /^FROM (\S+)@(sha256:[0-9a-f]{64})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8").split(/^(?=FROM )/m).pop());
+    assert.ok(runtime, "the Dockerfile's last stage names its base by digest");
+    assert.deepEqual(outputs("pivotkit-server@0.10.1"), { latest: "true", "base-name": runtime[1], "base-digest": runtime[2] });
 });
 
 // The whole-change check (scripts/whole-change-check.js) runs again when the description is edited,

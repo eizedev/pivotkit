@@ -94,9 +94,11 @@ test("every page that names the lowest Node names the one of package.json's engi
 
 test("every page that names the container image's Node names the Dockerfile's distroless base", () => {
     const dockerfile = read("docker/Dockerfile");
-    const base = dockerfile.match(/^ARG RUNTIME_IMAGE=gcr\.io\/distroless\/nodejs(\d+)-/m)?.[1];
+    const base = dockerfile.match(/^FROM gcr\.io\/distroless\/nodejs(\d+)-/m)?.[1];
     assert.ok(base, "docker/Dockerfile has no distroless nodejs base");
-    assert.equal(dockerfile.match(/^ARG BUILD_IMAGE=node:(\d+)-/m)?.[1], base, "the build image and the runtime image have different Node majors");
+    const builds = [...dockerfile.matchAll(/^FROM (?:--platform=\S+ )?node:(\d+)-/gm)].map((m) => m[1]);
+    assert.ok(builds.length > 0, "docker/Dockerfile has no node build image");
+    assert.deepEqual([...new Set(builds)], [base], "the build image and the runtime image have different Node majors");
     const found = [...currentStateDocs(), "docker/Dockerfile"].flatMap((path) => [...read(path).matchAll(/distroless\s+Node\s+(\d+)/gi)].map((m) => [path, m]));
     assert.ok(found.some(([path]) => path === "docs/reference/container.md"), "docs/reference/container.md names no Node of the image");
     assert.deepEqual(found.filter(([, m]) => m[1] !== base).map(([path, m]) => `${path}: ${m[0]}`), [], `the image runs on distroless nodejs${base}`);

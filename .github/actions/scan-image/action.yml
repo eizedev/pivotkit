@@ -1,0 +1,95 @@
+# Scans a container image for known vulnerabilities with Grype. Findings stay private to maintainers
+# until their fix is out (SECURITY.md): the log shows only how many there are of each severity, and
+# the findings go to code scanning, which lists them only to people with write access, when the
+# caller uploads them. A pull request never uploads: code scanning shows a pull request's findings to
+# everyone who can read it. Only findings with a fix count (--only-fixed): a new image or release
+# would carry the fix. Used by image.yml for the image a pull request or a tag builds and weekly for
+# the published image; a job that uploads needs the permission security-events: write.
+name: Scan image
+description: Scan an image with Grype, count its fixable findings, upload them to code scanning, fail on critical or high ones
+
+inputs:
+  image:
+    description: The image in Grype's notation, such as docker:pivotkit:test or registry:ghcr.io/eizedev/pivotkit:latest
+    required: true
+  platform:
+    description: The platform of a multi-platform image to scan, such as linux/arm64; empty for a local image
+    default: ""
+  category:
+    description: The code scanning category, one per image and platform
+    required: true
+  upload:
+    description: Whether to upload the findings to code scanning ("true" or "false")
+    required: true
+  fail:
+    description: Whether critical or high findings with a fix fail the step ("true" or "false")
+    default: "true"
+
+outputs:
+  blocking:
+    description: How many critical or high findings have a fix
+    value: ${{ steps.scan.outputs.blocking }}
+  counts:
+    description: How many findings with a fix there are of each severity, one line, nothing else about them
+    value: ${{ steps.scan.outputs.counts }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Grype
+      # Updated by hand: Dependabot does not see a downloaded binary. Take a release that is at least
+      # seven days old, like the cooldown in dependabot.yml, and its SHA-256 for both architectures
+      # from the release's checksums file.
+      shell: bash
+      env:
+        GRYPE_VERSION: 0.122.1
+        GRYPE_SHA256_AMD64: f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+        GRYPE_SHA256_ARM64: 819e5be3d9516432fedb7b6b56df7306c3a16607606dfc05826eefbb00e471da
+      run: |
+        case "$RUNNER_ARCH" in
+          X64) arch=amd64; sha256="$GRYPE_SHA256_AMD64" ;;
+          ARM64) arch=arm64; sha256="$GRYPE_SHA256_ARM64" ;;
+          *) echo "::error::No Grype for $RUNNER_ARCH"; exit 1 ;;
+        esac
+        archive="grype_${GRYPE_VERSION}_linux_${arch}.tar.gz"
+        curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+          "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/$archive"
+        echo "$sha256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+        mkdir -p "$RUNNER_TEMP/grype"
+        tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/grype" grype
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        PLATFORM: ${{ inputs.platform }}
+        GRYPE_CHECK_FOR_APP_UPDATE: "false"
+      run: |
+        set -euo pipefail
+        platform=()
+        if [ -n "$PLATFORM" ]; then platform=(--platform "$PLATFORM"); fi
+        "$RUNNER_TEMP/grype/grype" "$IMAGE" "${platform[@]}" --only-fixed --quiet \
+          --output "json=$RUNNER_TEMP/grype.json" --output "sarif=$RUNNER_TEMP/grype.sarif"
+        # counts only: the findings themselves are for code scanning
+        counts=$(jq --raw-output '[.matches[].vulnerability.severity] | group_by(.)
+          | map("\(.[0]): \(length)") | if length == 0 then "no finding with a fix" else "findings with a fix: " + join(", ") end' \
+          "$RUNNER_TEMP/grype.json")
+        echo "${PLATFORM:-$IMAGE}: $counts"
+        blocking=$(jq '[.matches[] | select(.vulnerability.severity == "Critical" or .vulnerability.severity == "High")] | length' "$RUNNER_TEMP/grype.json")
+        {
+          echo "counts=$counts"
+          echo "blocking=$blocking"
+        } >> "$GITHUB_OUTPUT"
+    - name: Findings to code scanning
+      if: inputs.upload == 'true'
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: ${{ runner.temp }}/grype.sarif
+        category: ${{ inputs.category }}
+    - name: No critical or high finding with a fix
+      if: inputs.fail == 'true'
+      shell: bash
+      env:
+        BLOCKING: ${{ steps.scan.outputs.blocking }}
+      run: |
+        test "$BLOCKING" = 0 || { echo "::error::$BLOCKING critical or high findings with a fix; maintainers see them in code scanning or by scanning the image themselves"; exit 1; }

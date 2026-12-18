@@ -47,6 +47,14 @@ Please report privately through GitHub's
 Include the package and version, the host (browser, framework), steps to reproduce and what you
 expected.
 
+## The container image
+
+Grype scans the container image for known vulnerabilities: on every pull request that changes it,
+before each release's push, and weekly against the published `latest`. Only findings with a fix
+count. The public log, and the issue a weekly finding opens, show only how many there are of each
+severity. The findings themselves go to the repository's code scanning, which only maintainers see.
+A critical or high finding with a fix in the published image leads to a patch release.
+
 ## Supported versions
 
 The latest released version of each package.
