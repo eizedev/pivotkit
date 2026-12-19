@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computePivot, emptyView, encode, fromViewFile, normalize, toViewFile, validate } from "../../src/index.js";
-import { decorateOption, toEChartsOption } from "pivotkit-core/chart";
+import { decorateOption, toEChartsOption } from "../../src/chart-style.js";
 import { PLAIN_COLOR } from "../../src/chart-colors.js";
 
 const NO_TOKENS = { getPropertyValue: () => "" };

@@ -2,8 +2,8 @@
 // screen (pivotkit-react) and a file (pivotkit-report); decorateOption's marks from a map of tokens.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CATALOG, DEFAULT_THEME, chartPlan, chartThemeFrom, computePivot, emptyView, encode, normalize, swapAxes, toEChartsOption } from "pivotkit-core";
-import { categoryLabelLayout, columnLabelLayout, decorateOption, heatmapCellLabels, ringLabelsFit, rowLabelInterval } from "pivotkit-core/chart";
+import { CATALOG, DEFAULT_THEME, chartPlan, chartThemeFrom, computePivot, emptyView, encode, normalize, swapAxes, toEChartsOption } from "../../src/index.js";
+import { categoryLabelLayout, columnLabelLayout, decorateOption, heatmapCellLabels, ringLabelsFit, rowLabelInterval } from "../../src/chart-style.js";
 import { SALES } from "../fixtures.js";
 
 const data = encode(SALES);

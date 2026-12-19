@@ -3,8 +3,8 @@
 // values at the end of horizontal bars inside the chart, a heatmap's row names from the frame it draws.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_THEME, computePivot, encode, toEChartsOption } from "pivotkit-core";
-import { CATEGORY_LABEL_WIDTH, categoryLabelLayout, decorateOption, rowLabelInterval } from "pivotkit-core/chart";
+import { DEFAULT_THEME, computePivot, encode, toEChartsOption } from "../../src/index.js";
+import { CATEGORY_LABEL_WIDTH, categoryLabelLayout, decorateOption, rowLabelInterval } from "../../src/chart-style.js";
 // the layout's internal parts: "pivotkit-core/chart" does not export them
 import { PIE_MIN_SCALE, barExtent, pieLabelFit, valueLabelRoom } from "../../src/chart-fit.js";
 import { heatmapFrame, textWidth } from "../../src/chart-measure.js";

@@ -27,6 +27,9 @@ node scripts/schemas.js          # rebuild schema/ after a table change
 - Only the export and link entries import `fflate`. `test/api.test.js` checks it.
 - The main entry never reaches the import modules. `test/api.test.js` checks it too.
 - The import entry loads a reader's code only when a file is read.
+- Tests import modules by their path (`../src/…`). Only `test/api.test.js` and
+  `test/types/consumer.ts` import the package's entries by name (`pivotkit-core`,
+  `pivotkit-core/export`, …): the first tests what they export, the second the published types.
 
 ## Dependencies
 
