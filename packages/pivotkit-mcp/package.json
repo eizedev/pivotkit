@@ -59,7 +59,7 @@
     "prepack": "npm run types && node -e \"require('node:fs').copyFileSync('../../LICENSE', 'LICENSE')\""
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "pivotkit-report": "^0.11.2",
     "pivotkit-server": "^0.12.0"
   },
