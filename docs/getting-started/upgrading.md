@@ -121,10 +121,10 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
 
-The next pivotkit-server release changes its container image and the pivotkit-element it takes.
-The table lists the changes that need an action. The [changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md) lists the others.
+pivotkit-server and pivotkit-mcp move from 0.11 to 0.12. The other packages stay. The release
+changes the container image and the pivotkit-element pivotkit-server takes. The table lists the changes that need an action. The [changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md) lists the others.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ The table lists the changes that need an action. The [changelog](https://github.
 | pivotkit-server 0.12.0 takes pivotkit-element 0.18.1 for the [viewer page](../reference/records.md#records-viewer), so npm does not keep pivotkit-element 0.18.0 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.12.0 pivotkit-element@0.18.1` |
 | `latest` moves only to the highest release, and `<major>.<minor>` only to the highest release of that minor version ([#1487](https://github.com/eizedev/pivotkit/issues/1487)) | you pull `latest` or `<major>.<minor>` and expect every release there | pull the exact `<version>` |
 
-### From 0.18.0 to 0.18.1 { #from-0-18-0 }
+### pivotkit-react and pivotkit-element: from 0.18.0 to 0.18.1 { #from-0-18-0 }
 
 A patch release of pivotkit-react and pivotkit-element. The other packages stay. pivotkit-server
 0.11.2 takes pivotkit-element 0.18.1 too: its peer range admits every 0.18 patch. So with
@@ -147,7 +147,7 @@ changelogs list the fixes.
 | The note of a failed result offers **Undo** and **Start over**, each only where it does something, and its hint names only the buttons shown: three new texts, `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone` ([#1450](https://github.com/eizedev/pivotkit/issues/1450)) | your `labels` give a language of your own, or override `resultFailedHint` | translate or override the three new ones too, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
 | A disabled option outside a menu, such as **PNG** in Export without a chart or a chart type that does not fit, has `aria-disabled="true"` and the class `pk-disabled` in place of the `disabled` attribute, so it keeps the keyboard focus ([#1117](https://github.com/eizedev/pivotkit/issues/1117)) | your tests or styles find such an option (`.pk-option`, `[data-pk-option]`) by `disabled` or `:disabled` | match `[aria-disabled="true"]` or `.pk-disabled`; Playwright's `toBeDisabled()` covers both |
 
-### From 0.17 to 0.18 { #from-0-17 }
+### pivotkit-react and pivotkit-element: from 0.17 to 0.18 { #from-0-17 }
 
 pivotkit-react and pivotkit-element move from 0.17 to 0.18. The other packages are patch releases:
 pivotkit-core 0.15.1, pivotkit-xlsx 0.12.1, pivotkit-report 0.11.2, pivotkit-node 0.6.2, and

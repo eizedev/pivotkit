@@ -1,6 +1,6 @@
 {
   "name": "pivotkit-server",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "pivotkit's reports over HTTP: a REST service with an OpenAPI 3.1 document, and the shared core of the MCP server (sources, exposure policy with profiles, workers, output, token or OAuth sign-in). One command for the REST service, the MCP server and the CLI.",
   "license": "MIT",
   "author": "eizedev <oss@eize.dev>",
@@ -88,7 +88,7 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "24.19.4",
     "pivotkit-cli": "0.11.2",
-    "pivotkit-mcp": "0.11.2"
+    "pivotkit-mcp": "0.12.0"
   },
   "types": "./types/index.d.ts",
   "publishConfig": {

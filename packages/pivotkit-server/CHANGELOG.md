@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-19
+
 ### Added
 
 - The container image holds the documentation site of its release and serves it at `/docs/`,
@@ -16,23 +18,23 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   the clips play and seek ([#1513](https://github.com/eizedev/pivotkit/issues/1513)). The `started`
   line says what the server does in `docs`, and `check-config` says it under "Documentation". The
   image grows by about 43 MB. To keep pages without sign-in off, set `docs.serve` to `off`; to keep
-  them on behind a proxy that forwards a list of paths, add `/docs/` to it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  them on behind a proxy that forwards a list of paths, add `/docs/` to it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11),
   [#1477](https://github.com/eizedev/pivotkit/issues/1477)).
 
 ### Changed
 
 - The container image runs on distroless Node 24 on Debian 13 (was Debian 12), and builds on
   `node:24-trixie-slim`. Its labels name the base image and its digest. An image built `FROM` it
-  rebuilds what it copies for Debian 13 ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)).
+  rebuilds what it copies for Debian 13 ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11)).
 - The container image's `latest` tag moves only to the highest release. A patch of an older minor
   version keeps `latest` where it is, and an older patch tagged later keeps `<major>.<minor>` where
-  it is ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  it is ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11),
   [#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - The container image is tested on arm64 before it is published. Pull requests that change it and
   a weekly run scan it for vulnerabilities ([#1488](https://github.com/eizedev/pivotkit/issues/1488)).
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version
   that bundles pivotkit-react 0.18.1. npm does not keep pivotkit-element 0.18.0 next to it: install
-  both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)).
+  both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11)).
   Installed next to pivotkit-element 0.18.0 anyway, the viewer page still serves it, and the start's
   log line and `check-config` say it is not tested with this pivotkit-server.
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names every cause it has:

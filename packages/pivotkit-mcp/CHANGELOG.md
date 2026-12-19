@@ -6,6 +6,13 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-19
+
+### Changed
+
+- Depends on `pivotkit-server` `^0.12.0` (was `^0.11.2`). Install both of this release in one command
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#update)).
+
 ### Fixed
 
 - The page at `/` no longer makes Firefox log a Content-Security-Policy error for `/favicon.ico`.
