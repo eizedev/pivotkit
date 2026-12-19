@@ -77,6 +77,13 @@ Each part makes only the requests below. A request to a host name looks up that 
 server and the command line ask the system's resolver, the browser its own. An IP address needs no
 lookup.
 
+Two tests run the main paths of the server, the command line and the image, not every request
+above. A guard fails on any outbound connection or name lookup on the paths of the server and the
+command line that it runs (`tests/no-outbound.test.js`, whose header names the rest). The image
+runs its main paths in a container without a network and fails when one does not work
+(`docker/offline-check.mjs`). No test checks the browser's requests yet
+([#1478](https://github.com/eizedev/pivotkit/issues/1478)).
+
 The report in the browser, pivotkit-react and pivotkit-element:
 
 - its own code chunks, such as the chart and the exports, from where you serve your app or `dist/`
@@ -661,7 +668,10 @@ Run it like this:
 - with data mounted read-only
 - with tokens as secret files. Environment variables show in `docker inspect`.
 
-It never listens on every address without sign-in.
+It listens on every address of the container, and the API needs sign-in: on such an address the
+server does not start without auth, unless you set `auth.allowUnauthenticated`.
+[A few pages](reference/container.md#run) answer without sign-in, the documentation under `/docs/`
+among them, where the server serves it ([`docs.serve`](reference/container.md#docs)).
 
 Without a token of yours, it makes the token `admin` at its first start, in its state volume
 ([made at the first start](reference/tokens.md#first-start)). It does so only where the configuration
@@ -874,9 +884,14 @@ image and carries none. No page allows inline script or style without its hash
 | The [download pages](reference/delivery.md) | `default-src 'none'; style-src <hash>; script-src <hash>; img-src data:; form-action 'self'; frame-ancestors 'none'` |
 | A report file, from a download link or the [REST service](reference/rest.md#downloads) | `sandbox; default-src 'none'` |
 | The [MCP page](reference/mcp.md#http) at `/` | `default-src 'none'; style-src <hash>; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| The [documentation](reference/container.md#docs) under `/docs/`, each page and file | `default-src 'none'; script-src 'self' <hash>; style-src 'self' 'unsafe-hashes' <hash>; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'` |
 
 - `<hash>` is the hash of the page's own style or script. The style holds the operator's
   [colours](reference/branding.md#colors), so its hash follows the configuration.
+- On the documentation, `<hash>` stands for the hashes of the site's inline scripts, its style
+  attributes and the stylesheet its search writes. The server reads them from the site's files at
+  the start. `'unsafe-hashes'`, there when the site has a style hash, lets a hash match a style
+  attribute too.
 - The download and MCP pages allow `img-src data:` for their favicon: the operator's
   [icon](reference/branding.md#icon) or an empty image. Without a favicon, Firefox asks for
   `/favicon.ico`, which `default-src 'none'` refuses with an error in its console

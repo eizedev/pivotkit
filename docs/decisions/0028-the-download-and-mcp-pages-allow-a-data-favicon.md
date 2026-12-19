@@ -1,14 +1,14 @@
 ---
 title: The download and MCP pages allow a data favicon
 description: The download pages and the MCP page always carry a favicon, the operator's icon or an empty data image, and their Content-Security-Policy always allows data images. This amends 0027.
-status: proposed
-date: 2026-12-18
+status: accepted
+date: 2026-12-19
 ---
 
 # 0028 The download and MCP pages allow a data favicon
 
 Sources: [#811](https://github.com/eizedev/pivotkit/issues/811),
-[#1496](https://github.com/eizedev/pivotkit/pull/1496)
+[#1496](https://github.com/eizedev/pivotkit/pull/1496), the maintainer's acceptance (2026-12-19)
 
 This record amends [0027](0027-the-operators-colours-and-support-line-on-the-servers-pages.md),
 which says that no page's Content-Security-Policy is loosened. 0027 stays binding for everything

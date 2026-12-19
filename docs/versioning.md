@@ -63,6 +63,8 @@ These are the parts a break can hit. A change to them follows [the promise](#the
 - Configuration keys of the services.
 - Environment variables.
 - Error codes, such as `LIMIT_EXCEEDED` or `INVALID_INPUT`.
+- The field names and `event` values of the server's log ([its lines](reference/operations.md#lines)).
+  Removing or renaming one is marked **Breaking** like any other break.
 - The lowest supported versions of Node.js, React and the browsers
   ([browser support](browser-support.md)).
 
