@@ -35,8 +35,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   a weekly run scan it for vulnerabilities ([#1488](https://github.com/eizedev/pivotkit/issues/1488),
   [#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version
-  that bundles pivotkit-react 0.18.1. npm does not keep pivotkit-element 0.18.0 next to it: install
-  both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11)).
+  that bundles pivotkit-react 0.18.1. npm updates pivotkit-element 0.18.0 with it, or stops with
+  `ERESOLVE` where 0.18.0 is pinned exactly: install both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11)).
   Installed next to pivotkit-element 0.18.0 anyway, the viewer page still serves it, and the start's
   log line and `check-config` say it is not tested with this pivotkit-server.
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names every cause it has:
