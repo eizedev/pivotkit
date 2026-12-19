@@ -17,11 +17,11 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
   CI's step "The viewer page with pivotkit-element's files" checks that `/live/` serves them.
 - The stage `docs` builds the documentation site for `/docs/` with Zensical, Python only in that stage.
   `BRAND_COMMIT` equals the eizedev/brand pin of `.github/workflows/docs.yml`; `tests/workflows.test.js` checks it.
-  The build fetches from GitHub, PyPI and Debian. CI's step "The documentation under /docs" runs `docs-check.mjs`.
+  The build fetches from GitHub, PyPI, npm and Debian. CI's step "The documentation under /docs" runs `docs-check.mjs`.
 - CI's step "Without a network" runs `offline-check.mjs` in the image started with `--network none`.
 - The base is a distroless Node 24 image on Debian 13, the build stages `node:24-trixie-slim`. It runs as user 10001.
 - Each base is pinned by the digest of its multi-platform index in its `FROM` line, where Dependabot raises it.
-  Never in an `ARG`: Dependabot does not read those. A new base image by hand: update every `FROM` line.
+  Never in an `ARG`: Dependabot does not read those.
 - The last `FROM` is the runtime base: it stays last, without `AS` or `--platform`. The publish job reads it
   for the labels `org.opencontainers.image.base.name` and `.digest` and fails on any other form.
 - No init process: the server uses worker threads, not child processes, and `stopOnSignals` handles SIGTERM as PID 1.
@@ -35,7 +35,6 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
   CI's operator run uses them.
 - The Compose and Kubernetes examples name pivotkit-server's version in full. `tests/ci.test.js` checks it.
 - `kubernetes.example.yaml` is shown in `docs/getting-started/kubernetes.md` through `--8<--` snippets.
-- `.github/workflows/image.yml` builds, tests and scans it natively on amd64 and arm64 on pull requests,
-  and publishes on `pivotkit-server@*` tags. Tag rules: [RELEASING.md](../RELEASING.md#the-container-image).
-- The scan is `.github/actions/scan-image` (Grype, pinned by SHA-256). Its findings never go into a public log or issue (SECURITY.md).
-- Publishing steps: [RELEASING.md](../RELEASING.md#the-container-image).
+- `.github/workflows/image.yml` builds, tests and publishes it; `.github/actions/scan-image` scans it.
+  Platforms, tags, the scan and publishing: [RELEASING.md](../RELEASING.md#the-container-image).
+- The scan's findings never go into a public log or issue (SECURITY.md).
