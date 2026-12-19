@@ -16,15 +16,13 @@ import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fitsRange } from "../version-range.js";
+import { FILE_HEADERS, holdsEtag } from "../static-files.js";
 
 /** The viewer's own files, next to src/. */
 const OWN_DIR = fileURLToPath(new URL("../../viewer/", import.meta.url));
 
 /** The types of the files served. */
 const TYPES = Object.freeze({ ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" });
-
-/** The headers of every file: checked again on every use, never sniffed, for this origin's pages only. */
-const FILE_HEADERS = Object.freeze({ "cache-control": "no-cache", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer" });
 
 /** The versions of pivotkit-element the viewer page takes: pivotkit-server's optional peer dependency. */
 const ELEMENT_RANGE = createRequire(import.meta.url)("../../package.json").peerDependencies["pivotkit-element"];
@@ -123,7 +121,7 @@ export async function viewerAssets(where = {}, made = {}) {
                 read.set(name, reading);
             }
             const { bytes, etag } = await /** @type {Promise<{ bytes: Buffer, etag: string }>} */ (read.get(name));
-            if (known !== null && known.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) {
+            if (holdsEtag(known, etag)) {
                 return new Response(null, { status: 304, headers: { ...FILE_HEADERS, etag } });
             }
             const type = TYPES[/** @type {".js" | ".css"} */ (name.slice(name.lastIndexOf(".")))];

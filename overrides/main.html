@@ -2,7 +2,8 @@
   Open Graph and Twitter card tags for every page, so a link to the site shows its title, its
   description and the social preview (assets/social-preview.png from eizedev/brand, copied into
   docs/assets/ by scripts/docs-demo.js). Title and description follow the page's <title> and
-  description meta tag; the address is the page's canonical URL.
+  description meta tag; the address is the page's canonical URL. A build for a relative site_url,
+  such as the container image's site under /docs/, has no address to share, so it leaves them out.
 
   A page's `page_title` in its front matter is its whole <title>, without " - pivotkit", and its
   Open Graph and Twitter title: the start page says what pivotkit is in search results and shared
@@ -17,6 +18,7 @@
   {% endif %}
 {% endblock %}
 {% block extrahead %}
+{% if config.site_url is startingwith("https://") %}
   {% set is_home = page.is_homepage or page.canonical_url == config.site_url %}
   {% if page.meta and page.meta.page_title %}
     {% set og_title = page.meta.page_title %}
@@ -50,4 +52,5 @@
   <meta name="twitter:description" content="{{ og_description | e }}">
   <meta name="twitter:image" content="{{ og_image }}">
   <meta name="twitter:image:alt" content="{{ og_image_alt | e }}">
+{% endif %}
 {% endblock %}

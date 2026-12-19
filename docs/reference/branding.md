@@ -26,6 +26,7 @@ desk. It can also send `/` to its own page.
 | `branding.colors` | pivotkit's blue | The accent and the text on it, for light and dark, on the viewer, download and MCP pages ([colours](#colors)) |
 | `branding.support` | none | A name and a link of your help desk, on the viewer page ([support](#support)) |
 | `http.page.url` | none | `/` sends a browser to this address instead of the built-in page. A browser that opens `/mcp` goes there too |
+| `docs.serve` | `"auto"` | Whether `/docs/` serves the documentation the [container image](container.md#docs) brings: `"auto"` while `branding.name` is pivotkit's, `"on"` with any name, `"off"` never. An installation from npm has no pages |
 
 ```json
 {
@@ -64,6 +65,9 @@ digits and dashes, such as `sales-team`. A name without any of these gives `pivo
 
 - the server's key in the client configurations on the MCP page, such as `"sales-team"`
 - the `realm` of the 401 answer with static tokens: `sales-team` for REST, `sales-team-mcp` for MCP
+
+A name of your own also turns off the documentation the container image serves at `/docs/`, since
+its pages name pivotkit. `docs.serve: "on"` serves them anyway ([the documentation](container.md#docs)).
 
 ## Documentation links { #docs }
 

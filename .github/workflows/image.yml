@@ -4,12 +4,14 @@ name: Container image
 # and the command line. Every pull request that touches what goes into it builds it natively for
 # linux/amd64 and for linux/arm64, on a runner of each, runs it as an operator would (read-only,
 # non-root, no capabilities): started without any configuration (the token made at the first start),
-# with tokens from secret files, and with the Compose example, and scans it for vulnerabilities;
+# with tokens from secret files, with the Compose example and without a network, opens its
+# documentation pages without a way out of the network, and scans it for vulnerabilities;
 # nothing is pushed. A tag pivotkit-server@<version> runs the same checks, then builds it for both
-# platforms, pushes it to ghcr as <version> and <major>.<minor> with a provenance and an SBOM
-# attestation, signs it with cosign (keyless, the workflow's OIDC identity), and moves latest to it
-# when it is the highest release. The push waits for a reviewer of the GitHub environment "ghcr", as
-# release.yml's publish waits for "npm": no token or tag alone puts an image on ghcr. It runs only
+# platforms, pushes it to ghcr as <version> with a provenance and an SBOM attestation, signs it with
+# cosign (keyless, the workflow's OIDC identity), and moves <major>.<minor> to it when it is the
+# highest release of that minor version, and latest when it is the highest release. The push
+# waits for a reviewer of the GitHub environment "ghcr", as release.yml's publish waits for "npm":
+# no token or tag alone puts an image on ghcr. It runs only
 # while the repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md. Weekly, the
 # published latest is scanned again: a critical or high finding with a fix opens an issue, or comments
 # on the open one, with the counts only (SECURITY.md).
@@ -21,10 +23,16 @@ on:
       - ".dockerignore"
       - "packages/**"
       - "package-lock.json"
+      - "scripts/docs-demo.js"
       - "scripts/examples.js"
       - "scripts/is-main.js"
+      - "scripts/site-url.js"
+      - "docs/**"
+      - "overrides/**"
+      - "zensical.toml"
       - "scripts/third-party-licenses.js"
       - "examples/playground/data/**"
+      - "examples/playground/src/data.js"
       - "examples/report-templates/**"
       - ".github/workflows/image.yml"
       - ".github/actions/scan-image/**"
@@ -106,6 +114,7 @@ jobs:
             -p 127.0.0.1:3334:3333 -v pk-state:/var/lib/pivotkit pivotkit:test
           wait_healthy pk
           token="$(docker exec pk pivotkit-server token show admin)"
+          echo "::add-mask::$token"
           test "${#token}" -eq 43
           api=http://localhost:3334/api/v1
           test "$(curl -s -o /dev/null -w '%{http_code}' "$api/sources")" = "401"
@@ -140,6 +149,7 @@ jobs:
           wait_healthy r1
           wait_healthy r2
           raced="$(docker exec r1 pivotkit-server token show admin)"
+          echo "::add-mask::$raced"
           test "$(docker exec r2 pivotkit-server token show admin)" = "$raced"
           # the token goes through the environment: as an argument, one that starts with "-" is a node option
           for n in r1 r2; do
@@ -218,6 +228,35 @@ jobs:
           test "$(get example)" = "200" || { echo "::error::the viewer page did not answer 200"; docker logs pk-viewer; exit 1; }
           # no warning that pivotkit-element is missing or outside pivotkit-server's range
           if docker logs pk-viewer 2>&1 | grep -q 'pivotkit-element'; then docker logs pk-viewer; exit 1; fi
+      - name: The documentation under /docs
+        # the pages from the image alone: Playwright's browser, in its image of the lock file's version,
+        # and the image on a network without a way out, so a page that loads anything from another
+        # origin fails here (docker/docs-check.mjs). The pages are the same on every platform: amd64 only.
+        # With a name of the operator's, or docs.serve off, every path under /docs answers 404
+        if: matrix.runner == 'ubuntu-latest'
+        run: |
+          set -eu
+          trap 'docker rm -f pivotkit pk-named > /dev/null 2>&1 || true; docker network rm pk-docs > /dev/null 2>&1 || true' EXIT
+          docker volume create pk-docs-state
+          npm ci --ignore-scripts --no-audit --no-fund
+          docker network create --internal pk-docs
+          docker run -d --name pivotkit --network pk-docs --read-only --tmpfs /tmp -v pk-docs-state:/var/lib/pivotkit \
+            pivotkit:test serve --host 0.0.0.0 --allow-host pivotkit
+          for i in $(seq 1 30); do docker logs pivotkit 2>&1 | grep -q '"started"' && break; sleep 1; done
+          docker logs pivotkit 2>&1 | grep '"started"' | grep -q '"docs":"served"' || { docker logs pivotkit; exit 1; }
+          docker run --rm --network pk-docs --ipc=host -v "$PWD:/repo:ro" -w /repo --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 \
+            node docker/docs-check.mjs http://pivotkit:3333
+          work="$RUNNER_TEMP/docs-named"
+          mkdir -p "$work"
+          echo '{"branding":{"name":"Reports"}}' > "$work/pivotkit.json"
+          chmod 0644 "$work/pivotkit.json"
+          docker run -d --name pk-named --read-only --tmpfs /tmp -p 127.0.0.1:3335:3333 -v "$work:/config:ro" -v pk-docs-state:/var/lib/pivotkit pivotkit:test
+          for i in $(seq 1 30); do docker logs pk-named 2>&1 | grep -q '"started"' && break; sleep 1; done
+          docker logs pk-named 2>&1 | grep '"started"' | grep -q '"docs":"off"' || { docker logs pk-named; exit 1; }
+          for path in /docs /docs/ /docs/llms.txt; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3335$path")" = "404"
+          done
       - name: Run it as an operator would, with tokens of your own
         # read-only root, /tmp in memory, no capabilities, no new privileges, the image's own user,
         # the tokens from secret files (docker/pivotkit.secrets.example.json), data read-only,
@@ -252,6 +291,8 @@ jobs:
           test "$(docker inspect --format '{{.Config.User}}' pivotkit:test)" = "10001:10001"
           token="$(cat "$work/secrets/pivotkit_token")"
           export_token="$(cat "$work/secrets/pivotkit_export_token")"
+          echo "::add-mask::$token"
+          echo "::add-mask::$export_token"
           api=http://localhost:3333/api/v1
           test "$(curl -s -o /dev/null -w '%{http_code}' "$api/sources")" = "401"
           curl -fsS -H "authorization: Bearer $token" "$api/sources" | grep -q '"id":"sales"'
@@ -293,6 +334,7 @@ jobs:
           export PIVOTKIT_VERSION=ci
           docker compose up -d --wait || { docker compose logs; exit 1; }
           token="$(docker compose exec -T pivotkit pivotkit-server token show admin)"
+          echo "::add-mask::$token"
           test "${#token}" -eq 43
           curl -fsS -H "authorization: Bearer $token" http://localhost:3333/api/v1/sources | grep -q '"id":"sales"'
           curl -fsS -H "authorization: Bearer $token" -H 'content-type: application/json' \
@@ -303,6 +345,35 @@ jobs:
             -d '{"source":"sales","view":{"rows":["Region"],"values":[{"agg":"count"}]},"format":"csv"}' \
             http://localhost:3333/api/v1/views/render/file | grep -q '^North,'
           docker compose down
+      - name: Without a network
+        # the main paths in a container with loopback only (--network none): REST exports, a download
+        # link, MCP suggest_view, the command line and check-config, through docker exec
+        # (docker/offline-check.mjs). It proves that they work without a network, also where a native
+        # module or a child process would need one; the script first checks that the container has
+        # no network. After a stop, so a late attempt counts too, the log has no warning, no error and
+        # no failed connection. A request that the code tries and swallows at a level below warn is
+        # found by the Node-level guard (tests/no-outbound.test.js), which names its caller.
+        # docs/security.md#network lists every request pivotkit can make
+        timeout-minutes: 10
+        run: |
+          set -eu
+          trap 'docker rm -f pk-offline > /dev/null 2>&1 || true' EXIT
+          docker volume create pk-offline-state
+          docker run -d --name pk-offline --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+            --tmpfs /tmp --tmpfs /out:uid=10001,gid=10001,mode=0700 --tmpfs /work:uid=10001,gid=10001,mode=0700 \
+            -e PIVOTKIT_LOG_FORMAT=json -e PIVOTKIT_CONFIG=/check/offline-check.json \
+            -v pk-offline-state:/var/lib/pivotkit -v "$PWD/docker:/check:ro" pivotkit:test
+          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' pk-offline)" = "none"
+          for i in $(seq 1 30); do docker logs pk-offline 2>&1 | grep -q '"started"' && break; sleep 1; done
+          docker logs pk-offline 2>&1 | grep -q '"started"' || { docker logs pk-offline; exit 1; }
+          token="$(docker exec pk-offline pivotkit-server token show admin)"
+          echo "::add-mask::$token"
+          docker exec -e PK_TOKEN="$token" pk-offline /nodejs/bin/node /check/offline-check.mjs
+          docker stop pk-offline
+          test "$(docker inspect --format '{{.State.ExitCode}}' pk-offline)" = "0"
+          if docker logs pk-offline 2>&1 | grep -E '"level":"(warn|error)"|ENOTFOUND|EAI_AGAIN|ENETUNREACH|ECONNREFUSED|fetch failed'; then
+            echo "::error::without a network, the server logged a warning, an error or a failed connection"; exit 1
+          fi
       - name: Vulnerability scan
         # findings with a fix only, their counts on the log; never uploaded from here, as code scanning
         # shows a pull request's findings to everyone who can read it. A pull request fails on a
@@ -366,11 +437,11 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
-          # latest follows in the last step, for the highest release only
+          # only <version>: <major>.<minor> and latest follow in the last step, for the highest release
+          # of each
           flavor: latest=false
           tags: |
             type=match,pattern=^pivotkit-server@(\d+\.\d+\.\d+)$,group=1
-            type=match,pattern=^pivotkit-server@(\d+\.\d+)\.\d+$,group=1
           labels: |
             org.opencontainers.image.base.name=${{ steps.base.outputs.name }}
             org.opencontainers.image.base.digest=${{ steps.base.outputs.digest }}
@@ -382,15 +453,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - name: The version is not published yet
-        # a release is never replaced: a tag pushed again would move <version> and <major>.<minor>.
-        # Signed in, so a private package answers too; only "not found" means not published, any other
-        # failure of the registry stops the job rather than overwrite the tags
+        # a release is never replaced: a tag pushed again would move <version>. Signed in, so a private
+        # package answers too; only the registry's answer that this tag has no manifest means not
+        # published, any other failure of the registry stops the job rather than overwrite the tag
         env:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#pivotkit-server@}"
           if out="$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1)"; then echo "$IMAGE:$version exists already"; exit 1; fi
-          if ! grep -qiE 'not found|manifest unknown|name unknown' <<< "$out"; then echo "the registry did not say whether $IMAGE:$version exists: $out"; exit 1; fi
+          if ! grep -qiE "manifest unknown|name unknown|$IMAGE:$version: not found\$" <<< "$out"; then echo "the registry did not say whether $IMAGE:$version exists: $out"; exit 1; fi
       - name: Build and push (linux/amd64, linux/arm64) with provenance and SBOM
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -419,20 +490,25 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         # the digest, not a tag: a tag can be moved, the signature names what was built
         run: cosign sign --yes "$IMAGE@$DIGEST"
-      - name: latest to the signed image, for the highest release only
-        id: latest
-        # a patch of an older minor version never moves latest. The tags are fetched again right
-        # before, so a higher release tagged while this one waited or built keeps latest
+      - name: <major>.<minor> and latest to the signed image, for the highest release of each
+        id: moving
+        # a patch of an older minor version never moves latest, and an older patch tagged later never
+        # moves <major>.<minor> back. The tags are fetched again right before, so a higher release
+        # tagged while this one waited or built keeps them
         env:
           TAG: ${{ github.ref_name }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           set -euo pipefail
           git fetch --quiet --tags --force origin
-          highest="$(git tag --list 'pivotkit-server@*' --sort=-v:refname | grep -E '^pivotkit-server@[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p)"
-          if [ "$TAG" != "$highest" ]; then echo "$highest is higher than $TAG: latest stays"; exit 0; fi
+          version="${TAG#pivotkit-server@}"
+          minor="${version%.*}"
+          releases="$(git tag --list 'pivotkit-server@*' --sort=-v:refname | grep -E '^pivotkit-server@[0-9]+\.[0-9]+\.[0-9]+$')"
+          highest_minor="$(grep -F "pivotkit-server@$minor." <<< "$releases" | sed -n 1p)"
+          highest="$(sed -n 1p <<< "$releases")"
           # the same index, with its attestations and signature
-          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          if [ "$TAG" = "$highest_minor" ]; then docker buildx imagetools create --tag "$IMAGE:$minor" "$IMAGE@$DIGEST"; else echo "$highest_minor is higher than $TAG: $minor stays"; fi
+          if [ "$TAG" = "$highest" ]; then docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"; else echo "$highest is higher than $TAG: latest stays"; fi
 
   scan:
     # the published image, weekly: the base's packages meet new vulnerability data between releases
