@@ -175,26 +175,32 @@ export function createDocsHandler(context, site) {
         if (!handle) {
             return notFound();
         }
-        const { size } = await handle.stat();
-        const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(key).slice(1))] ?? "application/octet-stream";
-        // a range only of the file the client holds a part of (If-Range), else the whole file
-        const asked = request.headers.get("range");
-        const ifRange = request.headers.get("if-range");
-        const range = asked !== null && (ifRange === null || ifRange === file.etag) ? rangeOf(asked, size) : null;
-        if (range === "unsatisfiable") {
-            await handle.close();
-            return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}`, "accept-ranges": "bytes" } });
+        try {
+            const { size } = await handle.stat();
+            const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(key).slice(1))] ?? "application/octet-stream";
+            // a range only of the file the client holds a part of (If-Range), else the whole file
+            const asked = request.headers.get("range");
+            const ifRange = request.headers.get("if-range");
+            const range = asked !== null && (ifRange === null || ifRange === file.etag) ? rangeOf(asked, size) : null;
+            if (range === "unsatisfiable") {
+                await handle.close();
+                return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}`, "accept-ranges": "bytes" } });
+            }
+            const [start, end] = range ?? [0, size - 1];
+            const length = size === 0 ? 0 : end - start + 1;
+            const answerHeaders = { ...headers, "content-type": type, "content-length": String(length), "accept-ranges": "bytes", ...(range ? { "content-range": `bytes ${start}-${end}/${size}` } : {}) };
+            if (request.method === "HEAD" || length === 0) {
+                await handle.close();
+                return new Response(null, { status: range ? 206 : 200, headers: answerHeaders });
+            }
+            // from here the stream owns the file: it closes it at its end, on an error and when the
+            // client goes away
+            const body = /** @type {ReadableStream<Uint8Array>} */ (Readable.toWeb(handle.createReadStream({ start, end })));
+            return new Response(body, { status: range ? 206 : 200, headers: answerHeaders });
+        } catch (e) {
+            await handle.close().catch(() => {});
+            throw e;
         }
-        const [start, end] = range ?? [0, size - 1];
-        const length = size === 0 ? 0 : end - start + 1;
-        const answerHeaders = { ...headers, "content-type": type, "content-length": String(length), "accept-ranges": "bytes", ...(range ? { "content-range": `bytes ${start}-${end}/${size}` } : {}) };
-        if (request.method === "HEAD" || length === 0) {
-            await handle.close();
-            return new Response(null, { status: range ? 206 : 200, headers: answerHeaders });
-        }
-        // the stream closes the file at its end, on an error and when the client goes away
-        const body = /** @type {ReadableStream<Uint8Array>} */ (Readable.toWeb(handle.createReadStream({ start, end })));
-        return new Response(body, { status: range ? 206 : 200, headers: answerHeaders });
     }
 
     const routes = createRouteHandler(context, {
@@ -226,7 +232,8 @@ export function createDocsHandler(context, site) {
  * @returns {[number, number] | null | "unsatisfiable"}
  */
 function rangeOf(header, size) {
-    const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+    // the unit's name is case-insensitive (RFC 9110, 14.1)
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
     if (!match || (match[1] === "" && match[2] === "")) {
         return null;
     }

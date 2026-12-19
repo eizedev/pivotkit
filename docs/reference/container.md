@@ -30,7 +30,8 @@ The image runs `pivotkit-server serve --host 0.0.0.0` on port 3333. It reads the
 `/config/pivotkit.json`, one file for both [REST](rest.md) and [MCP](mcp.md#configuration).
 
 The server listens on every address of the container, so the API needs sign-in. A few pages do not:
-the quick-start page at `/`, `/healthz`, `/readyz`, `/icon.png` with `branding.icon`, the
+the quick-start page at `/`, `/healthz`, `/readyz`, the OAuth discovery documents under
+`/.well-known/`, `/icon.png` with `branding.icon`, the
 [download links](delivery.md), the [viewer page](records.md#records-viewer) where it is on, and
 the [documentation](#docs) under `/docs/`. Without a
 token of yours, the server makes the token `admin` at its first start, in the state directory
@@ -291,7 +292,8 @@ like `/icon.png`, and load nothing from another origin. Every page and file has 
 Content-Security-Policy that allows only the server's own origin. The search runs in the browser.
 Clips answer byte ranges, so a browser can play and seek them.
 
-The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
+The image build installs the site generator's Python dependencies without hashes for now
+([#1514](https://github.com/eizedev/pivotkit/issues/1514)). The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
 the frames answer that the page is not found. Use pivotkit.eize.dev for those.
 
 `docs.serve` decides whether the server serves the pages:
@@ -302,9 +304,9 @@ the frames answer that the page is not found. Use pivotkit.eize.dev for those.
 | `"on"` | Serves the pages with any name |
 | `"off"` | Every path under `/docs` answers 404 |
 
-To turn the pages off, write `docs.serve` into a configuration file and mount it at
-`/config/pivotkit.json` ([Run it](#run)). The configuration built into the image cannot be changed
-otherwise, and there is no environment variable for it:
+To turn the pages off, add `docs.serve` to the `pivotkit.json` you mount at `/config/pivotkit.json`
+([Run it](#run)). There is no flag or variable for it. A file with only this key has no sources,
+since the built-in example applies only when `/config` is empty:
 
 ```json
 { "docs": { "serve": "off" } }
@@ -314,8 +316,7 @@ The `started` line says what the server does in `docs`: `served`, `off`, or `non
 installation has no pages, such as one from npm. `check-config` says it under "Documentation".
 
 The server answers only the host names it knows. To open the pages by a LAN name or an IP address,
-add it to `http.allowHosts`. The image build installs the site generator's Python dependencies
-without hashes for now ([#1514](https://github.com/eizedev/pivotkit/issues/1514)).
+add it to `http.allowHosts`.
 
 The help and error links follow `branding.docsUrl`, not `/docs/`. To send them to the pages in the
 image, set `branding.docsUrl` to your server's address followed by `/docs/`, such as

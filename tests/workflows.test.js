@@ -532,7 +532,7 @@ test("the image moves <major>.<minor> and latest only for the highest release of
     git("commit", "--quiet", "-m", "base");
     git("remote", "add", "origin", repo);
     // the tags in the order of their versions, not of their making
-    for (const tag of ["pivotkit-server@0.9.0", "pivotkit-server@0.10.0", "pivotkit-server@0.10.1", "pivotkit-server@0.9.1", "pivotkit-server@0.11.0-rc.1", "pivotkit-mcp@9.0.0"]) git("tag", tag);
+    for (const tag of ["pivotkit-server@0.1.5", "pivotkit-server@0.9.0", "pivotkit-server@0.10.0", "pivotkit-server@0.10.1", "pivotkit-server@0.9.1", "pivotkit-server@0.11.0-rc.1", "pivotkit-mcp@9.0.0"]) git("tag", tag);
     const run = (step, env) => {
         const output = join(repo, "output");
         const log = join(repo, "docker.log");
@@ -547,6 +547,18 @@ test("the image moves <major>.<minor> and latest only for the highest release of
     assert.deepEqual(moved("pivotkit-server@0.9.1"), ["ghcr.io/eizedev/pivotkit:0.9"], "the highest patch of an older minor version");
     assert.deepEqual(moved("pivotkit-server@0.10.0"), [], "a release with a higher patch, tagged later");
     assert.deepEqual(moved("pivotkit-server@0.9.0"), [], "an older patch of an older minor version");
+    assert.deepEqual(moved("pivotkit-server@0.1.5"), ["ghcr.io/eizedev/pivotkit:0.1"], "0.1 is its own minor version, not a prefix of 0.10");
+    // "not published" only on the registry's answer that the tag has no manifest; any other answer stops the job
+    const unpublished = job.steps.find((s) => s.name === "The version is not published yet");
+    const inspect = (answer, status) => {
+        writeFileSync(join(repo, "bin", "docker"), `#!/bin/sh\necho '${answer}' >&2\nexit ${status}\n`, { mode: 0o755 });
+        return spawnSync("bash", ["-e", "-c", unpublished.run], { cwd: repo, encoding: "utf8", env: { PATH: `${join(repo, "bin")}:${process.env.PATH}`, IMAGE: "ghcr.io/eizedev/pivotkit", TAG: "pivotkit-server@0.10.2" } }).status;
+    };
+    assert.equal(inspect("ERROR: ghcr.io/eizedev/pivotkit:0.10.2: not found", 1), 0, "buildx: not found");
+    assert.equal(inspect("ERROR: failed to resolve: manifest unknown", 1), 0, "manifest unknown");
+    assert.equal(inspect("Name: ghcr.io/eizedev/pivotkit:0.10.2", 0), 1, "the version exists");
+    assert.equal(inspect("ERROR: denied: permission_denied: the token was not found", 1), 1, "another failure that says not found");
+    assert.equal(inspect("ERROR: dial tcp: lookup ghcr.io: no such host", 1), 1, "the registry did not answer");
     const runtime = /^FROM (\S+)@(sha256:[0-9a-f]{64})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8").split(/^(?=FROM )/m).pop());
     assert.ok(runtime, "the Dockerfile's last stage names its base by digest");
     assert.deepEqual(run(job.steps[at("base")], {}).outputs, { name: runtime[1], digest: runtime[2] });
