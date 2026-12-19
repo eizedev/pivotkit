@@ -162,7 +162,7 @@ function treemapLabels(s, { ink, floor, fontSize, padding, weights, tileColor },
         value: { fontSize, lineHeight: line, fontWeight: weights[1], color: ink }
     };
     const words = (/** @type {string[]} */ lines) => [styled("name", lines[0]), ...lines.slice(1).map((t) => styled("value", t))].join("\n");
-    const label = { ...s.label, position: "insideTopLeft", padding, color: ink, rich, ...(format ? { formatter: (/** @type {any} */ p) => words(String(format(p)).split("\n")) } : {}) };
+    const label = { ...s.label, ...(tileOf && format ? { overflow: "none" } : {}), position: "insideTopLeft", padding, color: ink, rich, ...(format ? { formatter: (/** @type {any} */ p) => words(String(format(p)).split("\n")) } : {}) };
     const bold = weights[0] >= 600 ? BOLD_WIDTH : 1;
     const shownInk = tileColor(ink);
     const data = (Array.isArray(s.data) ? s.data : []).map((/** @type {any} */ d, /** @type {number} */ i) => {
