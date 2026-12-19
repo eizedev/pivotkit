@@ -1,20 +1,20 @@
 ---
 title: Container image
-description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image on Debian 13; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
+description: The pivotkit container image - the REST service, the MCP server and the command line in one distroless Node 24 image on Debian 13; the token it makes at its first start, running it read-only and non-root, configuration, managed secrets, volumes, backing up and rotating the state directory, health checks, the documentation it serves at /docs/, OAuth, Kubernetes, and checking its signature, provenance and SBOM.
 ---
 
 # Container image
 
 `ghcr.io/eizedev/pivotkit` runs the [REST service](rest.md), the [MCP server](mcp.md) and the
 [command line](cli.md) from one install. It holds pivotkit-server, pivotkit-mcp and pivotkit-cli at
-the versions of one release, and the built files of pivotkit-element for the
-[viewer page](records.md#records-viewer). The base is a distroless Node 24 image on Debian 13, with no shell
+the versions of one release, the built files of pivotkit-element for the
+[viewer page](records.md#records-viewer), and this documentation for [`/docs/`](#docs). The base is a distroless Node 24 image on Debian 13, with no shell
 and no package manager. The image runs as the user 10001.
 
 | Tag | What it is |
 | --- | --- |
 | `<version>`, the version of the release tag `pivotkit-server@<version>` | That release, unchanged |
-| `<major>.<minor>` | The latest release of that minor version |
+| `<major>.<minor>` | The highest release of that minor version. An older patch tagged later does not move it |
 | `latest` | The highest pivotkit-server release. A patch of an older minor version does not move it. Not for production |
 
 To update a running container, see [Update an installation](../getting-started/upgrading.md#update-image).
@@ -29,8 +29,12 @@ known vulnerabilities. A maintainer approves each push. The workflow signs the i
 The image runs `pivotkit-server serve --host 0.0.0.0` on port 3333. It reads the configuration file
 `/config/pivotkit.json`, one file for both [REST](rest.md) and [MCP](mcp.md#configuration).
 
-The server listens on every address of the container, so it serves only with sign-in. Without a
-token of yours, it makes the token `admin` at its first start, in the state directory
+The server listens on every address of the container, so the API needs sign-in. A few pages do not:
+the quick-start page at `/`, `/healthz`, `/readyz`, the OAuth discovery documents under
+`/.well-known/`, `/icon.png` with `branding.icon`, the
+[download links](delivery.md), the [viewer page](records.md#records-viewer) where it is on, and
+the [documentation](#docs) under `/docs/`. Without a
+token of yours, the server makes the token `admin` at its first start, in the state directory
 `/var/lib/pivotkit` ([made at the first start](tokens.md#first-start)).
 [Server in 5 minutes](../getting-started/server-in-5-minutes.md) walks through it:
 
@@ -280,6 +284,47 @@ to 25 seconds (`http.graceMs`). Give the container more time than that: `--stop-
 The image needs no init process such as tini (`--init`): the server runs its work in worker threads, not
 child processes, so there is nothing to reap, and as PID 1 it handles SIGTERM and SIGINT itself.
 
+## The documentation { #docs }
+
+The image holds this documentation site at its release's version and serves it at `/docs/`, so an
+installation without internet access has its documentation too. The pages answer without a token,
+like `/icon.png`, and load nothing from another origin. Every page and file has a
+Content-Security-Policy that allows only the server's own origin. The search runs in the browser.
+Clips answer byte ranges, so a browser can play and seek them.
+
+The image build installs the site generator's Python dependencies without hashes for now
+([#1514](https://github.com/eizedev/pivotkit/issues/1514)).
+
+The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
+the frames answer that the page is not found. Use pivotkit.eize.dev for those.
+
+`docs.serve` decides whether the server serves the pages:
+
+| `docs.serve` | What `/docs/` does |
+| --- | --- |
+| `"auto"` (default) | Serves the pages while `branding.name` is pivotkit's. With a name of your own, every path under `/docs` answers 404, since the pages name pivotkit |
+| `"on"` | Serves the pages with any name |
+| `"off"` | Every path under `/docs` answers 404 |
+
+To turn the pages off, add `docs.serve` to the `pivotkit.json` you mount at `/config/pivotkit.json`
+([Run it](#run)). There is no flag or variable for it. A file with only this key has no sources,
+since the built-in example applies only when `/config` is empty:
+
+```json
+{ "docs": { "serve": "off" } }
+```
+
+The `started` line says what the server does in `docs`: `served`, `off`, or `none` where the
+installation has no pages, such as one from npm. `check-config` says it under "Documentation".
+
+The server answers only the host names it knows. To open the pages by a LAN name or an IP address,
+add it to `http.allowHosts`.
+
+The help and error links follow `branding.docsUrl`, not `/docs/`. To send them to the pages in the
+image, set `branding.docsUrl` to your server's address followed by `/docs/`, such as
+`https://reports.example.com/docs/` ([documentation links](branding.md#docs)). Behind a reverse
+proxy, forward `/docs/` with the other paths ([the list](rest.md#running)).
+
 ## Behind a proxy, with OAuth { #oauth }
 
 Behind a proxy:
@@ -350,16 +395,19 @@ worker, Service, Ingress, NetworkPolicy and sign-in with an identity provider.
 
 ## Check the image { #verify }
 
-This repository's image workflow signs each release's image with cosign's keyless signing. Check the
-signature, then the attestations. The commands below use cosign 3 and Docker's buildx. Check their
-options against the current documentation of both tools:
+This repository's image workflow signs each release's image with cosign's keyless signing. Check
+the digest you run, since a tag can move between two commands: `docker buildx imagetools inspect
+ghcr.io/eizedev/pivotkit:<version>` prints it in its `Digest:` line. `cosign verify` checks the
+signature. The two `inspect` commands only print the provenance and the SBOM, they verify nothing.
+The commands use cosign 3 and Docker's buildx. Check their options against the current
+documentation of both tools:
 
 ```bash
-cosign verify ghcr.io/eizedev/pivotkit:<version> \
+cosign verify ghcr.io/eizedev/pivotkit@sha256:<digest> \
   --certificate-identity-regexp '^https://github\.com/eizedev/pivotkit/\.github/workflows/image\.yml@refs/tags/pivotkit-server@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-docker buildx imagetools inspect ghcr.io/eizedev/pivotkit:<version> --format '{{ json .Provenance }}'
-docker buildx imagetools inspect ghcr.io/eizedev/pivotkit:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/eizedev/pivotkit@sha256:<digest> --format '{{ json .Provenance }}'
+docker buildx imagetools inspect ghcr.io/eizedev/pivotkit@sha256:<digest> --format '{{ json .SBOM }}'
 ```
 
 The image workflow builds the image from the release's commit with `npm ci --omit=dev --ignore-scripts`
@@ -373,7 +421,9 @@ docker inspect --format '{{ json .Config.Labels }}' ghcr.io/eizedev/pivotkit:<ve
 ```
 
 Grype scans the published `latest` every week. A critical or high finding with a fix leads to a patch
-release ([SECURITY.md](https://github.com/eizedev/pivotkit/blob/main/SECURITY.md)).
+release ([SECURITY.md](https://github.com/eizedev/pivotkit/blob/main/SECURITY.md)). Older release
+images are not scanned, and the scan of a release tag does not stop its publishing. Where you pin a
+`<version>`, scan that image yourself.
 
 ## Without containers { #windows }
 

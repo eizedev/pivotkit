@@ -137,7 +137,9 @@ function assertPageCsp(csp, html) {
     const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
     assert.match(style, /prefers-color-scheme:dark/);
-    assert.match(String(csp), /^default-src 'none'; style-src '[^']+'; script-src '[^']+'; form-action 'self'; frame-ancestors 'none'$/);
+    assert.match(String(csp), /^default-src 'none'; style-src '[^']+'; script-src '[^']+'; img-src data:; form-action 'self'; frame-ancestors 'none'$/);
+    // a favicon the policy allows: without one, a browser asks for /favicon.ico and logs the refusal
+    assert.match(html, /<link rel="icon"[^>]* href="data:[^"]*">/);
     assert.ok(String(csp).includes(`style-src ${hash(style)};`), "the style's hash");
     if (script !== undefined) {
         assert.ok(String(csp).includes(`script-src ${hash(script)};`), "the script's hash");

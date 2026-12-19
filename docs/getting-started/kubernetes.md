@@ -327,7 +327,7 @@ These answer without a token:
 
 - the quick-start page at `/`. `http.page: false` turns it off. `http.page.url` sends it to
   your own page ([your own name and links](../reference/branding.md#page)).
-- `/icon.png`, with `branding.icon` set
+- `/icon.png` with `branding.icon` set, and the [documentation](../reference/container.md#docs) under `/docs/` where it is on
 - `/healthz` and `/readyz`
 - the [download links](../reference/delivery.md) under `/downloads/`. The link is the credential.
 - the [viewer page](../reference/records.md#records-viewer) under `/live/`, where it is on. It signs

@@ -12,7 +12,8 @@ holds and how to get the lines where you search them, [OpenTelemetry](#opentelem
 Whether a server is up and can take work is for `/healthz` and `/readyz`, not the log
 ([health checks](rest.md#running)). There is no metrics
 endpoint: count events from the log lines below. [Memory and workers](#sizing) says how much memory
-a container needs.
+a container needs. Outside the image, `--state-dir` keeps the token and keys the server makes
+([state directory](container.md#state-dir)).
 
 ## Settings { #settings }
 
@@ -114,7 +115,7 @@ Lines of calls, requests, downloads and refusals add:
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
 | `limit` | `request` | For `LIMIT_EXCEEDED` and `BUSY`: the setting the request ran into, or a word where none applies. The values are listed [below the table](#limits) |
 | `limit`, `size` | `refused` | Not the same values as on `request` lines. For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
-| `path` | `refused` | The route family that refused it (`/api/v1`, `/openapi.json`, `/mcp`, `/downloads`, `/live`), never the path the request asked for |
+| `path` | `refused` | The route family that refused it (`/api/v1`, `/openapi.json`, `/mcp`, `/downloads`, `/live`, `/docs`), never the path the request asked for |
 | `error`, `refusal`, `detail` | `refused` | For a request the MCP protocol layer refused: its error's class, the SDK's fixed name for the refusal (such as `name-header-mismatch`) and, only at `debug`, its message, which can quote the request's body |
 | `host`, `origin` | `refused` | For `reason` `host` or `origin`: the Host or Origin the request sent (at most 100 characters) |
 | `hint` | `refused` | For `reason` `host`: how to allow the name (`http.allowHosts`, `--allow-host` or `http.publicUrl`) |
@@ -239,7 +240,7 @@ of `auth.subjectClaim`.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `version`, `transport`, over HTTP `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, whether an output directory is set (`output`), `files` (only when pivotkit-mcp runs on its own: whether files by path are allowed), `logLevel`, `logFormat`, over HTTP `logAddress`, and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
+| `info` with `msg` `started` | The server listens: `version`, `transport`, over HTTP `url`, what it serves, the auth mode, `sources` (how many) and `sourceIds`, whether an output directory is set (`output`), `files` (only when pivotkit-mcp runs on its own: whether files by path are allowed), `logLevel`, `logFormat`, over HTTP `logAddress` and `docs` (the [documentation](container.md#docs) under `/docs/`: `served`, `off`, or `none` where the installation has no pages), and with static tokens their names (`tokens`), never a value. Ids and names at most 64 characters |
 | `info` with `msg` `stopped` | The HTTP server has stopped after the running requests finished or the grace time ended (`ms`). Written after SIGTERM or SIGINT, before the process ends |
 | `call` | An MCP tool call |
 | `request` | A REST request that reached an operation |

@@ -38,7 +38,7 @@ Node 24 or later. It brings [pivotkit-report](report.md), pivotkit-xlsx, ECharts
 
 ## Routes { #routes }
 
-Every route is under `/api/v1` and answers JSON. The [viewer page](records.md#records-viewer) under `/live/` is a page, no route. A `GET` route answers `HEAD` too, without the body.
+Every route is under `/api/v1` and answers JSON. The [viewer page](records.md#records-viewer) under `/live/` is a page, no route, and so is the documentation the [container image](container.md#docs) serves under `/docs/`. A `GET` route answers `HEAD` too, without the body.
 The routes are RPC-style (`POST /views/validate`), one per operation of the
 [operation table](report.md#operations), and the [rows route](records.md#records):
 
@@ -513,7 +513,7 @@ Its headers, besides [those of every answer](#headers):
 | --- | --- |
 | `Content-Type` | the format's: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `text/csv;charset=utf-8`, `application/json`, `text/html;charset=utf-8`, `image/svg+xml` |
 | `Content-Disposition` | `attachment; filename="..."; filename*=UTF-8''...` (the name without path or control characters, at most 80 characters) |
-| `Content-Security-Policy` | `sandbox; default-src 'none'` (an HTML or SVG report runs nothing when a browser opens it) |
+| `Content-Security-Policy` | a sandboxing [policy](../security.md#server-pages): an HTML or SVG report runs nothing when a browser opens it |
 
 A view with errors answers 422 `VIEW_HAS_ERRORS` with its `findings`.
 
@@ -737,7 +737,7 @@ breaking change of the operations' contracts, which is a breaking change for MCP
 
 | Command | What it does |
 | --- | --- |
-| `pivotkit-server serve [flags]` | HTTP on one port: `/api/v1`, `/openapi.json` at the root, and with pivotkit-mcp installed `/mcp` and its quick-start page. Always `/healthz` and `/readyz` |
+| `pivotkit-server serve [flags]` | HTTP on one port: `/api/v1`, `/openapi.json` at the root, and with pivotkit-mcp installed `/mcp` and its quick-start page. Always `/healthz` and `/readyz`; in the container image `/docs/` ([its documentation](container.md#docs)) |
 | `pivotkit-server check-config [flags]` | Whether `serve` would start and what it would expose, then exit. It shows the sources, each field's level and why, the fields the automatic values rule gives or would give `values`, delivery, auth, profiles and REST settings. Exit 1 when it finds a problem, whether or not the server would start with it ([reading it](#check-config)). A policy rule that names no column of the data is a warning (exit 0), with the name probably meant |
 | `pivotkit-server check-source <id> [--param name=value ...] [flags]` | Load an [HTTP source](sources.md#check-source) once as the server would. It shows each page's status, content type and size, the rows, the fields with their types (never a value), when the data is from, and what a caller would get when it fails. Exit 1 when it fails, 2 when the id names no HTTP source |
 | `pivotkit-server source-from-openapi <file or https URL> --operation <operationId or "GET /path"> [--id <id>] [--backend <name>]` | Propose an [HTTP source](sources.md#openapi) from one GET operation of an OpenAPI document (JSON). The block goes to stdout, what you must check and decide to stderr. The values you must fill in say `TODO`, and the server refuses them until you do. Exit 2 when the operation cannot be a source |
@@ -881,13 +881,13 @@ example in Task Manager, ends it at once.
 | `output.downloads` | on (plain links for open sources) | The server's own [download links](delivery.md): `enabled`, `expiresMinutes` (60), `bind` (`signIn`, `once`, `none`), `key`, `signIn` |
 | `output.upload` | none | [Upload to your store](delivery.md#upload): `url` or `presign`, `headers`, `link`, `linkOrigins`, `method`, `timeMs`, `maxBytes`, `keepLocal`, `bind`, `intranet` |
 | `rest.openapi` | `"auth"` | Who gets `/openapi.json`, at the server's root |
-| `branding.name`, `.docsUrl`, `.icon`, `.colors`, `.support` | pivotkit's | The name end users see, the base of the documentation links or `null` for none, an icon, the pages' accent colour and the viewer page's support link ([your own name, colours and links](branding.md)) |
+| `branding.name`, `.docsUrl`, `.icon`, `.colors`, `.support`; `docs.serve` | pivotkit's; `"auto"` | The name end users see, the base of the documentation links or `null` for none, an icon, the pages' accent colour and the viewer page's support link ([your own name, colours and links](branding.md)); whether `/docs/` serves the [container image](container.md#docs)'s documentation: `"auto"` while `branding.name` is pivotkit's, `"on"`, `"off"` |
 
 Behind a reverse proxy:
 
 - Forward `/api/v1/`, `/openapi.json`, `/.well-known/oauth-protected-resource/api/v1` and
   `/downloads/`. With MCP, also forward `/mcp`, `/.well-known/` and `/`.
-- With `branding.icon`, forward `/icon.png`. With `http.page.url`, forward `/`.
+- Forward `/icon.png` with `branding.icon`, `/` with `http.page.url`, and `/docs/` in the [image](container.md#docs).
 - Keep the `Host` header, or add the proxy's name to `http.allowHosts`.
 - Set `http.publicUrl` to the origin people open, such as `https://reports.example.com`.
 - `http.publicUrl` takes no path, user name, password, query or fragment. The server serves at the
@@ -904,7 +904,7 @@ Behind a reverse proxy:
 For nginx:
 
 ```nginx
-location ~ ^/(api/v1/|openapi\.json$|mcp$|\.well-known/|downloads/|healthz$|readyz$|icon\.png$|$) {
+location ~ ^/(api/v1/|openapi\.json$|mcp$|\.well-known/|downloads/|healthz$|readyz$|icon\.png$|docs/|docs$|$) {
     proxy_pass http://127.0.0.1:3333;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
