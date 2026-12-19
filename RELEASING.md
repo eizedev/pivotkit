@@ -230,9 +230,11 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
 `.github/workflows/image.yml` builds `ghcr.io/eizedev/pivotkit` on each `pivotkit-server@<version>` tag.
 
 - Its `publish` job waits for a reviewer of the environment `ghcr`. Approved, it pushes the image
-  to ghcr: `<version>` and `<major>.<minor>`, for example `0.2.0` and `0.2`. Its last step moves
-  `latest` to the signed image, only when the tag is the highest pivotkit-server release, not for a
-  patch of an older minor version.
+  to ghcr as `<version>`, for example `0.2.0`. Its last step moves `<major>.<minor>` (`0.2`) to the
+  signed image only when the tag is the highest release of that minor version, and `latest` only
+  when it is the highest pivotkit-server release. Both compare git tags, not published images: while
+  the highest tag's image is not published (waiting for approval, rejected, failed), a lower patch
+  does not move them. Publish the highest tag, or move the tag by hand.
 - Approve it after pivotkit-server and pivotkit-mcp are approved on npm. Else the image holds
   versions npm does not offer yet.
 - Approved, it waits for the green CI run of the tagged commit, as the release's `build` job does.
