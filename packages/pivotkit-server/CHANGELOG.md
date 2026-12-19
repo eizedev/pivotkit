@@ -15,20 +15,24 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   in the configuration file turns them off. Files stream from the disk and answer byte ranges, so
   the clips play and seek ([#1513](https://github.com/eizedev/pivotkit/issues/1513)). The `started`
   line says what the server does in `docs`, and `check-config` says it under "Documentation". The
-  image grows by about 43 MB ([#1477](https://github.com/eizedev/pivotkit/issues/1477)).
+  image grows by about 43 MB. To keep pages without sign-in off, set `docs.serve` to `off`
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#1477](https://github.com/eizedev/pivotkit/issues/1477)).
 
 ### Changed
 
 - The container image runs on distroless Node 24 on Debian 13 (was Debian 12), and builds on
-  `node:24-trixie-slim`. Its labels name the base image and its digest.
+  `node:24-trixie-slim`. Its labels name the base image and its digest. An image built `FROM` it
+  rebuilds what it copies for Debian 13 ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)).
 - The container image's `latest` tag moves only to the highest release. A patch of an older minor
   version keeps `latest` where it is, and an older patch tagged later keeps `<major>.<minor>` where
-  it is ([#1487](https://github.com/eizedev/pivotkit/issues/1487)).
+  it is ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - The container image is tested on arm64 before it is published. Pull requests that change it and
   a weekly run scan it for vulnerabilities ([#1488](https://github.com/eizedev/pivotkit/issues/1488)).
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version
-  that bundles pivotkit-react 0.18.1. With pivotkit-element 0.18.0, the viewer page still serves it,
-  and the start's log line and `check-config` say it is not tested with this pivotkit-server.
+  that bundles pivotkit-react 0.18.1. npm does not keep pivotkit-element 0.18.0 next to it: install
+  both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)).
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names every cause it has:
   another scheme such as `mailto:`, a user name or password, a query or fragment in `docsUrl`, or a
   space, quote, angle bracket, backslash or control character. Of the address it repeats only such

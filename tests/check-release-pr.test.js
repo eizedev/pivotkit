@@ -69,6 +69,25 @@ test("a release pull request that forgot a step fails, naming it", () => {
     ]);
 });
 
+test("a minor release of some packages names them and keeps the sections of the others", () => {
+    const repo = (server, page) => ({
+        "package.json": JSON.stringify({ workspaces: ["packages/pivotkit-react", "packages/pivotkit-server"] }),
+        "packages/pivotkit-react/package.json": JSON.stringify({ version: "0.18.1" }),
+        "packages/pivotkit-react/CHANGELOG.md": changelog([], "0.18.1", "0.18.0"),
+        "packages/pivotkit-server/package.json": JSON.stringify({ version: server }),
+        "packages/pivotkit-server/CHANGELOG.md": server === "0.11.2" ? changelog(["the image"], "0.11.2") : changelog([], "0.12.0", "0.11.2"),
+        [UPGRADING]: page
+    });
+    const react = "### From 0.18.0 to 0.18.1 { #from-0-18-0 }\n\n### From 0.17 to 0.18 { #from-0-17 }\n";
+    const before = repo("0.11.2", `# Upgrading\n\n### In the next release { #next }\n\n${react}\n### From 0.10 to 0.11 { #from-0-10 }\n`);
+    const named = "### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }\n\n";
+    assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}`), before), []);
+    // the server's minor release before left: named; pivotkit-react's sections are not
+    assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### From 0.10 to 0.11 { #from-0-10 }\n`), before), [
+        `${UPGRADING}: remove the section "From … to 0.11" of the minor release before; its breaks stay in the changelogs (RELEASING.md)`
+    ]);
+});
+
 test("a released section that still links upgrading/#next fails; one under [Unreleased] or an older section passes", () => {
     const next = "- a break ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next))";
     const released = (section, unreleased = "") => `# Changelog\n\n## [Unreleased]\n${unreleased}\n## [0.14.0] - 2026-12-08\n\n${section}\n\n## [0.13.0] - 2026-12-01\n\n${next}\n`;

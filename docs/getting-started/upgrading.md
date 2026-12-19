@@ -123,8 +123,8 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ### In the next release { #next }
 
-The container image of the next pivotkit-server release changes for its operators. The table lists
-the changes that need an action. The [changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md) lists the others.
+The next pivotkit-server release changes its container image and the pivotkit-element it takes.
+The table lists the changes that need an action. The [changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md) lists the others.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
@@ -132,6 +132,7 @@ the changes that need an action. The [changelog](https://github.com/eizedev/pivo
 | The image is about 43 MB larger (linux/amd64): it holds this documentation site | your registry, mirror or offline transfer has a size limit | allow for it |
 | The image serves this documentation at `/docs/`, without a token, while `branding.name` is pivotkit's ([#1477](https://github.com/eizedev/pivotkit/issues/1477)) | you do not want pages without sign-in on the server | add `"docs": { "serve": "off" }` to your configuration ([the documentation](../reference/container.md#docs)) |
 | The pages need their own path through a reverse proxy | you keep the pages on, and your proxy forwards a list of paths | add `/docs/` to it ([the list](../reference/rest.md#running)) |
+| pivotkit-server 0.12.0 takes pivotkit-element 0.18.1 for the [viewer page](../reference/records.md#records-viewer), so npm does not keep pivotkit-element 0.18.0 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.12.0 pivotkit-element@0.18.1` |
 | `latest` moves only to the highest release, and `<major>.<minor>` only to the highest release of that minor version ([#1487](https://github.com/eizedev/pivotkit/issues/1487)) | you pull `latest` or `<major>.<minor>` and expect every release there | pull the exact `<version>` |
 
 ### From 0.18.0 to 0.18.1 { #from-0-18-0 }
