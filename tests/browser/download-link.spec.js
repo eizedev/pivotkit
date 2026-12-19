@@ -19,12 +19,6 @@ test.afterAll(removeTempDirs);
 
 /** What a browser logs for a page the server answers with an error on purpose (a used or unknown link, a refused sign-in). */
 const REFUSED_PAGE = /^Failed to load resource: the server responded with a status of 40[049] \(.+\)$/;
-/**
- * Firefox's own request for /favicon.ico, which the pages' policy (default-src 'none') refuses: the
- * browser's, logged from its FaviconLoader, not the page's.
- */
-const FAVICON = /^\[JavaScript Error: "Content-Security-Policy: .+\/favicon\.ico .+" \{file: "resource:\/\/\/modules\/FaviconLoader\.sys\.mjs"/;
-test.use({ ignoreConsole: [FAVICON] });
 
 const SALES = "Region,Customer,Sales\nNorth,Alice Example,10\nSouth,Bob Example,20\n";
 
@@ -73,7 +67,7 @@ test("a one-time link: the page's Download button saves the file once; the link 
         const other = await browser.newContext();
         try {
             const second = await other.newPage();
-            const problems = watchConsole(second, { ignore: [REFUSED_PAGE, FAVICON] });
+            const problems = watchConsole(second, { ignore: [REFUSED_PAGE] });
             const opened = await second.goto(output.url);
             expect(opened?.status()).toBe(409);
             await expect(second).toHaveTitle("Link already used - pivotkit report");
@@ -110,7 +104,7 @@ test("the pages, light and dark, wide and at 390 px: details of the file, contra
                 const context = await browser.newContext({ colorScheme, viewport: { width, height: 844 } });
                 try {
                     const page = await context.newPage();
-                    const problems = watchConsole(page, { ignore: [REFUSED_PAGE, FAVICON] });
+                    const problems = watchConsole(page, { ignore: [REFUSED_PAGE] });
                     for (const [name, url] of Object.entries(pages)) {
                         await page.goto(url);
                         const where = `${name}, ${colorScheme}, ${width} px`;
@@ -173,7 +167,7 @@ test("the operator's colours: the download page's button and the MCP page's link
             const context = await browser.newContext({ colorScheme });
             try {
                 const page = await context.newPage();
-                const problems = watchConsole(page, { ignore: [REFUSED_PAGE, FAVICON] });
+                const problems = watchConsole(page, { ignore: [REFUSED_PAGE] });
                 await page.goto(output.url);
                 const button = page.getByRole("button", { name: "Download" });
                 await expect(button).toHaveCSS("background-color", rgb(accent));

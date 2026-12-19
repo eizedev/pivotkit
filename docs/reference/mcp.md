@@ -591,8 +591,7 @@ Without authentication, the server answers:
 
 The page lists source ids only when `http.page.sources` is true (default only with auth `none`), and
 only sources without scopes. It never lists paths, fields or data. It loads nothing from elsewhere
-and has no script (`Content-Security-Policy: default-src 'none'`, its own style allowed by its hash).
-With `branding.icon`, the policy also allows the icon as a `data:` image.
+and has no script ([its Content-Security-Policy](../security.md#server-pages)).
 
 The server listens on 127.0.0.1 unless `--host` says otherwise. It refuses another address without
 authentication unless `--allow-unauthenticated` says the network is trusted. There are no sessions:

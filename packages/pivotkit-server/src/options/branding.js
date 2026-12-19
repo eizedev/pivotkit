@@ -57,28 +57,83 @@ const colorProblems = (value) => (typeof value === "string" && COLOR.test(value)
 const SCHEME_COLORS = { object: { accent: { custom: colorProblems }, accentText: { custom: colorProblems } } };
 
 /**
+ * Characters never in an address the server writes into a header or a link as it is, each with the
+ * words that name it in a refusal.
+ * @type {[RegExp, string][]}
+ */
+const NOT_IN_ADDRESS = [
+    [/[\s\p{Cc}]/u, "a space or a control character"],
+    [/["']/, "a quote"],
+    [/[<>]/, "an angle bracket"],
+    [/\\/, "a backslash"]
+];
+
+/**
+ * Schemes a refusal may name. Any other text before a ":" is not named: without "//" it may be a
+ * user name ("desk:secret@host") or a host ("host:8080"), and a refusal never repeats those.
+ */
+const NAMED_SCHEMES = new Set(["data", "file", "ftp", "javascript", "mailto", "ws", "wss"]);
+
+/**
+ * The causes of an http: or https: address, read by the URL parser (with or without "//", as before).
+ * @param {string} value
+ * @param {boolean} base  also without query and fragment
+ * @param {string[]} causes  those found so far (characters), added to
+ */
+function webCauses(value, base, causes) {
+    let url = null;
+    try {
+        url = new URL(value);
+    } catch {
+        if (!causes.length) {
+            causes.push("is not a valid address");
+        }
+    }
+    if (url?.username || url?.password) {
+        causes.push("has a user name or password");
+    }
+    if (base && (url?.search || url?.hash || value.includes("?") || value.includes("#"))) {
+        causes.push("has a query or fragment");
+    }
+}
+
+/**
+ * The causes of any other address, whose message already says it is not http:// or https://: a
+ * known scheme by name, and a user name before an "@", never the text itself.
+ * @param {string} value
+ * @param {string[]} causes  added to
+ */
+function otherCauses(value, causes) {
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1].toLowerCase() ?? "";
+    if (NAMED_SCHEMES.has(scheme)) {
+        causes.push(`has the scheme ${scheme}:`);
+    }
+    if (scheme !== "mailto" && /^(?:[a-z][a-z0-9+.-]*:\/\/)?[^/?#]*@/i.test(value)) {
+        causes.push("has a user name or password");
+    }
+}
+
+/**
  * What is wrong with an address a browser or a client is sent to: absolute, http:// or https://,
- * no user name or password; `base` also without query and fragment (paths are added to it).
+ * no user name or password; `base` also without query and fragment (paths are added to it). The one
+ * problem names every cause it finds, so an operator sees what to change. Of the address it repeats
+ * only a named scheme: the address may hold a user name and password.
  * @param {unknown} value
  * @param {{ base?: boolean }} [how]
  */
 function addressProblems(value, { base = false } = {}) {
     const words = base ? "an http:// or https:// address without query or fragment, or null for no documentation links" : "an absolute http:// or https:// address";
-    // spaces, quotes, angle brackets and control characters: never in an address the server writes
-    // into a header or a link as it is
-    if (typeof value !== "string" || /[\s"'<>\\\p{Cc}]/u.test(value)) {
+    if (typeof value !== "string") {
         return [`must be ${words}`];
     }
-    let url;
-    try {
-        url = new URL(value);
-    } catch {
-        return [`must be ${words}`];
+    const causes = NOT_IN_ADDRESS.filter(([chars]) => chars.test(value)).map(([, what]) => `has ${what}`);
+    const web = /^https?:/i.test(value);
+    if (web) {
+        webCauses(value, base, causes);
+    } else {
+        otherCauses(value, causes);
     }
-    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password || (base && (url.search || url.hash || value.includes("?") || value.includes("#")))) {
-        return [`must be ${words}`];
-    }
-    return [];
+    return web && !causes.length ? [] : [[`must be ${words}`, ...causes.map((cause) => `it ${cause}`)].join("; ")];
 }
 
 /**

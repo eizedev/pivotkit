@@ -575,9 +575,9 @@ and the sign-in above hold for it too. What differs:
     ([profiles](reference/rest.md#profiles)).
 
 - **Downloads** (`POST /api/v1/views/render/file`) need a policy with `results: true`, whatever
-  fields the view uses. The file comes as an attachment with
-  `Content-Security-Policy: sandbox; default-src 'none'`, so an HTML or SVG report runs nothing
-  when a browser opens it ([downloads](reference/rest.md#downloads)).
+  fields the view uses. The file comes as an attachment with a sandboxing
+  [Content-Security-Policy](#server-pages), so an HTML or SVG report runs nothing when a browser
+  opens it ([downloads](reference/rest.md#downloads)).
 - **Data in the request** ([details](reference/rest.md#data)) is off unless a profile has
   `data: true`.
     - No exposure policy applies to it, and it is never cached.
@@ -761,8 +761,8 @@ it ends. What it means for an operator:
 The [viewer page](reference/records.md#records-viewer) is a page of the server's own origin. It
 holds a browser token, so what may run in it matters:
 
-- Its `Content-Security-Policy` header is the [policy below](#content-security-policy) with
-  `frame-ancestors 'none'`: only the server's own files, no inline script or style, no frames.
+- Its `Content-Security-Policy` header ([the server's pages](#server-pages)) allows only the
+  server's own files: no inline script or style, no frames.
 - It escapes every stored text: `branding.name`, `branding.support` and a source's title. Its data
   is a JSON block with `<`, `>` and `&` escaped. Tests run with stored texts that try to break out.
 - It serves only its own script, style and colours and pivotkit-element's built files, from a list
@@ -860,6 +860,27 @@ Which Safari releases behave like which build was not measured.
 
 A policy whose `worker-src` does not allow the worker's origin makes the report read on the page
 instead. The browser logs the refusal.
+
+### The server's own pages { #server-pages }
+
+pivotkit-server and pivotkit-mcp send each page and report file they serve with a
+`Content-Security-Policy` header. This table is the one place that lists them. `/icon.png` is an
+image and carries none. No page allows inline script or style without its hash
+([record 0027](decisions/0027-the-operators-colours-and-support-line-on-the-servers-pages.md)).
+
+| Page | Its policy |
+| --- | --- |
+| The [viewer page](#viewer-page), `/live/<source>` | `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+| The [download pages](reference/delivery.md) | `default-src 'none'; style-src <hash>; script-src <hash>; img-src data:; form-action 'self'; frame-ancestors 'none'` |
+| A report file, from a download link or the [REST service](reference/rest.md#downloads) | `sandbox; default-src 'none'` |
+| The [MCP page](reference/mcp.md#http) at `/` | `default-src 'none'; style-src <hash>; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
+
+- `<hash>` is the hash of the page's own style or script. The style holds the operator's
+  [colours](reference/branding.md#colors), so its hash follows the configuration.
+- The download and MCP pages allow `img-src data:` for their favicon: the operator's
+  [icon](reference/branding.md#icon) or an empty image. Without a favicon, Firefox asks for
+  `/favicon.ico`, which `default-src 'none'` refuses with an error in its console
+  ([record 0028](decisions/0028-the-download-and-mcp-pages-allow-a-data-favicon.md)).
 
 ## Loading from another origin
 

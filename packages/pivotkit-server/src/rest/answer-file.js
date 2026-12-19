@@ -8,6 +8,7 @@ import { RENDER_FORMATS } from "pivotkit-report";
 import { renderFile } from "../present.js";
 import { callerFields } from "../log.js";
 import { SAFE_HEADERS } from "./problem.js";
+import { FILE_CSP } from "../downloads/files.js";
 
 /** The direction controls a name could hide its real extension with ("gnp.exe" shown as "exe.png"). */
 const BIDI = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
@@ -46,6 +47,6 @@ export async function answerFile(context, input, caller, { signal, upload, entry
     context.log.download({ operation, ...callerFields(caller), requestId: entry.requestId, source: entry.source, format: result.format, bytes: file.bytes.length, status: 200 });
     return new Response(/** @type {any} */ (file.bytes), {
         status: 200,
-        headers: { ...SAFE_HEADERS, "content-type": format.mediaType, "content-disposition": disposition(name), "content-security-policy": "sandbox; default-src 'none'", "content-length": String(file.bytes.length) }
+        headers: { ...SAFE_HEADERS, "content-type": format.mediaType, "content-disposition": disposition(name), "content-security-policy": FILE_CSP, "content-length": String(file.bytes.length) }
     });
 }

@@ -108,8 +108,8 @@ These still name pivotkit.eize.dev, since they name the format or the program:
 file, another format or a larger file stops the start.
 
 - MCP clients get it in `serverInfo.icons` as a `data:` address, with its size.
-- The MCP page and the download pages show it as their favicon. Their Content-Security-Policy then
-  allows `data:` images.
+- The MCP page and the download pages show it as their favicon
+  ([their policies](../security.md#server-pages)).
 - `/icon.png` serves it without sign-in. Without `branding.icon`, `/icon.png` is not found.
 
 ## Colours { #colors }
@@ -126,9 +126,9 @@ out keeps pivotkit's blue.
 
 - Only the accent changes. The report's zone, chart and warning colours stay, and so do the pages'
   backgrounds and fonts.
-- No page's Content-Security-Policy is loosened. The viewer page loads the colours as a file of its
-  own, `/live/_/brand.css`. The download and MCP pages carry them in their style, which the policy
-  allows by its hash.
+- The colours loosen no page's Content-Security-Policy. The viewer page loads the colours as a
+  file of its own, `/live/_/brand.css`. The download and MCP pages carry them in their style, which
+  the policy allows by its hash.
 - `check-config` warns when `accentText` on `accent` is below 4.5:1. So it does for `accent` on the
   page, or on the light tint the report mixes from it for a chosen tab or a badge. The server starts
   anyway, and its log says the same once.

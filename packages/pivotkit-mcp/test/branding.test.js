@@ -102,6 +102,14 @@ test("the page escapes the icon's address like every other value", async () => {
     assert.ok(!page.includes("<script>"));
 });
 
+test("the page without branding.icon: an empty data: favicon its policy allows, so no browser asks for /favicon.ico", async () => {
+    const { quickStartPage, pageCsp } = await import("../src/page.js");
+    const branding = /** @type {any} */ ({ name: "pivotkit", slug: "pivotkit", docs: null, icon: null, colors: null });
+    const page = quickStartPage({ endpoint: "http://127.0.0.1:3333/mcp", version: "0.0.0", auth: "none", issuer: null, sources: null, branding });
+    assert.ok(page.includes('<link rel="icon" href="data:,">'), page.slice(0, 400));
+    assert.match(pageCsp(branding), /; img-src data:;/);
+});
+
 test("the page's style is allowed by its hash, no inline style else; the operator's colours colour its links, the endpoint and the focus ring", async () => {
     const sha = (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
     const colors = { light: { accent: "#0b6e4f", accentText: "#ffffff" }, dark: { accent: "#5fd6ac", accentText: "#0d1117" } };

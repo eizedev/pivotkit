@@ -36,6 +36,13 @@ export const ICON_MAX_BYTES = 64 * 1024;
 /** The route of the icon. */
 export const ICON_PATH = "/icon.png";
 
+/**
+ * The favicon of a page without the operator's icon: an empty data: image. Without any favicon a
+ * browser asks for /favicon.ico, which the download and MCP pages' policy (default-src 'none')
+ * refuses with an error in its console; their policy allows data: images for this.
+ */
+export const EMPTY_ICON_LINK = '<link rel="icon" href="data:,">';
+
 /** The first eight bytes of every PNG file. */
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -104,23 +111,25 @@ export async function iconOf(options) {
     if (given === undefined) {
         return null;
     }
+    // the resolved path, as check-config's source lines print it: a relative name says nothing of
+    // where the server looked
     const path = pathOf(options, given);
     const info = await stat(path).catch((e) => e);
     if (info instanceof Error) {
-        throw new ConfigError(`branding.icon: ${/** @type {any} */ (info).code === "ENOENT" ? "not found" : "cannot be read"} (${given})`);
+        throw new ConfigError(`branding.icon: ${/** @type {any} */ (info).code === "ENOENT" ? "not found" : "cannot be read"} (${path})`);
     }
     if (!info.isFile()) {
-        throw new ConfigError(`branding.icon: not a file (${given})`);
+        throw new ConfigError(`branding.icon: not a file (${path})`);
     }
     if (info.size > ICON_MAX_BYTES) {
-        throw new ConfigError(`branding.icon: ${info.size} bytes, more than the ${ICON_MAX_BYTES / 1024} KiB an icon may have (${given})`);
+        throw new ConfigError(`branding.icon: ${info.size} bytes, more than the ${ICON_MAX_BYTES / 1024} KiB an icon may have (${path})`);
     }
     const bytes = await readFile(path).catch(() => {
-        throw new ConfigError(`branding.icon: cannot be read (${given})`);
+        throw new ConfigError(`branding.icon: cannot be read (${path})`);
     });
     const png = pngOf(bytes);
     if ("problem" in png) {
-        throw new ConfigError(`branding.icon: ${png.problem} (${given})`);
+        throw new ConfigError(`branding.icon: ${png.problem} (${path})`);
     }
     return { bytes, src: `data:image/png;base64,${bytes.toString("base64")}`, width: png.width, height: png.height, path };
 }
