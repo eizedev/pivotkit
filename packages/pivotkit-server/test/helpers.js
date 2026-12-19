@@ -67,6 +67,44 @@ export const runBinAsync = (args, options) =>
         child.on("close", (status) => resolve({ status, stdout, stderr }));
     });
 
+/**
+ * `pivotkit-server serve` as an operator starts it, in a process of its own (runBin's environment
+ * and `node` flags), until its `started` line. `stderr()` is what it wrote so far; `jsonLines()` its
+ * complete JSON lines (a piece can end in the middle of a line, and a line may be no JSON, such as a
+ * Node warning). The caller stops `child`.
+ * @param {string[]} args  serve's arguments after "serve"
+ * @param {{ env?: Record<string, string>, cwd?: string, node?: string[] }} [options]
+ */
+export async function startServe(args, options) {
+    // no time limit of the process: a server runs until the test stops it
+    const [file, argv, spawnOptions] = binProcess(["serve", ...args], options);
+    // stdout unread would fill its pipe and stop the server; the log is on stderr
+    const child = spawn(file, argv, { ...spawnOptions, timeout: undefined, stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.setEncoding("utf8").on("data", (c) => (stderr += c));
+    const jsonLines = () => stderr.split("\n").slice(0, -1).filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+    try {
+        const started = await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error(`not started: ${stderr}`)), 20_000);
+            child.once("exit", (code) => {
+                clearTimeout(timer);
+                reject(new Error(`ended with ${code} before it started: ${stderr}`));
+            });
+            child.stderr.on("data", () => {
+                const line = jsonLines().find((l) => l.message === "started");
+                if (line) {
+                    clearTimeout(timer);
+                    resolve(line);
+                }
+            });
+        });
+        return { child, started, stderr: () => stderr, jsonLines };
+    } catch (e) {
+        child.kill("SIGKILL");
+        throw e;
+    }
+}
+
 /** Orders of a made-up shop: a personal field (Customer), dates over two years, a one-letter field. */
 export const SALES_CSV = ["Region,Product,Customer,Sales,OrderDate,Q", "North,A,Alice Example,10,2025-11-05,1", "South,B,Bob Example,20,2026-09-01,2", "North,B,Carol Example,5,2026-10-01,3", "West,A,Dan Example,7,2026-10-20,1", ",A,Eve Example,3,2024-12-31,2"].join("\n") + "\n";
 
