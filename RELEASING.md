@@ -72,11 +72,13 @@ on npm, since each `build` job waits for the packages it depends on.
     release stay until the next minor release.
   - When not all packages move, the heading names those that do: "pivotkit-server and pivotkit-mcp:
     from 0.11 to 0.12". Remove only the sections of the packages that move: a minor release of
-    pivotkit-server keeps the sections of pivotkit-react and pivotkit-element. The check reads a
-    section's packages from its heading; a heading without names counts for every package whose
-    minor release before it leads to ([record 0031](docs/decisions/0031-a-release-of-some-packages-keeps-the-others-sections.md)).
-  - The anchor names the version it starts from, also with names: "From 0.13 to 0.14" is
-    `{ #from-0-13 }`, "From 0.13.0 to 0.13.1" is `{ #from-0-13-0 }`.
+    pivotkit-server keeps the sections of pivotkit-react and pivotkit-element. Packages on different
+    version lines get a section each. The check reads a section's packages from its heading.
+    A heading without names counts for every package whose minor release before it leads to
+    ([record 0031](docs/decisions/0031-a-release-of-some-packages-keeps-the-others-sections.md)).
+  - The anchor names the version it starts from: "From 0.13 to 0.14" is `{ #from-0-13 }`,
+    "From 0.13.0 to 0.13.1" is `{ #from-0-13-0 }`. When two sections start at the same version, the
+    second one's anchor begins with its first package: `{ #pivotkit-react-from-0-13 }`.
   - Point the changelogs' `upgrading/#next` links in the released sections at that anchor.
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.

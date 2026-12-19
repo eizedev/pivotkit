@@ -104,24 +104,26 @@ function upgradingProblems(page, released, packages) {
     const targets = sections.map((s) => s.target);
     const [newest] = targets;
     // "0.13" names the minor release 0.13.0, "0.13.1" a patch release
-    const names = (target) => versions.some((version) => version === (target.split(".").length === 3 ? target : `${target}.0`));
+    const leadsTo = (target, version) => version === (target.split(".").length === 3 ? target : `${target}.0`);
+    const names = (target) => versions.some((version) => leadsTo(target, version));
     if (!newest || !names(newest)) {
         problems.push(`${UPGRADING}: the newest section "From … to ${newest ?? "…"}" names no version this pull request releases (${[...new Set(versions)].join(", ")})`);
         return problems;
     }
-    if (released.size < packages && [...released.keys()].some((name) => !sections[0].names.includes(name))) {
-        problems.push(`${UPGRADING}: not all packages move: name those that do in the newest section, as "${[...released.keys()].join(" and ")}: from …" (RELEASING.md)`);
+    // when not all packages move, each released package is named by a section that leads to its new
+    // version; packages on different version lines get a section each
+    const unnamed = released.size < packages ? [...released].filter(([name, r]) => !sections.some((s) => s.names.includes(name) && leadsTo(s.target, r.version))).map(([name, r]) => `${name} ${r.version}`) : [];
+    if (unnamed.length > 0) {
+        problems.push(`${UPGRADING}: not all packages move: name ${unnamed.join(", ")} in the heading of the section that leads to it, as "pivotkit-server and pivotkit-mcp: from …" (RELEASING.md)`);
     }
-    if (newest.split(".").length === 2) {
-        // the packages that move to a new minor lose the sections of their minor release before;
-        // those of packages that stay, such as pivotkit-react's beside a pivotkit-server release, stay.
-        // A heading that names packages belongs to them; one without names to every package whose
-        // minor release before it leads to.
-        const moving = [...released].filter(([, r]) => minorOf(r.old) !== minorOf(r.version));
-        const before = (section) => moving.some(([name, r]) => minorOf(r.old) === minorOf(section.target) && (section.names.length === 0 || section.names.includes(name)));
-        for (const { target } of sections.slice(1).filter(before)) {
-            problems.push(`${UPGRADING}: remove the section "From … to ${target}" of the minor release before; its breaks stay in the changelogs (RELEASING.md)`);
-        }
+    // the packages that move to a new minor lose the sections of their minor release before;
+    // those of packages that stay, such as pivotkit-react's beside a pivotkit-server release, stay.
+    // A heading that names packages belongs to them; one without names to every package whose
+    // minor release before it leads to.
+    const moving = [...released].filter(([, r]) => minorOf(r.old) !== minorOf(r.version));
+    const before = (section) => moving.some(([name, r]) => minorOf(r.old) === minorOf(section.target) && (section.names.length === 0 || section.names.includes(name)));
+    for (const { target } of sections.filter(before)) {
+        problems.push(`${UPGRADING}: remove the section "From … to ${target}" of the minor release before; its breaks stay in the changelogs (RELEASING.md)`);
     }
     return problems;
 }
