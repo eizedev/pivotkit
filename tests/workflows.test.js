@@ -502,19 +502,20 @@ test("the image workflow pushes only behind the ghcr environment", () => {
     assert.equal(image.permissions?.packages, undefined, "packages: write is granted to every job");
 });
 
-// latest names the highest pivotkit-server release only (#1487): a patch of an older minor version
-// keeps its <version> and <major>.<minor> and leaves latest where it is. The publish job's last step
+// latest names the highest pivotkit-server release only (#1487), <major>.<minor> the highest release of
+// that minor version: a patch of an older minor version leaves latest where it is, and an older patch
+// tagged later leaves <major>.<minor> where it is. The publish job's last step
 // runs here in a repository with real tags and a stand-in docker that records what it is asked;
 // the base step runs on this repository's Dockerfile, whose runtime base the labels name
-test("the image moves latest only for the highest release and labels its base", () => {
+test("the image moves <major>.<minor> and latest only for the highest release of each and labels its base", () => {
     const job = jobOf("image.yml", "publish");
     const at = (id) => job.steps.findIndex((s) => s.id === id);
     const meta = job.steps[at("meta")];
     assert.ok(at("base") < at("meta"), "the labels need the base");
-    assert.equal(at("latest"), job.steps.length - 1, "latest moves last, after the push and the signature");
-    assert.ok(commandsOf(job.steps[at("latest") - 1]).some((line) => line.startsWith("cosign sign")), "latest moves right after the signature");
+    assert.equal(at("moving"), job.steps.length - 1, "the moving tags move last, after the push and the signature");
+    assert.ok(commandsOf(job.steps[at("moving") - 1]).some((line) => line.startsWith("cosign sign")), "they move right after the signature");
     assert.equal(meta.with.flavor, "latest=false", "metadata-action would add latest to every release");
-    assert.doesNotMatch(meta.with.tags, /latest/);
+    assert.deepEqual(meta.with.tags.trim().split("\n"), ["type=match,pattern=^pivotkit-server@(\\d+\\.\\d+\\.\\d+)$,group=1"], "metadata-action pushes <version> only: it would move <major>.<minor> for every release");
     assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.name=\$\{\{ steps\.base\.outputs\.name \}\}$/m);
     assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.digest=\$\{\{ steps\.base\.outputs\.digest \}\}$/m);
     const repo = tempDir("image-latest");
@@ -531,7 +532,7 @@ test("the image moves latest only for the highest release and labels its base", 
     git("commit", "--quiet", "-m", "base");
     git("remote", "add", "origin", repo);
     // the tags in the order of their versions, not of their making
-    for (const tag of ["pivotkit-server@0.9.0", "pivotkit-server@0.10.0", "pivotkit-server@0.10.1", "pivotkit-server@0.9.1", "pivotkit-server@0.11.0-rc.1", "pivotkit-mcp@9.0.0"]) git("tag", tag);
+    for (const tag of ["pivotkit-server@0.1.5", "pivotkit-server@0.9.0", "pivotkit-server@0.10.0", "pivotkit-server@0.10.1", "pivotkit-server@0.9.1", "pivotkit-server@0.11.0-rc.1", "pivotkit-mcp@9.0.0"]) git("tag", tag);
     const run = (step, env) => {
         const output = join(repo, "output");
         const log = join(repo, "docker.log");
@@ -541,10 +542,23 @@ test("the image moves latest only for the highest release and labels its base", 
         assert.equal(out.status, 0, out.stderr);
         return { outputs: Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").filter(Boolean).map((line) => line.split(/=(.*)/s).slice(0, 2))), docker: readFileSync(log, "utf8").trim() };
     };
-    const latest = (TAG) => run(job.steps[at("latest")], { TAG, DIGEST: "sha256:" + "a".repeat(64) }).docker;
-    assert.equal(latest("pivotkit-server@0.10.1"), `buildx imagetools create --tag ghcr.io/eizedev/pivotkit:latest ghcr.io/eizedev/pivotkit@sha256:${"a".repeat(64)}`, "the highest release");
-    assert.equal(latest("pivotkit-server@0.9.1"), "", "a patch of an older minor version");
-    assert.equal(latest("pivotkit-server@0.10.0"), "", "a release with a higher patch");
+    const moved = (TAG) => run(job.steps[at("moving")], { TAG, DIGEST: "sha256:" + "a".repeat(64) }).docker.split("\n").filter(Boolean).map((line) => line.split(" ")[4]);
+    assert.deepEqual(moved("pivotkit-server@0.10.1"), ["ghcr.io/eizedev/pivotkit:0.10", "ghcr.io/eizedev/pivotkit:latest"], "the highest release");
+    assert.deepEqual(moved("pivotkit-server@0.9.1"), ["ghcr.io/eizedev/pivotkit:0.9"], "the highest patch of an older minor version");
+    assert.deepEqual(moved("pivotkit-server@0.10.0"), [], "a release with a higher patch, tagged later");
+    assert.deepEqual(moved("pivotkit-server@0.9.0"), [], "an older patch of an older minor version");
+    assert.deepEqual(moved("pivotkit-server@0.1.5"), ["ghcr.io/eizedev/pivotkit:0.1"], "0.1 is its own minor version, not a prefix of 0.10");
+    // "not published" only on the registry's answer that the tag has no manifest; any other answer stops the job
+    const unpublished = job.steps.find((s) => s.name === "The version is not published yet");
+    const inspect = (answer, status) => {
+        writeFileSync(join(repo, "bin", "docker"), `#!/bin/sh\necho '${answer}' >&2\nexit ${status}\n`, { mode: 0o755 });
+        return spawnSync("bash", ["-e", "-c", unpublished.run], { cwd: repo, encoding: "utf8", env: { PATH: `${join(repo, "bin")}:${process.env.PATH}`, IMAGE: "ghcr.io/eizedev/pivotkit", TAG: "pivotkit-server@0.10.2" } }).status;
+    };
+    assert.equal(inspect("ERROR: ghcr.io/eizedev/pivotkit:0.10.2: not found", 1), 0, "buildx: not found");
+    assert.equal(inspect("ERROR: failed to resolve: manifest unknown", 1), 0, "manifest unknown");
+    assert.equal(inspect("Name: ghcr.io/eizedev/pivotkit:0.10.2", 0), 1, "the version exists");
+    assert.equal(inspect("ERROR: denied: permission_denied: the token was not found", 1), 1, "another failure that says not found");
+    assert.equal(inspect("ERROR: dial tcp: lookup ghcr.io: no such host", 1), 1, "the registry did not answer");
     const runtime = /^FROM (\S+)@(sha256:[0-9a-f]{64})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8").split(/^(?=FROM )/m).pop());
     assert.ok(runtime, "the Dockerfile's last stage names its base by digest");
     assert.deepEqual(run(job.steps[at("base")], {}).outputs, { name: runtime[1], digest: runtime[2] });
@@ -661,4 +675,25 @@ test("the release pull request check runs on every pull request, reads only, and
     const checkout = job.steps.find((step) => String(step.uses).startsWith("actions/checkout@"));
     assert.deepEqual(checkout.with, { "persist-credentials": false, "fetch-depth": 2 });
     assert.ok(stepRunning(job.steps, "node scripts/check-release-pr.js") !== -1, "no step runs scripts/check-release-pr.js");
+});
+
+// the image's docs stage builds the site with the Zensical and stylesheet of the commit of eizedev/brand
+// the public site is built with, so both show the same pages
+test("the image's docs stage pins the brand commit docs.yml builds the site with", () => {
+    const uses = Object.values(workflow("docs.yml").jobs).flatMap((job) => job.steps ?? []).map((step) => step.uses ?? "");
+    const site = uses.map((u) => /^eizedev\/brand\/docs-site@([0-9a-f]{40})$/.exec(u)?.[1]).filter(Boolean);
+    assert.equal(site.length, 1, "docs.yml builds the site with eizedev/brand/docs-site once, pinned by commit");
+    const dockerfile = readFileSync(new URL("docker/Dockerfile", root), "utf8");
+    const pinned = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(dockerfile);
+    assert.ok(pinned, "the Dockerfile's docs stage pins BRAND_COMMIT by its full commit");
+    // Dependabot raises the docs.yml pin only: the message is the whole change it leaves to do
+    const fetched = (file) => `https://raw.githubusercontent.com/eizedev/brand/${site[0]}/docs-site/${file}`;
+    assert.equal(
+        pinned[1],
+        site[0],
+        `docs.yml builds the public site from eizedev/brand ${site[0]}, the image's docs stage from ${pinned[1]}. In docker/Dockerfile, set ARG BRAND_COMMIT=${site[0]} and the --checksum=sha256:... of its two ADD lines to the output of: curl -fsSL ${fetched("requirements.txt")} | sha256sum, and: curl -fsSL ${fetched("site.css")} | sha256sum`
+    );
+    for (const file of ["requirements.txt", "site.css"]) {
+        assert.match(dockerfile, new RegExp(`^ADD --checksum=sha256:[0-9a-f]{64} https://raw\\.githubusercontent\\.com/eizedev/brand/\\$\\{BRAND_COMMIT\\}/docs-site/${file.replace(".", "\\.")} `, "m"), `the docs stage fetches ${file} with its checksum`);
+    }
 });

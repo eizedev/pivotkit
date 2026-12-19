@@ -1,9 +1,9 @@
 /*
  * `pivotkit-server serve`: one HTTP server on one port for the REST service (/api/v1,
  * /openapi.json) and, when pivotkit-mcp is installed and enabled, the MCP endpoint (/mcp, its
- * quick-start page at /), the server's own download links (/downloads, downloads.js), with /healthz
- * (the process answers) and /readyz (it can take work: the issuer loaded, workers up, the output
- * directory writable).
+ * quick-start page at /), the server's own download links (/downloads, downloads.js), the
+ * documentation the container image brings (/docs, docs.js), with /healthz (the process answers)
+ * and /readyz (it can take work: the issuer loaded, workers up, the output directory writable).
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -20,6 +20,7 @@ import { bodyBytesOf } from "./limits.js";
 import { DOWNLOAD_BODY_BYTES, createDownloadHandler } from "./downloads.js";
 import { createRestHandler } from "./rest/handler.js";
 import { createViewerHandler } from "./viewer.js";
+import { createDocsHandler, docsState, readDocsSite } from "./docs.js";
 import { bytesText } from "./text.js";
 import { problemsFor } from "./rest/problem.js";
 import { brandingAnswer, docsOf } from "./branding.js";
@@ -221,8 +222,9 @@ function healthRoute(context, hosts, hostProblem) {
 /**
  * The combined fetch handler of a set of options: REST and, if enabled, MCP over one context.
  * @param {import("./config.js").ServerOptions} options
- * @param {{ env: Record<string, string | undefined>, stderr: { write(t: string): unknown }, loopback: boolean, viewerFiles?: { ownDir?: string, elementDir?: string | null } }} runtime
- * @returns {Promise<import("./listen.js").FetchHandler & { context: any, enable: string[], downloads: ReturnType<typeof createDownloadHandler>, listening(url: string): void, close(): Promise<void> }>}
+ * @param {{ env: Record<string, string | undefined>, stderr: { write(t: string): unknown }, loopback: boolean, viewerFiles?: { ownDir?: string, elementDir?: string | null }, docsDir?: string }} runtime
+ *   docsDir: where the documentation's pages are, in place of the image's (tests)
+ * @returns {Promise<import("./listen.js").FetchHandler & { context: any, enable: string[], docs: ReturnType<typeof docsState>, downloads: ReturnType<typeof createDownloadHandler>, listening(url: string): void, close(): Promise<void> }>}
  */
 export async function createServerHandler(options, runtime) {
     const asked = options.http?.enable;
@@ -249,8 +251,11 @@ export async function createServerHandler(options, runtime) {
         rest = enable.includes("rest") ? await createRestHandler(context, { env: runtime.env, loopback: runtime.loopback }) : null;
         // the viewer page of live links (rest.browser.viewer): it reads the person's rights as the REST service does
         viewer = rest ? await createViewerHandler(context, rest.viewer, { env: runtime.env, loopback: runtime.loopback, files: runtime.viewerFiles }) : null;
+        // the documentation the image brings (docs.serve), open to everyone as /icon.png is
+        const site = await readDocsSite(runtime.docsDir);
+        const docs = docsState(options, site);
         // the server's own pages, each with its own sign-in and answers
-        const pages = viewer ? [downloads, viewer] : [downloads];
+        const pages = [downloads, ...(viewer ? [viewer] : []), ...(site && docs === "served" ? [createDocsHandler(context, site)] : [])];
         const pageOf = (request) => pages.find((p) => p.handles(new URL(request.url).pathname));
         // the answers of this handler name the operator's documentation (branding.js)
         const { problem, hostProblem } = problemsFor(context.branding.docs);
@@ -323,6 +328,7 @@ export async function createServerHandler(options, runtime) {
         return {
             context,
             enable,
+            docs,
             downloads,
             // every 4xx answer has a line: the routes' own (each family names its path), or a refused line by its
             // status; a body that cannot be read goes to the family of its path (problem below)
@@ -355,8 +361,9 @@ export async function createServerHandler(options, runtime) {
  * Serves REST (and MCP) over HTTP. With a state directory (runtime.stateDir, state.js) a token and
  * keys that are missing are made first.
  * @param {import("./config.js").ServerOptions} given
- * @param {{ env: Record<string, string | undefined>, stderr: { write(t: string): unknown }, stateDir?: string | null, viewerFiles?: { ownDir?: string, elementDir?: string | null } }} runtime
- *   viewerFiles: where the viewer page's files are, in place of its own and pivotkit-element's (tests)
+ * @param {{ env: Record<string, string | undefined>, stderr: { write(t: string): unknown }, stateDir?: string | null, viewerFiles?: { ownDir?: string, elementDir?: string | null }, docsDir?: string }} runtime
+ *   viewerFiles: where the viewer page's files are, in place of its own and pivotkit-element's (tests);
+ *   docsDir: where the documentation's pages are, in place of the image's (tests)
  * @returns {Promise<{ port: number, url: string, context: any, enable: string[], close(): Promise<void> }>}
  */
 export async function serve(given, runtime) {
@@ -366,7 +373,7 @@ export async function serve(given, runtime) {
     if (!isLoopback(host) && (options.auth?.mode ?? "none") === "none" && !options.auth?.allowUnauthenticated) {
         throw new ConfigError(openAddressRefusal(host));
     }
-    const handler = await createServerHandler(options, { env: runtime.env, stderr: runtime.stderr, loopback: isLoopback(host), viewerFiles: runtime.viewerFiles });
+    const handler = await createServerHandler(options, { env: runtime.env, stderr: runtime.stderr, loopback: isLoopback(host), viewerFiles: runtime.viewerFiles, docsDir: runtime.docsDir });
     logNotes(handler.context.log, notes);
     let listening;
     try {
@@ -388,7 +395,7 @@ export async function serve(given, runtime) {
     if (options.auth?.mode === "oauth" && options.auth.allowInsecureIssuer) {
         handler.context.log.warn("auth.allowInsecureIssuer: an http:// issuer is accepted; for a test issuer on this machine only");
     }
-    handler.context.log.started({ version: VERSION, transport: "http", url, serves: handler.enable, auth: options.auth?.mode ?? "none", sources: handler.context.registry.ids().length, output: Boolean(handler.context.output), ...startFields(options, handler.context.registry, handler.context.log) });
+    handler.context.log.started({ version: VERSION, transport: "http", url, serves: handler.enable, auth: options.auth?.mode ?? "none", sources: handler.context.registry.ids().length, output: Boolean(handler.context.output), docs: handler.docs, ...startFields(options, handler.context.registry, handler.context.log) });
     void handler.context.countAutoValues();
     return {
         port: listening.port,

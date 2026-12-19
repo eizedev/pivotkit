@@ -1,0 +1,6 @@
+{
+  "sources": { "example": { "file": "/app/examples/sales.csv", "policy": { "default": "show" } } },
+  "output": { "dir": "/out" },
+  "policy": { "results": true, "data": true },
+  "http": { "publicUrl": "http://127.0.0.1:3333" }
+}

@@ -36,6 +36,7 @@ import { section as browser } from "./browser.js";
 import { section as rest } from "./rest.js";
 import { section as log } from "./log.js";
 import { section as branding } from "./branding.js";
+import { section as docs } from "./docs.js";
 import { docsLink } from "../options/branding.js";
 
 /**
@@ -48,6 +49,7 @@ import { docsLink } from "../options/branding.js";
  * @property {boolean} [mcp]  the MCP server is served (false: a REST-only server)
  * @property {(issuer: string, rules: import("../issuer.js").IssuerRules, how: { signal: AbortSignal }) => Promise<unknown>} [discover]  loads an issuer's metadata (auth.js discover); without it no issuer is asked
  * @property {Parameters<typeof import("../viewer/assets.js").viewerAssets>[0]} [viewerFiles]  other directories of the viewer page's files (tests)
+ * @property {string} [docsDir]  another directory of the documentation's pages (tests)
  * @property {import("../state.js").StatePlan | null} [state]  over HTTP: the state directory's defaults and the secrets made at start (state.js planState)
  * @property {string | null} [unusedToken]  over HTTP: the warning for a token's variable set while auth stays none (state.js unusedTokenText)
  * @property {Map<string, { names: string[], stats: any, unnamed?: string[] }>} columns  filled by check/sources.js
@@ -72,7 +74,7 @@ export const upgradingUrlOf = (docs) => docsLink(docs, "getting-started/upgradin
  * @type {ReadonlyArray<{ name: string, section: Section }>}
  */
 export const SECTIONS = Object.freeze(
-    Object.entries({ sources, views, http, code, inline, output, downloads, upload, access, credentials, signed, external, issuer, operator, profiles, records, browser, rest, log, branding }).map(([name, section]) => Object.freeze({ name, section }))
+    Object.entries({ sources, views, http, code, inline, output, downloads, upload, access, credentials, signed, external, issuer, operator, profiles, records, browser, rest, log, branding, docs }).map(([name, section]) => Object.freeze({ name, section }))
 );
 
 /**
