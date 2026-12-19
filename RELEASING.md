@@ -234,23 +234,25 @@ npm stage approve <stage-id>   # or: npm stage reject <stage-id>
   signed image only when the tag is the highest release of that minor version, and `latest` only
   when it is the highest pivotkit-server release. Both compare git tags, not published images: while
   the highest tag's image is not published (waiting for approval, rejected, failed), a lower patch
-  does not move them. Publish the highest tag, or move the tag by hand.
+  does not move them. Approve or re-run the highest tag's `publish` job.
 - Approve it after pivotkit-server and pivotkit-mcp are approved on npm. Else the image holds
   versions npm does not offer yet.
 - Approved, it waits for the green CI run of the tagged commit, as the release's `build` job does.
 - It builds for linux/amd64 and linux/arm64. Before the push, its `test` job builds and starts the
-  image on a runner of each platform. Its scan logs counts only and does not stop a release.
+  image on a runner of each platform. The scan in `test` logs counts only and does not stop a
+  release (`continue-on-error`).
 - It attaches provenance and an SBOM and signs with cosign, keyless.
 - Pull requests build, smoke-test and scan it on both platforms without pushing. A critical or high
   finding with a fix fails the pull request: raise the base digest in `docker/Dockerfile` by hand
   when Dependabot's cooldown would make it wait.
 - The docs name the image by pivotkit-server's version.
 - A new base image: Dependabot raises the digests in the `FROM` lines of `docker/Dockerfile`. By hand,
-  update every `FROM` line; the two build stages name the same image.
+  update every `FROM` line; the build stages name the same image.
 - The scan's Grype is pinned by version and SHA-256 in `.github/actions/scan-image/action.yml` and
   updated by hand.
-- Weekly, the workflow scans the published `latest`. A critical or high finding with a fix opens the
-  issue "Weekly image scan failed" with the counts. Release pivotkit-server with the fixed base, then
+- Weekly, the workflow scans the published `latest`. A critical or high finding with a fix, or a scan
+  that did not finish, opens the issue "Weekly image scan failed" with the counts, or comments on the
+  open one. Release pivotkit-server with the fixed base, then
   close the issue.
 
 ```bash
