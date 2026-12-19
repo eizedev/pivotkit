@@ -423,6 +423,30 @@ test.describe("notes", () => {
         await expect(page.locator(".pk-root")).toBeFocused();
     });
 
+    test("a note with the focus stays when the pointer passes over it; it goes once the focus left it too", async ({ page }) => {
+        await page.clock.install();
+        await page.goto("?data=sales");
+        await page.locator('[data-testid="pivot-table"]').waitFor();
+        await page.getByRole("button", { name: textOf("removeField", { field: "Country" }) }).click();
+        const note = page.locator(".pk-toast").filter({ hasText: textOf("toastRemoved", { field: "Country" }) });
+        const undo = note.getByRole("button", { name: TEXTS.undo });
+        await undo.focus();
+        await note.hover();
+        await page.mouse.move(0, 0);
+        await page.clock.fastForward(SHOWN_MS + 800);
+        await expect(note).toBeVisible();
+        await expect(undo).toBeFocused();
+        // the other way round: the pointer still on it holds it when the focus leaves
+        await note.hover();
+        await page.locator(".pk-root").focus();
+        await page.clock.fastForward(SHOWN_MS + 800);
+        await expect(note).toBeVisible();
+        await page.mouse.move(0, 0);
+        await page.clock.fastForward(SHOWN_MS);
+        await expect(note).toHaveCount(0);
+        await expect(page.locator(".pk-root")).toBeFocused();
+    });
+
     test("a removal is announced once, without its Undo; after Undo only the new note is (#1292)", async ({ page }) => {
         await page.goto("?data=sales");
         await page.locator('[data-testid="pivot-table"]').waitFor();

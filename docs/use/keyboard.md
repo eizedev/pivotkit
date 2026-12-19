@@ -79,6 +79,7 @@ A menu or a panel takes the focus when it opens and gives it back when it closes
     - When a status note goes while it has the focus, the focus goes to the report too: you close it
       with its own button, a newer note takes its place, or its time runs out after you switched to
       another window.
+    - A status note stays while it has the focus, also when the mouse pointer passes over it.
     - After a publish or Cancel in the Views menu, the focus goes back to where you asked. After a
       delete, it goes to the view that takes the deleted one's place.
 
