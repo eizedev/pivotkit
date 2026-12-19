@@ -93,9 +93,10 @@ const namedPackages = (prefix) => prefix.match(/pivotkit-[a-z]+/g) ?? [];
  * What the upgrading page lacks for a release of `released`.
  * @param {string} page
  * @param {Map<string, { old: string, version: string }>} released  the released packages, by name, with their old and new version
+ * @param {number} packages  how many packages the repository has
  * @returns {string[]}
  */
-function upgradingProblems(page, released) {
+function upgradingProblems(page, released, packages) {
     const problems = [];
     const versions = [...released.values()].map((r) => r.version);
     if (/^### In the next release\b/m.test(page)) problems.push(`${UPGRADING}: rename "In the next release" to "From 0.x to 0.y" (RELEASING.md)`);
@@ -106,7 +107,12 @@ function upgradingProblems(page, released) {
     const names = (target) => versions.some((version) => version === (target.split(".").length === 3 ? target : `${target}.0`));
     if (!newest || !names(newest)) {
         problems.push(`${UPGRADING}: the newest section "From … to ${newest ?? "…"}" names no version this pull request releases (${[...new Set(versions)].join(", ")})`);
-    } else if (newest.split(".").length === 2) {
+        return problems;
+    }
+    if (released.size < packages && [...released.keys()].some((name) => !sections[0].names.includes(name))) {
+        problems.push(`${UPGRADING}: not all packages move: name those that do in the newest section, as "${[...released.keys()].join(" and ")}: from …" (RELEASING.md)`);
+    }
+    if (newest.split(".").length === 2) {
         // the packages that move to a new minor lose the sections of their minor release before;
         // those of packages that stay, such as pivotkit-react's beside a pivotkit-server release, stay.
         // A heading that names packages belongs to them; one without names to every package whose
@@ -151,7 +157,7 @@ export function releasePrProblems(before, after) {
         if (next > 0) problems.push(`packages/${name}/CHANGELOG.md: [${version}] links upgrading/#next ${next === 1 ? "once" : `${next} times`}: link the renamed section's anchor instead (RELEASING.md)`);
         problems.push(...releaseProblems(name, readAfter));
     }
-    if (released.size > 0) problems.push(...upgradingProblems(readAfter(UPGRADING), released));
+    if (released.size > 0) problems.push(...upgradingProblems(readAfter(UPGRADING), released, workspaces(after).length));
     return problems;
 }
 

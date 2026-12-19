@@ -44,8 +44,9 @@ Chosen option: (a). The approach in #1477's comment replaced (c) with it.
   ([0027](0027-the-operators-colours-and-support-line-on-the-servers-pages.md)). The reason for
   hashes over `'unsafe-inline'` on these pages is not recorded.
 
-Reason for open and on by default over (c), in the maintainer's words: it can be switched off. An
-operator who does not want pages without sign-in sets `{ "docs": { "serve": "off" } }`.
+Reason for open and on by default over (c), as the maintainer gave it when accepting this record:
+it can be switched off. An operator who does not want pages without sign-in sets
+`{ "docs": { "serve": "off" } }`.
 
 [The container image](../reference/container.md#docs) describes the setting, and
 [Security](../security.md#content-security-policy) lists the policy.

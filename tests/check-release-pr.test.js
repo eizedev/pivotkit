@@ -43,7 +43,7 @@ test("a release pull request done as RELEASING.md says passes; a patch release k
         ...BEFORE,
         "packages/pivotkit-react/package.json": JSON.stringify({ version: "0.13.2", dependencies: { "pivotkit-core": "^0.13.0" } }),
         "packages/pivotkit-react/CHANGELOG.md": changelog([], "0.13.2", "0.13.1", "0.13.0"),
-        [UPGRADING]: "# Upgrading\n\n### From 0.13.1 to 0.13.2 { #from-0-13-1 }\n\n### From 0.13.0 to 0.13.1 { #from-0-13-0 }\n\n### From 0.12 to 0.13 { #from-0-12 }\n"
+        [UPGRADING]: "# Upgrading\n\n### pivotkit-react: from 0.13.1 to 0.13.2 { #from-0-13-1 }\n\n### From 0.13.0 to 0.13.1 { #from-0-13-0 }\n\n### From 0.12 to 0.13 { #from-0-12 }\n"
     };
     // react released alone needs core released: core still has its unreleased entry
     assert.deepEqual(problems(patch), ["pivotkit-react depends on pivotkit-core, whose CHANGELOG has 1 unreleased entry: release pivotkit-core first (RELEASING.md)"]);
@@ -86,6 +86,10 @@ test("a minor release of some packages names them and keeps the sections of the 
     assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### From 0.10 to 0.11 { #from-0-10 }\n`), before), [
         `${UPGRADING}: remove the section "From … to 0.11" of the minor release before; its breaks stay in the changelogs (RELEASING.md)`
     ]);
+    // without the names, the newest heading fails; naming only one of the two fails too
+    const unnamed = `${UPGRADING}: not all packages move: name those that do in the newest section, as "pivotkit-server: from …" (RELEASING.md)`;
+    assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n### From 0.11 to 0.12 { #from-0-11 }\n\n${react}`), before), [unnamed]);
+    assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n### pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }\n\n${react}`), before), [unnamed]);
     // a heading that names its packages belongs to them alone, whatever its version
     assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### pivotkit-react: From 0.10 to 0.11 { #react-0-10 }\n`), before), []);
     assert.equal(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### pivotkit-server: from 0.10 to 0.11 { #server-0-10 }\n`), before).length, 1);
@@ -102,7 +106,7 @@ test("a released section that still links upgrading/#next fails; one under [Unre
         "packages/pivotkit-core/CHANGELOG.md": changelog([], "0.13.0", "0.12.0"),
         "packages/pivotkit-react/package.json": JSON.stringify({ version: "0.13.2", dependencies: { "pivotkit-core": "^0.13.0" } }),
         "packages/pivotkit-react/CHANGELOG.md": `# Changelog\n\n## [Unreleased]\n\n## [0.13.2] - 2026-12-08\n\n${next}\n${next}\n\n## [0.13.1] - 2026-12-01\n\n- old\n`,
-        [UPGRADING]: "# Upgrading\n\n### From 0.13.1 to 0.13.2 { #from-0-13-1 }\n\n### From 0.13.0 to 0.13.1 { #from-0-13-0 }\n\n### From 0.12 to 0.13 { #from-0-12 }\n"
+        [UPGRADING]: "# Upgrading\n\n### pivotkit-react: from 0.13.1 to 0.13.2 { #from-0-13-1 }\n\n### From 0.13.0 to 0.13.1 { #from-0-13-0 }\n\n### From 0.12 to 0.13 { #from-0-12 }\n"
     };
     assert.deepEqual(problems(patch), ["packages/pivotkit-react/CHANGELOG.md: [0.13.2] links upgrading/#next 2 times: link the renamed section's anchor instead (RELEASING.md)"]);
     assert.deepEqual(problems({ ...BEFORE, "packages/pivotkit-react/CHANGELOG.md": `# Changelog\n\n## [Unreleased]\n\n${next}\n\n## [0.13.1] - 2026-12-01\n\n- old\n` }), []);
