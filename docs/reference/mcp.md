@@ -600,8 +600,8 @@ every request gets a fresh server from the shared context.
 
 Behind a reverse proxy:
 
-- Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`. With
-  `branding.icon`, also `/icon.png`; in the container image, `/docs/`.
+- Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`, and
+  the further paths [the REST service's list](rest.md#running) names.
 - Keep the `Host` header, or add the proxy's name with `--allow-host`.
 - Set `--public-url` to the origin people open. It takes no path, so a prefix such as `/reports`
   does not work.

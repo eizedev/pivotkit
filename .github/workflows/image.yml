@@ -7,9 +7,9 @@ name: Container image
 # with tokens from secret files, with the Compose example and without a network, opens its
 # documentation pages without a way out of the network, and scans it for vulnerabilities;
 # nothing is pushed. A tag pivotkit-server@<version> runs the same checks, then builds it for both
-# platforms, pushes it to ghcr as <version> and <major>.<minor> with a provenance and an SBOM
-# attestation, signs it with cosign (keyless, the workflow's OIDC identity), and moves latest to it
-# when it is the highest release. The push waits for a reviewer of the GitHub environment "ghcr", as
+# platforms, pushes it to ghcr as <version> with a provenance and an SBOM attestation, signs it with
+# cosign (keyless, the workflow's OIDC identity), and moves <major>.<minor> to it when it is the
+# highest release of that minor version, and latest when it is the highest release. The push waits for a reviewer of the GitHub environment "ghcr", as
 # release.yml's publish waits for "npm": no token or tag alone puts an image on ghcr. It runs only
 # while the repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md. Weekly, the
 # published latest is scanned again: a critical or high finding with a fix opens an issue, or comments
@@ -113,6 +113,7 @@ jobs:
             -p 127.0.0.1:3334:3333 -v pk-state:/var/lib/pivotkit pivotkit:test
           wait_healthy pk
           token="$(docker exec pk pivotkit-server token show admin)"
+          echo "::add-mask::$token"
           test "${#token}" -eq 43
           api=http://localhost:3334/api/v1
           test "$(curl -s -o /dev/null -w '%{http_code}' "$api/sources")" = "401"
@@ -147,6 +148,7 @@ jobs:
           wait_healthy r1
           wait_healthy r2
           raced="$(docker exec r1 pivotkit-server token show admin)"
+          echo "::add-mask::$raced"
           test "$(docker exec r2 pivotkit-server token show admin)" = "$raced"
           # the token goes through the environment: as an argument, one that starts with "-" is a node option
           for n in r1 r2; do
@@ -288,6 +290,8 @@ jobs:
           test "$(docker inspect --format '{{.Config.User}}' pivotkit:test)" = "10001:10001"
           token="$(cat "$work/secrets/pivotkit_token")"
           export_token="$(cat "$work/secrets/pivotkit_export_token")"
+          echo "::add-mask::$token"
+          echo "::add-mask::$export_token"
           api=http://localhost:3333/api/v1
           test "$(curl -s -o /dev/null -w '%{http_code}' "$api/sources")" = "401"
           curl -fsS -H "authorization: Bearer $token" "$api/sources" | grep -q '"id":"sales"'
@@ -329,6 +333,7 @@ jobs:
           export PIVOTKIT_VERSION=ci
           docker compose up -d --wait || { docker compose logs; exit 1; }
           token="$(docker compose exec -T pivotkit pivotkit-server token show admin)"
+          echo "::add-mask::$token"
           test "${#token}" -eq 43
           curl -fsS -H "authorization: Bearer $token" http://localhost:3333/api/v1/sources | grep -q '"id":"sales"'
           curl -fsS -H "authorization: Bearer $token" -H 'content-type: application/json' \
@@ -431,11 +436,11 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
-          # latest follows in the last step, for the highest release only
+          # only <version>: <major>.<minor> and latest follow in the last step, for the highest release
+          # of each
           flavor: latest=false
           tags: |
             type=match,pattern=^pivotkit-server@(\d+\.\d+\.\d+)$,group=1
-            type=match,pattern=^pivotkit-server@(\d+\.\d+)\.\d+$,group=1
           labels: |
             org.opencontainers.image.base.name=${{ steps.base.outputs.name }}
             org.opencontainers.image.base.digest=${{ steps.base.outputs.digest }}
@@ -447,15 +452,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - name: The version is not published yet
-        # a release is never replaced: a tag pushed again would move <version> and <major>.<minor>.
-        # Signed in, so a private package answers too; only "not found" means not published, any other
-        # failure of the registry stops the job rather than overwrite the tags
+        # a release is never replaced: a tag pushed again would move <version>. Signed in, so a private
+        # package answers too; only the registry's answer that this tag has no manifest means not
+        # published, any other failure of the registry stops the job rather than overwrite the tag
         env:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#pivotkit-server@}"
           if out="$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1)"; then echo "$IMAGE:$version exists already"; exit 1; fi
-          if ! grep -qiE 'not found|manifest unknown|name unknown' <<< "$out"; then echo "the registry did not say whether $IMAGE:$version exists: $out"; exit 1; fi
+          if ! grep -qiE "manifest unknown|name unknown|404 Not Found|$IMAGE:$version: not found\$" <<< "$out"; then echo "the registry did not say whether $IMAGE:$version exists: $out"; exit 1; fi
       - name: Build and push (linux/amd64, linux/arm64) with provenance and SBOM
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -484,20 +489,25 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         # the digest, not a tag: a tag can be moved, the signature names what was built
         run: cosign sign --yes "$IMAGE@$DIGEST"
-      - name: latest to the signed image, for the highest release only
-        id: latest
-        # a patch of an older minor version never moves latest. The tags are fetched again right
-        # before, so a higher release tagged while this one waited or built keeps latest
+      - name: <major>.<minor> and latest to the signed image, for the highest release of each
+        id: moving
+        # a patch of an older minor version never moves latest, and an older patch tagged later never
+        # moves <major>.<minor> back. The tags are fetched again right before, so a higher release
+        # tagged while this one waited or built keeps them
         env:
           TAG: ${{ github.ref_name }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           set -euo pipefail
           git fetch --quiet --tags --force origin
-          highest="$(git tag --list 'pivotkit-server@*' --sort=-v:refname | grep -E '^pivotkit-server@[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p)"
-          if [ "$TAG" != "$highest" ]; then echo "$highest is higher than $TAG: latest stays"; exit 0; fi
+          version="${TAG#pivotkit-server@}"
+          minor="${version%.*}"
+          releases="$(git tag --list 'pivotkit-server@*' --sort=-v:refname | grep -E '^pivotkit-server@[0-9]+\.[0-9]+\.[0-9]+$')"
+          highest_minor="$(grep -F "pivotkit-server@$minor." <<< "$releases" | sed -n 1p)"
+          highest="$(sed -n 1p <<< "$releases")"
           # the same index, with its attestations and signature
-          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          if [ "$TAG" = "$highest_minor" ]; then docker buildx imagetools create --tag "$IMAGE:$minor" "$IMAGE@$DIGEST"; else echo "$highest_minor is higher than $TAG: $minor stays"; fi
+          if [ "$TAG" = "$highest" ]; then docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"; else echo "$highest is higher than $TAG: latest stays"; fi
 
   scan:
     # the published image, weekly: the base's packages meet new vulnerability data between releases

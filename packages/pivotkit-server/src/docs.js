@@ -9,11 +9,14 @@
  *   a request names a file of the list or gets 404. Only regular files count, never a link.
  * - Like /icon.png, the pages need no sign-in: they are the documentation of the software, not
  *   data of the installation.
- * - Every answer carries a Content-Security-Policy that allows the server's own origin and nothing
- *   else, and the site's inline code by its hashes (docs-policy.js).
+ * - Every page and file carries a Content-Security-Policy that allows the server's own origin and
+ *   nothing else, and the site's inline code by its hashes (docs-policy.js).
+ * - A file is streamed from the disk, never read whole into memory, and a request may ask for one
+ *   range of its bytes, as a browser does to play and seek the clips (#1513).
  */
 
-import { readdir, readFile, stat } from "node:fs/promises";
+import { open, readdir, readFile, stat } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_NAME } from "./branding.js";
@@ -168,12 +171,30 @@ export function createDocsHandler(context, site) {
             return new Response(null, { status: 304, headers });
         }
         // a file gone since the start, which nobody should do to the image, is no page
-        const bytes = await readFile(file.path).catch((e) => (e?.code === "ENOENT" ? null : Promise.reject(e)));
-        if (!bytes) {
+        const handle = await open(file.path).catch((e) => (e?.code === "ENOENT" ? null : Promise.reject(e)));
+        if (!handle) {
             return notFound();
         }
+        const { size } = await handle.stat();
         const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(key).slice(1))] ?? "application/octet-stream";
-        return new Response(request.method === "HEAD" ? null : new Uint8Array(bytes), { headers: { ...headers, "content-type": type, "content-length": String(bytes.length) } });
+        // a range only of the file the client holds a part of (If-Range), else the whole file
+        const asked = request.headers.get("range");
+        const ifRange = request.headers.get("if-range");
+        const range = asked !== null && (ifRange === null || ifRange === file.etag) ? rangeOf(asked, size) : null;
+        if (range === "unsatisfiable") {
+            await handle.close();
+            return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${size}`, "accept-ranges": "bytes" } });
+        }
+        const [start, end] = range ?? [0, size - 1];
+        const length = size === 0 ? 0 : end - start + 1;
+        const answerHeaders = { ...headers, "content-type": type, "content-length": String(length), "accept-ranges": "bytes", ...(range ? { "content-range": `bytes ${start}-${end}/${size}` } : {}) };
+        if (request.method === "HEAD" || length === 0) {
+            await handle.close();
+            return new Response(null, { status: range ? 206 : 200, headers: answerHeaders });
+        }
+        // the stream closes the file at its end, on an error and when the client goes away
+        const body = /** @type {ReadableStream<Uint8Array>} */ (Readable.toWeb(handle.createReadStream({ start, end })));
+        return new Response(body, { status: range ? 206 : 200, headers: answerHeaders });
     }
 
     const routes = createRouteHandler(context, {
@@ -194,6 +215,32 @@ export function createDocsHandler(context, site) {
         listening() {},
         close() {}
     };
+}
+
+/**
+ * The one range of bytes a Range header asks for, as [first, last] within `size`; null for a header
+ * this server does not serve a range for (another unit, several ranges, a syntax error), which gets
+ * the whole file as RFC 9110 allows; "unsatisfiable" for a range that starts after the end.
+ * @param {string} header
+ * @param {number} size
+ * @returns {[number, number] | null | "unsatisfiable"}
+ */
+function rangeOf(header, size) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+    if (!match || (match[1] === "" && match[2] === "")) {
+        return null;
+    }
+    if (match[1] === "") {
+        // the last n bytes
+        const last = Number(match[2]);
+        return last === 0 || size === 0 ? "unsatisfiable" : [Math.max(0, size - last), size - 1];
+    }
+    const first = Number(match[1]);
+    const last = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+    if (match[2] !== "" && Number(match[2]) < first) {
+        return null;
+    }
+    return first >= size ? "unsatisfiable" : [first, last];
 }
 
 /** The answer 308: the same path with a slash, as the pages' relative links need. */

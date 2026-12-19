@@ -416,6 +416,8 @@ receives the line.
 
 ## Without a container: journald and rsyslog { #journald }
 
+Outside the image, `--state-dir` keeps the token and keys the server makes ([state directory](container.md#state-dir)).
+
 When the server runs as a systemd service, its stderr goes to the journal. Name the syslog identifier
 (`SyslogIdentifier`). The log stays JSON, since stderr is no terminal there:
 

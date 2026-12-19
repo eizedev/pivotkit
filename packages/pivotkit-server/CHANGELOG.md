@@ -9,18 +9,21 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 ### Added
 
 - The container image holds the documentation site of its release and serves it at `/docs/`,
-  without a token and without loading anything from another origin, for installations without
-  internet access. `docs.serve` (`auto`, `on`, `off`) decides whether it is served: `auto` serves it
-  while `branding.name` is pivotkit's. The `started` line says what the server does in `docs`, and
-  `check-config` says it under "Documentation". The image grows by about 43 MB
-  ([#1477](https://github.com/eizedev/pivotkit/issues/1477)).
+  without loading anything from another origin, for installations without internet access. The
+  pages are open: they need no token. `docs.serve` (`auto`, `on`, `off`) decides whether they are
+  served: `auto` serves them while `branding.name` is pivotkit's, and `{ "docs": { "serve": "off" } }`
+  in the configuration file turns them off. Files stream from the disk and answer byte ranges, so
+  the clips play and seek ([#1513](https://github.com/eizedev/pivotkit/issues/1513)). The `started`
+  line says what the server does in `docs`, and `check-config` says it under "Documentation". The
+  image grows by about 43 MB ([#1477](https://github.com/eizedev/pivotkit/issues/1477)).
 
 ### Changed
 
 - The container image runs on distroless Node 24 on Debian 13 (was Debian 12), and builds on
   `node:24-trixie-slim`. Its labels name the base image and its digest.
 - The container image's `latest` tag moves only to the highest release. A patch of an older minor
-  version keeps `latest` where it is ([#1487](https://github.com/eizedev/pivotkit/issues/1487)).
+  version keeps `latest` where it is, and an older patch tagged later keeps `<major>.<minor>` where
+  it is ([#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - The container image is tested on arm64 before it is published. Pull requests that change it and
   a weekly run scan it for vulnerabilities ([#1488](https://github.com/eizedev/pivotkit/issues/1488)).
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version

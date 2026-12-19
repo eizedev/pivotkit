@@ -5,7 +5,7 @@
 // started line and check-config say what it does.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkConfig } from "pivotkit-server";
 import { docsState, readDocsSite } from "../src/docs.js";
@@ -17,6 +17,8 @@ const SCHEME = "document.body.dataset.scheme = localStorage.scheme ?? 'light'";
 const CELL = "text-align: right;";
 // a stylesheet the site's script writes into a shadow root, with an at-rule around a rule
 const SEARCH_CSS = ".result{color:red}@media(max-width:700px){.result{display:none;margin:0 auto}}";
+// a clip of 300 bytes, each byte its index modulo 256, so a range's bytes say where they are from
+const CLIP = Buffer.from(Array.from({ length: 300 }, (_, i) => i % 256));
 const PAGE = `<!doctype html><html><head><script>${SCHEME}</script><link rel="stylesheet" href="assets/site.css"></head><body><h1>pivotkit</h1><table><tr><td style="${CELL}">1</td></tr></table><script src="assets/bundle.js"></script></body></html>`;
 
 /** The site's folder: a start page, a page in a folder, a stylesheet, a script and llms.txt. */
@@ -30,6 +32,8 @@ before(() => {
     writeFileSync(join(site, "assets", "site.css"), "h1{color:#123}");
     writeFileSync(join(site, "assets", "bundle.js"), `var a="it's",b='${SEARCH_CSS}',c="a short text";`);
     writeFileSync(join(site, "llms.txt"), "# pivotkit\n\n- [Limits](concepts/limits/index.md)\n");
+    writeFileSync(join(site, "assets", "clip.webm"), CLIP);
+    writeFileSync(join(site, "assets", "gone.png"), "soon gone");
 });
 
 /** The server with the site, its options otherwise those given. */
@@ -87,6 +91,47 @@ test("the redirects: /docs and a folder without its slash get it, as the pages' 
             assert.equal(answer.status, 308, from);
             assert.equal(answer.headers.get("location"), to, from);
         }
+    } finally {
+        await server.close();
+    }
+});
+
+test("files stream with their ranges: one range of bytes as 206, a range past the end as 416, several ranges or another If-Range as the whole file", async () => {
+    const server = await withSite();
+    const clip = `${server.url}/docs/assets/clip.webm`;
+    try {
+        const whole = await fetch(clip);
+        assert.equal(whole.status, 200);
+        assert.equal(whole.headers.get("accept-ranges"), "bytes");
+        assert.equal(whole.headers.get("content-type"), "video/webm");
+        assert.deepEqual(Buffer.from(await whole.arrayBuffer()), CLIP);
+        const etag = whole.headers.get("etag") ?? "";
+        for (const [range, first, last] of [["bytes=10-19", 10, 19], ["bytes=290-", 290, 299], ["bytes=-5", 295, 299], ["bytes=250-999", 250, 299], ["bytes=-999", 0, 299]]) {
+            const part = await fetch(clip, { headers: { range } });
+            assert.equal(part.status, 206, range);
+            assert.equal(part.headers.get("content-range"), `bytes ${first}-${last}/300`, range);
+            assert.equal(part.headers.get("content-length"), String(last - first + 1), range);
+            assert.ok(part.headers.get("content-security-policy"), `${range}: the policy on a part too`);
+            assert.deepEqual(Buffer.from(await part.arrayBuffer()), CLIP.subarray(first, last + 1), range);
+        }
+        for (const range of ["bytes=300-", "bytes=-0"]) {
+            const past = await fetch(clip, { headers: { range } });
+            assert.equal(past.status, 416, range);
+            assert.equal(past.headers.get("content-range"), "bytes */300", range);
+        }
+        for (const headers of [{ range: "bytes=0-1,5-6" }, { range: "items=0-1" }, { range: "bytes=9-3" }, { range: "bytes=0-1", "if-range": '"another"' }]) {
+            const full = await fetch(clip, { headers });
+            assert.equal(full.status, 200, JSON.stringify(headers));
+            assert.equal((await full.arrayBuffer()).byteLength, 300, JSON.stringify(headers));
+        }
+        assert.equal((await fetch(clip, { headers: { range: "bytes=0-1", "if-range": etag } })).status, 206, "the If-Range of the file the client holds");
+        const head = await fetch(clip, { method: "HEAD", headers: { range: "bytes=0-9" } });
+        assert.equal(head.status, 206);
+        assert.equal(head.headers.get("content-length"), "10");
+        assert.equal(await head.text(), "");
+        // a file removed after the start is no page
+        unlinkSync(join(site, "assets", "gone.png"));
+        assert.equal((await fetch(`${server.url}/docs/assets/gone.png`)).status, 404);
     } finally {
         await server.close();
     }

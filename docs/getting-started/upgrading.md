@@ -75,7 +75,7 @@ says. A page loads the new version when it is reloaded.
 Each release of pivotkit-server builds the image. It holds pivotkit-mcp and pivotkit-cli of
 the same commit, so a release of pivotkit-cli or pivotkit-mcp alone reaches the image with the next
 pivotkit-server release. Its [tags](../reference/container.md): `<version>` never moves, `<major>.<minor>`
-follows that minor version's patches, and `latest` follows the highest release, which can be a new
+follows that minor version's highest patch, and `latest` follows the highest release, which can be a new
 minor version. Use the exact version or its digest in production, and
 [check the signature](../reference/container.md#verify) before you restart.
 
@@ -120,6 +120,19 @@ claude plugin update pivotkit-mcp@pivotkit
 ```
 
 ## What changed { #changes }
+
+### In the next release { #next }
+
+The container image of the next pivotkit-server release changes for its operators. The table lists
+the changes that need an action. The [changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md) lists the others.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| The image runs on distroless Node 24 on Debian 13 (was Debian 12) | you build an image of your own `FROM` it and copy programs or libraries into it, or your scanner or policy expects Debian 12 | rebuild what you copy for Debian 13, and update the policy |
+| The image is about 43 MB larger (linux/amd64): it holds this documentation site | your registry, mirror or offline transfer has a size limit | allow for it |
+| The image serves this documentation at `/docs/`, without a token, while `branding.name` is pivotkit's ([#1477](https://github.com/eizedev/pivotkit/issues/1477)) | you do not want pages without sign-in on the server | mount a configuration with `{ "docs": { "serve": "off" } }` ([the documentation](../reference/container.md#docs)) |
+| The pages need their own path through a reverse proxy | your proxy forwards a list of paths | add `/docs/` to it ([the list](../reference/rest.md#running)) |
+| `latest` moves only to the highest release, and `<major>.<minor>` only to the highest release of that minor version ([#1487](https://github.com/eizedev/pivotkit/issues/1487)) | you pull `latest` or `<major>.<minor>` and expect every release there | pull the exact `<version>` |
 
 ### From 0.18.0 to 0.18.1 { #from-0-18-0 }
 

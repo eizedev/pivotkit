@@ -502,19 +502,20 @@ test("the image workflow pushes only behind the ghcr environment", () => {
     assert.equal(image.permissions?.packages, undefined, "packages: write is granted to every job");
 });
 
-// latest names the highest pivotkit-server release only (#1487): a patch of an older minor version
-// keeps its <version> and <major>.<minor> and leaves latest where it is. The publish job's last step
+// latest names the highest pivotkit-server release only (#1487), <major>.<minor> the highest release of
+// that minor version: a patch of an older minor version leaves latest where it is, and an older patch
+// tagged later leaves <major>.<minor> where it is. The publish job's last step
 // runs here in a repository with real tags and a stand-in docker that records what it is asked;
 // the base step runs on this repository's Dockerfile, whose runtime base the labels name
-test("the image moves latest only for the highest release and labels its base", () => {
+test("the image moves <major>.<minor> and latest only for the highest release of each and labels its base", () => {
     const job = jobOf("image.yml", "publish");
     const at = (id) => job.steps.findIndex((s) => s.id === id);
     const meta = job.steps[at("meta")];
     assert.ok(at("base") < at("meta"), "the labels need the base");
-    assert.equal(at("latest"), job.steps.length - 1, "latest moves last, after the push and the signature");
-    assert.ok(commandsOf(job.steps[at("latest") - 1]).some((line) => line.startsWith("cosign sign")), "latest moves right after the signature");
+    assert.equal(at("moving"), job.steps.length - 1, "the moving tags move last, after the push and the signature");
+    assert.ok(commandsOf(job.steps[at("moving") - 1]).some((line) => line.startsWith("cosign sign")), "they move right after the signature");
     assert.equal(meta.with.flavor, "latest=false", "metadata-action would add latest to every release");
-    assert.doesNotMatch(meta.with.tags, /latest/);
+    assert.deepEqual(meta.with.tags.trim().split("\n"), ["type=match,pattern=^pivotkit-server@(\\d+\\.\\d+\\.\\d+)$,group=1"], "metadata-action pushes <version> only: it would move <major>.<minor> for every release");
     assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.name=\$\{\{ steps\.base\.outputs\.name \}\}$/m);
     assert.match(meta.with.labels, /^org\.opencontainers\.image\.base\.digest=\$\{\{ steps\.base\.outputs\.digest \}\}$/m);
     const repo = tempDir("image-latest");
@@ -541,10 +542,11 @@ test("the image moves latest only for the highest release and labels its base", 
         assert.equal(out.status, 0, out.stderr);
         return { outputs: Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").filter(Boolean).map((line) => line.split(/=(.*)/s).slice(0, 2))), docker: readFileSync(log, "utf8").trim() };
     };
-    const latest = (TAG) => run(job.steps[at("latest")], { TAG, DIGEST: "sha256:" + "a".repeat(64) }).docker;
-    assert.equal(latest("pivotkit-server@0.10.1"), `buildx imagetools create --tag ghcr.io/eizedev/pivotkit:latest ghcr.io/eizedev/pivotkit@sha256:${"a".repeat(64)}`, "the highest release");
-    assert.equal(latest("pivotkit-server@0.9.1"), "", "a patch of an older minor version");
-    assert.equal(latest("pivotkit-server@0.10.0"), "", "a release with a higher patch");
+    const moved = (TAG) => run(job.steps[at("moving")], { TAG, DIGEST: "sha256:" + "a".repeat(64) }).docker.split("\n").filter(Boolean).map((line) => line.split(" ")[4]);
+    assert.deepEqual(moved("pivotkit-server@0.10.1"), ["ghcr.io/eizedev/pivotkit:0.10", "ghcr.io/eizedev/pivotkit:latest"], "the highest release");
+    assert.deepEqual(moved("pivotkit-server@0.9.1"), ["ghcr.io/eizedev/pivotkit:0.9"], "the highest patch of an older minor version");
+    assert.deepEqual(moved("pivotkit-server@0.10.0"), [], "a release with a higher patch, tagged later");
+    assert.deepEqual(moved("pivotkit-server@0.9.0"), [], "an older patch of an older minor version");
     const runtime = /^FROM (\S+)@(sha256:[0-9a-f]{64})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8").split(/^(?=FROM )/m).pop());
     assert.ok(runtime, "the Dockerfile's last stage names its base by digest");
     assert.deepEqual(run(job.steps[at("base")], {}).outputs, { name: runtime[1], digest: runtime[2] });
@@ -669,7 +671,17 @@ test("the image's docs stage pins the brand commit docs.yml builds the site with
     const uses = Object.values(workflow("docs.yml").jobs).flatMap((job) => job.steps ?? []).map((step) => step.uses ?? "");
     const site = uses.map((u) => /^eizedev\/brand\/docs-site@([0-9a-f]{40})$/.exec(u)?.[1]).filter(Boolean);
     assert.equal(site.length, 1, "docs.yml builds the site with eizedev/brand/docs-site once, pinned by commit");
-    const pinned = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(readFileSync(new URL("docker/Dockerfile", root), "utf8"));
+    const dockerfile = readFileSync(new URL("docker/Dockerfile", root), "utf8");
+    const pinned = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(dockerfile);
     assert.ok(pinned, "the Dockerfile's docs stage pins BRAND_COMMIT by its full commit");
-    assert.equal(pinned[1], site[0], "the image's docs are built from another brand commit than the public site: raise BRAND_COMMIT with the docs.yml pin");
+    // Dependabot raises the docs.yml pin only: the message is the whole change it leaves to do
+    const fetched = (file) => `https://raw.githubusercontent.com/eizedev/brand/${site[0]}/docs-site/${file}`;
+    assert.equal(
+        pinned[1],
+        site[0],
+        `docs.yml builds the public site from eizedev/brand ${site[0]}, the image's docs stage from ${pinned[1]}. In docker/Dockerfile, set ARG BRAND_COMMIT=${site[0]} and the --checksum=sha256:... of its two ADD lines to the output of: curl -fsSL ${fetched("requirements.txt")} | sha256sum, and: curl -fsSL ${fetched("site.css")} | sha256sum`
+    );
+    for (const file of ["requirements.txt", "site.css"]) {
+        assert.match(dockerfile, new RegExp(`^ADD --checksum=sha256:[0-9a-f]{64} https://raw\\.githubusercontent\\.com/eizedev/brand/\\$\\{BRAND_COMMIT\\}/docs-site/${file.replace(".", "\\.")} `, "m"), `the docs stage fetches ${file} with its checksum`);
+    }
 });

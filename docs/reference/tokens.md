@@ -414,4 +414,3 @@ own token. `output.dir` may not be the state directory or hold its `secrets/`.
 The file is made where it is missing, also without a state directory. Its directory must be there.
 pivotkit refuses `create` with `env`, since it cannot set a variable. It also refuses `create` on a
 secret another system issues: a sign-in's `clientSecret`, a backend's header or client secret.
-

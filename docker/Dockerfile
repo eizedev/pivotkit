@@ -27,7 +27,8 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 
 # The documentation site, served at /docs/ (src/docs.js): the same pages as the public site, built
 # with the same Zensical and stylesheet from eizedev/brand. BRAND_COMMIT is the commit
-# .github/workflows/docs.yml builds with (tests/workflows.test.js keeps them equal). The site has
+# .github/workflows/docs.yml builds with, and the two files it fetches carry their SHA-256 of that
+# commit; tests/workflows.test.js keeps them equal and says what to change. The site has
 # no address of its own: site_url is /docs/, so llms.txt links relatively, and it has no edit
 # links, canonical links, sitemap or robots.txt. The live demo stays out (scripts/docs-demo.js
 # --image). Python only lives in this stage. Built on the build machine's platform: the pages are
@@ -38,7 +39,7 @@ WORKDIR /src
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+ADD --checksum=sha256:35b717fb1f2f5ae5870359c4cdd34379adf42896e1e7927a0e26a9dc4ca50ee7 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
 RUN python3 -m venv /tmp/zensical \
     && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check --requirement /tmp/brand/requirements.txt
 COPY package.json package-lock.json ./
@@ -54,7 +55,7 @@ COPY overrides/ overrides/
 COPY docs/ docs/
 # the pages include the example manifest (pymdownx.snippets' base_path)
 COPY docker/kubernetes.example.yaml docker/
-ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 RUN node scripts/docs-demo.js --image \
     && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
         -e '/^edit_uri = /d' zensical.toml \
