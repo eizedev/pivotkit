@@ -6,6 +6,12 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- `render --numbers shown` warns (`shownZeros`) when it writes values as 0 that are not 0, with their
+  count, as the services' inline answer does. With `--strict`, the warning fails the run
+  ([#662](https://github.com/eizedev/pivotkit/issues/662)).
+
 ## [0.11.2] - 2026-12-14
 
 ### Changed

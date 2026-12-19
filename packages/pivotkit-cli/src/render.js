@@ -35,14 +35,18 @@ export async function renderCommand(positionals, values, ctx) {
     const { made, view, data } = await renderSource(positionals, values, ctx);
     const findings = [...data.notes, ...(made?.findings ?? /** @type {any} */ (view).findings ?? []), ...ignoredOptions(values, format)];
     const env = await renderEnv(values, ctx, data, { format, fromLayout: Boolean(made) });
-    const input = { source: data.name, view: view.view, format, ...renderInputs(values) };
-    const { result, file: rendered } = await runOperation("render_view", input, env, values.template);
+    // inline only for its count of zeros: the services' answer says the same (#662)
+    const input = { source: data.name, view: view.view, format, ...renderInputs(values), ...(values.numbers === "shown" ? { inline: { numbers: "shown" } } : {}) };
+    const { result, file: rendered, inline } = await runOperation("render_view", input, env, values.template);
     // the view's findings (the data's notes are in already), explained against the data
     const viewFindings = result.findings.filter((f) => !data.notes.includes(f));
     findings.push(...withDataHint(withJsonPosition(explained(viewFindings, view.view, data), view.view), view, "render"));
     const noRows = noRowsKept(result.summary, findings, view, data);
     if (noRows) {
         findings.push(noRows);
+    }
+    if (inline?.zeros) {
+        findings.push(shownZeros(inline.zeros));
     }
     const failed = findings.some((f) => f.severity === "error" || (values.strict && f.severity === "warning"));
     const writes = Boolean(rendered) && !(failed && !values.lenient);
@@ -140,6 +144,16 @@ async function renderEnv(values, ctx, data, { format, fromLayout }) {
             ...(width || height ? { size: { ...(width ? { width } : {}), ...(height ? { height } : {}) } } : {})
         }
     };
+}
+
+/**
+ * --numbers shown wrote values as 0 that are not 0 (a sum of 0.001 at two decimals): a warning says
+ * how many, as the services' answer does.
+ * @param {number} zeros
+ */
+function shownZeros(zeros) {
+    const one = zeros === 1;
+    return { severity: "warning", code: "shownZeros", path: "", message: `${zeros} value${one ? " is" : "s are"} written as 0 though ${one ? "it is" : "they are"} not 0, at the decimals the view shows: --numbers full writes all digits` };
 }
 
 /**
