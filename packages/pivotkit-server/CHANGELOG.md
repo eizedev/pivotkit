@@ -15,8 +15,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   in the configuration file turns them off. Files stream from the disk and answer byte ranges, so
   the clips play and seek ([#1513](https://github.com/eizedev/pivotkit/issues/1513)). The `started`
   line says what the server does in `docs`, and `check-config` says it under "Documentation". The
-  image grows by about 43 MB. To keep pages without sign-in off, set `docs.serve` to `off`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  image grows by about 43 MB. To keep pages without sign-in off, set `docs.serve` to `off`; to keep
+  them on behind a proxy that forwards a list of paths, add `/docs/` to it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#1477](https://github.com/eizedev/pivotkit/issues/1477)).
 
 ### Changed
@@ -33,6 +33,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version
   that bundles pivotkit-react 0.18.1. npm does not keep pivotkit-element 0.18.0 next to it: install
   both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)).
+  Installed next to pivotkit-element 0.18.0 anyway, the viewer page still serves it, and the start's
+  log line and `check-config` say it is not tested with this pivotkit-server.
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names every cause it has:
   another scheme such as `mailto:`, a user name or password, a query or fragment in `docsUrl`, or a
   space, quote, angle bracket, backslash or control character. Of the address it repeats only such

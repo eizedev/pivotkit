@@ -83,30 +83,37 @@ function releasedPackages(before, after) {
     return released;
 }
 
-/** A section of the upgrading page, "From 0.13 to 0.14" or "pivotkit-server and pivotkit-mcp: from 0.13 to 0.14". */
-const SECTION = /^### (?:From|[^\n:]+: from) \S+ to (\d+\.\d+(?:\.\d+)?)\b/gm;
+/** A section of the upgrading page, "From 0.13 to 0.14" or, naming its packages, "pivotkit-server and pivotkit-mcp: from 0.13 to 0.14". */
+const SECTION = /^### (?:([^\n:]+): )?[Ff]rom \S+ to (\d+\.\d+(?:\.\d+)?)\b/gm;
+
+/** The package names in a section heading's prefix, such as "pivotkit-server and pivotkit-mcp". */
+const namedPackages = (prefix) => prefix.match(/pivotkit-[a-z]+/g) ?? [];
 
 /**
  * What the upgrading page lacks for a release of `released`.
  * @param {string} page
- * @param {{ old: string, version: string }[]} released  the old and new versions of the released packages
+ * @param {Map<string, { old: string, version: string }>} released  the released packages, by name, with their old and new version
  * @returns {string[]}
  */
 function upgradingProblems(page, released) {
     const problems = [];
-    const versions = released.map((r) => r.version);
+    const versions = [...released.values()].map((r) => r.version);
     if (/^### In the next release\b/m.test(page)) problems.push(`${UPGRADING}: rename "In the next release" to "From 0.x to 0.y" (RELEASING.md)`);
-    const targets = [...page.matchAll(SECTION)].map((m) => m[1]);
+    const sections = [...page.matchAll(SECTION)].map((m) => ({ names: namedPackages(m[1] ?? ""), target: m[2] }));
+    const targets = sections.map((s) => s.target);
     const [newest] = targets;
     // "0.13" names the minor release 0.13.0, "0.13.1" a patch release
     const names = (target) => versions.some((version) => version === (target.split(".").length === 3 ? target : `${target}.0`));
     if (!newest || !names(newest)) {
         problems.push(`${UPGRADING}: the newest section "From … to ${newest ?? "…"}" names no version this pull request releases (${[...new Set(versions)].join(", ")})`);
     } else if (newest.split(".").length === 2) {
-        // the minor releases before of the packages that move to a new minor; the sections of
-        // packages that stay, such as pivotkit-react's beside a pivotkit-server release, stay too
-        const before = new Set(released.filter((r) => minorOf(r.old) !== minorOf(r.version)).map((r) => minorOf(r.old)));
-        for (const target of targets.filter((t) => minorOf(t) !== newest && before.has(minorOf(t)))) {
+        // the packages that move to a new minor lose the sections of their minor release before;
+        // those of packages that stay, such as pivotkit-react's beside a pivotkit-server release, stay.
+        // A heading that names packages belongs to them; one without names to every package whose
+        // minor release before it leads to.
+        const moving = [...released].filter(([, r]) => minorOf(r.old) !== minorOf(r.version));
+        const before = (section) => moving.some(([name, r]) => minorOf(r.old) === minorOf(section.target) && (section.names.length === 0 || section.names.includes(name)));
+        for (const { target } of sections.slice(1).filter(before)) {
             problems.push(`${UPGRADING}: remove the section "From … to ${target}" of the minor release before; its breaks stay in the changelogs (RELEASING.md)`);
         }
     }
@@ -144,7 +151,7 @@ export function releasePrProblems(before, after) {
         if (next > 0) problems.push(`packages/${name}/CHANGELOG.md: [${version}] links upgrading/#next ${next === 1 ? "once" : `${next} times`}: link the renamed section's anchor instead (RELEASING.md)`);
         problems.push(...releaseProblems(name, readAfter));
     }
-    if (released.size > 0) problems.push(...upgradingProblems(readAfter(UPGRADING), [...released.values()]));
+    if (released.size > 0) problems.push(...upgradingProblems(readAfter(UPGRADING), released));
     return problems;
 }
 

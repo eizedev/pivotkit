@@ -290,7 +290,7 @@ The image holds this documentation site at its release's version and serves it a
 installation without internet access has its documentation too. The pages answer without a token,
 like `/icon.png` ([record 0029](../decisions/0029-the-image-serves-its-documentation-without-sign-in.md)),
 and load nothing from another origin. Every page and file has a
-Content-Security-Policy that allows only the server's own origin. The search runs in the browser.
+Content-Security-Policy that allows only the server's own origin and `data:` images. The search runs in the browser.
 Clips answer byte ranges, so a browser can play and seek them.
 
 The image build installs the site generator's Python dependencies without hashes for now

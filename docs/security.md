@@ -670,9 +670,8 @@ Run it like this:
 
 It listens on every address of the container, and the API needs sign-in: on such an address the
 server does not start without auth, unless you set `auth.allowUnauthenticated`.
-[A few pages](reference/container.md#run) answer without sign-in, the documentation under `/docs/`
-among them, where the server serves it ([`docs.serve`](reference/container.md#docs)). They share the
-server's origin with the API and its other pages.
+[A few pages](reference/container.md#run) answer without sign-in, among them the documentation under
+`/docs/`, on the origin of the API and the other pages, where the server serves it ([`docs.serve`](reference/container.md#docs)).
 
 Without a token of yours, it makes the token `admin` at its first start, in its state volume
 ([made at the first start](reference/tokens.md#first-start)). It does so only where the configuration

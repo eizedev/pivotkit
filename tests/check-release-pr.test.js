@@ -86,6 +86,9 @@ test("a minor release of some packages names them and keeps the sections of the 
     assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### From 0.10 to 0.11 { #from-0-10 }\n`), before), [
         `${UPGRADING}: remove the section "From … to 0.11" of the minor release before; its breaks stay in the changelogs (RELEASING.md)`
     ]);
+    // a heading that names its packages belongs to them alone, whatever its version
+    assert.deepEqual(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### pivotkit-react: From 0.10 to 0.11 { #react-0-10 }\n`), before), []);
+    assert.equal(problems(repo("0.12.0", `# Upgrading\n\n${named}${react}\n### pivotkit-server: from 0.10 to 0.11 { #server-0-10 }\n`), before).length, 1);
 });
 
 test("a released section that still links upgrading/#next fails; one under [Unreleased] or an older section passes", () => {

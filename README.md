@@ -247,8 +247,8 @@ npx pivotkit-cli render sales.csv --rows Region --values sum:Revenue -o by-regio
 The REST service and the MCP server in a container, with example data. The server makes a token at
 its first start. Step by step:
 [server in 5 minutes](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/). The image
-also serves this documentation at `/docs/`, for installations without internet access; `docs.serve`
-turns it off ([container image](https://pivotkit.eize.dev/reference/container/#docs)).
+also serves this documentation at `/docs/`, without sign-in, for installations without internet
+access; `docs.serve` turns it off ([container image](https://pivotkit.eize.dev/reference/container/#docs)).
 
 ```bash
 docker run -d --name pivotkit -p 127.0.0.1:3333:3333 \

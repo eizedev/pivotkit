@@ -74,7 +74,9 @@ on npm, since each `build` job waits for the packages it depends on.
   Point the changelogs' `upgrading/#next` links in the released sections at that anchor.
   When not all packages move, the heading names those that do: "pivotkit-server and pivotkit-mcp:
   from 0.11 to 0.12". Remove only the sections of the packages that move: a minor release of
-  pivotkit-server keeps the sections of pivotkit-react and pivotkit-element.
+  pivotkit-server keeps the sections of pivotkit-react and pivotkit-element. The check knows a
+  section's packages from its heading; a heading without names counts for every package whose
+  minor release before it leads to ([record 0031](docs/decisions/0031-a-release-of-some-packages-keeps-the-others-sections.md)).
 - Set `version` in `packages/<package>/package.json`.
   Pick it by [docs/versioning.md](docs/versioning.md). From 1.0.0, only a major removes a deprecated thing.
 - Update the caret range or devDependency of every package that uses it.
