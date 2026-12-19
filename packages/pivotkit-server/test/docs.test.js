@@ -161,9 +161,12 @@ test("ranges with HEAD, 304 and an empty file; a file removed after the start is
     }
 });
 
-test("a client that leaves while a large file streams: the server closes the file and goes on answering", async () => {
+// where the system lists a process's open files: /proc on Linux, lsof on macOS
+const CAN_COUNT_FILES = existsSync("/proc/self/fd") || process.platform === "darwin";
+
+test("a client that stops reading and leaves while a large file streams: the server closes the file and goes on answering", { skip: CAN_COUNT_FILES ? false : "no way to count this process's open files here" }, async () => {
     const server = await withSite();
-    // how often this process holds big.webm open: /proc on Linux, lsof on macOS; 0 elsewhere
+    // how often this process holds big.webm open
     const openFiles = () => {
         if (existsSync("/proc/self/fd")) {
             return readdirSync("/proc/self/fd").filter((fd) => {
@@ -174,7 +177,6 @@ test("a client that leaves while a large file streams: the server closes the fil
                 }
             }).length;
         }
-        if (process.platform !== "darwin") return 0;
         return spawnSync("lsof", ["-p", String(process.pid), "-Fn"], { encoding: "utf8" }).stdout.split("\n").filter((line) => line.endsWith("big.webm")).length;
     };
     try {
@@ -182,8 +184,14 @@ test("a client that leaves while a large file streams: the server closes the fil
             const req = httpRequest(`${server.url}/docs/assets/big.webm`, (res) => {
                 assert.equal(res.headers["content-length"], String(BIG_BYTES));
                 res.once("data", () => {
-                    req.destroy();
-                    resolve(undefined);
+                    // the client stops reading, so the server's stream waits on a full socket with
+                    // the file open, then the client goes away
+                    res.pause();
+                    setTimeout(() => {
+                        assert.equal(openFiles(), 1, "the file is open while the answer waits");
+                        req.destroy();
+                        resolve(undefined);
+                    }, 100);
                 });
             });
             req.on("error", (e) => (/** @type {NodeJS.ErrnoException} */ (e).code === "ECONNRESET" ? undefined : reject(e)));

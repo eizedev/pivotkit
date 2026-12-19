@@ -293,7 +293,9 @@ Content-Security-Policy that allows only the server's own origin. The search run
 Clips answer byte ranges, so a browser can play and seek them.
 
 The image build installs the site generator's Python dependencies without hashes for now
-([#1514](https://github.com/eizedev/pivotkit/issues/1514)). The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
+([#1514](https://github.com/eizedev/pivotkit/issues/1514)).
+
+The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
 the frames answer that the page is not found. Use pivotkit.eize.dev for those.
 
 `docs.serve` decides whether the server serves the pages:

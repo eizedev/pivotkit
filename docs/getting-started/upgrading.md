@@ -130,7 +130,7 @@ the changes that need an action. The [changelog](https://github.com/eizedev/pivo
 | --- | --- | --- |
 | The image runs on distroless Node 24 on Debian 13 (was Debian 12) | you build an image of your own `FROM` it and copy programs or libraries into it, or your scanner or policy expects Debian 12 | rebuild what you copy for Debian 13, and update the policy |
 | The image is about 43 MB larger (linux/amd64): it holds this documentation site | your registry, mirror or offline transfer has a size limit | allow for it |
-| The image serves this documentation at `/docs/`, without a token, while `branding.name` is pivotkit's ([#1477](https://github.com/eizedev/pivotkit/issues/1477)) | you do not want pages without sign-in on the server | mount a configuration with `{ "docs": { "serve": "off" } }` ([the documentation](../reference/container.md#docs)) |
+| The image serves this documentation at `/docs/`, without a token, while `branding.name` is pivotkit's ([#1477](https://github.com/eizedev/pivotkit/issues/1477)) | you do not want pages without sign-in on the server | add `"docs": { "serve": "off" }` to your configuration ([the documentation](../reference/container.md#docs)) |
 | The pages need their own path through a reverse proxy | you keep the pages on, and your proxy forwards a list of paths | add `/docs/` to it ([the list](../reference/rest.md#running)) |
 | `latest` moves only to the highest release, and `<major>.<minor>` only to the highest release of that minor version ([#1487](https://github.com/eizedev/pivotkit/issues/1487)) | you pull `latest` or `<major>.<minor>` and expect every release there | pull the exact `<version>` |
 
