@@ -320,8 +320,8 @@ The images of the CronJob and the sidecar are third-party images pinned by tag. 
 ```
 
 The Ingress sends everything on the host to the Service. The one process serves all of it: `/mcp`,
-`/api/v1`, `/openapi.json`, the `/.well-known/` addresses of [OAuth](../reference/mcp.md#oauth) and
-the [download links](../reference/delivery.md) under `/downloads/`.
+`/api/v1`, `/openapi.json`, the `/.well-known/` addresses of [OAuth](../reference/mcp.md#oauth),
+`/downloads/` and `/docs/`.
 
 These answer without a token:
 
@@ -344,7 +344,7 @@ limit for an answer must be longer than `compute.queueMs` + `compute.timeMs`, wh
 with the defaults; the rows route adds its [`waitMs` and `loadMs`](../reference/records.md#records-limits). Check your controller's default.
 
 To publish less, give the Ingress the paths `/mcp`, `/api/v1` and `/downloads` instead of `/`. With
-OAuth, add the prefix `/.well-known/oauth-protected-resource`, and `/live` for the viewer page.
+OAuth, add the prefix `/.well-known/oauth-protected-resource`, `/live` for the viewer page, `/docs` for the documentation.
 
 The ingress controller may sit behind a LoadBalancer Service. Then the client's address reaches it
 only with `externalTrafficPolicy: Local`, or with the PROXY protocol, depending on the controller.

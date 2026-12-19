@@ -587,7 +587,7 @@ Without authentication, the server answers:
 - the **quick-start page** at `/`: what the server is, its endpoint, client configurations to copy,
   the auth mode and the tools. A browser that opens `/mcp` is sent there. With `http.page.url`,
   both go to your own page instead ([your page](branding.md#page)).
-- the operator's icon at `/icon.png` with `branding.icon` set, and the image's [documentation](container.md#docs) at `/docs/`
+- the operator's icon at `/icon.png` with `branding.icon` set, and the image's [documentation](container.md#docs) at `/docs/` where it is on
 
 The page lists source ids only when `http.page.sources` is true (default only with auth `none`), and
 only sources without scopes. It never lists paths, fields or data. It loads nothing from elsewhere

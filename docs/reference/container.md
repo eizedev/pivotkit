@@ -21,7 +21,8 @@ To update a running container, see [Update an installation](../getting-started/u
 
 The image workflow builds each image for linux/amd64 and linux/arm64 from the release's commit.
 Before the push, it builds, starts and tests the image natively on both platforms, and scans it for
-known vulnerabilities. A maintainer approves each push. The workflow signs the image with cosign
+known vulnerabilities. The scan fails a pull request on a critical or high finding with a fix; for a
+release it only reports, and a weekly scan of `latest` reports what is left. A maintainer approves each push. The workflow signs the image with cosign
 (keyless) and attaches a provenance and an SBOM attestation ([below](#verify)).
 
 ## Run it { #run }
@@ -292,9 +293,6 @@ like `/icon.png` ([record 0029](../decisions/0029-the-image-serves-its-documenta
 and load nothing from another origin. Every page and file has a
 Content-Security-Policy that allows only the server's own origin and `data:` images. The search runs in the browser.
 Clips answer byte ranges, so a browser can play and seek them.
-
-The image build installs the site generator's Python dependencies without hashes for now
-([#1514](https://github.com/eizedev/pivotkit/issues/1514)).
 
 The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
 the frames answer that the page is not found. Use pivotkit.eize.dev for those.
