@@ -587,7 +587,7 @@ Without authentication, the server answers:
 - the **quick-start page** at `/`: what the server is, its endpoint, client configurations to copy,
   the auth mode and the tools. A browser that opens `/mcp` is sent there. With `http.page.url`,
   both go to your own page instead ([your page](branding.md#page)).
-- the operator's icon at `/icon.png`, with `branding.icon` set
+- the operator's icon at `/icon.png` with `branding.icon` set, and the image's [documentation](container.md#docs) at `/docs/`
 
 The page lists source ids only when `http.page.sources` is true (default only with auth `none`), and
 only sources without scopes. It never lists paths, fields or data. It loads nothing from elsewhere
@@ -599,8 +599,8 @@ every request gets a fresh server from the shared context.
 
 Behind a reverse proxy:
 
-- Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`. With
-  `branding.icon`, also `/icon.png`.
+- Forward `/mcp`, `/.well-known/`, `/downloads/` ([download links](delivery.md)) and `/`, and
+  the further paths [the REST service's list](rest.md#running) names.
 - Keep the `Host` header, or add the proxy's name with `--allow-host`.
 - Set `--public-url` to the origin people open. It takes no path, so a prefix such as `/reports`
   does not work.

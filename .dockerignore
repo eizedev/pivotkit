@@ -1,4 +1,5 @@
-# The image is built from the lock file, the packages and the example data only (docker/Dockerfile).
+# The image is built from the lock file, the packages, the example data and the documentation's
+# sources only (docker/Dockerfile).
 **/node_modules
 **/.DS_Store
 **/.env*
@@ -13,7 +14,13 @@ packages/*/coverage
 assets
 bench
 coverage
-docs
+# the docs' build output: the docs stage makes its own
+docs/playground
+docs/schema
+docs/robots.txt
+docs/assets/site.css
+docs/assets/social-preview.png
+docs/assets/examples
 site
 test-results
 playwright-report

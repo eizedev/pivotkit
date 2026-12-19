@@ -829,5 +829,16 @@
         }
       }
     }
+  },
+  "docs": {
+    "object": {
+      "serve": {
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ]
+      }
+    }
   }
 }
