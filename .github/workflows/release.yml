@@ -8,7 +8,8 @@ name: Release
 # required reviewers (the approval on npm is the gate), and the repository variable NPM_RELEASE_ENABLED
 # set to "true". Without that variable every run is skipped.
 #
-# The tags of a round are pushed at once. "build" waits for the commit's green CI run and until the
+# The tags of a round are pushed right after the merge, one push per tag: GitHub starts no run
+# for a push of more than three tags. "build" waits for the commit's green CI run and until the
 # packages of this repository it depends on are live on npm (scripts/release-wait.js), so each package
 # stages once a maintainer approved what it needs.
 #
