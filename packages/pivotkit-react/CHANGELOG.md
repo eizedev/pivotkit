@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A status note that has the keyboard focus no longer goes away when the mouse pointer passes over
+  it and leaves: the pointer leaving restarted its time, and the note went. The pointer and the focus
+  now each keep a note until both have left it.
+
 ## [0.18.1] - 2026-12-15
 
 ### Fixed
