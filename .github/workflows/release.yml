@@ -6,7 +6,7 @@ name: Release
 # npm with two-factor authentication before it is published. It needs trusted publishing on npm for
 # this workflow and the environment "npm" (staging only), the GitHub environment "npm" without
 # required reviewers (the approval on npm is the gate), and the repository variable NPM_RELEASE_ENABLED
-# set to "true" (RELEASING.md, "One-time setup"). Without that variable every run is skipped.
+# set to "true". Without that variable every run is skipped.
 #
 # The tags of a round are pushed at once. "build" waits for the commit's green CI run and until the
 # packages of this repository it depends on are live on npm (scripts/release-wait.js), so each package
@@ -139,7 +139,7 @@ jobs:
         # one pinned version instead of whatever ships with the runner's Node. This job holds the
         # OIDC token, so npm is installed only from a tarball with the integrity committed here
         # (npm view npm@<version> dist.integrity); npm bundles its dependencies, so the install
-        # fetches nothing else (--offline). RELEASING.md says how to raise the version
+        # fetches nothing else (--offline). The maintainer raises both values together, in one commit
         env:
           NPM_VERSION: "12.2.3"
           NPM_INTEGRITY: "sha512-ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q=="

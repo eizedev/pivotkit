@@ -38,6 +38,8 @@ pivotkit-server --version
 - Install global packages into a folder you own, set as npm's `prefix`. Don't use `sudo`.
 - To check the registry's signatures first, install the release into an empty folder and run
   `npm audit signatures` there. npm does not check them for global packages.
+  Each version is staged on npm with provenance by the release workflow and goes live only after a
+  maintainer approves it with two-factor authentication.
 
 ### In a project or an app folder { #update-project }
 

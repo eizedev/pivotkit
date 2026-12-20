@@ -36,5 +36,6 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
 - The Compose and Kubernetes examples name pivotkit-server's version in full. `tests/ci.test.js` checks it.
 - `kubernetes.example.yaml` is shown in `docs/getting-started/kubernetes.md` through `--8<--` snippets.
 - `.github/workflows/image.yml` builds, tests and publishes it; `.github/actions/scan-image` scans it.
-  Platforms, tags, the scan and publishing: [RELEASING.md](../RELEASING.md#the-container-image).
+  Platforms and publishing: [RELEASING.md](../RELEASING.md#the-container-image); tags and the scan:
+  [the container page](../docs/reference/container.md).
 - The scan's findings never go into a public log or issue (SECURITY.md).

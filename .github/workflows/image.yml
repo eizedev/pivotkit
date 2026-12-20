@@ -12,7 +12,7 @@ name: Container image
 # highest release of that minor version, and latest when it is the highest release. The push
 # waits for a reviewer of the GitHub environment "ghcr", as release.yml's publish waits for "npm":
 # no token or tag alone puts an image on ghcr. It runs only
-# while the repository variable IMAGE_RELEASE_ENABLED is "true". See RELEASING.md. Weekly, the
+# while the repository variable IMAGE_RELEASE_ENABLED is "true". Weekly, the
 # published latest is scanned again: a critical or high finding with a fix opens an issue, or comments
 # on the open one, with the counts only (SECURITY.md).
 on:
@@ -391,7 +391,7 @@ jobs:
   publish:
     if: github.event_name == 'push' && vars.IMAGE_RELEASE_ENABLED == 'true'
     needs: test
-    # a maintainer approves each push (RELEASING.md, "One-time setup")
+    # a maintainer approves each push
     environment: ghcr
     runs-on: ubuntu-latest
     # up to 120 minutes waiting for the commit's CI run, then the build and push
@@ -546,7 +546,7 @@ jobs:
           upload: "true"
           fail: "false"
       - name: No critical or high finding with a fix
-        # a finding here calls for a patch release with the fixed packages (RELEASING.md)
+        # a finding here calls for a patch release with the fixed packages (SECURITY.md)
         id: result
         env:
           AMD64_BLOCKING: ${{ steps.amd64.outputs.blocking }}

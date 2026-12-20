@@ -228,4 +228,6 @@ and an independent review before the merge.
 - [docs/AGENTS.md](docs/AGENTS.md) - audiences, pages, screenshots, READMEs
 - [examples/AGENTS.md](examples/AGENTS.md) - playground, Angular, templates
 - [docker/AGENTS.md](docker/AGENTS.md) - the container image
-- [CONTRIBUTING.md](CONTRIBUTING.md) - how to contribute, [RELEASING.md](RELEASING.md) - releases
+- [CONTRIBUTING.md](CONTRIBUTING.md) - how to contribute
+- [RELEASING.md](RELEASING.md) - how a release runs, in general. Maintainer details are not kept in
+  the repository

@@ -248,7 +248,7 @@ test("the Angular example installs from its own lock file, at the versions its p
 
 // Docs and READMEs name no version of pivotkit as a fact about the present, so a release cannot leave
 // one behind: no caret range of a pivotkit package. The statements that must name the current version
-// are listed here, each with the package whose version it names, and in RELEASING.md's release steps.
+// are listed here, each with the package whose version it names; the release pull request updates them.
 const VERSION_STATEMENTS = [
     { file: "docs/compare.md", pattern: /^\| \*\*pivotkit\*\* \| [^|]+ \| pivotkit-core (\d+\.\d+\.\d+) on \d{4}-\d{2}-\d{2} \|/m, pkg: "pivotkit-core" },
     { file: "docs/reference/view-file.md", pattern: /"generator": \{ "name": "pivotkit-react", "version": "(\d+\.\d+\.\d+)" \}/, pkg: "pivotkit-react" },
