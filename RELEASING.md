@@ -7,7 +7,8 @@ container image.
 
 Packages go live in the order of their dependencies: pivotkit-core first, pivotkit-mcp last. When
 the minor version of a package moves, the packages that depend on it are released in the same
-round, also without changes of their own. The release workflow waits for each package's dependencies by itself.
+round, also without changes of their own. The release workflow waits for each package's
+dependencies by itself.
 
 ## Each release
 
@@ -28,9 +29,9 @@ it (`scripts/check-release-pr.js`, `tests/ci.test.js`).
 
 ### 3. Tag
 
-After the merge, the maintainer pushes one tag `<package>@<version>` per package of the round, right
-after the merge, one push per tag. Each tag starts the release workflow, which waits for the green CI run of that commit and
-for the packages it depends on.
+Right after the merge, the maintainer pushes one tag `<package>@<version>` per package of the
+round, one push per tag. Each tag starts the release workflow, which waits for the green CI run of
+that commit and for the packages it depends on.
 
 ### 4. Approve on npm
 
