@@ -17,13 +17,6 @@ The table and the chart are the ones the report shows on the screen. The [comman
 built on pivotkit-report. Use this package when your own code makes the reports, such as a scheduled
 job, a server or a test.
 
-For a designed PDF of several pages, with a cover, your organisation's design, and pivot tables
-beside text and charts, use [Pagestone](https://pagestone.dev/), a separate self-hosted report
-engine. Its [pivot block](https://pagestone.dev/reference/blocks/#pivot) takes a view saved in
-pivotkit and computes the table with pivotkit-core, so the numbers match the report. A plugin that
-sends a report from pivotkit straight to Pagestone is planned:
-[#1479](https://github.com/eizedev/pivotkit/issues/1479).
-
 ## 1. Install { #install }
 
 ```bash
@@ -109,6 +102,12 @@ To read Excel workbooks, install the plugin [pivotkit-xlsx](../reference/plugins
 - Your own layout around the table: [print template](../reference/print-template.md).
 - Your company's design from a template to copy:
   [your own corporate design](../reference/corporate-design.md).
+- <span id="pagestone"></span>A designed PDF of several pages, with a cover page and pivot tables beside text and charts:
+  [Pagestone](https://pagestone.dev/), a separate self-hosted engine. Its
+  [pivot block](https://pagestone.dev/reference/blocks/#pivot) reads a pivotkit view and computes
+  the table with pivotkit-core, so the numbers equal the ones in pivotkit. A plugin that sends a
+  report from pivotkit straight to Pagestone is planned in
+  [#1479](https://github.com/eizedev/pivotkit/issues/1479).
 - The views themselves, written by hand or by a program: [views](../concepts/views.md),
   [view file format](../reference/view-file.md).
 - The same from a terminal or CI without writing code: [getting started with the command line](cli.md).

@@ -177,9 +177,8 @@ Side by side with other pivot components, with a source and date for each cell:
   [server in 5 minutes](https://pivotkit.eize.dev/getting-started/server-in-5-minutes/).
 - **Use a running server:** the [REST service](https://pivotkit.eize.dev/getting-started/rest/)
   from curl or PowerShell, the [MCP server](https://pivotkit.eize.dev/getting-started/mcp/) from an AI client.
-- **Designed PDFs:** [Pagestone](https://pagestone.dev/), a separate self-hosted report engine,
-  prints pivotkit views in multi-page PDFs with your design:
-  [its pivot block](https://pagestone.dev/reference/blocks/#pivot).
+- **Get a designed PDF:** [Pagestone](https://pagestone.dev/), a separate self-hosted engine,
+  prints pivotkit views in multi-page PDFs with your design.
 
 ## Good to know
 
