@@ -47,7 +47,7 @@ try {
         if ((await page.locator("h1").count()) === 0) {
             failures.push(`${path}: no heading`);
         }
-        // built with only a path as site_url (docker/Dockerfile), a page names no address as its home
+        // built with a placeholder site_url (docker/Dockerfile), a page names no address as its home
         if ((await page.locator('link[rel="canonical"], meta[property^="og:"]').count()) > 0) {
             failures.push(`${path}: a canonical link or link preview tags`);
         }

@@ -29,9 +29,11 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # with the same Zensical, stylesheet and footer from eizedev/brand. BRAND_COMMIT is the commit
 # .github/workflows/docs.yml builds with, and the three files it fetches carry their SHA-256 of that
 # commit; tests/workflows.test.js keeps them equal and says what to change. The site has
-# no address of its own: site_url is /docs/, so llms.txt links relatively, and it has no edit
-# links, canonical links, sitemap or robots.txt. The live demo stays out (scripts/docs-demo.js
-# --image). Python only lives in this stage. Built on the build machine's platform: the pages are
+# no address of its own. Zensical takes only a full site_url, so the build gets the placeholder
+# http://docs.invalid/docs/, a name reserved never to resolve; afterwards each link to it in llms.txt
+# and the pages' Markdown copies becomes relative to its file. The pages have no edit links,
+# canonical links, link preview tags (overrides/main.html adds them only for an https:// site_url),
+# sitemap or robots.txt. The live demo stays out (scripts/docs-demo.js --image). Python only lives in this stage. Built on the build machine's platform: the pages are
 # the same on every platform
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
 ARG BRAND_COMMIT=ae6d0e280d55fa03b45730217870275ab27d3fd5
@@ -58,11 +60,18 @@ COPY docker/kubernetes.example.yaml docker/
 ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 ADD --checksum=sha256:7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d27256c https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/partials/copyright.html overrides/partials/copyright.html
 RUN node scripts/docs-demo.js --image \
-    && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
-        -e '/^edit_uri = /d' zensical.toml \
+    && sed -i -e 's|^site_url = .*|site_url = "http://docs.invalid/docs/"|' -e '/^repo_url = /d' \
+        -e '/^repo_name = /d' -e '/^edit_uri = /d' zensical.toml \
     && /tmp/zensical/bin/zensical build --strict --clean \
     && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
-    && rm -f site/sitemap.xml site/robots.txt
+    && rm -f site/sitemap.xml site/robots.txt \
+    && find site \( -name '*.md' -o -name 'llms*.txt' \) | while read -r file; do \
+        up=$(dirname "$file" | sed -e 's|^site||' -e 's|/[^/]*|../|g'); \
+        sed -i "s|http://docs.invalid/docs/|$up|g" "$file"; \
+    done \
+    && if grep -rlE 'docs\.invalid|\]\(<>\)' site; then \
+        echo 'the placeholder site_url or an empty link is left in these files' >&2; exit 1; \
+    fi
 
 FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS build
 WORKDIR /src
