@@ -293,6 +293,7 @@ like `/icon.png` ([record 0029](../decisions/0029-the-image-serves-its-documenta
 and load nothing from another origin. Every page and file has a
 Content-Security-Policy that allows only the server's own origin and `data:` images. The search runs in the browser.
 Clips answer byte ranges, so a browser can play and seek them.
+The footer links eize.dev, which opens only with internet access.
 
 The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
 the frames answer that the page is not found. Use pivotkit.eize.dev for those.

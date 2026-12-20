@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The footer of the documentation under `/docs/` in the container image links
+  [more projects by eizedev](https://eize.dev/). Without internet access, that one link does not open.
+
 ## [0.12.0] - 2026-12-19
 
 ### Added

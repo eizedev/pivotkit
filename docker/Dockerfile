@@ -26,20 +26,20 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
     && node packages/pivotkit-element/build.js
 
 # The documentation site, served at /docs/ (src/docs.js): the same pages as the public site, built
-# with the same Zensical and stylesheet from eizedev/brand. BRAND_COMMIT is the commit
-# .github/workflows/docs.yml builds with, and the two files it fetches carry their SHA-256 of that
+# with the same Zensical, stylesheet and footer from eizedev/brand. BRAND_COMMIT is the commit
+# .github/workflows/docs.yml builds with, and the three files it fetches carry their SHA-256 of that
 # commit; tests/workflows.test.js keeps them equal and says what to change. The site has
 # no address of its own: site_url is /docs/, so llms.txt links relatively, and it has no edit
 # links, canonical links, sitemap or robots.txt. The live demo stays out (scripts/docs-demo.js
 # --image). Python only lives in this stage. Built on the build machine's platform: the pages are
 # the same on every platform
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
-ARG BRAND_COMMIT=69688095a8ce7030f247388560cc7f53ee7b0a9f
+ARG BRAND_COMMIT=ae6d0e280d55fa03b45730217870275ab27d3fd5
 WORKDIR /src
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-ADD --checksum=sha256:35b717fb1f2f5ae5870359c4cdd34379adf42896e1e7927a0e26a9dc4ca50ee7 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+ADD --checksum=sha256:001ea005fadfb4e337e6858dcfafbe0f4e891cdd0493d4d301bfdfa9123ddd00 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
 RUN python3 -m venv /tmp/zensical \
     && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check --requirement /tmp/brand/requirements.txt
 COPY package.json package-lock.json ./
@@ -56,6 +56,7 @@ COPY docs/ docs/
 # the pages include the example manifest (pymdownx.snippets' base_path)
 COPY docker/kubernetes.example.yaml docker/
 ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+ADD --checksum=sha256:7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d27256c https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/partials/copyright.html overrides/partials/copyright.html
 RUN node scripts/docs-demo.js --image \
     && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
         -e '/^edit_uri = /d' zensical.toml \

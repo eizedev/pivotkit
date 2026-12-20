@@ -677,7 +677,7 @@ test("the release pull request check runs on every pull request, reads only, and
     assert.ok(stepRunning(job.steps, "node scripts/check-release-pr.js") !== -1, "no step runs scripts/check-release-pr.js");
 });
 
-// the image's docs stage builds the site with the Zensical and stylesheet of the commit of eizedev/brand
+// the image's docs stage builds the site with the Zensical, stylesheet and footer of the commit of eizedev/brand
 // the public site is built with, so both show the same pages
 test("the image's docs stage pins the brand commit docs.yml builds the site with", () => {
     const uses = Object.values(workflow("docs.yml").jobs).flatMap((job) => job.steps ?? []).map((step) => step.uses ?? "");
@@ -691,9 +691,9 @@ test("the image's docs stage pins the brand commit docs.yml builds the site with
     assert.equal(
         pinned[1],
         site[0],
-        `docs.yml builds the public site from eizedev/brand ${site[0]}, the image's docs stage from ${pinned[1]}. In docker/Dockerfile, set ARG BRAND_COMMIT=${site[0]} and the --checksum=sha256:... of its two ADD lines to the output of: curl -fsSL ${fetched("requirements.txt")} | sha256sum, and: curl -fsSL ${fetched("site.css")} | sha256sum`
+        `docs.yml builds the public site from eizedev/brand ${site[0]}, the image's docs stage from ${pinned[1]}. In docker/Dockerfile, set ARG BRAND_COMMIT=${site[0]} and the --checksum=sha256:... of its three ADD lines to the output of: curl -fsSL ${fetched("requirements.txt")} | sha256sum, curl -fsSL ${fetched("site.css")} | sha256sum, and: curl -fsSL ${fetched("partials/copyright.html")} | sha256sum`
     );
-    for (const file of ["requirements.txt", "site.css"]) {
+    for (const file of ["requirements.txt", "site.css", "partials/copyright.html"]) {
         assert.match(dockerfile, new RegExp(`^ADD --checksum=sha256:[0-9a-f]{64} https://raw\\.githubusercontent\\.com/eizedev/brand/\\$\\{BRAND_COMMIT\\}/docs-site/${file.replace(".", "\\.")} `, "m"), `the docs stage fetches ${file} with its checksum`);
     }
 });
