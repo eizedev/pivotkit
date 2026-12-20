@@ -458,7 +458,7 @@ test("the publish job runs no package manager call, action or setting beyond its
     }
 });
 
-// The trusted publisher on npm allows staging only (RELEASING.md): a plain npm publish
+// The trusted publisher on npm allows staging only: a plain npm publish
 // would fail at release time, after the tag is pushed
 test("the release workflow stages on npm and never publishes directly", () => {
     const commands = releaseCommands();
@@ -478,7 +478,7 @@ test("the release workflow stages on npm and never publishes directly", () => {
 });
 
 // The OIDC token exists only in the job that waits for the "npm" environment's reviewers, and only a
-// pushed release tag starts the workflow (RELEASING.md)
+// pushed release tag starts the workflow
 test("the release workflow holds the OIDC token only behind the npm environment, on tags only", () => {
     const release = workflow("release.yml");
     assert.deepEqual(Object.keys(release.jobs).sort(), ["build", "publish"], "release.yml has other jobs than build and publish");
@@ -491,7 +491,7 @@ test("the release workflow holds the OIDC token only behind the npm environment,
 });
 
 // The image reaches ghcr only through the job that waits for the "ghcr" environment's reviewers
-// (RELEASING.md), as the npm packages wait for "npm"
+// as the npm packages wait for "npm"
 test("the image workflow pushes only behind the ghcr environment", () => {
     const image = workflow("image.yml");
     assert.equal(image.jobs.publish.environment, "ghcr", "the publish job does not wait for the ghcr environment");

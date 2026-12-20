@@ -288,7 +288,7 @@ test("docs and READMEs write no caret range of a pivotkit package and name no pi
 
 // The "Server in 5 minutes" and Kubernetes commands and the README's docker line are copied as they
 // are: every image tag, release tag and PIVOTKIT_VERSION on the page names pivotkit-server's version
-// in full, and so does the example version of the container examples (RELEASING.md, "Each release")
+// in full, and so does the example version of the container examples (the release pull request)
 const IMAGE_VERSIONS = /ghcr\.io\/eizedev\/pivotkit:(\d+\.\d+\.\d+)|pivotkit-server@(\d+\.\d+\.\d+)|PIVOTKIT_VERSION\s*=\s*"?(\d+\.\d+\.\d+)|e\.g\. (\d+\.\d+\.\d+)/g;
 test("server-in-5-minutes.md, kubernetes.md, the README and the container examples name pivotkit-server's current version everywhere, in full", () => {
     const { version } = JSON.parse(readFileSync(new URL("packages/pivotkit-server/package.json", root), "utf8"));

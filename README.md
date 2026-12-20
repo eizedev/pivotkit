@@ -266,7 +266,7 @@ Start with these:
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to set up, change, test and open a pull request.
 - [PRODUCT.md](PRODUCT.md) - what pivotkit is and is not.
 - [AGENTS.md](AGENTS.md) - layout, commands and code rules. AI assistants start here.
-- [RELEASING.md](RELEASING.md) - how maintainers release.
+- [RELEASING.md](RELEASING.md) - how a release runs.
 
 ```bash
 npm ci

@@ -229,5 +229,5 @@ and an independent review before the merge.
 - [examples/AGENTS.md](examples/AGENTS.md) - playground, Angular, templates
 - [docker/AGENTS.md](docker/AGENTS.md) - the container image
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to contribute
-- [RELEASING.md](RELEASING.md) - how a release runs, in general. Maintainer details are not kept in
-  the repository
+- [RELEASING.md](RELEASING.md) - how a release runs, in general. Commands and account settings are not
+  kept in the repository

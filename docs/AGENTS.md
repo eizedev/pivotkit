@@ -23,7 +23,9 @@ its "Docs and changelogs" section first.
 - Clips are short silent videos of a step a picture cannot show. `npm run docs:clips` records them,
   light only. A page shows one as `docs/use/fields.md` does (`tests/docs-clips.test.js`).
   The tour clip also writes the README's GIF (`gif` in `scripts/docs-clips.js`): GitHub plays no video there.
-  `node scripts/clips-drift.js` lists the commits since the clips were last checked (RELEASING.md).
+  `node scripts/clips-drift.js` lists the commits since the clips were last checked; `--checked` records the check.
+  Record a clip again only when the way the report works changed in what it shows (drag and drop, where the
+  export buttons are, a new layout), never for a text, file name or colour: each recording stays in the history.
 - Facts in `docs/compare.md` are linked and dated. Check them again when they change.
 - Docs name no version of pivotkit. `tests/ci.test.js` lists the few exceptions.
 

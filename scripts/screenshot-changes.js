@@ -189,7 +189,7 @@ if (isMain(import.meta.url)) {
             found.push(...changedPictures(group, read, own).map((entry) => ({ ...entry, since })));
         }
         // a picture changed by a commit after its baseline was taken again. A baseline git does not know
-        // keeps the entry (RELEASING.md); the diff gets the resolved sha, never the issue's text
+        // keeps the entry; the diff gets the resolved sha, never the issue's text
         const retakenSince = (name, since) => {
             let commit;
             try {
