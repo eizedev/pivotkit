@@ -6,12 +6,10 @@ name: Docs site
 # pivotkit-react@0.1.1). So the site always describes what npm has, not unreleased changes on main.
 # A published release builds the newest release tag on main, whichever release started the run: the
 # releases of several packages (one commit, or a later one) all build the same pages, so the order in
-# which their runs finish cannot leave an older site. The
-# github-pages environment allows main and the release tags (pivotkit-*@*) to deploy. `npm run docs:demo` builds the playground and
+# which their runs finish cannot leave an older site. `npm run docs:demo` builds the playground and
 # copies it into docs/playground/ (the live demo); then Zensical builds the pages with the shared design
-# of eizedev/brand. Publishing runs only when the repository variable PAGES_ENABLED is "true"
-# (Settings > Pages > Source: GitHub Actions; the custom domain is set there too). GitHub Pages needs the
-# repository to be public on GitHub Free, so until then the build runs and the deploy is skipped.
+# of eizedev/brand. Publishing runs only when the repository variable PAGES_ENABLED is "true";
+# otherwise the build runs and the deploy is skipped.
 
 on:
   pull_request:

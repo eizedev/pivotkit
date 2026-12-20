@@ -57,7 +57,7 @@ test("the npm wait names the state of each missing dependency's release run, and
     assert.match(publishedLook("pivotkit-react", read, npmWith(["pivotkit-core"]), () => true, (tag) => runs[tag] ?? null, 31).waiting, /^pivotkit-report@0\.6\.1 \(its release run is in progress\) on npm$/);
     // GitHub could not be asked: the log does not claim there is no run
     assert.match(publishedLook("pivotkit-react", read, npmWith(["pivotkit-core"]), () => true, () => undefined, 31).waiting, /^pivotkit-report@0\.6\.1 \(its release run could not be read\) on npm$/);
-    // held by a reviewer of the GitHub environment "npm", before npm is asked
+    // held for a GitHub environment approval, before npm is asked
     runs["pivotkit-report@0.6.1"] = { status: "waiting", conclusion: null };
     assert.match(publishedLook("pivotkit-react", read, npmWith(["pivotkit-core"]), () => true, (tag) => runs[tag] ?? null, 32).waiting, /waits for a GitHub environment approval/);
 });

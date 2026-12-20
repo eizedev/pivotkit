@@ -3,10 +3,8 @@ name: Release
 # Stages a package of this repository (pivotkit-core, pivotkit-react, pivotkit-element,
 # pivotkit-xlsx, pivotkit-report, pivotkit-node, pivotkit-cli, pivotkit-server or pivotkit-mcp) on npm with
 # provenance when a tag <package>@<version> is pushed; a maintainer approves the staged version on
-# npm with two-factor authentication before it is published. It needs trusted publishing on npm for
-# this workflow and the environment "npm" (staging only), the GitHub environment "npm" without
-# required reviewers (the approval on npm is the gate), and the repository variable NPM_RELEASE_ENABLED
-# set to "true". Without that variable every run is skipped.
+# npm with two-factor authentication before it is published. The workflow can only stage. It runs
+# only while the repository variable NPM_RELEASE_ENABLED is "true"; otherwise every run is skipped.
 #
 # The tags of a round are pushed right after the merge, one push per tag: GitHub starts no run
 # for a push of more than three tags. "build" waits for the commit's green CI run and until the
@@ -174,9 +172,9 @@ jobs:
           INTEGRITY: ${{ needs.build.outputs.integrity }}
         # the tarball only: nothing of the repository is installed or run in this job, and no
         # lifecycle script of the tarball runs while the OIDC token is available. The path starts
-        # with ./ : npm reads "pack/<file>" as the GitHub repository <owner>/<repo>. The trusted
-        # publisher allows staging only ("Allow npm publish" unchecked): the version goes live when a
-        # maintainer approves it with two-factor authentication, which no token of this workflow can do
+        # with ./ : npm reads "pack/<file>" as the GitHub repository <owner>/<repo>. This workflow
+        # can only stage: the version goes live when a maintainer approves it with two-factor
+        # authentication, which no token of this workflow can do
         run: |
           set -o pipefail
           npm stage publish "./pack/$TARBALL" --provenance --access public --ignore-scripts 2>&1 | tee stage.log
