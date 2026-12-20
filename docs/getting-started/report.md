@@ -17,6 +17,13 @@ The table and the chart are the ones the report shows on the screen. The [comman
 built on pivotkit-report. Use this package when your own code makes the reports, such as a scheduled
 job, a server or a test.
 
+For a designed PDF of several pages, with a cover, your organisation's design, and pivot tables
+beside text and charts, use [Pagestone](https://pagestone.dev/), a separate self-hosted report
+engine. Its [pivot block](https://pagestone.dev/reference/blocks/#pivot) takes a view saved in
+pivotkit and computes the table with pivotkit-core, so the numbers match the report. A plugin that
+sends a report from pivotkit straight to Pagestone is planned:
+[#1479](https://github.com/eizedev/pivotkit/issues/1479).
+
 ## 1. Install { #install }
 
 ```bash
