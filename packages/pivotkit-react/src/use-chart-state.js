@@ -20,16 +20,18 @@ export function useChartState({ view, labels, commit, announce }) {
     const [status, setStatus] = useState(/** @type {"loading" | "failed" | null} */ (null));
     // which reference lines the drawn chart can draw, with its numbers' reasons (chart.jsx onLines), and the view they are of
     const [lines, setLines] = useState(/** @type {any} */ (null));
+    const lineChecks = lines?.view === view ? lines.checks : null;
     return {
         chartRef,
         ready,
         /** @type {"ready" | "loading" | "failed" | null} */
         state: ready ? "ready" : status,
-        lineChecks: lines?.view === view ? lines.checks : null,
+        lineChecks,
         /** chart.jsx's callbacks. */
         events: {
-            onLegend: ({ name, shown, hidden }) => {
-                commit(setChartDisplay(view, { hidden: hiddenAfter(hidden, name, shown) }), { step: "chartDisplay" });
+            onLegend: ({ name, shown }) => {
+                // the hidden entries by the names drawn: an older view's "1.5" is a German chart's "1,5"
+                commit(setChartDisplay(view, { hidden: hiddenAfter(lineChecks?.hidden ?? view.chart.hidden, name, shown) }), { step: "chartDisplay" });
                 announce(fill(shown ? labels.chartShown : labels.chartHidden, { name }));
             },
             onInstance: (c) => {
