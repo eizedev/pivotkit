@@ -14,6 +14,13 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   host's order (`fieldDefaults.order`) in its own direction
   ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 
+### Fixed
+
+- In the Views menu, Delete and Publish of a saved view whose sheet is shown under its name, and the
+  question before them, name the sheet too: two views of one name, one per sheet, no longer sound
+  alike to a screen reader. Three new texts: `viewOnSheet`, `deleteConfirmSheet` and
+  `publishConfirmSheet` ([#1472](https://github.com/eizedev/pivotkit/issues/1472)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Fixed
