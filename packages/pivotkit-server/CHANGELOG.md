@@ -10,10 +10,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - The footer of the documentation under `/docs/` in the container image links
   [more projects by eizedev](https://eize.dev/). Without internet access, that one link does not open.
-- An answer has an idle limit: when its client reads nothing of it for 60 seconds while bytes wait, the
+- An answer has an idle limit: when its client stops reading it for 60 seconds while bytes wait, the
   server closes the connection and logs a warning with the request's id. The time the server needs for
-  an answer does not count. A `rest.records.idleMs` above 60 seconds raises the
-  limit to its value. Hosts of `serveFetch` get the limit too: `limits.idleMs` sets it, `onIdle` reports it
+  an answer does not count. A rows request keeps a longer `rest.records.idleMs`. Hosts of `serveFetch`
+  get the limit too: `limits.idleMs` sets it, `onIdle` reports it
   ([#1520](https://github.com/eizedev/pivotkit/issues/1520)).
 
 ## [0.12.0] - 2026-12-19

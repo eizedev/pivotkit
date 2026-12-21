@@ -175,8 +175,8 @@ Without a token, `createRestHandler` throws a `ConfigError` that says how to mak
   undefined). A function gives a caller who is not signed in at most `BODY_BYTES` (2 MiB) and a
   signed-in one at most `MAX_BODY_BYTES` (64 MiB). `bodyBytesOf(options)` is the server's own:
   `rest.data.maxBytes` for a REST caller that may [send data](rest.md#data), else 2 MiB.
-- `serveFetch` closes a connection whose client reads nothing of a waiting answer for 60 seconds.
-  `limits: { idleMs }` sets another time, and `onIdle(text)` gets a line for your log.
+- `serveFetch` closes a connection whose client stops reading a waiting answer for 60 seconds.
+  `limits: { idleMs }` sets another time (`0`: none), and `onIdle(text)` gets a line for your log.
 - Each request runs inside `withRequestId(id, fn)`. `requestId()` gives its id anywhere in its work,
   a code source's `load` included, for the host's own log lines. Every log line written inside it
   names the id. `errorDetails({ retryable, retryAfter })` builds an `OperationError`'s details with

@@ -8,11 +8,12 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
 import { join } from "node:path";
 import { SignJWT } from "jose";
 import { encode } from "pivotkit-core";
 import { dataToJson } from "pivotkit-core/export";
-import { checkConfig, createContext, validateOptions } from "pivotkit-server";
+import { checkConfig, createContext, serveFetch, validateOptions } from "pivotkit-server";
 import { createRestHandler } from "pivotkit-server/rest";
 import { answeredType, columnPieces } from "../src/records-writer.js";
 import { recordsBoundsOf } from "../src/options/records.js";
@@ -714,6 +715,46 @@ test("a stalled reader loses its slot after idleMs", async () => {
         await next.body?.cancel();
         assert.ok(h.lines.some((l) => l.event === "records" && l.outcome === "error" && l.level === "warn" && l.reason === "idle"), JSON.stringify(h.lines.filter((l) => l.event === "records")));
     } finally {
+        await h.close();
+    }
+});
+
+// the server closes a connection whose client stops reading (serveFetch, limits.idleMs); a rows answer
+// has a time of its own, so a longer rest.records.idleMs counts for it, and for no other answer
+test("a rows answer keeps its connection for rest.records.idleMs when the server's own limit is shorter", async () => {
+    const h = await handlerOf({ sources: { sales: { file: "data/sales.csv", policy: { default: "show" } } }, rest: { records: { idleMs: 8000, maxRows: 300_000 } } }, { "sales.csv": bigCsv(300_000) });
+    const told = [];
+    const listening = await serveFetch(h.rest, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (text) => told.push(text) });
+    const client = connect(listening.port, "127.0.0.1");
+    try {
+        const body = JSON.stringify({ source: "sales" });
+        client.on("error", () => undefined);
+        client.pause();
+        client.write(`POST /api/v1/sources/records HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nAuthorization: Bearer ${await h.person({ sub: "ana" })}\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
+        // the answer waits for its client: bytes are left on the server's side of the connection
+        const waiting = () => told.length > 0 || h.lines.some((l) => l.event === "records") || listening.stalled;
+        listening.server.on("request", (_req, res) => {
+            const check = setInterval(() => {
+                if (res.writableNeedDrain) {
+                    clearInterval(check);
+                    listening.stalled = true;
+                }
+            }, 10);
+            res.once("close", () => clearInterval(check));
+        });
+        await until(waiting, { message: "the answer waits for its client" });
+        assert.equal(listening.stalled, true, "the answer is too large for the system's buffers");
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        assert.deepEqual(told, []);
+        let text = "";
+        client.on("data", (chunk) => (text += chunk));
+        client.resume();
+        await until(() => client.readableEnded || client.destroyed, { message: "the answer ends" });
+        assert.match(text, /^HTTP\/1\.1 200 /);
+        assert.match(text, /\r\n0\r\n\r\n$/, "the whole answer: its last chunk came");
+    } finally {
+        client.destroy();
+        await listening.close();
         await h.close();
     }
 });

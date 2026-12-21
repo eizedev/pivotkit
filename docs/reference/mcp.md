@@ -561,9 +561,9 @@ body.
   health check or a proxy on the same host, so clients on the network that hold connections without
   sending cannot lock them out. A process on the same host can.
 - A client has 5 seconds for its headers and 30 for its request.
-- A client that reads nothing of a waiting answer for 60 seconds loses its connection, and the log has
-  a warning. The time the server needs for the answer does not count. A slow client keeps reading
-  undisturbed, unless it takes over a minute for what the system buffers for it.
+- A client that stops reading a waiting answer for 60 seconds loses its connection, and the log has a
+  warning. The time the server needs for the answer does not count. A very slow client can lose it
+  too, since the server sees progress only in large steps.
 - `http.maxConnectionsPerAddress` caps the connections of one address, the socket's peer. An IPv6
   address counts as it is, not by its network. The default is 32. With `http.trustProxy` there is no
   default, since every client has the proxy's address. `0` switches the bound off.

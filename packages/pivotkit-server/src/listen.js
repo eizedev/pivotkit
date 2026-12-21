@@ -8,7 +8,7 @@
 
 import { createServer } from "node:http";
 import { isLoopback } from "pivotkit-node/rest";
-import { sendBody, watchUnread } from "./answer-body.js";
+import { watchUnread } from "./answer-body.js";
 import { HOST_SYNTAX } from "./checks.js";
 import { newRequestId, plainAddress, requestScopeFor, withRequestIdHeader, withRequestScope } from "./request-id.js";
 
@@ -49,8 +49,8 @@ export const GRACE_MS = 25_000;
  * kept for loopback clients (the health check, a proxy on the same host: they protect against the
  * network, not against a local process); how long a client may take for its headers and for its whole
  * request; and how long it may take nothing of an answer that waits for it (idleMs, a minute as
- * nginx's send_timeout). All are checked every checkMs: node:http's default, 30 seconds, would let a
- * stalled client stay six times as long.
+ * nginx's send_timeout; 0: no bound; a route may allow its own answer more, allowIdle). All are checked
+ * every checkMs: node:http's default, 30 seconds, would let a stalled client stay six times as long.
  * @type {Readonly<ConnectionLimits>}
  */
 export const CONNECTION_LIMITS = Object.freeze({ total: 256, perAddress: 32, loopback: 16, headersMs: 5_000, requestMs: 30_000, idleMs: 60_000, checkMs: 1_000 });
@@ -65,12 +65,11 @@ export const defaultPerAddress = (trustProxy) => (trustProxy ? 0 : CONNECTION_LI
 
 /**
  * The connection limits a server's options set: http.maxConnectionsPerAddress as written (0: no
- * bound), else the default for http.trustProxy (defaultPerAddress); and idleMs, raised to
- * rest.records.idleMs where the operator gives a rows request's reader longer.
- * @param {{ http?: { maxConnectionsPerAddress?: number, trustProxy?: boolean }, rest?: { records?: { idleMs?: number } } }} options
- * @returns {{ perAddress: number, idleMs: number }}
+ * bound), else the default for http.trustProxy (defaultPerAddress).
+ * @param {{ http?: { maxConnectionsPerAddress?: number, trustProxy?: boolean } }} options
+ * @returns {{ perAddress: number }}
  */
-export const connectionLimitsOf = (options) => ({ perAddress: options.http?.maxConnectionsPerAddress ?? defaultPerAddress(options.http?.trustProxy === true), idleMs: Math.max(CONNECTION_LIMITS.idleMs, options.rest?.records?.idleMs ?? 0) });
+export const connectionLimitsOf = (options) => ({ perAddress: options.http?.maxConnectionsPerAddress ?? defaultPerAddress(options.http?.trustProxy === true) });
 
 /**
  * What serveFetch's onRefused is told: the last refused connection's address, every bound that
@@ -361,10 +360,10 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
         const abort = new AbortController();
         /** @type {import("./request-id.js").RequestScope | null} the request's, once its headers are read */
         let scope = null;
-        unread.whenOver(req.socket, res, (cut) => {
+        const send = unread.follow(req.socket, res, (idleFor) => {
             abort.abort();
-            if (scope && cut) {
-                withRequestScope(scope, () => onIdle?.(`the connection was closed: its client read nothing of the answer for ${limits.idleMs / 1000} seconds`));
+            if (scope && idleFor) {
+                withRequestScope(scope, () => onIdle?.(`the connection was closed: its client took too little of the waiting answer for ${idleFor / 1000} seconds`));
             }
         });
         /**
@@ -438,7 +437,7 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
             } else if (response.body) {
                 // a body that fails rejects here: the catch below ends the connection, so a cut answer
                 // never looks complete
-                await sendBody(res, response.body, abort.signal);
+                await send(response.body, abort.signal);
             }
             res.end();
         } catch (e) {
