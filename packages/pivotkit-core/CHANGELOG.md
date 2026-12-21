@@ -6,6 +6,10 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- Depends on fflate 0.8.4 (was 0.8.3).
+
 ## [0.15.1] - 2026-12-14
 
 ### Added
