@@ -93,14 +93,19 @@ test("the next step of the report takes the bar away, and undoing that step does
     await expect(bar(page)).toHaveCount(0);
 });
 
-test("closed by keyboard, the bar leaves the focus on the report", async ({ page }) => {
-    await page.goto("?data=sales&import");
+test("closed by keyboard, the bar leaves the focus on the report, and a report mounted again does not bring it back", async ({ page }) => {
+    await page.goto("pages/host.html?import&remount");
     await load(page, TICKETS);
     const close = bar(page).getByRole("button", { name: LABELS.en.close });
     await close.focus();
     await page.keyboard.press("Enter");
     await expect(bar(page)).toHaveCount(0);
     await expect(report(page)).toBeFocused();
+    await report(page).evaluate((el) => (el.dataset.old = ""));
+    await page.getByTestId("host-remount").click();
+    // the file's data is back, its bar is not
+    await expect(page.locator(".pk-root:not([data-old])").getByTestId("source-line")).toContainText("tickets.csv");
+    await expect(bar(page)).toHaveCount(0);
 });
 
 test("a report mounted again with its data keeps the bar, and leaves the page where the reader scrolled it", async ({ page }) => {

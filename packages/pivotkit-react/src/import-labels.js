@@ -59,7 +59,7 @@ export const en = {
     // the bar at the top of the report after a load (load-bar.jsx); loadedSheet: a sheet of a workbook
     loaded: "{name} loaded: {rows}, {columns}",
     loadedSheet: "{name} loaded, sheet “{sheet}”: {rows}, {columns}",
-    loadedHint: "Its fields are in the field list, ready to add to the report.",
+    loadedHint: "Its fields are in the field list. Next, add them to the report.",
     loadedShowFields: "Show fields",
     stepLoaded: "{name} loaded",
     originalShown: "The original data is shown",
@@ -154,7 +154,7 @@ export const de = {
     apply: "Daten laden",
     loaded: "{name} geladen: {rows}, {columns}",
     loadedSheet: "{name} geladen, Blatt „{sheet}“: {rows}, {columns}",
-    loadedHint: "Die Felder stehen in der Feldliste bereit und lassen sich in den Bericht übernehmen.",
+    loadedHint: "Die Felder stehen in der Feldliste. Nächster Schritt: in den Bericht übernehmen.",
     loadedShowFields: "Felder zeigen",
     stepLoaded: "{name} geladen",
     originalShown: "Die Originaldaten werden gezeigt",

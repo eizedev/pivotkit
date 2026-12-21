@@ -16,7 +16,8 @@ import { firstSight, isNews, loadedTitle, noNews } from "./import-steps.js";
 /**
  * Shows the field list, all of it, lights it up for a moment and puts the focus into its search: out
  * of Enlarge, which hides the list, out of its drawer (a narrow report) or its rail, and without an
- * earlier search.
+ * earlier search. The list's search text and its light are set on the page, not through its state: that
+ * would put the code for it into the first load, for a button that only shows after a load.
  * @param {import("./import-host.jsx").ImportApi} api
  * @param {HTMLElement} root  the report
  */
@@ -33,12 +34,19 @@ function showFields({ big, drawer, dismissed }, root) {
             dismissed.collapseFields(false);
         }
     });
-    // the list keeps its search to itself: cleared with its "x", there while it holds a text
+    // cleared with its "x", there while the search holds a text
     flushSync(() => find('[data-pk-focus="search"] button')?.click());
     find('[data-pk-focus="search"] input')?.focus();
     const list = find(".pk-panel");
     list?.classList.add("pk-flash");
-    list?.addEventListener("animationend", () => list.classList.remove("pk-flash"), { once: true });
+    // its own animation only, as a zone's (zones.jsx): one of a field in it bubbles up
+    const dark = (/** @type {AnimationEvent} */ e) => {
+        if (e.target === list) {
+            list?.classList.remove("pk-flash");
+            list?.removeEventListener("animationend", dark);
+        }
+    };
+    list?.addEventListener("animationend", dark);
 }
 
 /** @param {{ api: import("./import-host.jsx").ImportApi, data: import("./import-steps.js").ShownData, onClose: () => void }} props */

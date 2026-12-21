@@ -106,9 +106,9 @@ shows up to 60 columns. The others keep the type and decimal mark the report fou
   [how a file is named](../reference/import.md#how-a-loaded-file-is-named).
 - A view saved on a sheet of a workbook remembers the sheet. While the report shows a workbook of
   that name, **Views** lists the views of its other sheets too, with the sheet on a line under each
-  view's name ("Sheet “Q3”"). Opening one reads that sheet of the file again and shows the view on it. So after a
-  reload, you load the workbook as it comes and open the view. The preview starts on the first
-  sheet. A view file or link made on a sheet does the same under **Open view file…**. **Undo** first
+  view's name ("Sheet “Q3”"). Opening one reads that sheet of the file again and shows the
+  view on it, without the bar at the top. So after a reload, you load the workbook as it comes and
+  open the view. The preview starts on the first sheet. A view file or link made on a sheet does the same under **Open view file…**. **Undo** first
   takes back the view, then the reading of the sheet.
 - The sheet loads by itself, unless it has no rows or the reader has notes on it, such as a used
   range, values it could not read or columns it renamed. Then the preview stays open with the
