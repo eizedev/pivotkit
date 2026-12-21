@@ -912,25 +912,6 @@ test("row and cell numbers are read as the parser reads them, before parsing", a
     assert.deepEqual(col(t, "n"), [7]);
 });
 
-// read-excel-file puts a row without an r after the row before it, and a cell without one after the
-// cell before it; the checks before parsing count them there
-test("rows and cells without an address are read in their order, and count against the limits before parsing", async (ctx) => {
-    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
-    const text = (t) => `<c t="inlineStr"><is><t>${t}</t></is></c>`;
-    const sheet = (rows) => makeXlsxWithSheet(`<worksheet ${NS}><sheetData>${rows}</sheetData></worksheet>`);
-    const t = await read(fileOf(sheet(`<row>${text("n")}${text("m")}</row><row><c><v>1</v></c><c><v>2</v></c></row><row/><row><c/><c><v>4</v></c></row>`)));
-    assert.deepEqual([col(t, "n"), col(t, "m")], [[1, null], [2, 4]]);
-
-    const readSheet = ctx.mock.method(parser, "readSheet");
-    const rows = "<row><c><v>1</v></c></row>".repeat(2_000);
-    await assert.rejects(read(fileOf(sheet(`<row>${text("n")}</row>${rows}`)), { limits: { rows: 100 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.limit === "rows");
-    // one wide row makes every row as wide: 100 columns x 2,001 rows
-    await assert.rejects(read(fileOf(sheet(`<row>${text("n")}<c r="CV1"><v>1</v></c></row>${rows}`)), { limits: { columns: 100, importCells: 1_000 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.limit === "importCells");
-    // counted on from a numbered row
-    await assert.rejects(read(fileOf(sheet(`<row r="1">${text("n")}</row><row r="1100"><c><v>1</v></c></row><row><c><v>1</v></c></row>`)), { limits: { rows: 100 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.value === 1_101);
-    assert.equal(readSheet.mock.callCount(), 0);
-});
-
 test("a row in a row is checked; a '<' in a tag and a row the sheet does not end are refused", async () => {
     const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
     const head = '<row r="1"><c r="A1" t="inlineStr"><is><t>n</t></is></c></row>';

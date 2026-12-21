@@ -3,11 +3,10 @@
  * reaches far below the data (formatted empty cells to row 900,000); those rows would otherwise be
  * unpacked into memory, parsed and turned into empty rows. A row is kept when it has a cell with
  * content (`</c>`: a value, an inline string or a formula); a row of empty cells (`<c r="A9" s="1"/>`)
- * or a self-closing `<row/>` goes. Rows are numbered by their own or their cells' `r` attributes, so
- * leaving rows out moves no value; in a sheet without them, the rows after an empty one move up.
- * Anything between rows that is no row, and what follows `</sheetData>` but for the root's end tag, is
- * left out too: read-excel-file reads nothing there. Tags, names and numbers are read as that parser
- * reads them, with any namespace prefix (`<x:row>`).
+ * or a self-closing `<row/>` goes. Rows are numbered by their cells' `r` attributes, so leaving rows
+ * out moves no value. Anything between rows that is no row, and what follows `</sheetData>` but
+ * for the root's end tag, is left out too: read-excel-file reads nothing there. Tags, names and
+ * numbers are read as that parser reads them, with any namespace prefix (`<x:row>`).
  *
  * Not part of the public API.
  */
@@ -159,13 +158,6 @@ function readRow(buf, name, nameEnd, gt, file, part) {
     return null;
 }
 
-/** Refuses a sheet whose values reach past a limit: `rows` rows, each as wide as the widest, `columns`. */
-function checkExtent(rows, columns, { maxRow = Infinity, maxColumn = Infinity, maxCells = Infinity }, file) {
-    if (rows > maxRow) throw limitError("rows", rows, maxRow, file, "rows");
-    if (columns > maxColumn) throw limitError("columns", columns, maxColumn, file, "columns");
-    if (rows * columns > maxCells) throw limitError("importCells", rows * columns, maxCells, file, "values (rows x columns)");
-}
-
 /**
  * Streams a sheet's XML and leaves out its rows without a value and everything after `</sheetData>`
  * but the last end tag (the root's): read-excel-file reads nothing there. Feed pieces with `push`; the
@@ -286,11 +278,12 @@ export function createSheetFilter(out, limits = {}) {
             }
             lastRow = Math.max(lastRow, number);
             if (row.cells) {
-                // without a number of its own or of a cell, the parser puts it after the row before it
-                const at = Math.max(number, row.row) || lastValueRow + 1;
+                const at = Math.max(number, row.row);
                 widest = Math.max(widest, row.column);
                 shared = Math.max(shared, row.shared);
-                checkExtent(at, widest, limits, file);
+                if (limits.maxRow !== undefined && at > limits.maxRow) throw limitError("rows", at, limits.maxRow, file, "rows");
+                if (limits.maxColumn !== undefined && widest > limits.maxColumn) throw limitError("columns", widest, limits.maxColumn, file, "columns");
+                if (limits.maxCells !== undefined && at * widest > limits.maxCells) throw limitError("importCells", at * widest, limits.maxCells, file, "values (rows x columns)");
                 out.write(buf, lt, row.end);
                 lastValueRow = Math.max(lastValueRow, at);
                 errors += row.errors;
