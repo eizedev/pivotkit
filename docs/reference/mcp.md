@@ -561,12 +561,12 @@ body.
   health check or a proxy on the same host, so clients on the network that hold connections without
   sending cannot lock them out. A process on the same host can.
 - A client has 5 seconds for its headers and 30 for its request.
-- `http.maxConnectionsPerAddress` caps the connections of one address. It counts the socket's peer.
-  An IPv6 address counts as it is, not by its network. The default depends on `http.trustProxy`:
-    - Without it, clients reach the server directly. The default is 32.
-    - With it, every client has the proxy's address. There is no bound by default, and the proxy
-      limits its clients.
-- A number you set in `http.maxConnectionsPerAddress` wins in both cases. `0` switches the bound off.
+- A client that reads nothing of a waiting answer for 60 seconds loses its connection, and the log has
+  a warning. The time the server needs for the answer does not count. A slow client keeps reading
+  undisturbed, unless it takes over a minute for what the system buffers for it.
+- `http.maxConnectionsPerAddress` caps the connections of one address, the socket's peer. An IPv6
+  address counts as it is, not by its network. The default is 32. With `http.trustProxy` there is no
+  default, since every client has the proxy's address. `0` switches the bound off.
 - Raise it where many clients share one address without a proxy, such as an office behind one NAT,
   or a published port that hands every connection over from Docker's gateway
   ([container](container.md#per-address)). `check-config` says which bound applies.

@@ -586,11 +586,10 @@ limits with counts of its own (`mcp.rateLimit`, `mcp.concurrency`, see [MCP](mcp
   own.
 - The address is the socket's, or with `http.trustProxy` the last one in `X-Forwarded-For`.
 
-The server holds at most 256 connections. It keeps 16 of them for loopback clients, such as the
-health check or a proxy on the same host. A client has 5 seconds to send its headers
-([MCP](mcp.md#http) has the details). One address may hold at most 32 connections
-(`http.maxConnectionsPerAddress`). With `http.trustProxy` there is no such bound by default. On a
-network you do not trust, put a reverse proxy in front.
+The server holds at most 256 connections, and 32 per address (`http.maxConnectionsPerAddress`, none
+by default with `http.trustProxy`). It closes the connection of a client that stalls: 5 seconds for
+its headers, 60 without reading a waiting answer. [MCP](mcp.md#http) has the details. On a network
+you do not trust, put a reverse proxy in front.
 
 ### The output directory { #output-limits }
 

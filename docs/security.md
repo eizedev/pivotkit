@@ -521,9 +521,9 @@ gets at each level, and how to set them per client.
   request. Its title and description reach the model. Read a view file a person saved in the
   browser before you drop it into the folder.
 - **Connections**: at most 256 at once, 16 of them kept for loopback clients, and 32 per address
-  where clients reach the port directly. A client has 5 seconds for its headers
-  ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)). Behind a proxy, the proxy must guard the connections, and
-  only the proxy may reach the port.
+  where clients reach the port directly. A client has 5 seconds for its headers, and may leave an
+  answer unread for 60 seconds ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)).
+  Behind a proxy, the proxy must guard the connections, and only the proxy may reach the port.
 - **Resources**: worker threads compute the reports under a memory and a time limit, and a run over
   it is stopped. At most a few run at once. pivotkit-core's [limits](concepts/limits.md) apply, with
   a default of 50 MiB per file.

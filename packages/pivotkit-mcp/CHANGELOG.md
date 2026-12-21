@@ -6,6 +6,13 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Changed
+
+- An answer has an idle limit: when its client reads nothing of it for 60 seconds while bytes wait, the
+  server closes the connection and logs a warning with the request's id. The time the server needs for
+  an answer does not count.
+  ([#1520](https://github.com/eizedev/pivotkit/issues/1520)).
+
 ## [0.12.0] - 2026-12-19
 
 ### Changed
