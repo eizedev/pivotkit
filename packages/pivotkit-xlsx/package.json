@@ -59,7 +59,7 @@
   "dependencies": {
     "fflate": "0.8.3",
     "pivotkit-core": "^0.15.1",
-    "read-excel-file": "9.3.20"
+    "read-excel-file": "9.3.27"
   },
   "types": "./types/index.d.ts",
   "publishConfig": {

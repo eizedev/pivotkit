@@ -8,6 +8,7 @@ import { PivotkitError, computePivot, encode, toGrid } from "pivotkit-core";
 import { readFile, readerFor, validatePlugin } from "pivotkit-core/import";
 import xlsxReader from "pivotkit-xlsx";
 import { read, sheets } from "pivotkit-xlsx/reader";
+import { createCharRefs } from "../src/char-refs.js";
 import { TICKET_COLUMNS, makeXlsx, ticketRows } from "./make-xlsx.js";
 import { parser } from "../src/parse.js";
 import { readDirectory } from "../src/zip.js";
@@ -912,6 +913,25 @@ test("row and cell numbers are read as the parser reads them, before parsing", a
     assert.deepEqual(col(t, "n"), [7]);
 });
 
+// read-excel-file puts a row without an r after the row before it, and a cell without one after the
+// cell before it; the checks before parsing count them there
+test("rows and cells without an address are read in their order, and count against the limits before parsing", async (ctx) => {
+    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const text = (t) => `<c t="inlineStr"><is><t>${t}</t></is></c>`;
+    const sheet = (rows) => makeXlsxWithSheet(`<worksheet ${NS}><sheetData>${rows}</sheetData></worksheet>`);
+    const t = await read(fileOf(sheet(`<row>${text("n")}${text("m")}</row><row><c><v>1</v></c><c><v>2</v></c></row><row/><row><c/><c><v>4</v></c></row>`)));
+    assert.deepEqual([col(t, "n"), col(t, "m")], [[1, null], [2, 4]]);
+
+    const readSheet = ctx.mock.method(parser, "readSheet");
+    const rows = "<row><c><v>1</v></c></row>".repeat(2_000);
+    await assert.rejects(read(fileOf(sheet(`<row>${text("n")}</row>${rows}`)), { limits: { rows: 100 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.limit === "rows");
+    // one wide row makes every row as wide: 100 columns x 2,001 rows
+    await assert.rejects(read(fileOf(sheet(`<row>${text("n")}<c r="CV1"><v>1</v></c></row>${rows}`)), { limits: { columns: 100, importCells: 1_000 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.limit === "importCells");
+    // counted on from a numbered row
+    await assert.rejects(read(fileOf(sheet(`<row r="1">${text("n")}</row><row r="1100"><c><v>1</v></c></row><row><c><v>1</v></c></row>`)), { limits: { rows: 100 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.value === 1_101);
+    assert.equal(readSheet.mock.callCount(), 0);
+});
+
 test("a row in a row is checked; a '<' in a tag and a row the sheet does not end are refused", async () => {
     const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
     const head = '<row r="1"><c r="A1" t="inlineStr"><is><t>n</t></is></c></row>';
@@ -940,4 +960,45 @@ test("a '<' in a tag of the shared strings is refused, so no item is hidden from
         "xl/sharedStrings.xml": strToU8(`<sst ${NS}><x a="<!--"/>${"<si><t>a</t></si>".repeat(12_000)}<x b="-->"/></sst>`)
     });
     await rejects(read(fileOf(strings), { limits: { importCells: 1_000, columns: 10 } }), "DAMAGED", (e) => /"<"/.test(e.message));
+});
+
+// some programs write control characters of a text as references, which read-excel-file refuses
+test("a reference to a character XML does not allow leaves its text readable, wherever a piece ends", async () => {
+    const bad = "a&#11;b&#x1F;c&#0;d&#xD800;e&#xFFFE;f";
+    const kept = "&#228;&#x1F600;&#65; &amp;#11; &#38;#11;";
+    const inline = (r, t) => `<c r="${r}" t="inlineStr"><is><t>${t}</t></is></c>`;
+    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const book = rebuild(makeXlsx({ sheets: [{ name: "S", rows: [["A"], ["x"]] }], level: 0 }), {
+        "xl/worksheets/sheet1.xml": strToU8(`<worksheet ${NS}><sheetData><row r="1">${inline("A1", "n")}${inline("B1", "m")}</row><row r="2">${inline("A2", bad)}<c r="B2" t="s"><v>0</v></c></row><row r="3">${inline("A3", kept)}</row></sheetData></worksheet>`),
+        "xl/sharedStrings.xml": strToU8(`<sst ${NS}><si><t>${bad}</t></si></sst>`)
+    });
+    const t = await read(fileOf(book));
+    assert.deepEqual([col(t, "n"), col(t, "m")], [["abcdef", "\u00E4\u{1F600}A &#11; &#11;"], ["abcdef", null]]);
+
+    const text = strToU8(`<t>${bad}${kept} &&#11;&#x &#11`);
+    const through = (size) => {
+        const got = [];
+        const refs = createCharRefs({ write: (b) => got.push(...b) });
+        for (let i = 0; i < text.length; i += size) refs.write(text.subarray(i, i + size));
+        refs.end();
+        return Buffer.from(got).toString();
+    };
+    const whole = `<t>a\x0Bb\x1Fc\x01d\x01e\x01f${kept} &\x0B&#x &#11`;
+    for (let size = 1; size <= text.length; size++) assert.equal(through(size), whole, `pieces of ${size}`);
+});
+
+test("a sheet with such a reference in its name is found", async () => {
+    const base = makeXlsx({ sheets: [{ name: "AxB", rows: [["H"], [1]] }], level: 0 });
+    const workbook = new TextDecoder().decode(unzipSync(base)["xl/workbook.xml"]).replace("AxB", "A&#0;B");
+    assert.deepEqual(col(await read(fileOf(rebuild(base, { "xl/workbook.xml": strToU8(workbook) }))), "H"), [1]);
+});
+
+test("such a reference in a tag hides nothing from the checks", async () => {
+    const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const head = '<row r="1"><c r="A1" t="inlineStr"><is><t>n</t></is></c></row>';
+    const sheet = (rows) => fileOf(makeXlsxWithSheet(`<worksheet ${NS}><sheetData>${head}${rows}</sheetData></worksheet>`));
+    // a vertical tab ends a name and separates attributes for the parser: the limits see the same row
+    for (const row of ['<row&#11;r="999999">', '<row a=""&#11;r="999999">', '<row&#12;r="&#11;999999">']) {
+        await assert.rejects(read(sheet(`${row}<c><v>1</v></c></row>`), { limits: { rows: 100 } }), (e) => e.code === "LIMIT_EXCEEDED" && e.details.limit === "rows", row);
+    }
 });

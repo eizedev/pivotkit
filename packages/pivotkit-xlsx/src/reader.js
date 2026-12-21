@@ -12,7 +12,9 @@
  *    and what follows them, cuts long runs of whitespace and refuses a text over 1 MiB or a tag over 256 KiB, which
  *    read-excel-file would parse in quadratic time; of the shared strings it keeps those up to the
  *    highest one the sheet's cells name, and counts them and the formats against limits.importCells,
- *    since the parser keeps an entry for each (sheet-filter.js, xml-guard.js, entry-count.js).
+ *    since the parser keeps an entry for each (sheet-filter.js, xml-guard.js, entry-count.js). Before
+ *    all of that, a reference to a character XML does not allow becomes one the parser reads
+ *    (char-refs.js).
  * 3. read-excel-file (MIT) parses those parts: shared strings, styles (a date is a number with a date
  *    format), the values Excel saved (never a formula). It gets them as a ZIP without compression,
  *    so it unpacks nothing itself and starts no worker: no `blob:` worker, which a strict
@@ -24,6 +26,7 @@
 import { bytesOf, cleanText, createTable, fileError, fileName, readOptions } from "pivotkit-core/import";
 import { localeDecimal } from "pivotkit-core/internal";
 import { parser } from "./parse.js";
+import { createCharRefs, replaceCharRefs } from "./char-refs.js";
 import { createEntryCount } from "./entry-count.js";
 import { createSheetFilter } from "./sheet-filter.js";
 import { checkXml, createXmlCheck } from "./xml.js";
@@ -95,8 +98,9 @@ async function open(bytes, file, limits, between) {
         if (entry.size > max) {
             throw fileError("DAMAGED", file, `the part "${path}" is ${entry.size.toLocaleString("en-US")} bytes, far more than a workbook's list of sheets holds; it is refused.`);
         }
-        const data = await unpack(bytes, entry, file, between);
-        checkXml(data, file, path);
+        const unpacked = await unpack(bytes, entry, file, between);
+        checkXml(unpacked, file, path);
+        const data = replaceCharRefs(unpacked);
         parts.set(path, data);
         return data;
     };
@@ -181,16 +185,18 @@ export async function read(file, options) {
     // a title block above the header may hold a few rows more than the table
     const maxCells = o.limits.importCells + o.limits.columns * 1_000;
     const filter = createSheetFilter(createXmlGuard(sheetPart, name, sheet.path), { file: name, part: sheet.path, maxRow: o.limits.rows + 1_000, maxColumn: o.limits.columns, maxCells });
+    const refs = createCharRefs({ write: filter.push });
     const check = createXmlCheck(name, sheet.path);
     let unpacked = 0;
     await unpackStream(bytes, entry, name, (chunk) => {
         check(chunk);
-        filter.push(chunk);
+        refs.write(chunk);
         unpacked += chunk.length;
     }, () => {
         signal?.throwIfAborted();
         o.onProgress?.({ phase: "unpack", done: unpacked, total: entry.size });
     });
+    refs.end();
     const trimmed = filter.end();
     sheetPart.end();
     // read-excel-file keeps an entry per string item and per format: those of both parts count together
@@ -209,11 +215,13 @@ export async function read(file, options) {
     for (const path of streamed) {
         const part = zip.begin(path);
         const out = counted(path, createXmlGuard(part, name, path));
+        const refs = createCharRefs(out);
         const checkPart = createXmlCheck(name, path);
         await unpackStream(bytes, /** @type {import("./zip.js").ZipEntry} */ (entries.get(path)), name, (chunk) => {
             checkPart(chunk);
-            out.write(chunk);
+            refs.write(chunk);
         }, between);
+        refs.end();
         out.end();
         part.end();
     }

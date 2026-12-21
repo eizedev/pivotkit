@@ -39,13 +39,13 @@ const COMMENT_HEAD = ascii("!--");
  * and a text, comment, CDATA section or processing instruction longer than MAX_TOKEN.
  *
  * read-excel-file parses a sheet in pieces; a token that is not finished at the end of a piece is
- * read again from its start with the next one, and it calls itself once per piece. A token of tens
- * of megabytes (a workbook a few dozen kilobytes small whose XML is padded with spaces) costs it
- * quadratic time, a gigabyte of memory and a stack overflow. Tokens it gets from here are short. The
- * scan follows what that parser takes as one token: a quoted attribute value is part of its tag
- * even with a ">" in it, a comment ends at "-->", a CDATA section at "]]>", a processing
- * instruction at "?>". A "<" inside a tag, quoted or not, is refused (DAMAGED): XML allows none, and
- * the parser would read the tag on past it where the checks before it see a new tag.
+ * read again from its start with the next one. A token of tens of megabytes (a workbook a few dozen
+ * kilobytes small whose XML is padded with spaces) costs it quadratic time and a gigabyte of memory.
+ * Tokens it gets from here are short. The scan follows what that parser takes as one token: a quoted
+ * attribute value is part of its tag even with a ">" in it, a comment ends at "-->", a CDATA section
+ * at "]]>", a processing instruction at "?>". A "<" inside a tag, quoted or not, is refused
+ * (DAMAGED): XML allows none, and the parser would read the tag on past it where the checks before it
+ * see a new tag.
  * @param {{ write: (bytes: Uint8Array, from?: number, to?: number) => void }} out
  * @param {string} file  for messages
  * @param {string} part  for messages

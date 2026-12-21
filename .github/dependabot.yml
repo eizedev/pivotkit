@@ -41,6 +41,10 @@ updates:
       # allow APIs Node 24 lacks. Raised together with engines.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # from 9.3.28 its parser reads attribute names that pivotkit-xlsx's checks leave out: those change
+      # first (issue #1548), and this entry goes with them
+      - dependency-name: "read-excel-file"
+        versions: [">=9.3.28"]
   - package-ecosystem: "npm"
     # React 19 for the browser tests: its own lock file, outside the workspaces
     directory: "/tests/react19"
