@@ -75,6 +75,7 @@ pivotkit refuses everything else with `PivotkitError` `INVALID_TEMPLATE`. The er
 | `unclosed`, `nul` | `{{title` without `}}`; a NUL character |
 
 A template has at most 262,144 characters (`TEMPLATE_LIMIT`). A longer one is `LIMIT_EXCEEDED`.
+So is one whose `@media` or `@layer` rules nest deeper than 64 levels.
 
 ## The default template
 

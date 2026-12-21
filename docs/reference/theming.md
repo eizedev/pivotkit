@@ -411,7 +411,7 @@ effect when you set them on the report, or on `pivot-report`:
 | `--pk-font-size` | The report's text | the screen's; `14px` from pivotkit-report alone |
 | `--pk-small` | The details below the table (rows, filters, when it was made) | the screen's; `max(14px, 0.93em)` |
 | `--pk-report-title-size` | The report's title | `calc(var(--pk-font-size) * 10 / 7)` (20 px at 14 px) |
-| `--pk-print-size`<br>`--pk-print-small` | The text on paper, the details too; that of a table of more than 16 columns | `10pt`<br>`7pt` |
+| `--pk-print-size`<br>`--pk-print-small` | The text on paper: the table and the details; both of a report with more than 16 columns | `10pt`<br>`7pt` |
 
 ```css
 .pk-root { --pk-report-title-size: 1.75em; --pk-print-size: 9pt; }

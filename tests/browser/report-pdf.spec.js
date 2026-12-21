@@ -122,4 +122,12 @@ test("the details are printed as large as the table, not larger (#1492)", async 
     expect(details).toBe(table);
     await page.emulateMedia({ media: "screen" });
     expect(await sizes()).toEqual([14, 14]);
+    // more than 16 columns: both at the smaller size, 7 pt
+    const months = Array.from({ length: 20 }, (_, i) => ({ Region: "North", Month: `M${String(i).padStart(2, "0")}`, Units: i }));
+    const wide = await render({ rows: ["Region"], cols: ["Month"], values: [{ field: "Units", agg: "sum" }] }, months, { format: "html", now: NOW });
+    await page.setContent(wide.text);
+    await page.emulateMedia({ media: "print" });
+    const [smallDetails, smallTable] = await sizes();
+    expect(smallTable).toBeCloseTo(28 / 3, 1);
+    expect(smallDetails).toBe(smallTable);
 });

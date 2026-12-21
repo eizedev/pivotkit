@@ -3,7 +3,7 @@
  * light with data-pk-theme="light", dark on any screen with data-pk-theme="dark", always light on
  * paper), the table as the screen's report draws it (pivotkit-react's styles.css: totals shaded and
  * bold, colour scales and data bars from --pk-cell-bg, --pk-bar and --pk-bar-color) and the print
- * rules: margins, the details as large as the text, the header row on every page, rows not split, the
+ * rules: margins, the details as large as the table, the header row on every page, rows not split, the
  * chart kept whole, landscape for a wide table and a smaller font (--pk-print-small) for a very wide
  * one. Of the chart drawn in both themes' colours, it shows the one of the page's theme, whatever
  * a template's own rules set on the chart (!important). Every font
@@ -35,10 +35,11 @@ const darkScreen = (rules) => `@media screen and (prefers-color-scheme:dark){${r
 
 /**
  * The tokens of a dark screen: the dark theme's, and no middle colour of a colour scale (`initial`,
- * so the cells take the halfway point between the dark low and high colours): a host's or a
- * template's middle colour is a light one. A host's dark colours (`darkTokens`) come over these.
+ * so the cells take the halfway point between the dark low and high colours) and no colour of the
+ * chart's axis (it takes the dark --pk-border): a host's or a template's are light ones. A host's dark
+ * colours (`darkTokens`) come over these.
  */
-const DARK_SCREEN = Object.freeze({ ...DARK_TOKENS, "--pk-scale-mid": "initial" });
+const DARK_SCREEN = Object.freeze({ ...DARK_TOKENS, "--pk-chart-axis": "initial", "--pk-scale-mid": "initial" });
 
 /** Columns from which a printed table is turned to landscape, and from which its font gets smaller. */
 export const PRINT_WIDE = Object.freeze({ landscape: 8, small: 16 });
@@ -51,6 +52,7 @@ export const PRINT_WIDE = Object.freeze({ landscape: 8, small: 16 });
 export function reportCss({ columns, tokens = {}, darkTokens = {}, extra = "" }) {
     const font = tokens["font-family"] ?? REPORT_FONT;
     const light = declarations({ ...LIGHT_TOKENS, ...WEIGHT_TOKENS, ...SHAPE_TOKENS, ...SIZE_TOKENS, ...tokens });
+    const printSize = columns > PRINT_WIDE.small ? "--pk-print-small" : "--pk-print-size";
     const page = columns > PRINT_WIDE.landscape ? "size:landscape;" : "";
     return `:root{${light};color-scheme:light dark}
 :root[data-pk-theme="light"]{color-scheme:light}
@@ -87,7 +89,7 @@ ${darkScreen((root) => `${root} .pk-td.pk-has-scale{background:color-mix(in srgb
 body{font-size:var(--pk-print-size);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pk-report{padding:0}
 .pk-report-chart{border:none;padding:0}
-.pk-report-details{font-size:var(--pk-print-size)}
+.pk-report-details{font-size:var(${printSize})}
 thead{display:table-header-group}
 tr{break-inside:avoid}
 .pk-table th,.pk-table td{padding:2px 6px}

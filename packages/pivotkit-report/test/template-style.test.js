@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
+import { PivotkitError } from "pivotkit-core";
 import { TEMPLATE_LIMIT } from "../src/template.js";
 import { templateThemes } from "../src/template-style.js";
 import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens } from "../src/tokens.js";
@@ -189,6 +190,35 @@ test("the dark chart takes what a dark screen shows: @media screen too, not a qu
     assert.ok(fills(dark).has("#ff8888") && fills(dark).has(DARK_TOKENS["--pk-chart-2"]), [...fills(dark)].join(" "));
 });
 
+test("a light axis colour stays out of the dark chart, whose axis takes the dark border's or the dark colour set for it (#988)", async () => {
+    const LIGHT_AXIS = { "--pk-chart-axis": "#ab1234" };
+    const darkRule = (/** @type {string} */ css) => `@media screen and (prefers-color-scheme:dark){:root:not([data-pk-theme="light"]){${css}}}`;
+    const cases = {
+        "the host's, default template": [undefined, { tokens: LIGHT_AXIS }, DARK_TOKENS["--pk-border"]],
+        "the host's, own template": [withCss(""), { tokens: LIGHT_AXIS }, DARK_TOKENS["--pk-border"]],
+        "the template's": [withCss("<style>:root{--pk-chart-axis:#ab1234}</style>"), {}, DARK_TOKENS["--pk-border"]],
+        "darkTokens, default template": [undefined, { tokens: LIGHT_AXIS, darkTokens: { "--pk-chart-axis": "#12cd56" } }, "#12cd56"],
+        "darkTokens, own template": [withCss(""), { tokens: LIGHT_AXIS, darkTokens: { "--pk-chart-axis": "#12cd56" } }, "#12cd56"],
+        "the template's dark rule": [withCss(`<style>:root{--pk-chart-axis:#ab1234}${darkRule("--pk-chart-axis:#12cd56")}</style>`), {}, "#12cd56"]
+    };
+    for (const [name, [template, options, axis]] of Object.entries(cases)) {
+        const [light, dark] = (await report(template, /** @type {any} */ (options))).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+        assert.ok(light.includes('stroke="#ab1234"'), `${name}: light`);
+        assert.ok(!dark.includes("#ab1234") && dark.includes(`stroke="${axis}"`), `${name}: dark`);
+    }
+});
+
+test("a template's @media and @layer rules may nest up to 64 levels; deeper is LIMIT_EXCEEDED", async () => {
+    const nested = (/** @type {string} */ rule, /** @type {number} */ levels) => withCss(`<style>${`${rule}{`.repeat(levels)}.pk-report{--pk-chart-1:#ff8888}${"}".repeat(levels)}</style>`);
+    for (const rule of ["@media screen", "@layer a"]) {
+        const [, dark] = (await report(nested(rule, 64))).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+        assert.ok(fills(dark).has("#ff8888"), rule);
+        for (const levels of [65, 10_000]) {
+            await assert.rejects(report(nested(rule, levels)), (e) => e instanceof PivotkitError && e.code === "LIMIT_EXCEEDED" && e.details.limit === "templateNesting" && e.details.max === 64, `${rule}, ${levels}`);
+        }
+    }
+});
+
 test("the root's pin is read from the page's own <html>, its value as the page's selectors match it (#988)", async () => {
     const count = async (template) => ((await report(template)).text.match(/<figure[\s\S]*<\/figure>/)[0].match(/<svg /g) ?? []).length;
     const pin = '<html data-pk-theme="light">';
@@ -199,7 +229,7 @@ test("the root's pin is read from the page's own <html>, its value as the page's
 });
 
 test("a template of many tags that never end is read in time (#988)", () => {
-    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens };
+    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
     for (const piece of ["<html ", "<html data-pk-theme=", "<html data-pk-theme='x ", "<!-- <html "]) {
         const time = (size) => {
             const template = /** @type {any} */ ({ parts: [piece.repeat(Math.ceil(size / piece.length)), { name: "style" }] });

@@ -30,10 +30,10 @@
  */
 
 /**
- * tokens.js's parts this module works with, passed in by render(): imported here, tokens.js would
- * become a chunk of its own in a bundle that splits this module off (pivotkit-element), loaded with
- * every report.
- * @typedef {{ base: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>>, font: string, maxLength: number, clean: (tokens: Record<string, string>) => Record<string, string> }} TokenKit
+ * What this module takes from tokens.js and pivotkit-core, passed in by render(): imported here, it
+ * would become a chunk of its own in a bundle that splits this module off (pivotkit-element), loaded
+ * with every report.
+ * @typedef {{ base: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>>, font: string, maxLength: number, clean: (tokens: Record<string, string>) => Record<string, string>, PivotkitError: typeof import("pivotkit-core").PivotkitError }} TokenKit
  */
 
 /** The elements whose values reach the whole report, each the parent of the next. */
@@ -63,6 +63,8 @@ const DARK_SCREEN = /^(?:(?:screen|all)\s+and\s*)?\(\s*prefers-color-scheme\s*:\
 const RESOLVED_LENGTH = 1000;
 /** var()s that follow each other deeper than this are no value (and the work stays off the stack's limit). */
 const MAX_DEPTH = 64;
+/** Levels a template's @media and @layer rules may nest, far more than a design needs. */
+const MAX_NESTING = 64;
 
 /** Elements whose content is not markup: a "<style" in them is no style element. */
 const SKIPPED = "script|template|textarea|title|xmp|noscript|noembed|noframes|iframe";
@@ -124,13 +126,18 @@ function endOfBlock(text, i) {
 /**
  * The qualified rules at a CSS text's top level with their selector and block, those inside `@layer`
  * marked `layered`, and those inside an `@media` whose query applies; other at-rules and stray text
- * are left out.
+ * are left out. Throws LIMIT_EXCEEDED where these nest deeper than MAX_NESTING.
  * @param {string} css  without comments
  * @param {(query: string) => boolean} applies  whether an @media query counts
+ * @param {TokenKit["PivotkitError"]} PivotkitError
  * @param {boolean} [layered]
+ * @param {number} [depth]  the @layer and @media rules around `css`
  * @returns {Array<{ selector: string, block: string, layered: boolean }>}
  */
-function topRules(css, applies, layered = false) {
+function topRules(css, applies, PivotkitError, layered = false, depth = 0) {
+    if (depth > MAX_NESTING) {
+        throw new PivotkitError("LIMIT_EXCEEDED", `the template's CSS nests rules deeper than the limit of ${MAX_NESTING} levels`, { limit: "templateNesting", value: depth, max: MAX_NESTING });
+    }
     const rules = [];
     let start = 0;
     // the first character of the text since `start` that is not a space: "@" starts an at-rule
@@ -155,7 +162,7 @@ function topRules(css, applies, layered = false) {
             if (!prelude.startsWith("@") && !prelude.includes(";")) {
                 rules.push({ selector: prelude, block: css.slice(i + 1, end), layered });
             } else if (layer || (media && applies(media[1].trim()))) {
-                rules.push(...topRules(css.slice(i + 1, end), applies, layered || layer));
+                rules.push(...topRules(css.slice(i + 1, end), applies, PivotkitError, layered || layer, depth + 1));
             }
             start = i = end + 1;
             first = "";
@@ -419,12 +426,12 @@ function placeOf(selector, layered, dark, pinned) {
 /**
  * The rules of a template's <style> elements that count in a theme, in the document's order.
  * @param {string} text  the template, its placeholders empty
- * @param {number} maxLength  of a value
+ * @param {Pick<TokenKit, "maxLength" | "PivotkitError">} kit  maxLength: of a value
  * @param {boolean} dark
  * @param {boolean} pinned  whether the template's root pins dark
  * @returns {Rule[]}
  */
-function rulesOf(text, maxLength, dark, pinned) {
+function rulesOf(text, { maxLength, PivotkitError }, dark, pinned) {
     const applies = (/** @type {string} */ query) => dark && (SCREEN.test(query) || (!pinned && DARK_SCREEN.test(query)));
     /** @type {Rule[]} */
     const rules = [];
@@ -436,7 +443,7 @@ function rulesOf(text, maxLength, dark, pinned) {
         if (!["all", "", undefined].includes(media) || !["text/css", "", undefined].includes(type)) {
             continue;
         }
-        for (const rule of topRules(withoutComments(m[3]), applies)) {
+        for (const rule of topRules(withoutComments(m[3]), applies, PivotkitError)) {
             const decls = declarationsOf(rule.block).filter(([, value]) => value.length <= maxLength);
             for (const selector of rule.selector.split(",")) {
                 const place = placeOf(selector, rule.layered, dark, pinned);
@@ -474,10 +481,10 @@ function winning(own, styleAt, report) {
  * @param {import("./template.js").Template} template  from parseTemplate()
  * @param {Record<string, string>} tokens  the host's
  * @param {Record<string, string>} darkTokens  the host's
- * @param {TokenKit} kit  tokens.js's BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH and cleanTokens
+ * @param {TokenKit} kit  tokens.js's BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH and cleanTokens, and pivotkit-core's PivotkitError
  * @returns {{ light: Record<string, string>, dark: Record<string, string> | undefined }}
  */
-export function templateThemes(template, tokens, darkTokens, { base, dark: darkBase, font, maxLength, clean }) {
+export function templateThemes(template, tokens, darkTokens, { base, dark: darkBase, font, maxLength, clean, PivotkitError }) {
     // the template as one text, its placeholders empty, and where its last {{style}} stands
     let text = "";
     let styleAt = -1;
@@ -495,12 +502,12 @@ export function templateThemes(template, tokens, darkTokens, { base, dark: darkB
         Object.entries(values).filter(([name]) => name.startsWith("--")).map(([name, value]) => /** @type {[string, string, boolean]} */ ([name, value, false]));
     /** @param {Record<string, string>} [over]  the report's dark tokens, for the dark theme */
     const themeOf = (over) => {
-        const rules = rulesOf(text, maxLength, Boolean(over), pin === "dark");
+        const rules = rulesOf(text, { maxLength, PivotkitError }, Boolean(over), pin === "dark");
         /** @type {Map<string, string | null>} */
         let computed = new Map();
         for (let level = 0; level < LEVELS.length; level++) {
-            // the report's own rules: its tokens on :root, its font on body
-            const report = level === 0 ? { [PLAIN]: declared(light), [DARK]: declared(over ?? {}) } : level === 1 ? { [PLAIN]: [["font-family", host["font-family"] ?? font, false]] } : {};
+            // the report's own rules: its tokens on :root (in dark no axis colour, as report-css.js), its font on body
+            const report = level === 0 ? { [PLAIN]: declared(light), [DARK]: declared(over ? { "--pk-chart-axis": "initial", ...over } : {}) } : level === 1 ? { [PLAIN]: [["font-family", host["font-family"] ?? font, false]] } : {};
             const won = winning(rules.filter((r) => r.level === level), styleAt, /** @type {any} */ (report));
             if (level === 0 && styleAt === -1) {
                 // no report rules on the page: the defaults stand under the template's own

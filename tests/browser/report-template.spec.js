@@ -3,6 +3,7 @@
 // getComputedStyle(.pk-report) compared with what the reader gives. A colour is compared as the page
 // draws it (both put into `color` of a probe), so a var() or light-dark() is compared by its colour;
 // a property the browser computes no value for (a cycle, `initial`) is the reader's default.
+import { PivotkitError } from "pivotkit-core";
 import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
 import { parseTemplate } from "pivotkit-report/template";
 // internals on purpose: the test compares templateThemes(), which no entry exports, with the browser
@@ -11,7 +12,7 @@ import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens } from "../../packa
 import { expect, test } from "./fixtures.js";
 
 /** tokens.js's parts, as render() passes them. */
-const KIT = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens };
+const KIT = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
 
 /** The default template with the template's own CSS before and after {{style}}. */
 const wrap = (before, after) => DEFAULT_TEMPLATE.replace("{{style}}", `${before}{{style}}${after}`);

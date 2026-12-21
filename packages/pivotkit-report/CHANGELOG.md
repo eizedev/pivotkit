@@ -19,11 +19,13 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   `tokens` or in a template's plain `:root` rule reach the light chart. The dark one takes the default
   dark colours, as the dark table does. Set yours in `darkTokens`, or in the template's rule for a
   dark screen ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode)).
+- A print template's `@media` and `@layer` rules may nest up to 64 levels. A deeper one is
+  `LIMIT_EXCEEDED` with `details.limit` `templateNesting`.
 
 ### Fixed
 
-- The details below the table are printed as large as the table (`--pk-print-size`, 10 pt), not
-  larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
+- The details below the table are printed as large as the table (`--pk-print-size`, 10 pt, or
+  `--pk-print-small`, 7 pt, for more than 16 columns), not larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 
 ## [0.11.2] - 2026-12-14
 
