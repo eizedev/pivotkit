@@ -130,7 +130,7 @@ export function watchUnread({ idleMs, checkMs }) {
          * connection tells it.
          * @param {import("node:net").Socket} socket
          * @param {import("node:http").ServerResponse} res
-         * @param {(idleFor: number) => void} onOver  told once; idleFor: how long the client had taken nothing (ms) when that closed the connection, else 0
+         * @param {(idleFor: number) => void} onOver  told once; idleFor: how long the client had taken nothing (ms) when that closed the connection, for the answer it was reading; else 0
          * @returns {(body: ReadableStream, gone: AbortSignal) => Promise<void>}  sends the answer's body (sendBody), with the time its route allows (allowIdle)
          */
         follow(socket, res, onOver) {
@@ -138,6 +138,11 @@ export function watchUnread({ idleMs, checkMs }) {
             const tell = () => {
                 if (!seen || seen.answers.delete(tell)) {
                     onOver(seen?.cut ? seen.idleFor : 0);
+                    // only the first told, the answer the client was reading, names the cut: one
+                    // connection can have hundreds waiting behind it
+                    if (seen) {
+                        seen.cut = false;
+                    }
                 }
             };
             seen?.answers.set(tell, 0);

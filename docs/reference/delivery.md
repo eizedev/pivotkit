@@ -180,7 +180,8 @@ After the click the page says "Downloaded once. You can repeat it for 2 minutes,
 That browser may repeat the download for two minutes, and its page says until when. Any other
 browser gets 409 at once, on the GET too, without a button: "This link was already used. If you
 downloaded the report earlier, look in the downloads of the browser you used. Otherwise ask whoever
-made the report to make it again."
+made the report to make it again." A download that breaks off, or that a person pauses for more than
+[a minute](mcp.md#http), counts as the one download too.
 
 The POST must come from the link's own page. Its `Origin` is `http.publicUrl`'s origin: the page is
 served with `Referrer-Policy: same-origin`, so the browser names it. A POST with `Origin: null`

@@ -430,9 +430,16 @@ async function silentClient(port, paths = ["/"]) {
 test("an idle answer: a client that stops reading loses its connection, its slot and the bodies that wait, also when it keeps sending; the log line has the request's id", async () => {
     const cancelled = [];
     const told = [];
+    const ids = new Map();
     const endless = (path) => new ReadableStream({ pull: (controller) => controller.enqueue(new Uint8Array(65_536)), cancel: () => void cancelled.push(path) });
     const listening = await serveFetch(
-        { fetch: async (request) => (new URL(request.url).pathname === "/small" ? Response.json({ ok: true }) : new Response(endless(new URL(request.url).pathname))) },
+        {
+            fetch: async (request) => {
+                const path = new URL(request.url).pathname;
+                ids.set(path, requestScope()?.id);
+                return path === "/small" ? Response.json({ ok: true }) : new Response(endless(path));
+            }
+        },
         { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { total: 1, loopback: 0, idleMs: 300, checkMs: 50 }, onIdle: ({ message: text }) => told.push({ text, id: requestScope()?.id }) }
     );
     // the second of two answers on one connection waits for the first. Not every Node release tells such
@@ -450,9 +457,9 @@ test("an idle answer: a client that stops reading loses its connection, its slot
     try {
         await until(() => cancelled.length === 2, { message: "both bodies are given up" });
         assert.deepEqual(cancelled.sort(), ["/first", "/second"]);
-        assert.equal(told.length, 2, "one line for each request cut off");
+        assert.equal(told.length, 1, "one line for a connection, however many answers waited");
         assert.match(told[0].text, /read nothing the server could see for 0\.3 s /);
-        assert.ok(told[0].id && told[1].id && told[0].id !== told[1].id, "each line in its request's scope");
+        assert.equal(told[0].id, ids.get("/first"), "in the scope of the request whose answer was read");
         // the client must not take what it got for a whole answer
         client.resume();
         await until(() => client.errored, { message: "the client sees an error" });
@@ -498,8 +505,8 @@ test("an idle answer: a longer time of the answer behind it on the connection do
     );
     const client = await silentClient(listening.port, ["/large", "/longer"]);
     try {
-        await until(() => told.length === 2, { message: "both answers are cut off" });
-        assert.deepEqual(told, [200, 200]);
+        await until(() => told.length > 0, { message: "the answer is cut off" });
+        assert.deepEqual(told, [200]);
     } finally {
         client.destroy();
         await listening.close();

@@ -726,24 +726,25 @@ test("a rows answer keeps its connection for rest.records.idleMs when the server
     const told = [];
     const listening = await serveFetch(h.rest, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (entry) => told.push(entry) });
     const client = connect(listening.port, "127.0.0.1");
+    let stalled = false;
     try {
         const body = JSON.stringify({ source: "sales" });
         client.on("error", () => undefined);
         client.pause();
         client.write(`POST /api/v1/sources/records HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nAuthorization: Bearer ${await h.person({ sub: "ana" })}\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
         // the answer waits for its client: bytes are left on the server's side of the connection
-        const waiting = () => told.length > 0 || h.lines.some((l) => l.event === "records") || listening.stalled;
+        const waiting = () => told.length > 0 || h.lines.some((l) => l.event === "records") || stalled;
         listening.server.on("request", (_req, res) => {
             const check = setInterval(() => {
                 if (res.writableNeedDrain) {
                     clearInterval(check);
-                    listening.stalled = true;
+                    stalled = true;
                 }
             }, 10);
             res.once("close", () => clearInterval(check));
         });
         await until(waiting, { message: "the answer waits for its client" });
-        assert.equal(listening.stalled, true, "the answer is too large for the system's buffers");
+        assert.equal(stalled, true, "the answer is too large for the system's buffers");
         await new Promise((resolve) => setTimeout(resolve, 1000));
         assert.deepEqual(told, []);
         let text = "";
