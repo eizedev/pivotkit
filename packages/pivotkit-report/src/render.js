@@ -349,8 +349,8 @@ export async function render(view, data, options = {}) {
             labels: words,
             limits: options.limits,
             now: options.now,
-            // a pair is light and dark, a longer list no colour (as pivotkit-react's colorMap)
-            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) ? (c.length === 2 ? c[palette === theme ? 0 : 1] : undefined) : c])) : undefined,
+            // a pair is light and dark; toEChartsOption leaves out any other list (as pivotkit-react's colorMap)
+            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) && c.length === 2 ? c[palette === theme ? 0 : 1] : c])) : undefined,
             maxCategories: REPORT_LIMITS.categories
         });
     const chartCut = (chart) => {
