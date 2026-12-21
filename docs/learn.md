@@ -10,7 +10,7 @@ templates phrased as questions. Pick one under **Start** in the playground's hea
 answer. Then change the report with the tasks below. Every task says what you should see, so you know
 when you got it right.
 
-<p><a class="md-button md-button--primary" href="playground/?data=weather" target="_blank" rel="noopener">Open the playground with the weather data</a></p>
+<p><a class="md-button md-button--primary" href="https://pivotkit.eize.dev/playground/?data=weather" target="_blank" rel="noopener">Open the playground with the weather data</a></p>
 
 | Data set | Rows | Fields | Source and licence |
 | --- | --- | --- | --- |
