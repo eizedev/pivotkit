@@ -10,7 +10,7 @@ import { handle } from "../src/import-worker-read.js";
 import { DATA_STEPS, NO_DATA_STEPS, hostHistory, pushData, redoData, undoData, withoutFuture } from "../src/data-history.js";
 import { IMPORT_TEXTS, de, en, errorText, importLabels, markTexts, noteText } from "../src/import-labels.js";
 import { acceptOf, formatsOf, readImport, sheetsOf } from "../src/import-run.js";
-import { backToOriginal, isNews, loadData, loadedTitle, moveData, restoreData } from "../src/import-steps.js";
+import { backToOriginal, firstSight, isNews, loadData, loadedTitle, moveData, restoreData } from "../src/import-steps.js";
 import { KEPT_REPORTS, forgetData, hostIdentity, keepData, keptData } from "../src/data-keep.js";
 import { importLimitsOf } from "../src/import-limits.js";
 import { LABELS, resolveLabels } from "../src/labels.js";
@@ -85,15 +85,16 @@ test("the report's data steps: Load data, Back to original data, Undo and Redo t
         labels,
         locale: "en-US",
         announce: (text, extra) => said.push({ text, action: extra?.action?.label }),
-        say: (text) => said.push({ text }),
         undo: () => (undone += 1)
     });
     const loaded = { encoded: file, source: { id: "t.csv#0123456789abcdef", name: "t.csv" }, file: { name: "t.csv", size: 10, type: "text/csv" }, sheet: null, rows: 2, columns: [{ name: "Id", type: "number" }, { name: "Team", type: "string" }], notes: [{ code: "ENCODING", params: { encoding: "UTF-8" }, message: "Read as UTF-8." }] };
     assert.equal(loadData(ctx(), loaded), true);
     assert.equal(state.imported.source.id, "t.csv#0123456789abcdef");
     assert.deepEqual(told.at(-1), { cause: "load", source: loaded.source, file: loaded.file, sheet: null, rows: 2, columns: loaded.columns, notes: loaded.notes });
-    // a load has no status note: its bar shows, and a screen reader hears the bar's text
-    assert.deepEqual(said, [{ text: `t.csv loaded: 2 rows, 2 columns. ${en.loadedHint}` }]);
+    // a load has no status note: its bar shows, and comes up for the first time once
+    assert.deepEqual(said, []);
+    assert.equal(firstSight(state.imported), true);
+    assert.equal(firstSight(state.imported), false);
     assert.equal(loadedTitle(labels, "en-US", { ...state.imported, sheet: "Q3" }), "t.csv loaded, sheet “Q3”: 2 rows, 2 columns");
     assert.equal(isNews(state.imported), true);
     // the file's own view history, then Back to original data: the host's view comes back without its old steps
@@ -395,7 +396,6 @@ test("a host whose onDataLoad throws: a load is refused with its message; a step
         labels,
         locale: "en-US",
         announce: (text, extra) => said.push({ text, tone: extra?.tone }),
-        say: (text) => said.push({ text }),
         undo: () => undefined
     });
     const loaded = { encoded: encode([{ b: 2 }]), source: { id: "f#1", name: "f.csv" }, file: { name: "f.csv", size: 3, type: "text/csv" }, sheet: null, rows: 1, columns: [{ name: "b", type: "number" }], notes: [] };

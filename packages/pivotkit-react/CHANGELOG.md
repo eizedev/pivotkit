@@ -12,8 +12,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   the sheet of a workbook, the rows and the columns. It offers **Show fields** and **Undo**, and stays
   until the report changes or the bar is closed. It replaces the status note, which was gone after six
   seconds. New texts in `labels.dataImport`: `loadedSheet` (in place of `loaded` for a workbook),
-  `loadedHint` and `showFields`. A test that looks for the note's text (`.pk-toast`) finds it in
-  `[data-testid="load-bar"]`
+  `loadedHint` and `loadedShowFields`. A test that looks for the note's text (`.pk-toast`) finds it
+  in `[data-testid="load-bar"]`
   ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
 
 ## [0.18.1] - 2026-12-15

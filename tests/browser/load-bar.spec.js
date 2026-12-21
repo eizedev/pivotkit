@@ -37,7 +37,7 @@ test("an empty report: the bar names the file, its rows and columns, outlasts a 
     // no second message, and a screen reader hears it where it hears the notes
     await expect(page.locator(".pk-toast")).toHaveCount(0);
     await page.clock.runFor(200);
-    await expect(page.getByTestId("toast-status")).toHaveText(`${title}. ${en.loadedHint}`);
+    await expect(page.getByTestId("toast-status")).toHaveText(title);
     // at the top: above the toolbar and the field list
     const top = await bar(page).boundingBox();
     for (const part of [page.getByRole("toolbar").first(), page.locator(".pk-panel")]) {
@@ -48,8 +48,11 @@ test("an empty report: the bar names the file, its rows and columns, outlasts a 
     // Show fields: all of them, an earlier search is gone; Undo stays at hand in the bar
     await search(page).fill("hours");
     await expect.poll(() => fieldNames(page)).toEqual(["Hours"]);
-    await bar(page).getByRole("button", { name: en.showFields }).click();
+    // the list lights up: noted when it does, as the light is short
+    await page.locator(".pk-panel").evaluate((el) => new MutationObserver(() => el.classList.contains("pk-flash") && (el.dataset.lit = "")).observe(el, { attributeFilter: ["class"] }));
+    await bar(page).getByRole("button", { name: en.loadedShowFields }).click();
     await expect(search(page)).toBeFocused();
+    await expect(page.locator(".pk-panel")).toHaveAttribute("data-lit", "");
     expect(await fieldNames(page)).toEqual(["Team", "Hours"]);
     await expect(bar(page)).toBeVisible();
 });
@@ -61,6 +64,7 @@ test("a report with fields and a workbook: the bar names the sheet; Undo brings 
     await load(page, QUARTERS);
     await expect(bar(page)).toHaveAccessibleName("quarters.xlsx loaded, sheet “Q1”: 2 rows, 2 columns");
     await expect(bar(page)).toContainText(en.loadedHint);
+    await expect(page.getByTestId("toast-status")).toHaveText(`quarters.xlsx loaded, sheet “Q1”: 2 rows, 2 columns. ${en.loadedHint}`);
     await bar(page).getByRole("button", { name: TEXTS.undo }).click();
     await expect.poll(() => fieldNames(page)).toEqual(before);
     await expect(bar(page)).toHaveCount(0);
@@ -99,14 +103,21 @@ test("closed by keyboard, the bar leaves the focus on the report", async ({ page
     await expect(report(page)).toBeFocused();
 });
 
-test("a report mounted again with its data keeps the bar", async ({ page }) => {
+test("a report mounted again with its data keeps the bar, and leaves the page where the reader scrolled it", async ({ page }) => {
     await page.goto("pages/host.html?import&remount");
     await load(page, TICKETS);
     await expect(bar(page)).toBeVisible();
-    await report(page).evaluate((el) => (el.dataset.old = ""));
-    await page.getByTestId("host-remount").click();
+    await report(page).evaluate((el) => {
+        el.dataset.old = "";
+        el.ownerDocument.body.style.paddingBottom = "4000px";
+        window.scrollTo(0, 3000);
+    });
+    await expect(bar(page)).not.toBeInViewport();
+    // pressed from the page's end: a click would scroll to the button
+    await page.getByTestId("host-remount").evaluate((el) => el.click());
     await expect(page.locator(".pk-root:not([data-old])")).toBeVisible();
     await expect(bar(page)).toHaveAccessibleName("tickets.csv loaded: 2 rows, 2 columns");
+    await expect(bar(page)).not.toBeInViewport();
 });
 
 test("Show fields opens the field list from its rail, and out of Enlarge", async ({ page }) => {
@@ -115,7 +126,7 @@ test("Show fields opens the field list from its rail, and out of Enlarge", async
     await page.getByTestId("enlarge").click();
     await expect(page.getByTestId("field-rail")).toBeHidden();
     await load(page, TICKETS);
-    await bar(page).getByRole("button", { name: en.showFields }).click();
+    await bar(page).getByRole("button", { name: en.loadedShowFields }).click();
     await expect(search(page)).toBeVisible();
     await expect(search(page)).toBeFocused();
 });
@@ -139,9 +150,13 @@ test.describe("a phone, in German", () => {
             expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
             expect(x + width).toBeLessThanOrEqual(box.x + box.width);
         }
-        await bar(page).getByRole("button", { name: de.showFields }).click();
+        await bar(page).getByRole("button", { name: de.loadedShowFields }).click();
         await expect(page.getByRole("dialog", { name: firstDe.panel })).toBeVisible();
         await expect(search(page)).toBeFocused();
+        // a field added: drawer and bar go, and the focus stays in the report, on the drawer's button
+        await page.locator('.pk-field[data-field="Region"] .pk-field-name').click();
+        await expect(bar(page)).toHaveCount(0);
+        await expect(page.getByTestId("show-fields")).toBeFocused();
     });
 
     test("a long file name without a space breaks inside the bar", async ({ page }) => {

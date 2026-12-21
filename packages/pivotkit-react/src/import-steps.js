@@ -34,7 +34,6 @@ import { fill, messageOf, plural } from "./labels.js";
  * @property {any} labels
  * @property {string} locale
  * @property {(text: string, extra?: { action?: { label: string, run: () => void }, tone?: "error" }) => void} announce
- * @property {(text: string) => void} say  a screen reader hears the text, without a status note
  * @property {() => void} undo  the report's Undo, for the status note's action
  *
  * @typedef {object} DataLoad  what onDataLoad gets
@@ -69,9 +68,14 @@ let keys = 0;
  * @type {WeakSet<object>}
  */
 const news = new WeakSet();
+/** Of these, the ones whose bar has not come up yet. @type {WeakSet<object>} */
+const unseen = new WeakSet();
 
 /** Whether the data was just loaded: not yet closed in its bar, nor shown again by Undo or Redo. @param {object} data */
 export const isNews = (data) => news.has(data);
+
+/** Whether the data's bar comes up for the first time: true once, not for a report mounted again. @param {object} data */
+export const firstSight = (data) => unseen.delete(data);
 
 /** The data's bar does not come back. @param {object | null} data */
 export const noNews = (data) => void (data && news.delete(data));
@@ -132,7 +136,7 @@ export function loadData(ctx, loaded, { forView = false } = {}) {
     ctx.setImported(data);
     if (!forView) {
         news.add(data);
-        ctx.say(`${loadedTitle(ctx.labels, ctx.locale, data)}. ${t.loadedHint}`);
+        unseen.add(data);
     }
     return true;
 }
