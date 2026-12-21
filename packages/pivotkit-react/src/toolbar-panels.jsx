@@ -626,13 +626,34 @@ function shareNote(share, labels) {
 }
 
 /**
- * The line under a saved view's name that names its sheet, while a workbook's sheet is shown. Two views
- * of one name can be kept, one per sheet, so the sheet is part of the entry's name (#1466).
+ * The sheet a saved view's entry names, while a workbook's sheet is shown; else null. Two views of one
+ * name can be kept, one per sheet, so the sheet is part of the entry's name (#1466) and of its Delete,
+ * Publish and their questions (#1472).
  * @param {{ sheet?: string | null }} view
  * @param {string | null | undefined} shown  the sheet shown now
+ */
+const sheetOf = (view, shown) => (view.sheet && shown ? view.sheet : null);
+
+/**
+ * The question a level of the Views menu asks before a change: Save over a shared view, or Delete or
+ * Publish of an entry, which names the entry's sheet where the menu shows it (sheetOf); null while
+ * none is asked.
+ * @param {{ kind: "delete" | "publish" | "replaceShared", t?: any } | null} asking
+ * @param {any} actions
  * @param {any} labels
  */
-const sheetLine = (view, shown, labels) => (view.sheet && shown ? { note: fill(labels.viewSheet, { sheet: view.sheet }), noteInName: true } : {});
+function questionOf(asking, actions, labels) {
+    if (!asking) {
+        return null;
+    }
+    if (asking.kind === "replaceShared") {
+        return { text: fill(labels.replaceSharedConfirm, { name: actions.loaded?.name }), action: labels.replaceAction, testId: "replace-shared-confirm", yesId: "confirm-replace-shared", noId: "cancel-replace-shared" };
+    }
+    const sheet = sheetOf(asking.t, actions.sheet);
+    const publish = asking.kind === "publish";
+    const text = publish ? (sheet ? labels.publishConfirmSheet : labels.publishConfirm) : sheet ? labels.deleteConfirmSheet : labels.deleteConfirm;
+    return { text: fill(text, { name: asking.t.name, sheet }), action: publish ? labels.publishAction : labels.deleteAction, testId: `${asking.kind}-confirm`, yesId: `confirm-${asking.kind}`, noId: `cancel-${asking.kind}` };
+}
 
 /**
  * The Views menu in levels: what persists, as one list to scan in groups - "This view" (Save the
@@ -674,19 +695,21 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
         // after a delete the focus goes to the entry that takes its place
         const next = afterDelete(list, list.indexOf(at));
         const ask = (kind, focus) => () => setAsking({ kind, t, focus });
+        const sheet = sheetOf(t, actions.sheet);
+        const named = sheet ? fill(labels.viewOnSheet, { name: t.name, sheet }) : t.name;
         return {
             id,
             testId: `saved-view-${t.name}`,
             text: t.name,
-            ...sheetLine(t, actions.sheet, labels),
+            ...(sheet ? { note: fill(labels.viewSheet, { sheet }), noteInName: true } : {}),
             icon: "bookmark",
             current: isLoadedEntry(t, actions.loaded),
             closes: true,
             run: () => onLoad(t),
             info: t.scope === "shared" && sharedChange && !(onDelete && t.deletable) ? "sharedView" : undefined,
             actions: [
-                ...(onPublish && t.scope === "user" ? [{ id: `publish:${id}`, testId: `publish-view-${t.name}`, text: t.name, label: fill(labels.publishView, { name: t.name }), icon: "share", open: "confirm", backTo: `item:${id}`, run: ask("publish", `item:${id}`) }] : []),
-                ...(onDelete && t.deletable ? [{ id: `delete:${id}`, testId: `delete-view-${t.name}`, text: t.name, label: fill(labels.deleteView, { name: t.name }), icon: "trash", open: "confirm", backTo: `item:${id}`, run: ask("delete", next === undefined ? undefined : `item:${ids[next]}`) }] : [])
+                ...(onPublish && t.scope === "user" ? [{ id: `publish:${id}`, testId: `publish-view-${t.name}`, text: t.name, label: fill(labels.publishView, { name: named }), icon: "share", open: "confirm", backTo: `item:${id}`, run: ask("publish", `item:${id}`) }] : []),
+                ...(onDelete && t.deletable ? [{ id: `delete:${id}`, testId: `delete-view-${t.name}`, text: t.name, label: fill(labels.deleteView, { name: named }), icon: "trash", open: "confirm", backTo: `item:${id}`, run: ask("delete", next === undefined ? undefined : `item:${ids[next]}`) }] : [])
             ]
         };
     };
@@ -709,12 +732,7 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
         thisView.push({ id: "save-as", text: actions.loaded ? labels.saveAs : `${labels.saveView}…`, icon: "save", open: "saveAs" });
     }
     const act = share ? shareActions(share, labels) : null;
-    const question =
-        asking?.kind === "replaceShared"
-            ? { text: fill(labels.replaceSharedConfirm, { name: actions.loaded?.name }), action: labels.replaceAction, testId: "replace-shared-confirm", yesId: "confirm-replace-shared", noId: "cancel-replace-shared" }
-            : asking
-              ? { text: fill(asking.kind === "publish" ? labels.publishConfirm : labels.deleteConfirm, { name: asking.t.name }), action: asking.kind === "publish" ? labels.publishAction : labels.deleteAction, testId: `${asking.kind}-confirm`, yesId: `confirm-${asking.kind}`, noId: `cancel-${asking.kind}` }
-              : null;
+    const question = questionOf(asking, actions, labels);
     /** @type {import("./menu-topics.js").Topic[]} */
     const topics = [
         ...(thisView.length ? [{ id: "thisView", title: labels.thisView, kind: /** @type {const} */ ("inline"), titled: true, groups: [{ choices: thisView }] }] : []),
