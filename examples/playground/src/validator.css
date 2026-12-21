@@ -9,7 +9,7 @@
     --vf-accent-text: #ffffff;
     --vf-ok: #15803d;
     --vf-bad: #b91c1c;
-    /* the note, the text field and code: never below 14 px, as in the report (--pk-small) */
+    /* the note, the text field and code: the report's floor of 14 px */
     --vf-small: max(14px, 0.875rem);
 }
 

@@ -6,7 +6,7 @@
     --pg-muted: #5a6270;
     --pg-line: #d7dce3;
     --pg-card: #ffffff;
-    /* secondary text (the intro, labels, credit, footer): never below 14 px, as in the report (--pk-small) */
+    /* secondary text (labels, credit, footer): the report's floor of 14 px */
     --pg-small: max(14px, 0.875rem);
 }
 
@@ -81,7 +81,7 @@ body {
 .pg-title p {
     margin: 0;
     color: var(--pg-muted);
-    font-size: var(--pg-small);
+    font-size: max(14px, 0.9rem);
 }
 
 .pg-title a {
@@ -93,6 +93,7 @@ body {
 .pg-credit {
     display: block;
     max-width: 90ch;
+    margin-top: 4px;
     font-size: var(--pg-small);
     line-height: 1.35;
 }

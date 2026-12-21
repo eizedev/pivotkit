@@ -332,7 +332,7 @@ test.describe("theme, language and layout", () => {
 
     test("text is at least 14 px", async ({ page }) => {
         await page.goto("?data=sales");
-        const smallest = (locator) => locator.evaluateAll((els) => Math.min(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))));
+        const smallest = (locator) => locator.evaluateAll((els) => (els.length > 0 ? Math.min(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))) : 0));
         expect(await smallest(page.locator(".pk-root :is(.pk-field-name, .pk-chip-label, .pk-td, .pk-btn, .pk-hint, .pk-zone-hint, .pk-zone-title, .pk-th, .pk-note, .pk-status, .pk-swap, .pk-badge-text)"))).toBeGreaterThanOrEqual(14);
         // the playground around the report, with a data set that has a credit line
         await page.goto("?data=weather");
