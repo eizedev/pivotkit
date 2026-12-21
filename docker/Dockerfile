@@ -28,8 +28,9 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # The documentation site, served at /docs/ (src/docs.js): the same pages as the public site, built
 # with the same Zensical, stylesheet and footer from eizedev/brand. Its requirements.txt locks Zensical
 # and every package it needs by hash; only wheels, as building a source package would fetch build tools
-# it does not lock. BRAND_COMMIT is the commit .github/workflows/docs.yml builds with, and the three files it fetches carry their SHA-256 of that commit; tests/workflows.test.js
-# keeps them equal and says what to change.
+# it does not lock. BRAND_COMMIT is the commit .github/workflows/docs.yml builds with, and the three
+# files it fetches carry their SHA-256 of that commit; tests/workflows.test.js keeps them equal and says
+# what to change.
 # The site has no address of its own. Zensical takes only a full site_url, so the build gets the
 # placeholder http://docs.invalid/docs/, a name reserved never to resolve; afterwards each link to it
 # in llms.txt and the pages' Markdown copies becomes relative to its file. The pages have no edit
