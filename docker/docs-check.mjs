@@ -103,6 +103,9 @@ try {
             }
         }
     }
+    if (targets.size === 0) {
+        failures.push("the Markdown copies have no relative link as <file>: does Zensical write them another way now?");
+    }
     for (const [target, where] of targets) {
         const answer = await fetch(target, { method: "HEAD" });
         if (!answer.ok) {
