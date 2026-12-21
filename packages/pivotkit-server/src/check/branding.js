@@ -1,7 +1,7 @@
 /*
  * check-config's section for the branding (branding.js): the name, the documentation links, the
- * schema's address, the icon and where / goes. Left out when the operator set none of them, so a configuration without them
- * reads as before.
+ * schema's address, the icon and where / goes. Left out when the operator set none of them, so a
+ * configuration without them reads as before.
  *
  *   Branding:
  *     name: Team reports
@@ -13,6 +13,7 @@
  *     support: IT Service Desk, https://intranet.example/help (on the viewer page)
  *
  * The support shows only on the viewer page: with the page off, its line says it shows nowhere.
+ * A schema's address under this server's own /docs/ is a WARNING while the server has no pages there.
  * An icon that cannot be used is a PROBLEM that stops the start, as createContext refuses it. Colours
  * below 4.5:1 are a WARNING (colorWarnings): the server starts with them, and its log says the same.
  * check/index.js says what a section returns.
@@ -20,6 +21,8 @@
 
 import { DEFAULT_NAME, docsLink, docsOf, iconOf, schemaOf } from "../branding.js";
 import { SCHEMES, colorWarnings, colorsOf } from "../brand-colors.js";
+import { publicOriginOf } from "../config.js";
+import { docsState, readDocsSite } from "../docs.js";
 import { browserSettingsOf } from "../options/browser.js";
 import { heading, plain, problem, warning } from "./format.js";
 
@@ -38,6 +41,10 @@ export async function section(options, _registry, runtime) {
     const schema = schemaOf(options);
     if (schema) {
         items.push(plain(`schema of view files: ${schema}`));
+        const own = publicOriginOf(options);
+        if (own && schema.startsWith(`${own}/docs/`) && docsState(options, await readDocsSite(runtime.docsDir)) !== "served") {
+            items.push(warning('branding.schemaUrl lies under this server\'s /docs/, which it does not serve: set docs.serve "on" in the container image, or serve the schema files elsewhere'));
+        }
     }
     if (branding.icon !== undefined) {
         try {

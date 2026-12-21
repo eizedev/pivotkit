@@ -630,7 +630,8 @@ test("another address uses the proxy only as Node does, and a network error says
 });
 
 test("layout flags and --suggest go to the server as a layout; the data argument is refused", async () => {
-    const DRAFT = { format: "pivotkit-view", formatVersion: 2, name: "Draft: Sum of Sales by Region", view: { version: 2, rows: ["Region"], values: [{ field: "Sales", agg: "sum" }] } };
+    // the server's own schema address (branding.schemaUrl) stays in the file
+    const DRAFT = { $schema: "https://reports.example/schema/view-file-2.json", format: "pivotkit-view", formatVersion: 2, name: "Draft: Sum of Sales by Region", view: { version: 2, rows: ["Region"], values: [{ field: "Sales", agg: "sum" }] } };
     const server = await fakeServer((req, res, body) => {
         if (req.url.endsWith("/views/suggest")) return json(res, { ok: true, findings: [], view: DRAFT, name: DRAFT.name, picks: [{ part: "rows", code: "fewValues", field: "Region", others: [], text: "Region: the first text field with few values" }] });
         if (req.url.endsWith("/views/validate")) return json(res, { valid: true, findings: [] });

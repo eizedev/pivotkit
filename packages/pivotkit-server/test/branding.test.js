@@ -4,7 +4,7 @@
 // is the MCP icon and the page's favicon. The defaults stay pivotkit's.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkConfig, validateOptions } from "pivotkit-server";
 import { REST_ROUTES } from "../src/rest/routes.js";
@@ -413,6 +413,22 @@ test("check-config reports the branding: name, documentation, icon and the page'
     assert.doesNotMatch(facts, new RegExp(SITE), "the upgrading links follow docsUrl too");
     const plain = await checkConfig({ sources: SOURCES, baseDir: dir }, { http: true, rest: true });
     assert.doesNotMatch(plain.text, /^Branding:/m, "without branding the section is left out");
+});
+
+test("check-config warns of a schema's address under the server's own /docs/ while it serves no pages there", async () => {
+    const dir = brandedWorkspace();
+    const docsDir = join(dir, "site");
+    mkdirSync(docsDir);
+    writeFileSync(join(docsDir, "index.html"), "<h1>docs</h1>");
+    const factsWith = async (options, runtime = { docsDir }) => {
+        const http = { publicUrl: new URL(SCHEMA_FOLDER).origin };
+        return factsOf((await checkConfig({ sources: SOURCES, branding: { name: "Team Reports", schemaUrl: SCHEMA_FOLDER }, http, baseDir: dir, ...options }, { http: true, rest: true, ...runtime })).text);
+    };
+    const WARNED = /branding\.schemaUrl lies under this server's \/docs\/, which it does not serve/;
+    assert.match(await factsWith({}), WARNED, "a name of its own turns the pages off");
+    assert.match(await factsWith({ docs: { serve: "on" } }, { docsDir: join(dir, "none") }), WARNED, "an installation without pages");
+    assert.doesNotMatch(await factsWith({ docs: { serve: "on" } }), WARNED);
+    assert.doesNotMatch(await factsWith({ http: { publicUrl: "https://other.example" } }), WARNED, "another server's address");
 });
 
 test("operator output follows docsUrl: source-from-openapi's notes with --config", async () => {

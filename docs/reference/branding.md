@@ -34,7 +34,7 @@ desk. It can also send `/` to its own page.
   "branding": {
     "name": "Sales Team",
     "docsUrl": null,
-    "schemaUrl": "https://reports.example.com/docs/schema/",
+    "schemaUrl": "https://intranet.example/pivotkit-schema/",
     "icon": "team-icon.png",
     "colors": {
       "light": { "accent": "#0b6e4f", "accentText": "#ffffff" },
@@ -97,7 +97,8 @@ The settings change the operator's output too:
 - `pivotkit-server source-from-openapi --config <file>` links its notes under the file's
   `branding.docsUrl`. It reads only that key of the file.
 
-The `--help` texts of `pivotkit-server`, `pivotkit-mcp` and `pivotkit` still name pivotkit.eize.dev.
+The `--help` texts of `pivotkit-server`, `pivotkit-mcp` and `pivotkit` still name pivotkit.eize.dev,
+and so do the view files `pivotkit example` writes.
 
 ## The schema of view files { #schema }
 
@@ -107,14 +108,16 @@ check the file while you write. In a network without internet access, point it a
 1. Serve the schema files in your network:
     - The container image has them under `/docs/schema/`, without sign-in. With a `branding.name` of
       your own, that path answers only with `docs.serve: "on"` ([the documentation](container.md#docs)).
-    - Without the image, put the files of pivotkit-core's `schema/` folder on any web server. After
-      an update, copy them again: a new format version brings a new file.
+    - Any web server can serve the files of pivotkit-core's `schema/` folder. Copy them again after
+      every update: a schema gains keys, and an older copy marks them as errors.
 2. Set `branding.schemaUrl` to that folder, such as `https://reports.example.com/docs/schema/`. Leave
    out the file's name: the server adds it.
 
 `suggest_view` and the report on the [viewer page](records.md#records-viewer) then write your address.
-The command line does not read the server's configuration: give it `--schema-url` or
-`PIVOTKIT_SCHEMA_URL` ([options](cli.md#options)). A report in your own page takes
+`check-config` shows it, and warns when it lies under this server's `/docs/` while the pages are off.
+
+`pivotkit describe --suggest` with a server writes the server's address too. Working on local files,
+the command line takes `--schema-url` or `PIVOTKIT_SCHEMA_URL` ([options](cli.md#options)). A report in your own page takes
 [`schemaUrl`](react.md#prop-schemaurl), the whole address with the file's name. Files written before
 keep their address. The schemas' own `$id` stays pivotkit.eize.dev, as it is their name.
 

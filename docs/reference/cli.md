@@ -45,20 +45,13 @@ Each file is linked into place, so a file that appears while it writes is not re
 
 | Example | Files | What |
 | --- | --- | --- |
-| `sales` | `sales.csv`, `sales.pivotkit.json`, `sales-chart.pivotkit.json` | Generated sales, 2,000 rows: revenue by region and category, and a monthly chart. |
-| `weather` | `weather.csv`, `weather.pivotkit.json`, `weather-SOURCE.txt` | Daily weather of 14 cities, 2023-2025, 15,344 rows: the mean temperature per city and month, the live demo's start. Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0: `weather-SOURCE.txt` holds the attribution and the changes made; keep it with the data. |
-| `templates` | `corporate.template.html`, `minimal.template.html` | Two print templates for the HTML report, to render with `--template` over the `sales` example: Corporate (your company's design, always light) and Minimal (follows the system's theme). See [your own corporate design](corporate-design.md). |
+| `sales` | [`sales.csv`](../assets/examples/sales.csv), [`sales.pivotkit.json`](../assets/examples/sales.pivotkit.json), [`sales-chart.pivotkit.json`](../assets/examples/sales-chart.pivotkit.json) | Generated sales, 2,000 rows: revenue by region and category, and a monthly chart. |
+| `weather` | [`weather.csv`](../assets/examples/weather.csv), [`weather.pivotkit.json`](../assets/examples/weather.pivotkit.json), [`weather-SOURCE.txt`](../assets/examples/weather-SOURCE.txt) | Daily weather of 14 cities, 2023-2025, 15,344 rows: the mean temperature per city and month, the live demo's start. Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0: `weather-SOURCE.txt` holds the attribution and the changes made; keep it with the data. |
+| `templates` | [`corporate.template.html`](../assets/examples/corporate.template.html), [`minimal.template.html`](../assets/examples/minimal.template.html) | Two print templates for the HTML report, to render with `--template` over the `sales` example: Corporate (your company's design, always light) and Minimal (follows the system's theme). See [your own corporate design](corporate-design.md). |
 
-The same files are on this site: [sales.csv](../assets/examples/sales.csv),
-[sales.pivotkit.json](../assets/examples/sales.pivotkit.json),
-[sales-chart.pivotkit.json](../assets/examples/sales-chart.pivotkit.json),
-[weather.csv](../assets/examples/weather.csv),
-[weather.pivotkit.json](../assets/examples/weather.pivotkit.json),
-[weather-SOURCE.txt](../assets/examples/weather-SOURCE.txt). They are the playground's data and
-its start views as the report downloads them, so the HTML report shows what the
-[playground](../demo.md) shows. The print templates are there too:
-[corporate.template.html](../assets/examples/corporate.template.html),
-[minimal.template.html](../assets/examples/minimal.template.html).
+The links download the same files from this site. The sales and weather files are the playground's
+data and its start views as the report downloads them, so the HTML report shows what the
+[playground](../demo.md) shows.
 
 Your own report: in the report, **Views**, **Download view** gives the view file. **Export**,
 **Source data**, **All rows as CSV** gives the data it was made on, where the application turns it
@@ -113,7 +106,7 @@ read as JSON text, so give a file whose name starts with `{` as `./{name}.json`.
 | `--chart-type <type>` | | Show the chart: `auto`, `bar`, `line`, `area`, `pie`, `donut`, `heatmap`, `combo`, `treemap`. |
 | `--map <old=new>` | render, describe `--suggest` | The view's field `old` is the data's `new`, for a column renamed since the view was made. Works with a view file too. |
 | `--save-view <file>` | render | Also write the view used as a view file (after `--map`; the view the layout flags or `--suggest` made). The data file is a usage error. |
-| `--schema-url <address>` | render `--save-view`, describe `--suggest` | The folder of the JSON Schema that `$schema` of the view file names, for editors [without internet access](branding.md#schema). Default: pivotkit's site. Environment `PIVOTKIT_SCHEMA_URL`. |
+| `--schema-url <address>` | render `--save-view`, describe `--suggest` | The folder of the JSON Schema that `$schema` of the view file names, for editors [without internet access](branding.md#schema). Default: pivotkit's site. Environment `PIVOTKIT_SCHEMA_URL`. Local only: with a server its `branding.schemaUrl` applies. |
 | `-o, --output <file>` | describe `--suggest` | The draft view file; without it the view file goes to stdout. The data file and `-` are a usage error. |
 | `--lenient` | render, describe `--suggest` | Write the output also when the view has errors, as the report shows it. Still exit 1. `describe --suggest`: the draft also when there is nothing to group by. |
 | `--strict` | render, validate, describe | Warnings are findings too. |
@@ -445,11 +438,14 @@ pivotkit render sales.pivotkit.json --source sales -o sales.xlsx
 - **Remote mode** starts with `--url` or `--source` on the command line. `PIVOTKIT_URL` alone is
   only the default address: `render --data` stays local in a shell that has it set. `--source`
   without an address is a usage error.
-- **Options that act on local data or files**, such as `--data`, `--sheet`, `--template`, `--locale`,
-  `--now` and `--save-view`, are a usage error with a server, never silently ignored.
-  `pivotkit help <command>` marks them "local only", and the server's own options "with a server".
-  Their environment variables are not used, and a note names them. A view file's own `formatting.locale` and `timeZone` still apply. Relative dates ("the last 30
-  days") count from the server's time.
+- **Options that act on local data or files** are a usage error with a server, never silently
+  ignored: `--data`, `--data-format`, `--sheet`, `--limit`, `--template`, `--locale`, `--time-zone`,
+  `--now`, `--bom`, `--width`, `--height`, `--lenient`, `--link`, `--key`, `--save-view`,
+  `--schema-url`, `--as` and `--items`. `pivotkit help <command>` marks them "local only", and the
+  server's own options "with a server". `PIVOTKIT_LOCALE`, `PIVOTKIT_TIME_ZONE`, `PIVOTKIT_NOW` and
+  `PIVOTKIT_SCHEMA_URL` are not used with a server, and a note says so. A view file's own
+  `formatting.locale` and `timeZone` still apply. Relative dates ("the last 30 days") count from the
+  server's time.
 - **Routes**:
     - `validate`: `POST /views/validate`
     - `describe <view>`: `POST /views/describe`

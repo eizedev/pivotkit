@@ -4,12 +4,13 @@
 // It fails on any request to another origin and on any report of the pages' Content-Security-Policy,
 // so a page that loads a script, a font or an image from elsewhere, such as a theme feature fetched
 // from a CDN, fails here and not only offline at an operator's. It reads every page llms.txt lists
-// for a tag that would load from another origin, checks that the view file's schema is there, and checks that the pages name no address of their
-// own and that every link of llms.txt is relative.
+// for a tag that would load from another origin, and checks that the view file's schema is there, that
+// the pages name no address of their own and that every link of llms.txt is relative.
 //
 //   node docker/docs-check.mjs http://pivotkit:3333
 /* global document */
 import { chromium } from "@playwright/test";
+import { VIEW_FILE_SCHEMA } from "pivotkit-core";
 
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:3333");
 const failures = [];
@@ -59,10 +60,11 @@ try {
     }
 
     // the view file's schema, for editors in a network without internet access (branding.schemaUrl)
-    const schema = await fetch(new URL("/docs/schema/view-file-2.json", base));
+    const schemaPath = `/docs${new URL(VIEW_FILE_SCHEMA).pathname}`;
+    const schema = await fetch(new URL(schemaPath, base));
     const described = schema.ok ? await schema.json() : {};
-    if (!schema.headers.get("content-type")?.startsWith("application/json") || !described.$id?.endsWith("/schema/view-file-2.json")) {
-        failures.push(`/docs/schema/view-file-2.json: ${schema.status} ${schema.headers.get("content-type")}, $id ${described.$id}`);
+    if (!schema.headers.get("content-type")?.startsWith("application/json") || described.$id !== VIEW_FILE_SCHEMA) {
+        failures.push(`${schemaPath}: ${schema.status} ${schema.headers.get("content-type")}, $id ${described.$id}`);
     }
 
     // llms.txt for agents, with relative links to the pages' Markdown copies
