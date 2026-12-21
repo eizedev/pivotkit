@@ -33,7 +33,7 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 - **Breaking:** the workbook's pivot sorts a text field of month or day names, such as a `Month` column of "Jan"
   to "Jun", in calendar order when the view does not sort it, from pivotkit-core.
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ## [0.11.0] - 2026-12-10
 
@@ -109,7 +109,7 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 - Depends on `pivotkit-core` `^0.9.0` (was `^0.8.0`): a host updates both together, or it gets
   two copies of pivotkit-core.
 - **Breaking:** needs Node 24 or later. Node 22 is no longer supported
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#node-24), [#519](https://github.com/eizedev/pivotkit/issues/519)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L176), [#519](https://github.com/eizedev/pivotkit/issues/519)).
 - Depends on read-excel-file 9.3.17 (was 9.3.14). The reader loads 32.5 KiB gzip.
 
 ## [0.5.0] - 2026-11-18
