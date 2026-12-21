@@ -7,6 +7,7 @@
  */
 
 import React, { useContext, useMemo } from "react";
+import { listSeparator } from "pivotkit-core";
 import { fill } from "./labels.js";
 import { LimitsContext } from "./limits-context.js";
 import { pointActions } from "./menu-ops.js";
@@ -35,7 +36,7 @@ export function PointMenu({ target, onClose, onRows, view, encoded, locale, labe
             commit(next, note);
         }
     };
-    const name = target ? [target.point.rowLabel, target.point.colLabel].filter(Boolean).join(", ") : "";
+    const name = target ? [target.point.rowLabel, target.point.colLabel].filter(Boolean).join(listSeparator([...view.rows, ...view.cols].some((f) => encoded.column(f)?.type === "number"), locale)) : "";
     return (
         <Popover open={Boolean(target) && actions.length > 0} anchor={anchor} onClose={close} label={fill(labels.pointMenu, { name })} role="menu" className="pk-point-menu">
             {/* the point's names on top: on a phone the sheet covers the bar */}

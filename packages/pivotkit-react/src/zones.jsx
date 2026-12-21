@@ -13,7 +13,7 @@
  */
 
 import React, { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { fieldLabel } from "pivotkit-core";
+import { fieldLabel, listSeparator } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { KEPT_ITEMS, columnText, itemRuleText, keptText, layoutCount, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
@@ -46,12 +46,12 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits, ho
     // the items' labels: for "3 of 12", and a grouping's key in words ("from Mar 2025")
     const info = items.length || compared.length ? itemsOf(encoded, field, { view, locale, limits }) : null;
     const labelOf = (v) => info?.items.find((i) => i.value === v)?.label;
-    /** @type {{ shown: number, total: number, kept: string[] | null } | null} */
+    /** @type {{ shown: number, total: number, kept: string[] | null, separator: string } | null} */
     let summary = null;
     if (items.length && info) {
         const all = info.items.map((i) => i.value);
         const kept = selectedItems(view, field, all);
-        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null };
+        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null, separator: listSeparator(encoded.column(field)?.type === "number", locale) };
     }
     const date = sourceType === "date";
     // the data's first and last date: a relative range says the data's share of it

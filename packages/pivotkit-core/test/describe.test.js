@@ -178,6 +178,11 @@ test("describeView names a date item of a sort's column as its day, other items 
     // a grouping of a date that is itself a date (day) reads as a day too; a number grouping stays a number
     const grouped = describeView({ version: 2, rows: ["Region"], cols: ["Day", "Month"], derived: [{ name: "Day", field: "Date", by: "day" }, { name: "Month", field: "Date", by: "month" }], values: [{ field: "Units", agg: "sum" }], sort: [{ field: "Region", by: "value", value: { field: "Units", agg: "sum" }, column: [day, 1], order: "asc" }] }, data);
     assert.equal(grouped.sort[0].text, "Region by sum of Units in the column 2026-01-05 › 1, ascending");
+    // a number has the locale's decimal mark, as the table's heading (#1481); so do the items of a list
+    const numbers = { version: 2, rows: ["Region"], cols: ["Units"], values: [{ field: "Units", agg: "sum" }], filters: [{ field: "Units", type: "in", items: [1, 1.5] }], sort: [{ field: "Region", by: "value", value: { field: "Units", agg: "sum" }, column: [1.5], order: "asc" }] };
+    assert.equal(describeView(numbers, data, { locale: "de-DE" }).sort[0].text, "Region by sum of Units in the column 1,5, ascending");
+    assert.match(describeView(numbers, data, { locale: "de-DE" }).filters[0].text, /1; 1,5/);
+    assert.match(describeView(numbers, data).filters[0].text, /1, 1\.5/);
     // a time of day keeps its minute; a key no date can hold stays a number instead of throwing
     const at = (key) => describeView({ version: 2, rows: ["Region"], cols: ["Date"], values: [{ field: "Units", agg: "sum" }], sort: [{ field: "Region", by: "value", value: { field: "Units", agg: "sum" }, column: [key], order: "asc" }] }, data).sort[0]?.text;
     assert.equal(at(day + 3600000), "Region by sum of Units in the column 2026-01-05T01:00, ascending");

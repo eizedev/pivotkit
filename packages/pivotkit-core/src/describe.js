@@ -15,7 +15,7 @@ import { ITEM_LENGTH } from "./limits.js";
 import { PivotkitError } from "./errors.js";
 import { numberFormat } from "./intl.js";
 import { fill, pluralForm } from "./labels.js";
-import { get, isPlainObject, optionsOf, plainText, resolveLocale, shown } from "./util.js";
+import { get, isPlainObject, listSeparator, optionsOf, plainText, resolveLocale, shown } from "./util.js";
 import { normalize, validate, viewFields } from "./view.js";
 import { FIELD_TYPES } from "./view-file.js";
 
@@ -190,7 +190,9 @@ function valueWriter(words, locale) {
 
 /** A list of items in words, capped, with the words' separator: German "; ", as its numbers have a decimal comma. */
 const itemsText = (items, say) => {
-    const shown = items.slice(0, 10).map(say.value).join(say.words.list);
+    // the words' own separator, or the one a decimal comma needs in words of another language
+    const separator = listSeparator(items.some((i) => typeof i === "number"), say.locale);
+    const shown = items.slice(0, 10).map(say.value).join(separator === ", " ? say.words.list : separator);
     return items.length > 10 ? fill(say.words.more, { items: shown, count: items.length - 10 }) : shown;
 };
 
@@ -313,7 +315,7 @@ export function describeView(input, schema, options) {
     options = optionsOf(options, "describeView");
     const words = wordsOf(options.labels);
     const locale = options.locale === undefined || options.locale === null ? null : resolveLocale(null, options.locale);
-    const say = { words, value: valueWriter(words, locale) };
+    const say = { words, locale, value: valueWriter(words, locale) };
     const { valid, errors, warnings } = validate(input, schema, options);
     // the messages quote names as the view has them: without controls, invisible or direction characters (#1034)
     // as a name (id): inner spaces stay, so a quoted name reads as the data writes it
@@ -327,7 +329,7 @@ export function describeView(input, schema, options) {
     // a sort's column holds one key per column field: a date's key is milliseconds, written as its day;
     // another is a value of the data, cleaned as a name is
     const types = new Map(viewFields(view, schema).map((f) => [f.name, f.type]));
-    const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : nameText(String(key)));
+    const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : typeof key === "number" ? say.value(key) : nameText(String(key)));
     const sortPhrase = (s) => (s.by === "value" ? (s.column ? words.sortColumn : words.sortValue) : s.by === "custom" ? words.sortCustom : words.sortLabel);
     const sort = view.sort.map((s) => ({ ...s, text: fill(sortPhrase(s), { field: nameText(s.field), by: s.by === "value" ? refText(s.value, words) : "", column: s.column ? s.column.map(keyText).join(" › ") : "", order: s.order === "desc" ? words.orders.desc : words.orders.asc }) }));
     const chart = wordOf(words.chartTypes, view.chart.type);

@@ -22,7 +22,7 @@ import { DEFAULT_LABELS, labelOf, ranksOf } from "./labels.js";
 import { KEEPS_VALUES_WEIGHT, resolveLimits } from "./limits.js";
 import { SHOW_AS } from "./show-as.js";
 import { buildTree, groupBy } from "./tree.js";
-import { resolveLocale, optionsOf, shown, unknownOptionLocale } from "./util.js";
+import { listSeparator, resolveLocale, optionsOf, shown, unknownOptionLocale } from "./util.js";
 import { issueOf, normalize } from "./view.js";
 
 /** @typedef {import("./tree.js").PivotNode} PivotNode */
@@ -88,7 +88,7 @@ function columnResolver(encoded, view) {
 /** A kernel of an aggregator over a column for `cells` cells. */
 function kernelFor(encoded, ref, column, cells, locale) {
     const ranks = column ? ranksOf(column, locale, encoded.cache) : null;
-    return aggregatorOf(ref.agg).create(column, cells, ranks, (code) => labelOf(column, column.dict[code], locale));
+    return aggregatorOf(ref.agg).create(column, cells, ranks, (code) => labelOf(column, column.dict[code], locale), listSeparator(column?.type === "number" && !column.labeler, locale));
 }
 
 /**
