@@ -222,8 +222,7 @@ The file route sends the file and saves none, so it takes no `save` (400 `INVALI
 `withheld` lists what the answer leaves out because the view uses a field that is not `show`
 (`values` included).
 
-The server decides findings per field. A finding about a field's items carries the field in
-`field`:
+The server decides findings per field. One about a field's items names the field in `field`:
 
 - For a `show` or `values` field: an item spelt differently (`itemCase`, the item meant is in
   `suggestion`, not in `message`), and a `custom` sort without `items` where the field has no order
