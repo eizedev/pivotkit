@@ -179,6 +179,14 @@ export function localeDecimal(locale) {
 }
 
 /**
+ * What stands between the items of a list: "; " when they are numbers and the locale writes a decimal
+ * comma, as "1, 1,5, 2" cannot be read; else ", ".
+ * @param {boolean} numbers
+ * @param {string | null | undefined} locale
+ */
+export const listSeparator = (numbers, locale) => (numbers && localeDecimal(locale) === "," ? "; " : ", ");
+
+/**
  * Whether options.locale is a well-formed tag the runtime has no data for ("xx-XX"): resolveLocale
  * takes "en-US" for it, and computePivot reports it as a warning.
  * @param {unknown} optionLocale
@@ -214,10 +222,9 @@ export function resolveLocale(viewLocale, optionLocale, name = "locale") {
 }
 
 /**
- * The locale that orders text and that label filters read (#1480): the view's locale, then
- * options.collationLocale, then what resolveLocale takes. The view's wins as it does for `locale`: a
- * label filter decides which rows count, so a view that names its locale gives the same numbers in
- * every host.
+ * The locale that orders text (#1480): the view's locale, then options.collationLocale, then what
+ * resolveLocale takes. The view's wins as it does for `locale`, so a view that names its locale reads
+ * the same in every host.
  * @param {string | null | undefined} viewLocale
  * @param {{ locale?: unknown, collationLocale?: unknown }} options
  * @returns {string}

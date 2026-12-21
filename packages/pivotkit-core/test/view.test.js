@@ -218,7 +218,7 @@ test("one locale precedence: the view, then the options, then en-US", () => {
     assert.equal(toGrid(computePivot(data, decimal)).locale, "en-US");
 });
 
-test("collationLocale orders text and reads label filters, locale writes the labels (#1480)", () => {
+test("collationLocale orders text alone, locale writes the labels (#1480)", () => {
     const sagas = encode([
         { Name: "Zeta", Day: "2026-03-01" },
         { Name: "Ägir", Day: "2026-05-01" },
@@ -236,13 +236,28 @@ test("collationLocale orders text and reads label filters, locale writes the lab
     assert.equal(swedish.value(swedish.rowRoot, swedish.colRoot, 0), "Apa");
     assert.equal(computePivot(sagas, view, { locale: "de-DE" }).collationLocale, "de-DE");
     assert.deepEqual(fieldItems(sagas, "Name", { locale: "de-DE", collationLocale: "sv-SE" }).items.map((i) => i.value), ["Apa", "Zeta", "Ägir"]);
+});
 
-    // the months are written in English, a rule on their names is read in German
-    const months = { version: 2, rows: ["Month"], derived: [{ name: "Month", field: "Day", by: "month" }], filters: [{ field: "Month", type: "text", on: "label", op: "equals", value: "Mai" }] };
-    const options = { locale: "en-US", collationLocale: "de-DE" };
-    const result = computePivot(sagas, months, options);
-    assert.deepEqual(result.rowRoot.children.map((n) => result.label("rows", n)), ["May"]);
-    assert.deepEqual(fieldItems(sagas, "Month", { view: months, ...options }).items.map((i) => [i.label, i.kept]), [["Mar", false], ["May", true], ["Oct", false]]);
+test("a rule on a label reads the label the table shows, whatever orders the text (#1480)", () => {
+    const sizes = encode([{ Size: 1.5, Day: "2026-05-01" }, { Size: 2.5, Day: "2026-10-02" }]);
+    const derived = [{ name: "Month", field: "Day", by: "month" }];
+    const labels = (field, filter, options) => {
+        const view = { version: 2, rows: [field], derived, filters: [{ field, type: "text", on: "label", op: "contains", ...filter }] };
+        const result = computePivot(sizes, view, options);
+        const shown = result.rowRoot.children.map((n) => result.label("rows", n));
+        // the filter list says the same
+        assert.deepEqual(fieldItems(sizes, field, { view, ...options })?.items.filter((i) => i.kept).map((i) => i.label), shown);
+        return shown;
+    };
+    const german = { locale: "de-DE", collationLocale: "en-US" };
+    const english = { locale: "en-US", collationLocale: "de-DE" };
+    assert.deepEqual(labels("Size", { value: "1,5" }, german), ["1,5"]);
+    assert.deepEqual(labels("Size", { value: "1,5" }, english), []);
+    assert.deepEqual(labels("Day", { value: "01.05" }, german), ["01.05.2026"]);
+    assert.deepEqual(labels("Day", { value: "01.05" }, english), []);
+    assert.deepEqual(labels("Month", { value: "Mai" }, german), ["Mai"]);
+    assert.deepEqual(labels("Month", { value: "Mai" }, english), []);
+    assert.deepEqual(labels("Month", { value: "May" }, english), ["May"]);
 });
 
 test("a collationLocale the runtime does not know is a warning and gives way to locale; no tag at all throws (#1480)", () => {

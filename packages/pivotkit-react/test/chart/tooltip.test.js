@@ -43,6 +43,8 @@ test("chart tooltips: a title and a line per series or slice, values in the core
         ],
         more: "+2 more"
     });
+    // numbers with a decimal comma: another separator between the two (#1481)
+    assert.equal(tooltipContent({ seriesType: "heatmap", seriesName: "Count", value: [0, 0, 5] }, { xNames: ["1,5"], yNames: ["2"], nameSeparator: "; " }).lines[0].name, "2; 1,5");
     // heatmap: the row and the column of the cell
     assert.deepEqual(tooltipContent({ seriesType: "heatmap", seriesName: "Count", value: [1, 0, 5], color: "#000" }, { valueFormatter: fmt, xNames: ["2025", "2026"], yNames: ["North"] }), {
         title: "Count",

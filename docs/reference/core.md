@@ -103,8 +103,8 @@ Each item's `kept` says whether the field's own rules on items keep it:
 - The field's picks and the conditions on totals do not count.
 
 Returns `{ field, type, items: { value, label, count, kept }[], truncated }`, or `null` for an
-unknown field. Options: `view`, `locale`, `collationLocale`, `labels`, `limits` and `now`, as in
-`computePivot`.
+unknown field. Options: `view`, `locale`, `collationLocale`, `labels`, `limits` and `now`. `now` is
+today for a relative range, and `collationLocale` the order of text, both as in `computePivot`.
 
 ### `suggestDateUnit(data, field)`
 
@@ -249,7 +249,7 @@ numbers ([engine](../getting-started/engine.md#check-issues)), or pass `strict: 
 
 - `strict`: a view with an error issue throws `INVALID_VIEW` instead of giving numbers.
   `error.details.issues` holds the error issues. Warnings do not throw. The default is `false`.
-- `locale`, and `collationLocale` for [text order and label filters alone](../getting-started/engine.md#collation-locale).
+- `locale`, and `collationLocale` for [the order of text alone](../getting-started/engine.md#collation-locale).
 - `limits`. It computes `work` before the aggregation starts. It counts `groups` and `pivotCells`
   while the key trees and the cells grow. Over one of them, it throws `LIMIT_EXCEEDED`.
 - `now`: today for relative date ranges ("the last 5 years",
@@ -448,13 +448,11 @@ has `kind` (`"max"` or `"min"`), `series` (`null` for a stack's total), `index` 
 average, no trend and no high and low points. A target over values in different units is off. `notes` says why, as codes: `"noTotal"`,
 `"percentStack"`, `"negative"`, `"noTime"`, `"byIndex"` and `"mixedUnits"`.
 
-`valueAddsUp(value)` says whether a view's value adds up across a category's series: an additive
-aggregator (`CATALOG.additiveAggregators`), shown as itself or as a type of
-`CATALOG.additiveShowAs`. One that walks an axis must walk the rows. The tooltip's total, a
-stack's reference lines and pivotkit-react's tip on stacks use it.
-
-`stacksToPercent(chart)` says whether a view's `chart` is drawn stacked to 100 %: stacked bars or an
-area with `stackPercent`.
+| Name | What |
+| --- | --- |
+| `valueAddsUp(value)` | Whether a view's value adds up across a category's series: an additive aggregator (`CATALOG.additiveAggregators`), shown as itself or as a type of `CATALOG.additiveShowAs`. One that walks an axis must walk the rows. The tooltip's total, a stack's reference lines and pivotkit-react's tip on stacks use it. |
+| `stacksToPercent(chart)` | Whether a view's `chart` is drawn stacked to 100 %: stacked bars or an area with `stackPercent`. |
+| `withShownNames(chart, series)` | A view's `chart` with `hidden` and `colors` under the names that `toSeries()` gives. A stored `1.5` becomes the `1,5` of a German chart. |
 
 `decorateOption(option, style, options)` puts a report's marks on `toEChartsOption`'s option.
 `style` gives the `--pk-*` tokens through `getPropertyValue`: a computed style or a map. Options:
@@ -626,6 +624,7 @@ files contain and where Excel's number formats cannot follow the grid.
 | `createHistory(startView, { limit })` | Undo, redo and reset for views: `current`, `canUndo`, `canRedo`, `push(view)`, `undo()`, `redo()`, `reset()`. `push` returns whether the view was a step, and an unchanged view is not one. `reset` goes back to the start view as one step that can be undone. `limit` is the number of steps kept, 100 by default. `Infinity` keeps every step, and a limit that is no number throws `PivotkitError` `INVALID_OPTION`. |
 | `formatter(format, { locale })` | A named [format](../concepts/values.md#formats) as a function from a value to text. |
 | `MAX_DATE_MS`, `isDateMs(ms)` | `MAX_DATE_MS`: the most milliseconds from the epoch a `Date` holds either way (`8.64e15`, the years -271821 to 275760). `isDateMs`: whether a value is a number within it. `new Date(ms)` of any other is invalid, and formatting it throws. For a host that builds dates or a `now` of its own. |
+| `listSeparator(numbers, locale)` | What stands between the items of a list: `; ` when `numbers` is `true` and the locale writes a decimal comma, else `, `. |
 | `isFormat(format)` | Whether a name is a known format. |
 | `CATALOG` | Every name a view accepts, for a UI's menus: `aggregators`, `commonAggregators`, `columnTypes`, `deriveUnits`, `timelineUnits`, `cyclicUnits`, `filterTypes`, `filterFields` (per filter type, the field types it works on), `filterBlanks`, `textOps`, `textOn`, `matchCases`, `matchWhitespace`, `compareOps`, `comparePrecisions`, `topTies`, `relativeUnits`, `relativeDirections`, `relativeMaxCount`, `relativeAnchors`, `formats`, `showAs`, `showAsAlongAxis`, `chartTypes`, `chartValueLabels`, `chartLegends`, `chartAxisLabels`, `chartGroupLabels`, `chartLabelPositions`, `chartTooltips`, `chartZooms`, `additiveAggregators`, `additiveShowAs`, `displayModes`, `conditionalTypes`. |
 | `aggregatorsFor(type)` | The aggregators that fit a field type. |

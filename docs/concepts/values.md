@@ -33,7 +33,7 @@ appear more than once, for example as the sum and the average of a cost.
 | --- | --- | --- | --- |
 | `count` | Count | every field | Rows with a value in the field. |
 | `countUnique` | Count Unique | every field | Distinct values. |
-| `listUnique` | List Unique | every field | The distinct values as text. |
+| `listUnique` | List Unique | every field | The distinct values as text, with `, ` between them, or `; ` between numbers in a locale with a decimal comma (`1; 1,5`). |
 | `sum` | Sum | numbers | Adds up. |
 | `average` | Average | numbers, dates | |
 | `median` | Median | numbers, dates | |

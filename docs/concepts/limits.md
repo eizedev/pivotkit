@@ -11,7 +11,7 @@ Numbers, dates, sorting and the labels the engine writes ("Grand Total") follow 
 picks it in this order:
 
 1. the view's `formatting.locale`,
-2. the `locale` option or prop (`locale="de-DE"` on the report; a host can order text in [another](../getting-started/engine.md#collation-locale)),
+2. the `locale` option or prop (`locale="de-DE"` on the report),
 3. `"en-US"`.
 
 pivotkit never uses the machine's or browser's locale, so a report looks the same for everyone who
@@ -19,9 +19,10 @@ opens it, and on a server. A locale counts only when the runtime has data for it
 
 - A view's locale that it does not know, such as `xx-XX`, gets the issue `unknownLocale`, and the
   next step applies.
-- A `locale` option or prop that it does not know takes `"en-US"`. `computePivot` reports it as the
-  warning `unknownLocale` at the path `locale`, and the report still shows.
-- A `locale` option that is no locale tag at all throws `INVALID_OPTION`.
+- A `locale` option or prop that it does not know takes `"en-US"`. A
+  [`collationLocale`](../getting-started/engine.md#collation-locale), an option of `computePivot` and
+  `fieldItems` alone, takes `locale`. `computePivot` warns with `unknownLocale` at the option's path.
+- Either option that is no locale tag at all throws `INVALID_OPTION`.
 
 The CSV and XLSX exports use the grid's locale too. In the UI, `locale` also picks the language of
 the labels. See [Localisation](../reference/localisation.md).

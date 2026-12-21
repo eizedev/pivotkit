@@ -803,6 +803,13 @@ function entryColor(name, i, { mine, drawnColors, drawn, labels, recolor }) {
 }
 
 /**
+ * The entries a chart hides and colours: the drawn chart's by the names it shows, else the view's.
+ * @param {{ hidden?: string[], colors?: { name: string, color: string }[] }} drawn
+ * @param {{ hidden?: string[], colors?: { name: string, color: string }[] }} chart
+ */
+const entriesOf = (drawn, chart) => ({ hidden: drawn.hidden ?? chart.hidden ?? [], colors: drawn.colors ?? chart.colors ?? [] });
+
+/**
  * The topics of Chart settings after its types (#106, #580), each a row with what is set that opens
  * its level: Value labels, Legend, Title (a form), Axis (axis and group labels, the zoom slider),
  * Tooltip (and the share in it), Reference lines (a form), Entries (one switch and one colour per
@@ -811,11 +818,12 @@ function entryColor(name, i, { mine, drawnColors, drawn, labels, recolor }) {
  * (pivotkit-core's chart settings); the type stays. Reference lines come after Tooltip: a level with
  * a form (toolbar-panels.jsx), its row saying which lines are on.
  * @param {{ view: any, drawn: string, labels: any, names: string[], act: { display: (patch: object) => void, expand?: () => void, collapse?: () => void }, drawnColors?: Map<string, string>,
- *   lines?: { rules: { average: boolean, trend: boolean, target: boolean, extremes: boolean, notes?: string[] }, targetText: string },
+ *   lines?: { rules: { average: boolean, trend: boolean, target: boolean, extremes: boolean, notes?: string[], hidden?: string[], colors?: { name: string, color: string }[] }, targetText: string },
  *   folding?: { canExpand: boolean, canCollapse: boolean, collapsed: number, why: any } }} input
  *   `drawn`: the picker entry drawn (chart-types.js); `names`: the legend's entries (series, a pie's slices);
  *   `lines`: which reference lines the chart can draw (pivotkit-core's referenceLineChecks, or its
- *   view's rules with the note "table" while the chart is not drawn yet), and the target as the locale writes it;
+ *   view's rules with the note "table" while the chart is not drawn yet), with the drawn chart's hidden and
+ *   coloured entries by the names it shows (chart-tooltip.js chartLines), and the target as the locale writes it;
  *   `drawnColors`: the colour the chart draws each name with, as #rrggbb (the colour fields start from it);
  *   `folding`: rowFolding() of view-ops.js. With it, Layout ends with the groups of Rows folded or
  *   not, in the words of the fields ("Show each Country", "Show Region only"; rowFoldTexts)
@@ -897,11 +905,9 @@ export function chartTopics({ view, drawn, labels, names, act, lines = { rules: 
     // one series too: its colour; its switch only says it is always shown
     if (names.length > 0) {
         const only = names.length === 1;
-        const hidden = (chart.hidden ?? []).filter((/** @type {string} */ n) => names.includes(n)).length;
-        const now = chart.hidden ?? [];
+        const { hidden: now, colors: own } = entriesOf(lines.rules, chart);
+        const hidden = names.filter((n) => now.includes(n)).length;
         // a fixed colour per name (chart.colors, #54): the view's, else the colour the chart draws
-        /** @type {Array<{ name: string, color: string }>} */
-        const own = chart.colors ?? [];
         const same = (/** @type {string} */ a, /** @type {string} */ b) => a.toLowerCase() === b.toLowerCase();
         const recolor = (/** @type {string} */ name, /** @type {string | null} */ color) => act.display({ colors: [...own.filter((c) => !same(c.name, name)), ...(color ? [{ name, color }] : [])] });
         const stale = own.filter((c) => !names.some((n) => same(n, c.name)));

@@ -116,6 +116,8 @@ test("a chip in Filters names what it keeps when that is short, else how many; a
     assert.deepEqual(keptText(none, LABELS.de, "de-DE"), { text: "alle", names: false });
     assert.deepEqual(keptText({ ...none, summary: { shown: 1, total: 2, kept: ["2025"] } }, en, "en-US"), { text: "2025", names: true });
     assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 4, kept: ["Nord", "Süd"] } }, en, "en-US"), { text: "Nord, Süd", names: true });
+    // numbers with a decimal comma (#1481)
+    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 4, kept: ["1", "1,5"], separator: "; " } }, LABELS.de, "de-DE"), { text: "1; 1,5", names: true });
     // too many items, or names too long for the chip: how many of how many
     assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 12, kept: null } }, en, "en-US"), { text: "3 of 12", names: false });
     assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 1200, kept: ["Northern Territory", "Western Australia"] } }, LABELS.de, "de-DE"), { text: "2 von 1.200", names: false });

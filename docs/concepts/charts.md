@@ -105,8 +105,8 @@ A pie, a donut and a heatmap always show the slice or cell under the pointer.
 
 `chart.hidden` names the legend entries that are hidden: series of bars, lines and areas, or slices
 of a pie or a donut. A click on the legend adds or removes a name. A name no entry has is kept and
-does nothing. Names are the labels the chart shows, so they follow the data and its labels. A
-hidden series does not count in a 100 % stack.
+does nothing. Names are the labels the chart shows, so they follow the data and its labels. `1.5`
+also names the entry `1,5` of a German chart. A hidden series does not count in a 100 % stack.
 `chart.tooltipShare` adds each value's share of the total to the tooltip:
 
 - With two or more series in the chart, a share of the category's total: the sum of the series shown

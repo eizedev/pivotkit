@@ -345,3 +345,15 @@ test("every chart type says what Automatic writes as value labels, in English an
         }
     }
 });
+
+test("Entries: a name stored with a dot is the entry the drawn chart shows with a comma (#1481)", () => {
+    const patches = [];
+    const view = norm({ rows: ["Region"], cols: ["Price"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar", hidden: ["1.5"], colors: [{ name: "2.5", color: "#112233" }] } });
+    const lines = { rules: { average: true, trend: false, target: true, extremes: true, hidden: ["1,5"], colors: [{ name: "2,5", color: "#112233" }] }, targetText: "" };
+    const topics = chartTopics({ view, drawn: "grouped", labels, names: ["1,5", "2,5"], act: { display: (p) => patches.push(p) }, lines });
+    const entries = byId(topics, "series");
+    assert.equal(entries.state, "1 of 2 shown");
+    assert.equal(entries.groups.length, 1, "no colour of an entry that is gone");
+    choices(entries)[0].run();
+    assert.deepEqual(patches, [{ hidden: [] }]);
+});

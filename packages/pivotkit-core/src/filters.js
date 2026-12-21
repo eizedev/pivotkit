@@ -580,12 +580,16 @@ function keepBlank(column, f) {
     return keep;
 }
 
-/** `text`: each item's text (its value, or its label in the locale of the text order) against the filter's. */
+/**
+ * `text`: each item's text (its value, or its label in the report's locale) against the filter's. A
+ * number's label matches as its value too: a rule may name "1.5" where the report shows "1,5" (#1481).
+ */
 function matchTexts(column, f, locale) {
     const value = foldText(f.value, f.match);
     const matched = new Uint8Array(column.dict.length + 1);
     column.dict.forEach((v, code) => {
-        matched[code + 1] = matchText(f.op, f.on === "label" ? labelOf(column, v, locale) : String(v), value, f.match) ? 1 : 0;
+        const texts = f.on === "label" ? [labelOf(column, v, locale), ...(column.type === "number" && !column.labeler ? [String(v)] : [])] : [String(v)];
+        matched[code + 1] = texts.some((t) => matchText(f.op, t, value, f.match)) ? 1 : 0;
     });
     return matched;
 }
@@ -788,7 +792,7 @@ function filterRows(rows, keep) {
  * @returns {Int32Array}
  */
 export function applyFilters(ctx, rows, kept) {
-    const { view, columnOf, collationLocale, today } = ctx;
+    const { view, columnOf, locale, today } = ctx;
     // a filter on a grouping's source (relative ranges): the date column the grouping is made of
     const sourceOf = (name) => view.derived.find((d) => d.name.toLowerCase() === name.toLowerCase())?.field ?? name;
     view.filters.forEach((f, i) => {
@@ -797,7 +801,7 @@ export function applyFilters(ctx, rows, kept) {
         if (def.stage !== "items" || !column) {
             return;
         }
-        const allowed = def.allowed(column, f, collationLocale, today, view.formatting.weekStart);
+        const allowed = def.allowed(column, f, locale, today, view.formatting.weekStart);
         const codes = column.codes;
         rows = filterRows(rows, (r) => allowed[codes[r] + 1] === 1);
         if (kept) {
