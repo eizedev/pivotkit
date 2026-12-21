@@ -420,7 +420,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - Bundles pivotkit-core 0.10.0, pivotkit-react 0.10.0 and pivotkit-report 0.6.0.
 - **Breaking:** the theme token `--pk-knob` and the label `settingsShort` are gone, as in
   pivotkit-react. A page that sets either removes it; see
-  [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/).
+  [Upgrading](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114).
 - The README, the package's page on npm, no longer carries a paragraph on what dates say. It said
   nothing about the web component, and the docs describe dates.
 - The first load grows with pivotkit-core's and pivotkit-react's fixes of this release: 182.3 KiB
