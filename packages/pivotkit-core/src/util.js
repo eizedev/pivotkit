@@ -159,6 +159,25 @@ function localeTag(locale) {
     }
 }
 
+const decimalMarks = /* @__PURE__ */ createCache(32);
+
+/**
+ * The decimal mark a locale writes with Latin digits ("," for de-DE), "." when it is invalid. pivotkit
+ * writes a CSV's numbers and number items in Latin digits (String()), so ar-EG gets ".", not its own
+ * "٫", which parsers misread beside Latin digits.
+ * @param {string | null | undefined} locale
+ * @returns {"," | "."}
+ */
+export function localeDecimal(locale) {
+    return decimalMarks.getOrSet(String(locale), () => {
+        try {
+            return locale && new Intl.NumberFormat(locale, { numberingSystem: "latn" }).formatToParts(1.5).some((p) => p.type === "decimal" && p.value === ",") ? "," : ".";
+        } catch {
+            return ".";
+        }
+    });
+}
+
 /**
  * Whether options.locale is a well-formed tag the runtime has no data for ("xx-XX"): resolveLocale
  * takes "en-US" for it, and computePivot reports it as a warning.

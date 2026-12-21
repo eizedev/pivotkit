@@ -154,7 +154,7 @@ const shadowStyles = {
  * - describe.js (describeView and the rest) and describe-labels.js (its English and German words):
  *   only pivotkit-report uses them. Its imports of "pivotkit-core" get the barrel with these lines
  *   (REPORT_CORE), which only the report's chunk reaches.
- * - chart-theme.js (chartThemeFrom), defaults.js (COLOR_SCALES, DEFAULT_THEME) and view-file-write.js
+ * - chart-theme.js (chartThemeFrom), chart-line-rules.js (referenceLineRules), defaults.js (COLOR_SCALES, DEFAULT_THEME) and view-file-write.js
  *   (toViewFile and the rest): only a drawn chart, the menus and an export read them. The imports of "pivotkit-core" in pivotkit-react's files that
  *   read one, which the first load does not hold, get the barrel with these lines (LATE_CORE);
  *   pivotkit-report's REPORT_CORE has them too (#928).
@@ -166,11 +166,12 @@ const BARREL_OFF = Object.freeze({
     chart: 'export { toEChartsOption } from "./chart.js";\n',
     report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n',
     late: 'export { chartThemeFrom } from "./chart-theme.js";\n',
+    lines: 'export { referenceLineRules } from "./chart-line-rules.js";\n',
     defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n',
     write: 'export { sluggable, toViewFile, viewFileText, viewFileName, withoutExtension } from "./view-file-write.js";\n'
 });
 /** The lines only parts loaded on demand use: LATE_CORE and REPORT_CORE give them back. */
-const LATE_LINES = BARREL_OFF.late + BARREL_OFF.defaults + BARREL_OFF.write;
+const LATE_LINES = BARREL_OFF.late + BARREL_OFF.lines + BARREL_OFF.defaults + BARREL_OFF.write;
 const CORE_SRC = join(here, "..", "pivotkit-core", "src");
 /** The virtual module pivotkit-report's imports of "pivotkit-core" resolve to: the barrel with BARREL_OFF.report and LATE_LINES. */
 const REPORT_CORE = "pivotkit-element:report-core";
@@ -296,7 +297,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 173.9, chart: 264.9, export: 13.7, link: 7.5, menus: 65.3, texts: 9.2, unused: 6.5, import: 25.4, report: 30.3, template: 3, lang: 6.4, tips: 1.8, server: 8.5, help: 20.5, drag: 32.7 };
+export const SIZE_BUDGET_KIB = { initial: 173.9, chart: 264.9, export: 13.8, link: 7.5, menus: 65.5, texts: 9.2, unused: 6.5, import: 25.4, report: 30.3, template: 3, lang: 6.4, tips: 1.8, server: 8.5, help: 20.5, drag: 32.7 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),

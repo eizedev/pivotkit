@@ -12,7 +12,7 @@
 
 import { ROW_STEP, bytesOf, createTable, fileError, fileName, limitError, pause, readOptions } from "./import-table.js";
 import { decodeText } from "./import-text.js";
-import { localeDecimal } from "./locale-decimal.js";
+import { localeDecimal } from "./util.js";
 
 const CANDIDATES = [",", ";", "\t", "|"];
 const SEPARATOR_NAMES = { ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars" };

@@ -77,7 +77,8 @@ Such a field gets `{ agg: "count", drillFormat: "text" }`:
   ("Count of ID"). Sum stays a choice of its menu.
 - The drill-down shows its numbers as they are.
 
-On Rows and Columns, a number field's items show without grouping separators anyway.
+On Rows and Columns, a number field's items show without grouping separators anyway, with the
+locale's decimal mark: `2024`, `10115` and `1234.5`, or `1234,5` for `de-DE`.
 
 A host that knows better sets any of `agg`, `format` or `drillFormat` for the field. The report then
 takes the host's settings as they are:

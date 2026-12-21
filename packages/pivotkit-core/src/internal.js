@@ -4,5 +4,5 @@
  */
 
 export { CodedError, limitText } from "./errors.js";
-export { localeDecimal } from "./locale-decimal.js";
 export { contrastOf, TEXT_CONTRAST } from "./chart-colors.js";
+export { localeDecimal } from "./util.js";

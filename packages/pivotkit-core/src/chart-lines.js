@@ -1,12 +1,13 @@
 /*
  * A chart's reference lines (chart.referenceLines) as numbers: the average of each series, a linear
  * trend and a target, and the high and low points of each series (extremePoints), where
- * chart-plan.js's referenceLineRules and the numbers allow them (referenceLineChecks). The ECharts
+ * chart-line-rules.js's referenceLineRules and the numbers allow them (referenceLineChecks). The ECharts
  * option (chart.js), the UI's tooltip and text summary and the report's SVG read them from here. Only
  * a drawn chart needs it: the entry point "pivotkit-core/chart" exports it.
  */
 
-import { referenceLineRules, stacksToPercent } from "./chart-plan.js";
+import { referenceLineRules } from "./chart-line-rules.js";
+import { stacksToPercent } from "./chart-plan.js";
 import { autoChartType, toSeries } from "./chart-series.js";
 import { formatterFor } from "./format.js";
 import { DEFAULT_LABELS } from "./labels.js";

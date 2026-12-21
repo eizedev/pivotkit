@@ -253,6 +253,25 @@ test("XLSX: text is cut at Excel's 32,767 characters, a number label stays a num
     assert.equal(years.get("A2").t, undefined);
 });
 
+test("a number item in a heading has the locale's decimal mark and no grouping, in every output (#1481)", async () => {
+    const data = encode([{ Size: 1234.5, Plz: 10115, Units: 1 }, { Size: -0.5, Plz: 2024, Units: 2 }]);
+    const view = { rows: ["Size"], cols: ["Plz"], values: [{ field: "Units", agg: "sum" }] };
+    const german = toGrid(computePivot(data, view, { locale: "de-DE" }));
+    const texts = (grid) => grid.rows.slice(grid.headerRows, -1).map((row) => row[0].text);
+    assert.deepEqual(texts(german), ["-0,5", "1234,5"]);
+    assert.deepEqual(german.rows[0].slice(1, 3).map((cell) => cell.text), ["2024", "10115"]);
+    // the raw value stays the number
+    assert.deepEqual(german.rows.slice(2, 4).map((row) => row[0].value), [-0.5, 1234.5]);
+    assert.deepEqual(texts(toGrid(computePivot(data, view))), ["-0.5", "1234.5"]);
+    assert.match(toCsv(german), /\r\n1234,5;/);
+    assert.match(toTsv(german), /\r\n1234,5\t/);
+    assert.deepEqual(JSON.parse(toJson(german)).rows.slice(0, 2).map((row) => row.labels), [["-0,5"], ["1234,5"]]);
+    // a German workbook keeps the headings as numbers, as an English one does
+    const sheet = await readSheet(Buffer.from(toXlsx(german)));
+    assert.deepEqual(sheet.slice(2, 4).map((row) => row[0]), [-0.5, 1234.5]);
+    assert.deepEqual(sheet[0].slice(1, 3), [2024, 10115]);
+});
+
 test("XLSX sheet names: control characters go, History is reserved", () => {
     const grid = gridOf([{ k: "a" }], { rows: ["k"] });
     assert.match(sheetOf(toXlsx(grid, { sheetName: "History" })).workbook, /<sheet name="History 1"/);

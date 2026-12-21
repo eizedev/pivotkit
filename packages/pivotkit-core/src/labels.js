@@ -3,7 +3,7 @@
  */
 
 import { collator, dateFormatter } from "./intl.js";
-import { isPlainObject } from "./util.js";
+import { isPlainObject, localeDecimal } from "./util.js";
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DATE = { dateStyle: "medium", timeZone: "UTC" };
@@ -306,6 +306,14 @@ export function fieldLabel(field, labels) {
 }
 
 /**
+ * A number item as text: with the locale's decimal mark ("1234,5" for de-DE) and never grouped. The
+ * item can be a year or a postcode, and the engine cannot tell those from amounts (#1481).
+ * @param {number} value
+ * @param {string} locale
+ */
+const numberLabel = (value, locale) => (Number.isInteger(value) ? String(value) : String(value).replace(".", localeDecimal(locale)));
+
+/**
  * The label of one dictionary value of a column.
  * @param {import("./encode.js").Column} column
  * @param {string | number | boolean | null} value  null for blank
@@ -324,6 +332,8 @@ export function labelOf(column, value, locale, labels = DEFAULT_LABELS) {
             return dateFormatter(locale, column.dateOnly ? DATE : DATE_TIME)(new Date(Number(value)));
         case "boolean":
             return value ? (labels.true ?? "true") : (labels.false ?? "false");
+        case "number":
+            return numberLabel(Number(value), locale);
         default:
             return String(value);
     }

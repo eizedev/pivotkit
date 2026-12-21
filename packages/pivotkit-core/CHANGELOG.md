@@ -6,6 +6,14 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** a number item in a heading, a filter list, the chart and a list of distinct values has
+  the locale's decimal mark, as the values beside it: `1234,5` for `de-DE`, not `1234.5`. It is not
+  grouped, so a year or a postcode stays `2024` and `10115`. `toCsv`, `toTsv` and `toJson` write the same
+  text, and a text filter with `on: "label"` compares it. `toXlsx` still writes such a heading as a
+  number ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+
 ## [0.15.1] - 2026-12-14
 
 ### Added
