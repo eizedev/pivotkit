@@ -120,5 +120,5 @@ test("the chart's card and its note track the active theme tokens (light and dar
     assert.equal(card[1], "var(--pk-surface)");
     assert.equal(note[1], "var(--pk-muted)");
     assert.doesNotMatch(css, /:where\(\.pk-report-chart\) \.pk-report-note/);
-    assert.match(css, /\.pk-report-chart>\.pk-chart-dark\{display:none\}/);
+    assert.match(css, /\.pk-report-chart>\.pk-chart-dark\{display:none!important\}/);
 });

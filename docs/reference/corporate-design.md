@@ -106,7 +106,8 @@ offer dark on a screen, change `data-pk-theme="light"` on its `<html>`:
 - No `data-pk-theme`: light or dark after the reader's system, light on paper.
 
 On a dark screen, the report's dark tokens then win over the template's `:root` colours. Corporate
-sets its company colour for a dark screen in the same two rules the report uses:
+sets its company colour, and the first series and the heatmap that take it, for a dark screen in the
+same two rules the report uses:
 
 - `:root:not([data-pk-theme="light"])` on a dark system
 - `:root[data-pk-theme="dark"]` on any screen

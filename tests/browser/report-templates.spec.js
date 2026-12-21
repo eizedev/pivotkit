@@ -60,6 +60,21 @@ for (const [name, { template, own, theme }] of Object.entries(TEMPLATES)) {
     }
 }
 
+test("Corporate on a dark screen: the chart's first series, the data bars and the heatmap in the company colour, as the header (#988)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    const accent = "#8fb4dc";
+    for (const root of ["", ' data-pk-theme="dark"']) {
+        const template = corporate.replace(' data-pk-theme="light"', root);
+        for (const type of ["bar", "heatmap"]) {
+            const report = await render({ ...VIEWS.chart, chart: { type } }, ROWS, { format: "html", echarts, chartEmbed: "inline", template, now: "2026-11-13T10:00:00Z" });
+            await page.setContent(report.text);
+            await expect(page.locator(".co-header")).toHaveCSS("border-bottom-color", rgb(accent));
+            const fills = await page.locator("svg.pk-chart-dark [fill]").evaluateAll((els) => els.map((e) => getComputedStyle(e).fill));
+            expect(fills, `${type}${root}`).toContain(rgb(accent));
+        }
+    }
+});
+
 test("Corporate: the header and the footer with the report's details; a part without a value is left out", async ({ page }) => {
     const withSource = await render(VIEWS.scale, ROWS, { format: "html", template: corporate, source: "sales.csv", now: "2026-11-13T10:00:00Z" });
     await page.setContent(withSource.text);

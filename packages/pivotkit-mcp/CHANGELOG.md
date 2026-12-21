@@ -6,6 +6,14 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
+  about the size of the chart. A print template that sets its chart colours only in a plain `:root`
+  rule shows the default dark colours there: set yours in its rule for a dark screen too
+  ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode),
+  [#988](https://github.com/eizedev/pivotkit/issues/988)).
+
 ## [0.12.0] - 2026-12-19
 
 ### Changed

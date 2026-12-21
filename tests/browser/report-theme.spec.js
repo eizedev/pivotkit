@@ -171,4 +171,19 @@ test.describe("combined table and chart stay theme-synchronized in HTML reports 
             await expect(page.locator("figure > img, figure > svg")).toHaveCount(1);
         }
     });
+    test("one chart shows, whatever a template's own rules set on it; without the stylesheet the light one", async ({ page }) => {
+        const shown = () => page.locator("figure > *").evaluateAll((els) => els.filter((e) => getComputedStyle(e).display !== "none").map((e) => e.getAttribute("class")));
+        for (const chartEmbed of /** @type {const} */ (["image", "inline"])) {
+            const template = DEFAULT_TEMPLATE.replace("{{style}}", "{{style}}<style>.pk-report .pk-report-chart :is(img,svg){display:block}</style>");
+            const report = await render(COMBINED, ROWS, { format: "html", echarts, chartEmbed, template, now: "2026-11-13T10:00:00Z" });
+            await page.setContent(report.text);
+            for (const [colorScheme, name] of /** @type {const} */ ([["light", "pk-chart-light"], ["dark", "pk-chart-dark"]])) {
+                await page.emulateMedia({ colorScheme });
+                expect(await shown(), `${chartEmbed}, ${colorScheme}`).toEqual([name]);
+            }
+            // a viewer that takes the styles out
+            await page.setContent(report.text.replace(/<style>[\s\S]*?<\/style>/g, ""));
+            expect(await shown(), `${chartEmbed}, no styles`).toEqual(["pk-chart-light"]);
+        }
+    });
 });

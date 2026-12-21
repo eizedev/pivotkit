@@ -300,6 +300,33 @@ test("the HTML report, the chart as SVG and the report to print go through onExp
     assert.deepEqual(said, [], "a host that takes the file says itself what became of it");
 });
 
+// #988
+test("a colorMap pair reaches the HTML report's light and dark chart; the SVG takes the light colour; a list of three is no colour, as on the screen", async () => {
+    const files = [];
+    const context = {
+        fileName: "sales",
+        result: computePivot(encoded, { rows: ["Region"], values: [{ field: "Units", agg: "sum" }], display: "chart", chart: { type: "pie" } }),
+        locale: "en-US",
+        labels: LABELS.en,
+        limits: undefined,
+        root: { current: null },
+        chartRef: { current: { getWidth: () => 640, getHeight: () => 400 } },
+        announce: () => undefined,
+        onExport: (f) => (files.push(f), false),
+        loadECharts: () => import("../src/echarts.js"),
+        colorMap: { Central: ["#114488", "#66aaff"], East: ["#aa1100", "#aa2200", "#aa3300"] }
+    };
+    await runExport("html", context);
+    await runExport("svg", context);
+    const html = await files[0].blob.text();
+    const [light, dark] = [...html.matchAll(/base64,([\w+/=]+)"/g)].map((m) => atob(m[1]));
+    const svg = await files[1].blob.text();
+    assert.ok(light.includes('fill="#114488"') && !light.includes("#66aaff"));
+    assert.ok(dark.includes('fill="#66aaff"') && !dark.includes("#114488"));
+    assert.ok(svg.includes('fill="#114488"') && !svg.includes("#66aaff"));
+    for (const chart of [light, dark, svg]) assert.doesNotMatch(chart, /#aa[123]{2}00|#aa1100/);
+});
+
 // #950
 test("the HTML report's filters and summary take the UI's language, as its table does, not the locale's", async () => {
     const files = [];

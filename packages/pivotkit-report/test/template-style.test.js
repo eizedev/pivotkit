@@ -5,6 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
+import { TEMPLATE_LIMIT } from "../src/template.js";
+import { templateThemes } from "../src/template-style.js";
+import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens } from "../src/tokens.js";
 import { FIXED, SALES, echarts } from "./fixtures.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
 
@@ -184,4 +187,28 @@ test("the dark chart takes what a dark screen shows: @media screen too, not a qu
     assert.deepEqual([backgrounds(light).svg, backgrounds(dark).svg], ["#fffaf0", DARK_TOKENS["--pk-surface"]]);
     assert.ok(fills(light).has(LIGHT_TOKENS["--pk-chart-1"]) && fills(light).has("#aa0000"), [...fills(light)].join(" "));
     assert.ok(fills(dark).has("#ff8888") && fills(dark).has(DARK_TOKENS["--pk-chart-2"]), [...fills(dark)].join(" "));
+});
+
+test("the root's pin is read from the page's own <html>, its value as the page's selectors match it (#988)", async () => {
+    const count = async (template) => ((await report(template)).text.match(/<figure[\s\S]*<\/figure>/)[0].match(/<svg /g) ?? []).length;
+    const pin = '<html data-pk-theme="light">';
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("<!doctype html>", `<!doctype html><!-- light: ${pin} -->`)), 2, "in a comment");
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("</main>", `<p title='${pin}'></p></main>`)), 2, "in another element");
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="Light" ')), 2, "a value the selectors do not match");
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("<html ", "<HTML data-pk-theme=light ")), 1, "without quotes");
+});
+
+test("a template of many tags that never end is read in time (#988)", () => {
+    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens };
+    for (const piece of ["<html ", "<html data-pk-theme=", "<html data-pk-theme='x ", "<!-- <html "]) {
+        const time = (size) => {
+            const template = /** @type {any} */ ({ parts: [piece.repeat(Math.ceil(size / piece.length)), { name: "style" }] });
+            const clock = cpuClock();
+            templateThemes(template, {}, {}, kit);
+            return clock();
+        };
+        time(1000);
+        // the length a template may have at most: quadratic work took seconds
+        assert.ok(time(TEMPLATE_LIMIT) < 500, piece);
+    }
 });

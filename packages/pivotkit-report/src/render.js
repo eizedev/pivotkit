@@ -68,7 +68,7 @@ const RTL = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ckb"
  * @property {"image" | "inline"} [chartEmbed]  html: the chart as a data: image (default) or as inline SVG
  * @property {{ init: Function }} [echarts]  the ECharts module (with its SVG renderer): svg, and html with a chart
  * @property {{ width?: number, height?: number }} [size]  of the chart in px, default 800 x 480
- * @property {Record<string, string | [string, string]>} [colorMap]  svg and html: a fixed colour per series or slice name (hex, rgb(), hsl() or a CSS name), or a pair for light and dark as pivotkit-react takes it, of which the report draws the light one; the view's chart.colors win over it
+ * @property {Record<string, string | [string, string]>} [colorMap]  svg and html: a fixed colour per series or slice name (hex, rgb(), hsl() or a CSS name), or a pair for light and dark as pivotkit-react takes it: the light one on paper and in an SVG, the dark one on a dark screen; the view's chart.colors win over it
  * @property {number} [tableCells]  html: cells of the table at most, default REPORT_LIMITS.tableCells
  * @property {boolean} [bom]  csv: start with a byte order mark, so Excel reads it as UTF-8 (default true)
  * @property {"full" | "shown"} [numbers]  csv and json: "full" (default) writes numbers with full precision, "shown" rounds each to the decimals the view shows
@@ -269,18 +269,20 @@ async function themesOf(template, { template: own, tokens = {}, darkTokens = {} 
 
 /**
  * The chart's card: the light chart and, where the page has a dark theme, the dark one, of which the
- * stylesheet shows one (report-css.js), so a screen reader reads one text.
+ * stylesheet shows one (report-css.js), so a screen reader reads one text. A program that takes the
+ * stylesheet out shows the light one: the dark one is hidden in the markup too, an SVG by `display`
+ * (a browser reads `hidden` on HTML elements only).
  * @param {{ svg: string, dark?: string, note: string, alt: string, size: { width: number, height: number } | null, inline: boolean }} parts
  *   note: the cut chart's, as HTML; alt: escaped
  */
 function chartFigure({ svg, dark, note, alt, size, inline }) {
-    const embed = (/** @type {string} */ chart, /** @type {string} */ name) => {
-        const cls = dark ? ` class="${name}"` : "";
+    const embed = (/** @type {string} */ chart, /** @type {string} */ name, hide = "") => {
+        const cls = dark ? ` class="${name}"${hide}` : "";
         return inline
             ? chart.replace(/^<svg/, `<svg${cls}`)
             : `<img alt="${alt}" width="${size?.width}" height="${size?.height}"${cls} src="data:image/svg+xml;base64,${base64(new TextEncoder().encode(chart))}">`;
     };
-    return `<figure class="pk-report-chart">${embed(svg, "pk-chart-light")}${dark ? embed(dark, "pk-chart-dark") : ""}${note}</figure>`;
+    return `<figure class="pk-report-chart">${embed(svg, "pk-chart-light")}${dark ? embed(dark, "pk-chart-dark", inline ? ' display="none"' : " hidden") : ""}${note}</figure>`;
 }
 
 /**
@@ -347,8 +349,8 @@ export async function render(view, data, options = {}) {
             labels: words,
             limits: options.limits,
             now: options.now,
-            // a pair is light and dark (pivotkit-react's colorMap)
-            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) ? c[palette === theme ? 0 : 1] : c])) : undefined,
+            // a pair is light and dark, a longer list no colour (as pivotkit-react's colorMap)
+            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) ? (c.length === 2 ? c[palette === theme ? 0 : 1] : undefined) : c])) : undefined,
             maxCategories: REPORT_LIMITS.categories
         });
     const chartCut = (chart) => {

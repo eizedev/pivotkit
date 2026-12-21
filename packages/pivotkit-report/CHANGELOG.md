@@ -15,6 +15,10 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   root that pins light, gets the light chart only
   ([#988](https://github.com/eizedev/pivotkit/issues/988),
   [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra).
+- **Brand colours in the dark chart:** set them for a dark screen too. Colours that stand only in
+  `tokens` or in a template's plain `:root` rule reach the light chart. The dark one takes the default
+  dark colours, as the dark table does. Set yours in `darkTokens`, or in the template's rule for a
+  dark screen ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode)).
 
 ### Fixed
 

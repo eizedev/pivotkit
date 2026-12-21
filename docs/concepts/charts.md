@@ -133,9 +133,9 @@ shows. A fixed colour per name keeps it the same in every chart.
 - A view's colour is `#rgb` or `#rrggbb`, one colour for both themes. The host's is hex of 3, 4, 6 or 8 digits, `rgb()`,
   `rgba()`, `hsl()`, `hsla()` or a CSS name. In a browser the name must be one it reads. Other values
   are left out.
-- The chart image, the SVG, the HTML report and a print show the colours. Files take the host's
-  light colours, the HTML report on a dark screen the dark ones. pivotkit-report's `render` takes
-  them as its `colorMap` option, a pair too.
+- The chart image, the SVG, the HTML report and a print show the colours. They use
+  the light colour of a pair. An HTML report read on a dark screen uses the dark one.
+  pivotkit-report's `render` takes the same map as its `colorMap` option.
 
 ```jsx
 <PivotReport colorMap={{ Failed: "#e3000f", Success: ["#287233", "#4caf50"] }} />

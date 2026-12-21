@@ -385,6 +385,20 @@ function schemeOf(value, dark) {
     return out;
 }
 
+/** The value of an attribute in a start tag's text, undefined without it. */
+function attributeOf(/** @type {string} */ tag, /** @type {string} */ name) {
+    const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
+    return m ? (m[1] ?? m[2] ?? m[3]).trim() : undefined;
+}
+
+/**
+ * The theme a template's root pins (its `data-pk-theme`, as the page's selectors match it), undefined
+ * without one. Read from the first <html> tag that is markup, not from one in a comment or a script;
+ * the tag's end is not part of the pattern, so a tag that never ends is read once.
+ * @param {string} text  the template, its placeholders empty
+ */
+const pinOf = (text) => attributeOf(/<html\b([^>]*)/i.exec(text.replace(ELEMENT, ""))?.[1] ?? "", "data-pk-theme");
+
 /** @typedef {{ level: number, rank: number, at: number, decls: Array<[string, string, boolean]> }} Rule */
 
 /**
@@ -418,11 +432,8 @@ function rulesOf(text, maxLength, dark, pinned) {
         if (m[3] === undefined) {
             continue;
         }
-        const attribute = (/** @type {string} */ name) => {
-            const a = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(m[2] ?? "");
-            return a ? (a[1] ?? a[2] ?? a[3]).trim().toLowerCase() : null;
-        };
-        if (!["all", "", null].includes(attribute("media")) || !["text/css", "", null].includes(attribute("type"))) {
+        const [media, type] = ["media", "type"].map((name) => attributeOf(m[2] ?? "", name)?.toLowerCase());
+        if (!["all", "", undefined].includes(media) || !["text/css", "", undefined].includes(type)) {
             continue;
         }
         for (const rule of topRules(withoutComments(m[3]), applies)) {
@@ -477,7 +488,7 @@ export function templateThemes(template, tokens, darkTokens, { base, dark: darkB
             styleAt = text.length;
         }
     }
-    const pin = /<html\b[^>]*\sdata-pk-theme\s*=\s*["']?(light|dark)\b/i.exec(text)?.[1].toLowerCase();
+    const pin = pinOf(text);
     const host = clean(tokens);
     const light = { ...base, ...host };
     const declared = (/** @type {Record<string, string>} */ values) =>

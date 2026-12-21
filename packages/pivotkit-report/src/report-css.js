@@ -5,7 +5,8 @@
  * bold, colour scales and data bars from --pk-cell-bg, --pk-bar and --pk-bar-color) and the print
  * rules: margins, the details as large as the text, the header row on every page, rows not split, the
  * chart kept whole, landscape for a wide table and a smaller font (--pk-print-small) for a very wide
- * one. Of the chart drawn in both themes' colours, it shows the one of the page's theme. Every font
+ * one. Of the chart drawn in both themes' colours, it shows the one of the page's theme, whatever
+ * a template's own rules set on the chart (!important). Every font
  * size is a token (SIZE_TOKENS), so a host's sizes reach it.
  */
 
@@ -62,8 +63,8 @@ body{margin:0;background:var(--pk-surface);color:var(--pk-text);font:var(--pk-fo
 .pk-report-description:empty{display:none}
 .pk-report-chart{margin:12px 0 16px;padding:8px;background:var(--pk-surface);border:1px solid var(--pk-border);border-radius:var(--pk-radius-card);break-inside:avoid;width:max-content;max-width:100%}
 .pk-report-chart img,.pk-report-chart svg{display:block;max-width:100%;height:auto}
-.pk-report-chart>.pk-chart-dark{display:none}
-${darkScreen((root) => `${root} .pk-chart-light{display:none}${root} .pk-chart-dark{display:block}`)}
+.pk-report-chart>.pk-chart-dark{display:none!important}
+${darkScreen((root) => `${root} .pk-chart-light{display:none!important}${root} .pk-chart-dark{display:block!important}`)}
 .pk-table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:12px 0 0}
 .pk-table th,.pk-table td{border:1px solid var(--pk-border);padding:4px 8px;vertical-align:top}
 .pk-th{background:var(--pk-surface-2);text-align:left;font-weight:var(--pk-weight-strong)}

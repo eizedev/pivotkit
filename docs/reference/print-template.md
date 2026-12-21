@@ -177,7 +177,8 @@ always light. The root element (`<html>`) of your template can change this:
 
 On a dark screen, the report's dark tokens win over a plain `:root` rule of your template. So a page
 colour you set there (`--pk-surface`, `--pk-text`) is your light design, and the dark one stays
-readable. For dark colours of your own:
+readable. That holds for the chart too: a series colour (`--pk-chart-1`) from `:root` alone is not in
+the dark chart. For dark colours of your own:
 
 - Scope them to a dark screen, with the same selector the report uses.
 - Write your other dark rules for `screen` too, so print stays light.
@@ -187,7 +188,7 @@ readable. For dark colours of your own:
 <style>
 :root { --pk-surface: #fffaf0; --pk-chart-1: #7a1f5c; }
 @media screen and (prefers-color-scheme: dark) {
-    :root:not([data-pk-theme="light"]) { --pk-surface: #1b1712; }
+    :root:not([data-pk-theme="light"]) { --pk-surface: #1b1712; --pk-chart-1: #d98cbd; }
     .pk-report h1 { color: #f3e3c3; }
 }
 </style>
@@ -204,8 +205,8 @@ A colour scale whose view names no colours runs through the theme's heat colours
 colour (`--pk-scale-mid`) of your `:root` rule is a light one. It stays out of a dark screen unless
 you set one there too.
 
-The chart follows the same table. The report holds it twice, in the light and in the dark colours, and
-`{{style}}` shows the one that fits. A template without `{{style}}`, or with a root that pins light,
+The chart is light or dark with the page. The report holds it twice, in the light and in the dark
+colours, and `{{style}}` shows the one that fits. A template without `{{style}}`, or with a root that pins light,
 gets the light chart only. Set the colour of the chart's card through `--pk-surface`, in your `:root`
 rule and in your dark one, not with a background on `.pk-report-chart`: the chart is drawn on that
 colour. The note under a cut chart takes `--pk-muted`, or your own `.pk-report-note` rule.
