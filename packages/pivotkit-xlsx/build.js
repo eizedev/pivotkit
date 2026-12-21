@@ -49,7 +49,7 @@ export async function build() {
     const result = await esbuild.build(options);
     await writeFile(
         join(here, "dist/THIRD_PARTY_LICENSES.txt"),
-        // read-excel-file carries its own copy of saxen (modules/saxen/parser.js)
+        // read-excel-file carries its own copy of saxen (modules/xml/saxen/parser.js)
         await thirdPartyLicenses(result.metafile, here, "pivotkit-xlsx's dist/ bundles the following packages. Their license texts follow; pivotkit-core is part of pivotkit (MIT, see LICENSE).", [SAXEN])
     );
     return result.metafile;
