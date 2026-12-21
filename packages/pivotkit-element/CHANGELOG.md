@@ -6,6 +6,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The chart and the HTML report load without the menus' code for view files
+  ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Changed
