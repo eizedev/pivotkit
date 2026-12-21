@@ -849,6 +849,13 @@ test("the field list folded to its rail: opening it is Show me's first step for 
     await page.getByTestId("help-add-field").click();
     await page.getByTestId("help-show").click();
     await expect(page.locator("[data-pk-guided]")).toHaveAttribute("data-testid", "expand-fields");
+    // the ring, inside the opener's box, runs around its upright label, not through it (#1471)
+    const room = await page.getByTestId("expand-fields").evaluate((el) => {
+        const [box, label] = [el.getBoundingClientRect(), el.querySelector(".pk-rail-title").getBoundingClientRect()];
+        const ring = parseFloat(getComputedStyle(el).getPropertyValue("--pk-guide-width"));
+        return Math.min(label.left - box.left, box.right - label.right) - ring;
+    });
+    expect(room).toBeGreaterThan(0);
     await page.getByTestId("help-do").click();
     await expect(page.getByTestId("field-rail")).toHaveCount(0);
     await page.getByTestId("help-do").click();
