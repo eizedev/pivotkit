@@ -23,8 +23,8 @@ import { MeasurePick, NumberField, Radio, choiceIndex, fieldKeys, measuresOf, re
 import { numberText } from "./numbers.js";
 import { groupingName, sourceFieldName, valueLabel, valueLabels } from "./names.js";
 import { TOP_COUNTS, axisTopics, filterZoneTopics, valueTopics } from "./menu-topics.js";
-import { filtersOf, groupField, groupingOf, setFieldLabel, sourceOf } from "./view-ops.js";
-import { binProblem, setTopFilter, updateValue } from "./menu-ops.js";
+import { filtersOf, groupField, groupingOf, sourceOf } from "./view-ops.js";
+import { binProblem, setFieldLabel, setTopFilter, updateValue } from "./menu-ops.js";
 
 /** How many items of the field the report shows on `axis`, with its limits; null over one (the report says why). */
 function itemsShown(encoded, view, axis, limits) {

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { encode, normalize, withFieldLabels } from "pivotkit-core";
 import { axisTopics, filterZoneTopics } from "../src/menu-topics.js";
 import { sourceFieldName } from "../src/names.js";
-import { removeAt, setFieldLabel } from "../src/view-ops.js";
+import { setFieldLabel } from "../src/menu-ops.js";
+import { removeAt } from "../src/view-ops.js";
 import { MENU } from "./helpers.js";
 
 const data = encode([{ cn: "Berlin", Date: new Date("2025-01-02"), Revenue: 3 }]);

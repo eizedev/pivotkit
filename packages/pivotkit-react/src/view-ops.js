@@ -459,34 +459,6 @@ export function sourceOf(view, field) {
 }
 
 /**
- * A field's own name in the report (#158): the table, the chart and the exports show it instead of the
- * field's name. An empty name or null takes it away; none left, the view has no fieldLabels.
- * @param {any} view
- * @param {string} field
- * @param {string | null} name
- */
-export function setFieldLabel(view, field, name) {
-    const next = clone(view);
-    const labels = { ...next.fieldLabels };
-    for (const key of Object.keys(labels)) {
-        if (same(key, field)) {
-            delete labels[key];
-        }
-    }
-    const text = typeof name === "string" ? name.trim() : "";
-    if (text) {
-        // a data field may be called "__proto__": an own property, never the prototype
-        Object.defineProperty(labels, field, { value: text, enumerable: true, writable: true, configurable: true });
-    }
-    if (Object.keys(labels).length) {
-        next.fieldLabels = labels;
-    } else {
-        delete next.fieldLabels;
-    }
-    return next;
-}
-
-/**
  * Sort of a field: { by: "label" | "value" | "custom", order, value?, items? }; null removes the field's sort entry
  * (natural label order).
  */
