@@ -6,6 +6,20 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- Depends on read-excel-file 9.3.27 (was 9.3.20) and fflate 0.8.4 (was 0.8.3). Workbooks that other
+  programs write read better:
+    - Sheets whose rows and cells have no address (`r`) are read in their order. They were refused as
+      damaged. They count against `rows` and `importCells` before they are parsed, as others do.
+    - A date and time written as text (`t="d"`, a Strict Open XML workbook) reads as written. It was
+      shifted by the time zone of the computer.
+    - `true` and `false` are read in a true/false cell, beside `1` and `0`.
+    - Japanese, Taiwanese and Buddhist era formats and long elapsed times (`[sss]`) are read as dates.
+- A sheet with a character XML does not allow, such as `&#11;`, is refused as `DAMAGED`. It was read
+  with the character in the text.
+
+
 ## [0.12.1] - 2026-12-14
 
 ### Changed
