@@ -39,7 +39,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # Python only lives in this stage. Built on the build machine's platform: the pages are the same on
 # every platform.
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
-ARG BRAND_COMMIT=ed6800897fcd78cf68c56fe046b265c1ce387b86
+ARG BRAND_COMMIT=6410a274c7aea69fcb8488b18c33f1a9ca332813
 WORKDIR /src
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends python3 python3-venv \
