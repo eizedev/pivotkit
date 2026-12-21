@@ -75,7 +75,7 @@ const LAYOUT_OPTIONS = Object.freeze({
 
 /** @type {Readonly<Record<string, OptionSpec>>} The options of a view file the CLI writes (render --save-view, describe --suggest). */
 const VIEW_FILE_OPTIONS = Object.freeze({
-    "schema-url": { type: "string", value: "url", env: "PIVOTKIT_SCHEMA_URL", where: "local", text: "The folder of the view file's JSON Schema, written into $schema of --save-view's and --suggest's view file (default pivotkit's site); for editors without internet access." }
+    "schema-url": { type: "string", value: "url", env: "PIVOTKIT_SCHEMA_URL", where: "local", text: "The folder of the view file's JSON Schema, written into $schema of the view file this command saves (default pivotkit's site); for editors without internet access." }
 });
 
 /** The default of --timeout, in seconds. */

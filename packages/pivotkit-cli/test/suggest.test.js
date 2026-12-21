@@ -307,7 +307,7 @@ test("--schema-url and PIVOTKIT_SCHEMA_URL: the $schema of the view files writte
         assert.equal(useless.code, 2, args[0]);
         assert.match(useless.stderr, /--schema-url acts with --(suggest|save-view) only/);
     }
-    for (const bad of ["schema/", "ftp://mirror.intranet/schema/", "https://reader:secret@mirror.intranet/", "https://mirror.intranet/?v=1", own]) {
+    for (const bad of ["schema/", "ftp://mirror.intranet/schema/", "https://reader:secret@mirror.intranet/", "https://mirror.intranet/?v=1", "https://mirror.intranet/a b/", "https://mirror.intranet\\schema/", own]) {
         const r = await run(["describe", "sales.csv", "--suggest", "--schema-url", bad], { cwd: dir });
         assert.equal(r.code, 2, bad);
         assert.match(r.stderr, /--schema-url takes the http:\/\/ or https:\/\/ address of the folder/);

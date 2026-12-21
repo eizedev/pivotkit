@@ -427,7 +427,9 @@ test("check-config warns of a schema's address under the server's own /docs/ whi
     const WARNED = /branding\.schemaUrl lies under this server's \/docs\/, which it does not serve/;
     assert.match(await factsWith({}), WARNED, "a name of its own turns the pages off");
     assert.match(await factsWith({ docs: { serve: "on" } }, { docsDir: join(dir, "none") }), WARNED, "an installation without pages");
-    assert.doesNotMatch(await factsWith({ docs: { serve: "on" } }), WARNED);
+    assert.doesNotMatch(await factsWith({ docs: { serve: "on" } }), /branding\.schemaUrl/);
+    const wrongFolder = { name: "Team Reports", schemaUrl: SCHEMA_FOLDER.replace(/schema$/, "") };
+    assert.match(await factsWith({ branding: wrongFolder, docs: { serve: "on" } }), /branding\.schemaUrl .* has the schema files in https:\/\/reports\.intranet\.example\/docs\/schema\/ only/);
     assert.doesNotMatch(await factsWith({ http: { publicUrl: "https://other.example" } }), WARNED, "another server's address");
 });
 

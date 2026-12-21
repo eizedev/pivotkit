@@ -12,13 +12,14 @@ import { VIEW_FILE_FORMAT, VIEW_FILE_LIMITS, VIEW_FILE_SCHEMA, VIEW_FILE_VERSION
 /**
  * The address of the view file's schema in another folder than pivotkit's site, for `schemaUrl` below:
  * the folder with the name of the current version's file. Null for what is no such folder: not
- * http(s), with a user name, a query or a fragment, or the address of a .json file itself.
+ * http(s), with a user name, a query or a fragment, with a character the URL parser would drop or
+ * rewrite (a space, a quote, an angle bracket, a backslash), or the address of a .json file itself.
  * @param {string} folder  with or without its slash
  * @returns {string | null}
  */
 export function viewFileSchemaAt(folder) {
     const url = URL.canParse(folder) ? new URL(folder) : null;
-    if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || /[?#]/.test(folder) || /\.json\/*$/i.test(url.pathname)) {
+    if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || /[?#\s"'<>\\]/.test(folder) || /\.json\/*$/i.test(url.pathname)) {
         return null;
     }
     return `${url.href.replace(/\/*$/, "")}/${VIEW_FILE_SCHEMA.split("/").at(-1)}`;

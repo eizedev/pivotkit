@@ -17,8 +17,9 @@ to know about it: its name, the data it was made for and the fields it uses.
 
 The view file's JSON Schema is published at `https://pivotkit.eize.dev/schema/view-file-2.json`
 ([view-file-2.json](../schema/view-file-2.json)). pivotkit-core ships the same bytes as
-`pivotkit-core/schema/view-file-2.json`, so a host or an editor can use it without the website. A
-file names the schema in `$schema`, but reading never depends on that key.
+`pivotkit-core/schema/view-file-2.json`, so a host or an editor can use it without the website
+([in a network without internet access](branding.md#schema)). A file names the schema in `$schema`,
+but reading never depends on that key.
 
 The schema describes two things:
 

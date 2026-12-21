@@ -11,7 +11,7 @@
 // under the same policy. With PIVOTKIT_SHOTS_DIR set, that test saves its Chromium screenshots there.
 // The report's help links to the operator's documentation (branding.docsUrl), or nowhere with null.
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SignJWT } from "jose";
 import { serve } from "pivotkit-server";
@@ -456,6 +456,20 @@ test("the operator's colours and support link: the page and its report take the 
                 }
             }
         }
+    } finally {
+        await viewer.close();
+    }
+});
+
+test("the report writes the operator's schema address into its view files (branding.schemaUrl)", async ({ page }) => {
+    const viewer = await viewerServer({ schemaUrl: "https://intranet.example/schema" });
+    try {
+        await page.goto(`${viewer.server.url}/live/sales${FRAGMENT}`);
+        const report = page.locator("pivot-report");
+        await expect(report.getByTestId("pivot-table")).toContainText("North");
+        await toolbar(report, "views");
+        const [download] = await Promise.all([page.waitForEvent("download"), report.getByTestId("download-view").click()]);
+        expect(JSON.parse(readFileSync(await download.path(), "utf8")).$schema).toBe("https://intranet.example/schema/view-file-2.json");
     } finally {
         await viewer.close();
     }

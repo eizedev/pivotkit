@@ -13,7 +13,8 @@
  *     support: IT Service Desk, https://intranet.example/help (on the viewer page)
  *
  * The support shows only on the viewer page: with the page off, its line says it shows nowhere.
- * A schema's address under this server's own /docs/ is a WARNING while the server has no pages there.
+ * A schema's address under this server's own /docs/ (http.publicUrl) is a WARNING where the server
+ * has no such file: its pages are off, or the folder is not /docs/schema/.
  * An icon that cannot be used is a PROBLEM that stops the start, as createContext refuses it. Colours
  * below 4.5:1 are a WARNING (colorWarnings): the server starts with them, and its log says the same.
  * check/index.js says what a section returns.
@@ -41,8 +42,10 @@ export async function section(options, _registry, runtime) {
     const schema = schemaOf(options);
     if (schema) {
         items.push(plain(`schema of view files: ${schema}`));
-        const own = publicOriginOf(options);
-        if (own && schema.startsWith(`${own}/docs/`) && docsState(options, await readDocsSite(runtime.docsDir)) !== "served") {
+        const own = `${publicOriginOf(options)}/docs/`;
+        if (schema.startsWith(own) && !/^schema\/[^/]+$/.test(schema.slice(own.length))) {
+            items.push(warning(`branding.schemaUrl lies under this server's /docs/, which has the schema files in ${own}schema/ only`));
+        } else if (schema.startsWith(own) && docsState(options, await readDocsSite(runtime.docsDir)) !== "served") {
             items.push(warning('branding.schemaUrl lies under this server\'s /docs/, which it does not serve: set docs.serve "on" in the container image, or serve the schema files elsewhere'));
         }
     }
