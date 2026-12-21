@@ -626,7 +626,8 @@
     grid-template-columns: var(--pk-rail-w) minmax(0, 1fr);
 }
 
-.pk-rail {
+/* two classes: .pk-panel's padding, later in this file, left the opener 15 px of the rail's 40 (#1471) */
+.pk-panel.pk-rail {
     align-items: center;
     padding: var(--pk-space-4) 0;
 }
