@@ -236,6 +236,9 @@ test("colorMap takes a pair of colours for light and dark, as the React prop doe
     const view = { rows: ["Region"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }], chart: { type: "bar" } };
     const r = await render(view, SALES, { format: "svg", echarts, colorMap: { A: ["#0a0b0c", "#f0f0f0"] }, ...FIXED });
     assert.ok(r.text.includes('fill="#0a0b0c"') && !r.text.includes('fill="#f0f0f0"'));
+    // a list of any other length is no colour: the palette's stays
+    const three = await render(view, SALES, { format: "svg", echarts, colorMap: { A: /** @type {any} */ (["#0a0b0c", "#f0f0f0", "#0d0e0f"]) }, ...FIXED });
+    assert.doesNotMatch(three.text, /#0a0b0c|#f0f0f0|#0d0e0f/);
 });
 
 test("drawnTiles against ECharts itself: a flat treemap's tiles by item; in a tree with children no tile is taken for another item's", () => {
