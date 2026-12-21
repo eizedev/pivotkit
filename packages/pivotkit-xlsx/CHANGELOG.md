@@ -9,7 +9,7 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 ### Changed
 
 - The reader in `dist/` is about 2.5 KiB smaller (gzip).
-- Depends on read-excel-file 9.3.27 (was 9.3.20) and fflate 0.8.4 (was 0.8.3). Workbooks that other
+- Depends on read-excel-file 9.3.27 (was 9.3.20). Workbooks that other
   programs write read better:
     - Sheets whose rows and cells have no address (`r`) are read in their order. They were refused as
       damaged. They count against `rows` and `importCells` before they are parsed, as others do.

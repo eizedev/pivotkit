@@ -78,7 +78,7 @@
     "prepack": "npm run types && node -e \"require('node:fs').copyFileSync('../../LICENSE', 'LICENSE')\""
   },
   "dependencies": {
-    "fflate": "0.8.4"
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "fast-xml-parser": "5.12.1",
