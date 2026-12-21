@@ -379,7 +379,7 @@ export async function serve(given, runtime) {
     try {
         const bodyBytes = bodyBytesOf(options);
         // a download takes no body: the form of a one-time link sends none
-        listening = await serveFetch(handler, { host, port, bodyBytes: (request, info) => (handler.downloads.handles(new URL(request.url).pathname) ? DOWNLOAD_BODY_BYTES : bodyBytes(request, info)), graceMs: options.http?.graceMs, limits: connectionLimitsOf(options), trustProxy: options.http?.trustProxy ?? false, onClientError: (entry) => handler.context.log.refused({ ...entry, reason: refusalReason("INVALID_INPUT") }), onInternalError: () => handler.context.log.refused({ status: 500, reason: refusalReason("INTERNAL") }), onRefused: (entry) => handler.context.log.warn(refusedText(entry), entry), onIdle: (text) => handler.context.log.warn(text) });
+        listening = await serveFetch(handler, { host, port, bodyBytes: (request, info) => (handler.downloads.handles(new URL(request.url).pathname) ? DOWNLOAD_BODY_BYTES : bodyBytes(request, info)), graceMs: options.http?.graceMs, limits: connectionLimitsOf(options), trustProxy: options.http?.trustProxy ?? false, onClientError: (entry) => handler.context.log.refused({ ...entry, reason: refusalReason("INVALID_INPUT") }), onInternalError: () => handler.context.log.refused({ status: 500, reason: refusalReason("INTERNAL") }), onRefused: (entry) => handler.context.log.warn(refusedText(entry), entry), onIdle: ({ message }) => handler.context.log.warn(message) });
     } catch (e) {
         await handler.close();
         throw e;

@@ -146,7 +146,7 @@ limit wins.
 | `rest.records.concurrency` | 1 | Rows requests at once over all callers, one per person (1 to 64). Keep it below `compute.workers` (default 2) |
 | `rest.records.waitMs` | 5000 | How long a request waits for a place before 503 `BUSY` (0 to 60000; 0: no wait) |
 | `rest.records.loadMs` | 10000 | How long a code or HTTP source may load for a rows request before 502 `SOURCE_UNAVAILABLE` (1000 to 600000). The source's own `timeMs` ends it sooner when it is shorter |
-| `rest.records.idleMs` | 30000 | A reader that reads nothing for this long loses its place (1000 to 600000). It wins over the server's own [limit](mcp.md#http) when it is longer |
+| `rest.records.idleMs` | 30000 | A reader that reads nothing for this long loses its place (1000 to 600000). The server's own [limit](mcp.md#http) of 60 seconds gives way to a longer one. Then raise `writeMs` too, which still ends the answer |
 | `rest.records.writeMs` | 10000, at most `compute.timeMs` | A reader that has not read the whole answer within this time loses its place (1000 to 600000, not above `compute.timeMs`) |
 | `sources.<id>.records.maxRows` | `rest.records.maxRows` | A lower row limit for one source. It cannot be higher than the server's |
 

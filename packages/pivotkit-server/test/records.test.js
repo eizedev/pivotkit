@@ -722,9 +722,9 @@ test("a stalled reader loses its slot after idleMs", async () => {
 // the server closes a connection whose client stops reading (serveFetch, limits.idleMs); a rows answer
 // has a time of its own, so a longer rest.records.idleMs counts for it, and for no other answer
 test("a rows answer keeps its connection for rest.records.idleMs when the server's own limit is shorter", async () => {
-    const h = await handlerOf({ sources: { sales: { file: "data/sales.csv", policy: { default: "show" } } }, rest: { records: { idleMs: 8000, maxRows: 300_000 } } }, { "sales.csv": bigCsv(300_000) });
+    const h = await handlerOf({ sources: { sales: { file: "data/sales.csv", policy: { default: "show" } } }, rest: { records: { idleMs: 8000, writeMs: 60_000, maxRows: 100_000 } }, top: { compute: { timeMs: 60_000 } } }, { "sales.csv": bigCsv(100_000) });
     const told = [];
-    const listening = await serveFetch(h.rest, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (text) => told.push(text) });
+    const listening = await serveFetch(h.rest, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (entry) => told.push(entry) });
     const client = connect(listening.port, "127.0.0.1");
     try {
         const body = JSON.stringify({ source: "sales" });

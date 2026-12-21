@@ -325,7 +325,7 @@ const defaultProblem = (status) => Response.json({ error: status === 413 ? "requ
  * Serves a fetch handler on node:http. Every request runs in its scope (request-id.js requestScopeFor: its id, trace id and addresses, on
  * every log line written for it), and every answer names its id in X-Request-Id.
  * @param {FetchHandler} handler
- * @param {{ host: string, port: number, bodyBytes: number | BodyBytes, graceMs?: number, limits?: Partial<ConnectionLimits>, onRefused?: (entry: RefusedConnections) => void, trustProxy?: boolean, onClientError?: (entry: ClientErrorEntry) => void, onInternalError?: (entry: { status: 500, requestId: string }) => void, onIdle?: (text: string) => void }} options  limits: over CONNECTION_LIMITS, perAddress by default as defaultPerAddress of trustProxy; onRefused: told of refused connections at most once a minute: the first at once, the rest of the minute when it ends (or at close); trustProxy: the scope names the forwarded client (http.trustProxy); onClientError: told of a request the HTTP parser refused; onInternalError: told, inside the request's scope, of a handler that threw (answered 500 with no detail); onIdle: given the log line, inside the request's scope, for an answer cut off because its client took nothing of it for limits.idleMs
+ * @param {{ host: string, port: number, bodyBytes: number | BodyBytes, graceMs?: number, limits?: Partial<ConnectionLimits>, onRefused?: (entry: RefusedConnections) => void, trustProxy?: boolean, onClientError?: (entry: ClientErrorEntry) => void, onInternalError?: (entry: { status: 500, requestId: string }) => void, onIdle?: (entry: { idleMs: number, message: string }) => void }} options  limits: over CONNECTION_LIMITS, perAddress by default as defaultPerAddress of trustProxy; onRefused: told of refused connections at most once a minute: the first at once, the rest of the minute when it ends (or at close); trustProxy: the scope names the forwarded client (http.trustProxy); onClientError: told of a request the HTTP parser refused; onInternalError: told, inside the request's scope, of a handler that threw (answered 500 with no detail); onIdle: told, inside the request's scope, with the log line, of an answer cut off because its client took nothing of it for limits.idleMs
  * @returns {Promise<{ port: number, server: import("node:http").Server, close(): Promise<void> }>}
  */
 export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRACE_MS, limits: given = {}, onRefused, trustProxy = false, onClientError, onInternalError, onIdle }) {
@@ -363,7 +363,7 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
         const send = unread.follow(req.socket, res, (idleFor) => {
             abort.abort();
             if (scope && idleFor) {
-                withRequestScope(scope, () => onIdle?.(`the connection was closed: its client took too little of the waiting answer for ${idleFor / 1000} seconds`));
+                withRequestScope(scope, () => onIdle?.({ idleMs: idleFor, message: `the connection was closed: its client read nothing the server could see for ${idleFor / 1000} s while an answer waited` }));
             }
         });
         /**

@@ -562,8 +562,8 @@ body.
   sending cannot lock them out. A process on the same host can.
 - A client has 5 seconds for its headers and 30 for its request.
 - A client that stops reading a waiting answer for 60 seconds loses its connection, and the log has a
-  warning. The time the server needs for the answer does not count. A very slow client can lose it
-  too, since the server sees progress only in large steps.
+  warning. The server's own time for the answer does not count. A very slow client can lose it too,
+  since progress shows only in large steps. Only a rows answer has a [setting](records.md#records-limits).
 - `http.maxConnectionsPerAddress` caps the connections of one address, the socket's peer. An IPv6
   address counts as it is, not by its network. The default is 32. With `http.trustProxy` there is no
   default, since every client has the proxy's address. `0` switches the bound off.

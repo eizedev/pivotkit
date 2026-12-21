@@ -92,7 +92,7 @@ async function sendBody(res, body, gone) {
 export function watchUnread({ idleMs, checkMs }) {
     /**
      * Per connection: what its client took, for how long it took nothing, whether that closed it, and
-     * its answers under way, each with the time its route allows.
+     * its answers under way in the order of their requests, each with the time its route allows.
      * @type {Map<import("node:net").Socket, { taken: number, idleFor: number, cut: boolean, answers: Map<() => void, number> }>}
      */
     const watched = new Map();
@@ -105,7 +105,9 @@ export function watchUnread({ idleMs, checkMs }) {
                 continue;
             }
             seen.idleFor += checkMs;
-            if (idleMs > 0 && seen.idleFor >= Math.max(idleMs, ...seen.answers.values())) {
+            // the answer the client reads now is the oldest; what waits behind it allows it nothing
+            const [allowedMs = 0] = seen.answers.values();
+            if (idleMs > 0 && seen.idleFor >= Math.max(idleMs, allowedMs)) {
                 seen.cut = true;
                 socket.resetAndDestroy();
             }

@@ -433,7 +433,7 @@ test("an idle answer: a client that stops reading loses its connection, its slot
     const endless = (path) => new ReadableStream({ pull: (controller) => controller.enqueue(new Uint8Array(65_536)), cancel: () => void cancelled.push(path) });
     const listening = await serveFetch(
         { fetch: async (request) => (new URL(request.url).pathname === "/small" ? Response.json({ ok: true }) : new Response(endless(new URL(request.url).pathname))) },
-        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { total: 1, loopback: 0, idleMs: 300, checkMs: 50 }, onIdle: (text) => told.push({ text, id: requestScope()?.id }) }
+        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { total: 1, loopback: 0, idleMs: 300, checkMs: 50 }, onIdle: ({ message: text }) => told.push({ text, id: requestScope()?.id }) }
     );
     // the second of two answers on one connection waits for the first. Not every Node release tells such
     // an answer that its connection closed, so here none does
@@ -451,7 +451,7 @@ test("an idle answer: a client that stops reading loses its connection, its slot
         await until(() => cancelled.length === 2, { message: "both bodies are given up" });
         assert.deepEqual(cancelled.sort(), ["/first", "/second"]);
         assert.equal(told.length, 2, "one line for each request cut off");
-        assert.match(told[0].text, /too little of the waiting answer for 0\.3 seconds/);
+        assert.match(told[0].text, /read nothing the server could see for 0\.3 s /);
         assert.ok(told[0].id && told[1].id && told[0].id !== told[1].id, "each line in its request's scope");
         // the client must not take what it got for a whole answer
         client.resume();
@@ -473,7 +473,7 @@ test("an idle answer: a route may allow its own body longer, and idleMs 0 cuts n
         [200, async () => new Response(allowIdle(body(), 20_000))],
         [0, async () => new Response(body())]
     ])) {
-        const listening = await serveFetch({ fetch }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs, checkMs: 50 }, onIdle: (text) => told.push(text) });
+        const listening = await serveFetch({ fetch }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs, checkMs: 50 }, onIdle: ({ message: text }) => told.push(text) });
         try {
             const client = await silentClient(listening.port);
             await new Promise((resolve) => setTimeout(resolve, 600));
@@ -488,6 +488,42 @@ test("an idle answer: a route may allow its own body longer, and idleMs 0 cuts n
         }
     }
     assert.deepEqual(told, []);
+});
+
+test("an idle answer: a longer time of the answer behind it on the connection does not count", async () => {
+    const told = [];
+    const listening = await serveFetch(
+        { fetch: async (request) => new Response(new URL(request.url).pathname === "/longer" ? allowIdle(new Response("later").body, 600_000) : new Uint8Array(32 * 1024 * 1024)) },
+        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (entry) => told.push(entry.idleMs) }
+    );
+    const client = await silentClient(listening.port, ["/large", "/longer"]);
+    try {
+        await until(() => told.length === 2, { message: "both answers are cut off" });
+        assert.deepEqual(told, [200, 200]);
+    } finally {
+        client.destroy();
+        await listening.close();
+    }
+});
+
+test("an idle answer: one without a length ends with an error, never as if it were whole", async () => {
+    const told = [];
+    const endless = () => new ReadableStream({ pull: (controller) => controller.enqueue(new Uint8Array(65_536)) });
+    const listening = await serveFetch({ fetch: async () => new Response(endless()) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (entry) => told.push(entry) });
+    const client = connect(listening.port, "127.0.0.1");
+    client.on("error", () => undefined);
+    client.pause();
+    try {
+        // HTTP/1.0 knows no chunks: the end of the connection is the end of the answer
+        client.write("GET / HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n");
+        await until(() => told.length === 1, { message: "the answer is cut off" });
+        client.resume();
+        await until(() => client.errored || client.readableEnded, { message: "the client learns of it" });
+        assert.equal(client.errored?.code, "ECONNRESET");
+    } finally {
+        client.destroy();
+        await listening.close();
+    }
 });
 
 test("an idle answer: a stop waits graceMs for a client that reads nothing, not longer", async () => {
@@ -527,7 +563,7 @@ test("an idle answer: a client that reads with pauses gets a large answer whole,
                 return new Response(new ReadableStream({ start: (controller) => controller.enqueue(new TextEncoder().encode("early ")), pull: late }));
             }
         },
-        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 600, checkMs: 50 }, onIdle: (text) => told.push(text) }
+        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 600, checkMs: 50 }, onIdle: ({ message: text }) => told.push(text) }
     );
     try {
         const late = fetch(`http://127.0.0.1:${listening.port}/late`).then((r) => r.text());
