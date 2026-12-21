@@ -49,7 +49,7 @@ Each file is linked into place, so a file that appears while it writes is not re
 | `weather` | [`weather.csv`](../assets/examples/weather.csv), [`weather.pivotkit.json`](../assets/examples/weather.pivotkit.json), [`weather-SOURCE.txt`](../assets/examples/weather-SOURCE.txt) | Daily weather of 14 cities, 2023-2025, 15,344 rows: the mean temperature per city and month, the live demo's start. Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0: `weather-SOURCE.txt` holds the attribution and the changes made; keep it with the data. |
 | `templates` | [`corporate.template.html`](../assets/examples/corporate.template.html), [`minimal.template.html`](../assets/examples/minimal.template.html) | Two print templates for the HTML report, to render with `--template` over the `sales` example: Corporate (your company's design, always light) and Minimal (follows the system's theme). See [your own corporate design](corporate-design.md). |
 
-The links are the same files on this site. The sales and weather files are the playground's
+The links open the same files on this site. The sales and weather files are the playground's
 data and its start views as the report downloads them, so the HTML report shows what the
 [playground](../demo.md) shows.
 
@@ -394,8 +394,8 @@ One object on stdout, for scripts and for the PowerShell Universal module:
   a network error's code (`ECONNREFUSED`, `ENOTFOUND` ...) or `NETWORK`.
 - `pivotkit --version --json`: `{ "pivotkit-cli", "pivotkit-report", "pivotkit-core", environment }`,
   `environment` with `node`, `locale`, `timeZone` (each `{ value, from, known }`: from the environment
-  variable or the default, and whether Node's Intl knows it), `now` (`{ value, from }`) and pivotkit-core's
-  default `limits`. Use it for a bug report or a CI log.
+  variable or the default, and whether Node's Intl knows it), `now` and `schemaUrl`
+  (each `{ value, from }`) and pivotkit-core's default `limits`. Use it for a bug report or a CI log.
 - `sources`: `kind: "sources"` and `sources` (each `{ id, title, kind, link, schedulable }` and, for
   a source with parameters, `params`, as the server lists them). Where the server knows them, an
   entry has `rows` and `dataAsOf` ([row count and data date](rest.md#source-list)). The text

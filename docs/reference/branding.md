@@ -108,7 +108,7 @@ check the file while you write. In a network without internet access, point it a
 1. Serve the schema files in your network:
     - The container image has them under `/docs/schema/`, without sign-in. With a `branding.name` of
       your own, that path answers only with `docs.serve: "on"` ([the documentation](container.md#docs)).
-    - Any web server can serve the files of `node_modules/pivotkit-core/schema/`. Copy them again after
+    - Any web server can serve the files of the installed pivotkit-core's `schema/` folder. Copy them again after
       every update: a schema gains keys, and an older copy marks them as errors.
 2. Give the address of that folder, without a file's name, to what writes your view files:
     - **The server**: `branding.schemaUrl`, such as `https://reports.example.com/docs/schema/`. The
