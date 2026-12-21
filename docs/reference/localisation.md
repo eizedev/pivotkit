@@ -124,6 +124,8 @@ The texts of [loading data](../use/load-data.md) are `labels.dataImport`. They c
   for pasted data than for a file
 - the paste key in `{keys}` of `dropHint` and `pasteHint`, which the Data menu also shows next to
   **Paste data…**: `ctrlKey` and V, on a Mac ⌘V.
+- the bar after a load: `loaded` or, for a sheet of a workbook, `loadedSheet` (with `{sheet}`), then
+  `loadedHint` and the button `showFields`
 - the readers' notes per note code, in `labels.dataImport.notes`
 - a file over a limit, in `overLimit`, with the limit's words in `limitWhat`
 - `workbookCells`, for when a workbook's texts and formats reach `importCells`

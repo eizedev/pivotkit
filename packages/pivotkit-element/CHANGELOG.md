@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- With `allow-import`, a bar at the top of the report says what was loaded, with **Show fields** and
+  **Undo**, in place of the short status note. See pivotkit-react's changelog
+  ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Changed

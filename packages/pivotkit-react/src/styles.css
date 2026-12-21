@@ -4078,6 +4078,16 @@
     order: 2;
 }
 
+/* what was just loaded (load-bar.jsx), at the top of what is on screen of the report: a load may start
+   at its end, on a phone below the window */
+.pk-loaded {
+    position: sticky;
+    top: var(--pk-space-3);
+    /* above the table's fixed headers, below the drawer (40) and the drill-down panel (45) */
+    z-index: 30;
+    margin: var(--pk-space-6);
+}
+
 /* the "i" of a described field (fieldDefaults) and its description */
 
 .pk-info {
