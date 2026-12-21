@@ -19,10 +19,9 @@ import { firstSight, isNews, loadedTitle, noNews } from "./import-steps.js";
  * earlier search. The list's search text and its light are set on the page, not through its state: that
  * would put the code for it into the first load, for a button that only shows after a load.
  * @param {import("./import-host.jsx").ImportApi} api
- * @param {HTMLElement} root  the report
  */
-function showFields({ big, drawer, dismissed }, root) {
-    const find = (/** @type {string} */ part) => /** @type {HTMLElement | null} */ (root.querySelector(part));
+function showFields({ big, drawer, dismissed, root }) {
+    const find = (/** @type {string} */ part) => /** @type {HTMLElement | null | undefined} */ (root.current?.querySelector(part));
     // the drawer gives the focus back to where it was: its own button, as the bar may be gone by then
     find('[data-pk-opener="fields"]')?.focus({ preventScroll: true });
     // on the page before the search is looked for
@@ -49,6 +48,13 @@ function showFields({ big, drawer, dismissed }, root) {
     list?.addEventListener("animationend", dark);
 }
 
+/**
+ * What the bar has beside a tip's look. Set here and not in styles.css, which is in the first load:
+ * room for a fixed bar of the host's page when it scrolls into view, and a break in a long file name
+ * without a space.
+ */
+const LOOK = { margin: "var(--pk-space-6)", scrollMarginTop: "5em", overflowWrap: /** @type {const} */ ("anywhere") };
+
 /** @param {{ api: import("./import-host.jsx").ImportApi, data: import("./import-steps.js").ShownData, onClose: () => void }} props */
 function Bar({ api, data, onClose }) {
     const { labels } = api;
@@ -73,7 +79,7 @@ function Bar({ api, data, onClose }) {
     };
     return (
         // a tip's layout: on a narrow report the buttons go below the text (styles.css: .pk-tip)
-        <div ref={bar} className="pk-note pk-tip pk-has-action pk-loaded" role="group" aria-labelledby={titleId} data-testid="load-bar">
+        <div ref={bar} className="pk-note pk-tip pk-has-action" style={LOOK} role="group" aria-labelledby={titleId} data-testid="load-bar">
             <Icon name="check" size={18} />
             <span className="pk-tip-text">
                 <strong id={titleId}>{title}</strong>
@@ -83,7 +89,7 @@ function Bar({ api, data, onClose }) {
             <button
                 type="button"
                 className="pk-btn pk-small-btn pk-primary"
-                onClick={(e) => showFields(api, /** @type {HTMLElement} */ (e.currentTarget.closest(".pk-root")))}
+                onClick={() => showFields(api)}
                 data-testid="load-bar-fields"
             >
                 <span className="pk-btn-text">{texts.loadedShowFields}</span>

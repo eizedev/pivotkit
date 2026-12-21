@@ -1183,7 +1183,7 @@
     box-shadow: 0 0 0 var(--pk-glow-width) var(--pk-accent-soft);
 }
 
-.pk-flash:is(.pk-zone, .pk-panel) {
+.pk-flash {
     animation: pk-flash calc(var(--pk-duration) * 3.3) var(--pk-ease);
 }
 
@@ -4076,15 +4076,6 @@
 
 .pk-root[data-pk-size="narrow"] .pk-tip > .pk-btn {
     order: 2;
-}
-
-/* what was just loaded (load-bar.jsx), at the top of the report */
-.pk-loaded {
-    margin: var(--pk-space-6);
-    /* scrolled into view: room for a fixed bar of the host's page */
-    scroll-margin-top: 5em;
-    /* a long file name without a space breaks */
-    overflow-wrap: anywhere;
 }
 
 /* the "i" of a described field (fieldDefaults) and its description */

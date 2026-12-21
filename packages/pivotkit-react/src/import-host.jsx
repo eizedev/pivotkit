@@ -24,9 +24,9 @@ import { useFormName } from "./dom.js";
  *   plugins: any[], worker?: () => Worker, limits?: object, timeZone?: string,
  *   say: (text: string) => void, big: { setEnlarged: (on: boolean) => void },
  *   drawer: { narrow: boolean, show: () => void }, dismissed: { railed: boolean, collapseFields: (on: boolean) => void },
- *   box: () => DOMRect | undefined, pick: () => void, afterData: (run: (() => void) | null) => void }} ImportApi
+ *   root: React.RefObject<HTMLElement | null>, pick: () => void, afterData: (run: (() => void) | null) => void }} ImportApi
  *   `empty`: the view places no field; `say`: a screen reader hears the text, without a status note;
- *   `big`, `drawer`, `dismissed`: Enlarge, the field list's drawer and its rail; `box`: the report's box on screen; `pick`: clicks the file input (ImportLayer's `input`)
+ *   `big`, `drawer`, `dismissed`: Enlarge, the field list's drawer and its rail; `root`: the report's element; `pick`: clicks the file input (ImportLayer's `input`)
  * @typedef {{ file: File, n: number, sheet?: string, auto?: boolean, view?: string, separator?: string, pasted?: boolean, done?: (loaded: boolean, refused?: boolean, other?: boolean) => void }} ImportJob
  *   a file being read: `sheet`, `auto`, `view`, `separator` and `pasted` as ImportDialog's job; `done`
  *   is told whether the sheet asked for was loaded, whether the host refused it, and whether another
@@ -180,7 +180,7 @@ export function ImportLayer({ api, input }) {
                 onChange={(e) => startFiles(api, [...(e.target.files ?? [])])}
                 data-testid="file-input"
             />
-            {api.dragging ? <DropOverlay labels={api.labels} locale={api.locale} plugins={api.plugins} box={api.box} /> : null}
+            {api.dragging ? <DropOverlay labels={api.labels} locale={api.locale} plugins={api.plugins} box={() => api.root.current?.getBoundingClientRect()} /> : null}
             {job ? (
                 <ImportDialog
                     key={job.n}
