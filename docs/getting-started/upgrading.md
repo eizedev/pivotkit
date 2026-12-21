@@ -127,7 +127,8 @@ These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| The note `SEPARATOR` of a loaded file no longer has `params.name`, the English word for the separator ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your own code reads `params.name` of this note | name the character in `params.separator` in your language, or show the note's English `message` |
+| The note `SEPARATOR` of a loaded file no longer has `params.name`, the English word for the separator. This holds for pivotkit-core's readers, `onDataLoad` and `pivot-data-load` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your own code reads `params.name` of this note | name the character in `params.separator` in your language, or show the note's English `message` |
+| The import preview takes a separator's name from the new text `dataImport.separatorNames` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your `labels` are in a language of your own | add [`separatorNames`](../reference/localisation.md). Without it the names are English, as before |
 
 ### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
 

@@ -125,6 +125,8 @@ The texts of [loading data](../use/load-data.md) are `labels.dataImport`. They c
 - the paste key in `{keys}` of `dropHint` and `pasteHint`, which the Data menu also shows next to
   **Paste data…**: `ctrlKey` and V, on a Mac ⌘V.
 - the readers' notes per note code, in `labels.dataImport.notes`
+- the separators of a delimited file, in `separatorNames` by character, and `other` for one without a
+  name, with the character in `{separator}`. The note `SEPARATOR` gets the name as `{name}`.
 - a file over a limit, in `overLimit`, with the limit's words in `limitWhat`
 - `workbookCells`, for when a workbook's texts and formats reach `importCells`
 - the decimal mark choice of a column whose numbers fit both marks, such as `1,234`:

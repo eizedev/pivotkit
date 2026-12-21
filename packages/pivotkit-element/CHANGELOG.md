@@ -6,6 +6,13 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the note `SEPARATOR` in the `notes` of `pivot-data-load` has only `separator` in its `params`.
+  The English word, `name`, is gone
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#940](https://github.com/eizedev/pivotkit/issues/940)).
+
 ### Fixed
 
 - The import preview names a file's separator in German: "Werte getrennt durch Semikolons" instead

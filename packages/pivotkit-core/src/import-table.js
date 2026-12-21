@@ -18,7 +18,8 @@ import { CONTROLS, HIDDEN } from "./util.js";
 
 /** The separators in the English messages; a front end names them in its own language from `params.separator`. */
 const SEPARATOR_NAMES = Object.freeze({ ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars" });
-const separatorName = (separator) => SEPARATOR_NAMES[separator] ?? `"${separator}"`;
+/** A separator in words; a plugin's note may lack it. */
+const separatorName = (separator) => SEPARATOR_NAMES[separator] ?? (separator ? `"${separator}"` : "another character");
 
 /** The column types a loaded table can have (`encode`'s, without "null"). */
 export const IMPORT_TYPES = Object.freeze(["string", "number", "date", "boolean"]);

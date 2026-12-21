@@ -24,6 +24,12 @@ test("the note of the separator names it in English from its character; another 
     assert.equal(noteMessage("SEPARATOR", { separator: "\t" }), "Values separated by tabs.");
     assert.equal(noteMessage("SEPARATOR", { separator: "|" }), "Values separated by vertical bars.");
     assert.equal(noteMessage("SEPARATOR", { separator: ":" }), 'Values separated by ":".');
+    assert.equal(noteMessage("SEPARATOR", {}), "Values separated by another character.", "a plugin's note without it");
+});
+
+test("the note of the separator holds the character alone: a front end names it (#940)", async () => {
+    const t = await readFile(new File(["Region\tUnits\nNorth\t1\nSouth\t2\n"], "units.tsv"));
+    assert.deepEqual(t.notes.find((n) => n.code === "SEPARATOR"), { code: "SEPARATOR", params: { separator: "\t" }, message: "Values separated by tabs." });
 });
 
 test("German election results: BOM, semicolons, a title block, German numbers and dates, leading zeros", async () => {
