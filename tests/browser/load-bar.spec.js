@@ -32,8 +32,6 @@ test("an empty report: the bar names the file, its rows and columns, outlasts a 
     await load(page, TICKETS);
     const title = "tickets.csv loaded: 2 rows, 2 columns";
     await expect(bar(page)).toHaveAccessibleName(title);
-    // the empty report says the first steps itself
-    await expect(bar(page)).not.toContainText(en.loadedHint);
     // no second message, and a screen reader hears it where it hears the notes
     await expect(page.locator(".pk-toast")).toHaveCount(0);
     await page.clock.runFor(200);
@@ -63,8 +61,7 @@ test("a report with fields and a workbook: the bar names the sheet; Undo brings 
     const before = await fieldNames(page);
     await load(page, QUARTERS);
     await expect(bar(page)).toHaveAccessibleName("quarters.xlsx loaded, sheet “Q1”: 2 rows, 2 columns");
-    await expect(bar(page)).toContainText(en.loadedHint);
-    await expect(page.getByTestId("toast-status")).toHaveText(`quarters.xlsx loaded, sheet “Q1”: 2 rows, 2 columns. ${en.loadedHint}`);
+    await expect(page.getByTestId("toast-status")).toHaveText("quarters.xlsx loaded, sheet “Q1”: 2 rows, 2 columns");
     await bar(page).getByRole("button", { name: TEXTS.undo }).click();
     await expect.poll(() => fieldNames(page)).toEqual(before);
     await expect(bar(page)).toHaveCount(0);
@@ -123,6 +120,35 @@ test("a report mounted again with its data keeps the bar, and leaves the page wh
     await expect(page.locator(".pk-root:not([data-old])")).toBeVisible();
     await expect(bar(page)).toHaveAccessibleName("tickets.csv loaded: 2 rows, 2 columns");
     await expect(bar(page)).not.toBeInViewport();
+});
+
+test("the zones do not fold for the bar, in a growing report that just fits them", async ({ page }) => {
+    const url = (height) => `?data=sales&import&grow=on&height=${height}`;
+    const zones = page.locator(".pk-root:not([data-pk-layout])");
+    // what the report needs with its zones open
+    await page.goto(url(2000));
+    await expect(page.getByTestId("pivot-table")).toBeVisible();
+    const need = await report(page).evaluate((el) => {
+        const result = el.querySelector(".pk-result");
+        return Math.ceil(el.offsetHeight - result.offsetHeight + parseFloat(getComputedStyle(result).getPropertyValue("--pk-result-least")));
+    });
+    // room for that, but not for the bar too
+    await page.goto(url(need + 20));
+    await expect(zones).toBeVisible();
+    // the same fields, so every one placed stays and the zones need as much as before
+    const names = await fieldNames(page);
+    const placed = await page.locator(".pk-zone-section .pk-chip").count();
+    await load(page, fileOf("sales.csv", "text/csv", `${names.join(",")}\n${names.map(() => "1").join(",")}\n`));
+    expect((await bar(page).boundingBox()).height).toBeGreaterThan(20);
+    // over the result: over the zones or the field list a fold would wait
+    await page.getByTestId("pivot-table").hover();
+    await page.waitForTimeout(500); // longer than a waiting fold (REST_MS, use-report-size.js)
+    await expect(zones).toBeVisible();
+    await expect(page.locator(".pk-zone-section .pk-chip")).toHaveCount(placed);
+    await bar(page).getByRole("button", { name: LABELS.en.close }).click();
+    await expect(bar(page)).toHaveCount(0);
+    await page.waitForTimeout(500); // as above
+    await expect(zones).toBeVisible();
 });
 
 test("Show fields opens the field list from its rail, and out of Enlarge", async ({ page }) => {

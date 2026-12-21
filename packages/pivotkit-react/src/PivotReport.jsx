@@ -368,7 +368,7 @@ function Report(props) {
     const placing = usePlacing({ view, encoded, labels, limits, locale, commit, fields, info: host.info, drawer, root, noteDrag: activity.noteDrag });
     const chart = useChartState({ view, labels, commit, announce });
     const exporting = useExport({ fileName, result: pivot.computed, encoded, exportData, locale, labels, limits, root, chartRef: chart.chartRef, announce, onExport, title: saved.name, source: data.sourceName, loadECharts, colorMap: host.colorMap });
-    const api = useImportApi(imp, { ...data, history, empty, hostEncoded: data.source.encoded, hostSource: props.source, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, say, dismiss, big, drawer, dismissed, undo: steps.undoLatest, root });
+    const api = useImportApi(imp, { ...data, history, hostEncoded: data.source.encoded, hostSource: props.source, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, say, dismiss, big, drawer, dismissed, undo: steps.undoLatest, root });
     useKeepData(data, {
         snapshot: history.snapshot,
         restore: (kept) => {
