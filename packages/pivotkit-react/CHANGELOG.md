@@ -6,6 +6,16 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Views menu, Delete and Publish of a saved view whose sheet is shown under its name, and the
+  question before them, name the sheet too: two views of one name, one per sheet, no longer sound
+  alike to a screen reader. Three new texts: `viewOnSheet`, `deleteConfirmSheet` and
+  `publishConfirmSheet` ([#1472](https://github.com/eizedev/pivotkit/issues/1472)).
+- The **Fields** opener of the field list folded to a rail takes the rail's whole width. The field
+  list's padding had left it 15 px of 40, narrower than its upright label: Show me's ring ran through
+  the word, and the label stood off the rail's middle ([#1471](https://github.com/eizedev/pivotkit/issues/1471)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Fixed
