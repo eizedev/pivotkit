@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { toViewFile } from "pivotkit-core";
-import { animationsSettled, chips, drag, expect, tableRows, test, toolbar } from "./fixtures.js";
+import { animationsSettled, chips, drag, expect, tableRows, test, textOf, toolbar } from "./fixtures.js";
 import { SHEET_BOOKS, makeXlsx } from "../../packages/pivotkit-xlsx/test/make-xlsx.js";
 import { fieldNames, fileOf, pickThroughMenu } from "./import-helpers.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
@@ -154,6 +154,11 @@ test("a saved view's sheet stands on a line under its name, also with long names
     expect(boxes.sheet.right, where).toBeLessThanOrEqual(boxes.delete.left);
     // two views of a name, one per sheet, differ by their sheet: a screen reader hears it with the name
     await expect(entry).toHaveAccessibleName(`${name} ${line}`);
+    // so do its Delete and the question before it (#1472)
+    const remove = page.getByTestId(`delete-view-${name}`);
+    await expect(remove).toHaveAccessibleName(textOf("deleteView", { name: textOf("viewOnSheet", { name, sheet }) }));
+    await remove.click();
+    await expect(page.getByTestId("delete-confirm")).toHaveAccessibleName(textOf("deleteConfirmSheet", { name, sheet }));
 });
 
 test("a view whose sheet the workbook no longer has says so in plain words and keeps the sheet shown", async ({ page }) => {

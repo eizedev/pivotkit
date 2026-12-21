@@ -230,6 +230,11 @@ export const en = {
     storeChanged: "the views were changed in another tab; open the menu again",
     // next to a saved view made on a workbook's sheet, while a workbook is shown
     viewSheet: "Sheet “{sheet}”",
+    // Delete and Publish of such a view, and their questions, name the sheet too: two views of one
+    // name can be kept, one per sheet
+    viewOnSheet: "{name} on sheet “{sheet}”",
+    deleteConfirmSheet: "Delete “{name}” on sheet “{sheet}”?",
+    publishConfirmSheet: "Publish “{name}” on sheet “{sheet}” as a shared view? Everyone who uses this report sees it.",
     // what a save, a delete or a publish in the Views menu came to; "Rejected": the host refused
     // without saying why (a rejected promise without a message)
     toastSaved: "View “{name}” saved",
