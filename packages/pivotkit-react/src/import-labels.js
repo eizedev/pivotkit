@@ -77,10 +77,11 @@ export const en = {
     // the preview of a sheet a saved view needs: which view and sheet; another sheet loaded there does not open the view
     sheetForView: "Opening “{name}” needs the sheet “{sheet}”.",
     sheetOther: "“{name}” was not opened: it was made for the sheet “{sheet}”.",
+    // the separators of a delimited file, as {name} of the note SEPARATOR
     separatorNames: { ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars" },
     notes: {
         ENCODING: "Read as {encoding}.",
-        SEPARATOR: "Values separated by {separatorName}.",
+        SEPARATOR: "Values separated by {name}.",
         LINES_SKIPPED: { one: "{count} line above the column names was skipped (a title block).", other: "{count} lines above the column names were skipped (a title block)." },
         COLUMN_RENAMED: "Column “{from}” is named “{to}”.",
         COLUMN_UNNAMED: "Column {position} has no name; it is named “{to}”.",
@@ -166,7 +167,7 @@ export const de = {
     separatorNames: { ",": "Kommas", ";": "Semikolons", "\t": "Tabs", "|": "senkrechte Striche" },
     notes: {
         ENCODING: "Gelesen als {encoding}.",
-        SEPARATOR: "Werte getrennt durch {separatorName}.",
+        SEPARATOR: "Werte getrennt durch {name}.",
         LINES_SKIPPED: { one: "{count} Zeile über den Spaltennamen wurde übersprungen (ein Titelblock).", other: "{count} Zeilen über den Spaltennamen wurden übersprungen (ein Titelblock)." },
         COLUMN_RENAMED: "Die Spalte „{from}“ heißt jetzt „{to}“.",
         COLUMN_UNNAMED: "Spalte {position} hat keinen Namen; sie heißt jetzt „{to}“.",
@@ -283,9 +284,7 @@ export function noteText(note, texts, where) {
     }
     const values = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "number" ? v.toLocaleString(where.locale) : String(v ?? "")]));
     if (code === "SEPARATOR") {
-        values.separatorName = Object.hasOwn(texts.separatorNames, String(p.separator))
-            ? texts.separatorNames[String(p.separator)]
-            : `"${p.separator}"`;
+        values.name = Object.hasOwn(texts.separatorNames, String(p.separator)) ? /** @type {any} */ (texts.separatorNames)[String(p.separator)] : `"${p.separator}"`;
     } else if (code === "DATE_ORDER") {
         values.order = Object.hasOwn(texts.dateOrders, String(p.order)) ? /** @type {any} */ (texts.dateOrders)[String(p.order)] : values.order;
     } else if (code === "VALUES_NOT_CONVERTED") {

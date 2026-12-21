@@ -6,6 +6,14 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the note `SEPARATOR` of a loaded file has only the character in its `params`, as
+  `separator`. The English word for it, `name`, is gone: a front end in another language could not use
+  it. The note's `message` says the same as before ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#940](https://github.com/eizedev/pivotkit/issues/940),
+  [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+
 ## [0.15.1] - 2026-12-14
 
 ### Added

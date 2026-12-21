@@ -16,12 +16,9 @@ import { resolveLimits } from "./limits.js";
 import { isDateMs, parseIso } from "./time.js";
 import { CONTROLS, HIDDEN } from "./util.js";
 
-const SEPARATOR_NAMES = Object.freeze({
-    ",": "commas",
-    ";": "semicolons",
-    "\t": "tabs",
-    "|": "vertical bars"
-});
+/** The separators in the English messages; a front end names them in its own language from `params.separator`. */
+const SEPARATOR_NAMES = Object.freeze({ ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars" });
+const separatorName = (separator) => SEPARATOR_NAMES[separator] ?? `"${separator}"`;
 
 /** The column types a loaded table can have (`encode`'s, without "null"). */
 export const IMPORT_TYPES = Object.freeze(["string", "number", "date", "boolean"]);
@@ -202,7 +199,7 @@ export function noteMessage(code, p) {
         case "ENCODING":
             return `Read as ${p.encoding}.`;
         case "SEPARATOR":
-            return `Values separated by ${SEPARATOR_NAMES[p.separator] ?? `"${p.separator}"`}.`;
+            return `Values separated by ${separatorName(p.separator)}.`;
         case "LINES_SKIPPED":
             return `${n(p.count)} line(s) above the column names were skipped (a title block).`;
         case "COLUMN_RENAMED":

@@ -18,7 +18,7 @@ const typeOf = (table, name) => table.types[table.columns.indexOf(name)];
 const codes = (table) => table.notes.map((n) => n.code);
 const rejects = (promise, check) => assert.rejects(promise, (e) => e instanceof PivotkitError && check(e));
 
-test("separator note names", () => {
+test("the note of the separator names it in English from its character; another one stands in quotes (#940)", () => {
     assert.equal(noteMessage("SEPARATOR", { separator: "," }), "Values separated by commas.");
     assert.equal(noteMessage("SEPARATOR", { separator: ";" }), "Values separated by semicolons.");
     assert.equal(noteMessage("SEPARATOR", { separator: "\t" }), "Values separated by tabs.");

@@ -8,6 +8,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- The import preview names a file's separator in German: "Werte getrennt durch Semikolons" instead
+  of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
+  ([#940](https://github.com/eizedev/pivotkit/issues/940),
+  [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
 - In the Views menu, Delete and Publish of a saved view whose sheet is shown under its name, and the
   question before them, name the sheet too: two views of one name, one per sheet, no longer sound
   alike to a screen reader. Three new texts: `viewOnSheet`, `deleteConfirmSheet` and
