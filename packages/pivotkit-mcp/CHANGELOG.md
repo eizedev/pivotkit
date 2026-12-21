@@ -11,7 +11,6 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - Depends on `@modelcontextprotocol/server` 2.5.0 (was 2.4.0), which brings `@opentelemetry/api`. Its
   tracing is off, and pivotkit-mcp does not turn it on. The tools and their results stay the same.
 
-
 ## [0.12.0] - 2026-12-19
 
 ### Changed
