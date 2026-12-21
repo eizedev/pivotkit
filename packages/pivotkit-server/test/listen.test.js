@@ -16,6 +16,7 @@ import { requestScope } from "../src/request-id.js";
 import { checkConfig, serveFetch } from "pivotkit-server";
 import { call, factsOf, rawExchange, restServer, TOKEN, untilReady, workspace, runBin } from "./helpers.js";
 import { localIssuer, signingKey } from "./auth/local-issuer.js";
+import { stalledClientWarning } from "../../../tests/stalled-client.js";
 import { until } from "../../../tests/until.js";
 
 test("CONNECTION_LIMITS: the defaults", () => {
@@ -531,6 +532,28 @@ test("an idle answer: one without a length ends with an error, never as if it we
         client.destroy();
         await listening.close();
     }
+});
+
+test("an idle answer: the server's log has a warning with the request's id", async (t) => {
+    const warning = await stalledClientWarning(t, () => restServer({}), "/api/v1/openapi.json");
+    assert.match(warning.msg, /^the connection was closed: its client read nothing the server could see for 60 s while an answer waited$/);
+    assert.ok(warning.requestId, JSON.stringify(warning));
+});
+
+test("an idle answer: only 0 switches the limit off", async () => {
+    const start = (idleMs) => serveFetch({ fetch: async () => new Response(new Uint8Array(32 * 1024 * 1024)) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs } });
+    for (const idleMs of [-1, Number.NaN, null, "60000"]) {
+        await assert.rejects(start(idleMs), /limits\.idleMs takes milliseconds, or 0 for no limit/, String(idleMs));
+    }
+});
+
+test("an idle answer: a limit given as undefined is the default", async (t) => {
+    const log = [];
+    const start = async () => {
+        const listening = await serveFetch({ fetch: async () => new Response(new Uint8Array(1024 * 1024)) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: undefined }, onIdle: ({ idleMs, message }) => log.push({ event: "warning", msg: message, idleMs }) });
+        return { ...listening, log, url: `http://127.0.0.1:${listening.port}` };
+    };
+    assert.equal((await stalledClientWarning(t, start, "/")).idleMs, CONNECTION_LIMITS.idleMs);
 });
 
 test("an idle answer: a stop waits graceMs for a client that reads nothing, not longer", async () => {

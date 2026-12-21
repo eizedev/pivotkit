@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { isLoopback } from "pivotkit-node/rest";
 import { watchUnread } from "./answer-body.js";
 import { HOST_SYNTAX } from "./checks.js";
+import { ConfigError } from "./options/shared.js";
 import { newRequestId, plainAddress, requestScopeFor, withRequestIdHeader, withRequestScope } from "./request-id.js";
 
 /** Whether an address is loopback (pivotkit-node/rest's: the CLI decides with it where http is allowed). */
@@ -322,6 +323,22 @@ export function bodyCapOf(bodyBytes, request, info) {
 const defaultProblem = (status) => Response.json({ error: status === 413 ? "request body too large" : "bad request" }, { status, headers: { connection: "close" } });
 
 /**
+ * The limits serveFetch works with: the host's over the defaults. One given as undefined is not given,
+ * and only 0 switches idleMs off, so no slip of a host does.
+ * @param {Partial<ConnectionLimits>} given
+ * @param {boolean} trustProxy
+ * @returns {ConnectionLimits}
+ */
+function limitsOf(given, trustProxy) {
+    const set = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
+    const limits = { ...CONNECTION_LIMITS, perAddress: defaultPerAddress(trustProxy), ...set };
+    if (!Number.isFinite(limits.idleMs) || limits.idleMs < 0) {
+        throw new ConfigError("serveFetch: limits.idleMs takes milliseconds, or 0 for no limit");
+    }
+    return limits;
+}
+
+/**
  * Serves a fetch handler on node:http. Every request runs in its scope (request-id.js requestScopeFor: its id, trace id and addresses, on
  * every log line written for it), and every answer names its id in X-Request-Id.
  * @param {FetchHandler} handler
@@ -330,7 +347,7 @@ const defaultProblem = (status) => Response.json({ error: status === 413 ? "requ
  */
 export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRACE_MS, limits: given = {}, onRefused, trustProxy = false, onClientError, onInternalError, onIdle }) {
     const problem = handler.problem ?? defaultProblem;
-    const limits = { ...CONNECTION_LIMITS, perAddress: defaultPerAddress(trustProxy), ...given };
+    const limits = limitsOf(given, trustProxy);
     const gate = connectionGate(limits);
     const unread = watchUnread(limits);
     let running = 0;
