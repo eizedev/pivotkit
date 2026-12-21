@@ -93,9 +93,9 @@ export const SHAPE_TOKENS = Object.freeze({
 /**
  * The report's font sizes, the same in both themes: its text (--pk-font-size, 14 px, the report's own
  * default: pivotkit-react's follows the page, at least 14 px, and its Export menu passes it in px),
- * secondary text on a screen (--pk-small, pivotkit-react's: the details, never below 14 px), the title (20 px at a
- * 14 px text) and the printed text, in pt on paper: the table, the details and, for a very wide table, the smaller
- * size (PRINT_WIDE.small, never below 7 pt). A host passes its own as `tokens`.
+ * secondary text on a screen (--pk-small, pivotkit-react's: the details, never below 14 px), the title
+ * (20 px at a 14 px text) and the printed text, in pt on paper: the table, the details and, for a very
+ * wide table, the smaller size (PRINT_WIDE.small, never below 7 pt). A host passes its own as `tokens`.
  */
 export const SIZE_TOKENS = Object.freeze({
     "--pk-font-size": "14px",
