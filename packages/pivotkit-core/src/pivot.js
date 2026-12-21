@@ -195,7 +195,8 @@ function aggregateCells(data, measures, columnOf, locales, rows, rowTree, colTre
 /**
  * Sorts the children of every node: by label (natural order, blank last), by a value or in a custom
  * order, per field. A field the view does not sort goes by label, or in its column's calendar order
- * when it holds month or day names (Column.order).
+ * when it holds month or day names (Column.order). A custom sort without `items` means that order too,
+ * so "desc" reverses it.
  */
 function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
     const walk = (node) => {
@@ -203,7 +204,7 @@ function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
             return;
         }
         const own = columns[node.depth].order;
-        const spec = sortOf.get(fields[node.depth]) ?? (own ? { by: "custom", order: "asc", items: own } : { by: "label", order: "asc" });
+        const spec = sortOf.get(fields[node.depth]) ?? (own ? { by: "custom", order: "asc" } : { by: "label", order: "asc" });
         const dir = spec.order === "desc" ? -1 : 1;
         const r = ranks(columns[node.depth]);
         const rank = (n) => (n.code < 0 ? Infinity : r[n.code]);
@@ -220,7 +221,7 @@ function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
         };
         if (spec.by === "custom") {
             // listed items first in the list's order, the rest after them by label; blank last
-            const place = new Map(spec.items.map((item, i) => [item, i]));
+            const place = new Map((spec.items ?? own ?? []).map((item, i) => [item, i]));
             const listed = (n) => (place.has(n.key) ? place.get(n.key) : Infinity);
             node.children.sort((a, b) => {
                 const pa = listed(a);

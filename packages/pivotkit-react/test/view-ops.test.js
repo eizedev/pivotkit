@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { computePivot, encode, normalize, toGrid } from "pivotkit-core";
 import {
     addField, defaultAgg, filterZoneFields, groupField, isEmptyView, isFiltered, moveField, removeAt, reorder,
-    searchItems, selectedItems, setChart, RULE_OPS, ruleOp, opOf, hiddenNot, pickFilter, emptyPick, setSort, swapAxes, toggleCollapsed, numberRange, withHostOrders, zoneOverLimit,
+    selectedItems, setChart, ruleOp, opOf, hiddenNot, pickFilter, emptyPick, setSort, swapAxes, toggleCollapsed, numberRange, withHostOrders, zoneOverLimit,
     setChartDisplay, rowFolding, numericResult, sameRef, headerSortTarget, headerSortState, nextHeaderSort, sortEntry, ownOrderOf, shownSort
 } from "../src/view-ops.js";
 import {
-    binProblem, filterState, measureChoices, removeRules, setItemFilter, setLabelFilter, setTopFilter,
+    RULE_OPS, searchItems, binProblem, filterState, measureChoices, removeRules, setItemFilter, setLabelFilter, setTopFilter,
     parseTarget, setValueFilter, totalNoEffect, TOTALS, updateValue, withMeasure
 } from "../src/menu-ops.js";
 import { refLabel, sortText, valueConditionText } from "../src/names.js";
@@ -160,6 +160,9 @@ test("a field's own order: the host's, else the calendar order of month names, s
     assert.deepEqual([sortText(v, calendar, LABELS.en), sortText(v, calendar, LABELS.en, undefined, { state: true })], ["Calendar order", "calendar order"]);
     assert.deepEqual([sortText(v, calendar, LABELS.de), sortText(v, calendar, LABELS.de, undefined, { state: true })], ["Kalenderreihenfolge", "Kalenderreihenfolge"]);
     assert.equal(sortText(v, shownSort(v, "Month", "host"), LABELS.en), "Custom order");
+    // reversed (#1410): an entry without items
+    const back = shownSort(setSort(v, "Month", { by: "custom", order: "desc" }), "Month", "calendar");
+    assert.deepEqual([LABELS.en, LABELS.de].flatMap((l) => [sortText(v, back, l), sortText(v, back, l, undefined, { state: true })]), ["Calendar order, reversed", "calendar order, reversed", "Kalenderreihenfolge, umgekehrt", "Kalenderreihenfolge, umgekehrt"]);
     // an entry wins: A to Z set on the month field is said as A to Z
     assert.equal(sortText(v, shownSort(setSort(v, "Month", { by: "label", order: "asc" }), "Month", "calendar"), LABELS.en), "A to Z");
 });
@@ -249,6 +252,10 @@ test("a saved view sorts a field by the host's order when it has no sort entry o
     const own = norm({ ...v, sort: [{ field: "Product", by: "label", order: "asc" }] });
     assert.equal(withHostOrders(own, orderOf), own);
     assert.equal(withHostOrders(v, () => undefined), v);
+    // a custom sort without items means the host's order too, in its own direction (#1410)
+    const reversed = norm({ ...v, sort: [{ field: "Product", by: "custom", order: "desc" }] });
+    assert.deepEqual(withHostOrders(reversed, orderOf).sort, [{ field: "Product", by: "custom", order: "desc", items: ["B", "A"] }]);
+    assert.equal(withHostOrders(reversed, () => undefined), reversed);
     // a grouping has items of its own
     const grouped = norm({ rows: ["Date (month)"], derived: [{ name: "Date (month)", field: "Date", by: "month" }] });
     assert.equal(withHostOrders(grouped, () => [1, 2]), grouped);

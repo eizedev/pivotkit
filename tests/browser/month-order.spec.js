@@ -1,6 +1,7 @@
 // A text field of month names in calendar order (#1297): a CSV with a Month column of "Jan" to
 // "Jun" is loaded, Month goes to Rows, and the rows read Jan to Jun. The field's menu calls that order
-// Calendar order; A to Z sorts by name, Default order brings the calendar back.
+// Calendar order; A to Z sorts by name, Default order brings the calendar back, and Calendar order,
+// reversed (#1410) shows Jun to Jan.
 import { chips, drag, expect, test } from "./fixtures.js";
 import { dropFiles, fieldNames } from "./import-helpers.js";
 
@@ -33,4 +34,8 @@ test("a loaded Month column of names sorts Jan to Jun; A to Z and Default order 
     // with one value, Calendar order is inline beside Largest and Smallest first, checked
     await expect(menu.getByTestId("sort-custom")).toHaveAttribute("aria-checked", "true");
     await expect(menu.getByTestId("sort-custom")).toContainText("Calendar order");
+    await menu.getByTestId("sort-custom-desc").click();
+    await expect.poll(() => rowNames(page)).toEqual([...CALENDAR.toReversed(), "Grand Total"]);
+    await expect(menu.getByTestId("sort-custom-desc")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("chip-menu-Month")).toHaveAccessibleName(/^Month, sorted calendar order, reversed/);
 });

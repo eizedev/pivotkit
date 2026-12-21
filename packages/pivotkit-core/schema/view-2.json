@@ -1170,21 +1170,6 @@
           },
           "minItems": 1
         }
-      },
-      "if": {
-        "properties": {
-          "by": {
-            "const": "custom"
-          }
-        },
-        "required": [
-          "by"
-        ]
-      },
-      "then": {
-        "required": [
-          "items"
-        ]
       }
     }
   }

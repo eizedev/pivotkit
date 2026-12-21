@@ -6,6 +6,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- **Calendar order, reversed** in the menu of a field of month or day names: December or Sunday first.
+  The view stores no months, so months that newer data adds fall into place. New texts:
+  `sortCalendarDesc` and `stateCalendarDesc`. A saved `custom` sort without `items` takes the
+  host's order (`fieldDefaults.order`) in its own direction
+  ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Fixed

@@ -16,7 +16,7 @@
  * pickFilter().
  */
 
-import { LIMITS, MAX_DATE_MS, aggregatorsFor, foldText, isFormat, swapAxes } from "pivotkit-core";
+import { LIMITS, MAX_DATE_MS, aggregatorsFor, isFormat, swapAxes } from "pivotkit-core";
 import { CHART_TYPES } from "./chart-types.js";
 
 /** @typedef {"rows" | "cols" | "values" | "filters"} Zone */
@@ -26,11 +26,6 @@ export const clone = (view) => JSON.parse(JSON.stringify(view));
 
 /** The negated operators the menus offer, by the version-2 operator they negate. */
 const NEGATED = Object.freeze({ "=": "!=", between: "notBetween", equals: "notEquals", contains: "notContains", beginsWith: "notBeginsWith", endsWith: "notEndsWith" });
-/** The operators of the menus' rules: on an item's name, on an item or its total. */
-export const RULE_OPS = Object.freeze({
-    text: Object.freeze(["equals", "notEquals", "contains", "notContains", "beginsWith", "notBeginsWith", "endsWith", "notEndsWith"]),
-    compare: Object.freeze(["=", "!=", ">", ">=", "<", "<=", "between", "notBetween"])
-});
 
 /**
  * A filter's operator as the menus name it: its own, or with `not` its negation ("!=", "notBetween",
@@ -69,19 +64,6 @@ export const isPick = (f) => f.type === "in";
 /** Whether a pick drops nothing (emptyPick). */
 export const isEmptyPick = (f) => isPick(f) && f.not === true && f.items.length === 0 && f.blanks === "include";
 export const same = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
-
-/**
- * The items of a picker whose label holds what was typed: as text filters compare (pivotkit-core's
- * foldText), so case and runs of whitespace, a no-break space among them, do not matter. Without a
- * search (nothing or only white space typed) it gives `items` itself: filter.jsx tells by that
- * whether a search is on.
- * @param {Array<{ label: string } & Record<string, any>>} items
- * @param {string} query
- */
-export function searchItems(items, query) {
-    const q = foldText(query);
-    return q ? items.filter((i) => foldText(i.label).includes(q)) : items;
-}
 
 const clamp = (i, n) => (Number.isInteger(i) ? Math.max(0, Math.min(i, n)) : n);
 
@@ -474,22 +456,20 @@ export function setSort(view, field, sort) {
 /**
  * The view with the host's custom order (fieldDefaults.order) for every field on Rows or Columns that
  * has no sort entry: a saved or default view sorts such a field as placing it in the UI does
- * (addField). A field with an entry keeps it, "A to Z" included; a grouping has items of its own.
+ * (addField). A custom sort without items means the field's own order (#1410): it gets the host's
+ * items and keeps its direction. A field with another entry keeps it, "A to Z" included; a grouping
+ * has items of its own.
  * Returns the same view when there is nothing to add.
  * @param {any} view  normalized
  * @param {(field: string) => unknown[] | undefined} orderOf  the host's order of a source field
  */
 export function withHostOrders(view, orderOf) {
-    const missing = [...view.rows, ...view.cols].filter((field) => !view.derived.some((d) => same(d.name, field)) && !view.sort.some((s) => same(s.field, field)));
+    const missing = [...view.rows, ...view.cols].filter((field) => {
+        const s = sortOf(view, field);
+        return !view.derived.some((d) => same(d.name, field)) && (!s || (s.by === "custom" && !s.items));
+    });
     const added = missing.map((field) => ({ field, order: orderOf(field) })).filter(({ order }) => isHostOrder(order));
-    if (!added.length) {
-        return view;
-    }
-    const next = clone(view);
-    for (const { field, order } of added) {
-        next.sort.push({ field, by: "custom", order: "asc", items: [.../** @type {unknown[]} */ (order)] });
-    }
-    return next;
+    return added.reduce((v, { field, order }) => setSort(v, field, { by: "custom", order: sortOf(v, field)?.order ?? "asc", items: [.../** @type {unknown[]} */ (order)] }), view);
 }
 
 /** The sort entry of a field, or null. */
@@ -535,12 +515,17 @@ export function ownOrderOf(view, field, encoded, hostOrder) {
 export const ownSort = (own) => (own ? { by: "custom", order: "asc", ...(own === "calendar" ? { calendar: true } : {}) } : null);
 
 /**
- * The sort a field is shown in: its entry, else its own order (ownSort), else null (A to Z).
+ * The sort a field is shown in: its entry, else its own order (ownSort), else null (A to Z). A custom
+ * entry without items is the field's own order in the entry's direction (#1410), or its labels' order
+ * while the data gives the field none.
  * @param {any} view @param {string} field
  * @param {OwnOrder} [own]  the field's own order (ownOrderOf)
  */
 export function shownSort(view, field, own) {
     const s = sortOf(view, field);
+    if (s?.by === "custom" && !s.items) {
+        return { by: "label", ...ownSort(own), field, order: s.order };
+    }
     return s ?? (own ? { field, ...ownSort(own) } : null);
 }
 

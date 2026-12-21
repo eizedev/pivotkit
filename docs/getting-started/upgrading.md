@@ -128,6 +128,7 @@ These changes are on `main` and come with the next release.
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | A number item on Rows, on Columns or in a filter list has the locale's decimal mark: `1234,5` in a German report, not `1234.5`. It stays ungrouped, so `2024` and `10115` do not change. The CSV, TSV, HTML and JSON exports write the same text. An Excel workbook keeps the item as a number ([#1481](https://github.com/eizedev/pivotkit/issues/1481)) | a script reads such items from the headings of an export in a locale with a decimal comma, or a view for one names them as text: a rule on the label (`on: "label"`), or a series in `chart.hidden` or `chart.colors` | read or write the item with the comma, or set the view's `formatting.locale` to `en-US` |
+| **Calendar order, reversed** in a field's menu writes a `custom` sort without `items` into the view ([#1410](https://github.com/eizedev/pivotkit/issues/1410)). The view version stays 2 | you open such a view in an earlier pivotkit, or your own code reads `items` of every `custom` sort | update the other pivotkit: an earlier one says the custom order lists no items and shows the months forwards. In your code, read a sort without `items` as the field's own order |
 
 ### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
 

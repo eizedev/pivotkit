@@ -14,8 +14,17 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   names the one used as `collationLocale`
   ([#1480](https://github.com/eizedev/pivotkit/issues/1480)).
 
+- A `custom` sort without `items` sorts in the field's own order, which `encode` gives month and day
+  names, so `order: "desc"` reverses the calendar and a month the data gets later falls into place.
+  The view version stays 2. An earlier pivotkit-core reports `sortNoItems` for such a sort and shows
+  the months forwards. `describeView` says it with the new word `sortOwn`
+  ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+
 ### Changed
 
+- The issue `sortNoItems` is a warning of `validate`, no error: a `custom` sort without `items` on a field
+  the data gives no order sorts by label. `items` that are no list are reported as `notList`
+  ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 - **Breaking:** a number item in a heading, a filter list, the chart and a list of distinct values has
   the locale's decimal mark, as the values beside it: `1234,5` for `de-DE`, not `1234.5`. It is not
   grouped, so a year or a postcode stays `2024` and `10115`. `toCsv`, `toTsv` and `toJson` write the same

@@ -5,12 +5,31 @@
  * what the first render and its clicks need (placing, moving, sorting by a header, the tips' actions).
  */
 
-import { CATALOG, MATCH_DEFAULTS, MAX_DATE_MS, computePivot, fieldLabel, isFormat } from "pivotkit-core";
+import { CATALOG, MATCH_DEFAULTS, MAX_DATE_MS, computePivot, fieldLabel, foldText, isFormat } from "pivotkit-core";
 import { belowLimits, itemsOf } from "./limits-context.js";
 import { fill } from "./labels.js";
 import { parseNumber } from "./numbers.js";
 import { dayMs, isoDay, isoYear, itemRuleText, valueConditionText, wholeYears, yearOf, yearText } from "./names.js";
 import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, numericResult, opOf, pickFilter, same, sameRef, selectedItems, setSort, sortOf, sourceOf } from "./view-ops.js";
+
+/** The operators of the menus' rules: on an item's name, on an item or its total. */
+export const RULE_OPS = Object.freeze({
+    text: Object.freeze(["equals", "notEquals", "contains", "notContains", "beginsWith", "notBeginsWith", "endsWith", "notEndsWith"]),
+    compare: Object.freeze(["=", "!=", ">", ">=", "<", "<=", "between", "notBetween"])
+});
+
+/**
+ * The items of a picker whose label holds what was typed: as text filters compare (pivotkit-core's
+ * foldText), so case and runs of whitespace, a no-break space among them, do not matter. Without a
+ * search (nothing or only white space typed) it gives `items` itself: filter.jsx tells by that
+ * whether a search is on.
+ * @param {Array<{ label: string } & Record<string, any>>} items
+ * @param {string} query
+ */
+export function searchItems(items, query) {
+    const q = foldText(query);
+    return q ? items.filter((i) => foldText(i.label).includes(q)) : items;
+}
 
 /**
  * A field's own name in the report (#158): the table, the chart and the exports show it instead of the

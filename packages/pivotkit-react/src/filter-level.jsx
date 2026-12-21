@@ -32,8 +32,9 @@ import { DateField, MeasurePick, NumberField, choiceIndex, fieldKeys, measuresOf
 import { dayText, isoDay, plainRange, refLabel, relativeText, yearText } from "./names.js";
 import { numberText, parseNumber } from "./numbers.js";
 import { LayerContext, Popover } from "./popover.jsx";
-import { RULE_OPS, dateSpan, filtersOf, hiddenNot, opOf, ruleOp, sameRef, searchItems, selectedItems, sourceOf } from "./view-ops.js";
+import { dateSpan, filtersOf, hiddenNot, opOf, ruleOp, sameRef, selectedItems, sourceOf } from "./view-ops.js";
 import {
+    RULE_OPS,
     ITEM_RULE_TYPES,
     RULES_MAX,
     RULE_TYPES,
@@ -48,6 +49,7 @@ import {
     resetFilter,
     ruleKind,
     ruleText,
+    searchItems,
     setItemFilter,
     setRule,
     setRuleBlanks,

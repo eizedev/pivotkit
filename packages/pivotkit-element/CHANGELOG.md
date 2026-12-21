@@ -6,6 +6,12 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- **Calendar order, reversed** in the menu of a field of month or day names, with the new texts
+  `sortCalendarDesc` and `stateCalendarDesc` for `labels`. See pivotkit-react's changelog
+  ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Changed

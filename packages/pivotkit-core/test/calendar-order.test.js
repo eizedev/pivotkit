@@ -2,7 +2,7 @@
 // order in the schema, and computePivot sorts a field the view does not sort in it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePivot, encode } from "../src/index.js";
+import { DESCRIBE_LABELS, computePivot, describeView, encode, normalize, validate } from "../src/index.js";
 
 /** Rows with one text column `Month` (or the name given) and a number per row. */
 const rowsOf = (values, name = "Month") => values.map((v, i) => ({ [name]: v, Amount: i + 1 }));
@@ -81,9 +81,37 @@ test("the view's sort wins: A to Z, Z to A, a custom order and a sort by a value
     assert.deepEqual(rowItems(data, { rows: ["Month"], sort: [{ field: "Month", by: "custom", items: ["Jun", "May"] }] }), ["Jun", "May", "Apr", "Feb", "Jan", "Mar"]);
     // Amount is 1 for Jun, 2 for Apr, 3 for Jan ...
     assert.deepEqual(rowItems(data, { rows: ["Month"], sort: [{ field: "Month", by: "value", order: "desc" }] }), ["Mar", "Feb", "May", "Jan", "Apr", "Jun"]);
-    // the calendar order in reverse: a custom sort of the schema's order, descending
+    // the schema's order as items of the view's own, descending
     const order = data.schema.fields[0].order;
     assert.deepEqual(rowItems(data, { rows: ["Month"], sort: [{ field: "Month", by: "custom", order: "desc", items: order }] }), ["Jun", "May", "Apr", "Mar", "Feb", "Jan"]);
+});
+
+test("a custom sort without items is the field's own order (#1410): desc reverses it, a later month falls into place", () => {
+    const sort = [{ field: "Month", by: "custom", order: "desc" }];
+    const view = { version: 2, rows: ["Month"], sort };
+    const spring = encode(rowsOf(["Mar", null, "Jan", "Feb"]));
+    const read = normalize(view, spring);
+    assert.deepEqual([read.view.sort, read.issues], [sort, []], "the view keeps the sort without today's months");
+    assert.deepEqual(validate(view, spring), { valid: true, errors: [], warnings: [] });
+    assert.deepEqual(rowItems(spring, read.view), ["Mar", "Feb", "Jan", null]);
+    assert.deepEqual(rowItems(encode(rowsOf(["Mar", "Jan", "Apr", "Feb"])), read.view), ["Apr", "Mar", "Feb", "Jan"]);
+    assert.deepEqual(rowItems(spring, { ...view, sort: [{ field: "Month", by: "custom" }] }), ["Jan", "Feb", "Mar", null]);
+    // on Columns too, and in words
+    assert.deepEqual(computePivot(spring, { cols: ["Month"], values: [{ agg: "count" }], sort }).colRoot.children.map((n) => n.key), ["Mar", "Feb", "Jan", null]);
+    assert.equal(describeView(view, spring).sort[0].text, "Month in its own order, descending");
+    assert.equal(describeView(view, spring, { labels: DESCRIBE_LABELS.de }).sort[0].text, "Month in der Reihenfolge des Feldes, absteigend");
+});
+
+test("a custom sort without items on a field without an order goes by label; only validate() says so", () => {
+    // two months are no calendar yet: the saved sort stays valid until the third comes
+    const data = encode(rowsOf(["Jan", "Feb"]));
+    const view = { version: 2, rows: ["Month"], sort: [{ field: "Month", by: "custom", order: "desc" }] };
+    assert.deepEqual(rowItems(data, view), ["Jan", "Feb"]);
+    assert.deepEqual(normalize(view, data).issues, []);
+    const { valid, warnings } = validate(view, data);
+    assert.deepEqual([valid, warnings.map((i) => [i.path, i.code, i.params.field])], [true, [["sort[0]", "sortNoItems", "Month"]]]);
+    // a schema without the data cannot tell
+    assert.deepEqual(validate(view, [{ name: "Month", type: "string" }]).warnings, []);
 });
 
 test("blank rows of a month field sort last, after the calendar", () => {

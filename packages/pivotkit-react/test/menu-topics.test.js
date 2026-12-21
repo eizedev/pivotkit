@@ -121,15 +121,26 @@ test("a text field of month names (#1297): in calendar order with no sort entry,
     const monthTypes = new Map([["month", "string"], ["units", "number"]]);
     const topics = (v, defaultsOf) => axisTopics({ view: v, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.en, locale: "en-US", defaultsOf, encoded: months });
     const view = normalize({ rows: ["Month"], values: [{ field: "Units", agg: "sum" }] }, months).view;
-    // no entry: the menu says Calendar order, Default order is greyed out, no "reversed" that would store today's months
+    // no entry: the menu says Calendar order, Default order is greyed out
     assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom").checked, true);
     assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom").text, "Calendar order");
-    assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom-desc"), undefined);
+    // reversed (#1410): an entry without today's months, checked and said in words; back again removes it
+    assert.equal(choice(byId(topics(view), "sortValue"), "sort-custom-desc").text, "Calendar order, reversed");
+    const reversed = normalize(choice(byId(topics(view), "sortValue"), "sort-custom-desc").change().view, months).view;
+    assert.deepEqual(reversed.sort, [{ field: "Month", by: "custom", order: "desc" }]);
+    assert.deepEqual(["sort-custom", "sort-custom-desc"].map((id) => choice(byId(topics(reversed), "sortValue"), id).checked), [false, true]);
+    assert.equal(byId(topics(reversed), "sort").state, "Calendar order, reversed");
+    assert.equal(choice(byId(topics(reversed), "sortDefault"), "sort-default").disabled, false);
+    assert.deepEqual(choice(byId(topics(reversed), "sortValue"), "sort-custom").change().view.sort, []);
+    // the same entry while the data has two months, which are no calendar yet: Z to A, as the table shows it
+    const two = encode([{ Month: "Jan", Units: 1 }, { Month: "Feb", Units: 2 }]);
+    const early = axisTopics({ view: reversed, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.en, locale: "en-US", encoded: two });
+    assert.deepEqual([byId(early, "sort").state, choice(byId(early, "sort"), "sort-label-desc").checked, choice(byId(early, "sortValue"), "sort-custom")], [null, true, undefined]);
     assert.equal(choice(byId(topics(view), "sort"), "sort-label-asc").checked, false);
     assert.equal(byId(topics(view), "sort").state, "Calendar order");
     // one value: its two choices and Calendar order stay inline, as Largest and Smallest first do on any field
     assert.equal(byId(topics(view), "sortValue").kind, "inline");
-    assert.deepEqual(byId(topics(view), "sortValue").groups[0].choices.map((c) => c.id), ["sort-value-desc-0", "sort-value-asc-0", "sort-custom"]);
+    assert.deepEqual(byId(topics(view), "sortValue").groups[0].choices.map((c) => c.id), ["sort-value-desc-0", "sort-value-asc-0", "sort-custom", "sort-custom-desc"]);
     assert.equal(axisTopics({ view, zone: "rows", index: 0, field: "Month", types: monthTypes, labels: MENU.de, locale: "de-DE", encoded: months }).find((t) => t.id === "sort").state, "Kalenderreihenfolge");
     assert.equal(choice(byId(topics(view), "sortDefault"), "sort-default").disabled, true);
     // A to Z stays an entry; Default order and Calendar order remove it, and core sorts the calendar again

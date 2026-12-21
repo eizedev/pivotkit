@@ -15,8 +15,8 @@ import { useFormName } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Popover } from "./popover.jsx";
-import { RULE_OPS, filtersOf, isFiltered, ruleOp, searchItems, selectedItems } from "./view-ops.js";
-import { conditionKind, setItemFilter, setLabelFilter, textOn } from "./menu-ops.js";
+import { filtersOf, isFiltered, ruleOp, selectedItems } from "./view-ops.js";
+import { RULE_OPS, conditionKind, searchItems, setItemFilter, setLabelFilter, textOn } from "./menu-ops.js";
 
 /** Values listed at once; the search finds the others. */
 export const FILTER_LIST_MAX = 300;

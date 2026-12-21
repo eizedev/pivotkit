@@ -328,7 +328,7 @@ export function describeView(input, schema, options) {
     // another is a value of the data, cleaned as a name is
     const types = new Map(viewFields(view, schema).map((f) => [f.name, f.type]));
     const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : nameText(String(key)));
-    const sortPhrase = (s) => (s.by === "value" ? (s.column ? words.sortColumn : words.sortValue) : s.by === "custom" ? words.sortCustom : words.sortLabel);
+    const sortPhrase = (s) => (s.by === "value" ? (s.column ? words.sortColumn : words.sortValue) : s.by === "custom" ? (s.items ? words.sortCustom : words.sortOwn) : words.sortLabel);
     const sort = view.sort.map((s) => ({ ...s, text: fill(sortPhrase(s), { field: nameText(s.field), by: s.by === "value" ? refText(s.value, words) : "", column: s.column ? s.column.map(keyText).join(" › ") : "", order: s.order === "desc" ? words.orders.desc : words.orders.asc }) }));
     const chart = wordOf(words.chartTypes, view.chart.type);
     // the names in the words, without control, invisible or direction characters; the parts keep them

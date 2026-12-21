@@ -81,6 +81,7 @@ import { isPlainObject } from "./util.js";
  * @property {string} sortValue  "{field} by {by}, {order}"
  * @property {string} sortColumn  "{field} by {by} in the column {column}, {order}"
  * @property {string} sortCustom  "{field} in a custom order, {order}"
+ * @property {string} sortOwn  "{field} in its own order, {order}": a custom sort without items
  * @property {Readonly<Record<"asc" | "desc", string>>} orders
  * @property {string} rows  "by {fields}"
  * @property {string} cols  "across {fields}"
@@ -255,6 +256,7 @@ export const DESCRIBE_LABELS = Object.freeze({
         sortValue: "{field} by {by}, {order}",
         sortColumn: "{field} by {by} in the column {column}, {order}",
         sortCustom: "{field} in a custom order, {order}",
+        sortOwn: "{field} in its own order, {order}",
         orders: Object.freeze({ asc: "ascending", desc: "descending" }),
         rows: "by {fields}",
         cols: "across {fields}",
@@ -317,6 +319,7 @@ export const DESCRIBE_LABELS = Object.freeze({
         sortValue: "{field} nach {by}, {order}",
         sortColumn: "{field} nach {by} in der Spalte {column}, {order}",
         sortCustom: "{field} in eigener Reihenfolge, {order}",
+        sortOwn: "{field} in der Reihenfolge des Feldes, {order}",
         orders: Object.freeze({ asc: "aufsteigend", desc: "absteigend" }),
         rows: "nach {fields}",
         cols: "in Spalten: {fields}",
