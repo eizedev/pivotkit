@@ -27,8 +27,8 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 
 # The documentation site, served at /docs/ (src/docs.js): the same pages as the public site, built
 # with the same Zensical, stylesheet and footer from eizedev/brand. Its requirements.txt locks Zensical
-# and every package it needs by hash. BRAND_COMMIT is the commit .github/workflows/docs.yml builds
-# with, and the three files it fetches carry their SHA-256 of that commit; tests/workflows.test.js
+# and every package it needs by hash; only wheels, as building a source package would fetch build tools
+# it does not lock. BRAND_COMMIT is the commit .github/workflows/docs.yml builds with, and the three files it fetches carry their SHA-256 of that commit; tests/workflows.test.js
 # keeps them equal and says what to change.
 # The site has no address of its own. Zensical takes only a full site_url, so the build gets the
 # placeholder http://docs.invalid/docs/, a name reserved never to resolve; afterwards each link to it
@@ -38,7 +38,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # Python only lives in this stage. Built on the build machine's platform: the pages are the same on
 # every platform.
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
-ARG BRAND_COMMIT=ef7c492b6e63da033663570a28509f2d54892575
+ARG BRAND_COMMIT=02a087c10d3eaa70e169e0d50e4246648efcb2d5
 WORKDIR /src
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends python3 python3-venv \
@@ -46,7 +46,7 @@ RUN apt-get update \
 ADD --checksum=sha256:06e9e71e698eaa8c8436f1f1e06bd3bc63f7be98fb135b9df9cc34b731dfd1ac https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
 RUN python3 -m venv /tmp/zensical \
     && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check --require-hashes \
-        --requirement /tmp/brand/requirements.txt
+        --only-binary :all: --requirement /tmp/brand/requirements.txt
 COPY package.json package-lock.json ./
 COPY packages/ packages/
 # the schema and the example files the pages link to (scripts/docs-demo.js --image)
