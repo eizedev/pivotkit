@@ -79,8 +79,9 @@ jobs:
         run: npm run docs:demo
       # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in site/
       - uses: eizedev/brand/docs-site@6410a274c7aea69fcb8488b18c33f1a9ca332813 # main
-      # the npm READMEs link into the site; a published README cannot change, so its links must resolve
-      - name: README links
+      # the npm READMEs and the changelogs link into the site: a published README cannot change, and a
+      # release removes sections a changelog links, so every one of their links must resolve
+      - name: README and changelog links
         run: node scripts/check-readme-links.js site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
