@@ -7,12 +7,8 @@ description: How pivotkit picks the locale and reads dates, the limits that keep
 
 ## Locale
 
-Numbers, dates, sorting and the labels the engine writes ("Grand Total") follow one locale. pivotkit
-picks it in this order:
-
-1. the view's `formatting.locale`,
-2. the `locale` option or prop (`locale="de-DE"` on the report),
-3. `"en-US"`.
+Numbers, dates, sorting and the labels the engine writes ("Grand Total") follow one locale: the view's
+`formatting.locale`, else the `locale` option or prop (`locale="de-DE"` on the report), else `"en-US"`.
 
 pivotkit never uses the machine's or browser's locale, so a report looks the same for everyone who
 opens it, and on a server. A locale counts only when the runtime has data for it:

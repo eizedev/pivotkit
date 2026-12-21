@@ -2,7 +2,7 @@
     "docs": {
         "pages": {
             "docs/concepts/charts.md": [317],
-            "docs/concepts/limits.md": [432],
+            "docs/concepts/limits.md": [429],
             "docs/getting-started/kubernetes.md": [491],
             "docs/learn.md": [458],
             "docs/model-data.md": [548],
