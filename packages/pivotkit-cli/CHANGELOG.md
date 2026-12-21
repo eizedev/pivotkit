@@ -6,6 +6,14 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- `--schema-url` and `PIVOTKIT_SCHEMA_URL` name the folder that holds the view file's JSON Schema in
+  your network. `render --save-view` and `describe --suggest` write that address into `$schema`, so
+  editors without internet access can check the file
+  ([your own schema address](https://pivotkit.eize.dev/reference/branding/#schema),
+  [#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
 ## [0.11.2] - 2026-12-14
 
 ### Changed

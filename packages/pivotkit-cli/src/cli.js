@@ -23,7 +23,7 @@ import { RemoteError } from "./errors.js";
 import { exampleCommand } from "./examples.js";
 import { completionScript, helpText } from "./help.js";
 import { context } from "./inputs.js";
-import { checkChoices, checkValues, checkWhere, didYouMean, envDefaults, parse } from "./options.js";
+import { checkChoices, checkSchemaUse, checkValues, checkWhere, didYouMean, envDefaults, parse } from "./options.js";
 import { remoteCommand } from "./remote-commands.js";
 import { renderCommand } from "./render.js";
 import { loginCommand, logoutCommand, tokenCommand } from "./sign-in.js";
@@ -206,6 +206,7 @@ async function signInCommand(command, values, ctx, { json, say }) {
 async function runCommand(command, positionals, values, io, { say }) {
     const remote = command === "sources" || values.url !== undefined || values.source !== undefined;
     checkWhere(command, values, remote);
+    checkSchemaUse(command, values);
     const { fromEnv, unused } = envDefaults(command, values, io.env, remote);
     if (unused.length && !values.quiet) {
         say(`note: ${unused.join(", ")} ${unused.length === 1 ? "is" : "are"} not used with a server (the server's settings and the view's apply)`);

@@ -6,6 +6,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- `suggest_view` writes the operator's schema address (`branding.schemaUrl`) into the draft's `$schema`
+  ([#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
 ## [0.12.0] - 2026-12-19
 
 ### Changed

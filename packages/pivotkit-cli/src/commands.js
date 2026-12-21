@@ -73,6 +73,11 @@ const LAYOUT_OPTIONS = Object.freeze({
     map: { type: "string", multiple: true, value: "old=new", text: "The view's field old is the data's new (a column renamed since the view was made): --map Revenue=Turnover." }
 });
 
+/** @type {Readonly<Record<string, OptionSpec>>} The options of a view file the CLI writes (render --save-view, describe --suggest). */
+const VIEW_FILE_OPTIONS = Object.freeze({
+    "schema-url": { type: "string", value: "url", env: "PIVOTKIT_SCHEMA_URL", where: "local", text: "The folder of the view file's JSON Schema, written into $schema of --save-view's and --suggest's view file (default pivotkit's site); for editors without internet access." }
+});
+
 /** The default of --timeout, in seconds. */
 export const REMOTE_TIMEOUT = 30;
 
@@ -120,6 +125,7 @@ export const COMMANDS = Object.freeze({
             ...LAYOUT_OPTIONS,
             ...REMOTE_OPTIONS,
             "save-view": { type: "string", value: "file", complete: "file", where: "local", text: "Also write the view used as a view file (after --map; with layout flags or --suggest the view they make)." },
+            ...VIEW_FILE_OPTIONS,
             format: { type: "string", short: "f", value: "format", choices: ["html", "csv", "json", "xlsx", "svg"], text: "The output's format; default -o's extension (another one is an error), html on stdout. xlsx holds the table; the chart is in html or svg." },
             output: { type: "string", short: "o", value: "file", complete: "file", text: "Write to this file (replaced if it is a file) instead of stdout; the data file and the view file are refused." },
             template: { type: "string", value: "file", complete: "file", where: "local", formats: ["html"], text: "html: the print template with {{placeholders}} (default the built-in one)." },
@@ -151,6 +157,7 @@ export const COMMANDS = Object.freeze({
             ...LAYOUT_OPTIONS,
             ...REMOTE_OPTIONS,
             output: { type: "string", short: "o", value: "file", complete: "file", text: "--suggest: write the draft view file here (replaced if it is a file) instead of stdout; the data file is refused." },
+            ...VIEW_FILE_OPTIONS,
             lenient: { type: "boolean", where: "local", text: "--suggest: write the draft also when the data has nothing to group by (a count of rows); the exit code is still 1." },
             strict: { type: "boolean", text: "Warnings are findings too (exit 1)." },
             as: { type: "string", value: "kind", where: "local", choices: ["view", "data"], text: "Read the input as a view or as data (default: a view when it is one)." },

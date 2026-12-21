@@ -4,7 +4,7 @@
 // It fails on any request to another origin and on any report of the pages' Content-Security-Policy,
 // so a page that loads a script, a font or an image from elsewhere, such as a theme feature fetched
 // from a CDN, fails here and not only offline at an operator's. It reads every page llms.txt lists
-// for a tag that would load from another origin, and checks that the pages name no address of their
+// for a tag that would load from another origin, checks that the view file's schema is there, and checks that the pages name no address of their
 // own and that every link of llms.txt is relative.
 //
 //   node docker/docs-check.mjs http://pivotkit:3333
@@ -56,6 +56,13 @@ try {
     const bare = await fetch(new URL("/docs/reference/rest", base), { redirect: "manual" });
     if (bare.status !== 308 || bare.headers.get("location") !== "/docs/reference/rest/") {
         failures.push(`/docs/reference/rest: ${bare.status} ${bare.headers.get("location")}`);
+    }
+
+    // the view file's schema, for editors in a network without internet access (branding.schemaUrl)
+    const schema = await fetch(new URL("/docs/schema/view-file-2.json", base));
+    const described = schema.ok ? await schema.json() : {};
+    if (!schema.headers.get("content-type")?.startsWith("application/json") || !described.$id?.endsWith("/schema/view-file-2.json")) {
+        failures.push(`/docs/schema/view-file-2.json: ${schema.status} ${schema.headers.get("content-type")}, $id ${described.$id}`);
     }
 
     // llms.txt for agents, with relative links to the pages' Markdown copies

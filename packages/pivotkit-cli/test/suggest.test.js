@@ -285,6 +285,39 @@ test("--filter as JSON or @file, --chart-type, --save-view: the saved view rende
     assert.match(bad.stderr, /did you mean line/);
 });
 
+test("--schema-url and PIVOTKIT_SCHEMA_URL: the $schema of the view files written; the option wins; a wrong address is refused without quoting it", async () => {
+    const dir = files();
+    const own = "https://reports.intranet.example/docs/schema/view-file-2.json";
+    const env = { PIVOTKIT_SCHEMA_URL: "http://mirror.intranet/schema" };
+    const draft = async (args, how) => {
+        const r = await run(["describe", "sales.csv", "--suggest", ...args], { cwd: dir, ...how });
+        assert.equal(r.code, 0, r.stderr);
+        return JSON.parse(r.stdout).$schema;
+    };
+    assert.equal(await draft([]), "https://pivotkit.eize.dev/schema/view-file-2.json");
+    assert.equal(await draft(["--schema-url", "https://reports.intranet.example/docs/schema/"]), own);
+    assert.equal(await draft([], { env }), "http://mirror.intranet/schema/view-file-2.json");
+    const saved = await run(["render", "sales.csv", "--rows", "Region", "--values", "sum:Revenue", "-f", "csv", "--save-view", "v.pivotkit.json", "--schema-url", "https://reports.intranet.example/docs/schema"], { cwd: dir, env });
+    assert.equal(saved.code, 0, saved.stderr);
+    assert.equal(JSON.parse(readFileSync(join(dir, "v.pivotkit.json"), "utf8")).$schema, own);
+    // the variable is a default: commands that write no view file ignore it, the option on them is an error
+    for (const args of [["describe", "sales.csv"], ["render", "v.pivotkit.json", "--data", "sales.csv", "-f", "csv"]]) {
+        assert.equal((await run(args, { cwd: dir, env })).code, 0, args[0]);
+        const useless = await run([...args, "--schema-url", "https://reports.intranet.example/schema/"], { cwd: dir });
+        assert.equal(useless.code, 2, args[0]);
+        assert.match(useless.stderr, /--schema-url acts with --(suggest|save-view) only/);
+    }
+    for (const bad of ["schema/", "ftp://mirror.intranet/schema/", "https://reader:secret@mirror.intranet/", "https://mirror.intranet/?v=1", own]) {
+        const r = await run(["describe", "sales.csv", "--suggest", "--schema-url", bad], { cwd: dir });
+        assert.equal(r.code, 2, bad);
+        assert.match(r.stderr, /--schema-url takes the http:\/\/ or https:\/\/ address of the folder/);
+        assert.doesNotMatch(r.stderr, /secret|mirror/);
+    }
+    const fromEnv = await run(["describe", "sales.csv", "--suggest"], { cwd: dir, env: { PIVOTKIT_SCHEMA_URL: "nowhere" } });
+    assert.equal(fromEnv.code, 2);
+    assert.match(fromEnv.stderr, /PIVOTKIT_SCHEMA_URL takes/);
+});
+
 test("an exported pivot result is no data to suggest from: said with what to take instead", async () => {
     const dir = tempDir();
     writeFileSync(join(dir, "result.csv"), "Region,Grand Total\nNorth,10\nSouth,20\n");

@@ -1,11 +1,12 @@
 /*
- * check-config's section for the branding (branding.js): the name, the documentation links, the icon
- * and where / goes. Left out when the operator set none of them, so a configuration without them
+ * check-config's section for the branding (branding.js): the name, the documentation links, the
+ * schema's address, the icon and where / goes. Left out when the operator set none of them, so a configuration without them
  * reads as before.
  *
  *   Branding:
  *     name: Team reports
  *     documentation links: none (branding.docsUrl null)
+ *     schema of view files: https://reports.intranet.example/docs/schema/view-file-2.json
  *     icon: /srv/pivotkit/team-icon.png, 64x64 PNG
  *     page: / goes to https://intranet.example/reports
  *     colors: light accent #0b6e4f, text #ffffff; dark accent #5fd6ac, text #0d1117
@@ -17,7 +18,7 @@
  * check/index.js says what a section returns.
  */
 
-import { DEFAULT_NAME, docsLink, docsOf, iconOf } from "../branding.js";
+import { DEFAULT_NAME, docsLink, docsOf, iconOf, schemaOf } from "../branding.js";
 import { SCHEMES, colorWarnings, colorsOf } from "../brand-colors.js";
 import { browserSettingsOf } from "../options/browser.js";
 import { heading, plain, problem, warning } from "./format.js";
@@ -34,6 +35,10 @@ export async function section(options, _registry, runtime) {
     items.push(plain(`name: ${branding.name ?? `${DEFAULT_NAME} (the default)`}`));
     const docs = docsOf(options);
     items.push(plain(docs === null ? "documentation links: none (branding.docsUrl null)" : `documentation links: ${docsLink(docs, "")}...`));
+    const schema = schemaOf(options);
+    if (schema) {
+        items.push(plain(`schema of view files: ${schema}`));
+    }
     if (branding.icon !== undefined) {
         try {
             const icon = /** @type {NonNullable<Awaited<ReturnType<typeof iconOf>>>} */ (await iconOf(options));

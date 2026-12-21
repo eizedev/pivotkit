@@ -63,7 +63,7 @@ The `view` is abbreviated here. A written file holds the whole normalized view.
 
 | Key | Required | What |
 | --- | --- | --- |
-| `$schema` | no | The schema's address: `https://pivotkit.eize.dev/schema/view-file-2.json` by default, a host's own copy (`toViewFile`'s `schemaUrl`, pivotkit-react's `schemaUrl` prop, the element's `schema-url` attribute), or left out (`null`, `""`). A reader ignores it. |
+| `$schema` | no | The schema's address: `https://pivotkit.eize.dev/schema/view-file-2.json` by default, a host's own copy (`toViewFile`'s `schemaUrl`, pivotkit-react's `schemaUrl` prop, the element's `schema-url` attribute, [the servers' and the command line's setting](branding.md#schema)), or left out (`null`, `""`). A reader ignores it. |
 | `format` | yes | `"pivotkit-view"`: marks a view file. |
 | `formatVersion` | yes | `2`: the version of the envelope. Version 2 carries views of version 2 and `source.params`. Files of version 1 are read too. |
 | `name` | no | What the view shows, for people. Plain text, at most 256 characters. pivotkit-react writes the name of the saved view or file the view came from, else `""`. |

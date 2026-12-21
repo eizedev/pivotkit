@@ -43,32 +43,40 @@ function brandedWorkspace() {
     return dir;
 }
 
+/** An operator's folder with the schema files, and the address written from it. */
+const SCHEMA_FOLDER = "https://reports.intranet.example/docs/schema";
+const SCHEMA = `${SCHEMA_FOLDER}/view-file-2.json`;
+
 /** A text with the values of `$schema` keys taken out, also inside JSON written as a string (an MCP tool's text). */
 const withoutSchemas = (text) => text.replace(/\\?"\$schema\\?"\s*:\s*\\?"[^"\\]*\\?"/g, '"$schema":"(taken out)"');
 
 /**
  * One answer as text: the status line, every header and the body, with the values of `$schema`
- * keys taken out (a view file's validation reference, which may name the site: #612's exception).
+ * keys taken out (a view file's validation reference, which names the site without branding.schemaUrl)
+ * unless `schemas` keeps them.
  * @param {Response} response
+ * @param {boolean} schemas
  */
-async function answerText(response) {
+async function answerText(response, schemas) {
     const headers = [...response.headers].map(([k, v]) => `${k}: ${v}`).join("\n");
     const body = Buffer.from(await response.arrayBuffer()).toString("latin1");
-    return withoutSchemas(`${response.status}\n${headers}\n\n${body}`);
+    const text = `${response.status}\n${headers}\n\n${body}`;
+    return schemas ? text : withoutSchemas(text);
 }
 
 /**
  * Every route of a server with REST, MCP, OAuth and download links, errors included, as
  * [what was asked, the answer's text] pairs.
  * @param {any} server  restServer's
+ * @param {{ schemas?: boolean }} [how]  schemas: with the values of `$schema` keys
  */
-async function everyAnswer(server) {
+async function everyAnswer(server, { schemas = false } = {}) {
     const restToken = await jwt(REST_RESOURCE);
     const mcpToken = await jwt(MCP_RESOURCE);
     /** @type {Array<[string, string]>} */
     const answers = [];
     const ask = async (what, url, init = {}) => {
-        answers.push([what, await answerText(await fetch(url, { redirect: "manual", ...init }))]);
+        answers.push([what, await answerText(await fetch(url, { redirect: "manual", ...init }), schemas)]);
     };
     const json = (token, body, extra = {}) => ({ method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}`, ...extra }, body: JSON.stringify(body) });
     const authed = { headers: { authorization: `Bearer ${restToken}` } };
@@ -119,7 +127,7 @@ async function everyAnswer(server) {
     // download links: a report's link, and the answers to a link nobody has
     const made = await fetch(`${server.api}/views/render`, json(restToken, { source: "sales", view: { rows: ["Region"], values: [{ field: "Sales", agg: "sum" }] }, format: "csv" }));
     const link = (await made.clone().json()).output?.url;
-    answers.push(["render_view with a link", await answerText(made)]);
+    answers.push(["render_view with a link", await answerText(made, schemas)]);
     assert.ok(link, "render_view gives a download link");
     const linkUrl = `${server.url}${new URL(link).pathname}`;
     await ask("download page (a browser)", linkUrl, { headers: { accept: "text/html" } });
@@ -188,6 +196,22 @@ test("docsUrl null: a problem's type is about:blank, the code stays; the metadat
         assert.equal(mcp.data.resource_documentation, undefined);
         const page = await fetch(`${server.url}/`, { headers: { accept: "text/html" } });
         assert.doesNotMatch(await page.text(), /<h2>Documentation<\/h2>/);
+    } finally {
+        await server.close();
+    }
+});
+
+test("schemaUrl: with docsUrl null no answer of any route names pivotkit's site, `$schema` included; a draft names the operator's schema on REST and MCP", async () => {
+    const server = await sweepServer({ docsUrl: null, schemaUrl: SCHEMA_FOLDER });
+    try {
+        await untilReady(server, 100);
+        const answers = await everyAnswer(server, { schemas: true });
+        assert.deepEqual(answers.filter(([, text]) => text.includes(SITE)).map(([what, text]) => `${what}: ...${text.slice(Math.max(0, text.indexOf(SITE) - 120), text.indexOf(SITE) + 80)}...`), []);
+        const drafts = answers.filter(([, text]) => text.includes(SCHEMA)).map(([what]) => what);
+        assert.deepEqual(drafts, ["POST /views/suggest", "MCP suggest_view"]);
+        const draft = await call(`${server.api}/views/suggest`, { token: await jwt(REST_RESOURCE), body: { source: "sales" } });
+        assert.equal(draft.data.view.$schema, SCHEMA);
+        assert.equal(Object.keys(draft.data.view)[0], "$schema", "first, as in every view file");
     } finally {
         await server.close();
     }
@@ -332,6 +356,11 @@ test("branding and http.page.url are checked: wrong values are refused with the 
         [{ branding: { docsUrl: "ftp://docs.example/" } }, /branding\.docsUrl/],
         [{ branding: { docsUrl: "not a url" } }, /branding\.docsUrl/],
         [{ branding: { docsUrl: "https://docs.example/?q=1" } }, /branding\.docsUrl/],
+        [{ branding: { schemaUrl: null } }, /branding\.schemaUrl/],
+        [{ branding: { schemaUrl: "schema/" } }, /branding\.schemaUrl/],
+        [{ branding: { schemaUrl: "https://reader:secret@reports.example/schema/" } }, /branding\.schemaUrl: (?!.*secret).*user name or password/],
+        [{ branding: { schemaUrl: "https://reports.example/schema/?v=1" } }, /branding\.schemaUrl: .*query/],
+        [{ branding: { schemaUrl: SCHEMA } }, /branding\.schemaUrl: .*names a file/],
         [{ branding: { name: "" } }, /branding\.name/],
         [{ branding: { name: "x".repeat(61) } }, /branding\.name/],
         [{ branding: { name: "Team\u0000Reports" } }, /branding\.name/],
@@ -373,11 +402,12 @@ test("branding.icon: a PNG within the cap; anything else stops the start, and ch
 
 test("check-config reports the branding: name, documentation, icon and the page's address", async () => {
     const dir = brandedWorkspace();
-    const { text } = await checkConfig({ sources: SOURCES, branding: { name: "Team Reports", docsUrl: null, icon: "icon.png" }, http: { page: { url: "https://intranet.example/reports" } }, baseDir: dir }, { http: true, rest: true });
+    const { text } = await checkConfig({ sources: SOURCES, branding: { name: "Team Reports", docsUrl: null, schemaUrl: SCHEMA_FOLDER, icon: "icon.png" }, http: { page: { url: "https://intranet.example/reports" } }, baseDir: dir }, { http: true, rest: true });
     const facts = factsOf(text);
     assert.match(facts, /^Branding:$/m);
     assert.match(facts, /name: Team Reports/);
     assert.match(facts, /documentation links: none \(branding\.docsUrl null\)/);
+    assert.match(facts, new RegExp(`schema of view files: ${SCHEMA}`));
     assert.match(facts, /icon: .*icon\.png, 1x1 PNG/);
     assert.match(facts, /page: \/ goes to https:\/\/intranet\.example\/reports/);
     assert.doesNotMatch(facts, new RegExp(SITE), "the upgrading links follow docsUrl too");

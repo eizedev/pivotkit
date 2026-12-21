@@ -113,6 +113,7 @@ read as JSON text, so give a file whose name starts with `{` as `./{name}.json`.
 | `--chart-type <type>` | | Show the chart: `auto`, `bar`, `line`, `area`, `pie`, `donut`, `heatmap`, `combo`, `treemap`. |
 | `--map <old=new>` | render, describe `--suggest` | The view's field `old` is the data's `new`, for a column renamed since the view was made. Works with a view file too. |
 | `--save-view <file>` | render | Also write the view used as a view file (after `--map`; the view the layout flags or `--suggest` made). The data file is a usage error. |
+| `--schema-url <address>` | render `--save-view`, describe `--suggest` | The folder of the JSON Schema that `$schema` of the view file names, for editors [without internet access](branding.md#schema). Default: pivotkit's site. Environment `PIVOTKIT_SCHEMA_URL`. |
 | `-o, --output <file>` | describe `--suggest` | The draft view file; without it the view file goes to stdout. The data file and `-` are a usage error. |
 | `--lenient` | render, describe `--suggest` | Write the output also when the view has errors, as the report shows it. Still exit 1. `describe --suggest`: the draft also when there is nothing to group by. |
 | `--strict` | render, validate, describe | Warnings are findings too. |
@@ -444,13 +445,11 @@ pivotkit render sales.pivotkit.json --source sales -o sales.xlsx
 - **Remote mode** starts with `--url` or `--source` on the command line. `PIVOTKIT_URL` alone is
   only the default address: `render --data` stays local in a shell that has it set. `--source`
   without an address is a usage error.
-- **Options that act on local data or files** are a usage error with a server, never silently
-  ignored: `--data`, `--data-format`, `--sheet`, `--limit`, `--template`, `--locale`, `--time-zone`,
-  `--now`, `--bom`, `--width`, `--height`, `--lenient`, `--link`, `--key`, `--save-view`, `--as` and
-  `--items`. `pivotkit help <command>` marks them "local only", and the server's own options "with a
-  server". `PIVOTKIT_LOCALE`, `PIVOTKIT_TIME_ZONE` and `PIVOTKIT_NOW` are not used with a server, and
-  a note says so. A view file's own `formatting.locale` and `timeZone` still apply. Relative dates
-  ("the last 30 days") count from the server's time.
+- **Options that act on local data or files**, such as `--data`, `--sheet`, `--template`, `--locale`,
+  `--now` and `--save-view`, are a usage error with a server, never silently ignored.
+  `pivotkit help <command>` marks them "local only", and the server's own options "with a server".
+  Their environment variables are not used, and a note names them. A view file's own `formatting.locale` and `timeZone` still apply. Relative dates ("the last 30
+  days") count from the server's time.
 - **Routes**:
     - `validate`: `POST /views/validate`
     - `describe <view>`: `POST /views/describe`
