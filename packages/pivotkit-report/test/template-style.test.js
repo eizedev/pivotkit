@@ -1,9 +1,10 @@
 // #369: a print template's own CSS is the one place of its design: the chart (an image drawn without
-// a browser), its card and the cells' colour scales and data bars take the light values the template
-// sets for the whole report, as the page applies them, and nothing the page does not apply.
+// a browser), its card and the cells' colour scales and data bars take the values the template sets
+// for the whole report, as the page applies them, and nothing the page does not apply. #988: the
+// chart is drawn once more with what a dark screen applies, where the page has a dark theme.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
+import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
 import { FIXED, SALES, echarts } from "./fixtures.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
 
@@ -159,4 +160,28 @@ test("template dark-screen rules and light-dark() reach the dark chart SVG (#988
     const forced = await report(DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="dark" ').replace("{{style}}", '{{style}}<style>@media screen{:root[data-pk-theme="dark"]{--pk-surface:#141820;--pk-chart-1:#8fb4dc}}</style>'));
     const forcedSvgs = forced.text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
     assert.ok(forcedSvgs[1].includes('fill="#141820"') && forcedSvgs[1].includes('fill="#8fb4dc"'));
+});
+
+test("a page that never shows the report's dark theme holds one chart: without {{style}}, or with a root that pins light (#988)", async () => {
+    const bare = "<!doctype html><html><body>{{chart}}{{table}}</body></html>";
+    const pinned = DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="light" ');
+    for (const chartEmbed of /** @type {const} */ (["image", "inline"])) {
+        const count = async (template) => ((await report(template, { chartEmbed })).text.match(/<img |<svg /g) ?? []).length;
+        assert.equal(await count(bare), 1, `without {{style}}, ${chartEmbed}`);
+        assert.equal(await count(pinned), 1, `light pinned, ${chartEmbed}`);
+        assert.equal(await count(DEFAULT_TEMPLATE), 2, `both themes, ${chartEmbed}`);
+    }
+});
+
+test("the dark chart takes what a dark screen shows: @media screen too, not a query with more to it, a plain :root below the dark tokens (#988)", async () => {
+    const css = `<style>
+        :root{--pk-surface:#fffaf0;--pk-chart-2:#aa0000}
+        @media screen{.pk-report{--pk-chart-1:#ff8888}}
+        @media (prefers-color-scheme:dark) and (max-width:400px){.pk-report{--pk-chart-1:#00ff00}}
+        @media print{.pk-report{--pk-chart-1:#0000ff}}
+    </style>`;
+    const [light, dark] = (await report(withCss(css))).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+    assert.deepEqual([backgrounds(light).svg, backgrounds(dark).svg], ["#fffaf0", DARK_TOKENS["--pk-surface"]]);
+    assert.ok(fills(light).has(LIGHT_TOKENS["--pk-chart-1"]) && fills(light).has("#aa0000"), [...fills(light)].join(" "));
+    assert.ok(fills(dark).has("#ff8888") && fills(dark).has(DARK_TOKENS["--pk-chart-2"]), [...fills(dark)].join(" "));
 });

@@ -6,6 +6,18 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- Export → HTML report: the chart is dark on a dark screen, like the table next to it, with the dark
+  colour of a `colorMap` pair. The file holds the chart twice and is larger by about its size. Paper
+  and a print stay light
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra).
+
+### Fixed
+
+- A printed report's details are as large as its table, not larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
+
 ## [0.18.1] - 2026-12-15
 
 ### Fixed

@@ -325,15 +325,15 @@ test("a table over tableCells is cut after the last whole row, says so in the re
 test("HTML with the chart: an image of the SVG when the view shows the chart, a warning without ECharts", async () => {
     const view = { ...BY_REGION, display: "chart" };
     const r = await render(view, SALES, { format: "html", echarts, ...FIXED });
-    const src = /<img alt="Chart: Report" width="800" height="480" src="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)">/.exec(r.text);
+    const src = /<img alt="Chart: Report" width="800" height="480" class="pk-chart-light" src="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)">/.exec(r.text);
     assert.ok(src, "the chart as a data: image");
     const svg = new TextDecoder().decode(Uint8Array.from(atob(src[1]), (c) => c.charCodeAt(0)));
     assert.ok(svgTexts(svg).includes("North"));
     const inline = await render(view, SALES, { format: "html", echarts, chartEmbed: "inline", ...FIXED });
-    assert.match(inline.text, /<figure class="pk-report-chart"><svg /);
+    assert.match(inline.text, /<figure class="pk-report-chart"><svg class="pk-chart-light" /);
     // the table and the chart side by side (#51): the report has both
     const both = await render({ ...BY_REGION, display: "both" }, SALES, { format: "html", echarts, chartEmbed: "inline", ...FIXED });
-    assert.match(both.text, /<figure class="pk-report-chart"><svg /);
+    assert.match(both.text, /<figure class="pk-report-chart"><svg class="pk-chart-light" /);
     assert.ok(both.text.includes("<table"));
     const table = await render(BY_REGION, SALES, { format: "html", echarts, ...FIXED });
     assert.ok(!table.text.includes("pk-report-chart\""), "a table view has no chart unless asked");
@@ -350,7 +350,7 @@ test("HTML chart synchronization (#988): light and dark chart variants follow li
     const both = await render({ ...BY_REGION, display: "both" }, SALES, { format: "html", echarts, colorMap: { "Sum of Units": ["#114488", "#66aaff"] }, ...FIXED });
     const imgs = [...both.text.matchAll(/<img [^>]*src="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)">/g)];
     assert.equal(imgs.length, 2, "light and dark chart images");
-    assert.ok(!/class="pk-chart-dark"/.test(imgs[0][0]));
+    assert.match(imgs[0][0], /class="pk-chart-light"/);
     assert.match(imgs[1][0], /class="pk-chart-dark"/);
     const lightSvg = decodeImg(imgs[0][1]);
     const darkSvg = decodeImg(imgs[1][1]);
@@ -367,7 +367,7 @@ test("HTML chart synchronization (#988): light and dark chart variants follow li
     });
     const svgs = custom.text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
     assert.equal(svgs.length, 2);
-    assert.ok(!svgs[0].includes('class="pk-chart-dark"') && svgs[0].includes('fill="#fafafa"') && svgs[0].includes('fill="#c00000"'));
+    assert.ok(svgs[0].includes('class="pk-chart-light"') && svgs[0].includes('fill="#fafafa"') && svgs[0].includes('fill="#c00000"'));
     assert.ok(svgs[1].includes('class="pk-chart-dark"') && svgs[1].includes('fill="#101418"') && svgs[1].includes('fill="#ff7a7a"'));
 });
 

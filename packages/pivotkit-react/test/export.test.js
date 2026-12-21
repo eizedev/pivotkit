@@ -290,13 +290,13 @@ test("the HTML report, the chart as SVG and the report to print go through onExp
     assert.match(html, /<dt>Quelle<\/dt><dd>sales\.csv<\/dd>/);
     // the table as the report shows it, the chart as an image since the view shows the chart
     assert.match(html, /<th scope="row" class="pk-th pk-row">Central<\/th><td class="pk-td pk-num">1\.236,5<\/td>/);
-    assert.match(html, /<img alt="Diagramm: Units by region" width="640" height="100" src="data:image\/svg\+xml;base64,/);
+    assert.match(html, /<img alt="Diagramm: Units by region" width="640" height="100" class="pk-chart-light" src="data:image\/svg\+xml;base64,/);
     const svg = await files[1].blob.text();
     assert.match(svg, /^<svg width="640" height="100" /);
     assert.ok(svg.includes(">Central</text>"));
     // printing: the chart inline (no data: image a strict page would block)
     const print = await files[2].blob.text();
-    assert.match(print, /<figure class="pk-report-chart"><svg /);
+    assert.match(print, /<figure class="pk-report-chart"><svg class="pk-chart-light" /);
     assert.deepEqual(said, [], "a host that takes the file says itself what became of it");
 });
 

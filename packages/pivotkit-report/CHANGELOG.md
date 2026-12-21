@@ -6,6 +6,21 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report's chart is dark on a dark screen, like the table next to it. The file holds the
+  chart twice, in the light and in the dark colours, so it is larger by about the size of the chart.
+  The dark chart takes `darkTokens`, a print template's own dark colours and the dark colour of a
+  `colorMap` pair. Paper, a PDF and the SVG stay light. A template without `{{style}}`, or with a
+  root that pins light, gets the light chart only
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra).
+
+### Fixed
+
+- The details below the table are printed as large as the table (`--pk-print-size`, 10 pt), not
+  larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
+
 ## [0.11.2] - 2026-12-14
 
 ### Changed

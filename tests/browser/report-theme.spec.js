@@ -153,11 +153,22 @@ test.describe("combined table and chart stay theme-synchronized in HTML reports 
             const shown = state.visible.filter((v) => v.display !== "none");
             const hidden = state.visible.filter((v) => v.display === "none");
             expect(shown).toHaveLength(1);
-            expect(hidden).toHaveLength(1);
+            // a root that pins light never shows a dark chart: the file leaves it out
+            expect(hidden).toHaveLength(attr.includes("light") ? 0 : 1);
             expect(shown[0].dark).toBe(expectDark);
+            // a screen reader reads the chart's text once
+            await expect(page.getByRole("img", { name: /^Chart/ })).toHaveCount(1);
             const svg = Buffer.from(shown[0].src.split(",")[1], "base64").toString("utf8");
             expect(svg).toContain(`fill="${active["--pk-surface"]}"`);
             expect(svg).toContain(`fill="${active["--pk-chart-1"]}"`);
         });
     }
+    test("a template without {{style}} shows one chart, also on a dark screen", async ({ page }) => {
+        await page.emulateMedia({ colorScheme: "dark" });
+        for (const chartEmbed of /** @type {const} */ (["image", "inline"])) {
+            const report = await render(COMBINED, ROWS, { format: "html", echarts, chartEmbed, template: "<!doctype html><html><body>{{chart}}{{table}}</body></html>", now: "2026-11-13T10:00:00Z" });
+            await page.setContent(report.text);
+            await expect(page.locator("figure > img, figure > svg")).toHaveCount(1);
+        }
+    });
 });

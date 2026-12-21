@@ -3,9 +3,10 @@
  * light with data-pk-theme="light", dark on any screen with data-pk-theme="dark", always light on
  * paper), the table as the screen's report draws it (pivotkit-react's styles.css: totals shaded and
  * bold, colour scales and data bars from --pk-cell-bg, --pk-bar and --pk-bar-color) and the print
- * rules: margins, the header row on every page, rows not split, the chart kept whole, landscape for a
- * wide table and a smaller font (--pk-print-small) for a very wide one. Every font size is a token
- * (SIZE_TOKENS), so a host's sizes reach it.
+ * rules: margins, the details as large as the text, the header row on every page, rows not split, the
+ * chart kept whole, landscape for a wide table and a smaller font (--pk-print-small) for a very wide
+ * one. Of the chart drawn in both themes' colours, it shows the one of the page's theme. Every font
+ * size is a token (SIZE_TOKENS), so a host's sizes reach it.
  */
 
 import { DARK_TOKENS, LIGHT_TOKENS, REPORT_FONT, SHAPE_TOKENS, SIZE_TOKENS, WEIGHT_TOKENS, declarations } from "./tokens.js";
@@ -61,8 +62,8 @@ body{margin:0;background:var(--pk-surface);color:var(--pk-text);font:var(--pk-fo
 .pk-report-description:empty{display:none}
 .pk-report-chart{margin:12px 0 16px;padding:8px;background:var(--pk-surface);border:1px solid var(--pk-border);border-radius:var(--pk-radius-card);break-inside:avoid;width:max-content;max-width:100%}
 .pk-report-chart img,.pk-report-chart svg{display:block;max-width:100%;height:auto}
-.pk-report-chart img.pk-chart-dark,.pk-report-chart svg.pk-chart-dark{display:none}
-${darkScreen((root) => `${root} .pk-report-chart>:first-child{display:none}${root} .pk-report-chart .pk-chart-dark{display:block}`)}
+.pk-report-chart>.pk-chart-dark{display:none}
+${darkScreen((root) => `${root} .pk-chart-light{display:none}${root} .pk-chart-dark{display:block}`)}
 .pk-table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:12px 0 0}
 .pk-table th,.pk-table td{border:1px solid var(--pk-border);padding:4px 8px;vertical-align:top}
 .pk-th{background:var(--pk-surface-2);text-align:left;font-weight:var(--pk-weight-strong)}
@@ -85,6 +86,7 @@ ${darkScreen((root) => `${root} .pk-td.pk-has-scale{background:color-mix(in srgb
 body{font-size:var(--pk-print-size);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pk-report{padding:0}
 .pk-report-chart{border:none;padding:0}
+.pk-report-details{font-size:var(--pk-print-size)}
 thead{display:table-header-group}
 tr{break-inside:avoid}
 .pk-table th,.pk-table td{padding:2px 6px}

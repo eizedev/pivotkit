@@ -6,13 +6,16 @@
  * for a template of the host's (a page that renders with the default one never loads it).
  *
  * The page is modelled at the three elements whose values reach the whole report, each inheriting
- * from the one before: `:root`, `body` and `.pk-report`. Light only: the chart is drawn in the light
- * colours, and paper is light.
+ * from the one before: `:root`, `body` and `.pk-report`; once in light, for the chart on a light screen
+ * and on paper, and once as a dark screen shows it, for the dark chart.
  *
  * - A rule counts when its selector list names one of them (`:root`, also as `html`, and `body` in
  *   any case), outside @media, @supports and every other at-rule but @layer (whose rules stand below
  *   all others, as do `html`'s below :root's), in a <style> without a `type` other than text/css and
  *   without a `media` other than "all". A selector list the browser would refuse is not detected.
+ * - In dark, the rules of `@media screen` and `@media (prefers-color-scheme: dark)` count too, and
+ *   those of the two selectors the report's own dark tokens have (DARK_ROOTS), which win over every
+ *   plain `:root`. A root that pins dark is dark on a light screen too: the system's rules are left out.
  * - On each element the declarations apply in the document's order, `!important` ones after the
  *   others, with the report's own rules where {{style}} stands: its tokens on :root (the defaults and
  *   the host's `tokens`), its font on body. So a :root rule before {{style}} counts only for the
@@ -20,7 +23,7 @@
  * - var() takes the value its element computes (its own declarations, else inherited), else its
  *   fallback; a custom property in a cycle is invalid, its fallbacks ignored, as CSS defines it;
  *   `inherit`, `unset` and `revert` inherit, `initial` is no value. font-family (also from the `font`
- *   shorthand) resolves its var() the same way; light-dark() gives its light colour.
+ *   shorthand) resolves its var() the same way; light-dark() gives the theme's colour.
  *
  * The values come out resolved and checked (tokens.js cleanTokens); a value that does not resolve or
  * is not safe keeps the default.
@@ -30,7 +33,7 @@
  * tokens.js's parts this module works with, passed in by render(): imported here, tokens.js would
  * become a chunk of its own in a bundle that splits this module off (pivotkit-element), loaded with
  * every report.
- * @typedef {{ base: Readonly<Record<string, string>>, font: string, maxLength: number, clean: (tokens: Record<string, string>) => Record<string, string> }} TokenKit
+ * @typedef {{ base: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>>, font: string, maxLength: number, clean: (tokens: Record<string, string>) => Record<string, string> }} TokenKit
  */
 
 /** The elements whose values reach the whole report, each the parent of the next. */
@@ -42,11 +45,19 @@ const levelOf = (/** @type {string} */ selector) => {
 };
 /**
  * Where a rule stands in its element's order, before the document's order: a rule of an @layer below
- * every other, then `html` (the root, less specific than :root), then the rest.
+ * every other, then `html` (the root, less specific than :root), then the rest, and above them the
+ * selectors of a dark screen (DARK_ROOTS, more specific than :root).
  */
 const LAYERED = 0;
 const HTML = 1;
 const PLAIN = 2;
+const DARK = 3;
+
+/** The selectors of the report's dark tokens (report-css.js darkScreen): any root but a light one, and one that pins dark. */
+const DARK_ROOTS = Object.freeze([':root:not([data-pk-theme="light"])', ':root[data-pk-theme="dark"]']);
+/** The @media queries of a screen, and of a dark one. */
+const SCREEN = /^(?:screen|all)$/i;
+const DARK_SCREEN = /^(?:(?:screen|all)\s+and\s*)?\(\s*prefers-color-scheme\s*:\s*dark\s*\)$/i;
 
 /** A resolved value longer than this is dropped (a chain of var()s could grow it without bound). */
 const RESOLVED_LENGTH = 1000;
@@ -111,31 +122,15 @@ function endOfBlock(text, i) {
 }
 
 /**
- * Whether an `@media` prelude applies on a dark screen: `"prefers"` for a dark system scheme
- * (when not excluding `screen`), `"screen"` for an unconditional screen block (`@media screen` / `all`).
- * @param {string} prelude
- * @returns {"prefers" | "screen" | ""}
- */
-function darkMediaKind(prelude) {
-    const query = prelude.replace(/^@media\b/i, "").trim().toLowerCase();
-    if (/\bprint\b/.test(query) || /\bprefers-color-scheme\s*:\s*light\b/.test(query)) {
-        return "";
-    }
-    if (/\bprefers-color-scheme\s*:\s*dark\b/.test(query)) {
-        return "prefers";
-    }
-    return query === "screen" || query === "all" ? "screen" : "";
-}
-
-/**
- * The qualified rules at a CSS text's top level with their selector and block, and those inside
- * `@layer` (marked `layered`) or dark-screen `@media` blocks (marked `media`); other at-rules and stray text are left out.
+ * The qualified rules at a CSS text's top level with their selector and block, those inside `@layer`
+ * marked `layered`, and those inside an `@media` whose query applies; other at-rules and stray text
+ * are left out.
  * @param {string} css  without comments
+ * @param {(query: string) => boolean} applies  whether an @media query counts
  * @param {boolean} [layered]
- * @param {"prefers" | "screen" | ""} [media]
- * @returns {Array<{ selector: string, block: string, layered: boolean, media: "prefers" | "screen" | "" }>}
+ * @returns {Array<{ selector: string, block: string, layered: boolean }>}
  */
-function topRules(css, layered = false, withDark = false, media = "") {
+function topRules(css, applies, layered = false) {
     const rules = [];
     let start = 0;
     // the first character of the text since `start` that is not a space: "@" starts an at-rule
@@ -155,15 +150,12 @@ function topRules(css, layered = false, withDark = false, media = "") {
         } else if (c === "{") {
             const end = endOfBlock(css, i);
             const prelude = css.slice(start, i).trim();
+            const media = /^@media\b([\s\S]*)$/i.exec(prelude);
+            const layer = /^@layer\b/i.test(prelude);
             if (!prelude.startsWith("@") && !prelude.includes(";")) {
-                rules.push({ selector: prelude, block: css.slice(i + 1, end), layered, media });
-            } else if (/^@layer\b/i.test(prelude)) {
-                rules.push(...topRules(css.slice(i + 1, end), true, withDark, media));
-            } else if (withDark && !media && /^@media\b/i.test(prelude)) {
-                const kind = darkMediaKind(prelude);
-                if (kind) {
-                    rules.push(...topRules(css.slice(i + 1, end), layered, withDark, kind));
-                }
+                rules.push({ selector: prelude, block: css.slice(i + 1, end), layered });
+            } else if (layer || (media && applies(media[1].trim()))) {
+                rules.push(...topRules(css.slice(i + 1, end), applies, layered || layer));
             }
             start = i = end + 1;
             first = "";
@@ -366,12 +358,12 @@ function allNames(value) {
 }
 
 /**
- * A value with every `light-dark(light, dark)` replaced by one branch (light by default, or dark
- * when `dark` is true); an unclosed call is kept as it is for `cleanTokens` to check.
+ * A value with every light-dark(light, dark) as the theme's of the two; an unclosed one is kept, for
+ * cleanTokens to check.
  * @param {string} value
- * @param {boolean} [dark]
+ * @param {boolean} dark
  */
-function lightOf(value, dark = false) {
+function schemeOf(value, dark) {
     let out = value;
     for (let at = out.search(/\blight-dark\(/i); at !== -1; at = out.search(/\blight-dark\(/i)) {
         const open = at + "light-dark(".length;
@@ -393,30 +385,89 @@ function lightOf(value, dark = false) {
     return out;
 }
 
-/** Rank above PLAIN for `:root:not([data-pk-theme="light"])` / `:root[data-pk-theme="dark"]` (specificity 0,2,0). */
-const DARK_ROOT = 3;
+/** @typedef {{ level: number, rank: number, at: number, decls: Array<[string, string, boolean]> }} Rule */
 
-/** Maps a rule selector and media context onto `{ level, rank }` (or `null` when not applicable). */
-function ruleTarget(selector, media, layered, dark, forcedDark) {
-    if (!dark) {
-        const level = levelOf(selector);
-        if (level === -1) return null;
-        return { level, rank: layered ? LAYERED : level === 0 && selector.trim().toLowerCase() !== ":root" ? HTML : PLAIN };
-    }
-    const s = selector.trim().replace(/\s+/g, " ").toLowerCase();
-    const isNotLight = s === ':root:not([data-pk-theme="light"])' || s === ":root:not([data-pk-theme='light'])" || s === 'html:not([data-pk-theme="light"])' || s === "html:not([data-pk-theme='light'])";
-    const isDarkAttr = s === ':root[data-pk-theme="dark"]' || s === ":root[data-pk-theme='dark']" || s === 'html[data-pk-theme="dark"]' || s === "html[data-pk-theme='dark']";
-    if (isDarkAttr) return forcedDark ? { level: 0, rank: DARK_ROOT } : null;
-    if (media === "screen") return null;
-    if (isNotLight) return forcedDark ? null : { level: 0, rank: DARK_ROOT };
-    if (media === "prefers" && forcedDark) return null;
-    const level = levelOf(selector);
-    if (level === -1) return null;
-    return { level, rank: layered ? LAYERED : level === 0 && s !== ":root" ? HTML : PLAIN };
+/**
+ * The element a selector names and where its rule stands there, or null for a selector that does not
+ * count.
+ * @param {string} selector
+ * @param {boolean} layered
+ * @param {boolean} dark
+ * @param {boolean} pinned  whether the template's root pins dark
+ */
+function placeOf(selector, layered, dark, pinned) {
+    const root = selector.trim().toLowerCase();
+    const darkRoot = dark ? DARK_ROOTS.indexOf(root.replace(/'/g, '"')) : -1;
+    const level = darkRoot === 0 || (darkRoot === 1 && pinned) ? 0 : levelOf(selector);
+    return level === -1 ? null : { level, rank: layered ? LAYERED : darkRoot !== -1 ? DARK : root === "html" ? HTML : PLAIN };
 }
 
-/** Collects template text, last `{{style}}` offset, and matching `<style>` blocks with `topRules`. */
-function collectTemplateRules(template, maxLength, dark) {
+/**
+ * The rules of a template's <style> elements that count in a theme, in the document's order.
+ * @param {string} text  the template, its placeholders empty
+ * @param {number} maxLength  of a value
+ * @param {boolean} dark
+ * @param {boolean} pinned  whether the template's root pins dark
+ * @returns {Rule[]}
+ */
+function rulesOf(text, maxLength, dark, pinned) {
+    const applies = (/** @type {string} */ query) => dark && (SCREEN.test(query) || (!pinned && DARK_SCREEN.test(query)));
+    /** @type {Rule[]} */
+    const rules = [];
+    for (const m of text.matchAll(ELEMENT)) {
+        if (m[3] === undefined) {
+            continue;
+        }
+        const attribute = (/** @type {string} */ name) => {
+            const a = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(m[2] ?? "");
+            return a ? (a[1] ?? a[2] ?? a[3]).trim().toLowerCase() : null;
+        };
+        if (!["all", "", null].includes(attribute("media")) || !["text/css", "", null].includes(attribute("type"))) {
+            continue;
+        }
+        for (const rule of topRules(withoutComments(m[3]), applies)) {
+            const decls = declarationsOf(rule.block).filter(([, value]) => value.length <= maxLength);
+            for (const selector of rule.selector.split(",")) {
+                const place = placeOf(selector, rule.layered, dark, pinned);
+                if (place) {
+                    rules.push({ ...place, at: /** @type {number} */ (m.index), decls });
+                }
+            }
+        }
+    }
+    return rules;
+}
+
+/**
+ * The declarations that win on one element: by rank, then in the document's order with the report's
+ * own where {{style}} stands, then the !important ones.
+ * @param {Rule[]} own  the element's rules
+ * @param {number} styleAt  where {{style}} stands, -1 for none
+ * @param {Array<Array<[string, string, boolean]>>} report  the report's declarations by rank
+ * @returns {Map<string, string>}
+ */
+function winning(own, styleAt, report) {
+    const ordered = [LAYERED, HTML, PLAIN, DARK].flatMap((rank) => {
+        const rules = own.filter((r) => r.rank === rank);
+        const declsOf = (/** @type {Rule[]} */ some) => some.flatMap((r) => r.decls);
+        return [...declsOf(rules.filter((r) => r.at < styleAt)), ...(styleAt === -1 ? [] : (report[rank] ?? [])), ...declsOf(rules.filter((r) => r.at >= styleAt))];
+    });
+    return new Map([false, true].flatMap((important) => ordered.filter((d) => d[2] === important).map(([name, value]) => /** @type {[string, string]} */ ([name, value]))));
+}
+
+/**
+ * The values a report with this template draws its charts and its cells' colours with: the defaults,
+ * the host's `tokens` (and `darkTokens`), the template's own CSS, as the page computes them for
+ * `.pk-report` (see the top of this module). `dark` is what a dark screen shows; undefined where the
+ * page never shows a dark theme of the report's: without {{style}}, or with a root that pins light.
+ * @param {import("./template.js").Template} template  from parseTemplate()
+ * @param {Record<string, string>} tokens  the host's
+ * @param {Record<string, string>} darkTokens  the host's
+ * @param {TokenKit} kit  tokens.js's BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH and cleanTokens
+ * @returns {{ light: Record<string, string>, dark: Record<string, string> | undefined }}
+ */
+export function templateThemes(template, tokens, darkTokens, { base, dark: darkBase, font, maxLength, clean }) {
+    // the template as one text, its placeholders empty, and where its last {{style}} stands
     let text = "";
     let styleAt = -1;
     for (const part of template.parts) {
@@ -426,115 +477,38 @@ function collectTemplateRules(template, maxLength, dark) {
             styleAt = text.length;
         }
     }
-    const forcedDark = dark && /<html\b[^>]*\bdata-pk-theme\s*=\s*(?:"dark"|'dark'|dark\b)/i.test(text);
-    const rules = [];
-    for (const m of text.matchAll(ELEMENT)) {
-        if (m[3] === undefined) continue;
-        const attr = (/** @type {string} */ name) => {
-            const a = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(m[2] ?? "");
-            return a ? (a[1] ?? a[2] ?? a[3]).trim().toLowerCase() : null;
-        };
-        const media = attr("media");
-        const type = attr("type");
-        if ((media !== null && media !== "" && media !== "all") || (type !== null && type !== "" && type !== "text/css")) continue;
-        for (const rule of topRules(withoutComments(m[3]), false, dark)) {
-            const decls = declarationsOf(rule.block).filter(([, value]) => value.length <= maxLength);
-            const seen = new Set();
-            for (const sel of rule.selector.split(",")) {
-                const target = ruleTarget(sel, rule.media, rule.layered, dark, forcedDark);
-                const key = target ? `${target.level}:${target.rank}` : "";
-                if (target && !seen.has(key)) {
-                    seen.add(key);
-                    rules.push({ ...target, at: /** @type {number} */ (m.index), decls });
+    const pin = /<html\b[^>]*\sdata-pk-theme\s*=\s*["']?(light|dark)\b/i.exec(text)?.[1].toLowerCase();
+    const host = clean(tokens);
+    const light = { ...base, ...host };
+    const declared = (/** @type {Record<string, string>} */ values) =>
+        Object.entries(values).filter(([name]) => name.startsWith("--")).map(([name, value]) => /** @type {[string, string, boolean]} */ ([name, value, false]));
+    /** @param {Record<string, string>} [over]  the report's dark tokens, for the dark theme */
+    const themeOf = (over) => {
+        const rules = rulesOf(text, maxLength, Boolean(over), pin === "dark");
+        /** @type {Map<string, string | null>} */
+        let computed = new Map();
+        for (let level = 0; level < LEVELS.length; level++) {
+            // the report's own rules: its tokens on :root, its font on body
+            const report = level === 0 ? { [PLAIN]: declared(light), [DARK]: declared(over ?? {}) } : level === 1 ? { [PLAIN]: [["font-family", host["font-family"] ?? font, false]] } : {};
+            const won = winning(rules.filter((r) => r.level === level), styleAt, /** @type {any} */ (report));
+            if (level === 0 && styleAt === -1) {
+                // no report rules on the page: the defaults stand under the template's own
+                for (const [name, value] of declared(light)) {
+                    if (!won.has(name)) {
+                        won.set(name, value);
+                    }
                 }
             }
+            computed = computeLevel(won, computed);
         }
-    }
-    return { styleAt, rules };
-}
-
-/** Collects winning declarations for one cascade level (`:root`, `body`, `.pk-report`). */
-function levelDeclarations(own, styleAt, report, darkReport, fallback, level) {
-    const ordered = [];
-    for (const rank of [LAYERED, HTML, PLAIN]) {
-        const list = own.filter((r) => r.rank === rank);
-        ordered.push(...list.filter((r) => r.at < styleAt).flatMap((r) => r.decls));
-        if (rank === PLAIN && styleAt !== -1) ordered.push(...report[level]);
-        ordered.push(...list.filter((r) => r.at >= styleAt).flatMap((r) => r.decls));
-    }
-    if (level === 0 && darkReport) {
-        const darkOwn = own.filter((r) => r.rank === DARK_ROOT);
-        ordered.push(...darkOwn.filter((r) => r.at < styleAt).flatMap((r) => r.decls));
-        if (styleAt !== -1) ordered.push(...darkReport);
-        ordered.push(...darkOwn.filter((r) => r.at >= styleAt).flatMap((r) => r.decls));
-    }
-    const declared = new Map();
-    for (const important of [false, true]) {
-        for (const [name, value, flag] of ordered) {
-            if (flag === important) declared.set(name, value);
+        /** @type {Record<string, string>} */
+        const values = {};
+        for (const [name, value] of computed) {
+            if (value !== null && (name.startsWith("--pk-") || name === "font-family")) {
+                values[name] = name === "font-family" ? doubleQuoted(value) : schemeOf(value, Boolean(over));
+            }
         }
-    }
-    if (level === 0 && styleAt === -1) {
-        for (const [name, value] of Object.entries(fallback)) {
-            if (name.startsWith("--") && !declared.has(name)) declared.set(name, value);
-        }
-    }
-    return declared;
-}
-
-/**
- * Shared resolver for both light and dark template themes.
- * @param {import("./template.js").Template} template
- * @param {Record<string, string>} tokens
- * @param {Record<string, string>} darkTokens
- * @param {TokenKit & { dark?: Readonly<Record<string, string>> }} kit
- * @returns {Record<string, string>}
- */
-function resolveTheme(template, tokens, darkTokens, { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens }) {
-    const isDark = Boolean(DARK_TOKENS);
-    const { styleAt, rules } = collectTemplateRules(template, TOKEN_LENGTH, isDark);
-    const host = cleanTokens(tokens);
-    const darkHost = isDark ? cleanTokens(darkTokens) : undefined;
-    const darkReport = isDark ? Object.entries({ ...DARK_TOKENS, ...darkHost }).map(([n, v]) => [n, v, false]) : null;
-    const report = [Object.entries({ ...BASE_TOKENS, ...host }).filter(([n]) => n.startsWith("--")).map(([n, v]) => [n, v, false]), [["font-family", host["font-family"] ?? REPORT_FONT, false]], []];
-    const fallback = isDark ? { ...BASE_TOKENS, ...host, ...DARK_TOKENS, ...darkHost } : { ...BASE_TOKENS, ...host };
-    /** @type {Map<string, string | null>} */
-    let computed = new Map();
-    for (let level = 0; level < LEVELS.length; level++) {
-        const own = rules.filter((r) => r.level === level);
-        computed = computeLevel(levelDeclarations(own, styleAt, report, darkReport, fallback, level), computed);
-    }
-    /** @type {Record<string, string>} */
-    const values = {};
-    for (const [name, value] of computed) {
-        if (value !== null && (name.startsWith("--pk-") || name === "font-family")) {
-            values[name] = name === "font-family" ? doubleQuoted(value) : lightOf(value, isDark);
-        }
-    }
-    return { ...BASE_TOKENS, ...(DARK_TOKENS ?? {}), ...cleanTokens(values) };
-}
-
-/**
- * The light values a report with this template draws its chart and its cells' colours with: the
- * defaults, the host's `tokens`, the template's own CSS, as the page computes them for `.pk-report`.
- * @param {import("./template.js").Template} template  from parseTemplate()
- * @param {Record<string, string>} tokens  the host's
- * @param {TokenKit} kit  tokens.js's BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH and cleanTokens
- * @returns {Record<string, string>}
- */
-export function templateTheme(template, tokens, kit) {
-    return resolveTheme(template, tokens, {}, kit);
-}
-
-/**
- * The dark-screen values a report with this template draws its chart with: defaults, host `tokens`
- * and `darkTokens`, and the template's own CSS (including dark-screen rules over `{{style}}`).
- * @param {import("./template.js").Template} template
- * @param {Record<string, string>} tokens
- * @param {Record<string, string>} darkTokens
- * @param {TokenKit & { dark: Readonly<Record<string, string>> }} kit
- * @returns {Record<string, string>}
- */
-export function templateDarkTheme(template, tokens, darkTokens, kit) {
-    return resolveTheme(template, tokens, darkTokens, kit);
+        return { ...base, ...over, ...clean(values) };
+    };
+    return { light: themeOf(), dark: styleAt === -1 || pin === "light" ? undefined : themeOf({ ...darkBase, ...clean(darkTokens) }) };
 }

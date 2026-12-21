@@ -102,7 +102,6 @@ test("a long table printed to PDF: several pages, the header row on each, every 
 });
 
 test("combined table and chart printed to PDF stays light even in system dark mode with dark attribute (#988)", async ({ page }) => {
-    const echarts = await import("echarts");
     const template = DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="dark" ');
     const both = { rows: ["Region"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }], chart: { type: "bar" }, display: "both" };
     const report = await render(both, ROWS, { format: "html", echarts, template, now: NOW });
@@ -110,4 +109,17 @@ test("combined table and chart printed to PDF stays light even in system dark mo
     expect(holds(pdf.pages[0].fills, LIGHT_TOKENS["--pk-text"])).toBe(true);
     expect(holds(pdf.pages[0].fills, DARK_TOKENS["--pk-surface"])).toBe(false);
     expect(holds(pdf.pages[0].fills, DARK_TOKENS["--pk-chart-1"])).toBe(false);
+});
+
+test("the details are printed as large as the table, not larger (#1492)", async ({ page }) => {
+    const report = await render(TABLE, ROWS, { format: "html", now: NOW });
+    await page.setContent(report.text);
+    const sizes = () => page.evaluate(() => [".pk-report-details", ".pk-table"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
+    await page.emulateMedia({ media: "print" });
+    const [details, table] = await sizes();
+    // 10 pt
+    expect(table).toBeCloseTo(40 / 3, 1);
+    expect(details).toBe(table);
+    await page.emulateMedia({ media: "screen" });
+    expect(await sizes()).toEqual([14, 14]);
 });

@@ -1,8 +1,9 @@
 /*
  * The colours of a report on paper and on screen: the --pk-* tokens of pivotkit-react's styles.css
  * that a printed report uses, with the same names and values (a kept copy: test/tokens.test.js
- * compares them with styles.css, so a change there fails here until it is made here too). The chart of
- * an SVG and a report is drawn with the light ones; a host passes its own as `tokens`.
+ * compares them with styles.css, so a change there fails here until it is made here too). An SVG
+ * is drawn with the light ones, a report's chart with each; a host passes its own as `tokens` and
+ * `darkTokens`.
  */
 
 /** The light theme: print, and a screen in light mode. */
@@ -92,8 +93,8 @@ export const SHAPE_TOKENS = Object.freeze({
 /**
  * The report's font sizes, the same in both themes: its text (--pk-font-size, 14 px, the report's own
  * default: pivotkit-react's follows the page, at least 14 px, and its Export menu passes it in px),
- * secondary text (--pk-small, pivotkit-react's: the details, never below 14 px), the title (20 px at a
- * 14 px text) and the printed text, in pt on paper: the table and, for a very wide table, the smaller
+ * secondary text on a screen (--pk-small, pivotkit-react's: the details, never below 14 px), the title (20 px at a
+ * 14 px text) and the printed text, in pt on paper: the table, the details and, for a very wide table, the smaller
  * size (PRINT_WIDE.small, never below 7 pt). A host passes its own as `tokens`.
  */
 export const SIZE_TOKENS = Object.freeze({

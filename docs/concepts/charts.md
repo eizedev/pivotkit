@@ -134,8 +134,8 @@ shows. A fixed colour per name keeps it the same in every chart.
   `rgba()`, `hsl()`, `hsla()` or a CSS name. In a browser the name must be one it reads. Other values
   are left out.
 - The chart image, the SVG, the HTML report and a print show the colours. Files take the host's
-  light colours. pivotkit-report's `render` takes them as its `colorMap` option, a pair too, of
-  which it draws the light one.
+  light colours, the HTML report on a dark screen the dark ones. pivotkit-report's `render` takes
+  them as its `colorMap` option, a pair too.
 
 ```jsx
 <PivotReport colorMap={{ Failed: "#e3000f", Success: ["#287233", "#4caf50"] }} />

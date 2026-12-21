@@ -37,10 +37,10 @@ Its chart takes the template's colours, the company colour first:
 ![The Corporate template's chart: the monthly revenue lines in the template's navy, orange and green](../assets/screenshots/template-corporate-chart-light.png#only-light)
 ![The Corporate template's chart: the monthly revenue lines in the template's navy, orange and green](../assets/screenshots/template-corporate-chart-dark.png#only-dark)
 
-Minimal follows the theme of the site you read this in. The chart keeps its light card:
+Minimal follows the theme of the site you read this in, its chart too:
 
 ![The Minimal template: the title, the chart on its card and the table, light](../assets/screenshots/template-minimal-light.png#only-light)
-![The Minimal template: the title, the chart on its light card and the table, dark](../assets/screenshots/template-minimal-dark.png#only-dark)
+![The Minimal template: the title, the chart on its card and the table, dark](../assets/screenshots/template-minimal-dark.png#only-dark)
 
 ## Make it yours
 

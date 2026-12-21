@@ -249,28 +249,38 @@ function checkKinds(options) {
     }
 }
 
-/** Resolves light and (for HTML) dark theme tokens from host tokens and optional custom template. */
-async function resolveThemes(template, options, needDark) {
-    const hostTokens = options.tokens ?? {};
-    if (template && options.template !== undefined) {
-        const { templateTheme, templateDarkTheme } = await import("./template-style.js");
-        const kit = { base: BASE_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens };
-        return {
-            theme: templateTheme(template, hostTokens, kit),
-            darkTheme: needDark ? templateDarkTheme(template, hostTokens, options.darkTokens ?? {}, { ...kit, dark: DARK_TOKENS }) : undefined
-        };
+/**
+ * The values the charts and the cells' colours are drawn with: the host's tokens, and over them the
+ * template's own (its CSS is the one place of its design). `dark` is undefined where the page never
+ * shows the report's dark theme. template-style.js is loaded only for a template of the host's: a page
+ * that renders with the default one, as pivotkit-react's Export menu, never loads it.
+ * @param {import("./template.js").Template | null} template
+ * @param {RenderOptions} options
+ * @returns {Promise<{ light: Record<string, string>, dark: Record<string, string> | undefined }>}
+ */
+async function themesOf(template, { template: own, tokens = {}, darkTokens = {} }) {
+    if (template && own !== undefined) {
+        const { templateThemes } = await import("./template-style.js");
+        return templateThemes(template, tokens, darkTokens, { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens });
     }
-    const theme = reportTokens(options.tokens);
-    return { theme, darkTheme: needDark ? reportTokens(options.darkTokens, { ...theme, ...DARK_TOKENS }) : undefined };
+    const light = reportTokens(tokens);
+    return { light, dark: template ? reportTokens(darkTokens, { ...light, ...DARK_TOKENS }) : undefined };
 }
 
-/** Formats `<figure class="pk-report-chart">` holding light and dark charts plus optional cut note. */
-function htmlChartMarkup(lightSvg, darkSvg, note, alt, size, inline) {
-    const embed = (/** @type {string} */ svg, cls = "") =>
-        inline
-            ? cls ? svg.replace(/^<svg\b/, `<svg class="${cls}"`) : svg
-            : `<img alt="${alt}" width="${size?.width}" height="${size?.height}"${cls ? ` class="${cls}"` : ""} src="data:image/svg+xml;base64,${base64(new TextEncoder().encode(svg))}">`;
-    return `<figure class="pk-report-chart">${embed(lightSvg)}${embed(darkSvg, "pk-chart-dark")}${note}</figure>`;
+/**
+ * The chart's card: the light chart and, where the page has a dark theme, the dark one, of which the
+ * stylesheet shows one (report-css.js), so a screen reader reads one text.
+ * @param {{ svg: string, dark?: string, note: string, alt: string, size: { width: number, height: number } | null, inline: boolean }} parts
+ *   note: the cut chart's, as HTML; alt: escaped
+ */
+function chartFigure({ svg, dark, note, alt, size, inline }) {
+    const embed = (/** @type {string} */ chart, /** @type {string} */ name) => {
+        const cls = dark ? ` class="${name}"` : "";
+        return inline
+            ? chart.replace(/^<svg/, `<svg${cls}`)
+            : `<img alt="${alt}" width="${size?.width}" height="${size?.height}"${cls} src="data:image/svg+xml;base64,${base64(new TextEncoder().encode(chart))}">`;
+    };
+    return `<figure class="pk-report-chart">${embed(svg, "pk-chart-light")}${dark ? embed(dark, "pk-chart-dark") : ""}${note}</figure>`;
 }
 
 /**
@@ -325,12 +335,8 @@ export async function render(view, data, options = {}) {
     const summary = { rows: grid.bodyRows.length, columns: grid.columnCount, sourceRows: data2.length, keptRows: result.rows.length, truncated: false };
     const texts = textsFor(grid.locale, options.texts);
     const title = (options.title ?? (read.name || normalized.view.chart.title || texts.untitled)).trim() || texts.untitled;
-    // the light and dark values the chart and the cells' colours are drawn with: the host's tokens,
-    // and over them the template's own (its CSS is the one place of its design; template-style.js)
-    // (template-style.js is loaded only for a template of the host's: a page that renders with the
-    // default one, as pivotkit-react's Export menu, never loads it)
-    const { theme, darkTheme } = await resolveThemes(template, options, format === "html");
-    const chartOf = (palette = theme, colorIndex = 0) =>
+    const { light: theme, dark: darkTheme } = await themesOf(template, options);
+    const chartOf = (palette = theme) =>
         chartSvg(result, {
             echarts: /** @type {any} */ (options.echarts),
             style: tokenStyle(palette),
@@ -341,8 +347,8 @@ export async function render(view, data, options = {}) {
             labels: words,
             limits: options.limits,
             now: options.now,
-            // a pair is light and dark (pivotkit-react's colorMap): light gets [0], dark HTML chart gets [1]
-            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) ? c[colorIndex] : c])) : undefined,
+            // a pair is light and dark (pivotkit-react's colorMap)
+            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) ? c[palette === theme ? 0 : 1] : c])) : undefined,
             maxCategories: REPORT_LIMITS.categories
         });
     const chartCut = (chart) => {
@@ -381,11 +387,11 @@ export async function render(view, data, options = {}) {
         if (wantChart && typeof options.echarts?.init !== "function") {
             issues.push(reportIssue("chartUnavailable", REPORT_TEXTS_EN.chartUnavailable));
         } else if (wantChart) {
-            const chart = chartOf(theme, 0);
-            const darkChart = chartOf(darkTheme, 1);
+            const chart = chartOf();
             chartCut(chart);
             const note = chart.categories < chart.of ? `<figcaption class="pk-report-note">${escapeHtml(fill(texts.chartCut, { shown: number.format(chart.categories), count: number.format(chart.of) }))}</figcaption>` : "";
-            chartHtml = htmlChartMarkup(chart.svg, darkChart.svg, note, escapeHtml(`${texts.chart}: ${title}`), size, options.chartEmbed === "inline");
+            const dark = darkTheme && chartOf(darkTheme).svg;
+            chartHtml = chartFigure({ svg: chart.svg, dark, note, alt: escapeHtml(`${texts.chart}: ${title}`), size, inline: options.chartEmbed === "inline" });
         }
         const filterWords = describeWords(options, grid.locale);
         const described = describeView(normalized.view, data2, { labels: filterWords, locale: grid.locale, ...(limits ? { limits } : {}) });

@@ -82,7 +82,7 @@ text. `data` is one of these:
 | `chartEmbed` | `"image"` | `html`: the chart as a `data:` image, or `"inline"` SVG. |
 | `echarts` | | The ECharts module with its SVG renderer: `svg`, and `html` with a chart. |
 | `size` | `{ width: 800, height: 480 }` | The chart's size in px, 100 to 8,000. |
-| `colorMap` |  | A fixed colour per series or slice name for the chart: a colour, or `[light, dark]` as pivotkit-react's prop takes it (the dark HTML chart takes the dark one; SVG and print take the light one). The view's `chart.colors` win. |
+| `colorMap` |  | A fixed colour per series or slice name for the chart: a colour, or `[light, dark]` as pivotkit-react's prop takes it (the light one on paper and in an SVG, the dark one on a dark screen). The view's `chart.colors` win. |
 | `tableCells` | 200,000 | `html`: the cells of the table at most, a whole number of at least 1 or `Infinity`; a larger table is cut after the last whole row and says so. |
 | `rowCount` | `true` | `html`: `false` leaves the data's row count out of `{{rows}}` and the details. The REST service and the MCP server pass it where the policy withholds the row count (`rows: false`). |
 | `bom` | `true` | `csv`: start with a byte order mark, so Excel reads the file as UTF-8. `false` for a program that reads the first header cell by its name. |
@@ -178,8 +178,8 @@ or ask for dark ([dark mode](print-template.md#dark-mode)). In dark:
 - A colour scale whose view names no colours runs through the dark heat colours. Its middle is
   halfway between them, unless `darkTokens` sets `--pk-scale-mid`.
 - A view's own colours are mixed fainter, so the light text stays readable.
-- The chart, its card and the note under a cut chart take the dark theme's tokens and
-  `darkTokens`, matching the table.
+- The chart is a second image in the file, drawn in the same dark colours as the table. A report
+  that never turns dark leaves it out: its template pins light or has no `{{style}}`.
 
 With the default colours, every text meets WCAG AA in both themes.
 
