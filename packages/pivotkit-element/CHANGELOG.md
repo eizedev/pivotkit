@@ -94,7 +94,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - Bundles pivotkit-core 0.15.0, pivotkit-react 0.17.0 and pivotkit-report 0.11.0.
 - **Breaking:** a text field of month or day names is in calendar order when it is placed on Rows or
-  Columns. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  Columns. See pivotkit-react's changelog ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - **Breaking:** Top N also sorts the items it keeps by its value, largest first, when the field is still in its
   default order. See pivotkit-react's changelog ([#1298](https://github.com/eizedev/pivotkit/issues/1298)).
 - **Breaking:** a chip in Filters names what it keeps ("Year: 2025", "Year: all"). See pivotkit-react's
@@ -207,11 +207,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   is `Control+Z` (`Meta+Z` on a Mac). See pivotkit-react's changelog.
 - **Breaking:** the innermost field in Rows, sorted by a value, shows the sort on its name in the
   header too, with `aria-sort="other"`. See pivotkit-react's changelog
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118), [#1219](https://github.com/eizedev/pivotkit/issues/1219)).
 - **Breaking:** the import keeps the first row as the header when one wide row follows it, in CSV,
   text and workbook files, and reads an empty JSON object as a blank cell. See pivotkit-core's and
   pivotkit-react's changelogs. The new note's texts are part of the import group's budget (above)
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118), [#898](https://github.com/eizedev/pivotkit/issues/898), [#899](https://github.com/eizedev/pivotkit/issues/899)).
 - The loading skeleton on a phone lays out as the report will. See pivotkit-react's
   changelog ([#683](https://github.com/eizedev/pivotkit/issues/683)).
 
@@ -228,9 +228,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - Bundles pivotkit-react 0.14.0.
 - **Breaking:** the help's own questions of the page have the test id `help-own-<id>`, no longer
-  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
+  `help-<id>`. See pivotkit-react's changelog ([upgrading](https://github.com/eizedev/pivotkit/blob/7b34f67e9055d36233bdcc02734954cfad420f7c/docs/getting-started/upgrading.md?plain=1#L118), [#1147](https://github.com/eizedev/pivotkit/issues/1147)).
 - **Breaking:** a `docsUrl` function that returns `undefined` for a built-in question gives it its default link;
-  `null` gives none. See pivotkit-react's changelog ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-13), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
+  `null` gives none. See pivotkit-react's changelog ([upgrading](https://github.com/eizedev/pivotkit/blob/7b34f67e9055d36233bdcc02734954cfad420f7c/docs/getting-started/upgrading.md?plain=1#L118), [#1181](https://github.com/eizedev/pivotkit/issues/1181)).
 - The first load's budget rises from 182.5 to 183.1 KiB gzip, with pivotkit-react's mark for a sort
   by a value on the sorted field's name, the help's Documentation link and settings, and row labels
   that keep their words whole and share the room beside the first value column in a narrow host card
@@ -420,7 +420,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - Bundles pivotkit-core 0.10.0, pivotkit-react 0.10.0 and pivotkit-report 0.6.0.
 - **Breaking:** the theme token `--pk-knob` and the label `settingsShort` are gone, as in
   pivotkit-react. A page that sets either removes it; see
-  [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/).
+  [Upgrading](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114).
 - The README, the package's page on npm, no longer carries a paragraph on what dates say. It said
   nothing about the web component, and the docs describe dates.
 - The first load grows with pivotkit-core's and pivotkit-react's fixes of this release: 182.3 KiB
