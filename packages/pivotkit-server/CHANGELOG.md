@@ -8,6 +8,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
+- A view may hold a `custom` sort without `items`: the field's own order, such as the calendar of month
+  names, forwards or reversed. The view's schema in `docs/openapi.json` allows it. The finding
+  `sortNoItems` is a warning now and reaches a caller only for a `show` or `values` field, since it
+  tells something of the values ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 - The footer of the documentation under `/docs/` in the container image links
   [more projects by eizedev](https://eize.dev/). Without internet access, that one link does not open.
 

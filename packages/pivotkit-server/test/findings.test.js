@@ -92,7 +92,7 @@ test("suggest_view: a summary date field's grouping, and the fields a draft take
 });
 
 /** Findings that tell something of the data's values: only as the policy allows (FIELD_FINDINGS, VIEW_FINDINGS in src/policy.js). */
-const RESTRICTED = ["itemCase", "itemUnknown", "filterEmpty", "noRowsKept", "chartCut", "tableCut"];
+const RESTRICTED = ["itemCase", "itemUnknown", "sortNoItems", "filterEmpty", "noRowsKept", "chartCut", "tableCut"];
 /**
  * Findings every caller gets. A view code the JSON Schema refuses depends on the view alone and is
  * open without a listing here. The codes listed when this test came in are open as they were then;

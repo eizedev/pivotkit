@@ -227,6 +227,8 @@ The server decides findings per field. A finding about a field's items carries t
 
 - An item spelt differently (`itemCase`) is named for a `show` or `values` field. The item meant is
   in `suggestion`, not in `message`.
+- A `custom` sort without `items` on a field without an order of its own (`sortNoItems`) is named for a
+  `show` or `values` field too.
 - An item that is none of a field's values (`itemUnknown`, with the closest one) is named where the
   field's list is complete.
 
