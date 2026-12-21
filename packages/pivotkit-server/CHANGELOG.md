@@ -11,6 +11,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - The footer of the documentation under `/docs/` in the container image links
   [more projects by eizedev](https://eize.dev/). Without internet access, that one link does not open.
 
+### Fixed
+
+- The documentation under `/docs/` in the container image no longer links a playground that the image
+  does not have: the links open the one on pivotkit.eize.dev, with internet access.
+
 ## [0.12.0] - 2026-12-19
 
 ### Added

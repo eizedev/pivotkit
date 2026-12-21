@@ -5,7 +5,8 @@
 // so a page that loads a script, a font or an image from elsewhere, such as a theme feature fetched
 // from a CDN, fails here and not only offline at an operator's. It reads every page llms.txt lists
 // for a tag that would load from another origin, and checks that the pages name no address of their
-// own and that every link of llms.txt is relative.
+// own, that every link of llms.txt is relative, and that every relative link of the pages' Markdown
+// copies and of llms-full.txt leads to a file the image has.
 //
 //   node docker/docs-check.mjs http://pivotkit:3333
 /* global document */
@@ -82,6 +83,30 @@ try {
             if (!answer.ok || elsewhere.length > 0 || /<link\s[^>]*rel="canonical"/i.test(html)) {
                 failures.push(`${url.pathname}: ${answer.status}${elsewhere.length > 0 ? `, loads from another origin: ${elsewhere[0][0].slice(0, 200)}` : ""}${/rel="canonical"/i.test(html) ? ", a canonical link" : ""}`);
             }
+        }
+    }
+
+    // the Markdown copies link each other as <file>, relative (docker/Dockerfile rewrites them)
+    const targets = new Map();
+    for (const source of [...links, "llms-full.txt"]) {
+        const url = new URL(source, llms.url);
+        const answer = await fetch(url);
+        const text = answer.ok ? await answer.text() : "";
+        if (!answer.ok) {
+            failures.push(`${url.pathname}: ${answer.status}`);
+        }
+        for (const [, link] of text.matchAll(/\]\(<([^>]*)>\)/g)) {
+            if (!/^[a-z]+:/i.test(link)) {
+                const target = new URL(link, url);
+                target.hash = "";
+                targets.set(target.href, `${url.pathname} links ${link}`);
+            }
+        }
+    }
+    for (const [target, where] of targets) {
+        const answer = await fetch(target, { method: "HEAD" });
+        if (!answer.ok) {
+            failures.push(`${where}: ${answer.status}`);
         }
     }
 
