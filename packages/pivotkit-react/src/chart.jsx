@@ -48,7 +48,7 @@ export const loadECharts = echarts.load;
  *   onPoint: (point: { rowPath: any[], colPath: any[], valueIndex: number, value: unknown, slice?: boolean, direct?: boolean, anchor?: HTMLElement | null,
  *     home?: HTMLElement | null, rowLabel?: string, colLabel?: string }) => void,
  *   onLines?: (checks: { average: boolean, trend: boolean, target: boolean, extremes: boolean, notes: string[], format?: string } | null) => void,
- *   onLegend?: (change: { name: string, shown: boolean }) => void,
+ *   onLegend?: (change: { name: string, shown: boolean, hidden: string[] }) => void,
  *   onStatus?: (status: "loading" | "failed" | null) => void,
  *   valueNames: string[], chartOptions?: Record<string, unknown> | null, colorMap?: unknown,
  *   plan?: { name: string, chart: { type: string, stacked: boolean, horizontal: boolean } }, menuOpen?: boolean }} props
@@ -58,7 +58,7 @@ export const loadECharts = echarts.load;
  *   `plan`: what to draw (chart-types.js chartPlan), the view's type resolved when it is "auto";
  *   `onLines`: which reference lines the drawn chart can draw (pivotkit-core's referenceLineChecks,
  *   with the first series' format), null when none is drawn;
- *   `onLegend`: a legend entry was clicked, and is shown or hidden now;
+ *   `onLegend`: a legend entry was clicked, and is shown or hidden now; `hidden`: the entries hidden before, by the names drawn;
  *   `onStatus`: ECharts is loading, or failed to load (Try again shows); null once it is loaded and when the chart goes;
  *   `menuOpen`: a point's menu is open: no tooltip shows, it would cover the menu
  */
@@ -81,7 +81,7 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
     // a click's menu, waiting for a second click (chart-draw.js DOUBLE_WAIT)
     const waiting = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
     const anchor = useRef(/** @type {HTMLSpanElement | null} */ (null));
-    const latest = useRef({ series, onPoint, onInstance, onLines, onLegend, onStatus, type, menuOpen });
+    const latest = useRef({ result, series, onPoint, onInstance, onLines, onLegend, onStatus, type, menuOpen });
     // the legend and the zoom slider between draws (chart-legend.js); a new window size draws again
     const keeper = useRef(/** @type {any} */ (null));
     // the tokens a draw read: changed without a theme switch, they draw again (chart-tokens.js)
@@ -104,7 +104,7 @@ export function PivotChart({ result, series, labels, locale, themeName, root, on
     // so the click itself does not say
     const touched = useRef(false);
     useEffect(() => {
-        latest.current = { series, onPoint, onInstance, onLines, onLegend, onStatus, type, menuOpen };
+        latest.current = { result, series, onPoint, onInstance, onLines, onLegend, onStatus, type, menuOpen };
     });
 
     // whether ECharts is loading or failed, so Export says why the chart's images are off

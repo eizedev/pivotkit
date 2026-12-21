@@ -110,6 +110,12 @@ test("a custom sort without items on a field without an order goes by label; onl
     assert.deepEqual(normalize(view, data).issues, []);
     const { valid, warnings } = validate(view, data);
     assert.deepEqual([valid, warnings.map((i) => [i.path, i.code, i.params.field])], [true, [["sort[0]", "sortNoItems", "Month"]]]);
+    // a grouping has an order of its own, so there is nothing to say
+    const dated = encode([{ Day: "2026-01-05" }, { Day: "2026-03-05" }]);
+    for (const by of ["month", "weekday"]) {
+        const grouped = { version: 2, rows: ["Part"], derived: [{ name: "Part", field: "Day", by }], sort: [{ field: "Part", by: "custom", order: "desc" }] };
+        assert.deepEqual(validate(grouped, dated), { valid: true, errors: [], warnings: [] }, by);
+    }
     // a schema without the data cannot tell
     assert.deepEqual(validate(view, [{ name: "Month", type: "string" }]).warnings, []);
 });

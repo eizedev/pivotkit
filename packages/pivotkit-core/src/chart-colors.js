@@ -30,20 +30,21 @@ function plainColor(color) {
  * @param {unknown} hostMap  the host's colorMap: `{ [name]: color }`; a colour that is not PLAIN_COLOR
  *   is left out
  * @param {readonly string[] | undefined} palette  the theme's colours
+ * @param {(stored: string) => string} [shown]  the name shown for a stored one (chart-names.js)
  * @returns {(name: unknown, place: number) => string | null}
  */
-export function colorLookup(viewColors, hostMap, palette) {
+export function colorLookup(viewColors, hostMap, palette, shown = (n) => n) {
     const colors = new Map();
     if (hostMap !== null && typeof hostMap === "object" && !Array.isArray(hostMap)) {
         for (const name of Object.keys(hostMap)) {
             const color = /** @type {Record<string, unknown>} */ (hostMap)[name];
             if (typeof color === "string" && plainColor(color.trim())) {
-                colors.set(name.toLowerCase(), color.trim());
+                colors.set(shown(name).toLowerCase(), color.trim());
             }
         }
     }
     for (const { name, color } of Array.isArray(viewColors) ? viewColors : []) {
-        colors.set(name.toLowerCase(), color);
+        colors.set(shown(name).toLowerCase(), color);
     }
     const fallback = (/** @type {number} */ place) => (palette?.length ? palette[place % palette.length] : null);
     return (name, place) => (colors.size ? (colors.get(String(name).toLowerCase()) ?? fallback(place)) : null);

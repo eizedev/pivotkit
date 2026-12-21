@@ -6,8 +6,8 @@
  * pivotkit-react: what it needs of it (chart-types.js) comes as arguments.
  */
 
-import { chartThemeFrom } from "pivotkit-core";
-import { toEChartsOption } from "pivotkit-core/chart";
+import { chartThemeFrom, listSeparator } from "pivotkit-core";
+import { toEChartsOption, withShownNames } from "pivotkit-core/chart";
 import { color, init } from "echarts/core";
 import { cleanChartOptions } from "./chart-options.js";
 import { colorMapFor } from "./chart-colors.js";
@@ -90,7 +90,7 @@ function pointOf(p, s) {
 
 /**
  * @typedef {object} ChartRefs  chart.jsx's refs the instance's events read and write
- * @property {{ current: { series: any, onPoint: (point: any) => void, onInstance: (chart: any) => void, onLegend?: (change: { name: string, shown: boolean }) => void, menuOpen: boolean } }} latest  the latest props
+ * @property {{ current: { result: any, series: any, onPoint: (point: any) => void, onInstance: (chart: any) => void, onLegend?: (change: { name: string, shown: boolean, hidden: string[] }) => void, menuOpen: boolean } }} latest  the latest props
  * @property {{ current: { seriesIndex: number, dataIndex: number } | null }} hover  the bar, segment or line point under the pointer
  * @property {{ current: { element: string, at: number } | null }} tapped  the element a tap showed the tooltip of, and when
  * @property {{ current: boolean }} touched  whether the last press on the chart was a finger's
@@ -162,7 +162,12 @@ export function startChart(el, refs, on) {
             waiting.current = setTimeout(open, DOUBLE_WAIT);
         }
     });
-    const keeper = chartKeeper(instance, { categories: () => latest.current.series?.categories, onLegend: (/** @type {any} */ change) => latest.current.onLegend?.(change), redraw: on.redraw, onWindow: (/** @type {any} */ control) => on.onWindow(control ? { ...control, props: zoomKeyProps } : null) });
+    // the view's hidden entries under the names drawn: an older view's "1.5" is a German chart's "1,5"
+    const hiddenNow = () => {
+        const { result, series } = latest.current;
+        return series ? withShownNames(result.view.chart, series).hidden : result.view.chart.hidden;
+    };
+    const keeper = chartKeeper(instance, { categories: () => latest.current.series?.categories, onLegend: (/** @type {any} */ change) => latest.current.onLegend?.({ ...change, hidden: hiddenNow() }), redraw: on.redraw, onWindow: (/** @type {any} */ control) => on.onWindow(control ? { ...control, props: zoomKeyProps } : null) });
     followPointer(instance, hover, () => latest.current.menuOpen);
     instance.on("globalout", () => {
         hover.current = null;
@@ -239,9 +244,9 @@ export function drawChart(instance, root, chart, refs) {
     // the reference lines (chart-tooltip.js chartLines): the tooltip names them, the text
     // alternative says them, and the Display menu learns which ones the drawn chart can draw
     const lines = series ? chartLines(result, { series, chart: drawAs, labels, locale }) : null;
-    const tooltip = { mode: result.view.chart.tooltip, share: result.view.chart.tooltipShare, hover: refs.hover, totalLabel: labels.chartTotal, moreLabel: labels.chartMore, moreInTotalLabel: labels.chartMoreInTotal, values, lines: lines?.lines ?? [] };
+    const tooltip = { mode: result.view.chart.tooltip, share: result.view.chart.tooltipShare, hover: refs.hover, totalLabel: labels.chartTotal, moreLabel: labels.chartMore, moreInTotalLabel: labels.chartMoreInTotal, values, lines: lines?.lines ?? [], nameSeparator: listSeparator([...result.rowColumns, ...result.colColumns].some((c) => c.type === "number" && !c.labeler), locale) };
     const doc = root.ownerDocument;
-    const shown = series ? shownOf(series, option, result.view.chart.hidden, chart.itemType) : null;
+    const shown = series ? shownOf(series, option, withShownNames(result.view.chart, series).hidden, chart.itemType) : null;
     // the host's chartOptions win over the view's display settings and the report's own styles:
     // plain JSON only; what is dropped is a developer's mistake, said in the console
     const clean = chartOptions ? cleanChartOptions(chartOptions) : null;

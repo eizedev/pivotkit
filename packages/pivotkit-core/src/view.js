@@ -924,10 +924,12 @@ function context(schema, limits, add, strict) {
         },
         /**
          * validate() only: a sort in the field's own order while the data gives the field none. The sort
-         * stays in the view, as data with more months may bring the order back.
+         * stays in the view, as data with more months may bring the order back. A grouping is no column
+         * of the data and always has an order: the calendar's, or its numbers'.
          */
         ownOrderHint: (field, path) => {
-            if (strict && hasItems && !data.column(field)?.order) {
+            const column = strict && hasItems ? data.column(field) : null;
+            if (column && !column.order) {
                 ctx.warn(path, `"${field}" has no order of its own in the data and the sort lists no items: it sorts by label`, "sortNoItems", { field });
             }
         },

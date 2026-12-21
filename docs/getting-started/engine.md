@@ -140,11 +140,10 @@ date format differ passes a second one, `collationLocale`, to `computePivot` and
 const result = computePivot(data, view, { locale: "en-GB", collationLocale: "de-DE" });
 ```
 
-- `collationLocale` orders text, and text filters on a label (`on: "label"`) read the label in it. A
-  rule on a month's name then looks for "Mai", while the table shows "May".
+- `collationLocale` orders text and does nothing else. A text filter on a label (`on: "label"`) reads
+  the label the table shows, here "May".
 - Without it, `locale` does both.
-- A view's own `formatting.locale` wins over both options. Label filters decide which rows count, so
-  such a view gives the same numbers in every host.
+- A view's own `formatting.locale` wins over both options, so such a view reads the same in every host.
 - One the runtime does not know gives way to `locale`, with the warning `unknownLocale`.
 
 `result.collationLocale` is the one used.

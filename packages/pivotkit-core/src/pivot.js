@@ -22,7 +22,7 @@ import { DEFAULT_LABELS, labelOf, ranksOf } from "./labels.js";
 import { KEEPS_VALUES_WEIGHT, resolveLimits } from "./limits.js";
 import { SHOW_AS } from "./show-as.js";
 import { buildTree, groupBy } from "./tree.js";
-import { resolveCollation, resolveLocale, optionsOf, shown, unknownOptionLocale } from "./util.js";
+import { listSeparator, resolveCollation, resolveLocale, optionsOf, shown, unknownOptionLocale } from "./util.js";
 import { issueOf, normalize } from "./view.js";
 
 /** @typedef {import("./tree.js").PivotNode} PivotNode */
@@ -30,7 +30,7 @@ import { issueOf, normalize } from "./view.js";
 /**
  * @typedef {object} PivotContext  what the steps of one computePivot() call share
  * @property {import("./view.js").View} view
- * @property {string} collationLocale  the labels a text filter reads
+ * @property {string} locale  the labels a text filter reads: those the table shows
  * @property {number} today  wall-clock ms of `options.now` in the data's time zone (relative date ranges)
  * @property {(name: string | null) => import("./encode.js").Column | null} columnOf
  * @property {typeof groupBy} groupBy
@@ -42,7 +42,7 @@ import { issueOf, normalize } from "./view.js";
  * @property {import("./view.js").View} view       the normalized view
  * @property {import("./view.js").Issue[]} issues  what normalize() dropped, and a time zone mismatch
  * @property {string} locale                        resolved: view, then options, then "en-US"
- * @property {string} collationLocale               text order and label filters: view, then options.collationLocale, then `locale`
+ * @property {string} collationLocale               text order: view, then options.collationLocale, then `locale`
  * @property {string} timeZone                      the data's time zone
  * @property {import("./encode.js").Encoded} encoded
  * @property {Int32Array} rows                      source row indices left after all filters
@@ -89,7 +89,7 @@ function columnResolver(encoded, view) {
 /** A kernel of an aggregator over a column for `cells` cells. */
 function kernelFor(encoded, ref, column, cells, { locale, collationLocale }) {
     const ranks = column ? ranksOf(column, collationLocale, encoded.cache) : null;
-    return aggregatorOf(ref.agg).create(column, cells, ranks, (code) => labelOf(column, column.dict[code], locale));
+    return aggregatorOf(ref.agg).create(column, cells, ranks, (code) => labelOf(column, column.dict[code], locale), listSeparator(column?.type === "number" && !column.labeler, locale));
 }
 
 /**
@@ -292,8 +292,8 @@ function displayOf(view, rowRoot, colRoot, value) {
  * @param {unknown} viewInput  a view; normalized here, so it may come straight from a user
  * @param {{ locale?: string, collationLocale?: string, now?: Date | number | string, limits?: Partial<import("./limits.js").Limits>, strict?: boolean }} [options]  locale: used
  *   when the view names none (natural sort, label filters, labels); default "en-US". collationLocale:
- *   the locale of the natural sort and the label filters alone, when the view names none; default
- *   `locale`, which then only writes the labels (#1480). now: today for
+ *   the locale of the natural sort alone, when the view names none; default `locale` (#1480).
+ *   now: today for
  *   relative date ranges ("the last 5 years"), a Date, epoch ms or an ISO string read in the data's
  *   time zone; default the current time (an invalid one throws INVALID_OPTION). limits: the view
  *   limits for normalize(), `work` for the cell updates (computed before the trees are built),
@@ -333,7 +333,7 @@ export function computePivot(data, viewInput, options) {
     /** @type {PivotContext} */
     const ctx = {
         view,
-        collationLocale,
+        locale,
         today: todayOf(options.now, data.timeZone),
         columnOf,
         groupBy,

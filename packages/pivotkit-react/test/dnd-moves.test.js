@@ -2,7 +2,8 @@
 // keys move it, how a zone makes room, where a drop goes, and what a screen reader hears.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { announcementsOf, collisionRank, nextTarget, shiftsOf, targetOf } from "../src/dnd-moves.js";
+import { collisionRank } from "../src/dnd-collision.js";
+import { announcementsOf, nextTarget, shiftsOf, targetOf } from "../src/dnd-moves.js";
 import { LABELS } from "../src/labels.js";
 
 const en = LABELS.en;

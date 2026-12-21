@@ -14,6 +14,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   host's order (`fieldDefaults.order`) in its own direction
   ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 
+### Changed
+
+- In a language with a decimal comma, `; ` stands between numbers in the text of a filter's chip, the
+  tooltip of a heatmap and the menu at a point of the chart: `1; 1,5`
+  ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+
 ### Fixed
 
 - In the Views menu, Delete and Publish of a saved view whose sheet is shown under its name, and the
