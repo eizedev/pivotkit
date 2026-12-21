@@ -11,7 +11,7 @@ Numbers, dates, sorting and the labels the engine writes ("Grand Total") follow 
 picks it in this order:
 
 1. the view's `formatting.locale`,
-2. the `locale` option or prop (`locale="de-DE"` on the report),
+2. the `locale` option or prop (`locale="de-DE"` on the report; a host can order text in [another](../getting-started/engine.md#collation-locale)),
 3. `"en-US"`.
 
 pivotkit never uses the machine's or browser's locale, so a report looks the same for everyone who

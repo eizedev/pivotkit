@@ -580,7 +580,7 @@ function keepBlank(column, f) {
     return keep;
 }
 
-/** `text`: each item's text (its value, or its label in the report's locale) against the filter's. */
+/** `text`: each item's text (its value, or its label in the locale of the text order) against the filter's. */
 function matchTexts(column, f, locale) {
     const value = foldText(f.value, f.match);
     const matched = new Uint8Array(column.dict.length + 1);
@@ -788,7 +788,7 @@ function filterRows(rows, keep) {
  * @returns {Int32Array}
  */
 export function applyFilters(ctx, rows, kept) {
-    const { view, columnOf, locale, today } = ctx;
+    const { view, columnOf, collationLocale, today } = ctx;
     // a filter on a grouping's source (relative ranges): the date column the grouping is made of
     const sourceOf = (name) => view.derived.find((d) => d.name.toLowerCase() === name.toLowerCase())?.field ?? name;
     view.filters.forEach((f, i) => {
@@ -797,7 +797,7 @@ export function applyFilters(ctx, rows, kept) {
         if (def.stage !== "items" || !column) {
             return;
         }
-        const allowed = def.allowed(column, f, locale, today, view.formatting.weekStart);
+        const allowed = def.allowed(column, f, collationLocale, today, view.formatting.weekStart);
         const codes = column.codes;
         rows = filterRows(rows, (r) => allowed[codes[r] + 1] === 1);
         if (kept) {

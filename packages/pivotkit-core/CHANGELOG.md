@@ -6,6 +6,14 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- `computePivot` and `fieldItems` take `collationLocale`: the locale that orders text and that a text
+  filter with `on: "label"` reads, beside `locale` for the numbers, dates and month names. Without it
+  `locale` does both, as before. A view's own `formatting.locale` wins over both. The pivot result
+  names the one used as `collationLocale`
+  ([#1480](https://github.com/eizedev/pivotkit/issues/1480)).
+
 ### Changed
 
 - **Breaking:** a number item in a heading, a filter list, the chart and a list of distinct values has

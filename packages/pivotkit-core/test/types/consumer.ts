@@ -12,7 +12,7 @@ import { readViewLink } from "pivotkit-core/link";
 
 const data = encode([{ Region: "North", Units: 3 }], { timeZone: "UTC", inferNumbers: true });
 const { view, issues }: { view: View; issues: Array<{ path: string; message: string }> } = normalize({ rows: ["Region"] }, data);
-const result: PivotResult = computePivot(data, view, { locale: "de-DE", limits: { cells: 1000 } });
+const result: PivotResult = computePivot(data, view, { locale: "de-DE", collationLocale: "sv-SE", limits: { cells: 1000 } });
 const grid: Grid = toGrid(result, { labels: { grandTotal: "Summe" } });
 const bytes: Uint8Array = toXlsx(grid, { sheetName: "Pivot" });
 const csv: string = toCsv(grid, { separator: ";" });

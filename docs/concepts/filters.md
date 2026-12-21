@@ -34,7 +34,7 @@ A view's `filters` are a list. Every filter names a field and a `type`. All filt
 | --- | --- | --- |
 | `in` | Keep the listed `items` (with `not: true`, drop them). A blank is no item: `blanks` decides it. | any |
 | `blank` | Keep the blank items (with `not: true`, every other). | any |
-| `text` | Compare an item's text: `op` `equals`, `contains`, `beginsWith`, `endsWith`; `value` the text; `on` `"value"` (a text field's own value, the default) or `"label"` (the label the table shows, for any field); `match` how text is folded ([Text matching](#text-matching)). | text; any with `on: "label"` |
+| `text` | Compare an item's text: `op` `equals`, `contains`, `beginsWith`, `endsWith`; `value` the text; `on` `"value"` (a text field's own value, the default) or `"label"` (the label the table shows, for any field, unless the host sets a [`collationLocale`](../getting-started/engine.md#collation-locale)); `match` how text is folded ([Text matching](#text-matching)). | text; any with `on: "label"` |
 | `compare` | The item itself compared with `value`: a number, a date or a grouping's key. `op` `=`, `>`, `>=`, `<`, `<=`, `between` (with `value2`). | number, date |
 | `relative` | The dates of a range that moves with today: `direction` `last`, `next`, `this` or `before`, `count` and `unit` `hour` to `year`, by whole units or rolling, counted from today or from an `anchor` ([Relative date ranges](#relative-date-ranges)). | date, a grouping of a date |
 | `value` | A condition on an aggregated value. `op` as `compare`'s. | any |
@@ -203,7 +203,7 @@ with the value at the cut.
 
 Each field on rows or columns has its own sort:
 
-- `by: "label"` sorts by the item's label. Text sorts in natural order for the locale ("Item 2" before
+- `by: "label"` sorts by the item's label. Text sorts in natural order for the [locale](limits.md#locale) ("Item 2" before
   "Item 10"). Numbers and dates sort by value. This is the default, except for
   [month and day names](#calendar-order). Blank sorts last.
 - `by: "value"` sorts by an aggregated value. `value` names which one. The default is the view's

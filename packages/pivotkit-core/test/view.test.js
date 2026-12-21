@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePivot, emptyView, encode, migrate, normalize, toGrid, validate, VIEW_ISSUE_CODES, VIEW_VERSION } from "../src/index.js";
+import { computePivot, emptyView, encode, fieldItems, migrate, normalize, toGrid, validate, VIEW_ISSUE_CODES, VIEW_VERSION } from "../src/index.js";
 import { SALES, random } from "./fixtures.js";
 import { ISSUE_CASES, issuesOf } from "./issue-cases.js";
 import { VIEW_ISSUES, runMigrations } from "../src/view.js";
@@ -216,6 +216,41 @@ test("one locale precedence: the view, then the options, then en-US", () => {
     assert.equal(text({ ...decimal, formatting: { locale: "en-GB" } }, { locale: "de-DE" }, { locale: "de-DE" }), "15.88");
     assert.equal(toGrid(computePivot(data, { ...decimal, formatting: { locale: "en-GB" } }), { locale: "de-DE" }).locale, "en-GB");
     assert.equal(toGrid(computePivot(data, decimal)).locale, "en-US");
+});
+
+test("collationLocale orders text and reads label filters, locale writes the labels (#1480)", () => {
+    const sagas = encode([
+        { Name: "Zeta", Day: "2026-03-01" },
+        { Name: "Ägir", Day: "2026-05-01" },
+        { Name: "Apa", Day: "2026-10-01" }
+    ]);
+    const view = { rows: ["Name"], values: [{ field: "Name", agg: "first" }] };
+    const names = (options, own = {}) => computePivot(sagas, { ...view, ...own }, options).rowRoot.children.map((n) => n.key);
+    // Swedish sorts Ä after Z, German beside A
+    assert.deepEqual(names({ locale: "de-DE" }), ["Ägir", "Apa", "Zeta"]);
+    assert.deepEqual(names({ locale: "de-DE", collationLocale: "sv-SE" }), ["Apa", "Zeta", "Ägir"]);
+    // the view's own locale wins over both
+    assert.deepEqual(names({ locale: "en-US", collationLocale: "sv-SE" }, { formatting: { locale: "de-DE" } }), ["Ägir", "Apa", "Zeta"]);
+    const swedish = computePivot(sagas, view, { locale: "de-DE", collationLocale: "sv-SE" });
+    assert.deepEqual([swedish.locale, swedish.collationLocale], ["de-DE", "sv-SE"]);
+    assert.equal(swedish.value(swedish.rowRoot, swedish.colRoot, 0), "Apa");
+    assert.equal(computePivot(sagas, view, { locale: "de-DE" }).collationLocale, "de-DE");
+    assert.deepEqual(fieldItems(sagas, "Name", { locale: "de-DE", collationLocale: "sv-SE" }).items.map((i) => i.value), ["Apa", "Zeta", "Ägir"]);
+
+    // the months are written in English, a rule on their names is read in German
+    const months = { version: 2, rows: ["Month"], derived: [{ name: "Month", field: "Day", by: "month" }], filters: [{ field: "Month", type: "text", on: "label", op: "equals", value: "Mai" }] };
+    const options = { locale: "en-US", collationLocale: "de-DE" };
+    const result = computePivot(sagas, months, options);
+    assert.deepEqual(result.rowRoot.children.map((n) => result.label("rows", n)), ["May"]);
+    assert.deepEqual(fieldItems(sagas, "Month", { view: months, ...options }).items.map((i) => [i.label, i.kept]), [["Mar", false], ["May", true], ["Oct", false]]);
+});
+
+test("a collationLocale the runtime does not know is a warning and gives way to locale; no tag at all throws (#1480)", () => {
+    const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
+    const result = computePivot(data, view, { locale: "de-DE", collationLocale: "xx-XX" });
+    assert.equal(result.collationLocale, "de-DE");
+    assert.deepEqual(result.issues.map((i) => [i.code, i.path, i.severity]), [["unknownLocale", "collationLocale", "warning"]]);
+    assert.throws(() => computePivot(data, view, { collationLocale: "not a locale!" }), { code: "INVALID_OPTION", message: /options\.collationLocale/ });
 });
 
 test("fuzz: normalize never throws, its output is valid and normalizes to itself", () => {

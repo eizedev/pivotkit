@@ -10,7 +10,7 @@ import { expect } from "./errors.js";
 import { keptByRules, todayOf } from "./filters.js";
 import { DEFAULT_LABELS, labelOf, ranksOf } from "./labels.js";
 import { resolveLimits } from "./limits.js";
-import { optionsOf, resolveLocale } from "./util.js";
+import { optionsOf, resolveCollation, resolveLocale } from "./util.js";
 import { normalize } from "./view.js";
 
 /**
@@ -34,6 +34,8 @@ import { normalize } from "./view.js";
  * @param {object} [options]
  * @param {unknown} [options.view]  the view whose derived fields and locale apply
  * @param {string} [options.locale]  used when the view names none; default "en-US"
+ * @param {string} [options.collationLocale]  the locale of the order and of rules on the label, as
+ *   computePivot()'s; default `locale`
  * @param {Partial<import("./labels.js").Labels>} [options.labels]  texts for blank, true and false
  * @param {Partial<import("./limits.js").Limits>} [options.limits]
  * @param {Date | number | string} [options.now]  today for a relative date range, as computePivot()'s
@@ -46,6 +48,7 @@ export function fieldItems(data, field, options) {
     const limits = resolveLimits(options);
     const { view } = normalize(options.view ?? {}, data, { limits: options.limits });
     const locale = resolveLocale(view.formatting.locale, options.locale);
+    const collation = resolveCollation(view.formatting.locale, options);
     const labels = { ...DEFAULT_LABELS, ...(options.labels || {}) };
     if (typeof field !== "string") {
         return null;
@@ -60,8 +63,8 @@ export function fieldItems(data, field, options) {
     for (let i = 0; i < column.codes.length; i++) {
         counts[column.codes[i] + 1]++;
     }
-    const ranks = ranksOf(column, locale, data.cache);
-    const kept = keptByRules(view, column.name, column, spec ? data.column(spec.field) ?? column : column, locale, () => todayOf(options.now, data.timeZone));
+    const ranks = ranksOf(column, collation, data.cache);
+    const kept = keptByRules(view, column.name, column, spec ? data.column(spec.field) ?? column : column, collation, () => todayOf(options.now, data.timeZone));
     const keeps = (code) => !kept || kept[code + 1] === 1;
     const codes = [];
     for (let code = 0; code < column.dict.length; code++) {

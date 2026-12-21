@@ -193,9 +193,10 @@ export function unknownOptionLocale(optionLocale) {
  * @param {string | null | undefined} viewLocale  view.formatting.locale (already normalized)
  * @param {unknown} optionLocale  options.locale; a text that is no locale tag is a programmer error,
  *   a tag the runtime has no data for ("xx-XX") takes "en-US" (unknownOptionLocale)
+ * @param {string} [name]  the option's name, for the error
  * @returns {string}
  */
-export function resolveLocale(viewLocale, optionLocale) {
+export function resolveLocale(viewLocale, optionLocale, name = "locale") {
     if (viewLocale) {
         return viewLocale;
     }
@@ -207,9 +208,23 @@ export function resolveLocale(viewLocale, optionLocale) {
     }
     const canonical = canonicalLocale(optionLocale);
     if (!canonical) {
-        throw new PivotkitError("INVALID_OPTION", `options.locale ${JSON.stringify(optionLocale)} is not a locale`);
+        throw new PivotkitError("INVALID_OPTION", `options.${name} ${JSON.stringify(optionLocale)} is not a locale`);
     }
     return canonical;
+}
+
+/**
+ * The locale that orders text and that label filters read (#1480): the view's locale, then
+ * options.collationLocale, then what resolveLocale takes. The view's wins as it does for `locale`: a
+ * label filter decides which rows count, so a view that names its locale gives the same numbers in
+ * every host.
+ * @param {string | null | undefined} viewLocale
+ * @param {{ locale?: unknown, collationLocale?: unknown }} options
+ * @returns {string}
+ */
+export function resolveCollation(viewLocale, { locale, collationLocale }) {
+    const own = collationLocale !== undefined && collationLocale !== null && !unknownOptionLocale(collationLocale);
+    return own ? resolveLocale(viewLocale, collationLocale, "collationLocale") : resolveLocale(viewLocale, locale);
 }
 
 // The one list of characters a text from outside loses (file names and values, view files,

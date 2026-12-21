@@ -103,8 +103,8 @@ Each item's `kept` says whether the field's own rules on items keep it:
 - The field's picks and the conditions on totals do not count.
 
 Returns `{ field, type, items: { value, label, count, kept }[], truncated }`, or `null` for an
-unknown field. Options: `view`, `locale`, `labels`, `limits` and `now`. `now` is today for a
-relative range, as in `computePivot`.
+unknown field. Options: `view`, `locale`, `collationLocale`, `labels`, `limits` and `now`, as in
+`computePivot`.
 
 ### `suggestDateUnit(data, field)`
 
@@ -249,7 +249,7 @@ numbers ([engine](../getting-started/engine.md#check-issues)), or pass `strict: 
 
 - `strict`: a view with an error issue throws `INVALID_VIEW` instead of giving numbers.
   `error.details.issues` holds the error issues. Warnings do not throw. The default is `false`.
-- `locale`.
+- `locale`, and `collationLocale` for [text order and label filters alone](../getting-started/engine.md#collation-locale).
 - `limits`. It computes `work` before the aggregation starts. It counts `groups` and `pivotCells`
   while the key trees and the cells grow. Over one of them, it throws `LIMIT_EXCEEDED`.
 - `now`: today for relative date ranges ("the last 5 years",
@@ -264,7 +264,7 @@ The `PivotResult` has, among others:
 | --- | --- |
 | `view` | The normalized view. |
 | `issues` | What `normalize` dropped, and a time zone that differs from the data's (`code: "timeZoneMismatch"`). |
-| `locale`, `timeZone` | The resolved locale and the data's time zone. |
+| `locale`, `collationLocale`, `timeZone` | The resolved locales and the data's time zone. |
 | `rows` | The source row indices left after all filters. |
 | `filters` | Per filter of the view, in its order: `{ field, type, kept }`, the source rows left after it. Filters apply in turn: item filters in the view's order, then value filters from the outer level in. So `kept` says what each one took away from the rows before it. It is `null` for a filter whose field is not in the data. |
 | `rowRoot`, `colRoot`, `rowNodes`, `colNodes` | The key trees and their nodes. |
