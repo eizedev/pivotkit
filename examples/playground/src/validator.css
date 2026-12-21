@@ -9,6 +9,8 @@
     --vf-accent-text: #ffffff;
     --vf-ok: #15803d;
     --vf-bad: #b91c1c;
+    /* the note, the text field and code: never below 14 px, as in the report (--pk-small) */
+    --vf-small: max(14px, 0.875rem);
 }
 
 /* the system's dark, or the documentation site's switch: validator-theme.js sets data-theme */
@@ -55,7 +57,7 @@ textarea {
     border-radius: 6px;
     background: transparent;
     color: inherit;
-    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font: var(--vf-small)/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .vf-actions {
@@ -106,7 +108,7 @@ textarea:focus-visible {
 
 .vf-note {
     color: var(--vf-muted);
-    font-size: 14px;
+    font-size: var(--vf-small);
 }
 
 .vf-out h2 {
@@ -120,7 +122,7 @@ textarea:focus-visible {
 }
 
 .vf-out code {
-    font-size: 13px;
+    font-size: var(--vf-small);
     overflow-wrap: anywhere;
 }
 

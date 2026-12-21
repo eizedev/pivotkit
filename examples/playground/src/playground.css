@@ -6,6 +6,8 @@
     --pg-muted: #5a6270;
     --pg-line: #d7dce3;
     --pg-card: #ffffff;
+    /* secondary text (the intro, labels, credit, footer): never below 14 px, as in the report (--pk-small) */
+    --pg-small: max(14px, 0.875rem);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -79,7 +81,7 @@ body {
 .pg-title p {
     margin: 0;
     color: var(--pg-muted);
-    font-size: 0.9rem;
+    font-size: var(--pg-small);
 }
 
 .pg-title a {
@@ -91,10 +93,9 @@ body {
 .pg-credit {
     display: block;
     max-width: 90ch;
-    font-size: 0.8rem;
+    font-size: var(--pg-small);
     line-height: 1.35;
 }
-
 
 .pg-controls {
     display: flex;
@@ -110,7 +111,7 @@ body {
     flex-direction: column;
     gap: 3px;
     color: var(--pg-muted);
-    font-size: 0.8rem;
+    font-size: var(--pg-small);
     font-weight: 600;
 }
 
@@ -143,7 +144,7 @@ body {
     justify-content: space-between;
     gap: 4px 16px;
     color: var(--pg-muted);
-    font-size: 0.8rem;
+    font-size: var(--pg-small);
     font-variant-numeric: tabular-nums;
 }
 
