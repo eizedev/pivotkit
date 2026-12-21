@@ -14,8 +14,6 @@ const TICKETS = fileOf("tickets.csv", "text/csv", "Team,Hours\nClient,2\nServer,
 const QUARTERS = fileOf("quarters.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", SHEET_BOOKS.quarters());
 const CELLS = "Region\tUmsatz\nNord\t1\nSüd\t2\n";
 
-/** What the bar says: its title and the hint under it. */
-const saying = (title, texts = en) => new RegExp(`^${[title, texts.loadedHint].map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*")}`);
 const bar = (page) => page.getByTestId("load-bar");
 const report = (page) => page.locator(".pk-root");
 const search = (page) => page.getByTestId("field-search");
@@ -33,8 +31,9 @@ test("an empty report: the bar names the file, its rows and columns, outlasts a 
     await expect(page.getByTestId("empty-state")).toBeVisible();
     await load(page, TICKETS);
     const title = "tickets.csv loaded: 2 rows, 2 columns";
-    await expect(bar(page)).toHaveText(saying(title));
     await expect(bar(page)).toHaveAccessibleName(title);
+    // the empty report says the first steps itself
+    await expect(bar(page)).not.toContainText(en.loadedHint);
     // no second message, and a screen reader hears it where it hears the notes
     await expect(page.locator(".pk-toast")).toHaveCount(0);
     await page.clock.runFor(200);
@@ -46,9 +45,13 @@ test("an empty report: the bar names the file, its rows and columns, outlasts a 
     }
     await page.clock.fastForward(SHOWN_MS * 10);
     await expect(bar(page)).toBeVisible();
+    // Show fields: all of them, an earlier search is gone; Undo stays at hand in the bar
+    await search(page).fill("hours");
+    await expect.poll(() => fieldNames(page)).toEqual(["Hours"]);
     await bar(page).getByRole("button", { name: en.showFields }).click();
     await expect(search(page)).toBeFocused();
-    await expect(bar(page)).toHaveCount(0);
+    expect(await fieldNames(page)).toEqual(["Team", "Hours"]);
+    await expect(bar(page)).toBeVisible();
 });
 
 test("a report with fields and a workbook: the bar names the sheet; Undo brings the data back, Redo shows no bar again", async ({ page }) => {
@@ -56,7 +59,8 @@ test("a report with fields and a workbook: the bar names the sheet; Undo brings 
     await expect(page.getByTestId("pivot-table")).toBeVisible();
     const before = await fieldNames(page);
     await load(page, QUARTERS);
-    await expect(bar(page)).toHaveText(saying("quarters.xlsx, sheet “Q1”, loaded: 2 rows, 2 columns"));
+    await expect(bar(page)).toHaveAccessibleName("quarters.xlsx loaded, sheet “Q1”: 2 rows, 2 columns");
+    await expect(bar(page)).toContainText(en.loadedHint);
     await bar(page).getByRole("button", { name: TEXTS.undo }).click();
     await expect.poll(() => fieldNames(page)).toEqual(before);
     await expect(bar(page)).toHaveCount(0);
@@ -95,6 +99,16 @@ test("closed by keyboard, the bar leaves the focus on the report", async ({ page
     await expect(report(page)).toBeFocused();
 });
 
+test("a report mounted again with its data keeps the bar", async ({ page }) => {
+    await page.goto("pages/host.html?import&remount");
+    await load(page, TICKETS);
+    await expect(bar(page)).toBeVisible();
+    await report(page).evaluate((el) => (el.dataset.old = ""));
+    await page.getByTestId("host-remount").click();
+    await expect(page.locator(".pk-root:not([data-old])")).toBeVisible();
+    await expect(bar(page)).toHaveAccessibleName("tickets.csv loaded: 2 rows, 2 columns");
+});
+
 test("Show fields opens the field list from its rail, and out of Enlarge", async ({ page }) => {
     await page.goto("?data=sales&import");
     await page.getByTestId("collapse-fields").click();
@@ -109,13 +123,13 @@ test("Show fields opens the field list from its rail, and out of Enlarge", async
 test.describe("a phone, in German", () => {
     test.use({ viewport: { width: 360, height: 760 } });
 
-    test("pasted data: the bar fits the report, stays in sight where the report is scrolled, and Show fields opens the drawer", async ({ page }) => {
+    test("pasted data: the bar comes into sight where the report was scrolled, fits it, and Show fields opens the drawer", async ({ page }) => {
         await page.goto("?data=sales&import&start=empty&lang=de&theme=dark");
         await expect(page.getByTestId("empty-state")).toBeVisible();
         await page.getByTestId("empty-load").scrollIntoViewIfNeeded();
         await pasteOn(report(page), CELLS);
         await page.getByTestId("import-apply").click();
-        await expect(bar(page)).toHaveText(saying("Eingefügte Daten geladen: 2 Zeilen, 2 Spalten", de));
+        await expect(bar(page)).toHaveAccessibleName("Eingefügte Daten geladen: 2 Zeilen, 2 Spalten");
         await expect(bar(page)).toBeInViewport({ ratio: 1 });
         const [box, root] = await Promise.all([bar(page).boundingBox(), report(page).boundingBox()]);
         expect(box.x).toBeGreaterThan(root.x);
@@ -128,6 +142,14 @@ test.describe("a phone, in German", () => {
         await bar(page).getByRole("button", { name: de.showFields }).click();
         await expect(page.getByRole("dialog", { name: firstDe.panel })).toBeVisible();
         await expect(search(page)).toBeFocused();
-        await expect(bar(page)).toHaveCount(0);
+    });
+
+    test("a long file name without a space breaks inside the bar", async ({ page }) => {
+        await page.goto("?data=sales&import&lang=de");
+        await load(page, { ...TICKETS, name: `${"quartalsbericht_vertrieb_".repeat(5)}2026.csv` });
+        await expect(bar(page)).toContainText("geladen: 2 Zeilen, 2 Spalten");
+        const [box, root] = await Promise.all([bar(page).boundingBox(), report(page).boundingBox()]);
+        expect(box.x + box.width).toBeLessThan(root.x + root.width);
+        expect(await bar(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     });
 });

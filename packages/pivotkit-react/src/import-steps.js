@@ -99,7 +99,7 @@ function tell(ctx, detail) {
 }
 
 /**
- * What was loaded, for its bar: "quarters.xlsx, sheet “Q3”, loaded: 240 rows, 6 columns".
+ * What was loaded, for its bar: "quarters.xlsx loaded, sheet “Q3”: 240 rows, 6 columns".
  * @param {any} labels
  * @param {string} locale
  * @param {ShownData} data
@@ -115,8 +115,10 @@ export function loadedTitle(labels, locale, { source, sheet, encoded }) {
  * is shown, a step Undo takes back. Returns whether it was loaded.
  * @param {ImportContext} ctx
  * @param {import("./import-ui.jsx").LoadedData} loaded
+ * @param {{ forView?: boolean }} [how]  forView: a saved view asked for it and opens next, whose status
+ *   note says so: no bar
  */
-export function loadData(ctx, loaded) {
+export function loadData(ctx, loaded, { forView = false } = {}) {
     const data = { key: ++keys, encoded: loaded.encoded, source: loaded.source, sheet: loaded.sheet, sheets: loaded.sheets, blob: loaded.blob, file: loaded.file };
     const t = importLabels(ctx.labels);
     const told = tell(ctx, describe(ctx, data, "load", loaded.notes));
@@ -127,9 +129,11 @@ export function loadData(ctx, loaded) {
         return false;
     }
     ctx.setSteps(pushData(ctx.steps, { data: ctx.imported, history: ctx.history.snapshot() }, fill(t.stepLoaded, { name: loaded.source.name })));
-    news.add(data);
     ctx.setImported(data);
-    ctx.say(`${loadedTitle(ctx.labels, ctx.locale, data)}. ${t.loadedHint}`);
+    if (!forView) {
+        news.add(data);
+        ctx.say(`${loadedTitle(ctx.labels, ctx.locale, data)}. ${t.loadedHint}`);
+    }
     return true;
 }
 

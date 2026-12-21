@@ -368,7 +368,7 @@ function Report(props) {
     const placing = usePlacing({ view, encoded, labels, limits, locale, commit, fields, info: host.info, drawer, root, noteDrag: activity.noteDrag });
     const chart = useChartState({ view, labels, commit, announce });
     const exporting = useExport({ fileName, result: pivot.computed, encoded, exportData, locale, labels, limits, root, chartRef: chart.chartRef, announce, onExport, title: saved.name, source: data.sourceName, loadECharts, colorMap: host.colorMap });
-    const api = useImportApi(imp, { imported, setImported: data.setImported, steps: data.steps, setSteps: data.setSteps, history, encoded, hostEncoded: data.source.encoded, hostSource: props.source, sourceName: data.sourceName, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, say, dismiss, undo: steps.undoLatest, box: () => root.current?.getBoundingClientRect() });
+    const api = useImportApi(imp, { imported, setImported: data.setImported, steps: data.steps, setSteps: data.setSteps, history, empty, encoded, hostEncoded: data.source.encoded, hostSource: props.source, sourceName: data.sourceName, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, say, dismiss, undo: steps.undoLatest, box: () => root.current?.getBoundingClientRect() });
     useKeepData(data, {
         snapshot: history.snapshot,
         restore: (kept) => {

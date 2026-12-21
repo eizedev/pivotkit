@@ -51,7 +51,8 @@ bottom right of the part of the report you see. That is under the table, or at t
 window when the report reaches below it. A screen reader hears the newest note, its words without
 its buttons such as **Undo**. Two notes in quick succession speak only the last. To undo with a
 screen reader, press **Ctrl+Z** (Mac **Cmd+Z**) or use **Undo** in the toolbar. Adding a field shows
-no note, because the new chip already shows it.
+no note, because the new chip already shows it. Loading data shows a
+[bar at the top](load-data.md#after-loading) instead, which stays.
 After **+ Add**, a screen reader still hears what happened: "Country added to Rows" or "Category
 moved from Columns to Rows".
 

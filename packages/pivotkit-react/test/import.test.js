@@ -94,7 +94,7 @@ test("the report's data steps: Load data, Back to original data, Undo and Redo t
     assert.deepEqual(told.at(-1), { cause: "load", source: loaded.source, file: loaded.file, sheet: null, rows: 2, columns: loaded.columns, notes: loaded.notes });
     // a load has no status note: its bar shows, and a screen reader hears the bar's text
     assert.deepEqual(said, [{ text: `t.csv loaded: 2 rows, 2 columns. ${en.loadedHint}` }]);
-    assert.equal(loadedTitle(labels, "en-US", { ...state.imported, sheet: "Q3" }), "t.csv, sheet “Q3”, loaded: 2 rows, 2 columns");
+    assert.equal(loadedTitle(labels, "en-US", { ...state.imported, sheet: "Q3" }), "t.csv loaded, sheet “Q3”: 2 rows, 2 columns");
     assert.equal(isNews(state.imported), true);
     // the file's own view history, then Back to original data: the host's view comes back without its old steps
     state = { ...state, history: createState(`${state.imported.key}|file`, "start", "file view") };
@@ -402,6 +402,11 @@ test("a host whose onDataLoad throws: a load is refused with its message; a step
     assert.equal(loadData(ctx(() => { throw new Error("Not today"); }), loaded), false);
     assert.equal(state.imported, null);
     assert.deepEqual(said.at(-1), { text: "f.csv was not loaded: Not today", tone: "error" });
+    // a sheet a saved view asked for: the view's note follows, no bar and no words of its own
+    const before = said.length;
+    assert.equal(loadData(ctx(undefined), loaded, { forView: true }), true);
+    assert.equal(isNews(state.imported), false);
+    assert.equal(said.length, before);
     // a promise is not waited for: only false refuses
     assert.equal(loadData(ctx(() => Promise.resolve(false)), loaded), true);
     backToOriginal(ctx(() => { throw new Error("host bug"); }));

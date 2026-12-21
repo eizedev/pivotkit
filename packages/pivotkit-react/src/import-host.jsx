@@ -20,10 +20,10 @@ import { useFormName } from "./dom.js";
  * @typedef {import("./import-steps.js").ImportContext & {
  *   job: ImportJob | null, setJob: React.Dispatch<React.SetStateAction<ImportJob | null>>,
  *   dismiss?: (id: number) => void,
- *   dragging: boolean, encoded: import("pivotkit-core").Encoded, sourceName: string | undefined,
+ *   dragging: boolean, empty: boolean, encoded: import("pivotkit-core").Encoded, sourceName: string | undefined,
  *   plugins: any[], worker?: () => Worker, limits?: object, timeZone?: string,
  *   box: () => DOMRect | undefined, pick: () => void, afterData: (run: (() => void) | null) => void }} ImportApi
- *   `box`: the report's box on screen; `pick`: clicks the file input (ImportLayer's `input`)
+ *   `empty`: the view places no field; `box`: the report's box on screen; `pick`: clicks the file input (ImportLayer's `input`)
  * @typedef {{ file: File, n: number, sheet?: string, auto?: boolean, view?: string, separator?: string, pasted?: boolean, done?: (loaded: boolean, refused?: boolean, other?: boolean) => void }} ImportJob
  *   a file being read: `sheet`, `auto`, `view`, `separator` and `pasted` as ImportDialog's job; `done`
  *   is told whether the sheet asked for was loaded, whether the host refused it, and whether another
@@ -195,10 +195,10 @@ export function ImportLayer({ api, input }) {
                         job.done?.(false);
                     }}
                     onApply={(loaded) => {
-                        const ok = loadData(api, loaded);
-                        api.setJob((j) => (j === job ? null : j));
                         // the sheet the job asked for, or another the person picked in its preview
                         const asked = job.sheet === undefined || loaded.sheet === job.sheet;
+                        const ok = loadData(api, loaded, { forView: job.sheet !== undefined && asked });
+                        api.setJob((j) => (j === job ? null : j));
                         job.done?.(ok && asked, !ok, ok && !asked);
                     }}
                 />

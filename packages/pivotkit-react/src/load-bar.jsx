@@ -1,12 +1,13 @@
 /*
  * The bar at the top of the report after "Load data" in the preview: what was loaded (the file, a
- * workbook's sheet, rows and columns), where its fields are, Show fields and Undo. It stays until the
- * next step of the report (a change of the view, Undo, other data) or until it is closed, and it stays
- * in sight while the page scrolls (styles.css: .pk-loaded). Loading data has no status note besides
- * it. A screen reader hears its text once, from the status notes' live region (import-steps.js).
+ * workbook's sheet, rows and columns), where its fields are, Show fields and Undo. An empty report
+ * says the first steps itself (empty-state.jsx), so the bar leaves them out there. It stays until the
+ * next step of the report (a change of the view, Undo, other data) or until it is closed. Loading
+ * data has no status note besides it. A screen reader hears it once, from the status notes' live
+ * region (import-steps.js).
  */
 
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useFocusKept } from "./dom.js";
 import { Icon } from "./icons.jsx";
@@ -14,9 +15,10 @@ import { importLabels } from "./import-labels.js";
 import { isNews, loadedTitle, noNews } from "./import-steps.js";
 
 /**
- * Shows the field list and puts the focus into its search: out of Enlarge, which hides the list, out
- * of its drawer (a narrow report) or its rail. Each through the report's own button for it, whose
- * change is on the page before the next one is looked for.
+ * Shows the field list, all of it, lights it up for a moment and puts the focus into its search: out
+ * of Enlarge, which hides the list, out of its drawer (a narrow report) or its rail, and without an
+ * earlier search. Each through the report's own button for it, whose change is on the page before the
+ * next one is looked for.
  * @param {HTMLElement} root  the report
  */
 function showFields(root) {
@@ -25,34 +27,40 @@ function showFields(root) {
         press('[data-testid="enlarge"]');
     }
     press(root.dataset.pkSize === "narrow" ? '[data-pk-opener="fields"]' : '[data-testid="rail-search"]');
+    // the "x" of the search, there while it holds a text
+    press('[data-pk-focus="search"] button');
     /** @type {HTMLElement | null} */ (root.querySelector('[data-pk-focus="search"] input'))?.focus();
+    const list = root.querySelector(".pk-panel");
+    list?.classList.add("pk-flash");
+    list?.addEventListener("animationend", () => list.classList.remove("pk-flash"), { once: true });
 }
 
 /**
- * @param {{ title: string, texts: import("./import-labels.js").ImportTexts, labels: any,
+ * @param {{ title: string, hint: string, texts: import("./import-labels.js").ImportTexts, labels: any,
  *   onUndo: () => void, onClose: () => void }} props
  */
-function Bar({ title, texts, labels, onUndo, onClose }) {
+function Bar({ title, hint, texts, labels, onUndo, onClose }) {
     const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
     const titleId = useId();
     useFocusKept(bar);
+    // a load may start at the report's end, on a phone below the window
+    useEffect(() => {
+        // not returned: a promise in newer browsers, which React would take for the cleanup
+        bar.current?.scrollIntoView({ block: "nearest" });
+    }, []);
     return (
         // a tip's layout: on a narrow report the buttons go below the text (styles.css: .pk-tip)
         <div ref={bar} className="pk-note pk-tip pk-has-action pk-loaded" role="group" aria-labelledby={titleId} data-testid="load-bar">
             <Icon name="check" size={18} />
             <span className="pk-tip-text">
                 <strong id={titleId}>{title}</strong>
-                <br />
-                {texts.loadedHint}
+                {hint ? <br /> : null}
+                {hint}
             </span>
             <button
                 type="button"
                 className="pk-btn pk-small-btn pk-primary"
-                onClick={(e) => {
-                    const root = /** @type {HTMLElement} */ (e.currentTarget.closest(".pk-root"));
-                    flushSync(onClose);
-                    showFields(root);
-                }}
+                onClick={(e) => showFields(/** @type {HTMLElement} */ (e.currentTarget.closest(".pk-root")))}
                 data-testid="load-bar-fields"
             >
                 <span className="pk-btn-text">{texts.showFields}</span>
@@ -78,5 +86,6 @@ export function LoadBar({ api }) {
         noNews(data);
         setClosed(data);
     };
-    return shown ? <Bar key={shown.key} title={loadedTitle(labels, locale, shown)} texts={importLabels(labels)} labels={labels} onUndo={api.undo} onClose={close} /> : null;
+    const texts = importLabels(labels);
+    return shown ? <Bar key={shown.key} title={loadedTitle(labels, locale, shown)} hint={api.empty ? "" : texts.loadedHint} texts={texts} labels={labels} onUndo={api.undo} onClose={close} /> : null;
 }
