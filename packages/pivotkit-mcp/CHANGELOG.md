@@ -38,7 +38,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - Depends on `pivotkit-report` `^0.11.1` (was `^0.11.0`) and `pivotkit-server` `^0.11.1` (was `^0.11.0`).
 - The `name` input of `render_view` says that a name ending with the format's extension does not
   get it twice: `sales.csv` written as CSV gives `sales.csv`. Clients that keep the tool list
-  reconnect once to read it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0),
+  reconnect once to read it ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L134),
   [#1417](https://github.com/eizedev/pivotkit/issues/1417)).
 
 ## [0.11.0] - 2026-12-13
@@ -49,7 +49,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - **Breaking:** the MCP tools' pivots sort a text field of month or day names, such as a `Month` column of "Jan"
   to "Jun", in calendar order when the view does not sort it, from pivotkit-core.
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ## [0.10.1] - 2026-12-12
 
@@ -59,7 +59,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   a call with `params` answered with the MCP SDK's schema error ("data must NOT have additional
   properties"); it now answers `INVALID_INPUT` "this server has no source that takes params; leave
   params out (list_sources lists the sources)", as REST does. Clients reconnect once to read the new
-  schemas ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16-0),
+  schemas ([upgrading](https://github.com/eizedev/pivotkit/blob/a8f2486b91f82caddd2832949946f9414a2f8602/docs/getting-started/upgrading.md?plain=1#L124),
   [#525](https://github.com/eizedev/pivotkit/issues/525),
   [#1330](https://github.com/eizedev/pivotkit/pull/1330), thanks @KirDE).
 
@@ -195,11 +195,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - **Breaking:** `http.publicUrl` and `--public-url` take an origin. A path, user name, password,
   query or fragment stops the start with an error that names the remedy. The quick-start page names
   the endpoint under the origin, without a user name or password
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#public-url-origin), [#629](https://github.com/eizedev/pivotkit/issues/629)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L160), [#629](https://github.com/eizedev/pivotkit/issues/629)).
 - **Breaking:** `auth.resource` and `rest.resource` with a user name, password, query or fragment
   stop the start. They appear in metadata and messages ([#629](https://github.com/eizedev/pivotkit/issues/629)).
 - **Breaking:** needs Node 24 or later. Node 22 is no longer supported
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#node-24), [#519](https://github.com/eizedev/pivotkit/issues/519)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L176), [#519](https://github.com/eizedev/pivotkit/issues/519)).
 - `create_link` and `draft_schedule` take a `layout` instead of a `view`, as `render_view` does.
   The schema's placeholder `layout` that refused every layout is gone ([#469](https://github.com/eizedev/pivotkit/issues/469)).
 - `render_view`, `create_link` and `draft_schedule` take the name of a view the operator published
@@ -207,7 +207,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   to read the new schemas.
 - **Breaking:** `pivotkit-mcp/policy` exports the policy's public part, as `pivotkit-server/policy`
   does ([JavaScript exports](https://pivotkit.eize.dev/reference/service-exports/),
-  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#internal-exports), [#561](https://github.com/eizedev/pivotkit/issues/561)).
+  [upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L182), [#561](https://github.com/eizedev/pivotkit/issues/561)).
 - pivotkit-mcp imports what it shares with pivotkit-server from `pivotkit-server/internal`. Install
   pivotkit-server and pivotkit-mcp of one release.
 

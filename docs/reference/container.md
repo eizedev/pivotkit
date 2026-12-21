@@ -296,7 +296,8 @@ Clips answer byte ranges, so a browser can play and seek them.
 The footer links eize.dev, which opens only with internet access.
 
 The live demo is not part of it. On the **Live demo** page and the validator of the view file page,
-the frames answer that the page is not found. Use pivotkit.eize.dev for those.
+the frames answer that the page is not found. Use pivotkit.eize.dev for those, which the links to the
+playground open, with internet access.
 
 `docs.serve` decides whether the server serves the pages:
 
