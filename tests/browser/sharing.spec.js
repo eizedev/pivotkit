@@ -371,6 +371,9 @@ test.describe("the view file check of the documentation site", () => {
         await expect(out.locator("b")).toHaveCount(0);
         await expect(out).toContainText('rows[1] unknown field "Planet"');
         await expect(out).toContainText("Units (number)");
+        // its text, the pasted file and the names in the answer too, is at least 14 px, as in the report
+        const sizes = await page.locator(".vf :is(label, textarea, button, span, h2, p, li, code)").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
         // a newer format is refused with the advice to update
         await page.getByTestId("vf-text").fill(JSON.stringify({ ...file, formatVersion: 3 }));
         await page.getByTestId("vf-check").click();
