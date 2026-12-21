@@ -208,7 +208,7 @@ files carry no metadata.
 Branding:
   name: Sales Team
   documentation links: none (branding.docsUrl null)
-  schema of view files: https://reports.example.com/docs/schema/view-file-2.json
+  schema of view files: https://intranet.example/pivotkit-schema/view-file-2.json
   icon: /srv/pivotkit/team-icon.png, 64x64 PNG
   page: / goes to https://intranet.example/reports-help, and a browser that opens /mcp too
   colors: light accent #0b6e4f, text #ffffff; dark accent #5fd6ac, text #0d1117

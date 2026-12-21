@@ -395,7 +395,8 @@ One object on stdout, for scripts and for the PowerShell Universal module:
 - `pivotkit --version --json`: `{ "pivotkit-cli", "pivotkit-report", "pivotkit-core", environment }`,
   `environment` with `node`, `locale`, `timeZone` (each `{ value, from, known }`: from the environment
   variable or the default, and whether Node's Intl knows it), `now` and `schemaUrl`
-  (each `{ value, from }`) and pivotkit-core's default `limits`. Use it for a bug report or a CI log.
+  (each `{ value, from }`) and pivotkit-core's default `limits`. `schemaUrl.value` is `null` for an
+  address the commands refuse. Use it for a bug report or a CI log.
 - `sources`: `kind: "sources"` and `sources` (each `{ id, title, kind, link, schedulable }` and, for
   a source with parameters, `params`, as the server lists them). Where the server knows them, an
   entry has `rows` and `dataAsOf` ([row count and data date](rest.md#source-list)). The text
