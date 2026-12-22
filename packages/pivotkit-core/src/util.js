@@ -171,7 +171,7 @@ const decimalMarks = /* @__PURE__ */ createCache(32);
 export function localeDecimal(locale) {
     return decimalMarks.getOrSet(String(locale), () => {
         try {
-            return locale && new Intl.NumberFormat(locale, { numberingSystem: "latn" }).formatToParts(1.5).some((p) => p.type === "decimal" && p.value === ",") ? "," : ".";
+            return locale && new Intl.NumberFormat(locale, { numberingSystem: "latn" }).format(1.5).includes(",") ? "," : ".";
         } catch {
             return ".";
         }
@@ -184,7 +184,7 @@ export function localeDecimal(locale) {
  * @param {boolean} numbers
  * @param {string | null | undefined} locale
  */
-export const listSeparator = (numbers, locale) => (numbers && localeDecimal(locale) === "," ? "; " : ", ");
+export const separatorOf = (numbers, locale) => (numbers && localeDecimal(locale) === "," ? "; " : ", ");
 
 /**
  * Whether options.locale is a well-formed tag the runtime has no data for ("xx-XX"): resolveLocale

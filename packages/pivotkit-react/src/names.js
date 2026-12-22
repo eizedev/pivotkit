@@ -4,7 +4,7 @@
  * what a click on a field of the field list does, and the zones folded into one line, in words.
  */
 
-import { MAX_DATE_MS, fieldLabel, formatter, numberRepeats, relativeDateRange } from "pivotkit-core";
+import { MAX_DATE_MS, fieldLabel, formatter, numberItemText, numberRepeats, relativeDateRange } from "pivotkit-core";
 import { itemsOf } from "./limits-context.js";
 import { fill, plural } from "./labels.js";
 import { headerSortState, hiddenNot, nextHeaderSort, ownSort, ruleOp, shownSort } from "./view-ops.js";
@@ -539,10 +539,10 @@ export function compareText(f, labels, locale, { date, labelOf }) {
  * @param {{ type: string, op?: string, value?: any, value2?: any, unit?: string, count?: number, not?: boolean }} f  a `relative`, `compare` or `text` filter
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} locale
- * @param {{ timeZone: string, date: boolean, labelOf?: (value: number) => string | undefined, span?: { min: number, max: number } | null, weekStart?: number }} kind
- *   `span`: the data's first and last date, for the data's share of a relative range; `weekStart`: the view's first day of a week
+ * @param {{ timeZone: string, date: boolean, number?: boolean, labelOf?: (value: number) => string | undefined, span?: { min: number, max: number } | null, weekStart?: number }} kind
+ *   `number`: the field holds numbers, whose text the rule stores as "1.5"; `span`: the data's first and last date, for the data's share of a relative range; `weekStart`: the view's first day of a week
  */
-export function itemRuleText(f, labels, locale, { timeZone, date, labelOf, span, weekStart }) {
+export function itemRuleText(f, labels, locale, { timeZone, date, number, labelOf, span, weekStart }) {
     if (f.type === "relative") {
         return withNot(f, relativeText(/** @type {any} */ (f), labels, locale, timeZone, undefined, span, weekStart), labels);
     }
@@ -550,7 +550,7 @@ export function itemRuleText(f, labels, locale, { timeZone, date, labelOf, span,
         return compareText(/** @type {any} */ (f), labels, locale, { date, labelOf });
     }
     const op = ruleOp(f);
-    return withNot(f, `${Object.hasOwn(labels.labelOps, op) ? labels.labelOps[op] : op} ${fill(labels.quote, { text: f.value })}`, labels);
+    return withNot(f, `${Object.hasOwn(labels.labelOps, op) ? labels.labelOps[op] : op} ${fill(labels.quote, { text: number ? numberItemText(f.value, locale) : f.value })}`, labels);
 }
 
 /** The name of a derived field for a grouping, in the labels' language: "Date by month", "Amount (by 100)". */

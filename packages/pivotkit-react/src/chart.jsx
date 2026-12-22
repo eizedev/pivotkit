@@ -48,7 +48,7 @@ export const loadECharts = echarts.load;
  *   onPoint: (point: { rowPath: any[], colPath: any[], valueIndex: number, value: unknown, slice?: boolean, direct?: boolean, anchor?: HTMLElement | null,
  *     home?: HTMLElement | null, rowLabel?: string, colLabel?: string }) => void,
  *   onLines?: (checks: { average: boolean, trend: boolean, target: boolean, extremes: boolean, notes: string[], format?: string } | null) => void,
- *   onLegend?: (change: { name: string, shown: boolean }) => void,
+ *   onLegend?: (change: { name: string, stored: string, shown: boolean }) => void,
  *   onStatus?: (status: "loading" | "failed" | null) => void,
  *   valueNames: string[], chartOptions?: Record<string, unknown> | null, colorMap?: unknown,
  *   plan?: { name: string, chart: { type: string, stacked: boolean, horizontal: boolean } }, menuOpen?: boolean }} props
@@ -58,7 +58,7 @@ export const loadECharts = echarts.load;
  *   `plan`: what to draw (chart-types.js chartPlan), the view's type resolved when it is "auto";
  *   `onLines`: which reference lines the drawn chart can draw (pivotkit-core's referenceLineChecks,
  *   with the first series' format), null when none is drawn;
- *   `onLegend`: a legend entry was clicked, and is shown or hidden now;
+ *   `onLegend`: a legend entry was clicked, and is shown or hidden now; `stored`: its name in a view;
  *   `onStatus`: ECharts is loading, or failed to load (Try again shows); null once it is loaded and when the chart goes;
  *   `menuOpen`: a point's menu is open: no tooltip shows, it would cover the menu
  */

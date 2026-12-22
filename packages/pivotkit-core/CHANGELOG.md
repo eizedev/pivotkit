@@ -12,9 +12,9 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   the locale's decimal mark, as the values beside it: `1234,5` for `de-DE`, not `1234.5`. It is not
   grouped, so a year or a postcode stays `2024` and `10115`. `toCsv`, `toTsv` and `toJson` write the same
   text. `toXlsx` still writes such a heading as a number. A list of distinct numbers has `; ` between
-  its items in such a locale: `1; 1,5; 2`. Views that name `1.5` as text keep working: a text filter
-  with `on: "label"` matches both spellings, and `chart.hidden`, `chart.colors` and `colorMap` find the
-  entry ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+  its items in such a locale: `1; 1,5; 2`, and so has a list of number ranges. A view still names such
+  an item as `1.5` in every language: in a text filter with `on: "label"`, in `chart.hidden` and in
+  `chart.colors`. A `colorMap` may use either spelling ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - **Breaking:** the note `SEPARATOR` of a loaded file has only the character in its `params`, as
   `separator`. The English word for it, `name`, is gone: a front end in another language could not use
   it. The note's `message` says the same as before ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
@@ -25,9 +25,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Added
 
-- `listSeparator(numbers, locale)` gives what stands between the items of a list, and `withShownNames(chart,
-  series)` of `pivotkit-core/chart` a view's stored chart names as the chart shows them, for a front end
-  of your own ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+- `toSeries()` gives `storedName` per series and `storedCategories`: the names a view stores, the same
+  in every language. For a front end of your own, `withShownNames` and `storedName` of
+  `pivotkit-core/chart` turn stored names into shown ones and back, `numberItemText` writes a number item
+  and `listSeparator` gives what stands between items in a list
+  ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
 ## [0.15.1] - 2026-12-14
 

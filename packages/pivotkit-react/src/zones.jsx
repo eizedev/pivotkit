@@ -51,12 +51,12 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits, ho
     if (items.length && info) {
         const all = info.items.map((i) => i.value);
         const kept = selectedItems(view, field, all);
-        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null, separator: listSeparator(encoded.column(field)?.type === "number", locale) };
+        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null, separator: listSeparator(view, encoded, [field], locale) };
     }
     const date = sourceType === "date";
     // the data's first and last date: a relative range says the data's share of it
     const span = date ? dateSpan(encoded, sourceOf(view, field)) : null;
-    const rules = filtersOf(view, field, ["relative", "compare", "text"]).map((f) => itemRuleText(f, labels, locale, { timeZone: encoded.timeZone, date, labelOf, span, weekStart: view.formatting?.weekStart }));
+    const rules = filtersOf(view, field, ["relative", "compare", "text"]).map((f) => itemRuleText(f, labels, locale, { timeZone: encoded.timeZone, date, number: encoded.column(field)?.type === "number", labelOf, span, weekStart: view.formatting?.weekStart }));
     const top = filtersOf(view, field, ["top"])[0] ?? null;
     const condition = filtersOf(view, field, ["value"])[0] ?? null;
     // without an entry, the field's own order: month or day names in calendar order

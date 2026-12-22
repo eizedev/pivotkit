@@ -8,7 +8,7 @@ import { colorLookup } from "./chart-colors.js";
 import { extremePoints, referenceLines } from "./chart-lines.js";
 import { lineLabelText } from "./chart-measure.js";
 import { autoChartType, toSeries } from "./chart-series.js";
-import { chartNames, shownNames, withShownNames } from "./chart-names.js";
+import { shownColorNames, withShownNames } from "./chart-names.js";
 import { legendSelected, percentShares, stacksToPercent } from "./chart-stack.js";
 import { DEFAULT_THEME, GRID_TOP, HEATMAP_GRID_BOTTOM } from "./defaults.js";
 import { expect } from "./errors.js";
@@ -176,7 +176,7 @@ export function toEChartsOption(result, options) {
     // a share as the locale writes it ("12.5%", "12,5 %"): the tooltip's (not ECharts' own key)
     const shareFormatter = formatterFor("percent100:1", locale);
     // a fixed colour per series or slice by name: the view's, then the host's
-    const colorOf = colorLookup(chart.colors, options.colorMap, theme.colors, shownNames(chartNames(s)));
+    const colorOf = colorLookup(chart.colors, options.colorMap, theme.colors, shownColorNames(chart, s));
     // a pie's or heatmap's one series is named by the value it draws (the tooltip's title): with a field
     // on Columns the first series is the first column's, but a slice adds every column, a cell names its own
     const vi = first ? first.valueIndex : 0;

@@ -26,11 +26,11 @@ function plainColor(color) {
  * entries first, then the host's map, else the palette's colour of the place. ECharts hands its
  * palette only to the series without a colour, so a fixed colour would move the others' colours; a
  * colour for every place keeps them where they are.
- * @param {ReadonlyArray<{ name: string, color: string }> | undefined} viewColors  the view's chart.colors
+ * @param {ReadonlyArray<{ name: string, color: string }> | undefined} viewColors  the view's chart.colors, by the names shown
  * @param {unknown} hostMap  the host's colorMap: `{ [name]: color }`; a colour that is not PLAIN_COLOR
  *   is left out
  * @param {readonly string[] | undefined} palette  the theme's colours
- * @param {(stored: string) => string} [shown]  the name shown for a stored one (chart-names.js)
+ * @param {(stored: string) => string} [shown]  the name shown for one of hostMap (chart-names.js)
  * @returns {(name: unknown, place: number) => string | null}
  */
 export function colorLookup(viewColors, hostMap, palette, shown = (n) => n) {
@@ -44,7 +44,7 @@ export function colorLookup(viewColors, hostMap, palette, shown = (n) => n) {
         }
     }
     for (const { name, color } of Array.isArray(viewColors) ? viewColors : []) {
-        colors.set(shown(name).toLowerCase(), color);
+        colors.set(name.toLowerCase(), color);
     }
     const fallback = (/** @type {number} */ place) => (palette?.length ? palette[place % palette.length] : null);
     return (name, place) => (colors.size ? (colors.get(String(name).toLowerCase()) ?? fallback(place)) : null);

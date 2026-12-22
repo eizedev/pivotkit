@@ -45,15 +45,16 @@ export function toSeries(result, options) {
     if (colLines.length === 0) {
         colLines = [{ node: result.colRoot, kind: "leaf" }];
     }
-    const partsOf = (axis, node) => {
+    // `stored`: the name a view stores, with a number as "1.5" in every language (#1481)
+    const partsOf = (axis, node, stored) => {
         const parts = [];
         for (let n = node; n && n.parent; n = n.parent) {
-            parts.unshift(result.label(axis, n, labels));
+            parts.unshift(result.label(axis, n, labels, stored));
         }
         return parts;
     };
-    const pathLabel = (axis, node) => {
-        const parts = partsOf(axis, node);
+    const pathLabel = (axis, node, stored) => {
+        const parts = partsOf(axis, node, stored);
         return parts.length ? parts.join(separator) : labels.grandTotal;
     };
     const plottedValues = view.values.filter((_, vi) => result.valueTypes[vi] !== "text").length;
@@ -66,10 +67,13 @@ export function toSeries(result, options) {
             if (result.valueTypes[vi] === "text") {
                 return;
             }
-            const colName = colNode.parent ? pathLabel("cols", colNode) : "";
-            const name = colName && view.values.length > 1 ? `${colName}${separator}${names[vi]}` : colName || names[vi];
+            const nameOf = (stored) => {
+                const colName = colNode.parent && pathLabel("cols", colNode, stored);
+                return !colName ? names[vi] : view.values.length > 1 ? `${colName}${separator}${names[vi]}` : colName;
+            };
             series.push({
-                name,
+                name: nameOf(false),
+                storedName: nameOf(true),
                 valueIndex: vi,
                 colPath: colNode.path,
                 format: defaultFormat(result, vi),
@@ -79,6 +83,8 @@ export function toSeries(result, options) {
     }
     return {
         categories: rowLines.map(({ node }) => pathLabel("rows", node)),
+        // the names a view stores for the categories (chart.hidden, chart.colors), as each series' storedName
+        storedCategories: rowLines.map(({ node }) => pathLabel("rows", node, true)),
         // the label of each level of a category's path ([] for the grand total), for a two-level axis
         categoryLevels: rowLines.map(({ node }) => partsOf("rows", node)),
         categoryCount,
