@@ -5,10 +5,10 @@
  * what it knows (use-share-link.js: the share context), the menu its texts (with the menus' own).
  */
 
-import { sluggable, toViewFile, viewFileName, viewFileText, withoutExtension } from "pivotkit-core";
+import { linkFragment, sluggable, toViewFile, viewFileName, viewFileText, withLinkFragment, withoutExtension } from "pivotkit-core";
 import { copyText, safeFileName, saveBlob } from "./files.js";
 import { fill } from "./labels.js";
-import { linkNow, loadCheck, loadLink, paramsText, readLinkParam, shareBase, viewFromObject, viewFromText, withLinkParam, withQuery } from "./share.js";
+import { linkNow, loadCheck, loadLink, paramsText, shareBase, viewFromObject, withQuery } from "./share.js";
 import { sheetOfSource } from "./sheet-views.js";
 import { VERSION } from "./version.js";
 
@@ -69,7 +69,7 @@ export function shareActions(ctx, labels) {
             }
             // a report with a server: the link keeps the parameters it read and its access level
             const kept = ctx.keepQuery ?? [];
-            const ok = await copyText(withLinkParam(withQuery(target, kept), linkKey, text), ctx.root.current);
+            const ok = await copyText(withLinkFragment(withQuery(target, kept), linkKey, text), ctx.root.current);
             const named = paramsText(kept, ctx.keepTitles);
             announce(ok ? (named ? fill(labels.toastLinkCopiedWith, { params: named }) : labels.toastLinkCopied) : labels.toastCopyFailed, ok ? undefined : { tone: "error" });
         },
@@ -98,11 +98,11 @@ export function shareActions(ctx, labels) {
          *   why nothing was loaded, null when it was, or what to ask first (a view for other data)
          */
         loadText: async (text) => {
-            let loaded = viewFromText(text, encoded, { limits, sourceId });
+            let loaded = viewFromObject(text, encoded, { limits, sourceId });
             if (loaded.failed === "notJson") {
                 // a link (or its "#pivot=..." part) pasted instead of JSON
                 const t = text.trim();
-                const fromUrl = t.includes("#") ? readLinkParam(t.slice(t.indexOf("#")), linkKey) ?? readLinkParam(t.slice(t.indexOf("#")), undefined) : null;
+                const fromUrl = t.includes("#") ? linkFragment(t.slice(t.indexOf("#")), linkKey) ?? linkFragment(t.slice(t.indexOf("#")), undefined) : null;
                 const payload = fromUrl ?? (t.startsWith("1.") ? t : null);
                 if (!payload) {
                     return labels.viewFailed.notJson;

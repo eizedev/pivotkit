@@ -240,3 +240,19 @@ test("a rule on a number's name in a German report: 1,5 typed and shown, 1.5 in 
     await mountReport(page, { id: "rule-report", rows, view: { ...view, filters: saved, formatting: { locale: "en-US" } } });
     await expect.poll(items).toEqual(["1.5"]);
 });
+
+test("Apply in a field's filter leaves a rule nobody touched as the view has it (#1481)", async ({ page }) => {
+    await page.goto("pages/host.html");
+    const rows = [1.5, 2.5].map((Size) => ({ Size, Units: 1 }));
+    const filter = { field: "Size", type: "text", on: "label", op: "contains", value: "1,5" };
+    await mountReport(page, { id: "rule-report", rows, view: { rows: ["Size"], values: [{ field: "Units", agg: "sum" }], filters: [filter], formatting: { locale: "de-DE" } } });
+    const report = page.locator("#rule-report");
+    await report.getByTestId("field-menu-Size").click();
+    await report.getByTestId("field-filter-Size").click();
+    const form = report.locator(".pk-filter");
+    await expect(form.getByTestId("filter-condition-text")).toHaveValue("1,5");
+    await form.getByTestId("filter-condition-text").press("Enter");
+    await expect(form).toHaveCount(0);
+    const rules = () => page.evaluate(() => window.__views.at(-1)?.filters.filter((f) => f.type === "text").map((f) => f.value));
+    await expect.poll(rules).toEqual(["1,5"]);
+});

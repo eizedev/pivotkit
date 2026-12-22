@@ -1,7 +1,9 @@
 /*
  * The names a view or a host stores for the chart (chart.hidden, chart.colors, colorMap) and the
- * names the chart shows. They differ in number items: a view stores "1.5" in every language, so it
- * opens the same in each, and a German chart shows "1,5" (#1481). toSeries() gives both.
+ * names the chart shows. They differ in number items alone: a view stores "1.5" whatever the language,
+ * and a German chart shows "1,5" (#1481). Every other part of a stored name is the text shown and
+ * follows the language: a date, a yes/no, a blank, a number range, "Sum of Units". So a stored name is
+ * no key that holds in every language. toSeries() gives both.
  */
 
 import { SLICE_CHART_TYPES } from "./view.js";

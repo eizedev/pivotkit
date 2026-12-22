@@ -25,8 +25,9 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Added
 
-- `toSeries()` gives `storedName` per series and `storedCategories`: the names a view stores, the same
-  in every language. For a front end of your own, `withShownNames` and `storedName` of
+- `toSeries()` gives `storedName` per series and `storedCategories`: the names a view stores.
+  A number item in them is `1.5` whatever the language. Every other part, such as a date, a blank or
+  `Sum of Units`, is the text shown and follows the language. For a front end of your own, `withShownNames` and `storedName` of
   `pivotkit-core/chart` turn stored names into shown ones and back, `numberItemText` writes a number item
   and `listSeparator` gives what stands between items in a list
   ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).

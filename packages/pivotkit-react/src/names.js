@@ -618,8 +618,8 @@ const KEPT_CHARS = 20;
  * when only its rules, Top N or a value condition filter it: their badges say so; null too for a pick
  * whose items are over the limits (`picked` without a summary), as what it keeps is not known. `names`: the text
  * names items (it may be cut on a short chip), else it is a count or "all" (short, kept whole).
- * @param {{ summary: { shown: number, total: number, kept: string[] | null, separator?: string } | null, picked?: boolean, rules: string[], top: object | null, condition: object | null }} state
- *   `kept`: the labels of the items kept, null when there are more than KEPT_ITEMS; `separator`: between them
+ * @param {{ summary: { shown: number, total: number, kept: string | null } | null, picked?: boolean, rules: string[], top: object | null, condition: object | null }} state
+ *   `kept`: the labels of the items kept as a list in words, null when there are more than KEPT_ITEMS
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} locale
  * @returns {{ text: string, names: boolean } | null}
@@ -629,9 +629,8 @@ export function keptText({ summary, picked, rules, top, condition }, labels, loc
         // a pick whose items could not be counted (over the limits) may leave items out: not "all"
         return (picked && !summary) || rules.length || top || condition ? null : { text: labels.filterKeptAll, names: false };
     }
-    const names = summary.kept?.join(summary.separator ?? ", ") ?? "";
-    if (summary.kept?.length && names.length <= KEPT_CHARS) {
-        return { text: names, names: true };
+    if (summary.kept && summary.kept.length <= KEPT_CHARS) {
+        return { text: summary.kept, names: true };
     }
     return { text: fill(labels.filterSummary, { shown: summary.shown.toLocaleString(locale), total: summary.total.toLocaleString(locale) }), names: false };
 }

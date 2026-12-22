@@ -46,12 +46,12 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits, ho
     // the items' labels: for "3 of 12", and a grouping's key in words ("from Mar 2025")
     const info = items.length || compared.length ? itemsOf(encoded, field, { view, locale, limits }) : null;
     const labelOf = (v) => info?.items.find((i) => i.value === v)?.label;
-    /** @type {{ shown: number, total: number, kept: string[] | null, separator: string } | null} */
+    /** @type {{ shown: number, total: number, kept: string | null } | null} */
     let summary = null;
     if (items.length && info) {
         const all = info.items.map((i) => i.value);
         const kept = selectedItems(view, field, all);
-        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null, separator: listSeparator(view, encoded, [field], locale) };
+        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)).join(listSeparator(view, encoded, [field], locale)) : null };
     }
     const date = sourceType === "date";
     // the data's first and last date: a relative range says the data's share of it

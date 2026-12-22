@@ -6,7 +6,7 @@
  * user input: it goes through normalize() against the data before the report shows it.
  */
 
-import { VIEW_FILE_LIMITS, fromViewFile, linkFragment, normalize, outsideLimits, withLinkFragment } from "pivotkit-core";
+import { VIEW_FILE_LIMITS, fromViewFile, normalize, outsideLimits } from "pivotkit-core";
 import { fill } from "./labels.js";
 import { lazy } from "./lazy.js";
 
@@ -18,24 +18,6 @@ export const loadLink = link.load;
 
 /** The link module once loaded, else null: a click can then encode without waiting (a browser may allow a copy only within the click). */
 export const linkNow = link.now;
-
-/**
- * The link text of a report's entry in a fragment ("#pivot=1.abc&pivot-sales=1.def"), or null:
- * pivotkit-core's linkFragment. `key` is the report's storageKey: its entry is "pivot-<key>", else
- * "pivot". The fragment is read as it is, so a hash route next to it does not matter.
- * @param {string} hash  location.hash, with or without "#"
- * @param {string | undefined} key
- */
-export const readLinkParam = (hash, key) => linkFragment(hash, key);
-
-/**
- * A URL with the report's link text in its fragment (pivotkit-core's withLinkFragment): only that
- * entry is added, replaced or removed (null), the rest of the fragment stays byte for byte.
- * @param {string} url
- * @param {string | undefined} key  the report's storageKey
- * @param {string | null} encoded
- */
-export const withLinkParam = (url, key, encoded) => withLinkFragment(url, key, encoded);
 
 /**
  * The address a shared link points to: the host's base URL as given, or for `true` the page's own
@@ -125,20 +107,9 @@ const quoteNames = (names, labels) => {
 const FAILED = Object.freeze({ newerFormat: "newer", newerView: "newer" });
 
 /**
- * A view from text someone pasted or a file they chose: a view file (pivotkit-core's fromViewFile), a
- * bare view or a template { name, view }, normalized against the data.
- * @param {string} text
- * @param {import("pivotkit-core").Encoded} encoded
- * @param {{ limits?: object, sourceId?: string }} [options]
- * @returns {LoadedView}
- */
-export function viewFromText(text, encoded, options = {}) {
-    return viewFromObject(text, encoded, options);
-}
-
-/**
- * A view from a parsed object (a link's) or a text, read as a view file and normalized against the
- * data; `file.compatible` says how it fits (the same source by `options.sourceId`, its fields there).
+ * A view from a parsed object (a link's) or a text someone pasted or a file they chose, read as a view
+ * file (pivotkit-core's fromViewFile: also a bare view or a template { name, view }) and normalized
+ * against the data; `file.compatible` says how it fits (the same source by `options.sourceId`, its fields there).
  * Every view that comes in this way (a link, a file, pasted JSON, the tab's stored view) comes from
  * outside the host's code: it is normalized with pivotkit-core's outsideLimits() over the host's
  * `options.limits` (at most 50 filters, or the host's lower value).

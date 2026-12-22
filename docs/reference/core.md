@@ -452,7 +452,7 @@ average, no trend and no high and low points. A target over values in different 
 | --- | --- |
 | `valueAddsUp(value)` | Whether a view's value adds up across a category's series: an additive aggregator (`CATALOG.additiveAggregators`), shown as itself or as a type of `CATALOG.additiveShowAs`. One that walks an axis must walk the rows. The tooltip's total, a stack's reference lines and pivotkit-react's tip on stacks use it. |
 | `stacksToPercent(chart)` | Whether a view's `chart` is drawn stacked to 100 %: stacked bars or an area with `stackPercent`. |
-| `withShownNames(chart, series)`, `storedName(chart, series, name)` | The names a view stores and the ones the chart shows differ in numbers: `1.5` and a German `1,5`. `toSeries()` gives the stored ones as a series' `storedName` and in `storedCategories`. `withShownNames` gives a view's `chart` with `hidden` and `colors` as shown. `storedName` gives the name to store for an entry shown. |
+| `withShownNames(chart, series)`, `storedName(chart, series, name)` | The names a view stores and the ones the chart shows differ in numbers: `1.5` and a German `1,5`. Every other part of a stored name follows the language. `toSeries()` gives the stored ones as a series' `storedName` and in `storedCategories`. `withShownNames` gives a view's `chart` with `hidden` and `colors` as shown. `storedName` gives the name to store for an entry shown. |
 
 `decorateOption(option, style, options)` puts a report's marks on `toEChartsOption`'s option.
 `style` gives the `--pk-*` tokens through `getPropertyValue`: a computed style or a map. Options:

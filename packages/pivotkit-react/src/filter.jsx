@@ -131,13 +131,15 @@ export function FilterBody({ view: current, base, field, encoded, locale, labels
     const [selected, setSelected] = useState(() => new Set(selectedItems(view, field, all).map(keyOf)));
     const label = filtersOf(view, field, ["text"])[0];
     const [op, setOp] = useState(label ? ruleOp(label) : "");
-    const [text, setText] = useState(isNumberField(encoded, field) ? numberItemText(label?.value ?? "", locale) : (label?.value ?? ""));
+    const stored = label?.value ?? "";
+    const shownText = isNumberField(encoded, field) ? numberItemText(stored, locale) : stored;
+    const [text, setText] = useState(shownText);
     if (!info) {
         return null;
     }
     const name = fieldLabel(field, labels.core);
     // the view Apply makes: the values ticked and the condition
-    const applied = () => setLabelFilter(setItemFilter(view, field, all.filter((v) => selected.has(keyOf(v))), all), field, op ? { op, value: isNumberField(encoded, field) ? storedNumberText(text, locale) : text, on: textOn(encoded, field) } : null);
+    const applied = () => setLabelFilter(setItemFilter(view, field, all.filter((v) => selected.has(keyOf(v))), all), field, op ? { op, value: text === shownText ? stored : isNumberField(encoded, field) ? storedNumberText(text, locale) : text, on: textOn(encoded, field) } : null);
     const apply = () => {
         const next = applied();
         close();

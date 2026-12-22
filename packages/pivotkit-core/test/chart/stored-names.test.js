@@ -104,7 +104,7 @@ test("a rule on a number's label keeps the same rows in every language, negated 
 });
 
 test("numberItemText: the locale's decimal mark in a number and in a part of one, no other text", () => {
-    assert.deepEqual([1.5, "1.5", "1.", 2024, "1,5", "x"].map((v) => numberItemText(v, "de-DE")), ["1,5", "1,5", "1,", "2024", "1,5", "x"]);
+    assert.deepEqual([1.5, "1.5", "1.", 2024, "1,5", "1.234,5", "x"].map((v) => numberItemText(v, "de-DE")), ["1,5", "1,5", "1,", "2024", "1,5", "1.234,5", "x"]);
     assert.equal(numberItemText("1.5", "en-US"), "1.5");
 });
 
@@ -113,4 +113,23 @@ test("describeView writes a rule on a number's label as the locale does", () => 
     assert.match(text("de-DE"), /1,5/);
     assert.match(text("en-US"), /1\.5/);
     assert.match(text(undefined), /1\.5/);
+});
+
+test("toSeries makes no second label where the axis has no number item", () => {
+    const result = pivot({});
+    let stored = 0;
+    const counted = { ...result, label: (axis, node, labels, asStored) => {
+        stored += asStored && axis === "rows" ? 1 : 0;
+        return result.label(axis, node, labels, asStored);
+    } };
+    const s = toSeries(counted);
+    assert.equal(stored, 0, "Region holds text");
+    assert.deepEqual(s.storedCategories, ["North", "South"]);
+    assert.deepEqual(s.series.map((x) => x.storedName), ["1.5", "2.5"]);
+});
+
+test("only a number item is stored alike in every language: other parts of the name follow it", () => {
+    const flags = encode([{ On: true, Size: 1.5, Units: 1 }, { On: null, Size: 1.5, Units: 2 }]);
+    const s = toSeries(computePivot(flags, { rows: ["On", "Size"], values: [{ field: "Units", agg: "sum" }], formatting: { locale: "de-DE" } }), { labels: { true: "Ja", blank: "(leer)" } });
+    assert.deepEqual(s.storedCategories, ["Ja / 1.5", "(leer) / 1.5"]);
 });

@@ -63,7 +63,7 @@ import { issueOf, normalize } from "./view.js";
  * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => number | string | null} value  raw aggregate
  * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => number | string | null} display  after show-as
  * @property {(row: PivotNode, col: PivotNode) => boolean} hasRows  whether any source row is behind a cell
- * @property {(axis: "rows" | "cols", node: PivotNode, labels?: Partial<import("./labels.js").Labels>, stored?: boolean) => string} label  a node's label; `stored`: as a view names it, with a number as "1.5" in every language
+ * @property {(axis: "rows" | "cols", node: PivotNode, labels?: Partial<import("./labels.js").Labels>, stored?: boolean) => string} label  a node's label; `stored`: as a view names it, a number item as "1.5" whatever the language, any other as shown
  */
 
 const refKey = (ref) => `${ref.agg}\u0000${ref.field ?? ""}`;

@@ -282,7 +282,7 @@ const NUMBER_TYPED = /\d+/;
 export function filterTopic({ view, field, labels, locale, state, encoded }) {
     const name = fieldLabel(field, labels.core);
     const note = { step: "filter", field: name };
-    const filtered = filterState(view, field, state, labels, locale);
+    const filtered = filterState(view, field, state, labels, locale, encoded);
     const fk = encoded ? ruleKind(encoded, view, field) : null;
     const timeZone = encoded?.timeZone ?? "UTC";
     const capital = (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);

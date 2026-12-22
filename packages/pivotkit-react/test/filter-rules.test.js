@@ -645,6 +645,12 @@ test("a rule on a number's name: typed with a decimal comma, stored with a point
     };
     assert.match(say("de-DE", MENU.de), /1,5/);
     assert.match(say("en-US", MENU.en), /1\.5/);
+    // the field's menu says a rule its chip does not (a field in Values) the same way
+    const onValues = setLabelFilter(normalize({ values: [{ field: "Size", agg: "sum" }] }, sizes).view, "Size", { op: "contains", value: "1.5", on: "label" });
+    assert.match(filterState(onValues, "Size", null, MENU.de, "de-DE", sizes), /1,5/);
+    // a text with two marks is no number a rule reads: stored as typed, shown as stored
+    const two = { type: "text", field: "Size", on: "label", op: "contains", value: storedNumberText("1.234,5", "de-DE") };
+    assert.match(ruleText(onValues, two, { labels: MENU.de, locale: "de-DE", timeZone: "UTC", date: false, number: true }), /1\.234,5/);
     // saved in one language, opened in the other: the same items, negated too
     for (const [typed, from, to] of [["1,5", "de-DE", "en-US"], ["1.5", "en-US", "de-DE"]]) {
         for (const [op, kept] of [["contains", [1.5]], ["notContains", [2.5]]]) {

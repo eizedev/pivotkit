@@ -308,11 +308,12 @@ export function fieldLabel(field, labels) {
 /**
  * A number item as text: with the locale's decimal mark ("1234,5" for de-DE) and never grouped. The
  * item can be a year or a postcode, and the engine cannot tell those from amounts (#1481). A text is
- * the one a rule on such items stores: "1.5", or a part such as "1.".
+ * the one a rule on such items stores: "1.5", or a part such as "1."; one with a second mark
+ * ("1.234,5") stays as it is.
  * @param {number | string} value
  * @param {string} locale
  */
-export const numberItemText = (value, locale) => String(value).replace(".", localeDecimal(locale));
+export const numberItemText = (value, locale) => String(value).replace(/^([^.,]*)\.(?=[^.,]*$)/, `$1${localeDecimal(locale)}`);
 
 /** Whether a column's items are plain numbers, whose text differs by language in the decimal mark alone. */
 export const isNumberColumn = (/** @type {import("./encode.js").Column | null | undefined} */ column) => column?.type === "number" && !column.labeler;

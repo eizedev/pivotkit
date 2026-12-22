@@ -632,8 +632,9 @@ export function conditionKind(encoded, view, field) {
  * @param {{ summary: { shown: number, total: number } | null, rules?: string[] } | null | undefined} state  the chip's state (zones.jsx), with its rules in short
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} locale
+ * @param {import("pivotkit-core").Encoded} [encoded]  the data, for a rule on a number's name
  */
-export function filterState(view, field, state, labels, locale) {
+export function filterState(view, field, state, labels, locale, encoded) {
     const ofField = (f) => typeof f.field === "string" && f.field.toLowerCase() === field.toLowerCase();
     const parts = [];
     if (state && state.summary) {
@@ -643,7 +644,7 @@ export function filterState(view, field, state, labels, locale) {
     parts.push(...(state?.rules ?? []));
     for (const f of view.filters.filter(ofField)) {
         if (f.type === "value" || (f.type === "text" && !state?.rules)) {
-            parts.push(ruleText(view, f, { labels, locale, timeZone: "UTC", date: false }));
+            parts.push(ruleText(view, f, { labels, locale, timeZone: "UTC", date: false, number: Boolean(encoded && isNumberField(encoded, field)) }));
         }
     }
     return parts.length ? parts.join(", ") : null;
