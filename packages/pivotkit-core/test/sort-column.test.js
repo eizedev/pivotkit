@@ -2,7 +2,7 @@
 // items (the column fields' labels), and the rows follow that column's values; missing ones sort last.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePivot, encode, normalize } from "pivotkit-core";
+import { computePivot, encode, normalize } from "../src/index.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
 
 const rows = [

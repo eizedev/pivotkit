@@ -2,7 +2,7 @@
 // heatmap names and cells, category axis labels and group labels.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CATEGORY_LABEL_WIDTH, SLANTED_LABEL_WIDTH, categoryLabelLayout, columnLabelLayout, groupLabelsFit, heatmapCellLabels, pieLabelRoom, ringLabelsFit, rowLabelInterval } from "pivotkit-core/chart";
+import { CATEGORY_LABEL_WIDTH, SLANTED_LABEL_WIDTH, categoryLabelLayout, columnLabelLayout, groupLabelsFit, heatmapCellLabels, pieLabelRoom, ringLabelsFit, rowLabelInterval } from "../../src/chart-style.js";
 
 test("a donut's numbers fit inside its ring only when the ring is wide enough for them", () => {
     const texts = ["32.3%", "10.7%"];

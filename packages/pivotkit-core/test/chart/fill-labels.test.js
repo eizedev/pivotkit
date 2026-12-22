@@ -4,8 +4,8 @@
 // the text colour. Every label reaches 4.5:1 on what is under it (tests/fill-contrast.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartThemeFrom, computePivot, encode, toEChartsOption } from "pivotkit-core";
-import { decorateOption, drawnTiles, labelColorOn } from "pivotkit-core/chart";
+import { chartThemeFrom, computePivot, encode, toEChartsOption } from "../../src/index.js";
+import { decorateOption, drawnTiles, labelColorOn } from "../../src/chart-style.js";
 import { contrastOf, tileFill } from "../../src/chart-colors.js";
 import { THEME_TOKENS, contrastOnFill, fillContrasts, unreadable } from "../../../../tests/fill-contrast.js";
 import { MONTH, MONTHLY, REVENUE } from "./fixtures.js";

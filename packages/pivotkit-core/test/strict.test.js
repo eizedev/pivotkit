@@ -2,7 +2,7 @@
 // instead of pivoting what is left of it; warnings do not throw.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PivotkitError, computePivot, encode } from "pivotkit-core";
+import { PivotkitError, computePivot, encode } from "../src/index.js";
 
 const data = encode([
     { Region: "East", Revenue: 3 },

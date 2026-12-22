@@ -3,8 +3,8 @@
 // marks of the ECharts option (markPoint), for bars, lines and areas.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePivot, emptyView, encode, normalize, referenceLineRules, toEChartsOption } from "pivotkit-core";
-import { decorateOption, extremePoints, referenceLineChecks } from "pivotkit-core/chart";
+import { computePivot, emptyView, encode, normalize, referenceLineRules, toEChartsOption } from "../../src/index.js";
+import { decorateOption, extremePoints, referenceLineChecks } from "../../src/chart-style.js";
 import { MONTH, MONTHLY } from "./fixtures.js";
 
 const data = encode(MONTHLY);
