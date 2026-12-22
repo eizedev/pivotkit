@@ -8,11 +8,22 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ### Changed
 
+- **Breaking:** the note `SEPARATOR` in the `notes` of `pivot-data-load` has only `separator` in its `params`.
+  The English word, `name`, is gone
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#940](https://github.com/eizedev/pivotkit/issues/940)).
 - Export → HTML report: the chart is dark on a dark screen, like the table next to it. Paper and a
   print stay light, with the details as large as the table
   ([#988](https://github.com/eizedev/pivotkit/issues/988),
   [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra,
   [#1492](https://github.com/eizedev/pivotkit/issues/1492)).
+
+### Fixed
+
+- The import preview names a file's separator in German: "Werte getrennt durch Semikolons" instead
+  of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
+  ([#940](https://github.com/eizedev/pivotkit/issues/940),
+  [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
 
 ## [0.18.1] - 2026-12-15
 
