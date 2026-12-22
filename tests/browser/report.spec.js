@@ -332,8 +332,12 @@ test.describe("theme, language and layout", () => {
 
     test("text is at least 14 px", async ({ page }) => {
         await page.goto("?data=sales");
-        const sizes = await page.locator(".pk-root :is(.pk-field-name, .pk-chip-label, .pk-td, .pk-btn, .pk-hint, .pk-zone-hint, .pk-zone-title, .pk-th, .pk-note, .pk-status, .pk-swap, .pk-badge-text)").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
-        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
+        const smallest = (locator) => locator.evaluateAll((els) => (els.length > 0 ? Math.min(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))) : 0));
+        expect(await smallest(page.locator(".pk-root :is(.pk-field-name, .pk-chip-label, .pk-td, .pk-btn, .pk-hint, .pk-zone-hint, .pk-zone-title, .pk-th, .pk-note, .pk-status, .pk-swap, .pk-badge-text)"))).toBeGreaterThanOrEqual(14);
+        // the playground around the report, with a data set that has a credit line
+        await page.goto("?data=weather");
+        await expect(page.getByTestId("pg-credit")).toBeVisible();
+        expect(await smallest(page.locator(".pg :is(h1, p, a, small, label, select, .pg-foot, .pg-foot *)"))).toBeGreaterThanOrEqual(14);
     });
 
     test("wide: field list beside the zones, no scrolling of the page sideways", async ({ page }) => {
