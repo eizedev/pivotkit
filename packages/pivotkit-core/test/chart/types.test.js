@@ -2,8 +2,8 @@
 // axis of its own, on the right) and a treemap (one tile per category, its area its total).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CATALOG, computePivot, encode, normalize, referenceLineRules, toEChartsOption } from "pivotkit-core";
-import { decorateOption } from "pivotkit-core/chart";
+import { CATALOG, computePivot, encode, normalize, referenceLineRules, toEChartsOption } from "../../src/index.js";
+import { decorateOption } from "../../src/chart-style.js";
 
 /** Revenue in thousands and units in a few dozen per month: two values of very different sizes. */
 const ROWS = [

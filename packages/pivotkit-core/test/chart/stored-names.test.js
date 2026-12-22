@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computePivot, describeView, encode, listSeparator, numberItemText, toSeries } from "../../src/index.js";
-import { referenceLines, storedName, toEChartsOption, withShownNames } from "pivotkit-core/chart";
+import { referenceLines, storedName, toEChartsOption, withShownNames } from "../../src/chart-style.js";
 
 const DATA = encode([
     { Region: "North", Size: 1.5, Units: 10 },

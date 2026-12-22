@@ -27,6 +27,9 @@ node scripts/schemas.js          # rebuild schema/ after a table change
 - Only the export and link entries import `fflate`. `test/api.test.js` checks it.
 - The main entry never reaches the import modules. `test/api.test.js` checks it too.
 - The import entry loads a reader's code only when a file is read.
+- Tests import modules by their path (`../src/…`). Only `test/api.test.js` and
+  `test/types/consumer.ts` import the package's entries by name (`pivotkit-core`,
+  `pivotkit-core/export`, …): the first tests what they export, the second the published types.
 
 ## Dependencies
 
@@ -81,7 +84,7 @@ Reuse these instead of writing a second version:
 | Chart data and the type "auto" stands for | `toSeries`, `autoChartType` in `chart-series.js` |
 | The ECharts option, loaded with the chart | `toEChartsOption` in `chart.js`, also exported by `chart-style.js` |
 | Chart marks for screen, SVG and print | `decorateOption` in `chart-style.js` |
-| Which chart draws which reference line, and whether a value adds up | `referenceLineRules`, `valueAddsUp` in `chart-plan.js` |
+| Which chart draws which reference line, and whether a value adds up | `referenceLineRules` in `chart-line-rules.js`, `valueAddsUp` in `chart-plan.js` |
 | A chart's reference lines and high and low points as numbers | `referenceLines`, `extremePoints` in `chart-lines.js` |
 | Chart theme fallbacks | `DEFAULT_THEME` in `defaults.js` |
 | Bounded caches | `createCache` in `util.js` |
