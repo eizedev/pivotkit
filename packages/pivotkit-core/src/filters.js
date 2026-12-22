@@ -30,7 +30,7 @@
  * tied items).
  */
 
-import { labelOf } from "./labels.js";
+import { isNumberColumn, labelOf } from "./labels.js";
 import { MATCH_CASES, MATCH_DEFAULTS, MATCH_WHITESPACE, foldText } from "./text-match.js";
 import { DERIVED } from "./derive.js";
 import { RELATIVE_ANCHORS, RELATIVE_DIRECTIONS, RELATIVE_MAX_COUNT, RELATIVE_UNITS, WEEK_START, rangeOf, startOf } from "./relative.js";
@@ -588,7 +588,7 @@ function matchTexts(column, f, locale) {
     const value = foldText(f.value, f.match);
     const matched = new Uint8Array(column.dict.length + 1);
     column.dict.forEach((v, code) => {
-        const texts = f.on === "label" ? [labelOf(column, v, locale), ...(column.type === "number" && !column.labeler ? [String(v)] : [])] : [String(v)];
+        const texts = f.on === "label" ? [labelOf(column, v, locale), ...(isNumberColumn(column) ? [String(v)] : [])] : [String(v)];
         matched[code + 1] = texts.some((t) => matchText(f.op, t, value, f.match)) ? 1 : 0;
     });
     return matched;

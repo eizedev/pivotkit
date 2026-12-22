@@ -763,10 +763,11 @@ export function setChartDisplay(view, patch) {
  * @param {readonly string[] | undefined} hidden
  * @param {string} name
  * @param {boolean} shown
+ * @param {string} [stored]  its name in a view, where a number is "1.5" whatever the language (pivotkit-core's toSeries)
  */
-export function hiddenAfter(hidden, name, shown) {
-    const rest = (hidden ?? []).filter((n) => n !== name);
-    return shown ? rest : [...rest, name];
+export function hiddenAfter(hidden, name, shown, stored = name) {
+    const rest = (hidden ?? []).filter((n) => n !== name && n !== stored);
+    return shown ? rest : [...rest, stored];
 }
 
 /** Rows and Columns swapped (pivotkit-core's swapAxes): the chart's swap, the zones' Swap button. */

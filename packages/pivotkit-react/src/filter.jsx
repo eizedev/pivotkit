@@ -8,7 +8,7 @@
  */
 
 import React, { useContext, useMemo, useState } from "react";
-import { LIMITS, fieldLabel } from "pivotkit-core";
+import { LIMITS, fieldLabel, numberItemText } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { ClearInput } from "./clear-input.jsx";
 import { useFormName } from "./dom.js";
@@ -16,7 +16,7 @@ import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Popover } from "./popover.jsx";
 import { filtersOf, isFiltered, ruleOp, selectedItems } from "./view-ops.js";
-import { RULE_OPS, conditionKind, searchItems, setItemFilter, setLabelFilter, textOn } from "./menu-ops.js";
+import { RULE_OPS, conditionKind, isNumberField, searchItems, setItemFilter, setLabelFilter, storedNumberText, textOn } from "./menu-ops.js";
 
 /** Values listed at once; the search finds the others. */
 export const FILTER_LIST_MAX = 300;
@@ -131,13 +131,15 @@ export function FilterBody({ view: current, base, field, encoded, locale, labels
     const [selected, setSelected] = useState(() => new Set(selectedItems(view, field, all).map(keyOf)));
     const label = filtersOf(view, field, ["text"])[0];
     const [op, setOp] = useState(label ? ruleOp(label) : "");
-    const [text, setText] = useState(label?.value ?? "");
+    const stored = label?.value ?? "";
+    const shownText = isNumberField(encoded, field) ? numberItemText(stored, locale) : stored;
+    const [text, setText] = useState(shownText);
     if (!info) {
         return null;
     }
     const name = fieldLabel(field, labels.core);
     // the view Apply makes: the values ticked and the condition
-    const applied = () => setLabelFilter(setItemFilter(view, field, all.filter((v) => selected.has(keyOf(v))), all), field, op ? { op, value: text, on: textOn(encoded, field) } : null);
+    const applied = () => setLabelFilter(setItemFilter(view, field, all.filter((v) => selected.has(keyOf(v))), all), field, op ? { op, value: text === shownText ? stored : isNumberField(encoded, field) ? storedNumberText(text, locale) : text, on: textOn(encoded, field) } : null);
     const apply = () => {
         const next = applied();
         close();

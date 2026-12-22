@@ -53,16 +53,18 @@ function ChartTypeOptions({ view, plan, labels, onChart, close }) {
 }
 
 /**
- * The legend's entries of the chart drawn: a pie's and a donut's slices, the series of bars, lines
- * and areas; a heatmap has none.
+ * The legend's entries of the chart drawn, each with its name in a view: a pie's and a donut's
+ * slices, the series of bars, lines and areas; a heatmap has none.
  * @param {string} drawn  the picker entry drawn
- * @param {{ categories: string[], series: Array<{ name: string }> } | null | undefined} series  toSeries'
+ * @param {{ categories: string[], storedCategories: string[], series: Array<{ name: string, storedName: string }> } | null | undefined} series  toSeries'
+ * @returns {{ name: string, stored: string }[]}
  */
-function legendNames(drawn, series) {
+function legendEntries(drawn, series) {
     if (!series || drawn === "heatmap") {
         return [];
     }
-    return [...new Set(ITEM_TYPES.includes(drawn) ? series.categories : series.series.map((s) => s.name))];
+    const stored = new Map(ITEM_TYPES.includes(drawn) ? series.categories.map((name, i) => [name, series.storedCategories[i]]) : series.series.map((s) => [s.name, s.storedName]));
+    return [...stored].map(([name, stored]) => ({ name, stored }));
 }
 
 /** The chart's title: applied with Enter or Apply; the × removes it at once. */
@@ -203,7 +205,7 @@ function TargetField({ target, labels, locale, format, onTarget }) {
  */
 export function ChartSettingsPanel({ view, plan, encoded, lineChecks, labels, locale, onChart, onDisplay, close, series, colors, folding, onExpand, onCollapse }) {
     const drawn = plan ? plan.name : chartTypeOf(view.chart);
-    const names = legendNames(drawn, series);
+    const entries = legendEntries(drawn, series);
     // which reference lines the chart can draw: the drawn chart's checks with its numbers, else the
     // view's rules (rows and columns swapped where the chart swaps them) and a note that the chart is not drawn yet
     const lines = view.chart.referenceLines;
@@ -224,7 +226,7 @@ export function ChartSettingsPanel({ view, plan, encoded, lineChecks, labels, lo
         return () => instance.off("finished", read);
     }, [colors?.chart]);
     const { guide } = useContext(HelpContext);
-    const topics = chartTopics({ view, drawn, labels, names, act: { display: onDisplay, expand: () => onExpand(labels), collapse: () => onCollapse(labels) }, lines: { rules, targetText: numberText(lines?.target, locale) }, drawnColors, folding });
+    const topics = chartTopics({ view, drawn, labels, entries, act: { display: onDisplay, expand: () => onExpand(labels), collapse: () => onCollapse(labels) }, lines: { rules, targetText: numberText(lines?.target, locale) }, drawnColors, folding });
     const head = (
         <Section title={labels.chartType}>
             {/* named with the type chosen ("Chart type: Automatic"), as the tab's icon shows the one drawn */}

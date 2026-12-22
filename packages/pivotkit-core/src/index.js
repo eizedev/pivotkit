@@ -82,7 +82,7 @@ export { aggregatorsFor, AGGREGATOR_ALIASES } from "./aggregators.js";
 export { CATALOG } from "./catalog.js";
 export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";
 export { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";
-export { DEFAULT_LABELS, GROUPING_NAMES, PLURAL_CATEGORIES, REPORT_LABELS, ROW_COUNT_TEXTS, fieldLabel, groupingName, pluralForm, reportLabels, withFieldLabels } from "./labels.js";
+export { DEFAULT_LABELS, GROUPING_NAMES, PLURAL_CATEGORIES, REPORT_LABELS, ROW_COUNT_TEXTS, fieldLabel, groupingName, listSeparator, numberItemText, pluralForm, reportLabels, withFieldLabels } from "./labels.js";
 export { fieldDefaultsFromSchema } from "./schema.js";
 export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";
 export { ISSUE_CAP, LIMITS, OUTSIDE_LIMITS, outsideLimits } from "./limits.js";
@@ -92,4 +92,3 @@ export { suggestLayout, viewFromLayout, isIdentifierName, SUGGEST_LIMITS, LAYOUT
 export { fromViewFile, renameFields, viewFileFields, VIEW_FILE_FORMAT, VIEW_FILE_VERSION, VIEW_FILE_SCHEMA, VIEW_FILE_LIMITS } from "./view-file.js";
 export { sluggable, toViewFile, viewFileText, viewFileName, withoutExtension } from "./view-file-write.js";
 export { withoutOwnExtension } from "./file-name.js";
-export { listSeparator } from "./util.js";

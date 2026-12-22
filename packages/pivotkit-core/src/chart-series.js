@@ -8,7 +8,7 @@
 import { TIMELINE_UNITS } from "./derive.js";
 import { checkLimit, expect } from "./errors.js";
 import { defaultFormat, valueNames } from "./grid.js";
-import { DEFAULT_LABELS, withFieldLabels } from "./labels.js";
+import { DEFAULT_LABELS, isNumberColumn, withFieldLabels } from "./labels.js";
 import { axisLines } from "./layout.js";
 import { resolveLimits } from "./limits.js";
 import { isPivotResult } from "./pivot.js";
@@ -45,17 +45,15 @@ export function toSeries(result, options) {
     if (colLines.length === 0) {
         colLines = [{ node: result.colRoot, kind: "leaf" }];
     }
-    const partsOf = (axis, node) => {
+    // `stored`: the name a view stores: a number item as "1.5" whatever the language, every other part as shown (#1481)
+    const partsOf = (axis, node, stored) => {
         const parts = [];
         for (let n = node; n && n.parent; n = n.parent) {
-            parts.unshift(result.label(axis, n, labels));
+            parts.unshift(result.label(axis, n, labels, stored));
         }
         return parts;
     };
-    const pathLabel = (axis, node) => {
-        const parts = partsOf(axis, node);
-        return parts.length ? parts.join(separator) : labels.grandTotal;
-    };
+    const joined = (parts) => (parts.length ? parts.join(separator) : labels.grandTotal);
     const plottedValues = view.values.filter((_, vi) => result.valueTypes[vi] !== "text").length;
     checkLimit("cells", rowLines.length * Math.max(1, colLines.length * plottedValues), limits.cells, "chart data points");
     const names = valueNames(view.values, labels);
@@ -66,10 +64,14 @@ export function toSeries(result, options) {
             if (result.valueTypes[vi] === "text") {
                 return;
             }
-            const colName = colNode.parent ? pathLabel("cols", colNode) : "";
-            const name = colName && view.values.length > 1 ? `${colName}${separator}${names[vi]}` : colName || names[vi];
+            const nameOf = (stored) => {
+                const colName = colNode.parent && joined(partsOf("cols", colNode, stored));
+                return !colName ? names[vi] : view.values.length > 1 ? `${colName}${separator}${names[vi]}` : colName;
+            };
+            const name = nameOf(false);
             series.push({
                 name,
+                storedName: result.colColumns.some(isNumberColumn) ? nameOf(true) : name,
                 valueIndex: vi,
                 colPath: colNode.path,
                 format: defaultFormat(result, vi),
@@ -77,10 +79,15 @@ export function toSeries(result, options) {
             });
         });
     }
+    const levels = (stored) => rowLines.map(({ node }) => partsOf("rows", node, stored));
+    const categoryLevels = levels(false);
+    const categories = categoryLevels.map(joined);
     return {
-        categories: rowLines.map(({ node }) => pathLabel("rows", node)),
+        categories,
+        // the names a view stores for the categories (chart.hidden, chart.colors), as each series' storedName
+        storedCategories: result.rowColumns.some(isNumberColumn) ? levels(true).map(joined) : categories,
         // the label of each level of a category's path ([] for the grand total), for a two-level axis
-        categoryLevels: rowLines.map(({ node }) => partsOf("rows", node)),
+        categoryLevels,
         categoryCount,
         categoryPaths: rowLines.map(({ node }) => node.path),
         series,

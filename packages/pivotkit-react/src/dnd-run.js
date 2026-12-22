@@ -13,8 +13,8 @@
  */
 
 import { AutoScroller, DragDropManager, Draggable, Droppable, PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom";
-import { collisionRank } from "./dnd-collision.js";
-import { nextTarget, targetOf } from "./dnd-moves.js";
+import { collisionRank, nextTarget } from "./dnd-collision.js";
+import { targetOf } from "./dnd-moves.js";
 
 /** The keys of a keyboard drag, by `KeyboardEvent.code`. */
 const KEYS = Object.freeze({ drop: ["Space", "Enter", "Tab"], cancel: ["Escape"], move: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] });

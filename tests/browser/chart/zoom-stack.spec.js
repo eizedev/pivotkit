@@ -118,6 +118,10 @@ test.describe("the chart's legend, zoom slider and 100 % stacks (#36)", () => {
         const at = await inPage(chartEl, await inChart(chartEl, legendEntry, "1,5"));
         await page.mouse.click(at.x, at.y);
         await expect.poll(() => lastView(page).then((c) => c?.hidden)).toEqual([]);
+        // hidden again: the view keeps the name that is the same in every language
+        await page.mouse.click(at.x, at.y);
+        await expect.poll(() => lastView(page).then((c) => c?.hidden)).toEqual(["1.5"]);
+        await expect(page.locator("#zoom-report .pk-toasts")).toContainText("1,5");
     });
 
     test("a pie's slices hide and show from the legend too", async ({ page }) => {

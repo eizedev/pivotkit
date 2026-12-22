@@ -18,11 +18,11 @@ import { derivedColumn } from "./derive.js";
 import { PivotkitError, checkLimit, expect } from "./errors.js";
 import { isEncoded } from "./encode.js";
 import { applyFilters, todayOf } from "./filters.js";
-import { DEFAULT_LABELS, labelOf, ranksOf } from "./labels.js";
+import { DEFAULT_LABELS, isNumberColumn, labelOf, listSeparator, ranksOf } from "./labels.js";
 import { KEEPS_VALUES_WEIGHT, resolveLimits } from "./limits.js";
 import { SHOW_AS } from "./show-as.js";
 import { buildTree, groupBy } from "./tree.js";
-import { listSeparator, resolveCollation, resolveLocale, optionsOf, shown, unknownOptionLocale } from "./util.js";
+import { DEFAULT_LOCALE, resolveCollation, resolveLocale, optionsOf, shown, unknownOptionLocale } from "./util.js";
 import { issueOf, normalize } from "./view.js";
 
 /** @typedef {import("./tree.js").PivotNode} PivotNode */
@@ -64,7 +64,7 @@ import { issueOf, normalize } from "./view.js";
  * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => number | string | null} value  raw aggregate
  * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => number | string | null} display  after show-as
  * @property {(row: PivotNode, col: PivotNode) => boolean} hasRows  whether any source row is behind a cell
- * @property {(axis: "rows" | "cols", node: PivotNode, labels?: Partial<import("./labels.js").Labels>) => string} label
+ * @property {(axis: "rows" | "cols", node: PivotNode, labels?: Partial<import("./labels.js").Labels>, stored?: boolean) => string} label  a node's label; `stored`: as a view names it, a number item as "1.5" whatever the language, any other as shown
  */
 
 const refKey = (ref) => `${ref.agg}\u0000${ref.field ?? ""}`;
@@ -87,9 +87,9 @@ function columnResolver(encoded, view) {
 }
 
 /** A kernel of an aggregator over a column for `cells` cells. */
-function kernelFor(encoded, ref, column, cells, { locale, collationLocale }) {
+function kernelFor(encoded, view, ref, column, cells, { locale, collationLocale }) {
     const ranks = column ? ranksOf(column, collationLocale, encoded.cache) : null;
-    return aggregatorOf(ref.agg).create(column, cells, ranks, (code) => labelOf(column, column.dict[code], locale), listSeparator(column?.type === "number" && !column.labeler, locale));
+    return aggregatorOf(ref.agg).create(column, cells, ranks, (code) => labelOf(column, column.dict[code], locale), listSeparator(view, encoded, [ref.field ?? null], locale));
 }
 
 /**
@@ -160,11 +160,11 @@ function indexCells(rows, rowTree, colTree, maxCells) {
  * whether any row is behind a cell.
  * @returns {{ value: (rowNode: PivotNode, colNode: PivotNode, measure: number) => number | string | null, has: (rowNode: PivotNode, colNode: PivotNode) => boolean }}
  */
-function aggregateCells(data, measures, columnOf, locales, rows, rowTree, colTree, maxCells) {
+function aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, colTree, maxCells) {
     const nCol = colTree.nodes.length;
     const { cellIndex, pairOf, cells, perPair } = indexCells(rows, rowTree, colTree, maxCells);
     const nCells = cellIndex.size;
-    const kernels = measures.map((m) => kernelFor(data, m, m.field ? columnOf(m.field) : null, nCells, locales));
+    const kernels = measures.map((m) => kernelFor(data, view, m, m.field ? columnOf(m.field) : null, nCells, locales));
     for (const kernel of kernels) {
         for (let i = 0; i < rows.length; i++) {
             const start = pairOf[i] * perPair;
@@ -338,7 +338,7 @@ export function computePivot(data, viewInput, options) {
         columnOf,
         groupBy,
         aggregateGroups: (ref, rows, groupOf, groupCount) => {
-            const kernel = kernelFor(data, ref, ref.field ? columnOf(ref.field) : null, groupCount, locales);
+            const kernel = kernelFor(data, view, ref, ref.field ? columnOf(ref.field) : null, groupCount, locales);
             for (let i = 0; i < rows.length; i++) {
                 kernel.add(groupOf[i], rows[i]);
             }
@@ -383,7 +383,7 @@ export function computePivot(data, viewInput, options) {
     const rowTree = { ...buildTree(rowColumns, rows, { max: limits.groups, used: 0 }), depth: rowColumns.length };
     const colTree = { ...buildTree(colColumns, rows, { max: limits.groups, used: rowTree.nodes.length }), depth: colColumns.length };
 
-    const { value: measureValue, has: hasRows } = aggregateCells(data, measures, columnOf, locales, rows, rowTree, colTree, limits.pivotCells);
+    const { value: measureValue, has: hasRows } = aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, colTree, limits.pivotCells);
 
     const sortOf = new Map(view.sort.map((s) => [s.field, s]));
     // a row field sorted by a value in one column (its items, outermost first): that column's node,
@@ -434,12 +434,12 @@ export function computePivot(data, viewInput, options) {
         value,
         display,
         hasRows,
-        label: (axis, node, labels = DEFAULT_LABELS) => {
+        label: (axis, node, labels = DEFAULT_LABELS, stored) => {
             if (!node.parent) {
                 return labels.grandTotal ?? DEFAULT_LABELS.grandTotal;
             }
             const column = (axis === "cols" ? colColumns : rowColumns)[node.depth - 1];
-            return labelOf(column, node.key, locale, labels);
+            return labelOf(column, node.key, stored && isNumberColumn(column) ? DEFAULT_LOCALE : locale, labels);
         }
     };
 }
