@@ -6,6 +6,14 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- `branding.schemaUrl` names the folder that holds the view file's JSON Schema in your network.
+  `suggest_view` and the report on the viewer page write that address into `$schema`, so editors
+  without internet access can check a view file. `check-config` shows it. Without it, `$schema` keeps
+  pivotkit.eize.dev ([your own schema address](https://pivotkit.eize.dev/reference/branding/#schema),
+  [#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
 ### Changed
 
 - The footer of the documentation under `/docs/` in the container image links

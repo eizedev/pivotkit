@@ -6,6 +6,16 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- `suggest_view` writes the operator's schema address (`branding.schemaUrl`) into the draft's `$schema`
+  ([#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
+### Changed
+
+- Depends on `@modelcontextprotocol/server` 2.5.0 (was 2.4.0), which brings `@opentelemetry/api`. Its
+  tracing is off, and pivotkit-mcp does not turn it on. The tools and their results stay the same.
+
 ## [0.12.0] - 2026-12-19
 
 ### Changed
