@@ -239,7 +239,7 @@ function App() {
             store(`pivotkit-published-${dataset}`, next);
         }
     };
-    const ms = (k) => (timings[k] === undefined ? "–" : `${timings[k].toFixed(1)} ms`);
+    const ms = (k) => (timings[k] === undefined ? "–" : `${timings[k].toFixed(1)}\u00a0ms`);
     const t = TEXTS[lang];
     const locale = lang === "de" ? "de-DE" : "en-US";
 

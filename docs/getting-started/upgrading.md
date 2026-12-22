@@ -121,6 +121,15 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+These changes are on `main` and come with the next release.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| The note `SEPARATOR` of a loaded file no longer has `params.name`, the English word for the separator. This holds for pivotkit-core's readers, `onDataLoad` and `pivot-data-load` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your own code reads `params.name` of this note | name the character in `params.separator` in your language, or show the note's English `message` |
+| The import preview takes a separator's name from the new text `dataImport.separatorNames` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your `labels` are in a language of your own | add [`separatorNames`](../reference/localisation.md). Without it the names are English, as before |
+
 ### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
 
 pivotkit-server and pivotkit-mcp move from 0.11 to 0.12. The other packages stay. The release
@@ -182,5 +191,5 @@ Earlier versions of this page have the details:
 [0.12](https://github.com/eizedev/pivotkit/blob/e067be1fbab81946c7116ffda2aa2803ea52ed22/docs/getting-started/upgrading.md?plain=1#L118),
 [0.11](https://github.com/eizedev/pivotkit/blob/fb7696cde3196b091ff25f2e068850aa0b00d572/docs/getting-started/upgrading.md?plain=1#L114),
 [0.10](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114),
-[0.9](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md#from-0-8-2)
+[0.9](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L138)
 and [0.4 to 0.8](https://github.com/eizedev/pivotkit/blob/5e36b19f07b8c9cff75a14c57316576d8dd9d50b/docs/getting-started/upgrading.md).

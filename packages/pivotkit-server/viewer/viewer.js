@@ -113,7 +113,8 @@ if (data.step === "start") {
  * source from the link they opened, and shows the refusal.
  * The help's "Read more in the docs" links follow the operator's documentation (branding.docsUrl):
  * the page names its base, or false for none; without it they go to pivotkit's site.
- * @param {{ to: string, source?: string, params?: string[], lang: string, docs?: string | false, texts?: object, token?: unknown, problem?: unknown, failed?: boolean }} page
+ * A view file the report saves names the operator's schema address (branding.schemaUrl) where the page has one.
+ * @param {{ to: string, source?: string, params?: string[], lang: string, docs?: string | false, schema?: string, texts?: object, token?: unknown, problem?: unknown, failed?: boolean }} page
  */
 async function showReport(page) {
     await import("./element/index.js");
@@ -135,6 +136,9 @@ async function showReport(page) {
     }
     if (page.docs !== undefined) {
         report.setAttribute("docs-url", page.docs === false ? "false" : page.docs);
+    }
+    if (page.schema !== undefined) {
+        report.setAttribute("schema-url", page.schema);
     }
     // the sign-in that ended says "Sign in again", as this page does
     if (page.texts) {

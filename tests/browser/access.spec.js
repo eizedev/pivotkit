@@ -3,6 +3,42 @@ import { fill } from "../../packages/pivotkit-react/src/labels.js";
 import { SHOWN_MS } from "../../packages/pivotkit-react/src/toasts.jsx";
 import { TEXTS, chipMenu, chips, drag, expect, startOver, tableRows, test, textOf, toolbar } from "./fixtures.js";
 
+/**
+ * As on a slow machine: React's scheduler reads the clock to decide when to let the page go on. The
+ * clock jumps once a live region says other words, so it does that after the render that brought them
+ * and before that render's passive effects.
+ */
+function yieldAfter(page, region) {
+    return page.addInitScript((selector) => {
+        const now = performance.now.bind(performance);
+        let late = 0;
+        let words = "";
+        performance.now = () => {
+            const text = document.querySelector(selector)?.textContent ?? "";
+            if (text !== words) {
+                words = text;
+                late += 50;
+            }
+            return now() + late;
+        };
+    }, region);
+}
+
+/** Focuses a button and clicks it, as a person does, in the moment the live region has words, before those effects run. */
+function clickOnceSaid(page, region, button) {
+    return page.locator(region).evaluate((el, selector) => {
+        const seen = new MutationObserver(() => {
+            if (el.textContent) {
+                seen.disconnect();
+                const target = el.closest(".pk-root").querySelector(selector);
+                target.focus();
+                target.click();
+            }
+        });
+        seen.observe(el, { childList: true, characterData: true, subtree: true });
+    }, button);
+}
+
 test.describe("keyboard and focus", () => {
     test("collapse and expand from the keyboard keep the focus on the toggle", async ({ page }) => {
         await page.goto("?data=sales");
@@ -26,6 +62,32 @@ test.describe("keyboard and focus", () => {
         await page.getByTestId("chip-menu-Category").click();
         await page.getByTestId("menu-remove").click();
         await expect(page.locator('[data-zone="cols"]')).toBeFocused();
+    });
+
+    test("on a slow machine, a chip removed right after a render keeps the focus in the zone (#1551)", async ({ page }) => {
+        const status = '.pk-zone-section [role="status"]';
+        await yieldAfter(page, status);
+        await page.goto("?data=sales");
+        await page.getByTestId("add-field-rows").click();
+        // "Product added to Rows" comes with a render of its own
+        await clickOnceSaid(page, status, `button[aria-label="${textOf("removeField", { field: "Region" })}"]`);
+        await page.getByTestId("add-pick-Product").click();
+        await expect.poll(() => chips(page, "rows")).toEqual(["Country", "Product"]);
+        await expect(page.getByTestId("chip-menu-Country")).toBeFocused();
+    });
+
+    test("on a slow machine, a tip dismissed right after a render keeps the focus in the report (#1551)", async ({ page }) => {
+        const status = '[data-testid="toast-status"]';
+        await yieldAfter(page, status);
+        await page.goto("?data=sales");
+        await page.getByRole("button", { name: textOf("removeField", { field: "Region" }) }).click();
+        await expect.poll(() => chips(page, "rows")).toEqual(["Country"]);
+        const tip = await page.locator(".pk-tip:has(.pk-tip-x)").first().getAttribute("data-tip");
+        // the note about Undo comes with a render of its own
+        await clickOnceSaid(page, status, ".pk-tip-x");
+        await page.getByTestId("undo").click();
+        await expect(page.locator(`[data-tip="${tip}"]`)).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest(".pk-root")))).toBe(true);
     });
 
     test("with reduced motion a chip menu, a field's menu and a toolbar menu take the focus when they open", async ({ page }) => {

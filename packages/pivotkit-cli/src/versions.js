@@ -4,7 +4,8 @@
  */
 
 import { createRequire } from "node:module";
-import { LIMITS } from "pivotkit-core";
+import { LIMITS, VIEW_FILE_SCHEMA } from "pivotkit-core";
+import { viewFileSchemaAt } from "pivotkit-core/internal";
 import { knownTimeZone } from "./options.js";
 import { CLI_VERSION } from "./user-agent.js";
 
@@ -24,11 +25,14 @@ export function environment(env) {
     const locale = env.PIVOTKIT_LOCALE || null;
     const timeZone = env.PIVOTKIT_TIME_ZONE || null;
     const now = env.PIVOTKIT_NOW || null;
+    const schema = env.PIVOTKIT_SCHEMA_URL || null;
     return {
         node: process.version,
         locale: { value: locale ?? "en-US", from: locale ? "PIVOTKIT_LOCALE" : "default", known: knownDateLocale(locale ?? "en-US") },
         timeZone: { value: timeZone ?? "UTC", from: timeZone ? "PIVOTKIT_TIME_ZONE" : "default", known: knownTimeZone(timeZone ?? "UTC") },
         now: { value: now, from: now ? "PIVOTKIT_NOW" : "the clock" },
+        // null for an address the commands refuse: it may hold a password
+        schemaUrl: { value: schema ? viewFileSchemaAt(schema) : VIEW_FILE_SCHEMA, from: schema ? "PIVOTKIT_SCHEMA_URL" : "default" },
         limits: { ...LIMITS }
     };
 }

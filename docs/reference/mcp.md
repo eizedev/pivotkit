@@ -370,7 +370,7 @@ one probably meant.
 | `http.allowOrigins` | `--allow-origin name` | none | Browser origins (host names) allowed to call |
 | - | `--state-dir dir` | `$PIVOTKIT_STATE_DIR` | `--http`: where the server makes, at its first start, the token and keys it needs when none is given ([made at the first start](tokens.md#first-start)). Nothing over stdio |
 | `http.page` | - | on | The quick-start page. `{ "sources": true }` lists source ids on it. `false` turns it off. `{ "url": "https://..." }` sends `/` to your own page instead ([your page](branding.md#page)) |
-| `branding.name`, `.docsUrl`, `.icon`, `.colors` | - | pivotkit's | The name clients and people see, the base of the documentation links or `null` for none, an icon and the page's accent colour ([your own name, colours and links](branding.md)) |
+| `branding.name`, `.docsUrl`, `.schemaUrl`, `.icon`, `.colors` | - | pivotkit's | The name clients and people see, the base of the documentation links or `null` for none, the folder of the view file's schema, an icon and the page's accent colour ([your own name, colours and links](branding.md)) |
 | `http.graceMs` | - | 25000 | How long a stop (SIGTERM or SIGINT, [stopping](rest.md#running)) waits for running requests |
 | `http.maxConnectionsPerAddress` | - | 32, none with `http.trustProxy` | Connections one address may hold, loopback excepted. `0`: no bound ([Streamable HTTP](#http)) |
 | `mcp.rateLimit.perMinute`, `.burst` | - | 120, 30 | HTTP: requests per minute of one caller, with up to `burst` at once after a pause. A caller is the person an OAuth token names, a static token's name, or `local` without sign-in. An OAuth token without a subject counts for its client. The people of one OAuth client together get eight times both |

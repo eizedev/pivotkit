@@ -7,8 +7,9 @@
  * next tip's x, else to the report.
  */
 
-import React, { useEffect, useId, useRef } from "react";
+import React, { useId, useRef } from "react";
 import { Icon } from "./icons.jsx";
+import { useIsoLayoutEffect } from "./iso.js";
 
 /**
  * @param {{ tips: Array<{ id: string, text: string, icon: string, action: string, actionText: string, notice?: boolean }>,
@@ -19,7 +20,9 @@ export function Tips({ tips, labels, onDismiss, onAction, focusFallback }) {
     const box = useRef(/** @type {HTMLDivElement | null} */ (null));
     const idBase = useId();
     const refocus = useRef(false);
-    useEffect(() => {
+    // a layout effect: a passive one of the previous render may still be pending at the click, and would
+    // focus the x being dismissed
+    useIsoLayoutEffect(() => {
         if (!refocus.current) {
             return;
         }

@@ -4,12 +4,14 @@
 // It fails on any request to another origin and on any report of the pages' Content-Security-Policy,
 // so a page that loads a script, a font or an image from elsewhere, such as a theme feature fetched
 // from a CDN, fails here and not only offline at an operator's. It reads every page llms.txt lists
-// for a tag that would load from another origin, and checks that the pages name no address of their
-// own and that every link of llms.txt is relative.
+// for a tag that would load from another origin, and checks that the view file's schema is there, that
+// the pages name no address of their own, that every link of llms.txt is relative, and that every
+// relative link of the pages' Markdown copies and of llms-full.txt leads to a file the image has.
 //
 //   node docker/docs-check.mjs http://pivotkit:3333
 /* global document */
 import { chromium } from "@playwright/test";
+import { VIEW_FILE_SCHEMA } from "pivotkit-core";
 
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:3333");
 const failures = [];
@@ -58,6 +60,14 @@ try {
         failures.push(`/docs/reference/rest: ${bare.status} ${bare.headers.get("location")}`);
     }
 
+    // the view file's schema, for editors in a network without internet access (branding.schemaUrl)
+    const schemaPath = `/docs${new URL(VIEW_FILE_SCHEMA).pathname}`;
+    const schema = await fetch(new URL(schemaPath, base));
+    const described = schema.ok ? await schema.json() : {};
+    if (!schema.headers.get("content-type")?.startsWith("application/json") || described.$id !== VIEW_FILE_SCHEMA) {
+        failures.push(`${schemaPath}: ${schema.status} ${schema.headers.get("content-type")}, $id ${described.$id}`);
+    }
+
     // llms.txt for agents, with relative links to the pages' Markdown copies
     const llms = await fetch(new URL("/docs/llms.txt", base));
     const index = llms.ok ? await llms.text() : "";
@@ -82,6 +92,33 @@ try {
             if (!answer.ok || elsewhere.length > 0 || /<link\s[^>]*rel="canonical"/i.test(html)) {
                 failures.push(`${url.pathname}: ${answer.status}${elsewhere.length > 0 ? `, loads from another origin: ${elsewhere[0][0].slice(0, 200)}` : ""}${/rel="canonical"/i.test(html) ? ", a canonical link" : ""}`);
             }
+        }
+    }
+
+    // the Markdown copies link each other as <file>, relative (docker/Dockerfile rewrites them)
+    const targets = new Map();
+    for (const source of [...links, "llms-full.txt"]) {
+        const url = new URL(source, llms.url);
+        const answer = await fetch(url);
+        const text = answer.ok ? await answer.text() : "";
+        if (!answer.ok) {
+            failures.push(`${url.pathname}: ${answer.status}`);
+        }
+        for (const [, link] of text.matchAll(/\]\(<([^>]*)>\)/g)) {
+            if (!/^[a-z]+:/i.test(link)) {
+                const target = new URL(link, url);
+                target.hash = "";
+                targets.set(target.href, `${url.pathname} links ${link}`);
+            }
+        }
+    }
+    if (targets.size === 0) {
+        failures.push("the Markdown copies have no relative link as <file>: does Zensical write them another way now?");
+    }
+    for (const [target, where] of targets) {
+        const answer = await fetch(target, { method: "HEAD" });
+        if (!answer.ok) {
+            failures.push(`${where}: ${answer.status}`);
         }
     }
 
