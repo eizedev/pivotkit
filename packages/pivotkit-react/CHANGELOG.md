@@ -12,9 +12,15 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   The English word, `name`, is gone
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#940](https://github.com/eizedev/pivotkit/issues/940)).
+- Export → HTML report: the chart is dark on a dark screen, like the table next to it, with the dark
+  colour of a `colorMap` pair. The file holds the chart twice and is larger by about its size. Paper
+  and a print stay light
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra).
 
 ### Fixed
 
+- A printed report's details are as large as its table, not larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 - The import preview names a file's separator in German: "Werte getrennt durch Semikolons" instead
   of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
   ([#940](https://github.com/eizedev/pivotkit/issues/940),

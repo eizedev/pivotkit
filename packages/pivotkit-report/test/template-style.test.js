@@ -1,9 +1,14 @@
 // #369: a print template's own CSS is the one place of its design: the chart (an image drawn without
-// a browser), its card and the cells' colour scales and data bars take the light values the template
-// sets for the whole report, as the page applies them, and nothing the page does not apply.
+// a browser), its card and the cells' colour scales and data bars take the values the template sets
+// for the whole report, as the page applies them, and nothing the page does not apply. #988: the
+// chart is drawn once more with what a dark screen applies, where the page has a dark theme.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
+import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
+import { PivotkitError } from "pivotkit-core";
+import { TEMPLATE_LIMIT } from "../src/template.js";
+import { templateThemes } from "../src/template-style.js";
+import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens } from "../src/tokens.js";
 import { FIXED, SALES, echarts } from "./fixtures.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
 
@@ -18,7 +23,7 @@ const report = (template, options = {}) => render(BARS, SALES, { format: "html",
 
 /** The fills of the chart's marks, the background left out. */
 const fills = (html) => new Set([...html.matchAll(/<path [^>]*fill="(#[0-9a-f]{3,6})"/gi)].map((m) => m[1].toLowerCase()));
-/** The chart's background (the first rect) and the card's background. */
+/** The chart's background (the first rect) and the card's background rule. */
 const backgrounds = (html) => ({ svg: /<rect width="\d+" height="\d+" x="0" y="0" fill="([^"]+)"/.exec(html)?.[1], card: /\.pk-report-chart\{[^}]*background:([^;]+);/.exec(html)?.[1] });
 
 test("the chart takes the template's colours: :root after {{style}}, var() of the template's own properties, !important", async () => {
@@ -26,8 +31,8 @@ test("the chart takes the template's colours: :root after {{style}}, var() of th
     const marks = fills(r.text);
     assert.ok(marks.has("#c0392b") && marks.has("#7a1f5c"), [...marks].join(" "));
     assert.ok(!marks.has(LIGHT_TOKENS["--pk-chart-1"]), "not the default first colour");
-    // the card around the image is the image's own background
-    assert.deepEqual(backgrounds(r.text), { svg: "#fffdf7", card: "#fffdf7" });
+    // the card follows --pk-surface while the light SVG is drawn on the template's surface
+    assert.deepEqual(backgrounds(r.text), { svg: "#fffdf7", card: "var(--pk-surface)" });
 });
 
 test("body and .pk-report count anywhere, .pk-report over body over :root; a selector list; the font of .pk-report", async () => {
@@ -63,7 +68,7 @@ test("a value that is not safe or does not resolve keeps the default: url(), a c
     // the template's own <style> keeps its text; the chart and the report's rules do not take it
     assert.ok(!r.text.slice(r.text.indexOf("<figure")).includes("example.com"));
     assert.ok(marks.has(LIGHT_TOKENS["--pk-chart-1"]) && marks.has(LIGHT_TOKENS["--pk-chart-2"]), [...marks].join(" "));
-    assert.deepEqual(backgrounds(r.text), { svg: LIGHT_TOKENS["--pk-surface"], card: LIGHT_TOKENS["--pk-surface"] });
+    assert.deepEqual(backgrounds(r.text), { svg: LIGHT_TOKENS["--pk-surface"], card: "var(--pk-surface)" });
 });
 
 test("light-dark() gives the chart its light colour; a var()'s fallback", async () => {
@@ -99,7 +104,7 @@ test("the default template has no CSS of its own: the chart in the default colou
     assert.ok(fills(plain.text).has(LIGHT_TOKENS["--pk-chart-1"]));
     const host = await report(DEFAULT_TEMPLATE, { tokens: { "--pk-chart-1": "#0000ff", "--pk-surface": "#fafafa" } });
     assert.ok(fills(host.text).has("#0000ff"));
-    assert.deepEqual(backgrounds(host.text), { svg: "#fafafa", card: "#fafafa" });
+    assert.deepEqual(backgrounds(host.text), { svg: "#fafafa", card: "var(--pk-surface)" });
 });
 
 test("a heatmap's colours ECharts cannot mix (oklch) keep the default; colours it only writes pass as they are", async () => {
@@ -109,7 +114,7 @@ test("a heatmap's colours ECharts cannot mix (oklch) keep the default; colours i
     console.warn = (...args) => warnings.push(args.join(" "));
     try {
         const heatmap = { ...BARS, chart: { type: "heatmap" } };
-        const svgOf = async (template) => (await render(heatmap, SALES, { format: "html", echarts, chartEmbed: "inline", template, ...FIXED })).text.match(/<svg[\s\S]*<\/svg>/)[0].replace(/ class="[^"]*"/g, "").replace(/zr\d+-/g, "zr-");
+        const svgOf = async (template) => (await render(heatmap, SALES, { format: "html", echarts, chartEmbed: "inline", template, ...FIXED })).text.match(/<svg[\s\S]*?<\/svg>/)[0].replace(/ class="[^"]*"/g, "").replace(/zr\d+-/g, "zr-");
         // the scale is the default's (not mixed towards black), the same image as without the template's CSS
         assert.equal(await svgOf(withCss(css)), await svgOf(DEFAULT_TEMPLATE));
         const bars = await report(withCss(css));
@@ -148,4 +153,92 @@ test("var() is resolved where the page resolves it: a :root property before {{st
     // --pk-chart-2 takes :root's --pk-chart-1, the report's, not .pk-report's
     assert.ok(marks.has("#00aa55") && marks.has(LIGHT_TOKENS["--pk-chart-1"]), [...marks].join(" "));
     assert.match(r.text, /<text [^>]*font-family="Georgia, serif"/);
+});
+
+test("template dark-screen rules and light-dark() reach the dark chart SVG (#988)", async () => {
+    const r = await report(withCss('<style>:root{--pk-surface:#fffaf0}.pk-report{--pk-chart-1:light-dark(#aa0000, #ff8888)}@media screen and (prefers-color-scheme: dark){:root:not([data-pk-theme="light"]){--pk-surface:#1b1712}}</style>'));
+    const svgs = r.text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+    assert.equal(svgs.length, 2);
+    assert.ok(svgs[0].includes('fill="#fffaf0"') && svgs[0].includes('fill="#aa0000"'));
+    assert.ok(svgs[1].includes('fill="#1b1712"') && svgs[1].includes('fill="#ff8888"'));
+    const forced = await report(DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="dark" ').replace("{{style}}", '{{style}}<style>@media screen{:root[data-pk-theme="dark"]{--pk-surface:#141820;--pk-chart-1:#8fb4dc}}</style>'));
+    const forcedSvgs = forced.text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+    assert.ok(forcedSvgs[1].includes('fill="#141820"') && forcedSvgs[1].includes('fill="#8fb4dc"'));
+});
+
+test("a page that never shows the report's dark theme holds one chart: without {{style}}, or with a root that pins light (#988)", async () => {
+    const bare = "<!doctype html><html><body>{{chart}}{{table}}</body></html>";
+    const pinned = DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="light" ');
+    for (const chartEmbed of /** @type {const} */ (["image", "inline"])) {
+        const count = async (template) => ((await report(template, { chartEmbed })).text.match(/<img |<svg /g) ?? []).length;
+        assert.equal(await count(bare), 1, `without {{style}}, ${chartEmbed}`);
+        assert.equal(await count(pinned), 1, `light pinned, ${chartEmbed}`);
+        assert.equal(await count(DEFAULT_TEMPLATE), 2, `both themes, ${chartEmbed}`);
+    }
+});
+
+test("the dark chart takes what a dark screen shows: @media screen too, not a query with more to it, a plain :root below the dark tokens (#988)", async () => {
+    const css = `<style>
+        :root{--pk-surface:#fffaf0;--pk-chart-2:#aa0000}
+        @media screen{.pk-report{--pk-chart-1:#ff8888}}
+        @media (prefers-color-scheme:dark) and (max-width:400px){.pk-report{--pk-chart-1:#00ff00}}
+        @media print{.pk-report{--pk-chart-1:#0000ff}}
+    </style>`;
+    const [light, dark] = (await report(withCss(css))).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+    assert.deepEqual([backgrounds(light).svg, backgrounds(dark).svg], ["#fffaf0", DARK_TOKENS["--pk-surface"]]);
+    assert.ok(fills(light).has(LIGHT_TOKENS["--pk-chart-1"]) && fills(light).has("#aa0000"), [...fills(light)].join(" "));
+    assert.ok(fills(dark).has("#ff8888") && fills(dark).has(DARK_TOKENS["--pk-chart-2"]), [...fills(dark)].join(" "));
+});
+
+test("a light axis colour stays out of the dark chart, whose axis takes the dark border's or the dark colour set for it (#988)", async () => {
+    const LIGHT_AXIS = { "--pk-chart-axis": "#ab1234" };
+    const darkRule = (/** @type {string} */ css) => `@media screen and (prefers-color-scheme:dark){:root:not([data-pk-theme="light"]){${css}}}`;
+    const cases = {
+        "the host's, default template": [undefined, { tokens: LIGHT_AXIS }, DARK_TOKENS["--pk-border"]],
+        "the host's, own template": [withCss(""), { tokens: LIGHT_AXIS }, DARK_TOKENS["--pk-border"]],
+        "the template's": [withCss("<style>:root{--pk-chart-axis:#ab1234}</style>"), {}, DARK_TOKENS["--pk-border"]],
+        "darkTokens, default template": [undefined, { tokens: LIGHT_AXIS, darkTokens: { "--pk-chart-axis": "#12cd56" } }, "#12cd56"],
+        "darkTokens, own template": [withCss(""), { tokens: LIGHT_AXIS, darkTokens: { "--pk-chart-axis": "#12cd56" } }, "#12cd56"],
+        "the template's dark rule": [withCss(`<style>:root{--pk-chart-axis:#ab1234}${darkRule("--pk-chart-axis:#12cd56")}</style>`), {}, "#12cd56"]
+    };
+    for (const [name, [template, options, axis]] of Object.entries(cases)) {
+        const [light, dark] = (await report(template, /** @type {any} */ (options))).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+        assert.ok(light.includes('stroke="#ab1234"'), `${name}: light`);
+        assert.ok(!dark.includes("#ab1234") && dark.includes(`stroke="${axis}"`), `${name}: dark`);
+    }
+});
+
+test("a template's @media and @layer rules may nest up to 64 levels; deeper is LIMIT_EXCEEDED", async () => {
+    const nested = (/** @type {string} */ rule, /** @type {number} */ levels) => withCss(`<style>${`${rule}{`.repeat(levels)}.pk-report{--pk-chart-1:#ff8888}${"}".repeat(levels)}</style>`);
+    for (const rule of ["@media screen", "@layer a"]) {
+        const [, dark] = (await report(nested(rule, 64))).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+        assert.ok(fills(dark).has("#ff8888"), rule);
+        for (const levels of [65, 10_000]) {
+            await assert.rejects(report(nested(rule, levels)), (e) => e instanceof PivotkitError && e.code === "LIMIT_EXCEEDED" && e.details.limit === "templateNesting" && e.details.max === 64, `${rule}, ${levels}`);
+        }
+    }
+});
+
+test("the root's pin is read from the page's own <html>, its value as the page's selectors match it (#988)", async () => {
+    const count = async (template) => ((await report(template)).text.match(/<figure[\s\S]*<\/figure>/)[0].match(/<svg /g) ?? []).length;
+    const pin = '<html data-pk-theme="light">';
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("<!doctype html>", `<!doctype html><!-- light: ${pin} -->`)), 2, "in a comment");
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("</main>", `<p title='${pin}'></p></main>`)), 2, "in another element");
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="Light" ')), 2, "a value the selectors do not match");
+    assert.equal(await count(DEFAULT_TEMPLATE.replace("<html ", "<HTML data-pk-theme=light ")), 1, "without quotes");
+});
+
+test("a template of many tags that never end is read in time (#988)", () => {
+    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
+    for (const piece of ["<html ", "<html data-pk-theme=", "<html data-pk-theme='x ", "<!-- <html "]) {
+        const time = (size) => {
+            const template = /** @type {any} */ ({ parts: [piece.repeat(Math.ceil(size / piece.length)), { name: "style" }] });
+            const clock = cpuClock();
+            templateThemes(template, {}, {}, kit);
+            return clock();
+        };
+        time(1000);
+        // the length a template may have at most: quadratic work took seconds
+        assert.ok(time(TEMPLATE_LIMIT) < 500, piece);
+    }
 });

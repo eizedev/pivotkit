@@ -50,7 +50,7 @@ for (const [templateName, { template, own, ownDark = {}, theme }] of Object.entr
                     if (theme && media === "screen") {
                         expect(seen.colorScheme, `${name}: the root's colour scheme`).toBe(theme);
                     }
-                    expectReportColours(seen, { name, tokens, light, dark, media, shows });
+                    expectReportColours(seen, { name, tokens, dark, media, shows });
                 }
             });
         }
@@ -115,5 +115,75 @@ test.describe("a host's dark colours (#385)", () => {
         const plainDark = await cells({}, "dark");
         expect(await cells({ tokens: mid }, "dark")).toEqual(plainDark);
         expect(await cells({ tokens: mid, darkTokens: { "--pk-scale-mid": "#00aa00" } }, "dark")).not.toEqual(plainDark);
+    });
+});
+
+test.describe("combined table and chart stay theme-synchronized in HTML reports (#988)", () => {
+    const COMBINED = { rows: ["Region"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }], chart: { type: "bar" }, display: "both" };
+    const CASES_988 = [
+        { name: "system light + automatic theme", scheme: "light", media: "screen", attr: "", expectDark: false },
+        { name: "system dark + automatic theme", scheme: "dark", media: "screen", attr: "", expectDark: true },
+        { name: "explicit light theme in system dark mode", scheme: "dark", media: "screen", attr: ' data-pk-theme="light"', expectDark: false },
+        { name: "explicit dark theme in system light mode", scheme: "light", media: "screen", attr: ' data-pk-theme="dark"', expectDark: true },
+        { name: "print / PDF remains light even in system dark mode with dark attribute", scheme: "dark", media: "print", attr: ' data-pk-theme="dark"', expectDark: false }
+    ];
+    for (const { name, scheme, media, attr, expectDark } of CASES_988) {
+        test(name, async ({ page }) => {
+            await page.emulateMedia({ colorScheme: scheme, media });
+            const template = attr ? DEFAULT_TEMPLATE.replace("<html ", `<html${attr} `) : DEFAULT_TEMPLATE;
+            const report = await render(COMBINED, ROWS, { format: "html", echarts, template, now: "2026-11-13T10:00:00Z" });
+            await page.setContent(report.text);
+            const active = expectDark ? DARK_TOKENS : LIGHT_TOKENS;
+            const state = await page.evaluate(() => {
+                const imgs = [...document.querySelectorAll(".pk-report-chart img")];
+                return {
+                    bodyBg: getComputedStyle(document.body).backgroundColor,
+                    bodyColor: getComputedStyle(document.body).color,
+                    rowHeaderBg: getComputedStyle(document.querySelector(".pk-th.pk-row")).backgroundColor,
+                    cellColor: getComputedStyle(document.querySelector(".pk-td")).color,
+                    cardBg: getComputedStyle(document.querySelector(".pk-report-chart")).backgroundColor,
+                    visible: imgs.map((i) => ({ dark: i.classList.contains("pk-chart-dark"), display: getComputedStyle(i).display, src: i.src }))
+                };
+            });
+            expect(state.bodyBg).toBe(rgb(active["--pk-surface"]));
+            expect(state.bodyColor).toBe(rgb(active["--pk-text"]));
+            expect(state.rowHeaderBg).toBe(rgb(active["--pk-surface"]));
+            expect(state.cellColor).toBe(rgb(active["--pk-text"]));
+            expect(state.cardBg).toBe(rgb(active["--pk-surface"]));
+            const shown = state.visible.filter((v) => v.display !== "none");
+            const hidden = state.visible.filter((v) => v.display === "none");
+            expect(shown).toHaveLength(1);
+            // a root that pins light never shows a dark chart: the file leaves it out
+            expect(hidden).toHaveLength(attr.includes("light") ? 0 : 1);
+            expect(shown[0].dark).toBe(expectDark);
+            // a screen reader reads the chart's text once
+            await expect(page.getByRole("img", { name: /^Chart/ })).toHaveCount(1);
+            const svg = Buffer.from(shown[0].src.split(",")[1], "base64").toString("utf8");
+            expect(svg).toContain(`fill="${active["--pk-surface"]}"`);
+            expect(svg).toContain(`fill="${active["--pk-chart-1"]}"`);
+        });
+    }
+    test("a template without {{style}} shows one chart, also on a dark screen", async ({ page }) => {
+        await page.emulateMedia({ colorScheme: "dark" });
+        for (const chartEmbed of /** @type {const} */ (["image", "inline"])) {
+            const report = await render(COMBINED, ROWS, { format: "html", echarts, chartEmbed, template: "<!doctype html><html><body>{{chart}}{{table}}</body></html>", now: "2026-11-13T10:00:00Z" });
+            await page.setContent(report.text);
+            await expect(page.locator("figure > img, figure > svg")).toHaveCount(1);
+        }
+    });
+    test("one chart shows, whatever a template's own rules set on it; without the stylesheet the light one", async ({ page }) => {
+        const shown = () => page.locator("figure > *").evaluateAll((els) => els.filter((e) => getComputedStyle(e).display !== "none").map((e) => e.getAttribute("class")));
+        for (const chartEmbed of /** @type {const} */ (["image", "inline"])) {
+            const template = DEFAULT_TEMPLATE.replace("{{style}}", "{{style}}<style>.pk-report .pk-report-chart :is(img,svg){display:block}</style>");
+            const report = await render(COMBINED, ROWS, { format: "html", echarts, chartEmbed, template, now: "2026-11-13T10:00:00Z" });
+            await page.setContent(report.text);
+            for (const [colorScheme, name] of /** @type {const} */ ([["light", "pk-chart-light"], ["dark", "pk-chart-dark"]])) {
+                await page.emulateMedia({ colorScheme });
+                expect(await shown(), `${chartEmbed}, ${colorScheme}`).toEqual([name]);
+            }
+            // a viewer that takes the styles out
+            await page.setContent(report.text.replace(/<style>[\s\S]*?<\/style>/g, ""));
+            expect(await shown(), `${chartEmbed}, no styles`).toEqual(["pk-chart-light"]);
+        }
     });
 });

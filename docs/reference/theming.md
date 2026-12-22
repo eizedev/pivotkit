@@ -411,7 +411,7 @@ effect when you set them on the report, or on `pivot-report`:
 | `--pk-font-size` | The report's text | the screen's; `14px` from pivotkit-report alone |
 | `--pk-small` | The details below the table (rows, filters, when it was made) | the screen's; `max(14px, 0.93em)` |
 | `--pk-report-title-size` | The report's title | `calc(var(--pk-font-size) * 10 / 7)` (20 px at 14 px) |
-| `--pk-print-size`<br>`--pk-print-small` | The text on paper; that of a table of more than 16 columns | `10pt`<br>`7pt` |
+| `--pk-print-size`<br>`--pk-print-small` | The text on paper: the table and the details; both of a report with more than 16 columns | `10pt`<br>`7pt` |
 
 ```css
 .pk-root { --pk-report-title-size: 1.75em; --pk-print-size: 9pt; }
@@ -452,7 +452,7 @@ colours as `theme` to [`toXlsx`](core.md#output).
 
 Export → HTML report also carries your dark colours: the `--pk-*` colours of `DARK_TOKENS` and
 `--pk-scale-mid`, as your dark theme resolves them. A reader whose screen is dark sees your dark
-design in the page, the table, its totals, the colour scale and the data bars. To read them, the
-report shows its dark theme for a moment, whichever theme it shows. It does the same with the light
-theme for the workbook. Paper and a print are light, and the chart keeps the light colours on its
-light card. With pivotkit-report alone, pass them as [`darkTokens`](report.md#options).
+design in the page, the chart, the table, its totals, the colour scale and the data bars. To read
+them, the report shows its dark theme for a moment, whichever theme it shows. It does the same with
+the light theme for the workbook. Paper and a print stay light. With pivotkit-report alone, pass
+them as [`darkTokens`](report.md#options).
