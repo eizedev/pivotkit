@@ -82,7 +82,7 @@ export { ConfigError } from "./options/shared.js";
  * @property {string} [timeZone]
  * @property {{ workers?: number, timeMs?: number, memoryMb?: number, queueMs?: number }} [compute]
  * @property {{ host?: string, port?: number, publicUrl?: string, allowHosts?: string[], allowOrigins?: string[], page?: boolean | { sources?: boolean, url?: string }, enable?: Array<"mcp" | "rest">, trustProxy?: boolean, graceMs?: number, maxConnectionsPerAddress?: number }} [http]
- * @property {{ name?: string, docsUrl?: string | null, icon?: string, colors?: { light?: { accent: string, accentText: string }, dark?: { accent: string, accentText: string } }, support?: { name: string, url: string } }} [branding]  the operator's name, documentation, icon, colours and support (options/branding.js)
+ * @property {{ name?: string, docsUrl?: string | null, schemaUrl?: string, icon?: string, colors?: { light?: { accent: string, accentText: string }, dark?: { accent: string, accentText: string } }, support?: { name: string, url: string } }} [branding]  the operator's name, documentation, schema address, icon, colours and support (options/branding.js)
  * @property {{ serve?: "auto" | "on" | "off" }} [docs]  whether /docs/ serves the documentation the container image brings (options/docs.js)
  * @property {AuthOptions} [auth]
  * @property {RestOptions} [rest]

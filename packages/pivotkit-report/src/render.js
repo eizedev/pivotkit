@@ -14,7 +14,7 @@ import { reportCss } from "./report-css.js";
 import { chartSvg } from "./svg.js";
 import { TEMPLATE_LIMIT, escapeHtml, fillTemplate, parseTemplate } from "./template.js";
 import { countText, fill, textsFor } from "./texts.js";
-import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, conditionalColors, reportTokens, tokenStyle } from "./tokens.js";
+import { BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, conditionalColors, reportTokens, tokenStyle } from "./tokens.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -57,7 +57,7 @@ const RTL = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ckb"
  * @property {import("./texts.js").ReportTextsInput} [texts]  the report's words around the table; a count (rowsCount, rowsFiltered) as one text or its plural forms
  * @property {boolean} [rowCount]  html: false leaves the data's row count out of {{rows}} and the details (default true)
  * @property {Record<string, string>} [tokens]  --pk-* colours over the light ones (the chart and the report); html: a template's own CSS over them
- * @property {Record<string, string>} [darkTokens]  html: --pk-* colours over the dark ones, for a screen in dark mode (paper and the chart stay light); a template's own CSS over them
+ * @property {Record<string, string>} [darkTokens]  html: --pk-* colours over the dark ones, for a screen in dark mode (paper stays light); a template's own CSS over them
  * @property {string} [title]  the report's title; default the view file's name, the chart's title, "Report"
  * @property {string} [description]  default the view file's description
  * @property {string} [source]  where the data comes from, for the report's details (a file name)
@@ -68,7 +68,7 @@ const RTL = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ckb"
  * @property {"image" | "inline"} [chartEmbed]  html: the chart as a data: image (default) or as inline SVG
  * @property {{ init: Function }} [echarts]  the ECharts module (with its SVG renderer): svg, and html with a chart
  * @property {{ width?: number, height?: number }} [size]  of the chart in px, default 800 x 480
- * @property {Record<string, string | [string, string]>} [colorMap]  svg and html: a fixed colour per series or slice name (hex, rgb(), hsl() or a CSS name), or a pair for light and dark as pivotkit-react takes it, of which the report draws the light one; the view's chart.colors win over it
+ * @property {Record<string, string | [string, string]>} [colorMap]  svg and html: a fixed colour per series or slice name (hex, rgb(), hsl() or a CSS name), or a pair for light and dark as pivotkit-react takes it: the light one on paper and in an SVG, the dark one on a dark screen; the view's chart.colors win over it
  * @property {number} [tableCells]  html: cells of the table at most, default REPORT_LIMITS.tableCells
  * @property {boolean} [bom]  csv: start with a byte order mark, so Excel reads it as UTF-8 (default true)
  * @property {"full" | "shown"} [numbers]  csv and json: "full" (default) writes numbers with full precision, "shown" rounds each to the decimals the view shows
@@ -250,6 +250,43 @@ function checkKinds(options) {
 }
 
 /**
+ * The values the charts and the cells' colours are drawn with: the host's tokens, and over them the
+ * template's own (its CSS is the one place of its design). `dark` is undefined where the page never
+ * shows the report's dark theme. template-style.js is loaded only for a template of the host's: a page
+ * that renders with the default one, as pivotkit-react's Export menu, never loads it.
+ * @param {import("./template.js").Template | null} template
+ * @param {RenderOptions} options
+ * @returns {Promise<{ light: Record<string, string>, dark: Record<string, string> | undefined }>}
+ */
+async function themesOf(template, { template: own, tokens = {}, darkTokens = {} }) {
+    if (template && own !== undefined) {
+        const { templateThemes } = await import("./template-style.js");
+        return templateThemes(template, tokens, darkTokens, { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError });
+    }
+    const light = reportTokens(tokens);
+    // the host's axis colour is a light one: in dark the axis takes the border's, unless darkTokens sets it
+    return { light, dark: template ? reportTokens(darkTokens, { ...light, ...DARK_TOKENS, "--pk-chart-axis": "var(--pk-border)" }) : undefined };
+}
+
+/**
+ * The chart's card: the light chart and, where the page has a dark theme, the dark one, of which the
+ * stylesheet shows one (report-css.js), so a screen reader reads one text. A program that takes the
+ * stylesheet out shows the light one: the dark one is hidden in the markup too, an SVG by `display`
+ * (a browser reads `hidden` on HTML elements only).
+ * @param {{ svg: string, dark?: string, note: string, alt: string, size: { width: number, height: number } | null, inline: boolean }} parts
+ *   note: the cut chart's, as HTML; alt: escaped
+ */
+function chartFigure({ svg, dark, note, alt, size, inline }) {
+    const embed = (/** @type {string} */ chart, /** @type {string} */ name, hide = "") => {
+        const cls = dark ? ` class="${name}"${hide}` : "";
+        return inline
+            ? chart.replace(/^<svg/, `<svg${cls}`)
+            : `<img alt="${alt}" width="${size?.width}" height="${size?.height}"${cls} src="data:image/svg+xml;base64,${base64(new TextEncoder().encode(chart))}">`;
+    };
+    return `<figure class="pk-report-chart">${embed(svg, "pk-chart-light")}${dark ? embed(dark, "pk-chart-dark", inline ? ' display="none"' : " hidden") : ""}${note}</figure>`;
+}
+
+/**
  * An options key of this package's own: the view as fromViewFile read it, where the render operation
  * read it already, so render() does not write it to JSON and read it again. Not exported to hosts.
  */
@@ -301,15 +338,11 @@ export async function render(view, data, options = {}) {
     const summary = { rows: grid.bodyRows.length, columns: grid.columnCount, sourceRows: data2.length, keptRows: result.rows.length, truncated: false };
     const texts = textsFor(grid.locale, options.texts);
     const title = (options.title ?? (read.name || normalized.view.chart.title || texts.untitled)).trim() || texts.untitled;
-    // the light values the chart and the cells' colours are drawn with: the host's tokens, and over
-    // them the template's own (its CSS is the one place of its design; template-style.js)
-    // (template-style.js is loaded only for a template of the host's: a page that renders with the
-    // default one, as pivotkit-react's Export menu, never loads it)
-    const theme = template && options.template !== undefined ? (await import("./template-style.js")).templateTheme(template, options.tokens ?? {}, { base: BASE_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens }) : reportTokens(options.tokens);
-    const chartOf = () =>
+    const { light: theme, dark: darkTheme } = await themesOf(template, options);
+    const chartOf = (palette = theme) =>
         chartSvg(result, {
             echarts: /** @type {any} */ (options.echarts),
-            style: tokenStyle(theme),
+            style: tokenStyle(palette),
             // set for the formats that draw a chart (svg, html), the only callers of chartOf
             .../** @type {{ width: number, height: number }} */ (size),
             locale: grid.locale,
@@ -317,8 +350,8 @@ export async function render(view, data, options = {}) {
             labels: words,
             limits: options.limits,
             now: options.now,
-            // a pair is light and dark (pivotkit-react's colorMap): a report is light
-            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) ? c[0] : c])) : undefined,
+            // a pair is light and dark; toEChartsOption leaves out any other list (as pivotkit-react's colorMap)
+            colorMap: options.colorMap ? Object.fromEntries(Object.entries(options.colorMap).map(([name, c]) => [name, Array.isArray(c) && c.length === 2 ? c[palette === theme ? 0 : 1] : c])) : undefined,
             maxCategories: REPORT_LIMITS.categories
         });
     const chartCut = (chart) => {
@@ -360,8 +393,8 @@ export async function render(view, data, options = {}) {
             const chart = chartOf();
             chartCut(chart);
             const note = chart.categories < chart.of ? `<figcaption class="pk-report-note">${escapeHtml(fill(texts.chartCut, { shown: number.format(chart.categories), count: number.format(chart.of) }))}</figcaption>` : "";
-            const inner = options.chartEmbed === "inline" ? chart.svg : `<img alt="${escapeHtml(`${texts.chart}: ${title}`)}" width="${size?.width}" height="${size?.height}" src="data:image/svg+xml;base64,${base64(new TextEncoder().encode(chart.svg))}">`;
-            chartHtml = `<figure class="pk-report-chart">${inner}${note}</figure>`;
+            const dark = darkTheme && chartOf(darkTheme).svg;
+            chartHtml = chartFigure({ svg: chart.svg, dark, note, alt: escapeHtml(`${texts.chart}: ${title}`), size, inline: options.chartEmbed === "inline" });
         }
         const filterWords = describeWords(options, grid.locale);
         const described = describeView(normalized.view, data2, { labels: filterWords, locale: grid.locale, ...(limits ? { limits } : {}) });
@@ -387,7 +420,7 @@ export async function render(view, data, options = {}) {
         };
         const detail = (label, value) => (value ? `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>` : "");
         const markup = {
-            style: `<style>${reportCss({ columns: grid.columnCount, tokens: cleanTokens(options.tokens ?? {}), darkTokens: cleanTokens(options.darkTokens ?? {}), chartSurface: theme["--pk-surface"], chartMuted: theme["--pk-muted"], extra: table.css })}</style>`,
+            style: `<style>${reportCss({ columns: grid.columnCount, tokens: cleanTokens(options.tokens ?? {}), darkTokens: cleanTokens(options.darkTokens ?? {}), extra: table.css })}</style>`,
             chart: chartHtml,
             table: table.html + tableNote,
             details: `<dl class="pk-report-details">${detail(texts.source, values.source)}${detail(texts.dataAsOf, values.dataAsOf)}${counted ? detail(texts.rows, filtered ? fill(texts.rowsKept, kept) : total) : ""}${detail(texts.filters, values.filters)}${detail(texts.generated, values.generated)}</dl>`

@@ -6,8 +6,21 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- `branding.schemaUrl` names the folder that holds the view file's JSON Schema in your network.
+  `suggest_view` and the report on the viewer page write that address into `$schema`, so editors
+  without internet access can check a view file. `check-config` shows it. Without it, `$schema` keeps
+  pivotkit.eize.dev ([your own schema address](https://pivotkit.eize.dev/reference/branding/#schema),
+  [#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
 ### Changed
 
+- The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
+  about the size of the chart. A print template that sets its chart colours only in a plain `:root`
+  rule shows the default dark colours there: set yours in its rule for a dark screen too
+  ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode),
+  [#988](https://github.com/eizedev/pivotkit/issues/988)).
 - The footer of the documentation under `/docs/` in the container image links
   [more projects by eizedev](https://eize.dev/). Without internet access, that one link does not open.
 

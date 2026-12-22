@@ -1,8 +1,9 @@
 /*
  * The colours of a report on paper and on screen: the --pk-* tokens of pivotkit-react's styles.css
  * that a printed report uses, with the same names and values (a kept copy: test/tokens.test.js
- * compares them with styles.css, so a change there fails here until it is made here too). The chart of
- * an SVG and a report is drawn with the light ones; a host passes its own as `tokens`.
+ * compares them with styles.css, so a change there fails here until it is made here too). An SVG
+ * is drawn with the light ones, a report's chart with each; a host passes its own as `tokens` and
+ * `darkTokens`.
  */
 
 /** The light theme: print, and a screen in light mode. */
@@ -92,9 +93,9 @@ export const SHAPE_TOKENS = Object.freeze({
 /**
  * The report's font sizes, the same in both themes: its text (--pk-font-size, 14 px, the report's own
  * default: pivotkit-react's follows the page, at least 14 px, and its Export menu passes it in px),
- * secondary text (--pk-small, pivotkit-react's: the details, never below 14 px), the title (20 px at a
- * 14 px text) and the printed text, in pt on paper: the table and, for a very wide table, the smaller
- * size (PRINT_WIDE.small, never below 7 pt). A host passes its own as `tokens`.
+ * secondary text on a screen (--pk-small, pivotkit-react's: the details, never below 14 px), the title
+ * (20 px at a 14 px text) and the printed text, in pt on paper: the table, the details and, for a very
+ * wide table, the smaller size (PRINT_WIDE.small, never below 7 pt). A host passes its own as `tokens`.
  */
 export const SIZE_TOKENS = Object.freeze({
     "--pk-font-size": "14px",
@@ -143,15 +144,15 @@ export const TOKEN_LENGTH = 200;
 const TOKEN_REF = /^var\((--pk-[a-z0-9-]+)\)$/;
 
 /**
- * The light values a report draws its chart and its cells' colours with: the defaults and the host's
- * `tokens` over them (cleanTokens), a value that is another token alone followed to it, as the
- * defaults' --pk-scale-low and --pk-scale-high are; a value with any other var() keeps the default.
- * A print template's own values come over these through template-style.js, loaded only for one.
- * @param {Record<string, string>} [tokens]  the host's
+ * The colours and layout tokens a report draws its chart and cells with: `base` (light by default)
+ * with `tokens` over it (cleanTokens), a `var(--pk-*)` value followed to its target; a value with
+ * any other var() falls back to `base`.
+ * @param {Record<string, string>} [tokens]
+ * @param {Readonly<Record<string, string>>} [base]
  * @returns {Record<string, string>}
  */
-export function reportTokens(tokens = {}) {
-    const all = { ...BASE_TOKENS, ...cleanTokens(tokens) };
+export function reportTokens(tokens = {}, base = BASE_TOKENS) {
+    const all = { ...base, ...cleanTokens(tokens) };
     /** @param {string} name  @param {number} depth  @returns {string | undefined} */
     const follow = (name, depth = 0) => {
         const value = Object.hasOwn(all, name) ? all[name] : undefined;
@@ -162,7 +163,7 @@ export function reportTokens(tokens = {}) {
     const out = {};
     for (const name of Object.keys(all)) {
         const value = follow(name);
-        const plain = value !== undefined && !/\bvar\(/i.test(value) ? value : BASE_TOKENS[name];
+        const plain = value !== undefined && !/\bvar\(/i.test(value) ? value : base[name];
         if (plain !== undefined) {
             out[name] = plain;
         }

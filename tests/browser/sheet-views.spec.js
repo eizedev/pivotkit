@@ -78,6 +78,8 @@ test("sheet 3, a saved view, reload, the same workbook again: opening the view r
     // the sheet is read again from the same file, then the view is shown on it
     await expect(page.getByTestId("source-line")).toHaveText("quarters.xlsx, sheet “Q3”, only in this browser");
     await expect.poll(() => chips(page, "rows")).toEqual(["Product"]);
+    // the view was opened, no data loaded: no bar says so
+    await expect(page.getByTestId("load-bar")).toHaveCount(0);
     // the sums of Q3's rows in the value dropped last, at the end of Values (the playground's start
     // view shows a revenue also as an amount, before it)
     await expect.poll(async () => (await tableRows(page)).map((r) => [r[0], r.at(-1)])).toEqual([["Alpha", "35"], ["Beta", "70"], ["Grand Total", "105"]]);

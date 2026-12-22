@@ -132,7 +132,7 @@ Without a server, the command line reads and writes local files only.
 
 Some addresses only appear in output. pivotkit never requests them:
 
-- `$schema` and `$id` in view files and JSON Schemas
+- `$schema` and `$id` in view files and JSON Schemas ([your own address](reference/branding.md#schema) for `$schema`)
 - the `type` of a REST error, which names its entry in the [REST reference](reference/rest.md)
 - documentation links in messages, on the MCP server's start page and in its OAuth metadata
 - **Read more in the docs** and **Documentation** in the report's help, which a click opens in a new tab, without a referrer

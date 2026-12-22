@@ -122,13 +122,9 @@ export function useImport(imported, allowed) {
  */
 export function useImportApi(imp, report) {
     const api = {
+        ...imp,
         ...report,
-        job: imp.job,
-        setJob: imp.setJob,
-        dragging: imp.dragging,
-        pick: () => imp.mod?.pickFile(imp.fileInput.current),
-        load: imp.load,
-        afterData: imp.afterData
+        pick: () => imp.mod?.pickFile(imp.fileInput.current)
     };
     const { keepApi } = imp;
     useEffect(() => {

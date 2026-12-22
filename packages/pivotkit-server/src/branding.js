@@ -8,6 +8,8 @@
  *   the metadata documents, the OpenAPI document, the page, the viewer page's help, check-config).
  *   `null`: no link at all;
  *   a problem's `type` is then "about:blank" (RFC 9457 4.2.1), its `code` stays.
+ * - `branding.schemaUrl`: the folder of the view file's schema in the operator's network, named in
+ *   `$schema` of a draft (suggest_view) and of the files the viewer page's report saves.
  * - `branding.icon`: a PNG, read once at start: the MCP server's `serverInfo.icons`, the page's
  *   favicon, and `/icon.png` without sign-in.
  * - `http.page.url`: `/` (and a browser that opens /mcp) is sent there instead of the built-in page,
@@ -22,10 +24,10 @@
 import { readFile, stat } from "node:fs/promises";
 import { pathOf } from "./config.js";
 import { ConfigError } from "./options/shared.js";
-import { DOCS_SITE, docsOf } from "./options/branding.js";
+import { DOCS_SITE, docsOf, schemaOf } from "./options/branding.js";
 import { colorsOf } from "./brand-colors.js";
 
-export { DOCS_SITE, docsLink, docsOf } from "./options/branding.js";
+export { DOCS_SITE, docsLink, docsOf, schemaOf } from "./options/branding.js";
 
 /** The name when the operator sets none. */
 export const DEFAULT_NAME = "pivotkit";
@@ -79,6 +81,7 @@ export function slugOf(name) {
  * @property {string} name  what end users see (branding.name, else "pivotkit")
  * @property {string} slug  the name as an identifier (slugOf)
  * @property {string | null} docs  the documentation's base (docsOf)
+ * @property {string | null} schema  the `$schema` of the view files, null for pivotkit's (schemaOf)
  * @property {{ bytes: Buffer, src: string, width: number, height: number, path: string } | null} icon  src: a data: address
  * @property {string | null} pageUrl  where / goes (http.page.url)
  * @property {import("./brand-colors.js").BrandColors | null} colors  the accent and the text on it (colorsOf)
@@ -143,11 +146,11 @@ export async function brandingOf(options) {
     const name = options.branding?.name ?? DEFAULT_NAME;
     const page = options.http?.page;
     const support = options.branding?.support;
-    return { name, slug: slugOf(name), docs: docsOf(options), icon: await iconOf(options), pageUrl: typeof page === "object" && page?.url ? new URL(page.url).href : null, colors: colorsOf(options), support: support ? { name: support.name, url: new URL(support.url).href } : null };
+    return { name, slug: slugOf(name), docs: docsOf(options), schema: schemaOf(options), icon: await iconOf(options), pageUrl: typeof page === "object" && page?.url ? new URL(page.url).href : null, colors: colorsOf(options), support: support ? { name: support.name, url: new URL(support.url).href } : null };
 }
 
 /** The branding of a configuration without any branding: pivotkit's. */
-const DEFAULT_BRANDING = Object.freeze({ name: DEFAULT_NAME, slug: DEFAULT_NAME, docs: DOCS_SITE, icon: null, pageUrl: null, colors: null, support: null });
+const DEFAULT_BRANDING = Object.freeze({ name: DEFAULT_NAME, slug: DEFAULT_NAME, docs: DOCS_SITE, schema: null, icon: null, pageUrl: null, colors: null, support: null });
 
 /** The branding of a context, or the defaults for a context made without one (a host's own). */
 export const brandingOfContext = (context) => /** @type {Branding} */ (context?.branding ?? DEFAULT_BRANDING);

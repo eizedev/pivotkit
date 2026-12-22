@@ -228,7 +228,8 @@ function reportTokens(root, report, chart, dark) {
  *   way reaches it; `{ columns }`: only those);
  *   `loadECharts`: chart.jsx's loader of dist/echarts.js (passed in: a module of the menus that
  *   imported chart.jsx would move it out of the first load into a shared chunk);
- *   `colorMap`: the host's colour per series or slice name; the SVG and the HTML report take its light colours
+ *   `colorMap`: the host's colour per series or slice name; the HTML
+ *   report's dark chart takes the dark colour of a pair, everything else the light one
  */
 
 /**
@@ -375,8 +376,6 @@ function reportOptions(kind, { result, locale, labels, limits, root, chartRef, t
     const chart = chartRef.current;
     // the chart's size on the screen, when it is drawn
     const size = chart ? { width: clampSize(chart.getWidth()), height: clampSize(chart.getHeight()) } : undefined;
-    // the host's fixed colours, as the light chart draws them (a file is light)
-    const colors = echarts.colorMapFor(colorMap, "light");
     return {
         format: /** @type {"svg" | "html"} */ (kind === "svg" ? "svg" : "html"),
         echarts,
@@ -390,7 +389,8 @@ function reportOptions(kind, { result, locale, labels, limits, root, chartRef, t
         ...(source ? { source } : {}),
         ...(size ? { size } : {}),
         ...reportTokens(root.current, report, echarts, kind === "html"),
-        ...(colors ? { colorMap: colors } : {}),
+        // the host's fixed colours, pairs too: render() takes the light one, and the dark one for its dark chart
+        ...(echarts.colorMapFor(colorMap, "light") ? { colorMap: /** @type {any} */ (colorMap) } : {}),
         chartEmbed: /** @type {"inline" | "image"} */ (kind === "print" ? "inline" : "image")
     };
 }

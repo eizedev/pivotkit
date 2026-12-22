@@ -5,6 +5,7 @@
  */
 
 import { createContext, useContext, useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useIsoLayoutEffect } from "./iso.js";
 
 /**
  * The prefix of the names of a report's form fields (useFormPrefix sets one per report instance, after
@@ -84,6 +85,23 @@ export function activeIn(node) {
  */
 export function focusReportOf(el) {
     /** @type {HTMLElement | null | undefined} */ (el?.closest(".pk-root"))?.focus({ preventScroll: true });
+}
+
+/**
+ * An element that goes while it has the focus gives it to the report first, so the report's keys keep
+ * working: the browser would drop it to the page. Call it in a component that leaves with the element.
+ * @param {React.RefObject<HTMLElement | null>} ref
+ */
+export function useFocusKept(ref) {
+    useIsoLayoutEffect(() => {
+        const el = ref.current;
+        // runs before the element leaves the page, while it still has the focus
+        return () => {
+            if (el?.contains(activeIn(el))) {
+                focusReportOf(el);
+            }
+        };
+    }, [ref]);
 }
 
 /**
