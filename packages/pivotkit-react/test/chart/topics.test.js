@@ -10,6 +10,9 @@ import { chartTopics, searchEntries, searchHits } from "../../src/menu-topics.js
 import { rowFolding } from "../../src/view-ops.js";
 import { MENU } from "../helpers.js";
 
+/** The legend's entries whose name is the same in every language. */
+const entriesOf = (names) => names.map((name) => ({ name, stored: name }));
+
 const data = encode([
     { Region: "North", Country: "A", Category: "Hardware", Revenue: 20, Price: 3 },
     { Region: "South", Country: "B", Category: "Services", Revenue: 5, Price: 4 }
@@ -23,7 +26,7 @@ const choices = (topic) => (topic.groups ?? []).flatMap((g) => g.choices);
 test("bars: every topic a row with what is set that opens a level: Value labels, Legend, Title, Axis, Tooltip, Reference lines, Series, Layout", () => {
     const patches = [];
     const view = norm({ rows: ["Region"], cols: ["Category"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar", stacked: true, hidden: ["Services"], zoom: "off" } });
-    const topics = chartTopics({ view, drawn: "stacked", labels, names: ["Hardware", "Services"], act: { display: (p) => patches.push(p) } });
+    const topics = chartTopics({ view, drawn: "stacked", labels, entries: entriesOf(["Hardware", "Services"]), act: { display: (p) => patches.push(p) } });
     assert.deepEqual(ids(topics), ["valueLabels", "legend", "title", "axis", "tooltip", "lines", "series", "layout"]);
     assert.deepEqual(topics.filter((t) => !t.hidden).map((t) => t.kind), ["menu", "menu", "panel", "menu", "menu", "menu", "menu", "menu"]);
     assert.deepEqual([byId(topics, "valueLabels").state, byId(topics, "legend").state], ["Automatic", "Automatic"]);
@@ -49,7 +52,7 @@ test("bars: every topic a row with what is set that opens a level: Value labels,
 
 test("a pie: its value labels with percent, the label position under Layout, no Axis; the share in Tooltip; slices in Series", () => {
     const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "pie" } });
-    const topics = chartTopics({ view, drawn: "pie", labels, names: ["North", "South"], act: { display: () => {} } });
+    const topics = chartTopics({ view, drawn: "pie", labels, entries: entriesOf(["North", "South"]), act: { display: () => {} } });
     assert.deepEqual(ids(topics), ["valueLabels", "legend", "title", "tooltip", "series", "layout"]);
     // a pie's tooltip has the share only (#54)
     assert.deepEqual(choices(byId(topics, "tooltip")).map((c) => c.id), ["chart-tooltip-share"]);
@@ -63,7 +66,7 @@ test("a pie: its value labels with percent, the label position under Layout, no 
 test("Entries is found by its former name too: series in English, Reihen in German (#918)", () => {
     const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "pie" } });
     for (const [lang, word, title] of [["en", "series", "Entries"], ["de", "reihen", "Einträge"]]) {
-        const topics = chartTopics({ view, drawn: "pie", labels: MENU[lang], names: ["North", "South"], act: { display: () => {} } });
+        const topics = chartTopics({ view, drawn: "pie", labels: MENU[lang], entries: entriesOf(["North", "South"]), act: { display: () => {} } });
         const hits = searchHits(searchEntries(topics), word).hits;
         assert.deepEqual(hits.map((h) => [h.path, h.text]), [[title, "North"], [title, "South"]], lang);
     }
@@ -71,24 +74,24 @@ test("Entries is found by its former name too: series in English, Reihen in Germ
 
 test("averages: no 100 % stack; lines: smooth lines; a heatmap has no Series; two row fields add group labels", () => {
     const avg = norm({ rows: ["Region"], cols: ["Category"], values: [{ field: "Revenue", agg: "average" }], chart: { type: "bar", stacked: true } });
-    assert.equal(byId(chartTopics({ view: avg, drawn: "stacked", labels, names: ["Hardware", "Services"], act: { display: () => {} } }), "layout"), undefined);
+    assert.equal(byId(chartTopics({ view: avg, drawn: "stacked", labels, entries: entriesOf(["Hardware", "Services"]), act: { display: () => {} } }), "layout"), undefined);
     const line = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "line", smooth: true } });
-    const lt = chartTopics({ view: line, drawn: "line", labels, names: ["Sum of Revenue"], act: { display: () => {} } });
+    const lt = chartTopics({ view: line, drawn: "line", labels, entries: entriesOf(["Sum of Revenue"]), act: { display: () => {} } });
     assert.deepEqual(choices(byId(lt, "layout")).map((c) => [c.id, c.checked]), [["chart-smooth", true]]);
     // one series: Series has its colour; its switch says it is always shown (#54 review)
     const only = choices(byId(lt, "series"));
     assert.deepEqual(only.map((c) => [c.text, c.checked, c.disabled, c.reason, c.color.label]), [["Sum of Revenue", true, true, "The only series is always shown", "Colour of Sum of Revenue"]]);
     const heat = norm({ rows: ["Region"], cols: ["Category"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "heatmap" } });
     // its colour scale takes the legend's place: no Legend, whose choices would change nothing (#916)
-    assert.deepEqual(ids(chartTopics({ view: heat, drawn: "heatmap", labels, names: [], act: { display: () => {} } })), ["valueLabels", "title"]);
+    assert.deepEqual(ids(chartTopics({ view: heat, drawn: "heatmap", labels, entries: [], act: { display: () => {} } })), ["valueLabels", "title"]);
     const two = norm({ rows: ["Region", "Country"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar" } });
-    assert.ok(byId(chartTopics({ view: two, drawn: "bar", labels, names: [], act: { display: () => {} } }), "axis").groups.some((g) => g.title === labels.groupLabels));
+    assert.ok(byId(chartTopics({ view: two, drawn: "bar", labels, entries: [], act: { display: () => {} } }), "axis").groups.some((g) => g.title === labels.groupLabels));
 });
 
 test("Series lists every series, however many: the level scrolls, none is left out", () => {
     const names = Array.from({ length: 120 }, (_, i) => `Series ${i + 1}`);
     const view = norm({ rows: ["Region"], cols: ["Category"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar" } });
-    const series = choices(byId(chartTopics({ view, drawn: "bar", labels, names, act: { display: () => {} } }), "series"));
+    const series = choices(byId(chartTopics({ view, drawn: "bar", labels, entries: entriesOf(names), act: { display: () => {} } }), "series"));
     assert.equal(series.length, 120);
     assert.equal(series.at(-1).text, "Series 120");
 });
@@ -97,7 +100,7 @@ test("Tooltip has the share as a switch; Series has a colour beside each series,
     const patches = [];
     const view = norm({ rows: ["Region"], cols: ["Category"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar", tooltipShare: true, colors: [{ name: "services", color: "#123456" }, { name: "Gone", color: "#abcdef" }] } });
     const drawnColors = new Map([["Hardware", "#2a78d6"], ["Services", "#123456"]]);
-    const topics = chartTopics({ view, drawn: "bar", labels, names: ["Hardware", "Services"], act: { display: (p) => patches.push(p) }, drawnColors });
+    const topics = chartTopics({ view, drawn: "bar", labels, entries: entriesOf(["Hardware", "Services"]), act: { display: (p) => patches.push(p) }, drawnColors });
     const tooltip = byId(topics, "tooltip");
     assert.equal(tooltip.state, "Automatic, Share in the tooltip");
     const share = choices(tooltip).find((c) => c.id === "chart-tooltip-share");
@@ -124,7 +127,7 @@ test("Tooltip has the share as a switch; Series has a colour beside each series,
 test("Entries of a treemap: the dot shows the tile as drawn, darker for a pale colour; the field keeps the colour set (#1009)", () => {
     const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap", colors: [{ name: "South", color: "#ffd700" }] } });
     const drawnColors = new Map([["North", "#2974d0"], ["South", "#877200"]]);
-    const entries = (drawn) => byId(chartTopics({ view, drawn, labels, names: ["North", "South"], act: { display: () => {} }, drawnColors }), "series").groups[0].choices;
+    const entries = (drawn) => byId(chartTopics({ view, drawn, labels, entries: entriesOf(["North", "South"]), act: { display: () => {} }, drawnColors }), "series").groups[0].choices;
     const [north, south] = entries("treemap");
     assert.deepEqual([north.color.value, north.color.shown], ["#2974d0", "#2974d0"]);
     assert.deepEqual([south.color.value, south.color.shown], ["#ffd700", "#877200"]);
@@ -136,7 +139,7 @@ test("Reference lines: a level after Tooltip on bars, lines and areas: Average a
     const patches = [];
     const of = (referenceLines, { type = "bar", rules = { average: true, trend: true, target: true, notes: [] }, targetText = "" } = {}) => {
         const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type, referenceLines } });
-        return chartTopics({ view, drawn: type, labels, names: ["Sum of Revenue"], act: { display: (p) => patches.push(p) }, lines: { rules, targetText } });
+        return chartTopics({ view, drawn: type, labels, entries: entriesOf(["Sum of Revenue"]), act: { display: (p) => patches.push(p) }, lines: { rules, targetText } });
     };
     const off = byId(of({ average: false, trend: false, target: null }), "lines");
     assert.deepEqual([off.title, off.kind, off.state, off.changed, off.note], ["Reference lines", "menu", "Off", false, null]);
@@ -176,7 +179,7 @@ test("Reference lines: a level after Tooltip on bars, lines and areas: Average a
     // German
     const de = MENU.de;
     const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar" } });
-    assert.equal(byId(chartTopics({ view, drawn: "bar", labels: de, names: ["x"], act: { display: () => {} } }), "lines").state, "Aus");
+    assert.equal(byId(chartTopics({ view, drawn: "bar", labels: de, entries: entriesOf(["x"]), act: { display: () => {} } }), "lines").state, "Aus");
 });
 
 test("Layout folds the groups of Rows in words of the fields: Show each Country, Show Region only; with one field in Rows both are off with the reason (#580)", () => {
@@ -184,7 +187,7 @@ test("Layout folds the groups of Rows in words of the fields: Show each Country,
     const act = { display: () => {}, expand: () => calls.push("expand"), collapse: () => calls.push("collapse") };
     const two = norm({ rows: ["Region", "Country"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar" }, collapsed: { rows: [["North"]] } });
     const folding = { canExpand: true, canCollapse: true, why: { expand: null, collapse: null } };
-    const topics = chartTopics({ view: two, drawn: "bar", labels, names: [], act, folding });
+    const topics = chartTopics({ view: two, drawn: "bar", labels, entries: [], act, folding });
     // Layout is there for every type: the bars have no switch of their own in it
     assert.ok(ids(topics).includes("layout"));
     const fold = choices(byId(topics, "layout"));
@@ -193,12 +196,12 @@ test("Layout folds the groups of Rows in words of the fields: Show each Country,
     fold[1].run();
     assert.deepEqual(calls, ["expand", "collapse"]);
     // nothing collapsed: Show each says why it does nothing
-    const none = chartTopics({ view: two, drawn: "bar", labels, names: [], act, folding: { canExpand: false, canCollapse: true, why: { expand: "expandNothing", collapse: null } } });
+    const none = chartTopics({ view: two, drawn: "bar", labels, entries: [], act, folding: { canExpand: false, canCollapse: true, why: { expand: "expandNothing", collapse: null } } });
     const each = choices(byId(none, "layout"))[0];
     assert.deepEqual([each.disabled, each.reason], [true, "Nothing is collapsed."]);
     // one field in Rows: the words without names, both off with the reason
     const one = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "line" } });
-    const single = choices(byId(chartTopics({ view: one, drawn: "line", labels, names: ["Sum of Revenue"], act, folding: rowFolding(one, []) }), "layout"));
+    const single = choices(byId(chartTopics({ view: one, drawn: "line", labels, entries: entriesOf(["Sum of Revenue"]), act, folding: rowFolding(one, []) }), "layout"));
     assert.deepEqual(single.map((c) => [c.id, c.text, c.disabled, c.reason]), [
         ["chart-smooth", "Smooth lines", undefined, undefined],
         ["chart-show-each", "Show details", true, "Needs two or more fields in Rows."],
@@ -206,7 +209,7 @@ test("Layout folds the groups of Rows in words of the fields: Show each Country,
     ]);
     // German, with the names
     const de = MENU.de;
-    const german = choices(byId(chartTopics({ view: two, drawn: "bar", labels: de, names: [], act, folding }), "layout"));
+    const german = choices(byId(chartTopics({ view: two, drawn: "bar", labels: de, entries: [], act, folding }), "layout"));
     assert.deepEqual(german.map((c) => c.text), ["Country einzeln zeigen", "Nur Region zeigen"]);
 });
 
@@ -214,7 +217,7 @@ test("Layout's row says how the groups of Rows show: Each Country, Region only, 
     const act = { display: () => {}, expand: () => {}, collapse: () => {} };
     const two = norm({ rows: ["Region", "Country"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "line", smooth: true } });
     const state = (view, folding) => {
-        const t = byId(chartTopics({ view, drawn: "line", labels, names: ["Sum of Revenue"], act, folding }), "layout");
+        const t = byId(chartTopics({ view, drawn: "line", labels, entries: entriesOf(["Sum of Revenue"]), act, folding }), "layout");
         return [t.state, t.changed];
     };
     assert.deepEqual(state(two, { canExpand: false, canCollapse: true, collapsed: 0, why: {} }), ["Smooth lines, Each Country", true]);
@@ -226,12 +229,12 @@ test("Layout's row says how the groups of Rows show: Each Country, Region only, 
     const one = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "line" } });
     assert.deepEqual(state(one, rowFolding(one, [])), [null, false]);
     const de = MENU.de;
-    assert.equal(byId(chartTopics({ view: plain, drawn: "line", labels: de, names: [], act, folding: { canExpand: true, canCollapse: false, collapsed: 2, why: {} } }), "layout").state, "Nur Region");
+    assert.equal(byId(chartTopics({ view: plain, drawn: "line", labels: de, entries: [], act, folding: { canExpand: true, canCollapse: false, collapsed: 2, why: {} } }), "layout").state, "Nur Region");
 });
 
 test("a treemap has no legend and no axis; its Series level lists its tiles (#518)", () => {
     const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" } });
-    const topics = chartTopics({ view, drawn: "treemap", labels, names: ["North", "South"], act: { display: () => {} } });
+    const topics = chartTopics({ view, drawn: "treemap", labels, entries: entriesOf(["North", "South"]), act: { display: () => {} } });
     assert.equal(byId(topics, "legend"), undefined);
     assert.equal(byId(topics, "axis"), undefined);
     assert.ok(byId(topics, "valueLabels"));
@@ -284,7 +287,7 @@ function everyChoice(language) {
         { view: view(type, { referenceLines: { average: false, trend: false, target: 5, extremes: false }, labelPosition: "inside" }), type, lines: { rules: { average: false, trend: false, target: false, extremes: false, notes: [] }, targetText: "5" } }
     ]);
     return settings.flatMap(({ view: v, type, lines }) =>
-        chartTopics({ view: v, drawn: type, labels: language, names: ["Hardware", "Services"], act, lines, folding }).flatMap((topic) => choices(topic).flatMap((c) => [c, ...(c.actions ?? [])].map((choice) => ({ type, topic, choice, id: choice.id.replace(/\d+/g, "N") }))))
+        chartTopics({ view: v, drawn: type, labels: language, entries: entriesOf(["Hardware", "Services"]), act, lines, folding }).flatMap((topic) => choices(topic).flatMap((c) => [c, ...(c.actions ?? [])].map((choice) => ({ type, topic, choice, id: choice.id.replace(/\d+/g, "N") }))))
     );
 }
 
@@ -308,7 +311,7 @@ test("every choice of Chart settings says what it does: by its name, or by a lin
 test("what the lines under Automatic say follows the chart: no numbers on bars, a pie's names or shares, the legend above, the axis labels of horizontal bars (#916)", () => {
     const note = (type, topic, id, chart = {}) => {
         const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { ...CHART_TYPES[type].chart, ...chart } });
-        return choices(byId(chartTopics({ view, drawn: type, labels, names: ["North", "South"], act: { display: () => {} } }), topic)).find((c) => c.id === id).note;
+        return choices(byId(chartTopics({ view, drawn: type, labels, entries: entriesOf(["North", "South"]), act: { display: () => {} } }), topic)).find((c) => c.id === id).note;
     };
     assert.equal(note("bar", "valueLabels", "labels-auto"), "None; the tooltip shows the numbers.");
     assert.equal(note("pie", "valueLabels", "labels-auto"), "Each slice's name.");
@@ -328,7 +331,7 @@ test("what the lines under Automatic say follows the chart: no numbers on bars, 
 
 test("horizontal bars name All without slanted, in English and German, in the choice and the Axis' state (#963)", () => {
     for (const [language, all, slanted] of [[MENU.en, "All", "All (slanted)"], [MENU.de, "Alle", "Alle (schräg)"]]) {
-        const axisOf = (type) => byId(chartTopics({ view: norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { ...CHART_TYPES[type].chart, axisLabels: "all" } }), drawn: type, labels: language, names: [], act: { display: () => {} } }), "axis");
+        const axisOf = (type) => byId(chartTopics({ view: norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { ...CHART_TYPES[type].chart, axisLabels: "all" } }), drawn: type, labels: language, entries: [], act: { display: () => {} } }), "axis");
         assert.equal(choices(axisOf("horizontal")).find((c) => c.id === "axis-all").text, all);
         assert.equal(axisOf("horizontal").state, all);
         assert.equal(choices(axisOf("bar")).find((c) => c.id === "axis-all").text, slanted);
@@ -339,21 +342,32 @@ test("every chart type says what Automatic writes as value labels, in English an
     for (const language of [MENU.en, MENU.de]) {
         for (const type of CHART_TYPE_NAMES.filter((t) => t !== "auto")) {
             const view = norm({ rows: ["Region"], cols: ["Category"], values: [{ field: "Revenue", agg: "sum" }], chart: { ...CHART_TYPES[type].chart } });
-            const auto = choices(byId(chartTopics({ view, drawn: type, labels: language, names: ["North"], act: { display: () => {} } }), "valueLabels")).find((c) => c.id === "labels-auto");
+            const auto = choices(byId(chartTopics({ view, drawn: type, labels: language, entries: entriesOf(["North"]), act: { display: () => {} } }), "valueLabels")).find((c) => c.id === "labels-auto");
             assert.equal(typeof auto?.note, "string", `${language.lang} ${type}`);
             assert.ok(auto.note.length > 0, `${language.lang} ${type}`);
         }
     }
 });
 
-test("Entries: a name stored with a dot is the entry the drawn chart shows with a comma (#1481)", () => {
+test("Entries: a number entry shows as the locale writes it and is stored as 1.5 (#1481)", () => {
     const patches = [];
-    const view = norm({ rows: ["Region"], cols: ["Price"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar", hidden: ["1.5"], colors: [{ name: "2.5", color: "#112233" }] } });
-    const lines = { rules: { average: true, trend: false, target: true, extremes: true, hidden: ["1,5"], colors: [{ name: "2,5", color: "#112233" }] }, targetText: "" };
-    const topics = chartTopics({ view, drawn: "grouped", labels, names: ["1,5", "2,5"], act: { display: (p) => patches.push(p) }, lines });
-    const entries = byId(topics, "series");
-    assert.equal(entries.state, "1 of 2 shown");
-    assert.equal(entries.groups.length, 1, "no colour of an entry that is gone");
-    choices(entries)[0].run();
-    assert.deepEqual(patches, [{ hidden: [] }]);
+    const topic = (chart) => byId(chartTopics({
+        view: norm({ rows: ["Region"], cols: ["Price"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar", ...chart } }),
+        drawn: "grouped", labels, entries: [{ name: "1,5", stored: "1.5" }, { name: "2,5", stored: "2.5" }], act: { display: (p) => patches.push(p) }
+    }), "series");
+    // stored with a point or, by hand, with a comma: the same entry
+    for (const mark of [".", ","]) {
+        const entries = topic({ hidden: [`1${mark}5`], colors: [{ name: `2${mark}5`, color: "#112233" }] });
+        assert.equal(entries.state, "1 of 2 shown", mark);
+        assert.equal(entries.groups.length, 1, "no colour of an entry that is gone");
+        assert.equal(choices(entries)[1].color.value, "#112233");
+        choices(entries)[0].run();
+        choices(entries)[1].actions[0].run();
+        assert.deepEqual(patches.splice(0), [{ hidden: [] }, { colors: [] }], mark);
+    }
+    // what is written is the stored name; another entry's stays as it is
+    const entries = topic({ hidden: ["1.5"], colors: [{ name: "1.5", color: "#112233" }] });
+    choices(entries)[1].run();
+    choices(entries)[1].color.pick("#445566");
+    assert.deepEqual(patches, [{ hidden: ["1.5", "2.5"] }, { colors: [{ name: "1.5", color: "#112233" }, { name: "2.5", color: "#445566" }] }]);
 });

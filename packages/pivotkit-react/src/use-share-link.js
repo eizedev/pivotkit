@@ -8,7 +8,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { linkNow, loadLink, readLinkParam, readStoredView, shareBase, writeStoredView } from "./share.js";
+import { linkFragment } from "pivotkit-core";
+import { linkNow, loadLink, readStoredView, shareBase, writeStoredView } from "./share.js";
 import { useIsoLayoutEffect } from "./iso.js";
 import { sessionStore } from "./storage.js";
 
@@ -104,7 +105,7 @@ export function useShareLink(props, report) {
             return;
         }
         const page = here();
-        const link = shareLink ? readLinkParam(page?.hash ?? "", storageKey) : null;
+        const link = shareLink ? linkFragment(page?.hash ?? "", storageKey) : null;
         if (link) {
             openLink(link);
         } else if (persistView === "session") {
@@ -121,7 +122,7 @@ export function useShareLink(props, report) {
             return undefined;
         }
         const onHash = () => {
-            const link = readLinkParam(here()?.hash ?? "", storageKey);
+            const link = linkFragment(here()?.hash ?? "", storageKey);
             if (link && link !== appliedLink.current) {
                 openLink(link, true);
             }

@@ -25,7 +25,7 @@
  *   memory grows with the rows, not only with the cells; counts heavier against `limits.work`
  * @property {(columnType: string) => ResultType} resultType
  * @property {(column: import("./encode.js").Column | null, cells: number, ranks: Int32Array | null, labelOf: (code: number) => string, separator: string) => Kernel} create
- *   `separator`: between the items of a list (util.js listSeparator)
+ *   `separator`: between the items of a list (labels.js listSeparator)
  */
 
 /** @type {(columnType: string) => ResultType} */

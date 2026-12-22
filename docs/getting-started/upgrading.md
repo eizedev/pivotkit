@@ -127,7 +127,9 @@ These changes are on `main` and come with the next release.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| A number item on Rows, on Columns, in a filter list or in a chart has the locale's decimal mark: `1234,5` in a German report, not `1234.5`. It stays ungrouped, so `2024` and `10115` do not change. List Unique writes `; ` between numbers there: `1; 1,5; 2`. The CSV, TSV, HTML and JSON exports write the same text. An Excel workbook keeps the item as a number. Saved views that name such an item as `1.5`, in a rule on the label or as a chart's hidden or coloured entry, work as before ([#1481](https://github.com/eizedev/pivotkit/issues/1481)) | a script reads such items, or the lists of List Unique, from an export in a locale with a decimal comma | read the item with the comma and split such a list at `;`, or set the view's `formatting.locale` to `en-US` |
+| A number item on Rows, on Columns, in a filter list or in a chart has the locale's decimal mark: `1234,5` in a German report, not `1234.5`. It stays ungrouped, so `2024` and `10115` do not change. List Unique writes `; ` between numbers there: `1; 1,5; 2`. The CSV, TSV, HTML and JSON exports write the same text. An Excel workbook keeps the item as a number. Saved views that name such an item as `1.5`, in a rule on the label or as a chart's hidden or coloured entry, work as before, in every language ([#1481](https://github.com/eizedev/pivotkit/issues/1481)) | the report has a locale with a decimal comma, and a script reads such items or the lists of List Unique from an export, or your page reads headings or labels from `toGrid()`, `toSeries()`, `fieldItems()` or a chart event | read the item with the comma and split such a list at `;`, or set the view's `formatting.locale` to `en-US`. In chart data, `storedName` and `storedCategories` hold the names with a dot. A `colorMap` may name an entry either way |
+| The note `SEPARATOR` of a loaded file no longer has `params.name`, the English word for the separator. This holds for pivotkit-core's readers, `onDataLoad` and `pivot-data-load` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your own code reads `params.name` of this note | name the character in `params.separator` in your language, or show the note's English `message` |
+| The import preview takes a separator's name from the new text `dataImport.separatorNames` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your `labels` are in a language of your own | add [`separatorNames`](../reference/localisation.md). Without it the names are English, as before |
 
 ### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
 
@@ -190,5 +192,5 @@ Earlier versions of this page have the details:
 [0.12](https://github.com/eizedev/pivotkit/blob/e067be1fbab81946c7116ffda2aa2803ea52ed22/docs/getting-started/upgrading.md?plain=1#L118),
 [0.11](https://github.com/eizedev/pivotkit/blob/fb7696cde3196b091ff25f2e068850aa0b00d572/docs/getting-started/upgrading.md?plain=1#L114),
 [0.10](https://github.com/eizedev/pivotkit/blob/a1ff8bd8b3e91317d6fae46b074b87d019ebfcb9/docs/getting-started/upgrading.md?plain=1#L114),
-[0.9](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md#from-0-8-2)
+[0.9](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L138)
 and [0.4 to 0.8](https://github.com/eizedev/pivotkit/blob/5e36b19f07b8c9cff75a14c57316576d8dd9d50b/docs/getting-started/upgrading.md).

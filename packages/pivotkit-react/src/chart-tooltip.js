@@ -100,22 +100,23 @@ export function pointsSummary(points, s, labels) {
 /**
  * A drawn chart's reference lines (chart.jsx): the lines as numbers for the tooltip, their sentence
  * and the high and low points' for the text alternative (linesSummary, pointsSummary) and which ones the chart can draw, with the first series'
- * format (pivotkit-core's referenceLineChecks), for the Display menu; with them the entries hidden and
- * coloured, by the names drawn (withShownNames).
+ * format (pivotkit-core's referenceLineChecks), for the Display menu.
  * @param {import("pivotkit-core").PivotResult} result
  * @param {{ series: ReturnType<typeof import("pivotkit-core").toSeries>, chart?: { type: string, stacked: boolean, horizontal: boolean } | null, labels: any, locale: string }} options
- * @returns {{ lines: ReturnType<typeof referenceLines>, text: string, checks: ReturnType<typeof referenceLineChecks> & { format?: string, hidden: string[], colors: { name: string, color: string }[] } }}
+ * @returns {{ lines: ReturnType<typeof referenceLines>, text: string, checks: ReturnType<typeof referenceLineChecks> & { format?: string }, hidden: readonly string[] }}
+ *   hidden: the entries hidden, by the names drawn
  */
 export function chartLines(result, { series, chart, labels, locale }) {
     const drawn = chart ? { chart } : {};
-    const { hidden = [], colors = [] } = withShownNames(/** @type {any} */ (result.view.chart), series);
+    const { hidden = [] } = withShownNames(/** @type {any} */ ({ ...result.view.chart, ...chart }), series);
     const lines = referenceLines(result, { series, words: labels.core.referenceLines, locale, ...drawn });
     const points = extremePoints(result, { series, locale, ...drawn });
     return {
         lines,
         text: [linesSummary(lines, series.series.map((x) => x.name), labels), pointsSummary(points, series, labels)].filter(Boolean).join(" "),
         // the format of the first series the legend shows
-        checks: { ...referenceLineChecks(result, { series, ...drawn }), format: series.series.find((x) => !hidden.includes(x.name))?.format, hidden, colors }
+        checks: { ...referenceLineChecks(result, { series, ...drawn }), format: series.series.find((x) => !hidden.includes(x.name))?.format },
+        hidden
     };
 }
 

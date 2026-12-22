@@ -48,7 +48,7 @@ export function fieldItems(data, field, options) {
     const limits = resolveLimits(options);
     const { view } = normalize(options.view ?? {}, data, { limits: options.limits });
     const locale = resolveLocale(view.formatting.locale, options.locale);
-        const labels = { ...DEFAULT_LABELS, ...(options.labels || {}) };
+    const labels = { ...DEFAULT_LABELS, ...(options.labels || {}) };
     if (typeof field !== "string") {
         return null;
     }

@@ -165,8 +165,8 @@ export function dateContext(result, labels) {
         }
     }
     /** @type {import("pivotkit-core").PivotResult} */
-    const decorated = { ...result, label: (axis, node, core) => {
-        const text = result.label(axis, node, core);
+    const decorated = { ...result, label: (axis, node, core, stored) => {
+        const text = result.label(axis, node, core, stored);
         const field = (axis === "rows" ? result.rowFields : result.colFields)[node.depth - 1];
         if (node.parent && typeof node.key === "number" && combinedMonths.has(field)) {
             return monthName(node.key, locale);

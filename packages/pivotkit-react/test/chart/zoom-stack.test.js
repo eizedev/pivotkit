@@ -52,6 +52,9 @@ test("a legend click hides or shows an entry: the view's list after it", () => {
     assert.deepEqual(hiddenAfter(["North", "South"], "North", true), ["South"]);
     // twice the same: once in the list
     assert.deepEqual(hiddenAfter(["North"], "North", false), ["North"]);
+    // a number entry: stored as "1.5" whatever the chart shows; either spelling goes (#1481)
+    assert.deepEqual(hiddenAfter(["2.5"], "1,5", false, "1.5"), ["2.5", "1.5"]);
+    assert.deepEqual(hiddenAfter(["1.5", "1,5", "2.5"], "1,5", true, "1.5"), ["2.5"]);
 });
 
 test("the zoom window is kept for the same categories only", () => {

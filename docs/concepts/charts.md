@@ -105,8 +105,9 @@ A pie, a donut and a heatmap always show the slice or cell under the pointer.
 
 `chart.hidden` names the legend entries that are hidden: series of bars, lines and areas, or slices
 of a pie or a donut. A click on the legend adds or removes a name. A name no entry has is kept and
-does nothing. Names are the labels the chart shows, so they follow the data and its labels. `1.5`
-also names the entry `1,5` of a German chart. A hidden series does not count in a 100 % stack.
+does nothing. Names are the labels the chart shows, so they follow the data and the language: dates,
+yes and no, blanks, number ranges, "Sum of Units". Only a number is `1.5` in every language, also
+where the chart shows `1,5`. A hidden series does not count in a 100 % stack.
 `chart.tooltipShare` adds each value's share of the total to the tooltip:
 
 - With two or more series in the chart, a share of the category's total: the sum of the series shown
@@ -130,9 +131,8 @@ shows. A fixed colour per name keeps it the same in every chart.
 - Names match series of bars, lines and areas, slices of a pie or a donut, and tiles of a treemap,
   without regard to case. A heatmap has no series to colour.
 - A treemap draws a colour too pale for its text darker ([Theming](../reference/theming.md#chart-colours)).
-- A view's colour is `#rgb` or `#rrggbb`, one colour for both themes. The host's is hex of 3, 4, 6 or 8 digits, `rgb()`,
-  `rgba()`, `hsl()`, `hsla()` or a CSS name. In a browser the name must be one it reads. Other values
-  are left out.
+- A view's colour holds for both themes. The host's is hex of 3, 4, 6 or 8 digits, `rgb()`, `rgba()`,
+  `hsl()`, `hsla()` or a CSS name, in a browser one it reads. Other values are left out.
 - The chart image, the SVG, the HTML report and a print show the colours. Files take the host's
   light colours. pivotkit-report's `render` takes them as its `colorMap` option, a pair too, of
   which it draws the light one.

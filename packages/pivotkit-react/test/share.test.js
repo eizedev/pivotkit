@@ -2,7 +2,7 @@
 // JSON (what was left out is unused.test.js), and the host's chartOptions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encode, linkParam, toViewFile, viewFileText } from "pivotkit-core";
+import { encode, linkFragment, linkParam, toViewFile, viewFileText, withLinkFragment } from "pivotkit-core";
 import { decodeViewLink, encodeViewLink } from "pivotkit-core/link";
 import { CHART_OPTIONS_CAPS, cleanChartOptions, mergeChartOptions } from "../src/chart-options.js";
 import { LABELS } from "../src/labels.js";
@@ -10,7 +10,7 @@ import { readLink } from "../src/link-open.js";
 import { shareActions } from "../src/share-actions.js";
 // the German first-load texts: pivotkit-react adds them as it loads (deferred.js)
 import "../src/deferred.js";
-import { VIEW_TEXT_MAX, loadCheck, readLinkParam, readStoredView, shareBase, viewFromObject, viewFromText, viewStorageName, withLinkParam, writeStoredView } from "../src/share.js";
+import { VIEW_TEXT_MAX, loadCheck, readStoredView, shareBase, viewFromObject, viewStorageName, writeStoredView } from "../src/share.js";
 
 const data = encode([
     { Region: "North", Product: "A", Units: 3 },
@@ -21,26 +21,26 @@ test("the link's place in the fragment: pivot, or pivot-<storageKey>; other entr
     assert.equal(linkParam(undefined), "pivot");
     assert.equal(linkParam("sales"), "pivot-sales");
     const text = encodeViewLink({ rows: ["Region"] });
-    const url = withLinkParam("https://example.com/report?x=1", undefined, text);
+    const url = withLinkFragment("https://example.com/report?x=1", undefined, text);
     assert.equal(url, `https://example.com/report?x=1#pivot=${text}`);
-    const two = withLinkParam(url, "ops", "1.abc");
-    assert.equal(readLinkParam(new URL(two).hash, undefined), text);
-    assert.equal(readLinkParam(new URL(two).hash, "ops"), "1.abc");
+    const two = withLinkFragment(url, "ops", "1.abc");
+    assert.equal(linkFragment(new URL(two).hash, undefined), text);
+    assert.equal(linkFragment(new URL(two).hash, "ops"), "1.abc");
     // the rest of the fragment stays byte for byte: an anchor, a hash route with its own query
-    assert.equal(withLinkParam("https://example.com/#top", undefined, "1.x"), "https://example.com/#top&pivot=1.x");
-    const routed = withLinkParam("https://h/app#/reports/a?tab=2", undefined, "1.abc");
+    assert.equal(withLinkFragment("https://example.com/#top", undefined, "1.x"), "https://example.com/#top&pivot=1.x");
+    const routed = withLinkFragment("https://h/app#/reports/a?tab=2", undefined, "1.abc");
     assert.equal(routed, "https://h/app#/reports/a?tab=2&pivot=1.abc");
-    assert.equal(withLinkParam(routed, undefined, "1.def"), "https://h/app#/reports/a?tab=2&pivot=1.def");
-    assert.equal(withLinkParam(routed, undefined, null), "https://h/app#/reports/a?tab=2");
-    assert.equal(readLinkParam(new URL(routed).hash, undefined), "1.abc");
-    assert.equal(withLinkParam("https://h/#x=%2F&pivot=1.a&y=a+b", undefined, "1.b"), "https://h/#x=%2F&y=a+b&pivot=1.b");
+    assert.equal(withLinkFragment(routed, undefined, "1.def"), "https://h/app#/reports/a?tab=2&pivot=1.def");
+    assert.equal(withLinkFragment(routed, undefined, null), "https://h/app#/reports/a?tab=2");
+    assert.equal(linkFragment(new URL(routed).hash, undefined), "1.abc");
+    assert.equal(withLinkFragment("https://h/#x=%2F&pivot=1.a&y=a+b", undefined, "1.b"), "https://h/#x=%2F&y=a+b&pivot=1.b");
     // null removes the entry
-    assert.equal(withLinkParam(two, undefined, null), "https://example.com/report?x=1#pivot-ops=1.abc");
-    assert.equal(withLinkParam("https://example.com/#pivot=1.x", undefined, null), "https://example.com/");
-    assert.equal(readLinkParam("", undefined), null);
-    assert.equal(readLinkParam("#top", undefined), null);
+    assert.equal(withLinkFragment(two, undefined, null), "https://example.com/report?x=1#pivot-ops=1.abc");
+    assert.equal(withLinkFragment("https://example.com/#pivot=1.x", undefined, null), "https://example.com/");
+    assert.equal(linkFragment("", undefined), null);
+    assert.equal(linkFragment("#top", undefined), null);
     // the text survives the fragment unchanged
-    assert.deepEqual(decodeViewLink(readLinkParam(new URL(url).hash, undefined)).view, { rows: ["Region"] });
+    assert.deepEqual(decodeViewLink(linkFragment(new URL(url).hash, undefined)).view, { rows: ["Region"] });
 });
 
 test("the link's address: the page's own for true, the host's base URL, none when off", () => {
@@ -82,9 +82,9 @@ test("the tab's view: a stored text that is no view, or longer than a view file,
 });
 
 test("a loaded view is normalized against the data; a template file gives its view", () => {
-    const ok = viewFromText(JSON.stringify({ rows: ["region"], values: [{ field: "Units", agg: "sum" }] }), data);
+    const ok = viewFromObject(JSON.stringify({ rows: ["region"], values: [{ field: "Units", agg: "sum" }] }), data);
     assert.deepEqual([ok.failed, ok.view.rows, ok.issues], [null, ["Region"], []]);
-    const template = viewFromText(JSON.stringify({ name: "Mine", view: { cols: ["Product"] } }), data);
+    const template = viewFromObject(JSON.stringify({ name: "Mine", view: { cols: ["Product"] } }), data);
     assert.deepEqual(template.view.cols, ["Product"]);
     const partly = viewFromObject({ rows: ["Region", "Country"], cols: ["City"], chart: { legend: "left" } }, data);
     assert.deepEqual(partly.view.rows, ["Region"]);
@@ -93,24 +93,24 @@ test("a loaded view is normalized against the data; a template file gives its vi
     assert.deepEqual(partly.file?.view, { rows: ["Region", "Country"], cols: ["City"], chart: { legend: "left" } });
     // a compare value beyond what a Date holds loads with an issue, never a throw
     const dated = encode([{ When: new Date("2026-01-05T00:00:00Z") }]);
-    const beyond = viewFromText(JSON.stringify({ filters: [{ field: "When", type: "compare", op: ">", value: 1e300 }] }), dated);
+    const beyond = viewFromObject(JSON.stringify({ filters: [{ field: "When", type: "compare", op: ">", value: 1e300 }] }), dated);
     assert.deepEqual([beyond.failed, beyond.view.filters, beyond.issues.map((i) => i.code)], [null, [], ["filterCompareValue"]]);
-    assert.deepEqual(viewFromText("", data).failed, "empty");
-    assert.deepEqual(viewFromText("not json", data).failed, "notJson");
-    assert.deepEqual(viewFromText("[1]", data).failed, "notView");
-    assert.deepEqual(viewFromText(JSON.stringify({ version: 99, rows: ["Region"] }), data).failed, "newer");
-    assert.deepEqual(viewFromText("x".repeat(1_000_001), data).failed, "tooLarge");
+    assert.deepEqual(viewFromObject("", data).failed, "empty");
+    assert.deepEqual(viewFromObject("not json", data).failed, "notJson");
+    assert.deepEqual(viewFromObject("[1]", data).failed, "notView");
+    assert.deepEqual(viewFromObject(JSON.stringify({ version: 99, rows: ["Region"] }), data).failed, "newer");
+    assert.deepEqual(viewFromObject("x".repeat(1_000_001), data).failed, "tooLarge");
 });
 
 test("a view file loads with its envelope; a newer format asks to update the application", () => {
     const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
     const text = viewFileText(toViewFile(view, { name: "Units", source: { id: "sales" }, data }));
-    const loaded = viewFromText(text, data, { sourceId: "sales" });
+    const loaded = viewFromObject(text, data, { sourceId: "sales" });
     assert.equal(loaded.failed, null);
     assert.deepEqual(loaded.view?.rows, ["Region"]);
     assert.equal(loaded.file?.name, "Units");
     assert.equal(loaded.file?.compatible?.ok, true);
-    const newer = viewFromText(JSON.stringify({ format: "pivotkit-view", formatVersion: 3, view }), data);
+    const newer = viewFromObject(JSON.stringify({ format: "pivotkit-view", formatVersion: 3, view }), data);
     assert.equal(newer.failed, "newer");
     assert.match(LABELS.en.viewFailed.newer, /Update the application to open it/);
     assert.match(LABELS.de.viewFailed.newer, /Zum Öffnen die Anwendung aktualisieren/);
@@ -159,7 +159,7 @@ test("a view for other data asks first: its source, the fields this data does no
 });
 
 test("a loaded view cannot pollute prototypes", () => {
-    const loaded = viewFromText('{"rows":["Region"],"__proto__":{"polluted":true},"constructor":{"prototype":{"bad":1}}}', data);
+    const loaded = viewFromObject('{"rows":["Region"],"__proto__":{"polluted":true},"constructor":{"prototype":{"bad":1}}}', data);
     assert.deepEqual(loaded.view.rows, ["Region"]);
     assert.equal(/** @type {any} */ ({}).polluted, undefined);
     assert.equal(/** @type {any} */ ({}).bad, undefined);
@@ -249,7 +249,7 @@ test("a view from outside (link, file, pasted JSON, the tab's) keeps at most 50 
     assert.equal(loaded.view?.filters.length, 50);
     assert.deepEqual(loaded.issues.map((i) => i.code), ["tooMany"]);
     assert.equal(viewFromObject(many, sales, { limits: { filters: 5 } }).view?.filters.length, 5);
-    assert.equal(viewFromText(JSON.stringify(many), sales, { limits: { filters: 500 } }).view?.filters.length, 50);
+    assert.equal(viewFromObject(JSON.stringify(many), sales, { limits: { filters: 500 } }).view?.filters.length, 50);
 });
 
 test("Download view names the file after a loaded file without its extension, a source by its own name (#1389)", () => {

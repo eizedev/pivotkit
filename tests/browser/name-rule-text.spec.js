@@ -4,6 +4,7 @@
 // The expected rows are computed here from the snapshot of the real data set "nobel" (Country).
 import { readFileSync } from "node:fs";
 import { encodeViewLink } from "pivotkit-core/link";
+import { mountReport } from "./chart/report.js";
 import { chipMenu, expect, openRules, tableRows, test, TEXTS, textOf } from "./fixtures.js";
 import { unpack } from "../../examples/playground/data/sources.js";
 
@@ -211,4 +212,47 @@ test.describe("a rule on the name, typed (#159)", () => {
         await expect.poll(() => bodyRows(page)).toEqual(shown((c) => c.startsWith("south k")));
         await expect(menu.getByTestId("filter-condition-text")).toHaveValue("south k");
     });
+});
+
+test("a rule on a number's name in a German report: 1,5 typed and shown, 1.5 in the view, which reads the same in English (#1481)", async ({ page }) => {
+    await page.goto("pages/host.html");
+    const rows = [1.5, 2.5, 15].map((Size) => ({ Size, Units: 1 }));
+    const view = { rows: ["Size"], values: [{ field: "Units", agg: "sum" }], filters: [{ field: "Size", type: "text", on: "label", op: "contains", value: "2.5" }] };
+    const report = page.locator("#rule-report");
+    // the item cells alone: the host page has a report of its own beside this one
+    const items = () => report.locator('[data-testid="pivot-table"] tbody tr[data-r]:not(:last-child) > :first-child').allTextContents();
+    const rule = () => page.evaluate(() => window.__views.at(-1)?.filters);
+    await mountReport(page, { id: "rule-report", rows, view: { ...view, formatting: { locale: "de-DE" } } });
+    await expect.poll(items).toEqual(["2,5"]);
+    await chipMenu(report, "Size", "filter");
+    const menu = report.locator(".pk-chip-menu");
+    await openRules(menu);
+    const text = menu.getByTestId("filter-condition-text");
+    await expect(text).toHaveValue("2,5");
+    await text.fill("1,5");
+    await expect.poll(items).toEqual(["1,5"]);
+    await expect(text).toHaveValue("1,5");
+    await expect(report.locator('[data-chip="Size"] [data-testid="rule-badge"]')).toContainText("1,5");
+    const saved = await rule();
+    expect(saved).toMatchObject([{ type: "text", op: "contains", value: "1.5" }]);
+    // the saved view in an English report
+    await page.goto("pages/host.html");
+    await mountReport(page, { id: "rule-report", rows, view: { ...view, filters: saved, formatting: { locale: "en-US" } } });
+    await expect.poll(items).toEqual(["1.5"]);
+});
+
+test("Apply in a field's filter leaves a rule nobody touched as the view has it (#1481)", async ({ page }) => {
+    await page.goto("pages/host.html");
+    const rows = [1.5, 2.5].map((Size) => ({ Size, Units: 1 }));
+    const filter = { field: "Size", type: "text", on: "label", op: "contains", value: "1,5" };
+    await mountReport(page, { id: "rule-report", rows, view: { rows: ["Size"], values: [{ field: "Units", agg: "sum" }], filters: [filter], formatting: { locale: "de-DE" } } });
+    const report = page.locator("#rule-report");
+    await report.getByTestId("field-menu-Size").click();
+    await report.getByTestId("field-filter-Size").click();
+    const form = report.locator(".pk-filter");
+    await expect(form.getByTestId("filter-condition-text")).toHaveValue("1,5");
+    await form.getByTestId("filter-condition-text").press("Enter");
+    await expect(form).toHaveCount(0);
+    const rules = () => page.evaluate(() => window.__views.at(-1)?.filters.filter((f) => f.type === "text").map((f) => f.value));
+    await expect.poll(rules).toEqual(["1,5"]);
 });

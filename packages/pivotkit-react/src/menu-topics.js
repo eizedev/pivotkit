@@ -282,7 +282,7 @@ const NUMBER_TYPED = /\d+/;
 export function filterTopic({ view, field, labels, locale, state, encoded }) {
     const name = fieldLabel(field, labels.core);
     const note = { step: "filter", field: name };
-    const filtered = filterState(view, field, state, labels, locale);
+    const filtered = filterState(view, field, state, labels, locale, encoded);
     const fk = encoded ? ruleKind(encoded, view, field) : null;
     const timeZone = encoded?.timeZone ?? "UTC";
     const capital = (text) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
@@ -793,21 +793,67 @@ function chartNotes(drawn, pie, legend, chart, labels) {
  * the dot shows the tile, the field keeps the colour set.
  * @param {string} name
  * @param {number} i  its place in the list
- * @param {{ mine: { color: string } | undefined, drawnColors: Map<string, string>, drawn: string, labels: any, recolor: (name: string, color: string | null) => void }} how
+ * @param {{ mine: { color: string } | undefined, drawnColors: Map<string, string>, drawn: string, labels: any, pick: (color: string) => void }} how
  * @returns {NonNullable<Choice["color"]>}
  */
-function entryColor(name, i, { mine, drawnColors, drawn, labels, recolor }) {
+function entryColor(name, i, { mine, drawnColors, drawn, labels, pick }) {
     const drawnNow = drawnColors.get(name) ?? "";
     const value = mine?.color ?? drawnNow;
-    return { id: `series-${i}-color`, value, shown: drawn === "treemap" && drawnNow ? drawnNow : value, label: fill(labels.colorOf, { name }), pick: (color) => recolor(name, color) };
+    return { id: `series-${i}-color`, value, shown: drawn === "treemap" && drawnNow ? drawnNow : value, label: fill(labels.colorOf, { name }), pick };
 }
 
+/** @typedef {{ name: string, stored: string }} Entry  a legend's entry: its name shown, and the one a view stores (pivotkit-core's toSeries) */
+
 /**
- * The entries a chart hides and colours: the drawn chart's by the names it shows, else the view's.
- * @param {{ hidden?: string[], colors?: { name: string, color: string }[] }} drawn
- * @param {{ hidden?: string[], colors?: { name: string, color: string }[] }} chart
+ * The topic Entries of Chart settings: each entry's switch and colour. One series too: its colour; its
+ * switch only says it is always shown.
+ * @param {any} chart  the view's chart
+ * @param {Entry[]} entries
+ * @param {{ act: { display: (patch: object) => void }, drawnColors: Map<string, string>, drawn: string, labels: any }} how
+ * @returns {Topic}
  */
-const entriesOf = (drawn, chart) => ({ hidden: drawn.hidden ?? chart.hidden ?? [], colors: drawn.colors ?? chart.colors ?? [] });
+function entriesTopic(chart, entries, { act, drawnColors, drawn, labels }) {
+    const only = entries.length === 1;
+    const own = chart.colors ?? [];
+    const isHidden = (/** @type {Entry} */ e) => [e.stored, e.name].some((n) => (chart.hidden ?? []).includes(n));
+    const hidden = entries.filter(isHidden).length;
+    // a fixed colour per name (chart.colors, #54): the view's, else the colour the chart draws
+    const same = (/** @type {string} */ a, /** @type {string} */ b) => a.toLowerCase() === b.toLowerCase();
+    const isOf = (/** @type {{ name: string }} */ c, /** @type {Entry} */ e) => same(c.name, e.stored) || same(c.name, e.name);
+    const recolor = (/** @type {Entry} */ e, /** @type {string | null} */ color) => act.display({ colors: [...own.filter((c) => !isOf(c, e)), ...(color ? [{ name: e.stored, color }] : [])] });
+    const stale = own.filter((c) => !entries.some((e) => isOf(c, e)));
+    return {
+        id: "series",
+        title: labels.shownSeries,
+        kind: "menu",
+        keywords: labels.shownSeriesKeywords,
+        info: "chartColors",
+        state: fill(labels.seriesShownOf, { shown: String(entries.length - hidden), count: String(entries.length) }),
+        changed: hidden > 0 || own.length > 0,
+        // every series or slice, the level scrolls; a switch keeps the level open for the next one;
+        // beside each its colour, and Default where the view fixes one
+        groups: [
+            {
+                choices: entries.map((entry, i) => {
+                    const { name, stored } = entry;
+                    const mine = own.find((c) => isOf(c, entry));
+                    return {
+                        id: `series-${i}`,
+                        text: name,
+                        checkbox: true,
+                        checked: only || !isHidden(entry),
+                        ...(only ? { disabled: true, reason: labels.seriesOnly } : {}),
+                        run: () => act.display({ hidden: hiddenAfter(chart.hidden, name, isHidden(entry), stored) }),
+                        color: entryColor(name, i, { mine, drawnColors, drawn, labels, pick: (color) => recolor(entry, color) }),
+                        ...(mine ? { actions: [{ id: `series-${i}-default`, text: labels.colorDefault, label: `${labels.colorDefault}: ${name}`, icon: "reset", run: () => recolor(entry, null) }] } : {})
+                    };
+                })
+            },
+            // a view's colour for a name the chart does not show: Remove
+            ...(stale.length ? [{ title: labels.colorsNotShown, choices: stale.map((c, i) => ({ id: `color-stale-${i}`, text: c.name, label: `${labels.colorRemove}: ${c.name}`, icon: "x", run: () => recolor({ name: c.name, stored: c.name }, null) })) }] : [])
+        ]
+    };
+}
 
 /**
  * The topics of Chart settings after its types (#106, #580), each a row with what is set that opens
@@ -817,19 +863,18 @@ const entriesOf = (drawn, chart) => ({ hidden: drawn.hidden ?? chart.hidden ?? [
  * Rows folded). A topic the chart has nothing for is left out. Every choice applies `act.display(patch)`
  * (pivotkit-core's chart settings); the type stays. Reference lines come after Tooltip: a level with
  * a form (toolbar-panels.jsx), its row saying which lines are on.
- * @param {{ view: any, drawn: string, labels: any, names: string[], act: { display: (patch: object) => void, expand?: () => void, collapse?: () => void }, drawnColors?: Map<string, string>,
- *   lines?: { rules: { average: boolean, trend: boolean, target: boolean, extremes: boolean, notes?: string[], hidden?: string[], colors?: { name: string, color: string }[] }, targetText: string },
+ * @param {{ view: any, drawn: string, labels: any, entries: Entry[], act: { display: (patch: object) => void, expand?: () => void, collapse?: () => void }, drawnColors?: Map<string, string>,
+ *   lines?: { rules: { average: boolean, trend: boolean, target: boolean, extremes: boolean, notes?: string[] }, targetText: string },
  *   folding?: { canExpand: boolean, canCollapse: boolean, collapsed: number, why: any } }} input
- *   `drawn`: the picker entry drawn (chart-types.js); `names`: the legend's entries (series, a pie's slices);
+ *   `drawn`: the picker entry drawn (chart-types.js); `entries`: the legend's (series, a pie's slices);
  *   `lines`: which reference lines the chart can draw (pivotkit-core's referenceLineChecks, or its
- *   view's rules with the note "table" while the chart is not drawn yet), with the drawn chart's hidden and
- *   coloured entries by the names it shows (chart-tooltip.js chartLines), and the target as the locale writes it;
+ *   view's rules with the note "table" while the chart is not drawn yet), and the target as the locale writes it;
  *   `drawnColors`: the colour the chart draws each name with, as #rrggbb (the colour fields start from it);
  *   `folding`: rowFolding() of view-ops.js. With it, Layout ends with the groups of Rows folded or
  *   not, in the words of the fields ("Show each Country", "Show Region only"; rowFoldTexts)
  * @returns {Topic[]}
  */
-export function chartTopics({ view, drawn, labels, names, act, lines = { rules: { average: true, trend: true, target: true, extremes: true, notes: [] }, targetText: "" }, drawnColors = new Map(), folding }) {
+export function chartTopics({ view, drawn, labels, entries, act, lines = { rules: { average: true, trend: true, target: true, extremes: true, notes: [] }, targetText: "" }, drawnColors = new Map(), folding }) {
     const chart = view.chart;
     const pie = SLICE_TYPES.includes(drawn);
     const axis = CHART_TYPES[drawn]?.axis ?? false;
@@ -902,45 +947,8 @@ export function chartTopics({ view, drawn, labels, names, act, lines = { rules: 
         topics.push({ id: "lines", title: labels.referenceLines, kind: "menu", state: on.length ? on.join(", ") : labels.linesOff, changed: on.length > 0, groups: [{ choices }], note, noteId: "lines-note" });
         topics.push({ id: "linesTarget", title: words.target, kind: "panel", hidden: true, levelTitle: `${labels.referenceLines} › ${words.target}` });
     }
-    // one series too: its colour; its switch only says it is always shown
-    if (names.length > 0) {
-        const only = names.length === 1;
-        const { hidden: now, colors: own } = entriesOf(lines.rules, chart);
-        const hidden = names.filter((n) => now.includes(n)).length;
-        // a fixed colour per name (chart.colors, #54): the view's, else the colour the chart draws
-        const same = (/** @type {string} */ a, /** @type {string} */ b) => a.toLowerCase() === b.toLowerCase();
-        const recolor = (/** @type {string} */ name, /** @type {string | null} */ color) => act.display({ colors: [...own.filter((c) => !same(c.name, name)), ...(color ? [{ name, color }] : [])] });
-        const stale = own.filter((c) => !names.some((n) => same(n, c.name)));
-        topics.push({
-            id: "series",
-            title: labels.shownSeries,
-            kind: "menu",
-            keywords: labels.shownSeriesKeywords,
-            info: "chartColors",
-            state: fill(labels.seriesShownOf, { shown: String(names.length - hidden), count: String(names.length) }),
-            changed: hidden > 0 || own.length > 0,
-            // every series or slice, the level scrolls; a switch keeps the level open for the next one;
-            // beside each its colour, and Default where the view fixes one
-            groups: [
-                {
-                    choices: names.map((name, i) => {
-                        const mine = own.find((c) => same(c.name, name));
-                        return {
-                            id: `series-${i}`,
-                            text: name,
-                            checkbox: true,
-                            checked: only || !now.includes(name),
-                            ...(only ? { disabled: true, reason: labels.seriesOnly } : {}),
-                            run: () => act.display({ hidden: hiddenAfter(now, name, now.includes(name)) }),
-                            color: entryColor(name, i, { mine, drawnColors, drawn, labels, recolor }),
-                            ...(mine ? { actions: [{ id: `series-${i}-default`, text: labels.colorDefault, label: `${labels.colorDefault}: ${name}`, icon: "reset", run: () => recolor(name, null) }] } : {})
-                        };
-                    })
-                },
-                // a view's colour for a name the chart does not show: Remove
-                ...(stale.length ? [{ title: labels.colorsNotShown, choices: stale.map((c, i) => ({ id: `color-stale-${i}`, text: c.name, label: `${labels.colorRemove}: ${c.name}`, icon: "x", run: () => recolor(c.name, null) })) }] : [])
-            ]
-        });
+    if (entries.length > 0) {
+        topics.push(entriesTopic(chart, entries, { act, drawnColors, drawn, labels }));
     }
     /** @type {Choice[]} */
     const layout = [];

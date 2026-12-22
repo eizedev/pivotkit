@@ -16,7 +16,7 @@
  */
 
 import React, { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CATALOG, LIMITS, fieldLabel, formatter } from "pivotkit-core";
+import { CATALOG, LIMITS, fieldLabel, formatter, numberItemText } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { ClearInput } from "./clear-input.jsx";
 import { useDateInput } from "./use-date-input.js";
@@ -40,6 +40,7 @@ import {
     combinedYearsText,
     conditionKind,
     dateFromInput,
+    isNumberField,
     itemTotals,
     keepsBlanks,
     quickChoice,
@@ -52,6 +53,7 @@ import {
     setRule,
     setRuleBlanks,
     setYearsCombined,
+    storedNumberText,
     textOn,
     textRule
 } from "./menu-ops.js";
@@ -619,16 +621,21 @@ function TotalRule({ rule, ctx, apply, unset, first }) {
  * stops. A text emptied (or only spaces) takes the rule off and leaves the row for a new text (#159).
  */
 function NameRule({ rule, ctx, apply, unset, first }) {
-    const { field, labels } = ctx;
+    const { field, labels, locale, numbers } = ctx;
     const [op, setOp] = useState(rule ? ruleOp(rule) : "contains");
-    const send = (o, value) => {
+    const send = (o, typed) => {
+        const value = numbers ? storedNumberText(typed, locale) : typed;
+        // "1.5" typed where the field then shows "1,5": the same rule
+        if (rule && value === rule.value && o === ruleOp(rule)) {
+            return;
+        }
         if (value.trim() !== "") {
             apply({ ...textRule(field, { op: o, value, on: ctx.textOn }), ...(rule ? { blanks: rule.blanks } : {}) });
         } else if (rule) {
             unset();
         }
     };
-    const text = useAppliedText(rule?.value ?? "", (value) => send(op, value));
+    const text = useAppliedText(numbers ? numberItemText(rule?.value ?? "", locale) : (rule?.value ?? ""), (value) => send(op, value));
     const opName = useFormName();
     return (
         <>
@@ -1081,7 +1088,7 @@ export function FilterLevel({ view, field, encoded, types, labels, locale, commi
     // a rule on the names the type has none for (a loaded view's) still shows, so it can be taken off
     const nameKind = conditionKind(encoded, view, field) ?? (rules.some((r) => r.type === "text") ? "text" : null);
     const labelOf = (v) => info.items.find((i) => i.value === v)?.label;
-    const say = (f) => ruleText(view, f, { labels, locale, timeZone, date: fk.dates, labelOf, span });
+    const say = (f) => ruleText(view, f, { labels, locale, timeZone, date: fk.dates, number: isNumberField(encoded, field), labelOf, span });
     const number = (n) => n.toLocaleString(locale);
     // the quick choice in words: "last 2 years (2025; 2026 has no data)", "2024–2025 combined"
     const yearsOn = quick.id === "yearsCombined" && quick.years ? quick.years : years.map((y) => y.year);
@@ -1181,7 +1188,7 @@ export function FilterLevel({ view, field, encoded, types, labels, locale, commi
         setOpenRules(null);
         lost.current = true;
     };
-    const ctx = { view, field, types, labels, locale, commit, note, back, fk, nameKind, say, textOn: textOn(encoded, field), timeZone, hint, items: info.items, expandedDates: expandedDateField(fk.item, span), noun, scope, quickFilters: quick.filters, focusQuick, act, keepBlanks, keepSections, releaseSections };
+    const ctx = { view, field, types, labels, locale, commit, note, back, fk, nameKind, say, textOn: textOn(encoded, field), numbers: isNumberField(encoded, field), timeZone, hint, items: info.items, expandedDates: expandedDateField(fk.item, span), noun, scope, quickFilters: quick.filters, focusQuick, act, keepBlanks, keepSections, releaseSections };
     // "Also keep items without a value": for a field with blank items and a rule on its items (the quick choice among them)
     const blankRows = info.items.find((i) => i.value === null)?.count ?? 0;
     const blanks = blankRows > 0 && (itemRules.length > 0 || quick.filters.length > 0) ? { rows: blankRows, on: keepBlanks } : null;
