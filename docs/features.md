@@ -276,6 +276,8 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
 
 ## AI clients (MCP) { #mcp }
 
+MCP, the Model Context Protocol, is how an AI client such as Claude uses the tools of a server.
+
 - `pivotkit-mcp` ([getting started](getting-started/mcp.md), [pivotkit-mcp](reference/mcp.md), [security](security.md#mcp)):
     - Tools to list and describe sources, and to suggest a draft view.
     - Tools to write views, or lay them out by field names, and to validate and describe them.
