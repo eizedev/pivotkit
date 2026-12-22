@@ -13,6 +13,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ### Changed
 
+- The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
+  about the size of the chart. A print template that sets its chart colours only in a plain `:root`
+  rule shows the default dark colours there: set yours in its rule for a dark screen too
+  ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode),
+  [#988](https://github.com/eizedev/pivotkit/issues/988)).
 - Depends on `@modelcontextprotocol/server` 2.5.0 (was 2.4.0), which brings `@opentelemetry/api`. Its
   tracing is off, and pivotkit-mcp does not turn it on. The tools and their results stay the same.
 

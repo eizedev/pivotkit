@@ -15,6 +15,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - With `allow-import`, a bar at the top of the report says what was loaded, with **Show fields** and
   **Undo**, in place of the short status note. See pivotkit-react's changelog
   ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
+- Export → HTML report: the chart is dark on a dark screen, like the table next to it. Paper and a
+  print stay light, with the details as large as the table
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra,
+  [#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 
 ### Fixed
 
@@ -22,6 +27,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
   ([#940](https://github.com/eizedev/pivotkit/issues/940),
   [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+- On a slow machine, removing a field from a zone or dismissing a tip could lose the focus to the
+  page. It goes to the next chip or the zone, and to the next tip or the report, as it does otherwise
+  ([#1551](https://github.com/eizedev/pivotkit/issues/1551)).
 
 ## [0.18.1] - 2026-12-15
 
