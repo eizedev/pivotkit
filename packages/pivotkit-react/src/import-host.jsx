@@ -180,7 +180,7 @@ export function ImportLayer({ api, input }) {
                 onChange={(e) => startFiles(api, [...(e.target.files ?? [])])}
                 data-testid="file-input"
             />
-            {api.dragging ? <DropOverlay labels={api.labels} locale={api.locale} plugins={api.plugins} box={() => api.root.current?.getBoundingClientRect()} /> : null}
+            {api.dragging ? <DropOverlay labels={api.labels} locale={api.locale} plugins={api.plugins} root={api.root} /> : null}
             {job ? (
                 <ImportDialog
                     key={job.n}

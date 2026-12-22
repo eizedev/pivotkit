@@ -36,15 +36,11 @@ function showFields({ big, drawer, dismissed, root }) {
     flushSync(() => find('[data-pk-focus="search"] button')?.click());
     find('[data-pk-focus="search"] input')?.focus();
     const list = find(".pk-panel");
-    list?.classList.add("pk-flash");
-    // its own animation only, as a zone's (zones.jsx): one of a field in it bubbles up
-    const dark = (/** @type {AnimationEvent} */ e) => {
-        if (e.target === list) {
-            list?.classList.remove("pk-flash");
-            list?.removeEventListener("animationend", dark);
-        }
-    };
-    list?.addEventListener("animationend", dark);
+    if (list) {
+        list.classList.add("pk-flash");
+        // its own animation only, as a zone's (zones.jsx): one of a field in it bubbles up
+        list.onanimationend = (e) => e.target === list && list.classList.remove("pk-flash");
+    }
 }
 
 /**
@@ -53,7 +49,7 @@ function showFields({ big, drawer, dismissed, root }) {
  * without a space. On a narrow report the toolbar's own padding is the room below it.
  * @param {boolean} narrow
  */
-const look = (narrow) => ({ margin: "var(--pk-space-6)", ...(narrow && { marginBottom: 0 }), scrollMarginTop: "5em", overflowWrap: /** @type {const} */ ("anywhere") });
+const look = (narrow) => ({ margin: narrow ? "var(--pk-space-6) var(--pk-space-6) 0" : "var(--pk-space-6)", scrollMarginTop: "5em", overflowWrap: /** @type {const} */ ("anywhere") });
 
 /** @param {{ api: import("./import-host.jsx").ImportApi, data: import("./import-steps.js").ShownData, onClose: () => void }} props */
 function Bar({ api, data, onClose }) {
