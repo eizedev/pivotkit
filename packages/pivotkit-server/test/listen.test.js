@@ -648,8 +648,8 @@ test("an idle answer: a client that reads with pauses gets a large answer whole,
 });
 
 /** What check-config says under HTTP, a line each, of the lines that start with `about`, with what is indented under them. */
-async function httpLinesOf(http, about, more = {}) {
-    const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, ...more, baseDir: workspace() }, { http: true, env: {} })).text);
+async function httpLinesOf(http, about, more = {}, runtime = {}) {
+    const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, ...more, baseDir: workspace() }, { http: true, env: {}, ...runtime })).text);
     // the HTTP section's lines after its heading
     const lines = text.split("\nHTTP: ")[1].split("\n\n")[0].split("\n").slice(1);
     const from = lines.findIndex((line) => line.startsWith(`  ${about}`));
@@ -674,11 +674,15 @@ test("check-config says how long a client may stop reading its answer: the defau
     assert.deepEqual(await lineOf({}), ["  a client that stops reading its answer: cut off after 60 s (the default)"]);
     assert.deepEqual(await lineOf({ answerIdleMs: 600_000 }), ["  a client that stops reading its answer: cut off after 600 s (http.answerIdleMs)"]);
     assert.deepEqual(await lineOf({ answerIdleMs: 0 }), ["  a client that stops reading its answer: no limit (http.answerIdleMs is 0)", "    until it leaves, each such client keeps one of the 256 connections, the memory of its answer and one of its caller's places (rest.concurrency, mcp.concurrency)"]);
-    // a rows answer keeps a longer time of its own, where a profile reads rows
-    const rows = { policy: { default: "show", profiles: { app: { records: ["sales"] } } }, rest: { records: { idleMs: 120_000 } } };
-    assert.deepEqual(await httpLinesOf({}, "a client that stops reading", rows), ["  a client that stops reading its answer: cut off after 60 s (the default)", "    a rows answer: after 120 s (rest.records.idleMs is longer)"]);
-    assert.equal((await httpLinesOf({ answerIdleMs: 120_000 }, "a client that stops reading", rows)).length, 1);
-    assert.equal((await httpLinesOf({}, "a client that stops reading", { rest: rows.rest })).length, 1, "no profile reads rows");
+    // the rows route ends its answers itself: the shorter of its two times counts, whatever http.answerIdleMs says
+    const rows = (records) => ({ policy: { default: "show", profiles: { app: { records: ["sales"] } } }, compute: { timeMs: 300_000 }, rest: { records } });
+    const rowsLine = async (http, records) => (await httpLinesOf(http, "a client that stops reading", rows(records), { rest: true })).at(-1);
+    const byWriteMs = (s) => `    a rows answer: cut off when it is not read within ${s} s (rest.records.writeMs)`;
+    assert.equal(await rowsLine({}, {}), byWriteMs(10));
+    assert.equal(await rowsLine({}, { idleMs: 120_000 }), byWriteMs(10));
+    assert.equal(await rowsLine({ answerIdleMs: 0 }, { idleMs: 120_000, writeMs: 200_000 }), "    a rows answer: cut off after 120 s (rest.records.idleMs)");
+    assert.equal((await httpLinesOf({}, "a client that stops reading", {}, { rest: true })).length, 1, "no profile reads rows");
+    assert.equal((await httpLinesOf({}, "a client that stops reading", rows({}), { rest: false })).length, 1, "REST is not served");
 });
 
 test("serveFetch: an answer with two Set-Cookie headers reaches the client with both", async () => {

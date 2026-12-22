@@ -177,7 +177,7 @@ Without a token, `createRestHandler` throws a `ConfigError` that says how to mak
   `rest.data.maxBytes` for a REST caller that may [send data](rest.md#data), else 2 MiB.
 - `serveFetch` closes a connection whose client stops reading a waiting answer for 60 seconds.
   A very slow client can be cut off too, since progress shows only in large steps. `limits: { idleMs }`
-  sets another time (`0`: none), in place of the server's `http.answerIdleMs`.
+  sets another time (`0`: none). `http.answerIdleMs` does not apply to your own `serveFetch`.
   `onIdle({ idleMs, message })` runs in the request's scope, with a `message` for your log.
 - Each request runs inside `withRequestId(id, fn)`. `requestId()` gives its id anywhere in its work,
   a code source's `load` included, for the host's own log lines. Every log line written inside it

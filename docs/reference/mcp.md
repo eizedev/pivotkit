@@ -552,8 +552,8 @@ the body, it refuses a declared size that is too large and runs these checks in 
    is in `--allow-origin`. A client that sends none (every non-browser client) passes.
 3. **Authentication** for `/mcp` ([below](#auth)).
 
-`/mcp` takes `POST` only, since the server keeps no sessions. Another method, `HEAD` included,
-answers 405 with `Allow: POST` after the token check and takes no request slot.
+`/mcp` takes `POST` only, since the server keeps no sessions. A browser's `GET` goes to the
+page below. Any other request, `HEAD` included, answers 405 with `Allow: POST` after the token check.
 
 - At most 256 connections are open at once. 16 of them are kept for loopback clients, such as the
   health check or a proxy on the same host, so clients on the network that hold connections without
@@ -561,7 +561,7 @@ answers 405 with `Allow: POST` after the token check and takes no request slot.
 - A client has 5 seconds for its headers and 30 for its request.
 - A client that stops reading a waiting answer for `http.answerIdleMs` (60 seconds) loses its
   connection, and the log has a warning. The server's own time for the answer does not count. A
-  longer [`rest.records.idleMs`](records.md#records-limits) counts for a rows answer.
+  rows answer ends by [its own times](records.md#records-limits), `rest.records.idleMs` and `writeMs`.
 - Raise it for paused downloads or very slow networks: progress shows only in large steps. On macOS,
   a client reading 10 KB/s showed one every 52 seconds, and one reading 5 KB/s every 102 seconds, so
   the default cuts the second off. Linux is not measured and can differ.

@@ -129,7 +129,7 @@ These changes are on `main` and come with the next release.
 | --- | --- | --- |
 | The note `SEPARATOR` of a loaded file no longer has `params.name`, the English word for the separator. This holds for pivotkit-core's readers, `onDataLoad` and `pivot-data-load` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your own code reads `params.name` of this note | name the character in `params.separator` in your language, or show the note's English `message` |
 | The import preview takes a separator's name from the new text `dataImport.separatorNames` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your `labels` are in a language of your own | add [`separatorNames`](../reference/localisation.md). Without it the names are English, as before |
-| pivotkit-server, pivotkit-mcp over HTTP and `serveFetch` close the connection of a client that stops reading its answer for 60 seconds ([#1520](https://github.com/eizedev/pivotkit/issues/1520)) | people pause large downloads for longer, or read over very slow networks | set [`http.answerIdleMs`](../reference/mcp.md#http) to a longer time. A host of `serveFetch` sets [`limits.idleMs`](../reference/service-exports.md) |
+| pivotkit-server, pivotkit-mcp over HTTP and `serveFetch` close the connection of a client that stops reading its answer for 60 seconds ([#1520](https://github.com/eizedev/pivotkit/issues/1520)) | people pause large downloads for longer or read over very slow networks, or a program stops reading a large answer for longer | set [`http.answerIdleMs`](../reference/mcp.md#http) to a longer time, or to `0` for no limit. A host of `serveFetch` sets [`limits.idleMs`](../reference/service-exports.md) |
 
 ### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
 

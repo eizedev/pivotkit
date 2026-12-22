@@ -585,10 +585,10 @@ limits with counts of its own (`mcp.rateLimit`, `mcp.concurrency`, see [MCP](mcp
 - The counts live in the memory of one process. Two instances behind a load balancer count on their
   own.
 
-The server holds at most 256 connections, and 32 per address (`http.maxConnectionsPerAddress`). It
-closes the connection of a client that stalls: 5 seconds for its headers, 60 without reading a
-waiting answer (`http.answerIdleMs`). [MCP](mcp.md#http) has the details. On a network you do not
-trust, put a reverse proxy in front.
+The server holds at most 256 connections, and 32 per address (`http.maxConnectionsPerAddress`, none
+by default with `http.trustProxy`). It closes the connection of a client that stalls: 5 seconds for
+its headers, 60 without reading a waiting answer (`http.answerIdleMs`). [MCP](mcp.md#http) has the
+details. On a network you do not trust, put a reverse proxy in front.
 
 ### The output directory { #output-limits }
 

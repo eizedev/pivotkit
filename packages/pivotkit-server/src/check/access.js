@@ -160,28 +160,29 @@ function perAddressItems(options) {
           ];
 }
 
-/**
- * How long a client may stop reading a waiting answer (listen.js connectionLimitsOf), a rows answer's
- * longer time where a profile reads rows, and what no limit costs.
- */
-function answerIdleItems(options) {
+/** How long a client may stop reading a waiting answer (listen.js connectionLimitsOf), and what no limit costs. */
+function answerIdleItems(options, runtime) {
     const { idleMs } = connectionLimitsOf(options);
-    if (idleMs === 0) {
-        return [plain("a client that stops reading its answer: no limit (http.answerIdleMs is 0)"), plain(`until it leaves, each such client keeps one of the ${CONNECTION_LIMITS.total} connections, the memory of its answer and one of its caller's places (rest.concurrency, mcp.concurrency)`, 2)];
+    const lines = idleMs === 0
+        ? [plain("a client that stops reading its answer: no limit (http.answerIdleMs is 0)"), plain(`until it leaves, each such client keeps one of the ${CONNECTION_LIMITS.total} connections, the memory of its answer and one of its caller's places (rest.concurrency, mcp.concurrency)`, 2)]
+        : [plain(`a client that stops reading its answer: cut off after ${idleMs / 1000} s (${options.http?.answerIdleMs === undefined ? "the default" : "http.answerIdleMs"})`)];
+    return [...lines, ...rowsIdleItems(options, runtime)];
+}
+
+/** The rows route ends its answers itself, whatever http.answerIdleMs says: the shorter of its two times counts. */
+function rowsIdleItems(options, runtime) {
+    if (!runtime.rest || !Object.keys(options.policy?.profiles ?? {}).some((name) => recordsOfProfile(options, name).length > 0)) {
+        return [];
     }
-    const rowsMs = recordsBoundsOf(options).idleMs;
-    const readsRows = Object.keys(options.policy?.profiles ?? {}).some((name) => recordsOfProfile(options, name).length > 0);
-    return [
-        plain(`a client that stops reading its answer: cut off after ${idleMs / 1000} s (${options.http?.answerIdleMs === undefined ? "the default" : "http.answerIdleMs"})`),
-        ...(readsRows && rowsMs > idleMs ? [plain(`a rows answer: after ${rowsMs / 1000} s (rest.records.idleMs is longer)`, 2)] : [])
-    ];
+    const { idleMs, writeMs } = recordsBoundsOf(options);
+    return [plain(idleMs < writeMs ? `a rows answer: cut off after ${idleMs / 1000} s (rest.records.idleMs)` : `a rows answer: cut off when it is not read within ${writeMs / 1000} s (rest.records.writeMs)`, 2)];
 }
 
 /** The address the server listens on, or what stdio cannot offer. */
 function transport(options, runtime) {
     const address = `${options.http?.host ?? "127.0.0.1"}:${options.http?.port ?? 3333}`;
     if (runtime.http) {
-        return [heading(`HTTP: ${address}`), ...(options.http?.page === false ? [plain("quick-start page: off")] : []), ...perAddressItems(options), ...answerIdleItems(options)];
+        return [heading(`HTTP: ${address}`), ...(options.http?.page === false ? [plain("quick-start page: off")] : []), ...perAddressItems(options), ...answerIdleItems(options, runtime)];
     }
     const bound = Object.entries(options.sources ?? {}).filter(([, s]) => personBound(options, s)).map(([id]) => id);
     return [
