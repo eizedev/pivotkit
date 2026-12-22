@@ -43,8 +43,9 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 ### Fixed
 
 - The Excel export keeps a text such as `id_x0041_b`: Excel takes `_x0041_` for the character "A", so the
-  export escapes it. A sheet name no longer starts or ends with an apostrophe after the cut at 31
-  characters, a blank or a direction character, and one of direction characters alone becomes "Pivot"
+  export escapes it. A sheet name no longer starts or ends with an apostrophe, also where the cut at 31
+  characters, a blank or a direction character hid it. A name of direction characters alone becomes
+  "Pivot"
   ([#1558](https://github.com/eizedev/pivotkit/issues/1558)).
 
 ## [0.15.1] - 2026-12-14

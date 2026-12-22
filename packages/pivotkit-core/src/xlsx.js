@@ -56,7 +56,7 @@ export function isDataAsOf(value) {
     return typeof value === "string" && DATA_AS_OF.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().replace(".000Z", "Z") === value;
 }
 
-/** A text without what a workbook cannot hold: control characters XML 1.0 does not allow, half a surrogate pair, bidi controls. */
+/** A text without what the export leaves out: control characters XML 1.0 does not allow, half a surrogate pair, bidi controls. */
 function storable(text) {
     return String(text)
         .replace(BIDI_CONTROLS, "")
