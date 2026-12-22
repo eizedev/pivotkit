@@ -1,5 +1,5 @@
 // A client that asks and never reads, against a server started in this process: what the server does
-// with it after the minute it allows (pivotkit-server's CONNECTION_LIMITS.idleMs), without the wait.
+// with it after the time it allows (http.answerIdleMs, a minute by default), without the wait.
 import { once } from "node:events";
 import { connect } from "node:net";
 import { until } from "./until.js";

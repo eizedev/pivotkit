@@ -13,7 +13,7 @@ import { SignJWT, generateKeyPair } from "jose";
 import { CONNECTION_LIMITS, connectionGate, connectionLimitsOf, refusedText } from "../src/listen.js";
 import { allowIdle } from "../src/answer-body.js";
 import { requestScope } from "../src/request-id.js";
-import { checkConfig, serveFetch } from "pivotkit-server";
+import { checkConfig, serveFetch, validateOptions } from "pivotkit-server";
 import { call, factsOf, rawExchange, restServer, TOKEN, untilReady, workspace, runBin } from "./helpers.js";
 import { localIssuer, signingKey } from "./auth/local-issuer.js";
 import { stalledClientWarning } from "../../../tests/stalled-client.js";
@@ -42,14 +42,14 @@ test("connections: one address gets perAddress, the network gets all but the loo
     assert.equal(gate.open(), 6);
     // the bound counts the socket's peer: 32 where clients reach the server directly; behind a proxy
     // the server trusts (http.trustProxy) every client has the proxy's address, so none by default
-    assert.deepEqual(connectionLimitsOf({}), { perAddress: 32 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: false } }), { perAddress: 32 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true } }), { perAddress: 0 });
+    assert.deepEqual(connectionLimitsOf({}), { perAddress: 32, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: false } }), { perAddress: 32, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true } }), { perAddress: 0, idleMs: 60_000 });
     // the operator's number wins either way; 0 switches the bound off
-    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 8 } }), { perAddress: 8 });
-    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 0 } }), { perAddress: 0 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 16 } }), { perAddress: 16 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 0 } }), { perAddress: 0 });
+    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 8 } }), { perAddress: 8, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 0 } }), { perAddress: 0, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 16 } }), { perAddress: 16, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 0 } }), { perAddress: 0, idleMs: 60_000 });
     // by default one address on the network cannot take every slot
     const direct = connectionGate({ ...CONNECTION_LIMITS, ...connectionLimitsOf({}) });
     for (let i = 0; i < 32; i++) {
@@ -540,6 +540,28 @@ test("an idle answer: the server's log has a warning with the request's id", asy
     assert.ok(warning.requestId, JSON.stringify(warning));
 });
 
+test("http.answerIdleMs sets how long a client may stop reading its answer; rest.records.idleMs does not", async (t) => {
+    assert.equal(connectionLimitsOf({ http: { answerIdleMs: 90_000 } }).idleMs, 90_000);
+    assert.equal(connectionLimitsOf({ http: { answerIdleMs: 0 } }).idleMs, 0);
+    assert.equal(connectionLimitsOf(/** @type {any} */ ({ rest: { records: { idleMs: 90_000 } } })).idleMs, CONNECTION_LIMITS.idleMs);
+    const warning = await stalledClientWarning(t, () => restServer({ http: { answerIdleMs: 90_000 } }), "/api/v1/openapi.json");
+    assert.match(warning.msg, /read nothing the server could see for 90 s while an answer waited$/);
+});
+
+test("http.answerIdleMs is 0 or 10 seconds to an hour; another value stops the start and names the range", async () => {
+    const optionsOf = (answerIdleMs) => ({ sources: { sales: { file: "data/sales.csv" } }, http: { answerIdleMs } });
+    for (const good of [0, 10_000, 3_600_000]) {
+        assert.doesNotThrow(() => validateOptions(optionsOf(good)), String(good));
+    }
+    for (const bad of [1, 60, 9_999, 3_600_001]) {
+        assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs: 0 \(no limit\), or from 10000 to 3600000/, String(bad));
+    }
+    for (const bad of [-1, 10_000.5, "60000", null]) {
+        assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs/, String(bad));
+    }
+    await assert.rejects(restServer({ http: { answerIdleMs: 60 } }), /http\.answerIdleMs: 0/);
+});
+
 test("an idle answer: only 0 switches the limit off", async () => {
     const start = (idleMs) => serveFetch({ fetch: async () => new Response(new Uint8Array(32 * 1024 * 1024)) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs } });
     for (const idleMs of [-1, Number.NaN, null, "60000"]) {
@@ -625,13 +647,18 @@ test("an idle answer: a client that reads with pauses gets a large answer whole,
     }
 });
 
+/** What check-config says under HTTP, a line each, of the lines that start with `about`, with what is indented under them. */
+async function httpLinesOf(http, about) {
+    const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, baseDir: workspace() }, { http: true, env: {} })).text);
+    // the HTTP section's lines after its heading
+    const lines = text.split("\nHTTP: ")[1].split("\n\n")[0].split("\n").slice(1);
+    const from = lines.findIndex((line) => line.startsWith(`  ${about}`));
+    const more = lines.slice(from + 1).findIndex((line) => !line.startsWith("    "));
+    return lines.slice(from, more < 0 ? undefined : from + 1 + more);
+}
+
 test("check-config says which per-address bound applies: the default without and with http.trustProxy, the operator's number, or 0", async () => {
-    const dir = workspace();
-    const lineOf = async (http) => {
-        const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, baseDir: dir }, { http: true, env: {} })).text);
-        // the HTTP section's lines after its heading
-        return text.split("\nHTTP: ")[1].split("\n\n")[0].split("\n").slice(1);
-    };
+    const lineOf = (http) => httpLinesOf(http, "connections per address");
     assert.deepEqual(await lineOf({ host: "0.0.0.0" }), ["  connections per address: at most 32 (the default; clients reach the server directly)", "    behind NAT or a proxy, clients share one address: raise http.maxConnectionsPerAddress, or set http.trustProxy behind a proxy"]);
     // on loopback only, no client is bounded per address: the hint is left out
     assert.deepEqual(await lineOf({}), ["  connections per address: at most 32 (the default; clients reach the server directly)"]);
@@ -640,6 +667,13 @@ test("check-config says which per-address bound applies: the default without and
     assert.deepEqual(await lineOf({ maxConnectionsPerAddress: 0 }), ["  connections per address: no bound (http.maxConnectionsPerAddress is 0)"]);
     // behind a trusted proxy the bound counts the proxy's address: every client shares it
     assert.deepEqual(await lineOf({ trustProxy: true, maxConnectionsPerAddress: 64 }), ["  connections per address: at most 64 (http.maxConnectionsPerAddress)", "    it counts the proxy's address, so all clients behind it share these 64"]);
+});
+
+test("check-config says how long a client may stop reading its answer: the default, the operator's time, or no limit and its cost", async () => {
+    const lineOf = (http) => httpLinesOf(http, "a client that stops reading");
+    assert.deepEqual(await lineOf({}), ["  a client that stops reading its answer: cut off after 60 s (the default)"]);
+    assert.deepEqual(await lineOf({ answerIdleMs: 600_000 }), ["  a client that stops reading its answer: cut off after 600 s (http.answerIdleMs)"]);
+    assert.deepEqual(await lineOf({ answerIdleMs: 0 }), ["  a client that stops reading its answer: no limit (http.answerIdleMs is 0)", "    each such client keeps one of the 256 connections until it leaves"]);
 });
 
 test("serveFetch: an answer with two Set-Cookie headers reaches the client with both", async () => {

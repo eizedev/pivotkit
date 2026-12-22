@@ -183,7 +183,7 @@ downloaded the report earlier, look in the downloads of the browser you used. Ot
 made the report to make it again."
 
 A download that breaks off counts as the one download too, also when the person paused it for more
-than [a minute](mcp.md#http). The same browser can still repeat it within the two minutes, nobody else.
+than [`http.answerIdleMs`](mcp.md#http), a minute by default. The same browser can still repeat it within the two minutes, nobody else.
 
 The POST must come from the link's own page. Its `Origin` is `http.publicUrl`'s origin: the page is
 served with `Referrer-Policy: same-origin`, so the browser names it. A POST with `Origin: null`

@@ -57,6 +57,12 @@ export const GRACE_MS = 25_000;
 export const CONNECTION_LIMITS = Object.freeze({ total: 256, perAddress: 32, loopback: 16, headersMs: 5_000, requestMs: 30_000, idleMs: 60_000, checkMs: 1_000 });
 
 /**
+ * What http.answerIdleMs takes besides 0 (no limit): the server sees a slow client's progress only in
+ * large steps, so less than 10 seconds would cut off clients that do read; an hour is a long pause.
+ */
+export const ANSWER_IDLE_RANGE = Object.freeze({ min: 10_000, max: 3_600_000 });
+
+/**
  * The bound per address by default: CONNECTION_LIMITS.perAddress where clients reach the server
  * directly; none behind a proxy the server trusts (http.trustProxy), where every client has the
  * proxy's address and the proxy limits its clients.
@@ -66,11 +72,12 @@ export const defaultPerAddress = (trustProxy) => (trustProxy ? 0 : CONNECTION_LI
 
 /**
  * The connection limits a server's options set: http.maxConnectionsPerAddress as written (0: no
- * bound), else the default for http.trustProxy (defaultPerAddress).
- * @param {{ http?: { maxConnectionsPerAddress?: number, trustProxy?: boolean } }} options
- * @returns {{ perAddress: number }}
+ * bound), else the default for http.trustProxy (defaultPerAddress); http.answerIdleMs as written (0:
+ * no limit), else CONNECTION_LIMITS.idleMs.
+ * @param {{ http?: { maxConnectionsPerAddress?: number, trustProxy?: boolean, answerIdleMs?: number } }} options
+ * @returns {{ perAddress: number, idleMs: number }}
  */
-export const connectionLimitsOf = (options) => ({ perAddress: options.http?.maxConnectionsPerAddress ?? defaultPerAddress(options.http?.trustProxy === true) });
+export const connectionLimitsOf = (options) => ({ perAddress: options.http?.maxConnectionsPerAddress ?? defaultPerAddress(options.http?.trustProxy === true), idleMs: options.http?.answerIdleMs ?? CONNECTION_LIMITS.idleMs });
 
 /**
  * What serveFetch's onRefused is told: the last refused connection's address, every bound that

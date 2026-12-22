@@ -215,6 +215,11 @@ test("a client that stops reading its answer loses its connection, and the log h
     assert.ok(warning.requestId, JSON.stringify(warning));
 });
 
+test("http.answerIdleMs sets the time for the MCP server too", async (t) => {
+    const warning = await stalledClientWarning(t, () => httpServer({ http: { answerIdleMs: 90_000 } }), "/");
+    assert.match(warning.msg, /for 90 s while/);
+});
+
 test("a caller without a verified token holds no scope", () => {
     assert.deepEqual(callerOf("token", undefined).scopes, new Set());
     assert.equal(callerOf("none", undefined).scopes, null);

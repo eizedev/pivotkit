@@ -522,7 +522,7 @@ gets at each level, and how to set them per client.
   browser before you drop it into the folder.
 - **Connections**: at most 256 at once, 16 of them kept for loopback clients, and 32 per address
   where clients reach the port directly. A client has 5 seconds for its headers, and one
-  that stops reading its answer loses the connection after 60 seconds ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)).
+  that stops reading its answer loses the connection after 60 seconds, or `http.answerIdleMs` ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)).
   Behind a proxy, the proxy must guard the connections, and only the proxy may reach the port.
 - **Resources**: worker threads compute the reports under a memory and a time limit, and a run over
   it is stopped. At most a few run at once. pivotkit-core's [limits](concepts/limits.md) apply, with

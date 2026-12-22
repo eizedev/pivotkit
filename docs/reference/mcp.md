@@ -373,6 +373,7 @@ one probably meant.
 | `branding.name`, `.docsUrl`, `.schemaUrl`, `.icon`, `.colors` | - | pivotkit's | The name clients and people see, the base of the documentation links or `null` for none, the folder of the view file's schema, an icon and the page's accent colour ([your own name, colours and links](branding.md)) |
 | `http.graceMs` | - | 25000 | How long a stop (SIGTERM or SIGINT, [stopping](rest.md#running)) waits for running requests |
 | `http.maxConnectionsPerAddress` | - | 32, none with `http.trustProxy` | Connections one address may hold, loopback excepted. `0`: no bound ([Streamable HTTP](#http)) |
+| `http.answerIdleMs` | - | 60000 | How long a client may stop reading a waiting answer before the server closes its connection (10000 to 3600000). `0`: no limit ([Streamable HTTP](#http)) |
 | `mcp.rateLimit.perMinute`, `.burst` | - | 120, 30 | HTTP: requests per minute of one caller, with up to `burst` at once after a pause. A caller is the person an OAuth token names, a static token's name, or `local` without sign-in. An OAuth token without a subject counts for its client. The people of one OAuth client together get eight times both |
 | `mcp.rateLimit.failedAuthPerMinute` | - | 30 | HTTP: refused tokens per address and minute. Beyond that, a wrong token from that address gets 429 instead of 401. A right one still works |
 | `mcp.concurrency` | - | 4 | HTTP: requests of one caller at once. An answer that streams holds its place until it ends. The same setting holds the people of one OAuth client together to eight times this (the refusal's `limit` is `clientShare`) |
@@ -561,15 +562,16 @@ body.
   health check or a proxy on the same host, so clients on the network that hold connections without
   sending cannot lock them out. A process on the same host can.
 - A client has 5 seconds for its headers and 30 for its request.
-- A client that stops reading a waiting answer for 60 seconds loses its connection, and the log has a
-  warning. The server's own time for the answer does not count. A very slow client can lose it too,
-  since progress shows only in large steps. Only a rows answer has a [setting](records.md#records-limits).
+- A client that stops reading a waiting answer for `http.answerIdleMs` (60 seconds) loses its
+  connection, and the log has a warning. The server's own time for the answer does not count. A very
+  slow client can lose it too, since progress shows only in large steps. Raise the time for slow networks
+  or paused downloads. With `0`, each client that hangs keeps one of the 256 connections and the
+  memory of its answer until it leaves. A longer [`rest.records.idleMs`](records.md#records-limits)
+  counts for a rows answer. `check-config` shows both settings.
 - `http.maxConnectionsPerAddress` caps the connections of one address, the socket's peer. An IPv6
-  address counts as it is, not by its network. The default is 32. With `http.trustProxy` there is no
-  default, since every client has the proxy's address. `0` switches the bound off.
-- Raise it where many clients share one address without a proxy, such as an office behind one NAT,
-  or a published port that hands every connection over from Docker's gateway
-  ([container](container.md#per-address)). `check-config` says which bound applies.
+  address counts as it is, not by its network. With `http.trustProxy` every client has the proxy's
+  address, so there is no default. Raise it where many clients share one address without a proxy:
+  an office behind one NAT, or a port published by [Docker](container.md#per-address).
 - Refused connections are logged at most once a minute: the first at once, the rest when the minute
   ends. The line names each bound that refused a connection since the last line (`total`,
   `loopbackReserve`, `perAddress`), the last address and the counts.
@@ -577,8 +579,6 @@ body.
   timeouts, its limits per client, and the server's port reachable from the proxy only.
 - A request target must be a path, or the absolute form `http://host/path`, read by its path.
   `OPTIONS *` answers 400.
-- On SIGTERM or SIGINT, the server takes no new connection and lets running requests finish for
-  up to `http.graceMs` ([on Windows](rest.md#running)).
 
 Without authentication, the server answers:
 

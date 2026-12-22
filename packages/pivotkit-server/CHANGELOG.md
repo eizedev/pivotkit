@@ -22,8 +22,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   server closes the connection and logs a warning with the request's id. A client that reads very slowly
   can be cut off too, and a browser download paused for over a minute breaks off. A
   [one-time link](https://pivotkit.eize.dev/reference/delivery/#once) then counts as used. The time the
-  server needs for an answer does not count. A rows request keeps a longer `rest.records.idleMs`. Hosts of `serveFetch` get the limit too: `limits.idleMs` sets it,
-  `onIdle` reports it
+  server needs for an answer does not count. `http.answerIdleMs` sets another time, `0` none, and
+  `check-config` shows it. A rows request keeps a longer `rest.records.idleMs`. Hosts of `serveFetch`
+  get the limit too: `limits.idleMs` sets it, `onIdle` reports it
   ([#1520](https://github.com/eizedev/pivotkit/issues/1520)).
 
 ### Fixed

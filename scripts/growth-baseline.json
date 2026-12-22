@@ -65,7 +65,7 @@
             "packages/pivotkit-server/src/check/sources.js Async function 'section'": [71],
             "packages/pivotkit-server/src/check/upload.js Async function 'section'": [34],
             "packages/pivotkit-server/src/config.js Function 'check'": [36],
-            "packages/pivotkit-server/src/config.js Function 'rules'": [106],
+            "packages/pivotkit-server/src/config.js Function 'rules'": [103],
             "packages/pivotkit-server/src/credentials.js Async function 'credentialsCommand'": [26],
             "packages/pivotkit-server/src/credentials.js Async function 'keyNew'": [37],
             "packages/pivotkit-server/src/credentials.js Async function 'tokenNew'": [38],

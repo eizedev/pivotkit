@@ -22,7 +22,7 @@ import { pathOf, restResourceOf } from "../config.js";
 import { inertTokensText } from "../auth.js";
 import { everyIssuerScoped, firstSchemeProblem, issuersOf } from "../issuer.js";
 import { TOKEN_MIN, tokenFault } from "../secret-rules.js";
-import { connectionLimitsOf, isLoopback } from "../listen.js";
+import { CONNECTION_LIMITS, connectionLimitsOf, isLoopback } from "../listen.js";
 import { UTF16_TEXT, madeAtStart, readSecretFile, secretFileWarning, secretValue, unreadable } from "../secrets.js";
 import { personBound } from "../sources/auth.js";
 import { noTokenText } from "../state.js";
@@ -159,11 +159,20 @@ function perAddressItems(options) {
           ];
 }
 
+/** How long a client may stop reading a waiting answer (listen.js connectionLimitsOf), and what no limit costs. */
+function answerIdleItems(options) {
+    const { idleMs } = connectionLimitsOf(options);
+    if (idleMs === 0) {
+        return [plain("a client that stops reading its answer: no limit (http.answerIdleMs is 0)"), plain(`each such client keeps one of the ${CONNECTION_LIMITS.total} connections until it leaves`, 2)];
+    }
+    return [plain(`a client that stops reading its answer: cut off after ${idleMs / 1000} s (${options.http?.answerIdleMs === undefined ? "the default" : "http.answerIdleMs"})`)];
+}
+
 /** The address the server listens on, or what stdio cannot offer. */
 function transport(options, runtime) {
     const address = `${options.http?.host ?? "127.0.0.1"}:${options.http?.port ?? 3333}`;
     if (runtime.http) {
-        return [heading(`HTTP: ${address}`), ...(options.http?.page === false ? [plain("quick-start page: off")] : []), ...perAddressItems(options)];
+        return [heading(`HTTP: ${address}`), ...(options.http?.page === false ? [plain("quick-start page: off")] : []), ...perAddressItems(options), ...answerIdleItems(options)];
     }
     const bound = Object.entries(options.sources ?? {}).filter(([, s]) => personBound(options, s)).map(([id]) => id);
     return [

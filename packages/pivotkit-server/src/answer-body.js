@@ -98,6 +98,9 @@ export function watchUnread({ idleMs, checkMs }) {
     const watched = new Map();
     const timer = setInterval(() => {
         for (const [socket, seen] of watched) {
+            if (seen.cut) {
+                continue; // its close is on the way, and idleFor is what the log names
+            }
             const taken = socket.bytesWritten - socket.writableLength;
             if (socket.writableLength === 0 || taken !== seen.taken) {
                 seen.taken = taken;

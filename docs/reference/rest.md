@@ -584,12 +584,11 @@ limits with counts of its own (`mcp.rateLimit`, `mcp.concurrency`, see [MCP](mcp
 - The server checks a token once per request.
 - The counts live in the memory of one process. Two instances behind a load balancer count on their
   own.
-- The address is the socket's, or with `http.trustProxy` the last one in `X-Forwarded-For`.
 
-The server holds at most 256 connections, and 32 per address (`http.maxConnectionsPerAddress`, none
-by default with `http.trustProxy`). It closes the connection of a client that stalls: 5 seconds for
-its headers, 60 without reading a waiting answer. [MCP](mcp.md#http) has the details. On a network
-you do not trust, put a reverse proxy in front.
+The server holds at most 256 connections, and 32 per address (`http.maxConnectionsPerAddress`). It
+closes the connection of a client that stalls: 5 seconds for its headers, 60 without reading a
+waiting answer (`http.answerIdleMs`). [MCP](mcp.md#http) has the details. On a network you do not
+trust, put a reverse proxy in front.
 
 ### The output directory { #output-limits }
 
@@ -871,6 +870,7 @@ example in Task Manager, ends it at once.
 | `http.trustProxy` | false | Read the client's address from `X-Forwarded-For` (the last entry) for the limits and the log's `address` (the proxy is then `peerAddress`, [correlation with the proxy](operations.md#correlation)) |
 | `log.level`, `log.format`, `log.address` | info, auto, on | The log's level, its format (text on a terminal, JSON otherwise) and whether lines name the client's address. Flags `--log`, `--log-format`, `--log-address`. Variables `PIVOTKIT_LOG_LEVEL`, `PIVOTKIT_LOG_FORMAT`, `PIVOTKIT_LOG_ADDRESS` ([operations](operations.md#settings)) |
 | `http.maxConnectionsPerAddress` | 32, none with `http.trustProxy` | Connections one address may hold (loopback excepted), counted by the socket's peer. `0` switches the bound off. Raise it where many clients share one address without a proxy, such as an office behind one NAT ([MCP](mcp.md#http) has the details) |
+| `http.answerIdleMs` | 60000 | How long a client may stop reading a waiting answer before the server closes its connection (10000 to 3600000). `0`: no limit, and a client that hangs keeps its connection ([MCP](mcp.md#http) has the details) |
 | `http.graceMs` | 25000 | How long a stop waits for running requests |
 | `output.create` | true | Make a missing `output.dir` at start, with its parents and mode 0700. When `output.baseUrl` is set, the mode is 0755 narrowed by the umask. The start logs a warning when it makes the directory. `false` makes a missing directory an error. A relative `output.dir` without a configuration file is relative to the working directory. `check-config` says whether the directory exists, will be made, or cannot be made, and why: a parent the server's user may not write, a name too long, a symbolic link loop |
 | `output.maxFiles`, `output.maxMb` | 1000, 1024 | Files pivotkit wrote and their MiB (1,048,576 bytes each) the directory may hold, at its top level: reports (`<name>.pivotkit-out.<format>`) and schedule drafts (`<name>.pivotkit-out.report.json`). A new report deletes the oldest reports until it fits, one write at a time. Drafts are counted but never deleted to make room. They may take at most half of `output.maxFiles` and half of `output.maxMb`, and a draft over that answers 409 `NO_OUTPUT`. Files without that mark (the operator's, reports of older versions) are neither counted nor deleted, nor are subdirectories. A file named with the mark by hand counts as pivotkit's, and the server may delete it. Nothing is deleted where the output directory is the configuration file's directory or holds a source, print template or token file. There a full directory answers 409 `NO_OUTPUT`, and the start warns. With `output.maxAgeDays` written explicitly, the server does not start there |
