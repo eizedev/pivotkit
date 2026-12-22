@@ -4,19 +4,23 @@
 // and an issuer whose jwks_uri moves while the server runs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { connect } from "node:net";
 import { request as httpRequest } from "node:http";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SignJWT, generateKeyPair } from "jose";
 import { CONNECTION_LIMITS, connectionGate, connectionLimitsOf, refusedText } from "../src/listen.js";
-import { checkConfig, serveFetch } from "pivotkit-server";
+import { allowIdle } from "../src/answer-body.js";
+import { requestScope } from "../src/request-id.js";
+import { checkConfig, serveFetch, validateOptions } from "pivotkit-server";
 import { call, factsOf, rawExchange, restServer, TOKEN, untilReady, workspace, runBin } from "./helpers.js";
 import { localIssuer, signingKey } from "./auth/local-issuer.js";
+import { stalledClientWarning } from "../../../tests/stalled-client.js";
 import { until } from "../../../tests/until.js";
 
 test("CONNECTION_LIMITS: the defaults", () => {
-    assert.deepEqual({ ...CONNECTION_LIMITS }, { total: 256, perAddress: 32, loopback: 16, headersMs: 5_000, requestMs: 30_000, checkMs: 1_000 });
+    assert.deepEqual({ ...CONNECTION_LIMITS }, { total: 256, perAddress: 32, loopback: 16, headersMs: 5_000, requestMs: 30_000, idleMs: 60_000, checkMs: 1_000 });
 });
 
 test("connections: one address gets perAddress, the network gets all but the loopback slots, loopback the rest", () => {
@@ -38,14 +42,14 @@ test("connections: one address gets perAddress, the network gets all but the loo
     assert.equal(gate.open(), 6);
     // the bound counts the socket's peer: 32 where clients reach the server directly; behind a proxy
     // the server trusts (http.trustProxy) every client has the proxy's address, so none by default
-    assert.deepEqual(connectionLimitsOf({}), { perAddress: 32 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: false } }), { perAddress: 32 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true } }), { perAddress: 0 });
+    assert.deepEqual(connectionLimitsOf({}), { perAddress: 32, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: false } }), { perAddress: 32, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true } }), { perAddress: 0, idleMs: 60_000 });
     // the operator's number wins either way; 0 switches the bound off
-    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 8 } }), { perAddress: 8 });
-    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 0 } }), { perAddress: 0 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 16 } }), { perAddress: 16 });
-    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 0 } }), { perAddress: 0 });
+    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 8 } }), { perAddress: 8, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { maxConnectionsPerAddress: 0 } }), { perAddress: 0, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 16 } }), { perAddress: 16, idleMs: 60_000 });
+    assert.deepEqual(connectionLimitsOf({ http: { trustProxy: true, maxConnectionsPerAddress: 0 } }), { perAddress: 0, idleMs: 60_000 });
     // by default one address on the network cannot take every slot
     const direct = connectionGate({ ...CONNECTION_LIMITS, ...connectionLimitsOf({}) });
     for (let i = 0; i < 32; i++) {
@@ -414,13 +418,247 @@ test("serveFetch: a client that leaves while the answer streams cancels it", asy
     }
 });
 
-test("check-config says which per-address bound applies: the default without and with http.trustProxy, the operator's number, or 0", async () => {
-    const dir = workspace();
-    const lineOf = async (http) => {
-        const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, baseDir: dir }, { http: true, env: {} })).text);
-        // the HTTP section's lines after its heading
-        return text.split("\nHTTP: ")[1].split("\n\n")[0].split("\n").slice(1);
+/** A client on a raw socket that asks for "/" once per path given (pipelined) and reads nothing until told to. */
+async function silentClient(port, paths = ["/"]) {
+    const socket = connect(port, "127.0.0.1");
+    socket.on("error", () => undefined);
+    socket.pause();
+    await once(socket, "connect");
+    socket.write(paths.map((path) => `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n`).join(""));
+    return socket;
+}
+
+test("an idle answer: a client that stops reading loses its connection, its slot and the bodies that wait, also when it keeps sending; the log line has the request's id", async () => {
+    const cancelled = [];
+    const told = [];
+    const ids = new Map();
+    const endless = (path) => new ReadableStream({ pull: (controller) => controller.enqueue(new Uint8Array(65_536)), cancel: () => void cancelled.push(path) });
+    const listening = await serveFetch(
+        {
+            fetch: async (request) => {
+                const path = new URL(request.url).pathname;
+                ids.set(path, requestScope()?.id);
+                return path === "/small" ? Response.json({ ok: true }) : new Response(endless(path));
+            }
+        },
+        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { total: 1, loopback: 0, idleMs: 300, checkMs: 50 }, onIdle: ({ message: text }) => told.push({ text, id: requestScope()?.id }) }
+    );
+    // the second of two answers on one connection waits for the first. Not every Node release tells such
+    // an answer that its connection closed, so here none does
+    listening.server.prependListener("request", (_req, res) => {
+        if (!res.socket) {
+            const emit = res.emit;
+            res.emit = (name, ...args) => name !== "close" && emit.call(res, name, ...args);
+        }
+    });
+    const client = await silentClient(listening.port, ["/first", "/second"]);
+    // the start of a third request, a byte of its header at a time
+    client.write("GET /third HTTP/1.1\r\nX-Slow: ");
+    const sending = setInterval(() => client.write("a"), 50);
+    try {
+        await until(() => cancelled.length === 2, { message: "both bodies are given up" });
+        assert.deepEqual(cancelled.sort(), ["/first", "/second"]);
+        assert.equal(told.length, 1, "one line for a connection, however many answers waited");
+        assert.match(told[0].text, /read nothing the server could see for 0\.3 s /);
+        assert.equal(told[0].id, ids.get("/first"), "in the scope of the request whose answer was read");
+        // the client must not take what it got for a whole answer
+        client.resume();
+        await until(() => client.errored, { message: "the client sees an error" });
+        // the only slot is free again
+        await until(() => fetch(`http://127.0.0.1:${listening.port}/small`).then((r) => r.ok, () => false), { message: "the slot is free" });
+    } finally {
+        clearInterval(sending);
+        client.destroy();
+        await listening.close();
+    }
+});
+
+test("an idle answer: a route may allow its own body longer, and idleMs 0 cuts none", async () => {
+    const size = 32 * 1024 * 1024;
+    const told = [];
+    const body = () => new Response(new Uint8Array(size)).body;
+    for (const [idleMs, fetch] of /** @type {Array<[number, () => Promise<Response>]>} */ ([
+        [200, async () => new Response(allowIdle(body(), 20_000))],
+        [0, async () => new Response(body())]
+    ])) {
+        const listening = await serveFetch({ fetch }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs, checkMs: 50 }, onIdle: ({ message: text }) => told.push(text) });
+        try {
+            const client = await silentClient(listening.port);
+            await new Promise((resolve) => setTimeout(resolve, 600));
+            let got = 0;
+            client.on("data", (chunk) => (got += chunk.length));
+            client.resume();
+            await until(() => got >= size || client.destroyed, { message: "the whole answer arrives" });
+            assert.ok(got >= size, `idleMs ${idleMs}: all of it, not ${got} bytes`);
+            client.destroy();
+        } finally {
+            await listening.close();
+        }
+    }
+    assert.deepEqual(told, []);
+});
+
+test("an idle answer: a longer time of the answer behind it on the connection does not count", async () => {
+    const told = [];
+    const listening = await serveFetch(
+        { fetch: async (request) => new Response(new URL(request.url).pathname === "/longer" ? allowIdle(new Response("later").body, 600_000) : new Uint8Array(32 * 1024 * 1024)) },
+        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (entry) => told.push(entry.idleMs) }
+    );
+    const client = await silentClient(listening.port, ["/large", "/longer"]);
+    try {
+        await until(() => told.length > 0, { message: "the answer is cut off" });
+        assert.deepEqual(told, [200]);
+    } finally {
+        client.destroy();
+        await listening.close();
+    }
+});
+
+test("an idle answer: one without a length ends with an error, never as if it were whole", async () => {
+    const told = [];
+    const endless = () => new ReadableStream({ pull: (controller) => controller.enqueue(new Uint8Array(65_536)) });
+    const listening = await serveFetch({ fetch: async () => new Response(endless()) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 200, checkMs: 50 }, onIdle: (entry) => told.push(entry) });
+    const client = connect(listening.port, "127.0.0.1");
+    client.on("error", () => undefined);
+    client.pause();
+    try {
+        // HTTP/1.0 knows no chunks: the end of the connection is the end of the answer
+        client.write("GET / HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n");
+        await until(() => told.length === 1, { message: "the answer is cut off" });
+        client.resume();
+        await until(() => client.errored || client.readableEnded, { message: "the client learns of it" });
+        assert.equal(client.errored?.code, "ECONNRESET");
+    } finally {
+        client.destroy();
+        await listening.close();
+    }
+});
+
+test("an idle answer: the server's log has a warning with the request's id", async (t) => {
+    const warning = await stalledClientWarning(t, () => restServer({}), "/api/v1/openapi.json");
+    assert.match(warning.msg, /^the connection was closed: its client read nothing the server could see for 60 s while an answer waited \(http\.answerIdleMs, for a rows answer rest\.records\.idleMs when that is longer\)$/);
+    assert.ok(warning.requestId, JSON.stringify(warning));
+});
+
+test("http.answerIdleMs sets how long a client may stop reading its answer; rest.records.idleMs does not", async (t) => {
+    assert.equal(connectionLimitsOf({ http: { answerIdleMs: 90_000 } }).idleMs, 90_000);
+    assert.equal(connectionLimitsOf({ http: { answerIdleMs: 0 } }).idleMs, 0);
+    assert.equal(connectionLimitsOf(/** @type {any} */ ({ rest: { records: { idleMs: 90_000 } } })).idleMs, CONNECTION_LIMITS.idleMs);
+    const warning = await stalledClientWarning(t, () => restServer({ http: { answerIdleMs: 90_000 } }), "/api/v1/openapi.json");
+    assert.match(warning.msg, /read nothing the server could see for 90 s while an answer waited \(http\.answerIdleMs/);
+});
+
+test("http.answerIdleMs is 0 or 30 seconds to an hour; another value stops the start and names the range", async () => {
+    const optionsOf = (answerIdleMs) => ({ sources: { sales: { file: "data/sales.csv" } }, http: { answerIdleMs } });
+    for (const good of [0, 30_000, 3_600_000]) {
+        assert.doesNotThrow(() => validateOptions(optionsOf(good)), String(good));
+    }
+    for (const bad of [1, 60, 29_999, 3_600_001]) {
+        assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs: 0 \(no limit\), or from 30000 to 3600000/, String(bad));
+    }
+    for (const bad of [-1, 30_000.5, "60000", null]) {
+        assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs/, String(bad));
+    }
+    await assert.rejects(restServer({ http: { answerIdleMs: 60 } }), /http\.answerIdleMs: 0/);
+});
+
+test("an idle answer: only 0 switches the limit off", async () => {
+    const start = (idleMs) => serveFetch({ fetch: async () => new Response(new Uint8Array(32 * 1024 * 1024)) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs } });
+    for (const idleMs of [-1, Number.NaN, null, "60000"]) {
+        await assert.rejects(start(idleMs), /limits\.idleMs takes milliseconds, or 0 for no limit/, String(idleMs));
+    }
+});
+
+test("an idle answer: a limit given as undefined is the default", async (t) => {
+    const log = [];
+    const start = async () => {
+        const listening = await serveFetch({ fetch: async () => new Response(new Uint8Array(1024 * 1024)) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: undefined }, onIdle: ({ idleMs, message }) => log.push({ event: "warning", msg: message, idleMs }) });
+        return { ...listening, log, url: `http://127.0.0.1:${listening.port}` };
     };
+    assert.equal((await stalledClientWarning(t, start, "/")).idleMs, CONNECTION_LIMITS.idleMs);
+});
+
+test("an idle answer: a stop waits graceMs for a client that reads nothing, not longer", async () => {
+    const listening = await serveFetch({ fetch: async () => new Response(new Uint8Array(32 * 1024 * 1024)) }, { host: "127.0.0.1", port: 0, bodyBytes: 1024, graceMs: 300 });
+    let stalled = false;
+    listening.server.on("request", (_req, res) => void until(() => res.writableNeedDrain).then(() => (stalled = true)));
+    const client = await silentClient(listening.port);
+    try {
+        await until(() => stalled, { message: "the answer waits for its client" });
+        const started = performance.now();
+        await listening.close();
+        const ms = performance.now() - started;
+        assert.ok(ms < 10_000, `close took ${Math.round(ms)} ms`); // wall time: a stop waits on timers and sockets
+    } finally {
+        client.destroy();
+    }
+});
+
+test("an idle answer: a client that reads with pauses gets a large answer whole, and so does one whose answer takes longer than the limit to make", async () => {
+    const size = 48 * 1024 * 1024;
+    const told = [];
+    const warnings = [];
+    const onWarning = (warning) => warnings.push(warning.message);
+    process.on("warning", onWarning);
+    const listening = await serveFetch(
+        {
+            fetch: async (request) => {
+                if (new URL(request.url).pathname === "/large") {
+                    return new Response(new Uint8Array(size)); // one piece: its size, not the client, is what makes it slow
+                }
+                await new Promise((resolve) => setTimeout(resolve, 900));
+                const late = async (controller) => {
+                    await new Promise((resolve) => setTimeout(resolve, 900));
+                    controller.enqueue(new TextEncoder().encode("late"));
+                    controller.close();
+                };
+                return new Response(new ReadableStream({ start: (controller) => controller.enqueue(new TextEncoder().encode("early ")), pull: late }));
+            }
+        },
+        { host: "127.0.0.1", port: 0, bodyBytes: 1024, limits: { idleMs: 600, checkMs: 50 }, onIdle: ({ message: text }) => told.push(text) }
+    );
+    try {
+        const late = fetch(`http://127.0.0.1:${listening.port}/late`).then((r) => r.text());
+        const client = await silentClient(listening.port, ["/large"]);
+        let got = 0;
+        let sincePause = 0;
+        client.on("data", (chunk) => {
+            got += chunk.length;
+            sincePause += chunk.length;
+            if (sincePause >= size / 12) {
+                sincePause = 0;
+                client.pause();
+                setTimeout(() => client.resume(), 150);
+            }
+        });
+        const started = performance.now();
+        client.resume();
+        await until(() => got >= size || client.destroyed, { message: "the whole answer arrives" });
+        assert.ok(got >= size, `all of it, not ${got} bytes`);
+        assert.ok(performance.now() - started > 1200, "it took longer than the limit"); // wall time: a lower bound, the pauses are what the test is about
+        client.destroy();
+        assert.equal(await late, "early late");
+        assert.deepEqual(told, []);
+        // the answer waited for its client hundreds of times: no listener is left for each
+        assert.deepEqual(warnings, []);
+    } finally {
+        process.off("warning", onWarning);
+        await listening.close();
+    }
+});
+
+/** What check-config says under HTTP, a line each, of the lines that start with `about`, with what is indented under them. */
+async function httpLinesOf(http, about, more = {}, runtime = {}) {
+    const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, ...more, baseDir: workspace() }, { http: true, env: {}, ...runtime })).text);
+    // the HTTP section's lines after its heading
+    const lines = text.split("\nHTTP: ")[1].split("\n\n")[0].split("\n").slice(1);
+    const from = lines.findIndex((line) => line.startsWith(`  ${about}`));
+    const next = lines.slice(from + 1).findIndex((line) => !line.startsWith("    "));
+    return lines.slice(from, next < 0 ? undefined : from + 1 + next);
+}
+
+test("check-config says which per-address bound applies: the default without and with http.trustProxy, the operator's number, or 0", async () => {
+    const lineOf = (http) => httpLinesOf(http, "connections per address");
     assert.deepEqual(await lineOf({ host: "0.0.0.0" }), ["  connections per address: at most 32 (the default; clients reach the server directly)", "    behind NAT or a proxy, clients share one address: raise http.maxConnectionsPerAddress, or set http.trustProxy behind a proxy"]);
     // on loopback only, no client is bounded per address: the hint is left out
     assert.deepEqual(await lineOf({}), ["  connections per address: at most 32 (the default; clients reach the server directly)"]);
@@ -429,6 +667,22 @@ test("check-config says which per-address bound applies: the default without and
     assert.deepEqual(await lineOf({ maxConnectionsPerAddress: 0 }), ["  connections per address: no bound (http.maxConnectionsPerAddress is 0)"]);
     // behind a trusted proxy the bound counts the proxy's address: every client shares it
     assert.deepEqual(await lineOf({ trustProxy: true, maxConnectionsPerAddress: 64 }), ["  connections per address: at most 64 (http.maxConnectionsPerAddress)", "    it counts the proxy's address, so all clients behind it share these 64"]);
+});
+
+test("check-config says how long a client may stop reading its answer: the default, the operator's time, or no limit and its cost", async () => {
+    const lineOf = (http) => httpLinesOf(http, "a client that stops reading");
+    assert.deepEqual(await lineOf({}), ["  a client that stops reading its answer: cut off after 60 s (the default)"]);
+    assert.deepEqual(await lineOf({ answerIdleMs: 600_000 }), ["  a client that stops reading its answer: cut off after 600 s (http.answerIdleMs)"]);
+    assert.deepEqual(await lineOf({ answerIdleMs: 0 }), ["  a client that stops reading its answer: no limit (http.answerIdleMs is 0)", "    until it leaves, each such client keeps one of the 256 connections, the memory of its answer and one of its caller's places (rest.concurrency, mcp.concurrency)"]);
+    // the rows route ends its answers itself: the shorter of its two times counts, whatever http.answerIdleMs says
+    const rows = (records) => ({ policy: { default: "show", profiles: { app: { records: ["sales"] } } }, compute: { timeMs: 300_000 }, rest: { records } });
+    const rowsLine = async (http, records) => (await httpLinesOf(http, "a client that stops reading", rows(records), { rest: true })).at(-1);
+    const byWriteMs = (s) => `    a rows answer: cut off when it is not read within ${s} s (rest.records.writeMs)`;
+    assert.equal(await rowsLine({}, {}), byWriteMs(10));
+    assert.equal(await rowsLine({}, { idleMs: 120_000 }), byWriteMs(10));
+    assert.equal(await rowsLine({ answerIdleMs: 0 }, { idleMs: 120_000, writeMs: 200_000 }), "    a rows answer: cut off after 120 s (rest.records.idleMs)");
+    assert.equal((await httpLinesOf({}, "a client that stops reading", {}, { rest: true })).length, 1, "no profile reads rows");
+    assert.equal((await httpLinesOf({}, "a client that stops reading", rows({}), { rest: false })).length, 1, "REST is not served");
 });
 
 test("serveFetch: an answer with two Set-Cookie headers reaches the client with both", async () => {

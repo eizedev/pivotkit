@@ -11,7 +11,7 @@ export { pathOf, publicOriginOf, restResourceOf, ENDPOINTS, SOURCE_ID } from "./
 export { createAuthCore, AuthRefusal, bearerOf, discover, scopesOf, profileOf, groupsOf, GROUPS_REFUSED, NOT_IN_GROUP, resourceMetadataUrlOf, TOKEN_MIN } from "./auth.js";
 export { allowedHosts, hostRefusal, hostRefusedLine, HOST_HINT, clientAddress, LOCAL_HOSTS } from "./checks.js";
 export { createLimits, REQUEST_LIMITS, limitKeyOf } from "./limits.js";
-export { isLoopback, connectionLimitsOf, refusedText, GRACE_MS, CONNECTION_LIMITS, SIGNED_IN, takeSignIn } from "./listen.js";
+export { isLoopback, connectionLimitsOf, idleText, refusedText, GRACE_MS, CONNECTION_LIMITS, SIGNED_IN, takeSignIn } from "./listen.js";
 export { stopOnSignals } from "./stop.js";
 export { brandingOfContext, brandingAnswer, pageRedirect, docsLink, EMPTY_ICON_LINK } from "./branding.js";
 export { pageColorsCss } from "./brand-colors.js";

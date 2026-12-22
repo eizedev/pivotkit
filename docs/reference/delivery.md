@@ -182,6 +182,10 @@ browser gets 409 at once, on the GET too, without a button: "This link was alrea
 downloaded the report earlier, look in the downloads of the browser you used. Otherwise ask whoever
 made the report to make it again."
 
+A download that breaks off counts as the one download too, also when the person paused it for more
+than [`http.answerIdleMs`](mcp.md#http), a minute by default. Only the same browser can repeat it,
+until two minutes after the click. Whoever comes back later needs a new link.
+
 The POST must come from the link's own page. Its `Origin` is `http.publicUrl`'s origin: the page is
 served with `Referrer-Policy: same-origin`, so the browser names it. A POST with `Origin: null`
 and `Sec-Fetch-Site: same-origin` is accepted too.
