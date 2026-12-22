@@ -281,6 +281,12 @@ test("XLSX sheet names: control characters go, History is reserved", () => {
     // the cut at 31 characters leaves no apostrophe at the end, nor does a blank keep one at the start
     assert.match(sheetOf(toXlsx(grid, { sheetName: `${"a".repeat(30)}'b` })).workbook, /<sheet name="a{30}"/);
     assert.match(sheetOf(toXlsx(grid, { sheetName: " 'a' " })).workbook, /<sheet name="a"/);
+    // the rules hold for the name that is written: a character that goes hides nothing from them
+    for (const [name, written] of [
+        [`${"a".repeat(29)}'\u{1F600}`, "a".repeat(29)],
+        ["a'\u200E", "a"], ["\u200E'a", "a"], ["\u200E", "Pivot"], ["Hi\u200Estory", "History 1"],
+        ["_x0041_", "_x005F_x0041_"],
+    ]) assert.ok(sheetOf(toXlsx(grid, { sheetName: name })).workbook.includes(`<sheet name="${written}"`), written);
 });
 
 test("XLSX keeps a text that reads like Excel's escape of a character", () => {

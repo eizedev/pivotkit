@@ -56,21 +56,25 @@ export function isDataAsOf(value) {
     return typeof value === "string" && DATA_AS_OF.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().replace(".000Z", "Z") === value;
 }
 
-/**
- * Characters XML 1.0 does not allow are removed; markup characters are escaped. Excel reads `_x0041_`
- * in a text as the character with that number (ST_Xstring in ECMA-376), so the `_` of such a part is
- * written as `_x005F_`: last, as a character removed before it can leave one.
- */
-export function xmlEscape(text) {
+/** A text without what a workbook cannot hold: control characters XML 1.0 does not allow, half a surrogate pair, bidi controls. */
+function storable(text) {
     return String(text)
         .replace(BIDI_CONTROLS, "")
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+}
+
+/**
+ * A text as a workbook's XML holds it: `storable`, markup characters escaped. Excel reads `_x0041_` as
+ * the character with that number (ST_Xstring in ECMA-376), so the `_` of such a part becomes `_x005F_`.
+ */
+export function xmlEscape(text) {
+    return storable(text)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "")
-        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
         .replace(/_(?=x[0-9A-Fa-f]{4}_)/g, "_x005F_");
 }
 
@@ -108,12 +112,10 @@ function argb(hex) {
  * trailing apostrophe, and not "History", which Excel reserves.
  */
 export function sheetName(name) {
-    const clean = String(name ?? "")
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u001F\u007F\\/?*[\]:]/g, " ")
-        .replace(/^[\s']+/, "")
-        .slice(0, 31)
-        .replace(/[\s']+$/, "");
+    // eslint-disable-next-line no-control-regex
+    const spaced = String(name ?? "").replace(/[\u0000-\u001F\u007F\\/?*[\]:]/g, " ");
+    // storable() again after the cut, which can halve a surrogate pair
+    const clean = storable(storable(spaced).replace(/^[\s']+/, "").slice(0, 31)).replace(/[\s']+$/, "");
     if (RESERVED_SHEET_NAMES.has(clean.toLowerCase())) {
         return `${clean} 1`;
     }
