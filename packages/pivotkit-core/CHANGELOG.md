@@ -11,6 +11,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - `viewFileSchemaAt(folder)` in `pivotkit-core/internal` gives the address of the view file's schema in
   another folder. pivotkit-server and pivotkit-cli use it
   ([#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+- `toSeries()` gives `storedName` per series and `storedCategories`: the names a view stores.
+  A number item in them is `1.5` whatever the language. Every other part, such as a date, a blank or
+  `Sum of Units`, is the text shown and follows the language. For a front end of your own, `withShownNames` and `storedName` of
+  `pivotkit-core/chart` turn stored names into shown ones and back, `numberItemText` writes a number item
+  and `listSeparator` gives what stands between items in a list
+  ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
 ### Changed
 
@@ -28,15 +34,6 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
 - `describeView` with a `locale` writes the number of a sort's column, and a list of numbers, as that
   locale does ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
-
-### Added
-
-- `toSeries()` gives `storedName` per series and `storedCategories`: the names a view stores.
-  A number item in them is `1.5` whatever the language. Every other part, such as a date, a blank or
-  `Sum of Units`, is the text shown and follows the language. For a front end of your own, `withShownNames` and `storedName` of
-  `pivotkit-core/chart` turn stored names into shown ones and back, `numberItemText` writes a number item
-  and `listSeparator` gives what stands between items in a list
-  ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
 ## [0.15.1] - 2026-12-14
 

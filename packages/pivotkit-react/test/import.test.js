@@ -10,7 +10,7 @@ import { handle } from "../src/import-worker-read.js";
 import { DATA_STEPS, NO_DATA_STEPS, hostHistory, pushData, redoData, undoData, withoutFuture } from "../src/data-history.js";
 import { IMPORT_TEXTS, de, en, errorText, importLabels, markTexts, noteText } from "../src/import-labels.js";
 import { acceptOf, formatsOf, readImport, sheetsOf } from "../src/import-run.js";
-import { backToOriginal, loadData, moveData, restoreData } from "../src/import-steps.js";
+import { backToOriginal, firstSight, isNews, loadData, loadedTitle, moveData, restoreData } from "../src/import-steps.js";
 import { KEPT_REPORTS, forgetData, hostIdentity, keepData, keptData } from "../src/data-keep.js";
 import { importLimitsOf } from "../src/import-limits.js";
 import { LABELS, resolveLabels } from "../src/labels.js";
@@ -91,7 +91,12 @@ test("the report's data steps: Load data, Back to original data, Undo and Redo t
     assert.equal(loadData(ctx(), loaded), true);
     assert.equal(state.imported.source.id, "t.csv#0123456789abcdef");
     assert.deepEqual(told.at(-1), { cause: "load", source: loaded.source, file: loaded.file, sheet: null, rows: 2, columns: loaded.columns, notes: loaded.notes });
-    assert.deepEqual(said.at(-1), { text: "t.csv loaded: 2 rows, 2 columns", action: "Undo" });
+    // a load has no status note: its bar shows, and comes up for the first time once
+    assert.deepEqual(said, []);
+    assert.equal(firstSight(state.imported), true);
+    assert.equal(firstSight(state.imported), false);
+    assert.equal(loadedTitle(labels, "en-US", { ...state.imported, sheet: "Q3" }), "t.csv loaded, sheet “Q3”: 2 rows, 2 columns");
+    assert.equal(isNews(state.imported), true);
     // the file's own view history, then Back to original data: the host's view comes back without its old steps
     state = { ...state, history: createState(`${state.imported.key}|file`, "start", "file view") };
     backToOriginal(ctx());
@@ -105,6 +110,7 @@ test("the report's data steps: Load data, Back to original data, Undo and Redo t
     // Undo: the file again, with its view; Redo: the original again
     assert.equal(moveData(ctx(), true), "Back to original data");
     assert.equal(state.imported?.source.name, "t.csv");
+    assert.equal(isNews(state.imported), false, "the status note says it: no bar beside it");
     assert.equal(state.history.present, "file view");
     assert.equal(told.at(-1).cause, "undo");
     assert.equal(moveData(ctx(), true), "t.csv loaded");
@@ -414,6 +420,11 @@ test("a host whose onDataLoad throws: a load is refused with its message; a step
     assert.equal(loadData(ctx(() => { throw new Error("Not today"); }), loaded), false);
     assert.equal(state.imported, null);
     assert.deepEqual(said.at(-1), { text: "f.csv was not loaded: Not today", tone: "error" });
+    // a sheet a saved view asked for: the view's note follows, no bar and no words of its own
+    const before = said.length;
+    assert.equal(loadData(ctx(undefined), loaded, { forView: true }), true);
+    assert.equal(isNews(state.imported), false);
+    assert.equal(said.length, before);
     // a promise is not waited for: only false refuses
     assert.equal(loadData(ctx(() => Promise.resolve(false)), loaded), true);
     backToOriginal(ctx(() => { throw new Error("host bug"); }));

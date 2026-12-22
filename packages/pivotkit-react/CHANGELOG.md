@@ -12,6 +12,16 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   The English word, `name`, is gone
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#940](https://github.com/eizedev/pivotkit/issues/940)).
+- After loading a file or pasted data, a bar at the top of the report says what was loaded: the file,
+  the sheet of a workbook, the rows and the columns. It offers **Show fields** and **Undo**, and stays
+  until the report changes or the bar is closed. It replaces the status note, which was gone after six
+  seconds. New texts in `labels.dataImport`: `loadedSheet` (in place of `loaded` for a workbook)
+  and `loadedShowFields`. A test that looks for the note's text (`.pk-toast`) finds it in
+  `[data-testid="load-bar"]`
+  ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
+- The bar after a load and the message that reading a server's rows failed do not fold the zones of a
+  report that has just enough room for them
+  ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
 - Export → HTML report: the chart is dark on a dark screen, like the table next to it, with the dark
   colour of a `colorMap` pair. The file holds the chart twice and is larger by about its size. Paper
   and a print stay light
