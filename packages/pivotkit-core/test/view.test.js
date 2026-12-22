@@ -308,7 +308,9 @@ test("a custom sort order: listed items first in their order, the rest by label,
     const n = normalize({ rows: ["Units"], sort: [{ field: "Units", by: "custom", items: [5, "3", "x", 5] }] }, data);
     assert.deepEqual(n.view.sort, [{ field: "Units", by: "custom", order: "asc", items: [5, 3] }]);
     assert.deepEqual(n.issues.map((i) => i.path), ["sort[0].items"]);
-    assert.deepEqual(validate({ rows: ["Region"], sort: [{ field: "Region", by: "custom" }] }, data).errors.map((e) => e.path), ["sort[0].items"]);
+    // items that are no list drop the sort
+    const none = normalize({ rows: ["Region"], sort: [{ field: "Region", by: "custom", items: "West" }] }, data);
+    assert.deepEqual([none.view.sort, none.issues.map((i) => [i.path, i.code])], [[], [["sort[0].items", "notList"]]]);
 });
 
 test("a switch that is not true or false and a section that is not an object are reported, never dropped silently", () => {

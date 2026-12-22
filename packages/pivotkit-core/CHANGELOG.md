@@ -23,8 +23,18 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   and `listSeparator` gives what stands between items in a list
   ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
+- A `custom` sort without `items` sorts in the field's own order, which `encode` gives month and day
+  names, so `order: "desc"` reverses the calendar and a month the data gets later falls into place.
+  The view version stays 2, but an earlier release takes such a sort for an error (`sortNoItems`): its
+  report shows the months forwards, and its server, MCP tools and CLI refuse the view. Update those
+  first ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)). `describeView` says it with the new word `sortOwn`
+  ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+
 ### Changed
 
+- The issue `sortNoItems` is a warning of `validate`, no error: a `custom` sort without `items` on a field
+  the data gives no order sorts by label. `items` that are no list are reported as `notList`
+  ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 - **Breaking:** a number item in a heading, a filter list, the chart and a list of distinct values has
   the locale's decimal mark, as the values beside it: `1234,5` for `de-DE`, not `1234.5`. It is not
   grouped, so a year or a postcode stays `2024` and `10115`. `toCsv`, `toTsv` and `toJson` write the same

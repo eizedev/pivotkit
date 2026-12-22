@@ -1,9 +1,9 @@
-// The pure parts of drag and drop (dnd-moves.js): which target a dragged field is over, where the arrow
+// The pure parts of drag and drop (dnd-moves.js, dnd-collision.js): which target a dragged field is over, where the arrow
 // keys move it, how a zone makes room, where a drop goes, and what a screen reader hears.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collisionRank } from "../src/dnd-collision.js";
-import { announcementsOf, nextTarget, shiftsOf, targetOf } from "../src/dnd-moves.js";
+import { collisionRank, nextTarget } from "../src/dnd-collision.js";
+import { announcementsOf, shiftsOf, targetOf } from "../src/dnd-moves.js";
 import { LABELS } from "../src/labels.js";
 
 const en = LABELS.en;

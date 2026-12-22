@@ -133,7 +133,7 @@ export const en = {
         filterRelativeUnit: "the unit “{value}” is unknown (hours, days, weeks, months, quarters or years) - this filter is left out",
         filterRelativeCount: "the range needs a whole number from 1 to {max} - this filter is left out",
         filterRelativeAnchor: "the range can count from “today”, “latest” (the latest record), “first” (the first record) or a date, not from “{value}” - this filter is left out",
-        sortNoItems: "the custom order lists no items - the usual order is used",
+        sortNoItems: "the data gives this field no order of its own - it is sorted by name",
         sortedTwice: "the field is sorted twice - only its first sort is used",
         sortColumn: "the column it sorts by cannot be used - the rows are sorted by the whole row",
         badTotals: "the totals cannot be read - the usual totals are shown",

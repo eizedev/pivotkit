@@ -80,6 +80,7 @@ export const en = {
     stateCustomDesc: "custom order, reversed",
     // month or day names in their own calendar order (#1297)
     stateCalendar: "calendar order",
+    stateCalendarDesc: "calendar order, reversed",
     toolbar: "Report toolbar",
     table: "Table",
     chart: "Chart",
@@ -144,6 +145,7 @@ export const en = {
     sortCustom: "Custom order",
     sortCustomDesc: "Custom order, reversed",
     sortCalendar: "Calendar order",
+    sortCalendarDesc: "Calendar order, reversed",
     sortValueDesc: "Largest {value} first",
     sortValueAsc: "Smallest {value} first",
     // a sort by a value in one column (#70): "Average of Temp in Jul"

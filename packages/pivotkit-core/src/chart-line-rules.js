@@ -9,13 +9,13 @@ import { autoChartType } from "./chart-series.js";
 /**
  * Whether a view's categories are points in time in their own order: every row field a date or a
  * grouping of one along the time line (what makes autoChartType draw lines), none sorted by a value
- * or by hand.
+ * or by hand. A custom sort without items is the field's own order (#1410), which is time.
  * @param {{ rows: string[], derived: any[], sort: any[] }} view  a normalized view
  * @param {import("./encode.js").Encoded} encoded
  */
 function timeLine(view, encoded) {
     const key = (name) => String(name).toLowerCase();
-    const ordered = (name) => !view.sort.some((s) => key(s.field) === key(name) && s.by !== "label");
+    const ordered = (name) => !view.sort.some((s) => key(s.field) === key(name) && (s.by === "value" || Boolean(s.items)));
     return view.rows.length > 0 && view.rows.every((name) => autoChartType(/** @type {any} */ ({ ...view, rows: [name] }), encoded) === "line" && ordered(name));
 }
 

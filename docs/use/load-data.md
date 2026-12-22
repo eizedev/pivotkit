@@ -7,7 +7,9 @@ description: Load a CSV, TSV, text, JSON or Excel file into a pivotkit report in
 
 Where the application allows it, the report reads a file of yours. Drop it onto the report, or pick
 it under **Data**, **Load data…**. Cells you copied in Excel or Google Sheets work too: paste them
-into the report. Before the report replaces its data, a preview shows what it read.
+into the report. Before the report replaces its data, a preview shows what it read. To try it with
+your own file, open the [full-screen demo](https://pivotkit.eize.dev/playground/).
+
 The data stays on your computer:
 
 - Your browser reads it, and nothing is uploaded.

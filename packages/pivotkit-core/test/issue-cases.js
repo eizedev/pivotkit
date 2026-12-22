@@ -81,7 +81,7 @@ export const ISSUE_CASES = Object.freeze({
 });
 
 /** The codes only validate() reports (a strict check). */
-export const STRICT_CODES = Object.freeze(["blanksUnspecified", "filterEmpty"]);
+export const STRICT_CODES = Object.freeze(["blanksUnspecified", "filterEmpty", "sortNoItems"]);
 
 /**
  * The issues of the case of `code` against `data`.

@@ -660,14 +660,19 @@ export function exposeSource(result, policy, hidden, descriptions = undefined) {
  */
 export const touchesClosed = (policy, uses) => (uses ?? []).some((f) => levelOf(policy, f) !== "show");
 
+/** Whether a caller sees single values of a field. */
+const seesValues = (policy, field) => ["show", "values"].includes(levelOf(policy, field));
+
 /**
- * Findings about one field's items, by the finding's `field`: an item spelt differently (itemCase)
- * for a "show" or "values" field; an item that is none of the listed values (itemUnknown) for a field
- * whose values describe_source lists completely (listsAll). A finding without `field` is left out.
+ * Findings about one field's items, by the finding's `field`: an item spelt differently (itemCase) for
+ * a "show" or "values" field; an item that is none of the listed values (itemUnknown), and items
+ * without an order of their own (sortNoItems: not every one is a month or day name), for a field whose
+ * values describe_source lists completely (listsAll). A finding without `field` is left out.
  */
 const FIELD_FINDINGS = Object.freeze({
-    itemCase: (policy, field) => ["show", "values"].includes(levelOf(policy, field)),
-    itemUnknown: (policy, field) => listsAll(policy, field)
+    itemCase: seesValues,
+    sortNoItems: listsAll,
+    itemUnknown: listsAll
 });
 
 /**

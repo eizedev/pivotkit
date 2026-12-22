@@ -9,6 +9,11 @@ These pages are for the people who build reports with pivotkit in an application
 programming. You drag fields, pick from menus and read the result. Everything here works the same in
 every application that uses pivotkit. You can follow along in the [live demo](../demo.md).
 
+No such application at hand? Drop a file of your own onto the
+[full-screen demo](https://pivotkit.eize.dev/playground/) ([how to load it](load-data.md)). The file
+stays on your computer. For daily use, a developer
+[puts pivotkit into an application](../embed/index.md).
+
 ## Where to start
 
 1. [Quick start](quick-start.md): your first report in six steps, with a picture of each.

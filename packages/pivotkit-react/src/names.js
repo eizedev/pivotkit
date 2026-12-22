@@ -127,7 +127,7 @@ export function headerSortMark(view, target, own) {
 
 /**
  * A sort in words: "Z to A", "Largest Sum of Revenue first", "Custom order", "Calendar order" (a
- * field's own calendar order, ownSort); with `state`, as the state after "sorted", mid-sentence
+ * field's own calendar order, shownSort); with `state`, as the state after "sorted", mid-sentence
  * ("largest Sum of Revenue first", "custom order").
  * @param {any} view
  * @param {{ by: string, order: string, value?: { field: string | null, agg: string }, column?: any[], calendar?: boolean }} sort
@@ -145,7 +145,7 @@ export function sortText(view, sort, labels, columnText, { state = false } = {})
         return fill(desc ? words[0] : words[1], { value });
     }
     if (sort.calendar) {
-        return state ? labels.stateCalendar : labels.sortCalendar;
+        return state ? (desc ? labels.stateCalendarDesc : labels.stateCalendar) : desc ? labels.sortCalendarDesc : labels.sortCalendar;
     }
     if (sort.by === "custom") {
         return state ? (desc ? labels.stateCustomDesc : labels.stateCustom) : desc ? labels.sortCustomDesc : labels.sortCustom;
