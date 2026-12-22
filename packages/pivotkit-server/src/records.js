@@ -31,6 +31,7 @@
 
 import { OperationError, checkInput, findingText } from "pivotkit-report/operations";
 import { REST_BASE } from "pivotkit-node/rest";
+import { allowIdle } from "./answer-body.js";
 import { identityBasisOf, identityKey } from "./auth.js";
 import { RECORDS_JOB } from "./data.js";
 import { createPlaces } from "./limits.js";
@@ -267,7 +268,7 @@ export function createRecords(context) {
                 context.log.records({ ...line, ms: Date.now() - started, ...(outcome.ok ? { status: 200 } : { ok: false, reason: outcome.reason }) });
             });
             writer = null;
-            return new Response(stream, { status: 200, headers: { ...SAFE_HEADERS, "content-type": "application/json" } });
+            return new Response(allowIdle(stream, bounds.idleMs), { status: 200, headers: { ...SAFE_HEADERS, "content-type": "application/json" } });
         } catch (e) {
             await writer?.stop();
             release();

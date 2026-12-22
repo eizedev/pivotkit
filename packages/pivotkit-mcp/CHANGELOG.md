@@ -20,6 +20,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   [#988](https://github.com/eizedev/pivotkit/issues/988)).
 - Depends on `@modelcontextprotocol/server` 2.5.0 (was 2.4.0), which brings `@opentelemetry/api`. Its
   tracing is off, and pivotkit-mcp does not turn it on. The tools and their results stay the same.
+- **Breaking:** an answer has an idle limit: when its client stops reading it for 60 seconds while
+  bytes wait, the server closes the connection and logs a warning with the request's id. A client that
+  reads very slowly can be cut off too, and a browser download paused for over a minute breaks off. A
+  [one-time link](https://pivotkit.eize.dev/reference/delivery/#once) then counts as used. The time the
+  server needs for an answer does not count. `http.answerIdleMs` sets another time, `0` none
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
 
 ## [0.12.0] - 2026-12-19
 

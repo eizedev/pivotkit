@@ -79,6 +79,7 @@ Delivery:
 HTTP: 127.0.0.1:3333
   connections per address: at most 32 (the default; clients reach the server
       directly)
+  a client that stops reading its answer: cut off after 60 s (the default)
 
 Auth: token
   token bot from $BOT_TOKEN: scopes sales:read typo:scope, profile analyst
