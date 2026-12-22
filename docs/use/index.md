@@ -9,9 +9,10 @@ These pages are for the people who build reports with pivotkit in an application
 programming. You drag fields, pick from menus and read the result. Everything here works the same in
 every application that uses pivotkit. You can follow along in the [live demo](../demo.md).
 
-No such application at hand? The live demo also [loads a file of your own](load-data.md), and the
-file stays on your computer. For daily use, a developer adds pivotkit to a
-[React app](../getting-started/react.md) or to [any web page](../getting-started/web-component.md).
+No such application at hand? Drop a file of your own onto the
+[full-screen demo](https://pivotkit.eize.dev/playground/) ([how to load it](load-data.md)). The file
+stays on your computer. For daily use, a developer
+[puts pivotkit into an application](../embed/index.md).
 
 ## Where to start
 

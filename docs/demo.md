@@ -33,8 +33,9 @@ Pick the way that fits. The first one needs nothing but a browser.
 
 5. **The services in a container.** One `docker run` starts the REST service and the MCP server with
    example data, and a Compose file does the same: [server in 5 minutes](getting-started/server-in-5-minutes.md).
-   Its [viewer page](reference/records.md#records-viewer) for shared live reports is off by default.
-   The playground is not in the container.
+   In a browser it shows a start page and this documentation, not the playground. Its
+   [viewer page](reference/records.md#records-viewer) for live reports needs a sign-in provider and is
+   off by default.
 
 ## The live demo { #live-demo }
 
