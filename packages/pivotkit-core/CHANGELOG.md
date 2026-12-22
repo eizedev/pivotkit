@@ -6,6 +6,14 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the note `SEPARATOR` of a loaded file has only the character in its `params`, as
+  `separator`. The English word for it, `name`, is gone: a front end in another language could not use
+  it. The note's `message` says the same as before ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#940](https://github.com/eizedev/pivotkit/issues/940),
+  [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+
 ## [0.15.1] - 2026-12-14
 
 ### Added
@@ -35,7 +43,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   two-letter days: "Mo" and "Fr" count, the country codes "MO" and "FR" do not.
   Every item must be a name of one language, and at least 3 different months or days must occur. A
   sort entry of the view wins: `by: "label"` keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 - npm keyword `data-analysis` in place of `self-service-bi`, as the repository's topics:
   pivotkit is no BI suite ([#840](https://github.com/eizedev/pivotkit/issues/840)).
 
@@ -49,11 +57,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   above the header is still skipped, except above a long header whose rows below are less than
   half as long and drop their empty cells.
   This holds for CSV and text files, workbooks, and reader plugins that use `createTable`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#898](https://github.com/eizedev/pivotkit/issues/898)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118), [#898](https://github.com/eizedev/pivotkit/issues/898)).
 - **Breaking:** the JSON import reads an empty object `{}` as a blank cell, not as the text `{}`. A key with a dot
   (`"a.b"`) and a nested key (`{"a":{"b":…}}`) that give the same column name now come with the new
   note `JSON_KEYS_MERGED`; where a row has both, the later value is kept unless it is blank
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-14), [#899](https://github.com/eizedev/pivotkit/issues/899)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118), [#899](https://github.com/eizedev/pivotkit/issues/899)).
 - With reduced motion (`--pk-duration: 0ms`), `decorateOption` also sets `animationDurationUpdate: 0`
   and `stateAnimation: { duration: 0 }`, so a chart that changes after its first draw no longer
   animates (for example a donut drawn anew), and a mark under the pointer changes at once ([#891](https://github.com/eizedev/pivotkit/issues/891)).
@@ -75,7 +83,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   and `adjacent`, and `anchoredRanges` is a table instead of `null`. Hosts that pass their own
   `relative` or `ranges` write the preposition into each range, and words in another language give
   `current`, `adjacent` and `anchoredRanges` too, or one whole unit reads "today" in English
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-12), [#925](https://github.com/eizedev/pivotkit/issues/925)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/bf53d3d1109513c224a00dffcbf3e19c2c6607fc/docs/getting-started/upgrading.md?plain=1#L127), [#925](https://github.com/eizedev/pivotkit/issues/925)).
 - `chartThemeFrom` is a file of its own (`chart-theme.js`), so a report's first load in
   pivotkit-element does without it. The export is the same ([#928](https://github.com/eizedev/pivotkit/issues/928)).
 - pivotkit-server checks the contrast of the operator's colours with pivotkit-core's WCAG contrast
@@ -309,10 +317,10 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - `view.fieldLabels`: names of the report's own for fields, by the field's name. `normalize` checks
   them, `toGrid()` and `toSeries()` show them, and `withFieldLabels(labels, fieldLabels)` puts them
   over a host's display names. Only a view with a name has the key; pivotkit 0.8 reads such a view
-  with an `unknownKey` error ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-8-2), [#158](https://github.com/eizedev/pivotkit/issues/158)).
+  with an `unknownKey` error ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L138), [#158](https://github.com/eizedev/pivotkit/issues/158)).
 - `display: "both"`: the table and the chart side by side. `describeView` says "as a table and a
   chart". pivotkit 0.8 reads such a view with an `unknownSetting` error and shows the table
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-8-2), [#51](https://github.com/eizedev/pivotkit/issues/51)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L138), [#51](https://github.com/eizedev/pivotkit/issues/51)).
 - `computePivot`'s option `strict`: a view with an error issue throws `INVALID_VIEW`, with the issues
   in `error.details.issues`, instead of giving numbers
   ([check the issues](https://pivotkit.eize.dev/getting-started/engine/#check-issues), [#563](https://github.com/eizedev/pivotkit/issues/563)).
@@ -350,7 +358,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 ### Changed
 
 - **Breaking:** needs Node 24 or later. Node 22 is no longer supported
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#node-24), [#519](https://github.com/eizedev/pivotkit/issues/519)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L176), [#519](https://github.com/eizedev/pivotkit/issues/519)).
 
 ### Fixed
 

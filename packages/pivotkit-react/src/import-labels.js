@@ -80,6 +80,8 @@ export const en = {
     // the preview of a sheet a saved view needs: which view and sheet; another sheet loaded there does not open the view
     sheetForView: "Opening “{name}” needs the sheet “{sheet}”.",
     sheetOther: "“{name}” was not opened: it was made for the sheet “{sheet}”.",
+    // the separators of a delimited file, as {name} of the note SEPARATOR; `other`: one without a name
+    separatorNames: { ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars", other: "“{separator}”" },
     notes: {
         ENCODING: "Read as {encoding}.",
         SEPARATOR: "Values separated by {name}.",
@@ -167,6 +169,7 @@ export const de = {
     sheetRefused: "„{name}“ wurde nicht geöffnet: das Blatt „{sheet}“ wurde nicht geladen.",
     sheetForView: "Zum Öffnen von „{name}“ wird das Blatt „{sheet}“ gebraucht.",
     sheetOther: "„{name}“ wurde nicht geöffnet: es wurde für das Blatt „{sheet}“ gemacht.",
+    separatorNames: { ",": "Kommas", ";": "Semikolons", "\t": "Tabs", "|": "senkrechte Striche", other: "„{separator}“" },
     notes: {
         ENCODING: "Gelesen als {encoding}.",
         SEPARATOR: "Werte getrennt durch {name}.",
@@ -281,11 +284,15 @@ export function noteText(note, texts, where) {
         code = "SHEETS";
     }
     const form = Object.hasOwn(texts.notes, code) ? /** @type {any} */ (texts.notes)[code] : null;
-    if (!form) {
+    // a plugin's note may name no separator: its own message
+    if (!form || (code === "SEPARATOR" && !p.separator)) {
         return String(note.message ?? code);
     }
     const values = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "number" ? v.toLocaleString(where.locale) : String(v ?? "")]));
-    if (code === "DATE_ORDER") {
+    if (code === "SEPARATOR") {
+        const names = /** @type {Record<string, string>} */ (texts.separatorNames);
+        values.name = fill(names[Object.hasOwn(names, values.separator) ? values.separator : "other"], values);
+    } else if (code === "DATE_ORDER") {
         values.order = Object.hasOwn(texts.dateOrders, String(p.order)) ? /** @type {any} */ (texts.dateOrders)[String(p.order)] : values.order;
     } else if (code === "VALUES_NOT_CONVERTED") {
         values.type = Object.hasOwn(texts.types, String(p.type)) ? /** @type {any} */ (texts.types)[String(p.type)] : values.type;

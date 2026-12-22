@@ -135,6 +135,24 @@ test("every note code of the readers has a text in English and German; German ha
     assert.deepEqual(Object.keys(IMPORT_TEXTS), Object.keys(LABELS));
 });
 
+test("the note of a file's separator names it in the report's language (#940); another one stands in quotes, a host's own text keeps {name}", () => {
+    const say = (separator, texts, lang, locale) => noteText({ code: "SEPARATOR", params: { separator } }, texts, { lang, locale });
+    const names = [
+        [",", "commas", "Kommas"],
+        [";", "semicolons", "Semikolons"],
+        ["\t", "tabs", "Tabs"],
+        ["|", "vertical bars", "senkrechte Striche"],
+        [":", "“:”", "„:“"]
+    ];
+    for (const [separator, enName, deName] of names) {
+        assert.equal(say(separator, en, "en", "en-US"), `Values separated by ${enName}.`);
+        assert.equal(say(separator, de, "de", "de-DE"), `Werte getrennt durch ${deName}.`);
+    }
+    assert.equal(say(";", { ...de, notes: { ...de.notes, SEPARATOR: "Trennzeichen: {name}" } }, "de", "de-DE"), "Trennzeichen: Semikolons");
+    // a plugin's note without the character: its own message
+    assert.equal(noteText({ code: "SEPARATOR", params: {}, message: "Split by a rule." }, de, { lang: "de", locale: "de-DE" }), "Split by a rule.");
+});
+
 test("a note in the report's language: counts in their plural form and the locale's digits, the variants of a code, a plugin's own code in its words", () => {
     const where = { lang: "en", locale: "en-US" };
     assert.equal(noteText({ code: "ROWS_EMPTY", params: { count: 1 } }, en, where), "1 empty row was left out.");
