@@ -271,14 +271,18 @@ export function ServerMessage(props) {
 }
 
 /**
- * Above the report: it shows rows from `shownAt`, and reading them again failed.
- * @param {StateProps} props
+ * Above the report, once reading its rows again failed: it still shows the ones read before.
+ * @param {{ live: import("./use-server-rows.js").LiveRows, labels: any, locale: string }} props
  */
-export function ServerBanner(props) {
-    const look = LOOK[props.failure.state] ?? LOOK.unreachable;
+export function ServerBanner({ live, labels, locale }) {
+    const { failure } = live;
+    if (!failure) {
+        return null;
+    }
+    const look = LOOK[failure.state] ?? LOOK.unreachable;
     return (
-        <div className={`pk-server-banner pk-server-banner-${look.tone}`} role="alert" data-testid="server-banner" data-state={props.failure.state}>
-            <StateBody {...props} compact />
+        <div className={`pk-server-banner pk-server-banner-${look.tone}`} role="alert" data-testid="server-banner" data-state={failure.state}>
+            <StateBody failure={failure} labels={labels} locale={locale} onRetry={live.retry} shownAt={live.loadedAt} compact />
         </div>
     );
 }

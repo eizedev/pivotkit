@@ -1,5 +1,5 @@
 // Loading files in the browser tests: a file as the page gets it, a drop of files onto the report,
-// the Data menu and its file chooser, the field list's names. Shared by the specs that load data.
+// a paste on it, the Data menu and its file chooser, the field list's names. Shared by the specs that load data.
 import { expect, twoFrames } from "./fixtures.js";
 
 /** A file for the page: its name, type and content (text, or bytes as base64). */
@@ -28,6 +28,24 @@ export async function dropFiles(page, target, files, { drop = true, expectOverla
     }
     await target.dispatchEvent(drop ? "drop" : "dragleave", { dataTransfer: dt, ...at });
     await expect(page.getByTestId("drop-overlay")).toHaveCount(0);
+}
+
+/** Pastes on an element as a browser does on Ctrl+V: a paste event holding the clipboard's flavours. */
+export async function pasteOn(target, text, html = "") {
+    await target.evaluate((el, [t, h]) => {
+        const clipboard = new DataTransfer();
+        clipboard.setData("text/plain", t);
+        if (h) {
+            clipboard.setData("text/html", h);
+        }
+        const event = new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true, composed: true });
+        // an engine whose ClipboardEvent constructor leaves clipboardData out, or (Firefox) hands the
+        // page an empty copy of it, gets it set
+        if (event.clipboardData?.getData("text/plain") !== t) {
+            Object.defineProperty(event, "clipboardData", { value: clipboard });
+        }
+        el.dispatchEvent(event);
+    }, [text, html]);
 }
 
 /** The paste key as the report writes it on this platform: ⌘V on a Mac, else `ctrl` ("Ctrl+V", German "Strg+V"). */

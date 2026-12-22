@@ -12,6 +12,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   The English word, `name`, is gone
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#940](https://github.com/eizedev/pivotkit/issues/940)).
+- With `allow-import`, a bar at the top of the report says what was loaded, with **Show fields** and
+  **Undo**, in place of the short status note. See pivotkit-react's changelog
+  ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
 - Export → HTML report: the chart is dark on a dark screen, like the table next to it. Paper and a
   print stay light, with the details as large as the table
   ([#988](https://github.com/eizedev/pivotkit/issues/988),

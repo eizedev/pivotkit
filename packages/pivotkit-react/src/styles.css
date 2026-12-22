@@ -1184,7 +1184,7 @@
     box-shadow: 0 0 0 var(--pk-glow-width) var(--pk-accent-soft);
 }
 
-.pk-zone.pk-flash {
+.pk-flash {
     animation: pk-flash calc(var(--pk-duration) * 3.3) var(--pk-ease);
 }
 

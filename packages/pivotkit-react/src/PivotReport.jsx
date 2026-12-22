@@ -303,14 +303,18 @@ function FailedState({ failed, labels, locale }) {
 }
 
 /**
- * Above a report with a server that shows rows: why reading them again failed (#621, variant B).
- * @param {{ live?: import("./use-server-rows.js").LiveRows | null, labels: any, locale: string }} props
+ * At the top of the report: with a server that shows rows, why reading them again failed (#621, variant
+ * B); after loading data, what was loaded (load-bar.jsx, with the import UI).
+ * @param {{ live?: import("./use-server-rows.js").LiveRows | null, labels: any, locale: string, api: any }} props
+ *   api: what the import UI works on, with its module (`mod`) once it is loaded
  */
-function LiveBanner({ live, labels, locale }) {
-    if (!live?.failure || !live.mod) {
-        return null;
-    }
-    return <live.mod.ServerBanner failure={live.failure} labels={labels} locale={locale} onRetry={live.retry} shownAt={live.loadedAt} />;
+function TopBars({ live, labels, locale, api }) {
+    return (
+        <>
+            {live?.mod ? <live.mod.ServerBanner live={live} labels={labels} locale={locale} /> : null}
+            {api.mod ? <api.mod.LoadBar api={api} /> : null}
+        </>
+    );
 }
 
 /**
@@ -335,7 +339,7 @@ function Report(props) {
     const formPrefix = useFormPrefix();
     const { size, short, big, holdFold } = useReportSize({ root, main: mainRef, grow: host.grow, layer });
     const drawer = useDrawer(size, panelRef);
-    const { toasts, said, push, dismiss, pause } = useToasts();
+    const { toasts, said, say, push, dismiss, pause } = useToasts();
     /** A status note: `extra` holds its action (a button) and its tone. */
     const announce = useCallback((/** @type {string} */ text, /** @type {{ action?: { label: string, run: () => void }, tone?: "error" }} */ extra = {}) => push({ text, ...extra }), [push]);
     const data = useShownData(props, host);
@@ -364,7 +368,7 @@ function Report(props) {
     const placing = usePlacing({ view, encoded, labels, limits, locale, commit, fields, info: host.info, drawer, root, noteDrag: activity.noteDrag });
     const chart = useChartState({ view, labels, commit, announce });
     const exporting = useExport({ fileName, result: pivot.computed, encoded, exportData, locale, labels, limits, root, chartRef: chart.chartRef, announce, onExport, title: saved.name, source: data.sourceName, loadECharts, colorMap: host.colorMap });
-    const api = useImportApi(imp, { imported, setImported: data.setImported, steps: data.steps, setSteps: data.setSteps, history, encoded, hostEncoded: data.source.encoded, hostSource: props.source, sourceName: data.sourceName, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, dismiss, undo: steps.undoLatest, box: () => root.current?.getBoundingClientRect() });
+    const api = useImportApi(imp, { ...data, history, hostEncoded: data.source.encoded, hostSource: props.source, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, say, dismiss, big, drawer, dismissed, undo: steps.undoLatest, root });
     useKeepData(data, {
         snapshot: history.snapshot,
         restore: (kept) => {
@@ -402,7 +406,7 @@ function Report(props) {
             // a file dropped on the report, data pasted on it
             {...imp.rootEvents}
         >
-            <LiveBanner live={props.live} labels={labels} locale={locale} />
+            <TopBars live={props.live} labels={labels} locale={locale} api={api} />
             <LayerContext.Provider value={layerValue}>
               <LimitsContext.Provider value={limits}>
               <FormNameContext.Provider value={formPrefix}>

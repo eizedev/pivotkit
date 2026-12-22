@@ -65,11 +65,11 @@ test("a CSV dropped onto the report: the overlay, the preview with types and not
     await expect(notes.locator("li[data-code='VALUES_NOT_CONVERTED']")).toHaveCount(0);
     await dialog.getByTestId("import-apply").click();
     await expect(dialog).toHaveCount(0);
-    // the file's columns, the source line under the result, the dot on Data, a note with Undo
+    // the file's columns, the source line under the result, the dot on Data, the bar at the top
     await expect.poll(() => fieldNames(page)).toEqual(["Id", "Team", "Opened", "Hours", "Zip"]);
     await expect(page.getByTestId("source-line")).toHaveText("tickets.csv, only in this browser");
     await expect(page.getByTestId("data-loaded")).toHaveCount(1);
-    await expect(page.locator(".pk-toast").first()).toContainText("tickets.csv loaded: 4 rows, 5 columns");
+    await expect(page.getByTestId("load-bar")).toContainText("tickets.csv loaded: 4 rows, 5 columns");
     await expect(page.getByTestId("pg-last-load")).toHaveText("onDataLoad: load, tickets.csv, 4 rows, 5 columns");
     // the Id is text now: a report on it counts teams per Id
     await drag(page, page.locator('.pk-field[data-field="Team"]'), page.locator('[data-zone="rows"]'));

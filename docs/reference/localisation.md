@@ -124,6 +124,8 @@ The texts of [loading data](../use/load-data.md) are `labels.dataImport`. They c
   for pasted data than for a file
 - the paste key in `{keys}` of `dropHint` and `pasteHint`, which the Data menu also shows next to
   **Paste data…**: `ctrlKey` and V, on a Mac ⌘V.
+- the bar after a load: `loaded` or, for a sheet of a workbook, `loadedSheet` (with `{sheet}`), and
+  the button `loadedShowFields`
 - the readers' notes per note code, in `labels.dataImport.notes`
 - the separators of a delimited file, in `separatorNames` by character, and `other` for one without a
   name, with the character in `{separator}`. The note `SEPARATOR` gets the name as `{name}`.
