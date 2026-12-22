@@ -100,3 +100,34 @@ test("a long table printed to PDF: several pages, the header row on each, every 
     expect(items).toEqual(rows.map((_, i) => i + 1));
     expect(squeeze(pdf.pages.at(-1).text)).toContain("GrandTotal");
 });
+
+test("combined table and chart printed to PDF stays light even in system dark mode with dark attribute (#988)", async ({ page }) => {
+    const template = DEFAULT_TEMPLATE.replace("<html ", '<html data-pk-theme="dark" ');
+    const both = { rows: ["Region"], cols: ["Product"], values: [{ field: "Units", agg: "sum" }], chart: { type: "bar" }, display: "both" };
+    const report = await render(both, ROWS, { format: "html", echarts, template, now: NOW });
+    const { pdf } = await printed(page, report.text, "dark");
+    expect(holds(pdf.pages[0].fills, LIGHT_TOKENS["--pk-text"])).toBe(true);
+    expect(holds(pdf.pages[0].fills, DARK_TOKENS["--pk-surface"])).toBe(false);
+    expect(holds(pdf.pages[0].fills, DARK_TOKENS["--pk-chart-1"])).toBe(false);
+});
+
+test("the details are printed as large as the table, not larger (#1492)", async ({ page }) => {
+    const report = await render(TABLE, ROWS, { format: "html", now: NOW });
+    await page.setContent(report.text);
+    const sizes = () => page.evaluate(() => [".pk-report-details", ".pk-table"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
+    await page.emulateMedia({ media: "print" });
+    const [details, table] = await sizes();
+    // 10 pt
+    expect(table).toBeCloseTo(40 / 3, 1);
+    expect(details).toBe(table);
+    await page.emulateMedia({ media: "screen" });
+    expect(await sizes()).toEqual([14, 14]);
+    // more than 16 columns: both at the smaller size, 7 pt
+    const months = Array.from({ length: 20 }, (_, i) => ({ Region: "North", Month: `M${String(i).padStart(2, "0")}`, Units: i }));
+    const wide = await render({ rows: ["Region"], cols: ["Month"], values: [{ field: "Units", agg: "sum" }] }, months, { format: "html", now: NOW });
+    await page.setContent(wide.text);
+    await page.emulateMedia({ media: "print" });
+    const [smallDetails, smallTable] = await sizes();
+    expect(smallTable).toBeCloseTo(28 / 3, 1);
+    expect(smallDetails).toBe(smallTable);
+});

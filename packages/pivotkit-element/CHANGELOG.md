@@ -12,6 +12,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   The English word, `name`, is gone
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#940](https://github.com/eizedev/pivotkit/issues/940)).
+- Export → HTML report: the chart is dark on a dark screen, like the table next to it. Paper and a
+  print stay light, with the details as large as the table
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra,
+  [#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 
 ### Fixed
 

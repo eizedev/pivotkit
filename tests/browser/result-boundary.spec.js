@@ -224,15 +224,17 @@ for (const indicator of [true, false]) {
     test(`a new load after a failed result shows the ${indicator ? "host's indicator" : "skeleton"} and its status, then tries the result again`, async ({ page }) => {
         await mountHost(page, { indicator });
         const own = page.locator("#own");
+        const skeleton = own.getByTestId("skeleton");
         await expect(own.locator(".pk-table")).toBeVisible();
         await breakTable(page, true);
-        // a wait unmounts the table; after it the table mounts again and throws
+        // a wait unmounts the table; after it the table mounts again and throws. Once the wait shows: on a
+        // slow machine React may take both changes in one render, and the table would stay
         await page.evaluate(() => window.__set({ loading: true }));
+        await expect(skeleton).toBeVisible();
         await page.evaluate(() => window.__set({ loading: false }));
         await expect(own.getByTestId("result-failed")).toBeVisible();
         // the host loads again: the wait shows, not the note
         await page.evaluate(() => window.__set({ loading: true }));
-        const skeleton = own.getByTestId("skeleton");
         await expect(skeleton).toBeVisible();
         await expect(own.getByTestId("result-failed")).toHaveCount(0);
         await expect(own.getByRole("status").filter({ hasText: textOf("loadingReport") })).toHaveCount(1);
@@ -243,6 +245,7 @@ for (const indicator of [true, false]) {
         // ... and one that renders now shows the table
         await breakTable(page, false);
         await page.evaluate(() => window.__set({ loading: true }));
+        await expect(skeleton).toBeVisible();
         await page.evaluate(() => window.__set({ loading: false }));
         await expect(own.locator(".pk-table")).toBeVisible();
         await expect(own.getByTestId("result-failed")).toHaveCount(0);
