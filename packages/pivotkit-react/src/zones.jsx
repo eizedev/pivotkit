@@ -437,8 +437,8 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
         commit(removeAt(view, zone, index), { step: "removed", field: text, removed: true });
     };
     // after a removal: the chip now at that place, the one before it, or the zone
-    // (a layout effect: it runs with its own render. A passive one of the render before may still wait
-    // at the click, and would focus the chip that goes)
+    // (a layout effect: a passive one of the previous render may still be pending at the click, and
+    // would focus the chip being removed)
     useIsoLayoutEffect(() => {
         const at = focusAfter.current;
         if (!at || !root.current) {
