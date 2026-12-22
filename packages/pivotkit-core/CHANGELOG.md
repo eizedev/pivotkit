@@ -6,6 +6,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- `viewFileSchemaAt(folder)` in `pivotkit-core/internal` gives the address of the view file's schema in
+  another folder. pivotkit-server and pivotkit-cli use it
+  ([#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
 ### Changed
 
 - **Breaking:** the note `SEPARATOR` of a loaded file has only the character in its `params`, as

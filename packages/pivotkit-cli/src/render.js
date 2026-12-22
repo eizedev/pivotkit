@@ -194,7 +194,7 @@ async function saveView(view, data, values, ctx, known) {
     const read = viewFileOf(view.view);
     const viewUsed = normalized(/** @type {any} */ (read.view ?? {}), encoded, outsideLimits(ctx.limits));
     const name = values.title ?? (read.name || "");
-    const file = await viewFileFor(viewUsed, data, encoded, { name, ...(read.description ? { description: read.description } : {}), version: versions()["pivotkit-cli"] });
+    const file = await viewFileFor(viewUsed, data, encoded, { name, ...(read.description ? { description: read.description } : {}), version: versions()["pivotkit-cli"], schemaFolder: values["schema-url"] });
     const bytes = new TextEncoder().encode(viewFileText(file));
     try {
         await writeSafe(values["save-view"], bytes, { cwd: ctx.io.cwd, allow: ctx.allow });

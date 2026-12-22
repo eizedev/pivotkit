@@ -384,6 +384,18 @@ test("viewer: the operator's colours are a file of the page, brand.css; the supp
     }
 });
 
+test("viewer: the report's page names the operator's schema address for the view files it saves, and none without branding.schemaUrl", async () => {
+    for (const [branding, schema] of [[{ schemaUrl: "http://reports.intranet/schema/" }, "http://reports.intranet/schema/view-file-2.json"], [{ name: "Team" }, undefined]]) {
+        const viewer = await viewerServer({ top: { branding } });
+        try {
+            assert.equal((await signedIn(viewer, "/live/sales", "alice")).data.schema, schema);
+            assert.equal(dataOf(await (await fetch(`${viewer.server.url}/live/sales`)).text()).schema, undefined, "no report before the sign-in");
+        } finally {
+            await viewer.server.close();
+        }
+    }
+});
+
 test("viewer: the report's help links follow branding.docsUrl: the operator's base, none for null, pivotkit's site by default; refused pages too", async () => {
     const cases = [
         { docsUrl: undefined, docs: undefined },
