@@ -7,6 +7,8 @@
  * - `branding.name`: 1 to 60 characters, no control or direction characters.
  * - `branding.docsUrl`: an http:// or https:// address without query or fragment, the base the
  *   documentation's paths are added to; `null` for no documentation links.
+ * - `branding.schemaUrl`: the folder that holds the view file's schema (an address under docsUrl's
+ *   rules), written into `$schema` of the view files the server makes.
  * - `branding.icon`: a PNG file of at most 64 KiB, relative to the configuration file. It is read at
  *   start (branding.js iconOf), so a missing file stops the start.
  * - `branding.colors.light` and `.dark`: an `accent` and an `accentText`, both `#rrggbb`
@@ -23,6 +25,7 @@
  */
 
 import { createRequire } from "node:module";
+import { viewFileSchemaAt } from "pivotkit-core/internal";
 import { ConfigError } from "./shared.js";
 
 export const NAME = "branding";
@@ -115,32 +118,46 @@ function otherCauses(value, causes) {
 
 /**
  * What is wrong with an address a browser or a client is sent to: absolute, http:// or https://,
- * no user name or password; `base` also without query and fragment (paths are added to it). The one
+ * no user name or password; with `base` also without query and fragment (paths are added to it), in
+ * its words for what the key takes. The one
  * problem names every cause it finds, so an operator sees what to change. Of the address it repeats
  * only a named scheme: the address may hold a user name and password.
  * @param {unknown} value
- * @param {{ base?: boolean }} [how]
+ * @param {{ base?: string }} [how]
  */
-function addressProblems(value, { base = false } = {}) {
-    const words = base ? "an http:// or https:// address without query or fragment, or null for no documentation links" : "an absolute http:// or https:// address";
+function addressProblems(value, { base } = {}) {
+    const words = base ?? "an absolute http:// or https:// address";
     if (typeof value !== "string") {
         return [`must be ${words}`];
     }
     const causes = NOT_IN_ADDRESS.filter(([chars]) => chars.test(value)).map(([, what]) => `has ${what}`);
     const web = /^https?:/i.test(value);
     if (web) {
-        webCauses(value, base, causes);
+        webCauses(value, base !== undefined, causes);
     } else {
         otherCauses(value, causes);
     }
     return web && !causes.length ? [] : [[`must be ${words}`, ...causes.map((cause) => `it ${cause}`)].join("; ")];
 }
 
+/** What branding.docsUrl and branding.schemaUrl take, as a refusal says it. */
+const DOCS_BASE = "an http:// or https:// address without query or fragment, or null for no documentation links";
+const SCHEMA_BASE = "the http:// or https:// address of the folder with the schema files, without query or fragment";
+
 /**
  * What is wrong with a value of branding.docsUrl (none for null).
  * @param {unknown} value
  */
-export const docsUrlProblems = (value) => (value === null ? [] : addressProblems(value, { base: true }));
+export const docsUrlProblems = (value) => (value === null ? [] : addressProblems(value, { base: DOCS_BASE }));
+
+/**
+ * What is wrong with a value of branding.schemaUrl.
+ * @param {unknown} value
+ */
+function schemaUrlProblems(value) {
+    const problems = addressProblems(value, { base: SCHEMA_BASE });
+    return problems.length || viewFileSchemaAt(/** @type {string} */ (value)) ? problems : [`must be ${SCHEMA_BASE}; it names a file: leave out its name`];
+}
 
 export const KEYS = Object.freeze({
     top: {
@@ -148,6 +165,7 @@ export const KEYS = Object.freeze({
             object: {
                 name: { custom: nameProblems },
                 docsUrl: { custom: docsUrlProblems },
+                schemaUrl: { custom: schemaUrlProblems },
                 icon: "string",
                 colors: { object: { light: SCHEME_COLORS, dark: SCHEME_COLORS } },
                 support: { object: { name: { custom: nameProblems }, url: { custom: (/** @type {unknown} */ v) => addressProblems(v) } } }
@@ -174,13 +192,20 @@ export function docsOf(options) {
     if (given === null) {
         return null;
     }
-    if (typeof given !== "string" || addressProblems(given, { base: true }).length) {
+    if (typeof given !== "string" || docsUrlProblems(given).length) {
         return DOCS_SITE;
     }
     // the parser's form: what a header or a link carries is the address as the URL standard writes it
     const href = new URL(given).href;
     return href.endsWith("/") ? href : `${href}/`;
 }
+
+/**
+ * The `$schema` of the view files the server writes: the file in the operator's folder
+ * (`branding.schemaUrl`), or null when it is not set and pivotkit's own address stays.
+ * @param {{ branding?: { schemaUrl?: string } }} options
+ */
+export const schemaOf = (options) => (options.branding?.schemaUrl === undefined ? null : viewFileSchemaAt(options.branding.schemaUrl));
 
 /**
  * A documentation link: the base and a path of pivotkit's site ("reference/rest/#errors"), or null

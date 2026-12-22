@@ -32,7 +32,7 @@ export async function suggestCommand(positionals, values, ctx) {
     // the draft's findings explained against the data, as render explains a view's
     const findings = [...data.notes, ...made.findings, ...explained([...errors, ...warnings].map(findingOf), made.read.view, data)];
     const failed = findings.some((f) => f.severity === "error" || (values.strict && f.severity === "warning"));
-    const file = await viewFileFor(normalized(built.view, built.encoded, outsideLimits(ctx.limits)), data, built.encoded, { name: made.name, description: made.description, version: versions()["pivotkit-cli"] });
+    const file = await viewFileFor(normalized(built.view, built.encoded, outsideLimits(ctx.limits)), data, built.encoded, { name: made.name, description: made.description, version: versions()["pivotkit-cli"], schemaFolder: values["schema-url"] });
     const text = viewFileText(file);
     const sheets = data.sheets ? await data.sheets() : null;
     /** @type {any} */

@@ -323,7 +323,8 @@ add it to `http.allowHosts`.
 
 The help and error links follow `branding.docsUrl`, not `/docs/`. To send them to the pages in the
 image, set `branding.docsUrl` to your server's address followed by `/docs/`, such as
-`https://reports.example.com/docs/` ([documentation links](branding.md#docs)). Behind a reverse
+`https://reports.example.com/docs/` ([documentation links](branding.md#docs)). `/docs/schema/` holds
+the [schema of view files](branding.md#schema) for editors in your network. Behind a reverse
 proxy, forward `/docs/` with the other paths ([the list](rest.md#running)).
 
 ## Behind a proxy, with OAuth { #oauth }
