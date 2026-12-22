@@ -104,6 +104,16 @@ function judge(page) {
     });
 }
 
+/** Whether a step of Show me draws no origin's ring by design: see walk. */
+const ringless = (/** @type {Element} */ marked) => {
+    if (marked.closest("[data-pk-guide-origin]")) return true;
+    const menu = marked.closest(".pk-popover");
+    const origin = /** @type {Document | ShadowRoot} */ (marked.getRootNode()).querySelector("[data-pk-guide-origin]");
+    if (!menu || !origin || menu.querySelector('[data-testid="menu-head"], [data-testid="level-title"]')) return false;
+    const [m, o] = [menu.getBoundingClientRect(), origin.getBoundingClientRect()];
+    return menu.classList.contains("pk-sheet") || (m.left < o.right && o.left < m.right && m.top < o.bottom && o.top < m.bottom);
+};
+
 /** Whether the origin's ring lies over the origin (or `selector`'s words, a sheet's head), to the pixel. */
 const onOrigin = (page, selector = "[data-pk-guide-origin]") =>
     page.evaluate((sel) => {
@@ -130,6 +140,7 @@ async function walk(page, id, theme = "light") {
     const texts = [];
     let total = null;
     let changed = false;
+    let origin = false;
     for (let n = 1; n <= 12; n++) {
         const card = page.getByTestId("help-card");
         await expect(card, `${id}: step ${n}`).toBeVisible();
@@ -147,6 +158,11 @@ async function walk(page, id, theme = "light") {
             return { style: s.outlineStyle, colour: s.outlineColor, aroundMarked: Boolean(el.closest("[data-pk-guide-origin]")) };
         });
         if (originRing) expect({ ...originRing, colour: rgbOf(originRing.colour) }, `${id}: step ${n}: the origin's ring`).toEqual({ style: "dashed", colour: ORIGIN[theme], aroundMarked: false });
+        // from the step after one that names an origin, every step draws its ring (#1452), but for one
+        // that marks the origin or a control in it, and in a menu that covers the origin and has no head
+        // to carry the ring (an Export sheet on a phone)
+        if (origin && !(await marked.evaluate(ringless))) await expect(page.getByTestId("help-origin"), `${id}: step ${n}: the origin's ring`).toHaveCount(1);
+        origin ||= (await page.locator("[data-pk-guide-origin]").count()) > 0;
         // one step: no count
         const [at, of] = (await page.getByTestId("help-card-count").count()) ? (await page.getByTestId("help-card-count").textContent()).match(/\d+/g).map(Number) : [1, 1];
         expect([at, of], id).toEqual([n, total ?? of]);
