@@ -290,14 +290,41 @@ test("the HTML report, the chart as SVG and the report to print go through onExp
     assert.match(html, /<dt>Quelle<\/dt><dd>sales\.csv<\/dd>/);
     // the table as the report shows it, the chart as an image since the view shows the chart
     assert.match(html, /<th scope="row" class="pk-th pk-row">Central<\/th><td class="pk-td pk-num">1\.236,5<\/td>/);
-    assert.match(html, /<img alt="Diagramm: Units by region" width="640" height="100" src="data:image\/svg\+xml;base64,/);
+    assert.match(html, /<img alt="Diagramm: Units by region" width="640" height="100" class="pk-chart-light" src="data:image\/svg\+xml;base64,/);
     const svg = await files[1].blob.text();
     assert.match(svg, /^<svg width="640" height="100" /);
     assert.ok(svg.includes(">Central</text>"));
     // printing: the chart inline (no data: image a strict page would block)
     const print = await files[2].blob.text();
-    assert.match(print, /<figure class="pk-report-chart"><svg /);
+    assert.match(print, /<figure class="pk-report-chart"><svg class="pk-chart-light" /);
     assert.deepEqual(said, [], "a host that takes the file says itself what became of it");
+});
+
+// #988
+test("a colorMap pair reaches the HTML report's light and dark chart; the SVG takes the light colour; a list of three is no colour, as on the screen", async () => {
+    const files = [];
+    const context = {
+        fileName: "sales",
+        result: computePivot(encoded, { rows: ["Region"], values: [{ field: "Units", agg: "sum" }], display: "chart", chart: { type: "pie" } }),
+        locale: "en-US",
+        labels: LABELS.en,
+        limits: undefined,
+        root: { current: null },
+        chartRef: { current: { getWidth: () => 640, getHeight: () => 400 } },
+        announce: () => undefined,
+        onExport: (f) => (files.push(f), false),
+        loadECharts: () => import("../src/echarts.js"),
+        colorMap: { Central: ["#114488", "#66aaff"], East: ["#aa1100", "#aa2200", "#aa3300"] }
+    };
+    await runExport("html", context);
+    await runExport("svg", context);
+    const html = await files[0].blob.text();
+    const [light, dark] = [...html.matchAll(/base64,([\w+/=]+)"/g)].map((m) => atob(m[1]));
+    const svg = await files[1].blob.text();
+    assert.ok(light.includes('fill="#114488"') && !light.includes("#66aaff"));
+    assert.ok(dark.includes('fill="#66aaff"') && !dark.includes("#114488"));
+    assert.ok(svg.includes('fill="#114488"') && !svg.includes("#66aaff"));
+    for (const chart of [light, dark, svg]) assert.doesNotMatch(chart, /#aa[123]{2}00|#aa1100/);
 });
 
 // #950

@@ -20,6 +20,7 @@ import { KEPT_ITEMS, columnText, itemRuleText, keptText, layoutCount, layoutSumm
 import { useActiveDrag, useChip, useDropTarget } from "./dnd.jsx";
 import { Icon, TYPE_ICON, ZONE_ICON } from "./icons.jsx";
 import { InfoButton } from "./info.jsx";
+import { useIsoLayoutEffect } from "./iso.js";
 import { fill } from "./labels.js";
 import { MenuButton } from "./popover.jsx";
 import { useFits } from "./use-fits.js";
@@ -436,7 +437,9 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
         commit(removeAt(view, zone, index), { step: "removed", field: text, removed: true });
     };
     // after a removal: the chip now at that place, the one before it, or the zone
-    useEffect(() => {
+    // (a layout effect: a passive one of the previous render may still be pending at the click, and
+    // would focus the chip being removed)
+    useIsoLayoutEffect(() => {
         const at = focusAfter.current;
         if (!at || !root.current) {
             return;

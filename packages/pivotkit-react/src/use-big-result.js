@@ -165,6 +165,9 @@ function measureFit(el, m, fit) {
     // the content of the column with the result at its least height; the rest of the root around it
     const needMain = m.scrollHeight - result.offsetHeight + least;
     const need = Math.ceil(el.offsetHeight - m.clientHeight + needMain);
+    // the same without the bars above the column (a load's, a failed reading's): they come and go, and
+    // the zones would fold and open with them
+    const own = Math.ceil(el.offsetHeight - el.clientHeight + needMain);
     // what the open layout needs: measured while the zones are open and shown (not folded, not
     // enlarged); while they are folded, what they needed when they folded, less what the rest of the
     // column gave up since (a warning folded, a tip gone), so they open again once they fit. Only a
@@ -185,10 +188,10 @@ function measureFit(el, m, fit) {
         f.folded = null;
     } else if (!el.hasAttribute("data-pk-layout")) {
         f.folded = null;
-        open = need;
+        open = own;
     } else if (f.open > 0) {
-        f.folded ??= { need, open: f.open };
-        open = f.folded.open - (f.folded.need - need);
+        f.folded ??= { need: own, open: f.open };
+        open = f.folded.open - (f.folded.need - own);
     }
     if (Math.abs(open - f.open) > 1) {
         f.open = open;

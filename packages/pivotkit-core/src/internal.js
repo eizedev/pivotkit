@@ -4,5 +4,6 @@
  */
 
 export { CodedError, limitText } from "./errors.js";
+export { viewFileSchemaAt } from "./view-file-write.js";
 export { contrastOf, TEXT_CONTRAST } from "./chart-colors.js";
 export { localeDecimal } from "./util.js";

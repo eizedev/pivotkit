@@ -20,6 +20,21 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   The English word, `name`, is gone
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#940](https://github.com/eizedev/pivotkit/issues/940)).
+- After loading a file or pasted data, a bar at the top of the report says what was loaded: the file,
+  the sheet of a workbook, the rows and the columns. It offers **Show fields** and **Undo**, and stays
+  until the report changes or the bar is closed. It replaces the status note, which was gone after six
+  seconds. New texts in `labels.dataImport`: `loadedSheet` (in place of `loaded` for a workbook)
+  and `loadedShowFields`. A test that looks for the note's text (`.pk-toast`) finds it in
+  `[data-testid="load-bar"]`
+  ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
+- The bar after a load and the message that reading a server's rows failed do not fold the zones of a
+  report that has just enough room for them
+  ([#1467](https://github.com/eizedev/pivotkit/issues/1467)).
+- Export → HTML report: the chart is dark on a dark screen, like the table next to it, with the dark
+  colour of a `colorMap` pair. The file holds the chart twice and is larger by about its size. Paper
+  and a print stay light
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra).
 - In a language with a decimal comma, `; ` stands between numbers in the text of a filter's chip, the
   tooltip of a heatmap and the menu at a point of the chart: `1; 1,5`. A rule on a number's name takes
   `1,5` there, and the view stores `1.5`, so it keeps the same rows in every language
@@ -27,6 +42,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- A printed report's details are as large as its table, not larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 - The import preview names a file's separator in German: "Werte getrennt durch Semikolons" instead
   of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
   ([#940](https://github.com/eizedev/pivotkit/issues/940),
@@ -38,6 +54,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - The **Fields** opener of the field list folded to a rail takes the rail's whole width. The field
   list's padding had left it 15 px of 40, narrower than its upright label: Show me's ring ran through
   the word, and the label stood off the rail's middle ([#1471](https://github.com/eizedev/pivotkit/issues/1471)).
+- On a slow machine, removing a field from a zone or dismissing a tip could lose the focus to the
+  page. It goes to the next chip or the zone, and to the next tip or the report, as it does otherwise
+  ([#1551](https://github.com/eizedev/pivotkit/issues/1551)).
 
 ## [0.18.1] - 2026-12-15
 

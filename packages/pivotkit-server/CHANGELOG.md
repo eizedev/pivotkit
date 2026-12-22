@@ -6,8 +6,21 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- `branding.schemaUrl` names the folder that holds the view file's JSON Schema in your network.
+  `suggest_view` and the report on the viewer page write that address into `$schema`, so editors
+  without internet access can check a view file. `check-config` shows it. Without it, `$schema` keeps
+  pivotkit.eize.dev ([your own schema address](https://pivotkit.eize.dev/reference/branding/#schema),
+  [#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
 ### Changed
 
+- The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
+  about the size of the chart. A print template that sets its chart colours only in a plain `:root`
+  rule shows the default dark colours there: set yours in its rule for a dark screen too
+  ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode),
+  [#988](https://github.com/eizedev/pivotkit/issues/988)).
 - A view may hold a `custom` sort without `items`: the field's own order, such as the calendar of month
   names, forwards or reversed. The view's schema in `docs/openapi.json` allows it. The finding
   `sortNoItems` is a warning now and reaches a caller only for a field whose values are all listed, since

@@ -95,7 +95,9 @@ shows up to 60 columns. The others keep the type and decimal mark the report fou
   were. The others go.
 - **Data** carries a dot. The line under the result names the file, and for a workbook also the
   sheet: "tickets.csv, only in this browser".
-- A note says what the report loaded, with **Undo**: "tickets.csv loaded: 240 rows, 6 columns".
+- A bar at the top of the report says what the report loaded: "tickets.csv loaded: 240 rows, 6
+  columns", for a workbook also the sheet. **Show fields** goes to the field list. **Undo** brings the
+  earlier data back. The bar stays until you change the report or close it.
 - Views you save then belong to this file. When you load a file with the same name and the same
   columns in the same order, **Views** offers them again. This also works for a newer export with
   other rows. A renamed file makes it other data. So do renamed columns, added columns or columns in
@@ -104,9 +106,9 @@ shows up to 60 columns. The others keep the type and decimal mark the report fou
   [how a file is named](../reference/import.md#how-a-loaded-file-is-named).
 - A view saved on a sheet of a workbook remembers the sheet. While the report shows a workbook of
   that name, **Views** lists the views of its other sheets too, with the sheet on a line under each
-  view's name ("Sheet “Q3”"). Opening one reads that sheet of the file again and shows the view on it. So after a
-  reload, you load the workbook as it comes and open the view. The preview starts on the first
-  sheet. A view file or link made on a sheet does the same under **Open view file…**. **Undo** first
+  view's name ("Sheet “Q3”"). Opening one reads that sheet of the file again and shows the
+  view on it, without the bar at the top. So after a reload, you load the workbook as it comes and
+  open the view. The preview starts on the first sheet. A view file or link made on a sheet does the same under **Open view file…**. **Undo** first
   takes back the view, then the reading of the sheet.
 - The sheet loads by itself, unless it has no rows or the reader has notes on it, such as a used
   range, values it could not read or columns it renamed. Then the preview stays open with the

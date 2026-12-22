@@ -178,8 +178,11 @@ test("print: landscape from more than 8 columns, a smaller font from more than 1
     const nine = await render(view, wide(8), { format: "html" });
     assert.match(nine.text, /@page\{margin:12mm;size:landscape;\}/);
     assert.ok(!nine.text.includes(".pk-table{font-size:"));
+    assert.ok(nine.text.includes(".pk-report-details{font-size:var(--pk-print-size)}"));
     const many = await render(view, wide(20), { format: "html" });
     assert.ok(many.text.includes(".pk-table{font-size:var(--pk-print-small)}"));
+    // the details as large as the table (#1492)
+    assert.ok(many.text.includes(".pk-report-details{font-size:var(--pk-print-small)}"));
     assert.match(many.text, /thead\{display:table-header-group\}/);
     assert.match(many.text, /tr\{break-inside:avoid\}/);
 });

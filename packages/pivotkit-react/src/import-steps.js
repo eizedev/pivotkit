@@ -3,7 +3,8 @@
  * data shown again, Undo or Redo of one of those steps (data-history.js), and a file's data a report
  * mounted again shows where it was (data-keep.js). Each tells the host
  * (onDataLoad: a load can be refused, the others are reported), records the step and says what
- * happened in a status note with Undo. The report hands in its state and setters (`ImportContext`);
+ * happened: a load in the bar at the top of the report (load-bar.jsx), the others in a status note
+ * with Undo. The report hands in its state and setters (`ImportContext`);
  * loaded with the import UI, so the first load holds none of it.
  */
 
@@ -26,7 +27,7 @@ import { fill, messageOf, plural } from "./labels.js";
  * @property {import("./data-history.js").DataSteps} steps
  * @property {(steps: import("./data-history.js").DataSteps) => void} setSteps
  * @property {(data: ShownData | null) => void} setImported
- * @property {{ snapshot: () => any, replace: (state: any) => void }} history
+ * @property {{ snapshot: () => any, replace: (state: any) => void, canUndo: boolean, canRedo: boolean }} history
  * @property {import("pivotkit-core").Encoded} hostEncoded  the host's data
  * @property {{ id: string, name?: string } | undefined} hostSource  the host's `source`
  * @property {((detail: DataLoad) => unknown) | undefined} onDataLoad
@@ -62,6 +63,24 @@ function describe(ctx, data, cause, notes = []) {
 let keys = 0;
 
 /**
+ * The data sets just loaded, whose bar may show (load-bar.jsx). Kept here and not in the component, so
+ * a report mounted again with its data (data-keep.js) still says what was loaded.
+ * @type {WeakSet<object>}
+ */
+const news = new WeakSet();
+/** Of these, the ones whose bar has not come up yet. @type {WeakSet<object>} */
+const unseen = new WeakSet();
+
+/** Whether the data was just loaded: not yet closed in its bar, nor shown again by Undo or Redo. @param {object} data */
+export const isNews = (data) => news.has(data);
+
+/** Whether the data's bar comes up for the first time: true once, not for a report mounted again. @param {object} data */
+export const firstSight = (data) => unseen.delete(data);
+
+/** The data's bar does not come back. @param {object | null} data */
+export const noNews = (data) => void (data && news.delete(data));
+
+/**
  * Tells the host (onDataLoad). Whatever the host's code throws stays the host's: for a load it
  * refuses the file and says why; for the steps that have happened already it is reported to the
  * page (an error a moment later, outside the report), and the step stands. Only `false` itself
@@ -84,12 +103,26 @@ function tell(ctx, detail) {
 }
 
 /**
+ * What was loaded, for its bar: "quarters.xlsx loaded, sheet “Q3”: 240 rows, 6 columns".
+ * @param {any} labels
+ * @param {string} locale
+ * @param {ShownData} data
+ */
+export function loadedTitle(labels, locale, { source, sheet, encoded }) {
+    const t = importLabels(labels);
+    const where = { lang: labels.lang, locale };
+    return fill(sheet ? t.loadedSheet : t.loaded, { name: source.name, sheet: sheet ?? "", rows: plural(t.rows, encoded.length, where), columns: plural(t.columns, encoded.schema.fields.length, where) });
+}
+
+/**
  * "Load data" in the preview: the host may refuse it (onDataLoad returns false); else the file's data
  * is shown, a step Undo takes back. Returns whether it was loaded.
  * @param {ImportContext} ctx
  * @param {import("./import-ui.jsx").LoadedData} loaded
+ * @param {{ forView?: boolean }} [how]  forView: a saved view asked for it and opens next, whose status
+ *   note says so: no bar
  */
-export function loadData(ctx, loaded) {
+export function loadData(ctx, loaded, { forView = false } = {}) {
     const data = { key: ++keys, encoded: loaded.encoded, source: loaded.source, sheet: loaded.sheet, sheets: loaded.sheets, blob: loaded.blob, file: loaded.file };
     const t = importLabels(ctx.labels);
     const told = tell(ctx, describe(ctx, data, "load", loaded.notes));
@@ -99,10 +132,12 @@ export function loadData(ctx, loaded) {
         }
         return false;
     }
-    const where = { lang: ctx.labels.lang, locale: ctx.locale };
     ctx.setSteps(pushData(ctx.steps, { data: ctx.imported, history: ctx.history.snapshot() }, fill(t.stepLoaded, { name: loaded.source.name })));
     ctx.setImported(data);
-    ctx.announce(fill(t.loaded, { name: loaded.source.name, rows: plural(t.rows, loaded.rows, where), columns: plural(t.columns, loaded.columns.length, where) }), { action: { label: ctx.labels.undo, run: ctx.undo } });
+    if (!forView) {
+        news.add(data);
+        unseen.add(data);
+    }
     return true;
 }
 
@@ -139,6 +174,8 @@ export function moveData(ctx, back) {
         return null;
     }
     ctx.setSteps(moved.steps);
+    // the status note says what Undo or Redo did; no bar beside it
+    noNews(moved.step.data);
     ctx.setImported(moved.step.data);
     ctx.history.replace(moved.step.history);
     tell(ctx, describe(ctx, moved.step.data, back ? "undo" : "redo"));

@@ -8,31 +8,13 @@
 // A paste is a ClipboardEvent whose DataTransfer holds what Excel and Google Sheets put on the
 // clipboard: the cells as tab-separated text/plain and as a text/html table.
 import { chips, expect, test, textOf, toolbar } from "./fixtures.js";
-import { dataMenu, fieldNames, pasteKey } from "./import-helpers.js";
+import { dataMenu, fieldNames, pasteKey, pasteOn } from "./import-helpers.js";
 import { en as importEn } from "../../packages/pivotkit-react/src/import-labels.js";
 import { fill } from "../../packages/pivotkit-react/src/labels.js";
 
 // German cells as Excel copies them: a date and numbers with a decimal comma, rows ending in CRLF
 const CELLS = "Region\tDatum\tUmsatz\r\nNord\t10.11.2026\t1.234,5\r\nSüd\t11.11.2026\t1,5\r\n";
 const CELLS_HTML = "<html><body><table><tr><td>Region</td><td>Datum</td><td>Umsatz</td></tr><tr><td>Nord</td><td>10.11.2026</td><td>1.234,5</td></tr></table></body></html>";
-
-/** Pastes on an element as a browser does on Ctrl+V: a paste event holding the clipboard's flavours. */
-async function pasteOn(target, text, html = "") {
-    await target.evaluate((el, [t, h]) => {
-        const clipboard = new DataTransfer();
-        clipboard.setData("text/plain", t);
-        if (h) {
-            clipboard.setData("text/html", h);
-        }
-        const event = new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true, composed: true });
-        // an engine whose ClipboardEvent constructor leaves clipboardData out, or (Firefox) hands the
-        // page an empty copy of it, gets it set
-        if (event.clipboardData?.getData("text/plain") !== t) {
-            Object.defineProperty(event, "clipboardData", { value: clipboard });
-        }
-        el.dispatchEvent(event);
-    }, [text, html]);
-}
 
 /** The preview's column names, types and first rows. */
 async function preview(dialog) {
