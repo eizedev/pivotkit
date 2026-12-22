@@ -24,6 +24,7 @@ import { everyIssuerScoped, firstSchemeProblem, issuersOf } from "../issuer.js";
 import { TOKEN_MIN, tokenFault } from "../secret-rules.js";
 import { CONNECTION_LIMITS, connectionLimitsOf, isLoopback } from "../listen.js";
 import { UTF16_TEXT, madeAtStart, readSecretFile, secretFileWarning, secretValue, unreadable } from "../secrets.js";
+import { recordsBoundsOf, recordsOfProfile } from "../options/records.js";
 import { personBound } from "../sources/auth.js";
 import { noTokenText } from "../state.js";
 import { expiryOf } from "../signed-tokens.js";
@@ -159,13 +160,21 @@ function perAddressItems(options) {
           ];
 }
 
-/** How long a client may stop reading a waiting answer (listen.js connectionLimitsOf), and what no limit costs. */
+/**
+ * How long a client may stop reading a waiting answer (listen.js connectionLimitsOf), a rows answer's
+ * longer time where a profile reads rows, and what no limit costs.
+ */
 function answerIdleItems(options) {
     const { idleMs } = connectionLimitsOf(options);
     if (idleMs === 0) {
-        return [plain("a client that stops reading its answer: no limit (http.answerIdleMs is 0)"), plain(`each such client keeps one of the ${CONNECTION_LIMITS.total} connections until it leaves`, 2)];
+        return [plain("a client that stops reading its answer: no limit (http.answerIdleMs is 0)"), plain(`until it leaves, each such client keeps one of the ${CONNECTION_LIMITS.total} connections, the memory of its answer and one of its caller's places (rest.concurrency, mcp.concurrency)`, 2)];
     }
-    return [plain(`a client that stops reading its answer: cut off after ${idleMs / 1000} s (${options.http?.answerIdleMs === undefined ? "the default" : "http.answerIdleMs"})`)];
+    const rowsMs = recordsBoundsOf(options).idleMs;
+    const readsRows = Object.keys(options.policy?.profiles ?? {}).some((name) => recordsOfProfile(options, name).length > 0);
+    return [
+        plain(`a client that stops reading its answer: cut off after ${idleMs / 1000} s (${options.http?.answerIdleMs === undefined ? "the default" : "http.answerIdleMs"})`),
+        ...(readsRows && rowsMs > idleMs ? [plain(`a rows answer: after ${rowsMs / 1000} s (rest.records.idleMs is longer)`, 2)] : [])
+    ];
 }
 
 /** The address the server listens on, or what stdio cannot offer. */

@@ -19,7 +19,7 @@
 
 import { createMcpHandler, hostHeaderValidationResponse, originValidationResponse } from "@modelcontextprotocol/server";
 import { BODY_BYTES, ConfigError, DEFAULT_PORT, callerOf, serveFetch } from "pivotkit-server";
-import { DOWNLOAD_BODY_BYTES, firstIssuerOf, publicOriginOf, SIGNED_IN, allowedHosts, brandingAnswer, brandingOfContext, pageRedirect, hostProblem, hostRefusal, hostRefusedLine, clientAddress, connectionLimitsOf, createDownloadHandler, createLimits, createRouteHandler, isLoopback, limitKeyOf, logNotes, noteProtocolRefusal, openAddressRefusal, prepareHttpServe, refusalReason, refusedText, startFields, takeSignIn } from "pivotkit-server/internal";
+import { DOWNLOAD_BODY_BYTES, firstIssuerOf, publicOriginOf, SIGNED_IN, allowedHosts, brandingAnswer, brandingOfContext, pageRedirect, hostProblem, hostRefusal, hostRefusedLine, clientAddress, connectionLimitsOf, createDownloadHandler, createLimits, createRouteHandler, idleText, isLoopback, limitKeyOf, logNotes, noteProtocolRefusal, openAddressRefusal, prepareHttpServe, refusalReason, refusedText, startFields, takeSignIn } from "pivotkit-server/internal";
 import { MCP_TOKEN_ENV, createMcpContext } from "./context.js";
 import { createAuth, refusedClientOf } from "./auth.js";
 import { pageCsp, quickStartPage } from "./page.js";
@@ -368,7 +368,7 @@ export async function listen(given, runtime) {
         handler = await createHttpHandler(context, { env: runtime.env, loopback: isLoopback(host) });
         const downloads = handler.downloads;
         const isDownload = (path) => downloads.handles(path.split("?")[0]);
-        listening = await serveFetch({ precheck: (request, info) => handler.precheck(request, info), fetch: (request, info) => handler.fetch(request, info), problem: (status, path, info) => (isDownload(path) ? downloads.problem(status, path, info) : handler.problem(status, path, info)) }, { host, port, bodyBytes: (request) => (isDownload(new URL(request.url).pathname) ? DOWNLOAD_BODY_BYTES : BODY_BYTES), graceMs: options.http?.graceMs, limits: connectionLimitsOf(options), trustProxy: options.http?.trustProxy ?? false, onClientError: (entry) => context.log.refused({ ...entry, reason: refusalReason("INVALID_INPUT") }), onInternalError: () => context.log.refused({ status: 500, reason: refusalReason("INTERNAL") }), onRefused: (entry) => context.log.warn(refusedText(entry), entry), onIdle: ({ message }) => context.log.warn(message) });
+        listening = await serveFetch({ precheck: (request, info) => handler.precheck(request, info), fetch: (request, info) => handler.fetch(request, info), problem: (status, path, info) => (isDownload(path) ? downloads.problem(status, path, info) : handler.problem(status, path, info)) }, { host, port, bodyBytes: (request) => (isDownload(new URL(request.url).pathname) ? DOWNLOAD_BODY_BYTES : BODY_BYTES), graceMs: options.http?.graceMs, limits: connectionLimitsOf(options), trustProxy: options.http?.trustProxy ?? false, onClientError: (entry) => context.log.refused({ ...entry, reason: refusalReason("INVALID_INPUT") }), onInternalError: () => context.log.refused({ status: 500, reason: refusalReason("INTERNAL") }), onRefused: (entry) => context.log.warn(refusedText(entry), entry), onIdle: (entry) => context.log.warn(idleText(entry)) });
     } catch (e) {
         await handler?.close();
         await context.close();

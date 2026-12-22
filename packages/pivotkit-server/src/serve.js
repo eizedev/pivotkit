@@ -15,7 +15,7 @@ import { fitsRange } from "./version-range.js";
 import { importInstalled, missingPackageText } from "./installed.js";
 import { TOKEN_ENV, VERSION, createContext } from "./context.js";
 import { allowedHosts, hostRefusal } from "./checks.js";
-import { BODY_BYTES, connectionLimitsOf, isLoopback, refusedText, serveFetch } from "./listen.js";
+import { BODY_BYTES, connectionLimitsOf, idleText, isLoopback, refusedText, serveFetch } from "./listen.js";
 import { bodyBytesOf } from "./limits.js";
 import { DOWNLOAD_BODY_BYTES, createDownloadHandler } from "./downloads.js";
 import { createRestHandler } from "./rest/handler.js";
@@ -379,7 +379,7 @@ export async function serve(given, runtime) {
     try {
         const bodyBytes = bodyBytesOf(options);
         // a download takes no body: the form of a one-time link sends none
-        listening = await serveFetch(handler, { host, port, bodyBytes: (request, info) => (handler.downloads.handles(new URL(request.url).pathname) ? DOWNLOAD_BODY_BYTES : bodyBytes(request, info)), graceMs: options.http?.graceMs, limits: connectionLimitsOf(options), trustProxy: options.http?.trustProxy ?? false, onClientError: (entry) => handler.context.log.refused({ ...entry, reason: refusalReason("INVALID_INPUT") }), onInternalError: () => handler.context.log.refused({ status: 500, reason: refusalReason("INTERNAL") }), onRefused: (entry) => handler.context.log.warn(refusedText(entry), entry), onIdle: ({ message }) => handler.context.log.warn(message) });
+        listening = await serveFetch(handler, { host, port, bodyBytes: (request, info) => (handler.downloads.handles(new URL(request.url).pathname) ? DOWNLOAD_BODY_BYTES : bodyBytes(request, info)), graceMs: options.http?.graceMs, limits: connectionLimitsOf(options), trustProxy: options.http?.trustProxy ?? false, onClientError: (entry) => handler.context.log.refused({ ...entry, reason: refusalReason("INVALID_INPUT") }), onInternalError: () => handler.context.log.refused({ status: 500, reason: refusalReason("INTERNAL") }), onRefused: (entry) => handler.context.log.warn(refusedText(entry), entry), onIdle: (entry) => handler.context.log.warn(idleText(entry)) });
     } catch (e) {
         await handler.close();
         throw e;

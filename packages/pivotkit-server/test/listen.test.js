@@ -536,7 +536,7 @@ test("an idle answer: one without a length ends with an error, never as if it we
 
 test("an idle answer: the server's log has a warning with the request's id", async (t) => {
     const warning = await stalledClientWarning(t, () => restServer({}), "/api/v1/openapi.json");
-    assert.match(warning.msg, /^the connection was closed: its client read nothing the server could see for 60 s while an answer waited$/);
+    assert.match(warning.msg, /^the connection was closed: its client read nothing the server could see for 60 s while an answer waited \(http\.answerIdleMs, for a rows answer rest\.records\.idleMs when that is longer\)$/);
     assert.ok(warning.requestId, JSON.stringify(warning));
 });
 
@@ -545,18 +545,18 @@ test("http.answerIdleMs sets how long a client may stop reading its answer; rest
     assert.equal(connectionLimitsOf({ http: { answerIdleMs: 0 } }).idleMs, 0);
     assert.equal(connectionLimitsOf(/** @type {any} */ ({ rest: { records: { idleMs: 90_000 } } })).idleMs, CONNECTION_LIMITS.idleMs);
     const warning = await stalledClientWarning(t, () => restServer({ http: { answerIdleMs: 90_000 } }), "/api/v1/openapi.json");
-    assert.match(warning.msg, /read nothing the server could see for 90 s while an answer waited$/);
+    assert.match(warning.msg, /read nothing the server could see for 90 s while an answer waited \(http\.answerIdleMs/);
 });
 
-test("http.answerIdleMs is 0 or 10 seconds to an hour; another value stops the start and names the range", async () => {
+test("http.answerIdleMs is 0 or 30 seconds to an hour; another value stops the start and names the range", async () => {
     const optionsOf = (answerIdleMs) => ({ sources: { sales: { file: "data/sales.csv" } }, http: { answerIdleMs } });
-    for (const good of [0, 10_000, 3_600_000]) {
+    for (const good of [0, 30_000, 3_600_000]) {
         assert.doesNotThrow(() => validateOptions(optionsOf(good)), String(good));
     }
-    for (const bad of [1, 60, 9_999, 3_600_001]) {
-        assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs: 0 \(no limit\), or from 10000 to 3600000/, String(bad));
+    for (const bad of [1, 60, 29_999, 3_600_001]) {
+        assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs: 0 \(no limit\), or from 30000 to 3600000/, String(bad));
     }
-    for (const bad of [-1, 10_000.5, "60000", null]) {
+    for (const bad of [-1, 30_000.5, "60000", null]) {
         assert.throws(() => validateOptions(optionsOf(bad)), /http\.answerIdleMs/, String(bad));
     }
     await assert.rejects(restServer({ http: { answerIdleMs: 60 } }), /http\.answerIdleMs: 0/);
@@ -648,13 +648,13 @@ test("an idle answer: a client that reads with pauses gets a large answer whole,
 });
 
 /** What check-config says under HTTP, a line each, of the lines that start with `about`, with what is indented under them. */
-async function httpLinesOf(http, about) {
-    const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, baseDir: workspace() }, { http: true, env: {} })).text);
+async function httpLinesOf(http, about, more = {}) {
+    const text = factsOf((await checkConfig({ sources: { sales: { file: "data/sales.csv" } }, http, ...more, baseDir: workspace() }, { http: true, env: {} })).text);
     // the HTTP section's lines after its heading
     const lines = text.split("\nHTTP: ")[1].split("\n\n")[0].split("\n").slice(1);
     const from = lines.findIndex((line) => line.startsWith(`  ${about}`));
-    const more = lines.slice(from + 1).findIndex((line) => !line.startsWith("    "));
-    return lines.slice(from, more < 0 ? undefined : from + 1 + more);
+    const next = lines.slice(from + 1).findIndex((line) => !line.startsWith("    "));
+    return lines.slice(from, next < 0 ? undefined : from + 1 + next);
 }
 
 test("check-config says which per-address bound applies: the default without and with http.trustProxy, the operator's number, or 0", async () => {
@@ -673,7 +673,12 @@ test("check-config says how long a client may stop reading its answer: the defau
     const lineOf = (http) => httpLinesOf(http, "a client that stops reading");
     assert.deepEqual(await lineOf({}), ["  a client that stops reading its answer: cut off after 60 s (the default)"]);
     assert.deepEqual(await lineOf({ answerIdleMs: 600_000 }), ["  a client that stops reading its answer: cut off after 600 s (http.answerIdleMs)"]);
-    assert.deepEqual(await lineOf({ answerIdleMs: 0 }), ["  a client that stops reading its answer: no limit (http.answerIdleMs is 0)", "    each such client keeps one of the 256 connections until it leaves"]);
+    assert.deepEqual(await lineOf({ answerIdleMs: 0 }), ["  a client that stops reading its answer: no limit (http.answerIdleMs is 0)", "    until it leaves, each such client keeps one of the 256 connections, the memory of its answer and one of its caller's places (rest.concurrency, mcp.concurrency)"]);
+    // a rows answer keeps a longer time of its own, where a profile reads rows
+    const rows = { policy: { default: "show", profiles: { app: { records: ["sales"] } } }, rest: { records: { idleMs: 120_000 } } };
+    assert.deepEqual(await httpLinesOf({}, "a client that stops reading", rows), ["  a client that stops reading its answer: cut off after 60 s (the default)", "    a rows answer: after 120 s (rest.records.idleMs is longer)"]);
+    assert.equal((await httpLinesOf({ answerIdleMs: 120_000 }, "a client that stops reading", rows)).length, 1);
+    assert.equal((await httpLinesOf({}, "a client that stops reading", { rest: rows.rest })).length, 1, "no profile reads rows");
 });
 
 test("serveFetch: an answer with two Set-Cookie headers reaches the client with both", async () => {

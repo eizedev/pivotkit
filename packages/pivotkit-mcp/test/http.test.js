@@ -211,7 +211,7 @@ test("a large body without a token is answered 401 from its headers, before it i
 
 test("a client that stops reading its answer loses its connection, and the log has a warning with the request's id", async (t) => {
     const warning = await stalledClientWarning(t, () => httpServer({}), "/");
-    assert.match(warning.msg, /read nothing the server could see for 60 s while an answer waited/);
+    assert.match(warning.msg, /read nothing the server could see for 60 s while an answer waited \(http\.answerIdleMs/);
     assert.ok(warning.requestId, JSON.stringify(warning));
 });
 

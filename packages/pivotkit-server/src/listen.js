@@ -58,9 +58,10 @@ export const CONNECTION_LIMITS = Object.freeze({ total: 256, perAddress: 32, loo
 
 /**
  * What http.answerIdleMs takes besides 0 (no limit): the server sees a slow client's progress only in
- * large steps, so less than 10 seconds would cut off clients that do read; an hour is a long pause.
+ * steps of up to about 600 KB (measured on macOS), so less than 30 seconds would cut off clients that
+ * read 20 KB/s; an hour is a long pause.
  */
-export const ANSWER_IDLE_RANGE = Object.freeze({ min: 10_000, max: 3_600_000 });
+export const ANSWER_IDLE_RANGE = Object.freeze({ min: 30_000, max: 3_600_000 });
 
 /**
  * The bound per address by default: CONNECTION_LIMITS.perAddress where clients reach the server
@@ -96,6 +97,13 @@ export function refusedText(entry) {
     const why = { total: "every connection the server may hold was open", loopbackReserve: "the network held every slot not kept for loopback", perAddress: "an address held as many as http.maxConnectionsPerAddress allows" };
     return `connections refused since the last report: ${entry.limits.map((l) => why[l]).join("; ")}`;
 }
+
+/**
+ * The servers' log line for a connection the idle limit closed: serveFetch's message and the options
+ * that set the time. A host of serveFetch gets the message alone, since it sets limits.idleMs.
+ * @param {{ message: string }} entry  what serveFetch's onIdle is told
+ */
+export const idleText = ({ message }) => `${message} (http.answerIdleMs, for a rows answer rest.records.idleMs when that is longer)`;
 
 /**
  * Who may open a connection: a count in all and per address. A connection from loopback may use
