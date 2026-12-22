@@ -40,6 +40,12 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - `describeView` with a `locale` writes the number of a sort's column, and a list of numbers, as that
   locale does ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
+### Fixed
+
+- The Excel export keeps a text such as `id_x0041_b`: Excel takes `_x0041_` for the character "A", so the
+  export escapes it. A sheet name cut at 31 characters no longer ends with an apostrophe
+  ([#1558](https://github.com/eizedev/pivotkit/issues/1558)).
+
 ## [0.15.1] - 2026-12-14
 
 ### Added

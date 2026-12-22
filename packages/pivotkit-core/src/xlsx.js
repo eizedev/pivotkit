@@ -56,7 +56,11 @@ export function isDataAsOf(value) {
     return typeof value === "string" && DATA_AS_OF.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().replace(".000Z", "Z") === value;
 }
 
-/** Characters XML 1.0 does not allow are removed; markup characters are escaped. */
+/**
+ * Characters XML 1.0 does not allow are removed; markup characters are escaped. Excel reads `_x0041_`
+ * in a text as the character with that number (ST_Xstring in ECMA-376), so the `_` of such a part is
+ * written as `_x005F_`: last, as a character removed before it can leave one.
+ */
 export function xmlEscape(text) {
     return String(text)
         .replace(BIDI_CONTROLS, "")
@@ -66,7 +70,8 @@ export function xmlEscape(text) {
         .replace(/"/g, "&quot;")
         // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "")
-        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+        .replace(/_(?=x[0-9A-Fa-f]{4}_)/g, "_x005F_");
 }
 
 /** "A1" reference of a zero-based column and row. */
@@ -106,10 +111,9 @@ export function sheetName(name) {
     const clean = String(name ?? "")
         // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001F\u007F\\/?*[\]:]/g, " ")
-        .replace(/^'+|'+$/g, "")
-        .trim()
+        .replace(/^[\s']+/, "")
         .slice(0, 31)
-        .trim();
+        .replace(/[\s']+$/, "");
     if (RESERVED_SHEET_NAMES.has(clean.toLowerCase())) {
         return `${clean} 1`;
     }

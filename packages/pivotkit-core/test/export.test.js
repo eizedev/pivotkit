@@ -278,6 +278,20 @@ test("XLSX sheet names: control characters go, History is reserved", () => {
     assert.match(sheetOf(toXlsx(grid, { sheetName: "history" })).workbook, /<sheet name="history 1"/);
     assert.match(sheetOf(toXlsx(grid, { sheetName: "a\u0001b\nc" })).workbook, /<sheet name="a b c"/);
     assert.match(sheetOf(toXlsx(grid, { sheetName: "'''" })).workbook, /<sheet name="Pivot"/);
+    // the cut at 31 characters leaves no apostrophe at the end, nor does a blank keep one at the start
+    assert.match(sheetOf(toXlsx(grid, { sheetName: `${"a".repeat(30)}'b` })).workbook, /<sheet name="a{30}"/);
+    assert.match(sheetOf(toXlsx(grid, { sheetName: " 'a' " })).workbook, /<sheet name="a"/);
+});
+
+test("XLSX keeps a text that reads like Excel's escape of a character", () => {
+    const xml = (text) => sheetOf(toXlsx(gridOf([{ k: text }], { rows: ["k"] }))).sheetXml;
+    // Excel reads _x0041_ as "A" and _x005F_ as "_"
+    assert.ok(xml("id_x0041_b").includes(">id_x005F_x0041_b<"));
+    assert.ok(xml("_x0041_x0042_").includes(">_x005F_x0041_x005F_x0042_<"));
+    // a character that goes leaves no such part behind
+    assert.ok(xml("_x00\u000141_").includes(">_x005F_x0041_<"));
+    // anything else stays as it is
+    for (const text of ["_x41_", "_xyz1_", "x0041_", "_X0041_", "snake_case_name"]) assert.ok(xml(text).includes(`>${text}<`), text);
 });
 
 test("XLSX data bars start at zero as in the grid", () => {
