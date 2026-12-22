@@ -43,6 +43,31 @@ test("numbers sort by value; the list is cut at limits.items", () => {
     assert.equal(r.truncated, true);
 });
 
+test("a number's label is the table's: the locale's decimal mark, which a rule on the label reads (#1481)", () => {
+    const sizes = encode([{ Size: 1.5 }, { Size: 1234.5 }, { Size: 2024 }]);
+    const labels = (options) => fieldItems(sizes, "Size", options).items.map((i) => i.label);
+    assert.deepEqual(labels({ locale: "de-DE" }), ["1,5", "1234,5", "2024"]);
+    assert.deepEqual(labels({}), ["1.5", "1234.5", "2024"]);
+    const view = { version: 2, rows: ["Size"], values: [{ field: "Size", agg: "listUnique" }], filters: [{ field: "Size", type: "text", on: "label", op: "endsWith", value: ",5" }] };
+    const result = computePivot(sizes, view, { locale: "de-DE" });
+    assert.deepEqual(result.rowRoot.children.map((n) => n.key), [1.5, 1234.5]);
+    assert.equal(result.value(result.rowRoot, result.colRoot, 0), "1,5; 1234,5", "a comma between them would read as one more item");
+    assert.equal(computePivot(sizes, { ...view, filters: [] }).value(result.rowRoot, result.colRoot, 0), "1.5, 1234.5, 2024");
+});
+
+test("a rule on a number's label reads it with the locale's mark and with a dot, as older views name it (#1481)", () => {
+    const sizes = encode([{ Size: 1.5 }, { Size: 2 }, { Size: 2.5 }]);
+    const kept = (filter, locale = "de-DE") => computePivot(sizes, { version: 2, rows: ["Size"], values: [], filters: [{ field: "Size", type: "text", on: "label", ...filter }] }, { locale }).rowRoot.children.map((n) => n.key);
+    for (const value of ["1.5", "1,5"]) {
+        assert.deepEqual(kept({ op: "equals", value }), [1.5], value);
+        assert.deepEqual(kept({ op: "contains", value, not: true }), [2, 2.5], `not ${value}`);
+    }
+    assert.deepEqual(kept({ op: "equals", value: "1,5" }, "en-US"), [], "no comma where the report shows none");
+    // a text that looks like a number is its text alone
+    const codes = encode([{ Code: "1,5" }, { Code: "x" }]);
+    assert.deepEqual(computePivot(codes, { version: 2, rows: ["Code"], values: [], filters: [{ field: "Code", type: "text", on: "label", op: "equals", value: "1.5" }] }, { locale: "de-DE" }).rowRoot.children, []);
+});
+
 test("an unknown field gives null; data that is not encoded throws", () => {
     assert.equal(fieldItems(data, "Nope"), null);
     assert.equal(fieldItems(data, 42), null);

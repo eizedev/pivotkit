@@ -132,7 +132,7 @@ Without a server, the command line reads and writes local files only.
 
 Some addresses only appear in output. pivotkit never requests them:
 
-- `$schema` and `$id` in view files and JSON Schemas
+- `$schema` and `$id` in view files and JSON Schemas ([your own address](reference/branding.md#schema) for `$schema`)
 - the `type` of a REST error, which names its entry in the [REST reference](reference/rest.md)
 - documentation links in messages, on the MCP server's start page and in its OAuth metadata
 - **Read more in the docs** and **Documentation** in the report's help, which a click opens in a new tab, without a referrer
@@ -521,9 +521,9 @@ gets at each level, and how to set them per client.
   request. Its title and description reach the model. Read a view file a person saved in the
   browser before you drop it into the folder.
 - **Connections**: at most 256 at once, 16 of them kept for loopback clients, and 32 per address
-  where clients reach the port directly. A client has 5 seconds for its headers
-  ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)). Behind a proxy, the proxy must guard the connections, and
-  only the proxy may reach the port.
+  where clients reach the port directly. A client has 5 seconds for its headers, and one
+  that stops reading its answer loses the connection after 60 seconds, or `http.answerIdleMs` ([the bounds](reference/mcp.md#http), [limits](reference/rest.md#limits)).
+  Behind a proxy, the proxy must guard the connections, and only the proxy may reach the port.
 - **Resources**: worker threads compute the reports under a memory and a time limit, and a run over
   it is stopped. At most a few run at once. pivotkit-core's [limits](concepts/limits.md) apply, with
   a default of 50 MiB per file.

@@ -3,8 +3,8 @@
 // the SVG and the printed report follow the same rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePivot, encode, reportLabels, toEChartsOption } from "pivotkit-core";
-import { decorateOption } from "pivotkit-core/chart";
+import { computePivot, encode, reportLabels, toEChartsOption } from "../../src/index.js";
+import { decorateOption } from "../../src/chart-style.js";
 
 /** 20 countries with populations from 2,000 down to 100 (thousands). */
 const COUNTRIES = Array.from({ length: 20 }, (_, i) => ({ Country: `Country ${String.fromCharCode(65 + i)}`, Population: (20 - i) * 100 }));

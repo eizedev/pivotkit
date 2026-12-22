@@ -1,12 +1,14 @@
 /*
  * A chart's reference lines (chart.referenceLines) as numbers: the average of each series, a linear
  * trend and a target, and the high and low points of each series (extremePoints), where
- * chart-plan.js's referenceLineRules and the numbers allow them (referenceLineChecks). The ECharts
+ * chart-line-rules.js's referenceLineRules and the numbers allow them (referenceLineChecks). The ECharts
  * option (chart.js), the UI's tooltip and text summary and the report's SVG read them from here. Only
  * a drawn chart needs it: the entry point "pivotkit-core/chart" exports it.
  */
 
-import { referenceLineRules, stacksToPercent } from "./chart-plan.js";
+import { referenceLineRules } from "./chart-line-rules.js";
+import { withShownNames } from "./chart-names.js";
+import { stacksToPercent } from "./chart-plan.js";
 import { autoChartType, toSeries } from "./chart-series.js";
 import { formatterFor } from "./format.js";
 import { DEFAULT_LABELS } from "./labels.js";
@@ -110,7 +112,7 @@ export function referenceLineChecks(result, { chart, series } = {}) {
         return { ...rules, notes: [stacksToPercent(drawn) ? "percentStack" : "noTotal"] };
     }
     const s = series ?? toSeries(result);
-    const hidden = Array.isArray(drawn.hidden) ? drawn.hidden : [];
+    const hidden = hiddenOf(drawn, s);
     const shown = s.series.filter((x) => !hidden.includes(x.name));
     const negative = Boolean(drawn.stacked) && shown.some((x) => x.data.some((v) => typeof v === "number" && v < 0));
     const byIndex = rules.trend && !negative && !timesOf(view, result.encoded, s.categoryPaths);
@@ -120,6 +122,14 @@ export function referenceLineChecks(result, { chart, series } = {}) {
     const notes = [negative ? "negative" : !rules.trend ? "noTime" : byIndex ? "byIndex" : "", target ? "" : "mixedUnits"].filter(Boolean);
     return { average: !negative, trend: rules.trend && !negative, target, extremes: !negative, notes };
 }
+
+/**
+ * The names of the entries the legend hides, as the chart shows them.
+ * @param {{ hidden?: unknown }} chart
+ * @param {any} s  toSeries()'s
+ * @returns {string[]}
+ */
+const hiddenOf = (chart, s) => /** @type {string[]} */ (withShownNames(chart, s).hidden ?? []);
 
 /** The mean of the plotted values, null without one. */
 function average(values) {
@@ -144,7 +154,7 @@ function drawnSeries(result, { chart, series, locale }) {
     const drawn = merged.type === "auto" ? { ...merged, type: autoChartType(view, result.encoded) } : merged;
     const s = series ?? toSeries(result);
     const rules = referenceLineChecks(result, { chart: drawn, series: s });
-    const hidden = Array.isArray(/** @type {any} */ (drawn).hidden) ? /** @type {any} */ (drawn).hidden : [];
+    const hidden = hiddenOf(drawn, s);
     const parts = s.series.map((x, i) => ({ ...x, index: i })).filter((x) => !hidden.includes(x.name));
     /** @param {number} i */
     const totalAt = (i) => {

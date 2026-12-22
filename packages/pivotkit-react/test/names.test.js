@@ -114,13 +114,15 @@ test("a chip in Filters names what it keeps when that is short, else how many; a
     const none = { summary: null, rules: [], top: null, condition: null };
     assert.deepEqual(keptText(none, en, "en-US"), { text: "all", names: false });
     assert.deepEqual(keptText(none, LABELS.de, "de-DE"), { text: "alle", names: false });
-    assert.deepEqual(keptText({ ...none, summary: { shown: 1, total: 2, kept: ["2025"] } }, en, "en-US"), { text: "2025", names: true });
-    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 4, kept: ["Nord", "Süd"] } }, en, "en-US"), { text: "Nord, Süd", names: true });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 1, total: 2, kept: "2025" } }, en, "en-US"), { text: "2025", names: true });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 4, kept: "Nord, Süd" } }, en, "en-US"), { text: "Nord, Süd", names: true });
+    // numbers with a decimal comma (#1481)
+    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 4, kept: "1; 1,5" } }, LABELS.de, "de-DE"), { text: "1; 1,5", names: true });
     // too many items, or names too long for the chip: how many of how many
     assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 12, kept: null } }, en, "en-US"), { text: "3 of 12", names: false });
-    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 1200, kept: ["Northern Territory", "Western Australia"] } }, LABELS.de, "de-DE"), { text: "2 von 1.200", names: false });
-    assert.deepEqual(keptText({ ...none, summary: { shown: 0, total: 12, kept: [] } }, en, "en-US"), { text: "0 of 12", names: false });
-    assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 3, kept: ["A", "B", "C"] } }, en, "en-US"), { text: "all", names: false }, "a pick that keeps every item");
+    assert.deepEqual(keptText({ ...none, summary: { shown: 2, total: 1200, kept: "Northern Territory, Western Australia" } }, LABELS.de, "de-DE"), { text: "2 von 1.200", names: false });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 0, total: 12, kept: "" } }, en, "en-US"), { text: "0 of 12", names: false });
+    assert.deepEqual(keptText({ ...none, summary: { shown: 3, total: 3, kept: "A, B, C" } }, en, "en-US"), { text: "all", names: false }, "a pick that keeps every item");
     // a pick over the limits: its items are not counted, so what it keeps is not known; never "all"
     assert.equal(keptText({ ...none, picked: true }, en, "en-US"), null);
     // only a rule, a Top N or a value condition: their badges say it

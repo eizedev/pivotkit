@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LIMITS, computePivot, encode, toGrid } from "pivotkit-core";
+import { LIMITS, computePivot, encode, toGrid, toSeries } from "pivotkit-core";
 import { dateContext, dateRangeText, yearSetText, yearsOf } from "../src/date-context.js";
 import { calendarDays, groupHint, groupStats } from "../src/group-context.js";
 import { yearText } from "../src/names.js";
@@ -318,4 +318,11 @@ test("one year left: month and quarter items carry it; weekday, hour and week st
     }
     const de = dateContext(computePivot(year, {rows: ["Part"], derived: [{name: "Part", field: "Date", by: "weekday"}], values: [{field: "Amount", agg: "sum"}]}), LABELS.de);
     assert.equal(de.labels.core.fields.Part, "Part · nur 2025");
+});
+
+test("the chart's data keeps the name a view stores for a number: 1.5 where a German chart shows 1,5 (#1481)", () => {
+    const sizes = encode([{Size: 1.5, Units: 1}, {Size: 2.5, Units: 2}]);
+    const pivot = (view) => dateContext(computePivot(sizes, {values: [{field: "Units", agg: "sum"}], formatting: {locale: "de-DE"}, ...view}), LABELS.de).result;
+    assert.deepEqual(toSeries(pivot({cols: ["Size"]})).series.map((s) => [s.name, s.storedName]), [["1,5", "1.5"], ["2,5", "2.5"]]);
+    assert.deepEqual(toSeries(pivot({rows: ["Size"]})).storedCategories, ["1.5", "2.5"]);
 });

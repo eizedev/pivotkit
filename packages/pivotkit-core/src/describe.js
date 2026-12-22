@@ -14,8 +14,8 @@ import { isEncoded } from "./encode.js";
 import { ITEM_LENGTH } from "./limits.js";
 import { PivotkitError } from "./errors.js";
 import { numberFormat } from "./intl.js";
-import { fill, pluralForm } from "./labels.js";
-import { get, isPlainObject, optionsOf, plainText, resolveLocale, shown } from "./util.js";
+import { fill, numberItemText, pluralForm } from "./labels.js";
+import { get, isPlainObject, optionsOf, plainText, resolveLocale, separatorOf, shown } from "./util.js";
 import { normalize, validate, viewFields } from "./view.js";
 import { FIELD_TYPES } from "./view-file.js";
 
@@ -190,7 +190,9 @@ function valueWriter(words, locale) {
 
 /** A list of items in words, capped, with the words' separator: German "; ", as its numbers have a decimal comma. */
 const itemsText = (items, say) => {
-    const shown = items.slice(0, 10).map(say.value).join(say.words.list);
+    // the words' own separator, or the one a decimal comma needs in words of another language
+    const separator = separatorOf(items.some((i) => typeof i === "number"), say.locale);
+    const shown = items.slice(0, 10).map(say.value).join(separator === ", " ? say.words.list : separator);
     return items.length > 10 ? fill(say.words.more, { items: shown, count: items.length - 10 }) : shown;
 };
 
@@ -244,7 +246,8 @@ function filterPhrase(f, say) {
         case "text": {
             const own = fill(yesNot(words.text[f.op]), f.on === "label" ? { field: words.asShown } : {});
             const phrase = f.match ? fill(words.match, { text: own, case: wordOf(words.cases, f.match.case), whitespace: wordOf(words.whitespace, f.match.whitespace) }) : own;
-            return { phrase, values: { value: say.value(f.value) } };
+            // a number's name, stored as "1.5" in every language
+            return { phrase, values: { value: say.value(f.on === "label" && say.numbers.has(f.field) ? numberItemText(f.value, say.locale ?? "en-US") : f.value) } };
         }
         case "compare": {
             const phrase = fill(yesNot(words.compare), { op: words.ops[f.op] });
@@ -313,12 +316,14 @@ export function describeView(input, schema, options) {
     options = optionsOf(options, "describeView");
     const words = wordsOf(options.labels);
     const locale = options.locale === undefined || options.locale === null ? null : resolveLocale(null, options.locale);
-    const say = { words, value: valueWriter(words, locale) };
+    const say = { words, locale, value: valueWriter(words, locale), numbers: new Set() };
     const { valid, errors, warnings } = validate(input, schema, options);
     // the messages quote names as the view has them: without controls, invisible or direction characters (#1034)
     // as a name (id): inner spaces stay, so a quoted name reads as the data writes it
     const clean = (list) => list.map((i) => ({ ...i, message: plainText(i.message, ITEM_LENGTH, { id: true }) ?? i.message }));
     const view = normalize(input, schema, options).view;
+    const fields = viewFields(view, schema);
+    say.numbers = new Set(fields.filter((f) => f.type === "number" && !f.derived).map((f) => f.name));
     // a label of invisible characters alone says nothing: the value's own words instead
     const valueLabel = (v) => (v.label ? nameText(v.label).trim() : "");
     const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: valueLabel(v) || refText(v, words) }));
@@ -326,8 +331,8 @@ export function describeView(input, schema, options) {
     const derived = view.derived.map((d) => ({ ...d, text: fill(d.by === "bin" ? words.bins : words.derived, { name: nameText(d.name), field: nameText(d.field), by: wordOf(words.units, d.by), size: say.value(d.size) }) }));
     // a sort's column holds one key per column field: a date's key is milliseconds, written as its day;
     // another is a value of the data, cleaned as a name is
-    const types = new Map(viewFields(view, schema).map((f) => [f.name, f.type]));
-    const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : nameText(String(key)));
+    const types = new Map(fields.map((f) => [f.name, f.type]));
+    const keyText = (key, i) => (types.get(view.cols[i]) === "date" ? (valueText(key, "date") ?? String(key)) : typeof key === "number" ? say.value(key) : nameText(String(key)));
     const sortPhrase = (s) => (s.by === "value" ? (s.column ? words.sortColumn : words.sortValue) : s.by === "custom" ? words.sortCustom : words.sortLabel);
     const sort = view.sort.map((s) => ({ ...s, text: fill(sortPhrase(s), { field: nameText(s.field), by: s.by === "value" ? refText(s.value, words) : "", column: s.column ? s.column.map(keyText).join(" › ") : "", order: s.order === "desc" ? words.orders.desc : words.orders.asc }) }));
     const chart = wordOf(words.chartTypes, view.chart.type);

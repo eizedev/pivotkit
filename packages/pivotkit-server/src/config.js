@@ -15,6 +15,7 @@ import { POLICY_LEVELS } from "./policy.js";
 import { STATS_DISTINCT } from "./stats.js";
 import { expiryOf } from "./signed-tokens.js";
 import { FRAGMENTS, composeSlots } from "./options/index.js";
+import { ANSWER_IDLE_RANGE, CONNECTION_LIMITS } from "./listen.js";
 import { SERVER_LIMITS } from "./server-limits.js";
 import { PAGE } from "./options/branding.js";
 import { CREATE_NEEDS_FILE, ConfigError, checkOrigins, configErrorOf } from "./options/shared.js";
@@ -81,8 +82,8 @@ export { ConfigError } from "./options/shared.js";
  * @property {string} [locale]
  * @property {string} [timeZone]
  * @property {{ workers?: number, timeMs?: number, memoryMb?: number, queueMs?: number }} [compute]
- * @property {{ host?: string, port?: number, publicUrl?: string, allowHosts?: string[], allowOrigins?: string[], page?: boolean | { sources?: boolean, url?: string }, enable?: Array<"mcp" | "rest">, trustProxy?: boolean, graceMs?: number, maxConnectionsPerAddress?: number }} [http]
- * @property {{ name?: string, docsUrl?: string | null, icon?: string, colors?: { light?: { accent: string, accentText: string }, dark?: { accent: string, accentText: string } }, support?: { name: string, url: string } }} [branding]  the operator's name, documentation, icon, colours and support (options/branding.js)
+ * @property {{ host?: string, port?: number, publicUrl?: string, allowHosts?: string[], allowOrigins?: string[], page?: boolean | { sources?: boolean, url?: string }, enable?: Array<"mcp" | "rest">, trustProxy?: boolean, graceMs?: number, maxConnectionsPerAddress?: number, answerIdleMs?: number }} [http]
+ * @property {{ name?: string, docsUrl?: string | null, schemaUrl?: string, icon?: string, colors?: { light?: { accent: string, accentText: string }, dark?: { accent: string, accentText: string } }, support?: { name: string, url: string } }} [branding]  the operator's name, documentation, schema address, icon, colours and support (options/branding.js)
  * @property {{ serve?: "auto" | "on" | "off" }} [docs]  whether /docs/ serves the documentation the container image brings (options/docs.js)
  * @property {AuthOptions} [auth]
  * @property {RestOptions} [rest]
@@ -190,7 +191,7 @@ const BASE_SLOTS = {
     // a profile's and files.policy's keys; a source's and the server's add the "values" settings,
     // which belong to the data, not to a caller (a profile never gets the automatic rule) or a file: path
     policy: { default: { enum: POLICY_LEVELS }, fields: { map: { enum: POLICY_LEVELS } }, items: "integer", rows: "boolean", counts: "boolean", inline: { or: [{ const: false }, { object: { cells: "integer", bytes: "integer" } }] }, results: "boolean" },
-    http: { host: "string", port: "integer", publicUrl: "string", allowHosts: "strings", allowOrigins: "strings", page: PAGE, enable: { list: { enum: ENDPOINTS } }, trustProxy: "boolean", graceMs: "integer", maxConnectionsPerAddress: "integer" },
+    http: { host: "string", port: "integer", publicUrl: "string", allowHosts: "strings", allowOrigins: "strings", page: PAGE, enable: { list: { enum: ENDPOINTS } }, trustProxy: "boolean", graceMs: "integer", maxConnectionsPerAddress: "integer", answerIdleMs: "integer" },
     auth: {
         mode: { enum: ["none", "token", "oauth"] },
         allowUnauthenticated: "boolean",
@@ -425,9 +426,7 @@ function rules(options, range) {
     if (options.output?.baseUrl) {
         urlOf(options.output.baseUrl, "output.baseUrl");
     }
-    if (options.http?.maxConnectionsPerAddress !== undefined && options.http.maxConnectionsPerAddress > 256) {
-        range("http.maxConnectionsPerAddress: 0 (no bound) to 256");
-    }
+    connectionRules(options.http, range);
     if (options.compute?.workers !== undefined && options.compute.workers > 16) {
         range("compute.workers: at most 16");
     }
@@ -443,6 +442,17 @@ function rules(options, range) {
     // each feature's own rules, in the fragments' order
     for (const fragment of FRAGMENTS) {
         fragment.validate(options, range);
+    }
+}
+
+/** The ranges of the options that bound connections (listen.js connectionLimitsOf); 0 switches either off. */
+function connectionRules({ maxConnectionsPerAddress = 0, answerIdleMs = 0 } = {}, range) {
+    if (maxConnectionsPerAddress > CONNECTION_LIMITS.total) {
+        range(`http.maxConnectionsPerAddress: 0 (no bound) to ${CONNECTION_LIMITS.total}`);
+    }
+    const { min, max } = ANSWER_IDLE_RANGE;
+    if (answerIdleMs !== 0 && (answerIdleMs < min || answerIdleMs > max)) {
+        range(`http.answerIdleMs: 0 (no limit), or from ${min} to ${max}`);
     }
 }
 

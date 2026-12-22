@@ -6,6 +6,7 @@
 
 import { parseArgs } from "node:util";
 import { LIMITS, closest } from "pivotkit-core";
+import { viewFileSchemaAt } from "pivotkit-core/internal";
 import { CliError, printable } from "pivotkit-node/files";
 import { DOCS, WHERE, optionsOf } from "./commands.js";
 
@@ -105,6 +106,19 @@ export function checkWhere(command, values, remote) {
 }
 
 /**
+ * --schema-url on the command line without a view file to write it into: a usage error, never silently
+ * ignored. Its variable is only a default, so this runs before the defaults are set.
+ * @param {string} command
+ * @param {Record<string, any>} values  as given on the command line
+ */
+export function checkSchemaUse(command, values) {
+    const writer = command === "render" ? "save-view" : "suggest";
+    if (values["schema-url"] !== undefined && values[writer] === undefined) {
+        throw new CliError("usage", "NO_VIEW_FILE", `--schema-url acts with --${writer} only: it is written into that view file`);
+    }
+}
+
+/**
  * Defaults from the environment, set into `values`: an option given wins; a variable of an option
  * that does not act in this mode is not used.
  * @param {string} command
@@ -146,6 +160,10 @@ export function checkValues(values, fromEnv) {
     }
     if (values.now !== undefined && Number.isNaN(new Date(values.now).getTime())) {
         throw bad("now", "a date or an ISO time such as 2026-11-13 or 2026-11-13T09:00:00Z");
+    }
+    if (values["schema-url"] !== undefined && viewFileSchemaAt(values["schema-url"]) === null) {
+        // the address is not quoted back: it may hold a password
+        throw new CliError("usage", "BAD_URL", `${fromEnv["schema-url"] ?? "--schema-url"} takes the http:// or https:// address of the folder with the schema files, without a file name, user name, query or fragment: https://reports.example.com/docs/schema/`);
     }
 }
 

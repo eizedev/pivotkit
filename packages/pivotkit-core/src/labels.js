@@ -3,7 +3,7 @@
  */
 
 import { collator, dateFormatter } from "./intl.js";
-import { isPlainObject } from "./util.js";
+import { isPlainObject, localeDecimal, separatorOf } from "./util.js";
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DATE = { dateStyle: "medium", timeZone: "UTC" };
@@ -306,6 +306,33 @@ export function fieldLabel(field, labels) {
 }
 
 /**
+ * A number item as text: with the locale's decimal mark ("1234,5" for de-DE) and never grouped. The
+ * item can be a year or a postcode, and the engine cannot tell those from amounts (#1481). A text is
+ * the one a rule on such items stores: "1.5", or a part such as "1."; one with a second mark
+ * ("1.234,5") stays as it is.
+ * @param {number | string} value
+ * @param {string} locale
+ */
+export const numberItemText = (value, locale) => String(value).replace(/^([^.,]*)\.(?=[^.,]*$)/, `$1${localeDecimal(locale)}`);
+
+/** Whether a column's items are plain numbers, whose text differs by language in the decimal mark alone. */
+export const isNumberColumn = (/** @type {import("./encode.js").Column | null | undefined} */ column) => column?.type === "number" && !column.labeler;
+
+/**
+ * What stands between items of these fields in a list: "; " where one holds numbers or number ranges
+ * and the locale writes a decimal comma, as "1, 1,5, 2" cannot be read; else ", ".
+ * @param {{ derived: { name: string, by: string }[] }} view  a normalized view
+ * @param {import("./encode.js").Encoded} data
+ * @param {(string | null)[]} fields  columns of the data or derived fields of the view
+ * @param {string | null | undefined} locale
+ */
+export const listSeparator = (view, data, fields, locale) =>
+    separatorOf(
+        fields.some((name) => data.column(name)?.type === "number" || view.derived.some((d) => d.name === name && d.by === "bin")),
+        locale
+    );
+
+/**
  * The label of one dictionary value of a column.
  * @param {import("./encode.js").Column} column
  * @param {string | number | boolean | null} value  null for blank
@@ -324,6 +351,8 @@ export function labelOf(column, value, locale, labels = DEFAULT_LABELS) {
             return dateFormatter(locale, column.dateOnly ? DATE : DATE_TIME)(new Date(Number(value)));
         case "boolean":
             return value ? (labels.true ?? "true") : (labels.false ?? "false");
+        case "number":
+            return numberItemText(Number(value), locale);
         default:
             return String(value);
     }

@@ -1,7 +1,7 @@
 // A view shown as the table and the chart side by side (#51): display "both".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CATALOG, describeView, encode, normalize } from "pivotkit-core";
+import { CATALOG, describeView, encode, normalize } from "../src/index.js";
 
 const data = encode([{ Region: "East", Revenue: 3 }]);
 

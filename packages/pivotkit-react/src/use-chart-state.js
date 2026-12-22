@@ -28,8 +28,8 @@ export function useChartState({ view, labels, commit, announce }) {
         lineChecks: lines?.view === view ? lines.checks : null,
         /** chart.jsx's callbacks. */
         events: {
-            onLegend: ({ name, shown }) => {
-                commit(setChartDisplay(view, { hidden: hiddenAfter(view.chart.hidden, name, shown) }), { step: "chartDisplay" });
+            onLegend: ({ name, stored, shown }) => {
+                commit(setChartDisplay(view, { hidden: hiddenAfter(view.chart.hidden, name, shown, stored) }), { step: "chartDisplay" });
                 announce(fill(shown ? labels.chartShown : labels.chartHidden, { name }));
             },
             onInstance: (c) => {

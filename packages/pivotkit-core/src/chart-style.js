@@ -16,6 +16,7 @@ import { hexOf, labelColorOn, tileFill } from "./chart-colors.js";
 
 export * from "./chart-layout.js";
 export { toEChartsOption } from "./chart.js";
+export { storedName, withShownNames } from "./chart-names.js";
 export { extremePoints, referenceLineChecks, referenceLines } from "./chart-lines.js";
 export { labelColorOn };
 

@@ -6,6 +6,25 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- `--schema-url` and `PIVOTKIT_SCHEMA_URL` name the folder that holds the view file's JSON Schema in
+  your network. `render --save-view` and `describe --suggest` write that address into `$schema`, so
+  editors without internet access can check the file
+  ([your own schema address](https://pivotkit.eize.dev/reference/branding/#schema),
+  [#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+
+### Changed
+
+- The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
+  about the size of the chart. A print template that sets its chart colours only in a plain `:root`
+  rule shows the default dark colours there: set yours in its rule for a dark screen too
+  ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode),
+  [#988](https://github.com/eizedev/pivotkit/issues/988)).
+- The Corporate template of `pivotkit example templates` keeps the company colour in the chart's first
+  series and the heatmap on a dark screen, when you let it turn dark. In a copy you made before, add
+  `--pk-chart-1` and `--pk-heat-high` to its two rules for a dark screen.
+
 ## [0.11.2] - 2026-12-14
 
 ### Changed
@@ -28,7 +47,7 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 - **Breaking:** `pivotkit render` and the other commands that print a pivot sort a text field of month or day
   names, such as a `Month` column of "Jan" to "Jun", in calendar order when the view does not sort
   it, from pivotkit-core. `{ "field": "Month", "by": "label" }` in the view keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ### Fixed
 
@@ -150,7 +169,7 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 - Depends on `pivotkit-core` `^0.9.0`, `pivotkit-report` `^0.5.0` and `pivotkit-xlsx` `^0.6.0`.
 - **Breaking:** needs Node 24 or later. Node 22 is no longer supported
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#node-24), [#519](https://github.com/eizedev/pivotkit/issues/519)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L176), [#519](https://github.com/eizedev/pivotkit/issues/519)).
 - A network error with a proxy variable set names `NODE_USE_ENV_PROXY=1`, or `--use-env-proxy` from
   Node 24.5.0.
 

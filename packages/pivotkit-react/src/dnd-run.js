@@ -8,12 +8,13 @@
  * - The lists and the page scroll near their edges while a pointer drags: a mouse within 15 % of
  *   the edge; a finger or a pen, once it has moved, within 5 % of the page and 32 px of a
  *   list (SCROLL_*). A drag selects no text.
- * - Where the item goes: collisionRank (dnd-moves.js) over the targets' boxes as they stand, without
+ * - Where the item goes: collisionRank (dnd-collision.js) over the targets' boxes as they stand, without
  *   the shift of the chips that make room (dnd.jsx moves them with a transform).
  */
 
 import { AutoScroller, DragDropManager, Draggable, Droppable, PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom";
-import { collisionRank, nextTarget, targetOf } from "./dnd-moves.js";
+import { collisionRank } from "./dnd-collision.js";
+import { nextTarget, targetOf } from "./dnd-moves.js";
 
 /** The keys of a keyboard drag, by `KeyboardEvent.code`. */
 const KEYS = Object.freeze({ drop: ["Space", "Enter", "Tab"], cancel: ["Escape"], move: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] });

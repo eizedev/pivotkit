@@ -7,7 +7,7 @@
  * tooltipFormatter() builds the nodes in the chart's document.
  */
 
-import { extremePoints, referenceLineChecks, referenceLines } from "pivotkit-core/chart";
+import { extremePoints, referenceLineChecks, referenceLines, withShownNames } from "pivotkit-core/chart";
 import { valueAddsUp } from "pivotkit-core";
 
 // whether a value adds up, so a stack of it has a total: the rule of the stack's reference lines too
@@ -38,6 +38,7 @@ export { valueAddsUp };
  * @property {number[]} [seriesTotals]  each series' total over the categories: the share of a chart with one series
  * @property {string[]} [xNames]  a heatmap's column names
  * @property {string[]} [yNames]  a heatmap's row names
+ * @property {string} [nameSeparator]  between the two names of a heatmap's cell, default ", "
  * @property {string[]} [categoryNames]  each category's whole name, for an axis that writes them shorter
  * @property {string} [mode]  chart.tooltip: "auto" (the element under the pointer wins) or "axis"
  *   (every series at the category)
@@ -102,17 +103,20 @@ export function pointsSummary(points, s, labels) {
  * format (pivotkit-core's referenceLineChecks), for the Display menu.
  * @param {import("pivotkit-core").PivotResult} result
  * @param {{ series: ReturnType<typeof import("pivotkit-core").toSeries>, chart?: { type: string, stacked: boolean, horizontal: boolean } | null, labels: any, locale: string }} options
- * @returns {{ lines: ReturnType<typeof referenceLines>, text: string, checks: ReturnType<typeof referenceLineChecks> & { format?: string } }}
+ * @returns {{ lines: ReturnType<typeof referenceLines>, text: string, checks: ReturnType<typeof referenceLineChecks> & { format?: string }, hidden: readonly string[] }}
+ *   hidden: the entries hidden, by the names drawn
  */
 export function chartLines(result, { series, chart, labels, locale }) {
     const drawn = chart ? { chart } : {};
+    const { hidden = [] } = withShownNames(/** @type {any} */ ({ ...result.view.chart, ...chart }), series);
     const lines = referenceLines(result, { series, words: labels.core.referenceLines, locale, ...drawn });
     const points = extremePoints(result, { series, locale, ...drawn });
     return {
         lines,
         text: [linesSummary(lines, series.series.map((x) => x.name), labels), pointsSummary(points, series, labels)].filter(Boolean).join(" "),
         // the format of the first series the legend shows
-        checks: { ...referenceLineChecks(result, { series, ...drawn }), format: series.series.find((x) => !(/** @type {any} */ (result.view.chart).hidden ?? []).includes(x.name))?.format }
+        checks: { ...referenceLineChecks(result, { series, ...drawn }), format: series.series.find((x) => !hidden.includes(x.name))?.format },
+        hidden
     };
 }
 
@@ -224,6 +228,9 @@ function referenceItems(params, references, mode, hover) {
     });
 }
 
+/** A heatmap cell's name: its row's and its column's, where it has them. */
+const cellName = (/** @type {unknown} */ row, /** @type {unknown} */ column, separator = ", ") => [row, column].filter((n) => n !== undefined).map((n) => String(n ?? "")).join(separator);
+
 /**
  * What a tooltip shows for ECharts' formatter parameters: a title, one line per series or slice and,
  * for a stack, its total; on bars, lines and areas the reference lines at the category.
@@ -231,7 +238,7 @@ function referenceItems(params, references, mode, hover) {
  * @param {TooltipOptions} [options]
  * @returns {{ title: string, lines: TooltipLine[], more?: string, total?: { name: string, value: string }, references?: TooltipLine[] }}
  */
-export function tooltipContent(params, { valueFormatter = (v) => String(v ?? ""), shareFormatter, share = false, seriesTotals, xNames = [], yNames = [], categoryNames = [], mode = "auto", series = [], hover = null, totalLabel = "Total", maxLines = Infinity, moreLabel = "+{count}", moreInTotalLabel = moreLabel, references = [] } = {}) {
+export function tooltipContent(params, { valueFormatter = (v) => String(v ?? ""), shareFormatter, share = false, seriesTotals, xNames = [], yNames = [], nameSeparator, categoryNames = [], mode = "auto", series = [], hover = null, totalLabel = "Total", maxLines = Infinity, moreLabel = "+{count}", moreInTotalLabel = moreLabel, references = [] } = {}) {
     const color = (p) => (typeof p.color === "string" ? p.color : null);
     const text = (v) => (v === null || v === undefined ? "" : String(v));
     if (Array.isArray(params)) {
@@ -256,10 +263,7 @@ export function tooltipContent(params, { valueFormatter = (v) => String(v ?? "")
     }
     if (params && params.seriesType === "heatmap" && Array.isArray(params.value)) {
         const [x, y, v] = params.value;
-        return {
-            title: text(params.seriesName),
-            lines: [{ color: color(params), name: [yNames[y], xNames[x]].filter((n) => n !== undefined).map(text).join(", "), value: valueFormatter(v) }]
-        };
+        return { title: text(params.seriesName), lines: [{ color: color(params), name: cellName(yNames[y], xNames[x], nameSeparator), value: valueFormatter(v) }] };
     }
     // the slice "Other (n)" of a pie without a legend (pivotkit-core's otherSlices): its sum, then each
     // slice it holds, the largest first, cut to maxLines as the series lines are

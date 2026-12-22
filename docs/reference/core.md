@@ -448,13 +448,11 @@ has `kind` (`"max"` or `"min"`), `series` (`null` for a stack's total), `index` 
 average, no trend and no high and low points. A target over values in different units is off. `notes` says why, as codes: `"noTotal"`,
 `"percentStack"`, `"negative"`, `"noTime"`, `"byIndex"` and `"mixedUnits"`.
 
-`valueAddsUp(value)` says whether a view's value adds up across a category's series: an additive
-aggregator (`CATALOG.additiveAggregators`), shown as itself or as a type of
-`CATALOG.additiveShowAs`. One that walks an axis must walk the rows. The tooltip's total, a
-stack's reference lines and pivotkit-react's tip on stacks use it.
-
-`stacksToPercent(chart)` says whether a view's `chart` is drawn stacked to 100 %: stacked bars or an
-area with `stackPercent`.
+| Name | What |
+| --- | --- |
+| `valueAddsUp(value)` | Whether a view's value adds up across a category's series: an additive aggregator (`CATALOG.additiveAggregators`), shown as itself or as a type of `CATALOG.additiveShowAs`. One that walks an axis must walk the rows. The tooltip's total, a stack's reference lines and pivotkit-react's tip on stacks use it. |
+| `stacksToPercent(chart)` | Whether a view's `chart` is drawn stacked to 100 %: stacked bars or an area with `stackPercent`. |
+| `withShownNames(chart, series)`, `storedName(chart, series, name)` | The names a view stores and the ones the chart shows differ in numbers: `1.5` and a German `1,5`. Every other part of a stored name follows the language. `toSeries()` gives the stored ones as a series' `storedName` and in `storedCategories`. `withShownNames` gives a view's `chart` with `hidden` and `colors` as shown. `storedName` gives the name to store for an entry shown. |
 
 `decorateOption(option, style, options)` puts a report's marks on `toEChartsOption`'s option.
 `style` gives the `--pk-*` tokens through `getPropertyValue`: a computed style or a map. Options:
@@ -626,6 +624,7 @@ files contain and where Excel's number formats cannot follow the grid.
 | `createHistory(startView, { limit })` | Undo, redo and reset for views: `current`, `canUndo`, `canRedo`, `push(view)`, `undo()`, `redo()`, `reset()`. `push` returns whether the view was a step, and an unchanged view is not one. `reset` goes back to the start view as one step that can be undone. `limit` is the number of steps kept, 100 by default. `Infinity` keeps every step, and a limit that is no number throws `PivotkitError` `INVALID_OPTION`. |
 | `formatter(format, { locale })` | A named [format](../concepts/values.md#formats) as a function from a value to text. |
 | `MAX_DATE_MS`, `isDateMs(ms)` | `MAX_DATE_MS`: the most milliseconds from the epoch a `Date` holds either way (`8.64e15`, the years -271821 to 275760). `isDateMs`: whether a value is a number within it. `new Date(ms)` of any other is invalid, and formatting it throws. For a host that builds dates or a `now` of its own. |
+| `numberItemText(value, locale)`, `listSeparator(view, data, fields, locale)` | `numberItemText`: a number item as the report shows it, `1,5` in German. It also takes the text a rule on such items stores, `"1.5"`. `listSeparator`: what stands between items of these fields in a list: `; ` when one holds numbers or number ranges and the locale writes a decimal comma, else `, `. |
 | `isFormat(format)` | Whether a name is a known format. |
 | `CATALOG` | Every name a view accepts, for a UI's menus: `aggregators`, `commonAggregators`, `columnTypes`, `deriveUnits`, `timelineUnits`, `cyclicUnits`, `filterTypes`, `filterFields` (per filter type, the field types it works on), `filterBlanks`, `textOps`, `textOn`, `matchCases`, `matchWhitespace`, `compareOps`, `comparePrecisions`, `topTies`, `relativeUnits`, `relativeDirections`, `relativeMaxCount`, `relativeAnchors`, `formats`, `showAs`, `showAsAlongAxis`, `chartTypes`, `chartValueLabels`, `chartLegends`, `chartAxisLabels`, `chartGroupLabels`, `chartLabelPositions`, `chartTooltips`, `chartZooms`, `additiveAggregators`, `additiveShowAs`, `displayModes`, `conditionalTypes`. |
 | `aggregatorsFor(type)` | The aggregators that fit a field type. |

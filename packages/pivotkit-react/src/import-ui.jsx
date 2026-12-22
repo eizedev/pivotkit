@@ -149,15 +149,15 @@ export function DataPanel({ labels, locale, source, plugins, onPick, onPaste, on
  * Over the whole report while a file is dragged over it: where to let go, and what it reads. In the
  * top layer like the menus, placed on the part of the report on screen; it takes no pointer events,
  * so the report's drop handlers get them.
- * @param {{ labels: any, locale: string, plugins: any[], box: () => DOMRect | undefined }} props  `box`: the report's
+ * @param {{ labels: any, locale: string, plugins: any[], root: React.RefObject<HTMLElement | null> }} props  `root`: the report's
  */
-export function DropOverlay({ labels, locale, plugins, box: boxOf }) {
+export function DropOverlay({ labels, locale, plugins, root }) {
     const t = importLabels(labels);
     const { layer } = useContext(LayerContext);
     const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
     const [top] = useState(hasTopLayer);
     useTopLayer(true, [ref], null, layer);
-    const box = boxOf();
+    const box = root.current?.getBoundingClientRect();
     if (!layer || !box) {
         return null;
     }

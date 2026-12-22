@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync, strToU8 } from "fflate";
 import { readFileSync } from "node:fs";
-import { PivotkitError, encode, fromViewFile, normalize, toViewFile } from "pivotkit-core";
-import { LINK_ISSUE_CODES, LINK_LIMITS, decodeViewLink, encodeViewLink, linkFragment, linkParam, readViewLink } from "pivotkit-core/link";
+import { PivotkitError, encode, fromViewFile, normalize, toViewFile } from "../src/index.js";
+import { LINK_ISSUE_CODES, LINK_LIMITS, decodeViewLink, encodeViewLink, linkFragment, linkParam, readViewLink } from "../src/link.js";
 import { SALES } from "./fixtures.js";
 
 const data = encode(SALES);

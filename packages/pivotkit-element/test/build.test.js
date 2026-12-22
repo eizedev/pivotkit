@@ -201,6 +201,12 @@ test("what runs only after a click in a menu, or on a drawn chart, is not in the
         assert.ok(inputsOf(groups[group]).some((i) => i.includes(name)), `${name} is not in the ${group} group`);
         assert.ok(!inputsOf(groups.initial).some((i) => i.includes(name)), `${name} is in the first load`);
     }
+    // writing a view file (view-file-write.js) is the menus': a part gets only the lines of index.js it
+    // reads, so neither the chart nor the HTML report loads it
+    assert.ok(inputsOf(groups.menus).some((i) => i.includes("pivotkit-core/src/view-file-write.js")), "view-file-write.js is not in the menus");
+    for (const group of ["initial", "chart", "report"]) {
+        assert.ok(!inputsOf(groups[group]).some((i) => i.includes("pivotkit-core/src/view-file-write.js")), `view-file-write.js is in the ${group} group`);
+    }
     // the chart data stays first: the chart's text alternative and the tips read it (chart-series.js)
     assert.ok(inputsOf(groups.initial).some((i) => i.includes("pivotkit-core/src/chart-series.js")), "chart-series.js is not in the first load");
     // what stays first: the header sort's texts and its aria-sort (table.jsx renders it)

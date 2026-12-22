@@ -370,9 +370,10 @@ one probably meant.
 | `http.allowOrigins` | `--allow-origin name` | none | Browser origins (host names) allowed to call |
 | - | `--state-dir dir` | `$PIVOTKIT_STATE_DIR` | `--http`: where the server makes, at its first start, the token and keys it needs when none is given ([made at the first start](tokens.md#first-start)). Nothing over stdio |
 | `http.page` | - | on | The quick-start page. `{ "sources": true }` lists source ids on it. `false` turns it off. `{ "url": "https://..." }` sends `/` to your own page instead ([your page](branding.md#page)) |
-| `branding.name`, `.docsUrl`, `.icon`, `.colors` | - | pivotkit's | The name clients and people see, the base of the documentation links or `null` for none, an icon and the page's accent colour ([your own name, colours and links](branding.md)) |
+| `branding.name`, `.docsUrl`, `.schemaUrl`, `.icon`, `.colors` | - | pivotkit's | The name clients and people see, the base of the documentation links or `null` for none, the folder of the view file's schema, an icon and the page's accent colour ([your own name, colours and links](branding.md)) |
 | `http.graceMs` | - | 25000 | How long a stop (SIGTERM or SIGINT, [stopping](rest.md#running)) waits for running requests |
 | `http.maxConnectionsPerAddress` | - | 32, none with `http.trustProxy` | Connections one address may hold, loopback excepted. `0`: no bound ([Streamable HTTP](#http)) |
+| `http.answerIdleMs` | - | 60000 | How long a client may stop reading a waiting answer before the server closes its connection (30000 to 3600000). `0`: no limit ([Streamable HTTP](#http)) |
 | `mcp.rateLimit.perMinute`, `.burst` | - | 120, 30 | HTTP: requests per minute of one caller, with up to `burst` at once after a pause. A caller is the person an OAuth token names, a static token's name, or `local` without sign-in. An OAuth token without a subject counts for its client. The people of one OAuth client together get eight times both |
 | `mcp.rateLimit.failedAuthPerMinute` | - | 30 | HTTP: refused tokens per address and minute. Beyond that, a wrong token from that address gets 429 instead of 401. A right one still works |
 | `mcp.concurrency` | - | 4 | HTTP: requests of one caller at once. An answer that streams holds its place until it ends. The same setting holds the people of one OAuth client together to eight times this (the refusal's `limit` is `clientShare`) |
@@ -541,8 +542,8 @@ the request and trace ids and how to ship the log, and [which person](operations
 
 ## Streamable HTTP { #http }
 
-`--http` serves the MCP endpoint at `/mcp`: POST, and GET and DELETE as the SDK answers them. It runs
-these checks in order:
+`--http` serves the MCP endpoint at `/mcp`. From the headers, before it reads
+the body, it refuses a declared size that is too large and runs these checks in order:
 
 1. **Host**: only the localhost names, the public URL's host and `--allow-host`. This protects
    against DNS rebinding, as the [transport spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint)
@@ -551,25 +552,26 @@ these checks in order:
    is in `--allow-origin`. A client that sends none (every non-browser client) passes.
 3. **Authentication** for `/mcp` ([below](#auth)).
 
-`/mcp` takes `POST` only, since the server keeps no sessions. Another method, `HEAD` included,
-answers 405 with `Allow: POST` after the token check and takes no request slot.
-
-The server checks Host, Origin, the declared size and the token from the headers before it reads the
-body.
+`/mcp` takes `POST` only, since the server keeps no sessions. A browser's `GET` goes to the
+page below. Any other request, `HEAD` included, answers 405 with `Allow: POST` after the token check.
 
 - At most 256 connections are open at once. 16 of them are kept for loopback clients, such as the
   health check or a proxy on the same host, so clients on the network that hold connections without
   sending cannot lock them out. A process on the same host can.
 - A client has 5 seconds for its headers and 30 for its request.
-- `http.maxConnectionsPerAddress` caps the connections of one address. It counts the socket's peer.
-  An IPv6 address counts as it is, not by its network. The default depends on `http.trustProxy`:
-    - Without it, clients reach the server directly. The default is 32.
-    - With it, every client has the proxy's address. There is no bound by default, and the proxy
-      limits its clients.
-- A number you set in `http.maxConnectionsPerAddress` wins in both cases. `0` switches the bound off.
-- Raise it where many clients share one address without a proxy, such as an office behind one NAT,
-  or a published port that hands every connection over from Docker's gateway
-  ([container](container.md#per-address)). `check-config` says which bound applies.
+- A client that stops reading a waiting answer for `http.answerIdleMs` (60 seconds) loses its
+  connection, and the log has a warning. The server's own time for the answer does not count. A
+  rows answer ends by [its own times](records.md#records-limits), `rest.records.idleMs` and `writeMs`.
+- Raise it for paused downloads or very slow networks: progress shows only in large steps. On macOS,
+  a client reading 10 KB/s showed one every 52 seconds, and one reading 5 KB/s every 102 seconds, so
+  the default cuts the second off. Linux is not measured and can differ.
+- With `http.answerIdleMs: 0`, a client that hangs keeps one of the 256 connections, the memory of its
+  answer and one of its caller's places (`mcp.concurrency`) until it leaves.
+- `http.maxConnectionsPerAddress` caps the connections of one address, the socket's peer. An IPv6
+  address counts as it is, not by its network. The default is 32. With `http.trustProxy` every client
+  has the proxy's address, so there is no bound by default. `0` switches it off. Raise it where many
+  clients share one address without a proxy: an office behind one NAT, or a port published by
+  [Docker](container.md#per-address).
 - Refused connections are logged at most once a minute: the first at once, the rest when the minute
   ends. The line names each bound that refused a connection since the last line (`total`,
   `loopbackReserve`, `perAddress`), the last address and the counts.
@@ -577,8 +579,6 @@ body.
   timeouts, its limits per client, and the server's port reachable from the proxy only.
 - A request target must be a path, or the absolute form `http://host/path`, read by its path.
   `OPTIONS *` answers 400.
-- On SIGTERM or SIGINT, the server takes no new connection and lets running requests finish for
-  up to `http.graceMs` ([on Windows](rest.md#running)).
 
 Without authentication, the server answers:
 
@@ -594,8 +594,7 @@ only sources without scopes. It never lists paths, fields or data. It loads noth
 and has no script ([its Content-Security-Policy](../security.md#server-pages)).
 
 The server listens on 127.0.0.1 unless `--host` says otherwise. It refuses another address without
-authentication unless `--allow-unauthenticated` says the network is trusted. There are no sessions:
-every request gets a fresh server from the shared context.
+authentication unless `--allow-unauthenticated` says the network is trusted.
 
 Behind a reverse proxy:
 

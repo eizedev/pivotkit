@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import { callerOf, listen } from "pivotkit-mcp";
+import { stalledClientWarning } from "../../../tests/stalled-client.js";
 import { BY_REGION, call, httpClient, httpServer, workspace } from "./helpers.js";
 
 /** A raw request with any headers (Host too), its status, headers and body. */
@@ -206,6 +207,17 @@ test("a large body without a token is answered 401 from its headers, before it i
     } finally {
         await server.close();
     }
+});
+
+test("a client that stops reading its answer loses its connection, and the log has a warning with the request's id", async (t) => {
+    const warning = await stalledClientWarning(t, () => httpServer({}), "/");
+    assert.match(warning.msg, /read nothing the server could see for 60 s while an answer waited \(http\.answerIdleMs/);
+    assert.ok(warning.requestId, JSON.stringify(warning));
+});
+
+test("http.answerIdleMs sets the time for the MCP server too", async (t) => {
+    const warning = await stalledClientWarning(t, () => httpServer({ http: { answerIdleMs: 90_000 } }), "/");
+    assert.match(warning.msg, /for 90 s while/);
 });
 
 test("a caller without a verified token holds no scope", () => {

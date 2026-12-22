@@ -18,10 +18,10 @@
  */
 
 import { expect } from "./errors.js";
-import { formatDecimals, parseFormat } from "./format.js";
+import { parseFormat } from "./format.js";
 import { isGrid } from "./grid.js";
 import { numberFormat } from "./intl.js";
-import { DEFAULT_LOCALE, MS_PER_DAY, pad, optionsOf } from "./util.js";
+import { DEFAULT_LOCALE, MS_PER_DAY, localeDecimal, pad, optionsOf } from "./util.js";
 
 // a number as a locale writes it: a sign, a currency symbol before or after, digits with the group
 // separators of the locales (. , ' ’ and the spaces), a percent sign after an optional space
@@ -46,16 +46,7 @@ const NUMBER_RANGE = new RegExp(`^${NUMBER}\\s\u2013\\s${NUMBER}$`, "u");
  * @param {string} locale
  */
 export function csvSeparator(locale) {
-    return decimalMark(locale) === "," ? ";" : ",";
-}
-
-/**
- * The decimal mark a locale writes with Latin digits: a CSV's numbers are always written in Latin
- * digits (String()), so ar-EG gets ".", not its own "٫" beside Latin digits, which parsers misread.
- */
-function decimalMark(locale) {
-    const part = numberFormat(locale, { numberingSystem: "latn" }).formatToParts(1.5).find((p) => p.type === "decimal");
-    return part ? part.value : ".";
+    return localeDecimal(locale) === "," ? ";" : ",";
 }
 
 /**
@@ -103,6 +94,31 @@ function rounded(v, decimals) {
 function numbersShown(numbers, fn) {
     expect(numbers === undefined || /^(full|shown)$/.test(String(numbers)), `${fn}: numbers is "full" or "shown"`);
     return numbers === "shown";
+}
+
+/**
+ * The decimals a format shows at most, in the unit it shows (percent: of the percentage), for writing
+ * a number as the table shows it; null for a format whose text is not a plain rounded number
+ * (compact, bytes, duration, dates, text).
+ * @param {string | null | undefined} spec
+ * @param {string} locale  for a currency's own decimals
+ * @returns {number | null}
+ */
+function formatDecimals(spec, locale) {
+    const f = parseFormat(spec) || { name: "number", arg: undefined, decimals: undefined };
+    switch (f.name) {
+        case "integer":
+            return 0;
+        case "number":
+            return f.decimals ?? 2;
+        case "percent":
+        case "percent100":
+            return f.decimals ?? 1;
+        case "currency":
+            return numberFormat(locale, { style: "currency", currency: (f.arg || "EUR").toUpperCase() }).resolvedOptions().maximumFractionDigits ?? 2;
+        default:
+            return null;
+    }
 }
 
 /** The significant digits "shown" keeps of a number whose format has no plain decimals (compact, bytes, duration). */
@@ -190,7 +206,7 @@ export function toCsv(grid, options) {
 export function csvText(grid, options) {
     const locale = grid.locale ?? DEFAULT_LOCALE;
     const separator = options.separator ?? csvSeparator(locale);
-    const mark = decimalMark(locale);
+    const mark = localeDecimal(locale);
     const shown = options.numbers === "shown";
     const quote = (text) => {
         const safe = exportText(text);

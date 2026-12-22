@@ -1,14 +1,16 @@
 /*
  * A fetch handler (Request in, Response out) on node:http: the headers checked before a byte of the
- * body is read (precheck), the body read up to a cap while it streams, the answer streamed with
- * back-pressure, a bound on connections (in all and per address, with room kept for loopback, so a
- * health check gets in while others hold every socket) and slow clients, and a close that lets
+ * body is read (precheck), the body read up to a cap while it streams, the answer streamed
+ * (answer-body.js), a bound on connections (in all and per address, with room kept for loopback, so a
+ * health check gets in while others hold every socket) and on clients that stall, and a close that lets
  * running requests finish for a while (SIGTERM in a container) before it cuts them off.
  */
 
 import { createServer } from "node:http";
 import { isLoopback } from "pivotkit-node/rest";
+import { watchUnread } from "./answer-body.js";
 import { HOST_SYNTAX } from "./checks.js";
+import { ConfigError } from "./options/shared.js";
 import { newRequestId, plainAddress, requestScopeFor, withRequestIdHeader, withRequestScope } from "./request-id.js";
 
 /** Whether an address is loopback (pivotkit-node/rest's: the CLI decides with it where http is allowed). */
@@ -40,18 +42,26 @@ export const BODY_BYTES = 2_097_152;
 /** How long close() waits for running requests by default. */
 export const GRACE_MS = 25_000;
 
-/** @typedef {{ total: number, perAddress: number, loopback: number, headersMs: number, requestMs: number, checkMs: number }} ConnectionLimits */
+/** @typedef {{ total: number, perAddress: number, loopback: number, headersMs: number, requestMs: number, idleMs: number, checkMs: number }} ConnectionLimits */
 
 /**
  * The bounds on connections: open at once in all; from one address other than loopback, counted by
  * the socket's peer (0: no bound; defaultPerAddress says when none applies by default); the ones
  * kept for loopback clients (the health check, a proxy on the same host: they protect against the
- * network, not against a local process); and how long a client may take for its
- * headers and for its whole request (checked every checkMs: node:http's default, 30 seconds, would
- * let a stalled client stay six times as long).
+ * network, not against a local process); how long a client may take for its headers and for its whole
+ * request; and how long it may take nothing of an answer that waits for it (idleMs, a minute as
+ * nginx's send_timeout; 0: no bound; a route may allow its own answer more, allowIdle). All are checked
+ * every checkMs: node:http's default, 30 seconds, would let a stalled client stay six times as long.
  * @type {Readonly<ConnectionLimits>}
  */
-export const CONNECTION_LIMITS = Object.freeze({ total: 256, perAddress: 32, loopback: 16, headersMs: 5_000, requestMs: 30_000, checkMs: 1_000 });
+export const CONNECTION_LIMITS = Object.freeze({ total: 256, perAddress: 32, loopback: 16, headersMs: 5_000, requestMs: 30_000, idleMs: 60_000, checkMs: 1_000 });
+
+/**
+ * What http.answerIdleMs takes besides 0 (no limit): the server sees a slow client's progress only in
+ * steps of up to about 600 KB (measured on macOS), so less than 30 seconds would cut off clients that
+ * read 20 KB/s; an hour is a long pause.
+ */
+export const ANSWER_IDLE_RANGE = Object.freeze({ min: 30_000, max: 3_600_000 });
 
 /**
  * The bound per address by default: CONNECTION_LIMITS.perAddress where clients reach the server
@@ -63,11 +73,12 @@ export const defaultPerAddress = (trustProxy) => (trustProxy ? 0 : CONNECTION_LI
 
 /**
  * The connection limits a server's options set: http.maxConnectionsPerAddress as written (0: no
- * bound), else the default for http.trustProxy (defaultPerAddress).
- * @param {{ http?: { maxConnectionsPerAddress?: number, trustProxy?: boolean } }} options
- * @returns {{ perAddress: number }}
+ * bound), else the default for http.trustProxy (defaultPerAddress); http.answerIdleMs as written (0:
+ * no limit), else CONNECTION_LIMITS.idleMs.
+ * @param {{ http?: { maxConnectionsPerAddress?: number, trustProxy?: boolean, answerIdleMs?: number } }} options
+ * @returns {{ perAddress: number, idleMs: number }}
  */
-export const connectionLimitsOf = (options) => ({ perAddress: options.http?.maxConnectionsPerAddress ?? defaultPerAddress(options.http?.trustProxy === true) });
+export const connectionLimitsOf = (options) => ({ perAddress: options.http?.maxConnectionsPerAddress ?? defaultPerAddress(options.http?.trustProxy === true), idleMs: options.http?.answerIdleMs ?? CONNECTION_LIMITS.idleMs });
 
 /**
  * What serveFetch's onRefused is told: the last refused connection's address, every bound that
@@ -86,6 +97,13 @@ export function refusedText(entry) {
     const why = { total: "every connection the server may hold was open", loopbackReserve: "the network held every slot not kept for loopback", perAddress: "an address held as many as http.maxConnectionsPerAddress allows" };
     return `connections refused since the last report: ${entry.limits.map((l) => why[l]).join("; ")}`;
 }
+
+/**
+ * The servers' log line for a connection the idle limit closed: serveFetch's message and the options
+ * that set the time. A host of serveFetch gets the message alone, since it sets limits.idleMs.
+ * @param {{ message: string }} entry  what serveFetch's onIdle is told
+ */
+export const idleText = ({ message }) => `${message} (http.answerIdleMs, for a rows answer rest.records.idleMs when that is longer)`;
 
 /**
  * Who may open a connection: a count in all and per address. A connection from loopback may use
@@ -320,16 +338,33 @@ export function bodyCapOf(bodyBytes, request, info) {
 const defaultProblem = (status) => Response.json({ error: status === 413 ? "request body too large" : "bad request" }, { status, headers: { connection: "close" } });
 
 /**
+ * The limits serveFetch works with: the host's over the defaults. One given as undefined is not given,
+ * and only 0 switches idleMs off, so no slip of a host does.
+ * @param {Partial<ConnectionLimits>} given
+ * @param {boolean} trustProxy
+ * @returns {ConnectionLimits}
+ */
+function limitsOf(given, trustProxy) {
+    const set = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
+    const limits = { ...CONNECTION_LIMITS, perAddress: defaultPerAddress(trustProxy), ...set };
+    if (!Number.isFinite(limits.idleMs) || limits.idleMs < 0) {
+        throw new ConfigError("serveFetch: limits.idleMs takes milliseconds, or 0 for no limit");
+    }
+    return limits;
+}
+
+/**
  * Serves a fetch handler on node:http. Every request runs in its scope (request-id.js requestScopeFor: its id, trace id and addresses, on
  * every log line written for it), and every answer names its id in X-Request-Id.
  * @param {FetchHandler} handler
- * @param {{ host: string, port: number, bodyBytes: number | BodyBytes, graceMs?: number, limits?: Partial<ConnectionLimits>, onRefused?: (entry: RefusedConnections) => void, trustProxy?: boolean, onClientError?: (entry: ClientErrorEntry) => void, onInternalError?: (entry: { status: 500, requestId: string }) => void }} options  limits: over CONNECTION_LIMITS, perAddress by default as defaultPerAddress of trustProxy; onRefused: told of refused connections at most once a minute: the first at once, the rest of the minute when it ends (or at close); trustProxy: the scope names the forwarded client (http.trustProxy); onClientError: told of a request the HTTP parser refused; onInternalError: told, inside the request's scope, of a handler that threw (answered 500 with no detail)
+ * @param {{ host: string, port: number, bodyBytes: number | BodyBytes, graceMs?: number, limits?: Partial<ConnectionLimits>, onRefused?: (entry: RefusedConnections) => void, trustProxy?: boolean, onClientError?: (entry: ClientErrorEntry) => void, onInternalError?: (entry: { status: 500, requestId: string }) => void, onIdle?: (entry: { idleMs: number, message: string }) => void }} options  limits: over CONNECTION_LIMITS, perAddress by default as defaultPerAddress of trustProxy; onRefused: told of refused connections at most once a minute: the first at once, the rest of the minute when it ends (or at close); trustProxy: the scope names the forwarded client (http.trustProxy); onClientError: told of a request the HTTP parser refused; onInternalError: told, inside the request's scope, of a handler that threw (answered 500 with no detail); onIdle: told, inside the request's scope, with the log line, of an answer cut off because its client took nothing of it for limits.idleMs
  * @returns {Promise<{ port: number, server: import("node:http").Server, close(): Promise<void> }>}
  */
-export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRACE_MS, limits: given = {}, onRefused, trustProxy = false, onClientError, onInternalError }) {
+export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRACE_MS, limits: given = {}, onRefused, trustProxy = false, onClientError, onInternalError, onIdle }) {
     const problem = handler.problem ?? defaultProblem;
-    const limits = { ...CONNECTION_LIMITS, perAddress: defaultPerAddress(trustProxy), ...given };
+    const limits = limitsOf(given, trustProxy);
     const gate = connectionGate(limits);
+    const unread = watchUnread(limits);
     let running = 0;
     /** @type {Array<() => void>} */
     let idle = [];
@@ -355,9 +390,14 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
         }
         running++;
         const abort = new AbortController();
-        res.on("close", () => abort.abort());
         /** @type {import("./request-id.js").RequestScope | null} the request's, once its headers are read */
         let scope = null;
+        const send = unread.follow(req.socket, res, (idleFor) => {
+            abort.abort();
+            if (scope && idleFor) {
+                withRequestScope(scope, () => onIdle?.({ idleMs: idleFor, message: `the connection was closed: its client read nothing the server could see for ${idleFor / 1000} s while an answer waited` }));
+            }
+        });
         /**
          * Whose a failure is: the client's while its request is built from the request line and
          * headers ("request": a method or header the Fetch API refuses, such as TRACE) and while its
@@ -427,44 +467,9 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
                 // the body is not sent: given up, so whatever waits for its end (a caller's slot) is freed
                 await response.body.cancel().catch(() => undefined);
             } else if (response.body) {
-                // a client that leaves stops the stream, also one that left before the answer came: the
-                // stream is read through a reader of its own, which its cancel ends at once (a cancel
-                // of the locked stream itself would be refused), and its source learns it is given up,
-                // so whatever waits for its end (a caller's slot) is freed; a full socket is waited for
-                const reader = response.body.getReader();
-                const stop = () => reader.cancel().catch(() => undefined);
-                if (abort.signal.aborted) {
-                    await stop();
-                } else {
-                    abort.signal.addEventListener("abort", stop, { once: true });
-                }
-                // the body failing while the loop waits for a drain rejects that wait, so the
-                // connection ends then and not at the client's next read. A clean end must not end
-                // the wait (the socket is still full), so it never settles this promise
-                const streamFailed = reader.closed.then(() => new Promise(() => undefined));
-                streamFailed.catch(() => undefined);
-                for (;;) {
-                    // a body that fails rejects here: the catch below ends the connection, so a cut answer
-                    // never looks complete; a cancel (the client left) ends the read with done
-                    const { done, value } = await reader.read();
-                    if (done) {
-                        break;
-                    }
-                    if (!res.write(value)) {
-                        // a client that leaves while the socket is full sends no drain: its close ends the wait
-                        await Promise.race([
-                            new Promise((resolve) => {
-                                res.once("drain", resolve);
-                                res.once("close", resolve);
-                            }),
-                            streamFailed
-                        ]);
-                        if (res.destroyed) {
-                            await stop();
-                            break;
-                        }
-                    }
-                }
+                // a body that fails rejects here: the catch below ends the connection, so a cut answer
+                // never looks complete
+                await send(response.body, abort.signal);
             }
             res.end();
         } catch (e) {
@@ -586,9 +591,13 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
             return;
         }
         socket.once("close", () => gate.release(address));
+        unread.add(socket);
     });
     await new Promise((resolve, reject) => {
-        server.once("error", reject);
+        server.once("error", (e) => {
+            unread.stop();
+            reject(e);
+        });
         server.listen(port, host, () => resolve(undefined));
     });
     const address = server.address();
@@ -611,6 +620,7 @@ export async function serveFetch(handler, { host, port, bodyBytes, graceMs = GRA
             }
             server.closeAllConnections();
             await closed;
+            unread.stop();
         }
     };
 }

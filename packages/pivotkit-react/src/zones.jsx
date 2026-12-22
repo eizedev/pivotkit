@@ -13,13 +13,14 @@
  */
 
 import React, { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { fieldLabel } from "pivotkit-core";
+import { fieldLabel, listSeparator } from "pivotkit-core";
 import { LimitsContext, itemsOf } from "./limits-context.js";
 import { MenuPanel } from "./lazy-menus.jsx";
 import { KEPT_ITEMS, columnText, itemRuleText, keptText, layoutCount, layoutSummary, sortGlyph, sortText, valueConditionText, valueLabels } from "./names.js";
 import { useActiveDrag, useChip, useDropTarget } from "./dnd.jsx";
 import { Icon, TYPE_ICON, ZONE_ICON } from "./icons.jsx";
 import { InfoButton } from "./info.jsx";
+import { useIsoLayoutEffect } from "./iso.js";
 import { fill } from "./labels.js";
 import { MenuButton } from "./popover.jsx";
 import { useFits } from "./use-fits.js";
@@ -46,17 +47,17 @@ function fieldState(view, field, encoded, locale, labels, sourceType, limits, ho
     // the items' labels: for "3 of 12", and a grouping's key in words ("from Mar 2025")
     const info = items.length || compared.length ? itemsOf(encoded, field, { view, locale, limits }) : null;
     const labelOf = (v) => info?.items.find((i) => i.value === v)?.label;
-    /** @type {{ shown: number, total: number, kept: string[] | null } | null} */
+    /** @type {{ shown: number, total: number, kept: string | null } | null} */
     let summary = null;
     if (items.length && info) {
         const all = info.items.map((i) => i.value);
         const kept = selectedItems(view, field, all);
-        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)) : null };
+        summary = { shown: kept.length, total: all.length, kept: kept.length <= KEPT_ITEMS ? kept.map((v) => labelOf(v) ?? String(v)).join(listSeparator(view, encoded, [field], locale)) : null };
     }
     const date = sourceType === "date";
     // the data's first and last date: a relative range says the data's share of it
     const span = date ? dateSpan(encoded, sourceOf(view, field)) : null;
-    const rules = filtersOf(view, field, ["relative", "compare", "text"]).map((f) => itemRuleText(f, labels, locale, { timeZone: encoded.timeZone, date, labelOf, span, weekStart: view.formatting?.weekStart }));
+    const rules = filtersOf(view, field, ["relative", "compare", "text"]).map((f) => itemRuleText(f, labels, locale, { timeZone: encoded.timeZone, date, number: encoded.column(field)?.type === "number", labelOf, span, weekStart: view.formatting?.weekStart }));
     const top = filtersOf(view, field, ["top"])[0] ?? null;
     const condition = filtersOf(view, field, ["value"])[0] ?? null;
     // without an entry, the field's own order: month or day names in calendar order
@@ -436,7 +437,9 @@ export function Zones({ view, types, labels, commit, earlier, encoded, locale, o
         commit(removeAt(view, zone, index), { step: "removed", field: text, removed: true });
     };
     // after a removal: the chip now at that place, the one before it, or the zone
-    useEffect(() => {
+    // (a layout effect: a passive one of the previous render may still be pending at the click, and
+    // would focus the chip being removed)
+    useIsoLayoutEffect(() => {
         const at = focusAfter.current;
         if (!at || !root.current) {
             return;

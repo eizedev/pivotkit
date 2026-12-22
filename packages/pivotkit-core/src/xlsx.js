@@ -39,6 +39,14 @@ const RESERVED_SHEET_NAMES = new Set(["history"]);
 const DATA_AS_OF = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /**
+ * Whether a label is its number as labels.js writes a number item, in any locale: "2024", "1234,5", but not
+ * "Jan" for the month 1 or "2 BC" for the year -1.
+ * @param {string} text
+ * @param {unknown} value
+ */
+const isNumberLabel = (text, value) => typeof value === "number" && text.replace(",", ".") === String(value);
+
+/**
  * Whether a value is a dataAsOf: a text in UTC to the second ("2026-11-15T08:00:00Z") that names a
  * time that exists (no 30 February, no hour 25). pivotkit-report's render checks with it too.
  * @param {unknown} value
@@ -219,8 +227,8 @@ export function toXlsx(grid, options) {
                 return numberCell(ref, cell.value, excelNumberFormat(cell.format, cell.value, locale), bold);
             }
             const top = (cell.rowSpan ?? 1) > 1;
-            if ((cell.kind === "rowHeader" || cell.kind === "colHeader") && typeof cell.value === "number" && cell.text === String(cell.value)) {
-                // a label that is a plain number (a year, a number key) stays a number
+            if ((cell.kind === "rowHeader" || cell.kind === "colHeader") && isNumberLabel(cell.text, cell.value)) {
+                // a label that is a plain number (a year, a number key, "1234,5" in German) stays a number
                 return numberCell(ref, cell.value, "General", bold, top);
             }
             if (cell.text === "") {

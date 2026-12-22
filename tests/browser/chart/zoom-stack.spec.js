@@ -110,6 +110,20 @@ test.describe("the chart's legend, zoom slider and 100 % stacks (#36)", () => {
         await expect.poll(() => lastView(page).then((c) => c?.hidden)).toEqual([]);
     });
 
+    test("an entry an older view stored as 1.5 is hidden as 1,5 in a German report, and a click shows it again (#1481)", async ({ page }) => {
+        const rows = [1.5, 2.5].flatMap((Size) => ["North", "South"].map((Region) => ({ Region, Size, Units: Size * 10 })));
+        const chartEl = await mount(page, { type: "bar", hidden: ["1.5"] }, { rows, view: { rows: ["Region"], cols: ["Size"], values: [{ field: "Units", agg: "sum" }], display: "chart", formatting: { locale: "de-DE" } } });
+        await settled(chartEl);
+        expect(await inChart(chartEl, selected)).toEqual({ "1,5": false });
+        const at = await inPage(chartEl, await inChart(chartEl, legendEntry, "1,5"));
+        await page.mouse.click(at.x, at.y);
+        await expect.poll(() => lastView(page).then((c) => c?.hidden)).toEqual([]);
+        // hidden again: the view keeps the name that is the same in every language
+        await page.mouse.click(at.x, at.y);
+        await expect.poll(() => lastView(page).then((c) => c?.hidden)).toEqual(["1.5"]);
+        await expect(page.locator("#zoom-report .pk-toasts")).toContainText("1,5");
+    });
+
     test("a pie's slices hide and show from the legend too", async ({ page }) => {
         const chartEl = await mount(page, { type: "pie" });
         const at = await inPage(chartEl, await inChart(chartEl, legendEntry, "North"));

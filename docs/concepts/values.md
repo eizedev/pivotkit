@@ -33,7 +33,7 @@ appear more than once, for example as the sum and the average of a cost.
 | --- | --- | --- | --- |
 | `count` | Count | every field | Rows with a value in the field. |
 | `countUnique` | Count Unique | every field | Distinct values. |
-| `listUnique` | List Unique | every field | The distinct values as text. |
+| `listUnique` | List Unique | every field | The distinct values as text, with `, ` between them, or `; ` between numbers in a locale with a decimal comma (`1; 1,5`). |
 | `sum` | Sum | numbers | Adds up. |
 | `average` | Average | numbers, dates | |
 | `median` | Median | numbers, dates | |
@@ -165,9 +165,10 @@ Where Excel cannot follow:
 - `compact` in locales that group by ten thousand (Japanese) falls back to `General`.
 - The export writes dates before 1900 as text. Dates use Excel's serial numbers, including its 1900
   leap year quirk.
-- Number labels (a year on rows) stay numbers.
+- Number labels (a year on rows, `1234,5` in German) stay numbers.
 
-CSV uses the grid's locale for the separator and the decimal mark. It keeps 15 significant digits.
+CSV uses the grid's locale for the separator and the decimal mark of values. Number labels are written
+as the table shows them. Values keep 15 significant digits.
 CSV writes these as the table shows them, rounded to the decimals of their format:
 
 - a percent (the `percent` and `percent100` formats)

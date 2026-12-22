@@ -32,9 +32,9 @@ A view's `filters` are a list. Every filter names a field and a `type`. All filt
 
 | `type` | What | Fields |
 | --- | --- | --- |
-| `in` | Keep the listed `items` (with `not: true`, drop them). A blank is no item: `blanks` decides it. | any |
+| `in` | Keep the listed `items` (with `not: true`, drop them). A blank is no item: `blanks` decides it. A number is written plainly in every language, `1.5`. | any |
 | `blank` | Keep the blank items (with `not: true`, every other). | any |
-| `text` | Compare an item's text: `op` `equals`, `contains`, `beginsWith`, `endsWith`; `value` the text; `on` `"value"` (a text field's own value, the default) or `"label"` (the label the table shows, for any field); `match` how text is folded ([Text matching](#text-matching)). | text; any with `on: "label"` |
+| `text` | Compare an item's text: `op` `equals`, `contains`, `beginsWith`, `endsWith`; `value` the text; `on` `"value"` (a text field's own value, the default) or `"label"` (the label the table shows, for any field; a number matches as `1.5` in every language, also where the table shows `1,5`. The label of a number range, a date or a grouping of one depends on the language: a rule on `1,5 – 2` or `März` finds nothing in an English report); `match` how text is folded ([Text matching](#text-matching)). | text; any with `on: "label"` |
 | `compare` | The item itself compared with `value`: a number, a date or a grouping's key. `op` `=`, `>`, `>=`, `<`, `<=`, `between` (with `value2`). | number, date |
 | `relative` | The dates of a range that moves with today: `direction` `last`, `next`, `this` or `before`, `count` and `unit` `hour` to `year`, by whole units or rolling, counted from today or from an `anchor` ([Relative date ranges](#relative-date-ranges)). | date, a grouping of a date |
 | `value` | A condition on an aggregated value. `op` as `compare`'s. | any |
