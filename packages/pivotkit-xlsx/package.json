@@ -57,7 +57,7 @@
     "test:types": "tsc -p test/types"
   },
   "dependencies": {
-    "fflate": "0.8.3",
+    "fflate": "0.8.4",
     "pivotkit-core": "^0.15.1",
     "read-excel-file": "9.3.27"
   },
