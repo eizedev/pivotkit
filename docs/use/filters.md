@@ -251,7 +251,8 @@ The menu of a row or column field offers:
 - **Custom order** sorts in the order the application gives the field, such as the seasons, or in
   one a saved view stores. The application's order wins, and the field is sorted in it when you
   place it. Choose A to Z to use names instead.
-- **Calendar order** sorts [month and day names](#month-and-day-names) January or Monday first.
+- **Calendar order** sorts [month and day names](#month-and-day-names) January or Monday first, and
+  **Calendar order, reversed** December or Sunday first.
 - **Default order** takes the field back to its own order: A to Z, oldest first for a date, or its
   custom or calendar order. It is not the report's start view. It ends a sort by a value or by a
   column too. It is greyed out while the field already sorts this way.
@@ -280,7 +281,7 @@ The calendar order is the field's default order:
   brings the calendar back.
 - [Top N](#top-n) ranks the items it keeps by the value. **Default order** brings the calendar back.
 - The filter's checklist and a list of distinct values stay A to Z.
-- There is no reversed calendar order yet ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
+- **Calendar order, reversed** stays in the view: months that newer data adds fall into place.
 
 ## See also
 

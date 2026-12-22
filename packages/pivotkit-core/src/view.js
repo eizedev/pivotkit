@@ -57,7 +57,7 @@ export const VIEW_ISSUES = /* @__PURE__ */ issueTable({
     filterNotNumber: "error", filterCount: "error schema", filterTies: "error schema", filterPrecision: "error", filterValue: "error schema", filterValue2: "error schema",
     filterCompareValue: "error",
     filterRelativeDirection: "error schema", filterRelativeUnit: "error schema", filterRelativeCount: "error schema", filterRelativeAnchor: "error schema",
-    sortNoItems: "error schema", sortedTwice: "error", sortColumn: "warning",
+    sortNoItems: "warning", sortedTwice: "error", sortColumn: "warning",
     badTotals: "error schema", collapsedPath: "error", unknownSetting: "error schema", notSwitch: "warning schema", notSection: "warning schema", badTitle: "error schema",
     unknownLocale: "error", unknownTimeZone: "error", timeZoneMismatch: "error", tooManyIssues: "warning",
     labelTwice: "warning", labelTaken: "warning"
@@ -187,7 +187,8 @@ const isColor = (c) => typeof c === "string" && COLOR.test(c);
  *   lines and the high and low points (`extremes`) of bars, lines and areas (referenceLineRules), a
  *   fixed colour per series or slice by name
  *   (`colors`, #rgb or #rrggbb) and the share of the total in the tooltip (`tooltipShare`)
- *   custom: `items` first in their order (reversed for "desc"), the rest after them by label;
+ *   custom: `items` first in their order (reversed for "desc"), the rest after them by label; without
+ *   `items` the field's own order (Column.order, #1410);
  *   value: a field on Rows by `value`, over the whole row, or with `column` (the column's items,
  *   outermost first) by that column's values
  *
@@ -554,7 +555,7 @@ export const SORT_BY = Object.freeze(["label", "value", "custom"]);
 /** The items of a custom sort order: converted to the field's type, each once, at most `limits.items`. */
 function customItems(items, f, path, ctx) {
     if (!Array.isArray(items)) {
-        ctx.issue(path, "a custom order needs a list of items", "sortNoItems");
+        ctx.issue(path, "not a list", "notList");
         return null;
     }
     if (items.length > ctx.limits.items) {
@@ -606,7 +607,10 @@ function sortSection(raw, view, ctx) {
         }
         const by = choice(get(s, "by"), SORT_BY, "label", ctx, `${path}.by`, true);
         const spec = { field: f.name, by, order: choice(get(s, "order"), SORT_ORDERS, "asc", ctx, `${path}.order`, true) };
-        if (by === "custom") {
+        if (by === "custom" && get(s, "items") === undefined) {
+            // no items: the field's own order, which the data has, not the view (#1410)
+            ctx.ownOrderHint(f.name, path);
+        } else if (by === "custom") {
             const items = customItems(get(s, "items"), f, `${path}.items`, ctx);
             if (!items) {
                 return;
@@ -882,10 +886,11 @@ function context(schema, limits, add, strict) {
     // the text items of a field, as they are and by their folded text, built on first use: only
     // encoded data has items
     const textItems = new Map();
+    const data = /** @type {any} */ (schema);
+    const hasItems = Boolean(data) && !Array.isArray(data) && typeof data.column === "function";
     const itemsOf = (name) => {
         if (!textItems.has(name)) {
-            const data = /** @type {any} */ (schema);
-            const column = data && !Array.isArray(data) && typeof data.column === "function" ? data.column(name) : undefined;
+            const column = hasItems ? data.column(name) : undefined;
             textItems.set(name, column && column.type === "string" && column.dict.length <= HINT_ITEMS ? { exact: new Set(column.dict), byFold: new Map(column.dict.map((v) => [foldText(v), v])) } : null);
         }
         return textItems.get(name);
@@ -915,6 +920,17 @@ function context(schema, limits, add, strict) {
                 if (!allowed.includes(key)) {
                     ctx.warn(`${path}.${key.slice(0, 100)}`, "unknown key", "unknownKey", { value: shown(key), ...suggest(key, allowed) });
                 }
+            }
+        },
+        /**
+         * validate() only: a sort in the field's own order while the data gives the field none. The sort
+         * stays in the view, as data with more months may bring the order back. A grouping is no column
+         * of the data and always has an order: the calendar's, or its numbers'.
+         */
+        ownOrderHint: (field, path) => {
+            const column = strict && hasItems ? data.column(field) : null;
+            if (column && !column.order) {
+                ctx.warn(path, `"${field}" has no order of its own in the data and the sort lists no items: it sorts by label`, "sortNoItems", { field });
             }
         },
         /**

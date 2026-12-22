@@ -92,7 +92,7 @@ test("suggest_view: a summary date field's grouping, and the fields a draft take
 });
 
 /** Findings that tell something of the data's values: only as the policy allows (FIELD_FINDINGS, VIEW_FINDINGS in src/policy.js). */
-const RESTRICTED = ["itemCase", "itemUnknown", "filterEmpty", "noRowsKept", "chartCut", "tableCut"];
+const RESTRICTED = ["itemCase", "itemUnknown", "sortNoItems", "filterEmpty", "noRowsKept", "chartCut", "tableCut"];
 /**
  * Findings every caller gets. A view code the JSON Schema refuses depends on the view alone and is
  * open without a listing here. The codes listed when this test came in are open as they were then;
@@ -132,4 +132,14 @@ test("every finding code of core and report is open or restricted, and exposeFin
     const finding = (code) => ({ severity: "warning", code, path: "", message: code, field: "Region" });
     assert.deepEqual(exposeFindings(RESTRICTED.map(finding), policy, ["Region"]), []);
     assert.deepEqual(exposeFindings([...schema, ...OPEN].map(finding), policy, ["Region"]).map((f) => f.code), [...schema, ...OPEN]);
+});
+
+test("sortNoItems tells of every value of a field, so only a field whose values are all listed has it (#1410)", () => {
+    const stats = (distinct) => ({ rows: 100, fields: { region: { type: "string", distinct, minRows: 100, maxLength: 7, looks: [] } } });
+    const reaches = (options, distinct) => exposeFindings([{ severity: "warning", code: "sortNoItems", path: "sort[0]", message: "x", field: "Region" }], withStats(resolvePolicy({}, options), stats(distinct)), ["Region"]).length === 1;
+    assert.equal(reaches({ fields: { Region: "show" }, items: 5 }, 3), true);
+    assert.equal(reaches({ fields: { Region: "values" }, items: 5 }, 3), true);
+    assert.equal(reaches({ fields: { Region: "show" }, items: 5 }, 12), false, "more values than the list names");
+    assert.equal(reaches({ fields: { Region: "show" }, items: 5, counts: false }, 3), false, "nobody is told that the list is complete");
+    assert.equal(reaches({ fields: { Region: "summary" }, items: 5 }, 3), false);
 });

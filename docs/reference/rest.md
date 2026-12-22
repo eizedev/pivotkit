@@ -222,13 +222,13 @@ The file route sends the file and saves none, so it takes no `save` (400 `INVALI
 `withheld` lists what the answer leaves out because the view uses a field that is not `show`
 (`values` included).
 
-The server decides findings per field. A finding about a field's items carries the field in
-`field`:
+The server decides findings per field. One about a field's items names the field in `field`:
 
-- An item spelt differently (`itemCase`) is named for a `show` or `values` field. The item meant is
-  in `suggestion`, not in `message`.
-- An item that is none of a field's values (`itemUnknown`, with the closest one) is named where the
-  field's list is complete.
+- For a `show` or `values` field: an item spelt differently (`itemCase`, the item meant is in
+  `suggestion`, not in `message`).
+- Where the field's list is complete: an item that is none of its values (`itemUnknown`, with the
+  closest one), and a `custom` sort without `items` where the field has no order of its own
+  (`sortNoItems`).
 
 A filter on an item of a `summary` field that does not exist validates and renders an empty report.
 Nothing says why, since saying so would tell that the item does not exist. Only for a view of `show`

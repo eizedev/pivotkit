@@ -21,6 +21,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   rule shows the default dark colours there: set yours in its rule for a dark screen too
   ([dark mode](https://pivotkit.eize.dev/reference/print-template/#dark-mode),
   [#988](https://github.com/eizedev/pivotkit/issues/988)).
+- A view may hold a `custom` sort without `items`: the field's own order, such as the calendar of month
+  names, forwards or reversed. The view's schema in `docs/openapi.json` allows it. The finding
+  `sortNoItems` is a warning now and reaches a caller only for a field whose values are all listed, since
+  it tells something of them ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 - The footer of the documentation under `/docs/` in the container image links
   [more projects by eizedev](https://eize.dev/). Without internet access, that one link does not open.
 - **Breaking:** an answer has an idle limit: when its client stops reading it for 60 seconds while
