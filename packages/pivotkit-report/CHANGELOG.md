@@ -47,7 +47,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   service and MCP tools and pivotkit-mcp have it; pivotkit-react's export does not yet
   ([#1420](https://github.com/eizedev/pivotkit/issues/1420)). The description of `render_view`'s
   `name` input says so; MCP clients that keep the tool list reconnect once to read it
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17-0),
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L134),
   [#1417](https://github.com/eizedev/pivotkit/issues/1417)).
 
 ## [0.11.0] - 2026-12-13
@@ -58,7 +58,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - **Breaking:** the report's pivot sorts a text field of month or day names, such as a `Month` column of "Jan" to
   "Jun", in calendar order when the view does not sort it, from pivotkit-core.
   `{ "field": "Month", "by": "label" }` in the view keeps A to Z
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1297](https://github.com/eizedev/pivotkit/issues/1297)).
 
 ### Fixed
 
@@ -68,7 +68,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   without it, a file named after `sales.csv` keeps that name (was `sales`). A source's own name keeps
   its dots: `orders.v2` stays `orders.v2` (was `orders`), `Report v2.5` stays as it is (was
   `Report v2`). `報告.csv` gives `報告`; a name with nothing left (`.csv`) gives `report`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-16), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L146), [#1393](https://github.com/eizedev/pivotkit/issues/1393)).
 
 ## [0.10.0] - 2026-12-10
 
@@ -205,7 +205,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 - Depends on `pivotkit-core` `^0.9.0` (was `^0.8.0`).
 - **Breaking:** needs Node 24 or later. Node 22 is no longer supported
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#node-24), [#519](https://github.com/eizedev/pivotkit/issues/519)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/152bc7809fd41021a0650996f685e657cf1fbb89/docs/getting-started/upgrading.md?plain=1#L176), [#519](https://github.com/eizedev/pivotkit/issues/519)).
 - `create_link` and `draft_schedule` take exactly one of `view` or `layout`, through the same
   `viewOrLayout` as `validate_view` and `render_view`. `view` is no longer required ([#469](https://github.com/eizedev/pivotkit/issues/469)).
 

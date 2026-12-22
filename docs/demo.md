@@ -39,7 +39,7 @@ Pick the way that fits. The first one needs nothing but a browser.
 
 The playground below is `<PivotReport>` from pivotkit-react. Try it here or full screen.
 
-<p><a class="md-button md-button--primary" href="playground/" target="_blank" rel="noopener">Open the playground full screen</a> <a class="md-button" href="playground/examples/element/" target="_blank" rel="noopener">Open the web component example</a></p>
+<p><a class="md-button md-button--primary" href="https://pivotkit.eize.dev/playground/" target="_blank" rel="noopener">Open the playground full screen</a> <a class="md-button" href="https://pivotkit.eize.dev/playground/examples/element/" target="_blank" rel="noopener">Open the web component example</a></p>
 
 <iframe class="pk-demo" src="playground/?data=weather&height=720" title="pivotkit playground" loading="lazy" style="width: 100%; height: 860px; border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px;"></iframe>
 
@@ -114,7 +114,7 @@ format. A host such as React, the web component or PowerShell Universal uses it 
 | `theme` | `light`, `dark` | The page's theme; without it the report follows the system |
 | `height` | a number of pixels written with three or four digits, for example `480` | The report at a fixed height, as a host's card gives it; any other value is ignored, and the report takes the window's height below the playground's header |
 
-For example [`?data=earthquakes&start=did-some-months-shake-more-than-others-chart&theme=dark`](playground/?data=earthquakes&start=did-some-months-shake-more-than-others-chart&theme=dark){ target="_blank" }
+For example [`?data=earthquakes&start=did-some-months-shake-more-than-others-chart&theme=dark`](https://pivotkit.eize.dev/playground/?data=earthquakes&start=did-some-months-shake-more-than-others-chart&theme=dark){ target="_blank" }
 opens the earthquakes per month as a chart in the dark theme.
 
 | Fragment | What |
@@ -123,7 +123,7 @@ opens the earthquakes per month as a chart in the dark theme.
 
 ### The web component example { #the-web-component-example }
 
-[The example](playground/examples/element/){ target="_blank" } is a plain HTML page without a build
+[The example](https://pivotkit.eize.dev/playground/examples/element/){ target="_blank" } is a plain HTML page without a build
 step. It has:
 
 - `<pivot-report>` with its start view in an attribute
