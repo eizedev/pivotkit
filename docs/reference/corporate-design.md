@@ -37,10 +37,10 @@ Its chart takes the template's colours, the company colour first:
 ![The Corporate template's chart: the monthly revenue lines in the template's navy, orange and green](../assets/screenshots/template-corporate-chart-light.png#only-light)
 ![The Corporate template's chart: the monthly revenue lines in the template's navy, orange and green](../assets/screenshots/template-corporate-chart-dark.png#only-dark)
 
-Minimal follows the theme of the site you read this in. The chart keeps its light card:
+Minimal follows the theme of the site you read this in, its chart too:
 
 ![The Minimal template: the title, the chart on its card and the table, light](../assets/screenshots/template-minimal-light.png#only-light)
-![The Minimal template: the title, the chart on its light card and the table, dark](../assets/screenshots/template-minimal-dark.png#only-dark)
+![The Minimal template: the title, the chart on its card and the table, dark](../assets/screenshots/template-minimal-dark.png#only-dark)
 
 ## Make it yours
 
@@ -106,7 +106,8 @@ offer dark on a screen, change `data-pk-theme="light"` on its `<html>`:
 - No `data-pk-theme`: light or dark after the reader's system, light on paper.
 
 On a dark screen, the report's dark tokens then win over the template's `:root` colours. Corporate
-sets its company colour for a dark screen in the same two rules the report uses:
+sets its company colour, and the first series and the heatmap that take it, for a dark screen in the
+same two rules the report uses:
 
 - `:root:not([data-pk-theme="light"])` on a dark system
 - `:root[data-pk-theme="dark"]` on any screen

@@ -793,6 +793,9 @@
       "docsUrl": {
         "custom": "fn"
       },
+      "schemaUrl": {
+        "custom": "fn"
+      },
       "icon": "string",
       "colors": {
         "object": {

@@ -52,11 +52,15 @@
 @media screen and (prefers-color-scheme: dark) {
     :root:not([data-pk-theme="light"]) {
         --pk-accent: #8fb4dc;
+        --pk-chart-1: var(--pk-accent);
+        --pk-heat-high: var(--pk-accent);
     }
 }
 @media screen {
     :root[data-pk-theme="dark"] {
         --pk-accent: #8fb4dc;
+        --pk-chart-1: var(--pk-accent);
+        --pk-heat-high: var(--pk-accent);
     }
 }
 .pk-report {

@@ -133,6 +133,9 @@ const blockJson = (data) => JSON.stringify(data).replace(/</g, "\\u003c").replac
  */
 const docsData = (docs) => (docs === DOCS_SITE ? {} : { docs: docs ?? false });
 
+/** What the report's page tells its script of the operator's branding: the help's links and the `$schema` of the view files it saves (branding.schemaUrl). */
+const reportData = (brand) => ({ ...docsData(brand.docs), ...(brand.schema ? { schema: brand.schema } : {}) });
+
 /** The name of the operator's colours among the page's files (assets.js serves it). */
 export const BRAND_CSS = "brand.css";
 
@@ -147,7 +150,7 @@ const supportLine = (support, lang) => (support ? `<p class="support">${escapeHt
 /**
  * A page of the viewer: its header (the operator's icon and name, the report's title where the
  * person may see it), a message or the report, and the data block the script reads.
- * @param {{ name: string, docs: string | null, icon: unknown, colors?: unknown, support?: { name: string, url: string } | null }} brand  branding.js's
+ * @param {{ name: string, docs: string | null, schema?: string | null, icon: unknown, colors?: unknown, support?: { name: string, url: string } | null }} brand  branding.js's
  * @param {"en" | "de"} lang
  * @param {{ heading: string, text?: string, again?: boolean, report?: boolean, data?: Record<string, unknown>, status?: number, headers?: Record<string, string>, head?: boolean, title?: boolean }} how
  *   report: the page holds the report (the heading is its title, shown unless title is false); again: the button that signs in again; head: a HEAD's answer (no body)
@@ -162,7 +165,7 @@ export function viewerPage(brand, lang, how) {
         ? `<div id="report" class="report"></div>`
         : `<section class="message"><h1>${escapeHtml(how.heading)}</h1>${how.text ? `<p>${escapeHtml(how.text)}</p>` : ""}${how.again ? `<p><button type="button" data-action="sign-in">${escapeHtml(t.again)}</button></p>` : ""}${supportLine(brand.support, lang)}${reference}<noscript><p>${escapeHtml(t.script)}</p></noscript></section>`;
     const title = how.report && how.title !== false ? `<h1 class="title">${escapeHtml(how.heading)}</h1>` : "";
-    const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${escapeHtml(how.heading)} - ${brandLine}</title>${brand.icon ? `<link rel="icon" type="image/png" href="${ICON_PATH}">` : ""}<link rel="stylesheet" href="${OWN_PATH}/viewer.css">${brand.colors ? `<link rel="stylesheet" href="${OWN_PATH}/${BRAND_CSS}">` : ""}<script type="module" src="${OWN_PATH}/viewer.js"></script></head><body><header class="bar"><p class="brand">${icon}<span>${brandLine}</span></p>${title}${how.report ? supportLine(brand.support, lang) : ""}</header><main>${message}</main><script type="application/json" id="pk-live">${blockJson({ lang, ...(how.report ? docsData(brand.docs) : {}), ...(how.data ?? {}) })}</script></body></html>`;
+    const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>${escapeHtml(how.heading)} - ${brandLine}</title>${brand.icon ? `<link rel="icon" type="image/png" href="${ICON_PATH}">` : ""}<link rel="stylesheet" href="${OWN_PATH}/viewer.css">${brand.colors ? `<link rel="stylesheet" href="${OWN_PATH}/${BRAND_CSS}">` : ""}<script type="module" src="${OWN_PATH}/viewer.js"></script></head><body><header class="bar"><p class="brand">${icon}<span>${brandLine}</span></p>${title}${how.report ? supportLine(brand.support, lang) : ""}</header><main>${message}</main><script type="application/json" id="pk-live">${blockJson({ lang, ...(how.report ? reportData(brand) : {}), ...(how.data ?? {}) })}</script></body></html>`;
     return new Response(how.head ? null : html, { status, headers: { ...BASE_HEADERS, "content-security-policy": VIEWER_CSP, "content-type": "text/html; charset=utf-8", ...(how.headers ?? {}) } });
 }
 

@@ -10,6 +10,22 @@ import { isPlainObject } from "./util.js";
 import { VIEW_FILE_FORMAT, VIEW_FILE_LIMITS, VIEW_FILE_SCHEMA, VIEW_FILE_VERSION, fieldsOf, newerChartKeys, paramsOf, textOrEmpty, viewFileFields } from "./view-file.js";
 
 /**
+ * The address of the view file's schema in another folder than pivotkit's site, for `schemaUrl` below:
+ * the folder with the name of the current version's file. Null for what is no such folder: not
+ * http(s), with a user name, a query or a fragment, with a character the URL parser would drop or
+ * rewrite (a space, a control character, a quote, an angle bracket, a backslash), or the address of a .json file itself.
+ * @param {string} folder  with or without its slash
+ * @returns {string | null}
+ */
+export function viewFileSchemaAt(folder) {
+    const url = URL.canParse(folder) ? new URL(folder) : null;
+    if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || /[?#\s\p{Cc}"'<>\\]/u.test(folder) || /\.json\/*$/i.test(url.pathname)) {
+        return null;
+    }
+    return `${url.href.replace(/\/*$/, "")}/${VIEW_FILE_SCHEMA.split("/").at(-1)}`;
+}
+
+/**
  * A view as a view file (an object; viewFileText() writes it). Keys in their canonical order:
  * $schema (unless `meta.schemaUrl` is null), format, formatVersion, name, description (only when not empty), createdAt (only when
  * given), generator (when given), source, extensions, view. `options.link` gives the profile a link

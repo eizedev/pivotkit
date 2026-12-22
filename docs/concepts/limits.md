@@ -204,7 +204,7 @@ They also count against limits of their own, `REPORT_LIMITS`:
 
 | Limit | Default | Counts |
 | --- | --- | --- |
-| `template` | 262,144 | Characters of a [print template](../reference/print-template.md). |
+| `template` | 262,144 | Characters of a [print template](../reference/print-template.md). Its `@media` and `@layer` rules may nest up to 64 levels (`templateNesting` in the error). |
 | `chartWidth`, `chartHeight` | 8,000 | Pixels of a chart (SVG, a report's chart). |
 | `tableCells` | 200,000 | Cells of an HTML report's table. A larger table is cut after the last whole row, and the report says so. Excel and CSV hold every cell up to `cells`. |
 | `categories` | 50 | Categories a chart draws, the first ones, as on the screen. |

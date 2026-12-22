@@ -10,6 +10,7 @@
 
 import { describeSource, encode, isIdentifierName, normalize, toViewFile } from "pivotkit-core";
 import { sourceIdOf } from "pivotkit-core/import";
+import { viewFileSchemaAt } from "pivotkit-core/internal";
 import { LAYOUT_NOTE_SEVERITY, OperationError, viewOfLayout } from "pivotkit-report/operations";
 import { CliError, printable, shortName } from "pivotkit-node/files";
 import { LAYOUT_FLAGS, isJsonFilter, layoutOf, parseFilter, parseMap, parseShortFilter } from "./layout-flags.js";
@@ -188,7 +189,7 @@ export function pickLines(view, command, fields) {
  * @param {Record<string, any>} view  normalized
  * @param {any} data  readData's result
  * @param {import("pivotkit-core").Encoded} encoded
- * @param {{ name: string, description?: string, version: string }} meta
+ * @param {{ name: string, description?: string, version: string, schemaFolder?: string }} meta  schemaFolder: --schema-url
  */
 export async function viewFileFor(view, data, encoded, meta) {
     const columns = data.table.columns.map(String);
@@ -196,6 +197,7 @@ export async function viewFileFor(view, data, encoded, meta) {
     return toViewFile(view, {
         name: meta.name,
         ...(meta.description ? { description: meta.description } : {}),
+        ...(meta.schemaFolder ? { schemaUrl: viewFileSchemaAt(meta.schemaFolder) } : {}),
         generator: { name: "pivotkit-cli", version: meta.version },
         source: { ...(id ? { id } : {}), name: data.name, ...(id && data.sheet ? { params: { sheet: data.sheet } } : {}) },
         data: encoded

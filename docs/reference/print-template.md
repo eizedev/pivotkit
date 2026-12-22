@@ -75,6 +75,7 @@ pivotkit refuses everything else with `PivotkitError` `INVALID_TEMPLATE`. The er
 | `unclosed`, `nul` | `{{title` without `}}`; a NUL character |
 
 A template has at most 262,144 characters (`TEMPLATE_LIMIT`). A longer one is `LIMIT_EXCEEDED`.
+So is one whose `@media` or `@layer` rules nest deeper than 64 levels.
 
 ## The default template
 
@@ -112,8 +113,9 @@ a `<style>` into the template after `{{style}}`.
 
 Set your design once, as `--pk-*` tokens in the template's own `<style>`. The page takes them.
 pivotkit draws the chart, its card, and the table's colour scales and data bars with them. The chart
-is an image that pivotkit draws before any browser sees the page. So pivotkit computes these values
-from the template, as the browser computes them for the report (`.pk-report`):
+is an image that pivotkit draws before any browser sees the page, once in light and once in dark. So
+pivotkit computes these values from the template, as the browser computes them for the report
+(`.pk-report`):
 
 ```html
 {{style}}
@@ -136,7 +138,8 @@ Put your own dark colours into a rule for the dark screen ([dark mode](#dark-mod
 | Custom properties (`--pk-*`, and any `--name` they refer to with `var()`) | in rules on `:root` (or `html`), `body` or `.pk-report`, also in a selector list such as `h1, .pk-report`, and in `@layer` |
 | `font-family` | on `body` or `.pk-report`, also from the `font` shorthand |
 | Order | as the page applies them. `.pk-report` inherits from `body`, `body` from `:root`. On each, a later rule wins over an earlier one, and `!important` over both. The report's `{{style}}` sets its tokens on `:root` where it stands. So a `:root` rule before `{{style}}` counts only for properties the report does not set (`--brand`). A rule in `@layer` or on `html` is below every other. |
-| Left out | rules inside `@media`, `@supports` and other at-rules, a `<style>` with a `media` other than `all` or a `type` other than `text/css`, other selectors, and a `<style>` inside a comment, `<template>` or `<script>`. The chart uses the light colours, and the page is light on paper. |
+| In dark | for the dark chart, also rules inside `@media screen` and `@media screen and (prefers-color-scheme: dark)`, and those on the two dark selectors under [dark mode](#dark-mode) |
+| Left out | rules inside every other `@media`, `@supports` and other at-rules, a `<style>` with a `media` other than `all` or a `type` other than `text/css`, other selectors, and a `<style>` inside a comment, `<template>` or `<script>`. |
 
 pivotkit resolves a value as the page computes it:
 
@@ -144,7 +147,7 @@ pivotkit resolves a value as the page computes it:
 - `var(--name, fallback)` takes the fallback where there is none.
 - A property in a cycle has no value, and neither do its fallbacks.
 - `inherit` and `unset` inherit. `initial` has no value.
-- `light-dark(light, dark)` gives its light colour.
+- `light-dark(light, dark)` gives the light colour for the light chart and the dark one for the dark chart.
 
 A token keeps the default, or the host's `tokens`, when its value:
 
@@ -175,7 +178,8 @@ always light. The root element (`<html>`) of your template can change this:
 
 On a dark screen, the report's dark tokens win over a plain `:root` rule of your template. So a page
 colour you set there (`--pk-surface`, `--pk-text`) is your light design, and the dark one stays
-readable. For dark colours of your own:
+readable. That holds for the chart too: a series colour (`--pk-chart-1`) from `:root` alone is not in
+the dark chart. For dark colours of your own:
 
 - Scope them to a dark screen, with the same selector the report uses.
 - Write your other dark rules for `screen` too, so print stays light.
@@ -185,7 +189,7 @@ readable. For dark colours of your own:
 <style>
 :root { --pk-surface: #fffaf0; --pk-chart-1: #7a1f5c; }
 @media screen and (prefers-color-scheme: dark) {
-    :root:not([data-pk-theme="light"]) { --pk-surface: #1b1712; }
+    :root:not([data-pk-theme="light"]) { --pk-surface: #1b1712; --pk-chart-1: #d98cbd; }
     .pk-report h1 { color: #f3e3c3; }
 }
 </style>
@@ -202,11 +206,11 @@ A colour scale whose view names no colours runs through the theme's heat colours
 colour (`--pk-scale-mid`) of your `:root` rule is a light one. It stays out of a dark screen unless
 you set one there too.
 
-The chart uses the light colours and keeps its light card on a dark screen. The note under a cut
-chart stands on that card in your light `--pk-muted`. Set the card's colour through `--pk-surface` in
-your `:root` rule, not with a background on `.pk-report-chart`. The chart's image, its card and the
-note on it all take the light tokens, so a background of its own would leave them on another colour.
-Your own `.pk-report-note` rule colours that note too.
+The chart is light or dark with the page. The report holds it twice, in the light and in the dark
+colours, and `{{style}}` shows the one that fits. A template without `{{style}}`, or with a root that pins light,
+gets the light chart only. Set the colour of the chart's card through `--pk-surface`, in your `:root`
+rule and in your dark one, not with a background on `.pk-report-chart`: the chart is drawn on that
+colour. The note under a cut chart takes `--pk-muted`, or your own `.pk-report-note` rule.
 
 Your dark rules win over the colours a host passes for a dark screen (`darkTokens`), as your `:root`
 rule wins over its light ones.

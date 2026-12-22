@@ -133,9 +133,9 @@ shows. A fixed colour per name keeps it the same in every chart.
 - A treemap draws a colour too pale for its text darker ([Theming](../reference/theming.md#chart-colours)).
 - A view's colour holds for both themes. The host's is hex of 3, 4, 6 or 8 digits, `rgb()`, `rgba()`,
   `hsl()`, `hsla()` or a CSS name, in a browser one it reads. Other values are left out.
-- The chart image, the SVG, the HTML report and a print show the colours. Files take the host's
-  light colours. pivotkit-report's `render` takes them as its `colorMap` option, a pair too, of
-  which it draws the light one.
+- The chart image, the SVG, the HTML report and a print show the colours, of a pair the light one. An
+  HTML report read on a dark screen uses the dark one. pivotkit-report's `render` takes the same map
+  as its `colorMap` option.
 
 ```jsx
 <PivotReport colorMap={{ Failed: "#e3000f", Success: ["#287233", "#4caf50"] }} />

@@ -12,6 +12,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   The English word, `name`, is gone
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#940](https://github.com/eizedev/pivotkit/issues/940)).
+- Export → HTML report: the chart is dark on a dark screen, like the table next to it. Paper and a
+  print stay light, with the details as large as the table
+  ([#988](https://github.com/eizedev/pivotkit/issues/988),
+  [#989](https://github.com/eizedev/pivotkit/pull/989), thanks @harshita-jangra,
+  [#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 - The chart and the HTML report load without the menus' code for view files
   ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
@@ -21,6 +26,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
   ([#940](https://github.com/eizedev/pivotkit/issues/940),
   [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+- On a slow machine, removing a field from a zone or dismissing a tip could lose the focus to the
+  page. It goes to the next chip or the zone, and to the next tip or the report, as it does otherwise
+  ([#1551](https://github.com/eizedev/pivotkit/issues/1551)).
 
 ## [0.18.1] - 2026-12-15
 
