@@ -19,6 +19,9 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   of "semicolons". A host's own language gives the names in the new text `dataImport.separatorNames`
   ([#940](https://github.com/eizedev/pivotkit/issues/940),
   [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+- On a slow machine, removing a field from a zone could lose the focus to the page. It goes to the
+  next chip, or to the zone, as it does otherwise
+  ([#1551](https://github.com/eizedev/pivotkit/issues/1551)).
 
 ## [0.18.1] - 2026-12-15
 

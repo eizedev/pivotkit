@@ -26,6 +26,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - The **Fields** opener of the field list folded to a rail takes the rail's whole width. The field
   list's padding had left it 15 px of 40, narrower than its upright label: Show me's ring ran through
   the word, and the label stood off the rail's middle ([#1471](https://github.com/eizedev/pivotkit/issues/1471)).
+- On a slow machine, removing a field from a zone could lose the focus to the page. It goes to the
+  next chip, or to the zone, as it does otherwise
+  ([#1551](https://github.com/eizedev/pivotkit/issues/1551)).
 
 ## [0.18.1] - 2026-12-15
 

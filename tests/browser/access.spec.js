@@ -28,6 +28,39 @@ test.describe("keyboard and focus", () => {
         await expect(page.locator('[data-zone="cols"]')).toBeFocused();
     });
 
+    test("on a slow machine, a chip removed before the effects of the render before it have run: the focus goes to its neighbour", async ({ page }) => {
+        // the status line of the zones, "Product added to Rows", comes with a render of its own. Once its
+        // words are on the page the clock jumps, as if that render had taken long: React lets the page
+        // go on before it runs the render's effects. The chip is removed in that moment
+        await page.addInitScript(() => {
+            const now = performance.now.bind(performance);
+            let late = 0;
+            let words = "";
+            performance.now = () => {
+                const text = document.querySelector('.pk-zone-section [role="status"]')?.textContent ?? "";
+                if (text !== words) {
+                    words = text;
+                    late += 50;
+                }
+                return now() + late;
+            };
+        });
+        await page.goto("?data=sales");
+        await page.getByTestId("add-field-rows").click();
+        await page.locator('.pk-zone-section [role="status"]').evaluate((status, name) => {
+            const seen = new MutationObserver(() => {
+                if (status.textContent) {
+                    seen.disconnect();
+                    status.closest(".pk-zone-section").querySelector(`button[aria-label="${name}"]`).click();
+                }
+            });
+            seen.observe(status, { childList: true, characterData: true, subtree: true });
+        }, textOf("removeField", { field: "Region" }));
+        await page.getByTestId("add-pick-Product").click();
+        await expect.poll(() => chips(page, "rows")).toEqual(["Country", "Product"]);
+        await expect(page.getByTestId("chip-menu-Country")).toBeFocused();
+    });
+
     test("with reduced motion a chip menu, a field's menu and a toolbar menu take the focus when they open", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto("?data=sales");
