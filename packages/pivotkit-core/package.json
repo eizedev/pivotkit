@@ -78,11 +78,11 @@
     "prepack": "npm run types && node -e \"require('node:fs').copyFileSync('../../LICENSE', 'LICENSE')\""
   },
   "dependencies": {
-    "fflate": "0.8.3"
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "fast-xml-parser": "5.12.1",
-    "read-excel-file": "9.3.20"
+    "read-excel-file": "9.3.27"
   },
   "types": "./types/index.d.ts",
   "publishConfig": {

@@ -20,11 +20,11 @@ const SAXEN = dirname(createRequire(fileURLToPath(import.meta.resolve("read-exce
 
 /**
  * The most each part may be, gzip, in KiB, with a little room: the descriptor, and the reader with
- * read-excel-file, fflate's inflate, the XML checks (xml.js, xml-guard.js, sheet-filter.js,
+ * read-excel-file, fflate's inflate, the XML checks (xml.js, char-refs.js, xml-guard.js, sheet-filter.js,
  * entry-count.js) and the table of pivotkit-core/import, which reads number notations per column.
- * The reader measures 32.9 on a Mac with Node 26; CI's Node 24 measures about 0.2 more.
+ * The reader measures 30.9 on a Mac with Node 26; CI's Node 24 measures about 0.3 more.
  */
-export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 33.7 };
+export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 31.7 };
 
 /** @type {import("esbuild").BuildOptions} */
 export const options = {
@@ -49,7 +49,7 @@ export async function build() {
     const result = await esbuild.build(options);
     await writeFile(
         join(here, "dist/THIRD_PARTY_LICENSES.txt"),
-        // read-excel-file carries its own copy of saxen (modules/saxen/parser.js)
+        // read-excel-file carries its own copy of saxen (modules/xml/saxen/parser.js)
         await thirdPartyLicenses(result.metafile, here, "pivotkit-xlsx's dist/ bundles the following packages. Their license texts follow; pivotkit-core is part of pivotkit (MIT, see LICENSE).", [SAXEN])
     );
     return result.metafile;
