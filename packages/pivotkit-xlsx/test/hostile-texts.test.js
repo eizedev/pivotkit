@@ -76,6 +76,24 @@ for (const [place, partsOf] of Object.entries(PLACES)) {
     });
 }
 
+/** What a file made to be slow may cost, in ms of CPU. */
+const MOST = 1_500;
+/** The CPU time of `runs` on a file, in ms. Each may refuse the file. */
+const costOf = async (file, runs) => {
+    const cpu = cpuClock();
+    for (const run of runs) await run(file).catch((error) => assert.equal(error.name, "PivotkitError", String(error)));
+    return Math.round(cpu());
+};
+/**
+ * Checks a cost against MOST. A slow machine, or one that counts coverage at each character, needs more
+ * for any file: there it may cost `times` as much as the file `plain` makes, which is not made to be slow.
+ */
+const checkCost = async (used, times, plain, runs, what = "") => {
+    if (used < MOST) return;
+    const usual = await costOf(plain(), runs);
+    assert.ok(used < times * usual, `${what}${used} ms of CPU, ${usual} for the plain file`);
+};
+
 const each = (texts, one) => texts.map(one).join("");
 /** Rows from 2 on, each with the cell that `one` makes of a text. */
 const cells = (texts, one) => sheet(`${HEAD}${each(texts, (t, i) => `<row r="${i + 2}">${one(t, i)}</row>`)}`);
@@ -108,15 +126,15 @@ const MANY = {
 
 for (const [place, partsOf] of Object.entries(MANY)) {
     test(`thousands of long texts of one length are read or refused at once: ${place}`, async () => {
-        const made = partsOf(longTexts(6_000));
-        const replaced = Array.isArray(made) ? {} : made;
-        // the names stay out of objects, which are slow with them too
-        const parts = Object.entries({ ...unzipSync(base), ...Object.fromEntries(Object.entries(replaced).map(([path, part]) => [path, strToU8(part)])) });
-        const file = fileOf(zipOf(Array.isArray(made) ? [...parts, ...made.map(([path, part]) => [path, strToU8(part)])] : parts, { level: 0 }));
-        const cpu = cpuClock();
-        await read(file).catch((error) => assert.equal(error.name, "PivotkitError", String(error)));
-        const used = Math.round(cpu());
-        assert.ok(used < 1_500, `${used} ms of CPU`);
+        const fileWith = (count) => {
+            const made = partsOf(longTexts(count));
+            const replaced = Array.isArray(made) ? {} : made;
+            // the names stay out of objects, which are slow with them too
+            const parts = Object.entries({ ...unzipSync(base), ...Object.fromEntries(Object.entries(replaced).map(([path, part]) => [path, strToU8(part)])) });
+            return fileOf(zipOf(Array.isArray(made) ? [...parts, ...made.map(([path, part]) => [path, strToU8(part)])] : parts, { level: 0 }));
+        };
+        // four times the texts cost about 4 times as much; 16 times when each is compared with all others
+        await checkCost(await costOf(fileWith(6_000), [read]), 8, () => fileWith(1_500), [read]);
     });
 }
 
@@ -157,12 +175,9 @@ for (const [place, partsOf] of Object.entries(USED_BY_MANY)) {
         // a text of Latin letters, and one that takes long to make lower case
         for (const letter of ["y", "\u0130"]) {
             for (const length of LENGTHS) {
-                const parts = Object.fromEntries(Object.entries(partsOf(letter.repeat(length))).map(([path, part]) => [path, strToU8(part)]));
-                const file = fileOf(rebuild(base, parts, { level: 0 }));
-                const cpu = cpuClock();
-                for (const run of [sheets, read]) await run(file).catch((error) => assert.equal(error.name, "PivotkitError", String(error)));
-                const used = Math.round(cpu());
-                assert.ok(used < 1_500, `${length} times ${JSON.stringify(letter)}: ${used} ms of CPU`);
+                const fileWith = (text) => fileOf(rebuild(base, Object.fromEntries(Object.entries(partsOf(text)).map(([path, part]) => [path, strToU8(part)])), { level: 0 }));
+                // a text that is read once costs hardly more than one of a single letter
+                await checkCost(await costOf(fileWith(letter.repeat(length)), [sheets, read]), 4, () => fileWith(letter), [sheets, read], `${length} times ${JSON.stringify(letter)}: `);
             }
         }
     });
