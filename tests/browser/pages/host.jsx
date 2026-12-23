@@ -2,7 +2,7 @@
 // pivotkit-react is its own file, the view is controlled, and the page renders again every 200 ms
 // with a new copy of the rows (and the same dataKey). Query parameters change the host:
 //
-// - ?persist keeps the view per tab (persistView).
+// - ?persist keeps the view per tab (persistView). ?share turns links on (shareLink).
 // - ?options passes chartOptions, a new object on every render. ?xss passes one with markup in a
 //   tooltip formatter (window.__xss is set if it runs).
 // - ?loading holds the data back for 800 ms.
@@ -33,6 +33,8 @@
 // - ?exportcolumns=A,B sets exportData to { columns: ["A", "B"] }, ?exportcolumnstext=A to
 //   { columns: "A" }, ?exportdata to true. Without them exportData is off, as by default.
 // - ?drillexport sets drillDownExport.
+// - ?unchangedcsv=off sets unchangedCsv to false, any other value to that text. ?atname names the field Region "@Region", a text the
+//   CSV for Excel writes with a '.
 // - ?nodata passes no rows and starts on an empty view, as a PowerShell Universal report with an empty
 //   -Data. ?nodata=columns passes columnar data with columns but no rows and starts on a view that
 //   places one of them.
@@ -41,7 +43,7 @@
 // - ?strict renders the page in React's StrictMode (effects mounted, cleaned up and mounted again).
 //
 // For the tests: window.__order logs onDataLoad ("data:<cause>") and onViewChange ("view") in their
-// order. window.__chartOption() reads the option the chart draws, from the ECharts the report loaded
+// order. window.__lastView is the view of the last onViewChange. window.__chartOption() reads the option the chart draws, from the ECharts the report loaded
 // (the same module through the import map). window.__pivotkitReact is the React version.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -97,6 +99,7 @@ function Host() {
     }, [empty]);
     const onViewChange = (next) => {
         window.__order.push("view");
+        window.__lastView = next;
         if (query.has("manualecho")) {
             manual.current.push(next);
         } else if (query.has("asyncecho")) {
@@ -119,6 +122,7 @@ function Host() {
     }, []);
     const extra = {
         ...(query.has("persist") ? { persistView: "session", storageKey: "host" } : {}),
+        ...(query.has("share") ? { shareLink: true } : {}),
         ...(query.has("options") ? { chartOptions: { title: { textStyle: { fontSize: 20 } }, series: { barMaxWidth: 12 }, grid: { left: 40 } } } : {}),
         ...(query.has("xss") ? { chartOptions: { tooltip: { formatter: '<img src="x" onerror="window.__xss = true">' }, series: { barMaxWidth: 10 } } } : {}),
         ...(query.has("import") ? { allowImport: true, plugins: [xlsxReader], onDataLoad: (d) => (window.__loads.push(d), window.__order.push(`data:${d.cause}`), !(d.sheet && d.sheet === window.__refuseSheet)), templateStore: "browser", storageKey: "host-import", source: { id: "sales", name: "Sales" } } : {}),
@@ -131,6 +135,10 @@ function Host() {
         ...(query.has("exportdata") ? { exportData: true } : {}),
         // the drill-down's copy and download, also with exportData off
         ...(query.has("drillexport") ? { drillDownExport: true } : {}),
+        // only the CSV for Excel in the menus
+        ...(query.has("unchangedcsv") ? { unchangedCsv: query.get("unchangedcsv") === "off" ? false : query.get("unchangedcsv") } : {}),
+        // a name a spreadsheet would run as a formula
+        ...(query.has("atname") ? { fieldDefaults: { Region: { label: "@Region" } } } : {}),
         // a host's mistake: columns as a text, not a list
         ...(query.has("exportcolumnstext") ? { exportData: { columns: query.get("exportcolumnstext") } } : {}),
         // a host that prints the report its own way

@@ -4,6 +4,7 @@
  * colour. Only a drawn chart needs this module.
  */
 import { EXTREME_INKS } from "./defaults.js";
+import { textKey } from "./text-key.js";
 
 /**
  * A colour a host may name: hex of 3, 4, 6 or 8 digits, rgb(), rgba(), hsl(), hsla() or a CSS colour
@@ -35,19 +36,20 @@ function plainColor(color) {
  */
 export function colorLookup(viewColors, hostMap, palette, shown = (n) => n) {
     const colors = new Map();
+    const keyOf = (/** @type {string} */ name) => textKey(name.toLowerCase());
     if (hostMap !== null && typeof hostMap === "object" && !Array.isArray(hostMap)) {
         for (const name of Object.keys(hostMap)) {
             const color = /** @type {Record<string, unknown>} */ (hostMap)[name];
             if (typeof color === "string" && plainColor(color.trim())) {
-                colors.set(shown(name).toLowerCase(), color.trim());
+                colors.set(keyOf(shown(name)), color.trim());
             }
         }
     }
     for (const { name, color } of Array.isArray(viewColors) ? viewColors : []) {
-        colors.set(name.toLowerCase(), color);
+        colors.set(keyOf(name), color);
     }
     const fallback = (/** @type {number} */ place) => (palette?.length ? palette[place % palette.length] : null);
-    return (name, place) => (colors.size ? (colors.get(String(name).toLowerCase()) ?? fallback(place)) : null);
+    return (name, place) => (colors.size ? (colors.get(keyOf(String(name))) ?? fallback(place)) : null);
 }
 
 /**

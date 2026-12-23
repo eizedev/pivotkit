@@ -18,7 +18,7 @@ import { cornerLabel, headerField, scopeOf } from "./header-cells.js";
 import { fieldLabel } from "pivotkit-core";
 import { fill } from "./labels.js";
 import { headerSortMark, refLabel, sortText } from "./names.js";
-import { headerSortTarget, sortOf } from "./view-ops.js";
+import { headerSortTarget, itemKey, sortOf } from "./view-ops.js";
 import { VIRTUAL_FROM, longestLabels, rowLabelOf, sliceRows, windowOf } from "./virtual.js";
 import { commonCap } from "./label-room.js";
 import { HelpContext, guided } from "./help.js";
@@ -358,6 +358,19 @@ function useFontsLoaded(table) {
 }
 
 /**
+ * The columns' names as the header writes them, by path (itemKey): "2025 › Jul" for a sort by one column.
+ * @param {import("pivotkit-core").Grid} grid
+ * @returns {Map<string, string>}
+ */
+function columnNamesOf(grid) {
+    // a subtotal's header ("2024 Total") has its group's path: the group's own label names it
+    const headers = grid.rows.slice(0, grid.headerRows).flat().flatMap((cell) => (cell?.kind === "colHeader" && cell.valueIndex === undefined && !cell.total && cell.colPath?.length ? [{ text: cell.text, path: cell.colPath }] : []));
+    const texts = new Map(headers.map(({ path, text }) => [itemKey(path), text]));
+    const nameOf = (path) => path.map((item, i) => texts.get(itemKey(path.slice(0, i + 1))) ?? String(item)).join(" › ");
+    return new Map(headers.map(({ path }) => [itemKey(path), nameOf(path)]));
+}
+
+/**
  * @param {{ grid: import("pivotkit-core").Grid, view: any, labels: import("./labels.js").UiLabels,
  *   onToggle: (axis: string, path: any[]) => void, onCell: (cell: object) => void, version: unknown, hintId?: string,
  *   onRowLabel?: (label: string | null) => void, infoOf?: (field: string) => { description?: string } | undefined, showInfo?: boolean,
@@ -600,9 +613,9 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         // the order in use in the sort colour
         const { order, sorted, glyph, next, own } = headerSortMark(view, target, ownOrder(target.field));
         const field = fieldLabel(target.field, labels.core);
-        const column = target.column ? columnNames.get(JSON.stringify(target.column)) : undefined;
+        const column = target.column ? columnNames.get(itemKey(target.column)) : undefined;
         // a sort in words; no entry is the field's own order
-        const words = (s, options) => sortText(view, s ?? own, labels, s?.column ? columnNames.get(JSON.stringify(s.column)) : undefined, options);
+        const words = (s, options) => sortText(view, s ?? own, labels, s?.column ? columnNames.get(itemKey(s.column)) : undefined, options);
         const click = () => {
             onSort?.(target.field, next);
             setSortNote(fill(labels.headerSorted, { field, order: words(next) }));
@@ -626,24 +639,7 @@ export function PivotTable({ grid, view, labels, onToggle: toggleGroup, onCell, 
         };
     };
 
-    // the columns' names as the header writes them, by path: "2025 › Jul" for a sort by one column
-    const columnNames = (() => {
-        const texts = new Map();
-        for (const row of grid.rows.slice(0, grid.headerRows)) {
-            for (const cell of row) {
-                // a subtotal's header ("2024 Total") has its group's path: the group's own label names it
-                if (cell?.kind === "colHeader" && cell.valueIndex === undefined && !cell.total && cell.colPath?.length) {
-                    texts.set(JSON.stringify(cell.colPath), cell.text);
-                }
-            }
-        }
-        const names = new Map();
-        for (const key of texts.keys()) {
-            const path = JSON.parse(key);
-            names.set(key, path.map((_, i) => texts.get(JSON.stringify(path.slice(0, i + 1))) ?? String(path[i])).join(" › "));
-        }
-        return names;
-    })();
+    const columnNames = columnNamesOf(grid);
 
     // the first column of a subtotal column's values: an edge before it sets it apart from its group
     const subStart = (col) => {

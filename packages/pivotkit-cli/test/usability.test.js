@@ -28,7 +28,7 @@ test("the table's own CSV as --data: one error first, the view's fields and the 
     assert.match(r.stderr, /^ {2}the view uses: City, Date, Mean °C$/m);
     assert.match(r.stderr, /^ {2}the data has: Month, Jan, Feb, .*, Dec, Grand Total$/m);
     assert.match(r.stderr, /looks like an exported pivot result \("Grand Total", "Average of Mean °C"\), not the rows the report was made from/);
-    assert.match(r.stderr, /^ {2}in the report, take Export → Source data → All rows as CSV, and give that file to --data$/m);
+    assert.match(r.stderr, /^ {2}in the report, take Export → Source data → All rows as CSV, unchanged, and give that file to --data$/m);
     // the errors that follow from it are counted, not repeated
     assert.doesNotMatch(r.stderr, /unknownField/);
     assert.match(r.stderr, /^ {2}and 2 more errors from the missing fields \(--json lists them\)$/m);

@@ -29,8 +29,7 @@ import { httpSettingsOf } from "../options/http.js";
 import { recordsBoundsOf } from "../options/records.js";
 import { fieldKey, levelOf, resolvePolicy } from "../policy.js";
 import { signedStore } from "../signed-tokens.js";
-import { heading, plain, problem, warning } from "./format.js";
-import { nameText } from "./sources.js";
+import { heading, nameText, plain, problem, warning } from "./format.js";
 
 /**
  * The line for a code or HTTP source whose own load may take longer (its timeMs) than the rows route

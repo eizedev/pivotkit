@@ -66,10 +66,11 @@ pivotkit refuses everything else with `PivotkitError` `INVALID_TEMPLATE`. The er
 | --- | --- |
 | `attribute` | `<a href="{{source}}">`, any attribute not listed above (`src`, `style`, `on…`, `srcdoc`, `id`, `name`, `content` of another meta) |
 | `unquoted` | `<p title={{title}}>` |
-| `attributeName`, `tagName` | `<p {{title}}>`, `<{{title}}>` |
+| `attributeName`, `tagName` | `<p {{title}}>`, `<{{title}}>`, `<title></ti{{title}}</title>`: a value could start or end a tag |
 | `rawText` | inside `<script>`, `<style>`, `<noscript>`, `<template>`, `<iframe>`, `<xmp>`, `<noembed>`, `<noframes>`, `<plaintext>` |
-| `comment`, `markup` | inside `<!-- -->` or `<!doctype>` |
+| `comment`, `markup` | inside `<!-- -->`, `<!doctype>` or another tag that starts with `<!`, `<?` or `</` and no letter |
 | `scriptComment` | any placeholder after a `<script>` that holds `<!--`, which can hide where the script ends |
+| `foreign` | any placeholder after a tag inside the `<style>`, `<script>`, `<title>` or `<textarea>` of an `<svg>` or `<math>`, or after `<![CDATA[` with a `>` in it there: a browser reads these otherwise than in HTML |
 | `markupInText` | `{{table}}` in an attribute or in `<title>` |
 | `unknownPlaceholder` | `{{titel}}`, with "did you mean `{{title}}`?" (`details.suggestion`) |
 | `unclosed`, `nul` | `{{title` without `}}`; a NUL character |

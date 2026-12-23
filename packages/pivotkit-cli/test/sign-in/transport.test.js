@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { run, tempDir } from "../helpers.js";
-import { signInMeans } from "../../src/sign-in.js";
+import { checkedUrl, signInMeans } from "../../src/sign-in.js";
 import { versions } from "../../src/cli.js";
 import { CLIENT, envOf, fakeIssuer, inProcess, withWaits } from "./fake-issuer.js";
 
@@ -83,6 +83,11 @@ test("redirects at the issuer's metadata and at the token endpoint are not follo
     }
 });
 
+test("an address of more than 4,096 characters is refused: printed whole, it would push the warning about its host away", () => {
+    assert.equal(checkedUrl(`https://a.example/${"x".repeat(4000)}`, "the address", false).href.length, 4018);
+    assert.throws(() => checkedUrl(`https://a.example/${"x".repeat(4096)}`, "the address", false), (e) => e.code === "BAD_METADATA" && e.message === "the address has more than 4,096 characters");
+});
+
 test("https only: a verification address over http elsewhere is refused; plain http for the issuer only next to a loopback server", async () => {
     const fake = await fakeIssuer({ verifyUri: () => "http://device.example/activate" });
     try {
@@ -92,7 +97,6 @@ test("https only: a verification address over http elsewhere is refused; plain h
     } finally {
         await fake.close();
     }
-    const { checkedUrl } = await import("../../src/sign-in.js");
     assert.equal(checkedUrl("http://127.0.0.1:8080/issuer", "the issuer", true).protocol, "http:");
     assert.throws(() => checkedUrl("http://127.0.0.1:8080/issuer", "the issuer", false), /the issuer is no https:\/\/ address/);
     assert.throws(() => checkedUrl("http://auth.example/issuer", "the issuer", true), /no https:\/\/ address/);

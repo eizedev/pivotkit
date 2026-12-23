@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode, normalize } from "../src/index.js";
-import { HINT_LIMITS, closest } from "../src/hints.js";
+import { HINT_LIMITS, NAMES_PER_CHECK, closest, suggester } from "../src/hints.js";
 
 test("closest: the name that folds to the same text, else the nearest within a third of its length", () => {
     assert.equal(closest("region", ["Product", "Region"]), "Region");
@@ -45,4 +45,24 @@ test("an aggregator named as other tools name it is not accepted, but hinted: av
         assert.equal(issue?.params.suggestion, hint, given);
         assert.equal(view.values.length, 0, given);
     }
+});
+
+test("all hints of one check share a bound: a few typos get theirs, thousands of unknown names cost no more than those", () => {
+    const names = Array.from({ length: HINT_LIMITS.candidates }, (_, i) => `field number ${i}`);
+    const wide = { fields: names.map((name) => ({ name, type: "string" })) };
+    const typos = (count) => names.slice(0, count).map((name) => ({ field: name.replace("number", "nubmer"), type: "in", items: [] }));
+    const hinted = (view) => normalize(view, wide).issues.filter((i) => i.code === "unknownField" && i.params.suggestion).length;
+    const searches = NAMES_PER_CHECK / HINT_LIMITS.candidates;
+    assert.equal(hinted({ filters: typos(5) }), 5);
+    assert.equal(hinted({ filters: typos(searches + 30) }), searches);
+    // each check starts anew
+    assert.equal(hinted({ filters: typos(5) }), 5);
+    // a search that no longer fits leaves room for a shorter list
+    const nearest = suggester();
+    for (let i = 0; i < searches - 1; i++) {
+        nearest("Regoin", names);
+    }
+    nearest("Regoin", ["Region"]);
+    assert.equal(nearest("field number 1", names), null);
+    assert.equal(nearest("Regoin", ["Region"]), "Region");
 });

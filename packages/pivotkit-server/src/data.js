@@ -16,11 +16,13 @@ import { limitText } from "pivotkit-core/internal";
 import { asCliError, readSafe, readTable } from "pivotkit-node/files";
 import { OperationError } from "pivotkit-report/operations";
 import { fieldKey, levelOf } from "./policy.js";
+import { exceededOf, limitedError } from "./result-limits.js";
 import { sourceStats } from "./stats.js";
 import { isPacked, packTable, unpackTable } from "./packed.js";
 import { asOfText } from "./sources/as-of.js";
 import { encodedBytes } from "./sources/cache.js";
 import { SERVER_LIMITS } from "./server-limits.js";
+import { identityAt } from "./sources/source-files.js";
 import { uploadError } from "./sources/inline.js";
 import { ownError } from "./sources/run.js";
 
@@ -30,6 +32,7 @@ import { ownError } from "./sources/run.js";
  * @property {string} id
  * @property {"source" | "file" | "inline"} kind
  * @property {string} [path]  a file's real path
+ * @property {string | null} [identity]  a file: path's file as the registry decided about it (sources/source-files.js identityAt): another one there now is not read
  * @property {string[]} [allow]  the allowed directories (file: sources)
  * @property {boolean} [hardLinks]
  * @property {string} [sheet]
@@ -118,6 +121,20 @@ const hiddenOf = (levels, columns, unnamed = undefined) => {
     const policy = { default: levels.default, fields: new Map(Object.entries(levels.fields)), unnamed: new Set(Array.isArray(unnamed) ? unnamed.map(fieldKey) : []) };
     return columns.filter((c) => levelOf(policy, c) === "hide").map(fieldKey);
 };
+
+/**
+ * The policy's rules that name none of the data's columns, as field keys
+ * (the configuration's names, never the data's), for the log (data-notes.js). Null without any
+ * column: data without rows does not tell.
+ * @param {{ default: string, fields: Record<string, string> }} levels
+ * @param {Iterable<string>} columns  every column's name, the hidden ones too
+ * @returns {string[] | null}
+ */
+export function missedOf(levels, columns) {
+    // a repeated header ("Email (2)") does not count: the column it repeats is there too, or it is no repeat
+    const names = new Set([...columns].map(fieldKey));
+    return names.size ? Object.keys(levels.fields).filter((key) => !names.has(key)) : null;
+}
 
 /**
  * A read table without its rows longer than the header, where the levels hold a field below "show"
@@ -277,7 +294,7 @@ const quotedBreakText = (line) => `a quoted value that starts in line ${line} sp
 export const allShown = (levels) => levels.default === "show" && Object.values(levels.fields ?? {}).every((l) => l === "show");
 
 /** Notes whose text is fixed and names no column (pivotkit-core's, and ROWS_DROPPED): never cleaned, whatever a hidden column is called. */
-const FIXED_NOTES = new Set(["ENCODING", "SEPARATOR", "LINES_SKIPPED", "COLUMNS_RENAMED_MORE", "COLUMN_DROPPED", "COLUMNS_ADDED", "ROWS_EMPTY", "TEXT_CUT", "CHARACTERS_REMOVED", "ROWS_DROPPED"]);
+const FIXED_NOTES = new Set(["ENCODING", "SEPARATOR", "LINES_SKIPPED", "COLUMNS_RENAMED_MORE", "COLUMN_DROPPED", "COLUMNS_ADDED", "ROWS_EMPTY", "TEXT_CUT", "CHARACTERS_REMOVED", "ERROR_CELLS", "CELLS_LEFT_OUT", "FORMULAS_WITHOUT_VALUE", "ROWS_DROPPED"]);
 
 /** Columnar data without the hidden columns. */
 function withoutHidden(table, hide) {
@@ -393,7 +410,10 @@ function remember(key, value) {
     return value;
 }
 
-/** Any error of reading as an OperationError (no file content, the file's base name only). */
+/**
+ * Any error of reading or of an operation as an OperationError (no file content, the file's base name
+ * only); one of a limit knows which (result-limits.js).
+ */
 export function asOperationError(error, name) {
     if (error instanceof OperationError) {
         return error;
@@ -405,14 +425,15 @@ export function asOperationError(error, name) {
             const reason = typeof error.details?.reason === "string" ? error.details.reason : "INVALID_FILE";
             return new OperationError(code, `${basename(String(name ?? "file"))}: cannot be read (${reason})`);
         }
-        return new OperationError(code, code === "INTERNAL" ? "internal error" : String(error.message).slice(0, 300));
+        return limitedError(code, code === "INTERNAL" ? "internal error" : String(error.message).slice(0, 300), exceededOf(error));
     }
     const cli = asCliError(error, name);
     const byCode = { NOT_FOUND: "FILE_NOT_AVAILABLE", OUTSIDE_ALLOWED_DIR: "FILE_NOT_AVAILABLE", CHANGED: "FILE_NOT_AVAILABLE", ENOENT: "FILE_NOT_AVAILABLE", EACCES: "FILE_NOT_AVAILABLE", EPERM: "FILE_NOT_AVAILABLE", ELOOP: "FILE_NOT_AVAILABLE", ENOTDIR: "FILE_NOT_AVAILABLE", NOT_REGULAR_FILE: "NOT_REGULAR_FILE", EISDIR: "NOT_REGULAR_FILE", HARD_LINK: "HARD_LINK", LIMIT_EXCEEDED: "LIMIT_EXCEEDED" };
     const code = byCode[cli.code] ?? (cli.kind === "limit" ? "LIMIT_EXCEEDED" : cli.kind === "io" ? "INVALID_FILE" : "INTERNAL");
     // a file that is missing, outside the directories or replaced says the same: no probing for files
     const message = code === "FILE_NOT_AVAILABLE" ? `${basename(String(name ?? "file"))}: not available (no such file in the allowed directories)` : code === "INTERNAL" ? "internal error" : cli.message;
-    return new OperationError(/** @type {any} */ (code), message);
+    // readSafe's only limit is the size of the file
+    return limitedError(code, message, code === "LIMIT_EXCEEDED" ? { limit: "fileBytes" } : undefined);
 }
 
 /**
@@ -429,7 +450,7 @@ export async function fileData(spec) {
     }
     try {
         const info = await stat(/** @type {string} */ (spec.path));
-        const key = JSON.stringify([spec.path, info.dev, info.ino, info.size, info.mtimeMs, spec.sheet ?? null, spec.levels, spec.timeZone ?? null, spec.limits, spec.hardLinks ?? false]);
+        const key = JSON.stringify([spec.path, info.dev, info.ino, info.size, info.mtimeMs, spec.sheet ?? null, spec.levels, spec.timeZone ?? null, spec.limits, spec.hardLinks ?? false, spec.identity ?? null]);
         // the cache keeps what the file gives; what the source says about it (its name, whether it may be
         // scheduled) is added on every call, since one file can be a source and a file: at once. A file:
         // path is named by its file, so a report's file named after it drops the extension
@@ -438,24 +459,31 @@ export async function fileData(spec) {
             return of(remember(key, cache.get(key)));
         }
         const bytes = await readSafe(/** @type {string} */ (spec.path), { cwd: "/", allow: spec.allow ?? [], maxBytes: spec.limits.fileBytes ?? SERVER_LIMITS.fileBytes, hardLinks: spec.hardLinks ?? false });
+        if (spec.identity && (await identityAt(/** @type {string} */ (spec.path))) !== spec.identity) {
+            // replaced since the registry looked: it may be a source's file now
+            throw Object.assign(new Error("replaced"), { code: "ENOENT" });
+        }
         const { table, notes } = checkedRead(spec.levels, bytes, format, await readTable(bytes, label, { format, ...(spec.sheet ? { sheet: spec.sheet } : {}), ...(spec.timeZone ? { timeZone: spec.timeZone } : {}), limits: spec.limits }), label);
         const hide = hiddenOf(spec.levels, table.columns, table.unnamed);
         const data = encode(withoutHidden(table, hide), { timeZone: spec.timeZone ?? "UTC", limits: spec.limits });
-        return of(remember(key, { data, notes: cleanNotes(notes, hide), hidden: hide.length, stats: sourceStats(data), asOf: asOfText(info.mtime) }));
+        return of(remember(key, { data, notes: cleanNotes(notes, hide), hidden: hide.length, missed: missedOf(spec.levels, table.columns), stats: sourceStats(data), asOf: asOfText(info.mtime) }));
     } catch (e) {
         const error = asOperationError(e, spec.path);
         if (spec.kind !== "source") {
             throw error;
         }
-        // the operator's file name stays on the server: the message names the source
-        throw error.code === "FILE_NOT_AVAILABLE" ? new OperationError("FILE_NOT_AVAILABLE", `the source ${spec.name} is not available now; tell the operator`) : new OperationError(/** @type {any} */ (error.code), error.message.split(basename(spec.path ?? "")).join(spec.name));
+        // the operator's file name stays on the server
+        throw error.code === "FILE_NOT_AVAILABLE" ? sourceNotAvailable(spec.name) : limitedError(error.code, error.message.split(basename(spec.path ?? "")).join(spec.name), exceededOf(error));
     } finally {
         forgetLastSubject();
     }
 }
 
+/** The answer for a source whose file is not there or cannot be read: it names the source, never the operator's file. */
+export const sourceNotAvailable = (name) => new OperationError("FILE_NOT_AVAILABLE", `the source ${name} is not available now; tell the operator`);
+
 /** A loaded table over a limit (limits.rows, limits.columns, limits.importCells), as pivotkit-core words it. */
-export const overLimit = (limit, value, max, what) => ownError(new OperationError("LIMIT_EXCEEDED", limitText(value, max, what, `limits.${limit}`)));
+export const overLimit = (limit, value, max, what) => ownError(limitedError("LIMIT_EXCEEDED", limitText(value, max, what, `limits.${limit}`), { limit, value, max }));
 
 /**
  * A host's value as a plain value encode() reads without running the host's code: text cut at the
@@ -505,7 +533,7 @@ function keysOf(row, max) {
  * columnar data, with the rows counted (also when no column is left).
  * @param {unknown} loaded
  * @param {SourceSpec} spec
- * @returns {{ columnar: { columns: string[], types?: string[], data: unknown[][] }, length: number, asOf: unknown, hidden: number }}
+ * @returns {{ columnar: { columns: string[], types?: string[], data: unknown[][] }, length: number, asOf: unknown, hidden: number, missed: string[] | null }}
  */
 function loadedTable(loaded, spec) {
     const limits = { ...LIMITS, ...spec.limits };
@@ -533,7 +561,7 @@ function loadedTable(loaded, spec) {
             throw overLimit("importCells", rows.length * keys.size, limits.importCells, "cells");
         }
         const hide = new Set(hiddenOf(spec.levels, [...keys]));
-        return { columnar: columnsOfRows(rows, rowKeys, hide, limits.textLength), length: rows.length, asOf, hidden: hide.size };
+        return { columnar: columnsOfRows(rows, rowKeys, hide, limits.textLength), length: rows.length, asOf, hidden: hide.size, missed: missedOf(spec.levels, keys) };
     }
     if (!shape || typeof shape !== "object" || typeof shape.column === "function" || !Array.isArray(shape.columns) || !Array.isArray(shape.data)) {
         throw ownError(new OperationError("INTERNAL", "a code source returns rows, { rows, asOf } or columnar data ({ columns, types, data, asOf }), not encoded data, so hidden fields can be dropped"));
@@ -556,7 +584,7 @@ function loadedTable(loaded, spec) {
         throw ownError(new OperationError("INTERNAL", "internal error"));
     }
     const hide = hiddenOf(spec.levels, columns);
-    return { columnar: withoutHidden({ columns, types, data }, hide), length: count, asOf, hidden: hide.length };
+    return { columnar: withoutHidden({ columns, types, data }, hide), length: count, asOf, hidden: hide.length, missed: missedOf(spec.levels, columns) };
 }
 
 /** A host's asOf as a plain value (a Date read without its own methods). */
@@ -612,13 +640,13 @@ function columnsOfRows(rows, rowKeys, hide, max) {
  * marked (ownError); an error of the host's code while its data is read is the source's failure.
  * @param {SourceSpec} spec
  * @param {unknown} loaded
- * @returns {{ table: import("./packed.js").PackedTable, asOf: string }}
+ * @returns {{ table: import("./packed.js").PackedTable, asOf: string, missed: string[] | null }}  missed: missedOf's
  */
 export function codeTable(spec, loaded) {
     // the host's code runs here: its errors pass unmarked
-    const { columnar, length, asOf, hidden } = loadedTable(loaded, spec);
+    const { columnar, length, asOf, hidden, missed } = loadedTable(loaded, spec);
     // when the host says the data is from, else when load() gave it
-    return { table: packTable(columnar, length, hidden), asOf: (asOf !== undefined ? asOfText(asOf) : null) ?? /** @type {string} */ (asOfText(new Date())) };
+    return { table: packTable(columnar, length, hidden), asOf: (asOf !== undefined ? asOfText(asOf) : null) ?? /** @type {string} */ (asOfText(new Date())), missed };
 }
 
 /**
@@ -651,7 +679,7 @@ function columnarOf(spec, table) {
  * worker: hidden columns dropped, encoded, kept by its key (a key of null: never kept). A code
  * source's table comes packed (packed.js), its hidden fields left out already.
  * @param {SourceSpec} spec
- * @param {{ columns: string[], rows: unknown[][] } | { columns: string[], types?: string[], data: unknown[][] } | import("./packed.js").PackedTable} table  rows as lists in the columns' order, columnar, or packed
+ * @param {{ columns: string[], rows: unknown[][], repeats?: Record<string, string> } | { columns: string[], types?: string[], data: unknown[][] } | import("./packed.js").PackedTable} table  rows as lists in the columns' order (repeats: SourceStats'), columnar, or packed
  * @param {string | null} key  sources/keys.js tableKeyOf
  * @param {string | null} [asOf]  when the data is from (sources/as-of.js asOfText)
  * @param {import("pivotkit-report/operations").Finding[]} [notes]
@@ -664,7 +692,7 @@ export function tableData(spec, table, key, asOf = null, notes = []) {
     const { input, hide, dropped } = columnarOf(spec, table);
     try {
         const data = encode(/** @type {any} */ (input), { timeZone: spec.timeZone ?? "UTC", limits: spec.limits });
-        const out = { data, notes: cleanNotes(notes, hide), hidden: hide.length + dropped, stats: sourceStats(data), asOf: asOf ?? asOfText(new Date()) };
+        const out = { data, notes: cleanNotes(notes, hide), hidden: hide.length + dropped, stats: { ...sourceStats(data), ...(table && "repeats" in table ? { repeats: table.repeats } : {}) }, asOf: asOf ?? asOfText(new Date()) };
         return of(key !== null ? remember(key, out) : out);
     } catch (e) {
         throw asOperationError(e, spec.name);
@@ -717,7 +745,7 @@ export async function uploadData(spec, upload, key, asOf = null) {
     }
     try {
         const read = await readUpload(spec, upload);
-        return tableData(spec, read.table, key, asOf, read.notes);
+        return { ...tableData(spec, read.table, key, asOf, read.notes), missed: missedOf(spec.levels, read.table.columns) };
     } finally {
         forgetLastSubject();
     }
@@ -733,7 +761,7 @@ export async function uploadData(spec, upload, key, asOf = null) {
  * @param {{ bytes: Uint8Array, format: string }} upload
  * @param {string | null} key  sources/keys.js tableKeyOf
  * @param {string | null} asOf
- * @returns {Promise<{ table: import("./packed.js").PackedTable, notes: import("pivotkit-report/operations").Finding[] }>}
+ * @returns {Promise<{ table: import("./packed.js").PackedTable, notes: import("pivotkit-report/operations").Finding[], missed: string[] | null }>}
  */
 export async function packedUpload(spec, upload, key, asOf) {
     try {
@@ -756,5 +784,5 @@ async function packedRead(spec, upload, key, asOf) {
         // same ones); without any column left from the packed table, which keeps the row count
         tableData(spec, columnar.columns.length ? { ...columnar, dropped: hide.length } : packed, key, asOf, notes);
     }
-    return { table: packed, notes };
+    return { table: packed, notes, missed: missedOf(spec.levels, table.columns) };
 }

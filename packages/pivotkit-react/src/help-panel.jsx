@@ -15,6 +15,7 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ClearInput } from "./clear-input.jsx";
 import { Icon } from "./icons.jsx";
+import { offersUnchangedCsv } from "./export-scope.js";
 import { fill } from "./labels.js";
 import { useMoreBelow } from "./levels.jsx";
 import { refLabel } from "./names.js";
@@ -81,6 +82,7 @@ export function helpReport({ props, bar, hidden, mod }) {
                 drillDown: help.drillDown,
                 save: Boolean(props.canSave),
                 link: Boolean(share?.canLink),
+                unchangedCsv: offersUnchangedCsv(props.dataExport?.unchangedCsv),
                 import: Boolean(data),
                 fullScreen: help.fullScreen,
                 // the questions about a type of field: only where the data has one
@@ -244,7 +246,7 @@ function Answer({ topic, labels, t, lang, report, close }) {
     const state = report.state();
     const plan = showPlan(topic.id, state);
     // a field's menu in the field list names the field, not its grouping ("Date", not "Date by month")
-    const names = helpNames(labels, plan.field ? sourceOf(state.view, plan.field) : "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod);
+    const names = { ...helpNames(labels, plan.field ? sourceOf(state.view, plan.field) : "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod), ...(state.features.unchangedCsv ? {} : { csv: labels.exportCsv }) };
     const href = docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__);
     // why there is nothing to show, or what Show me leaves out (a link the report does not offer)
     const said = plan.none ?? plan.note;

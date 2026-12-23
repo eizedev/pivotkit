@@ -57,6 +57,7 @@ Each recipe names a task and the page with its worked example. The recipes cover
 | Keep, log or block every export and copy | [`onExport`](../reference/react.md#prop-onexport) |
 | Let users download the rows behind the report, so the command line can render the same report | [`exportData`](../reference/react.md#prop-exportdata) |
 | Let users copy or download the rows behind a value, without Source data | [`drillDownExport`](../reference/react.md#prop-drilldownexport) |
+| Offer only the CSV that is safe to open in Excel | [`unchangedCsv`](../reference/react.md#props) set to `false` |
 | Keep the rows from being taken home | leave [`exportData`](../reference/react.md#prop-exportdata) and [`drillDownExport`](../reference/react.md#prop-drilldownexport) off, set [`drillDown`](../reference/react.md#props) to `false`, send only permitted rows. See [Security](../security.md#source-data). |
 
 ## Pages and hosts

@@ -746,9 +746,8 @@ test.describe("menus in levels", () => {
         // outside a menu too, a disabled option keeps its focus, so a keyboard and a screen reader
         // reach why it is off; it does nothing
         await expect(page.getByTestId("export-xlsx")).toBeFocused();
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
+        // over the two CSV entries and the HTML report
+        for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
         await expect(png).toBeFocused();
         await expect(png).toHaveAttribute("aria-disabled", "true");
         await expect(png).toHaveAccessibleDescription("Switch to Chart first.");
@@ -863,7 +862,7 @@ test.describe("menus in levels", () => {
         await expect(page.locator(".pk-popover")).toHaveCount(0);
         await page.getByTestId("export").click();
         await expect(page.getByTestId("setting-info-exportCsv")).toBeVisible();
-        await expect(page.getByTestId("export-csv")).toHaveText("Table as CSV (.csv)");
+        await expect(page.getByTestId("export-csv")).toHaveText("Table as CSV for Excel (.csv)Against formulas: a ' before some texts");
     });
 });
 

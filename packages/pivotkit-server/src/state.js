@@ -24,8 +24,8 @@
  * No line and no error holds a value.
  */
 
-import { existsSync } from "node:fs";
-import { access, constants, lstat, mkdir, readdir, readFile, stat } from "node:fs/promises";
+import { existsSync, readdirSync } from "node:fs";
+import { access, constants, lstat, mkdir, readFile, stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { closest } from "pivotkit-core";
@@ -128,6 +128,15 @@ export function builtInConfig(stateDir, paths = IMAGE_PATHS) {
     };
 }
 
+/** The names in a directory; none where it cannot be read. */
+function namesIn(dir) {
+    try {
+        return readdirSync(dir);
+    } catch {
+        return [];
+    }
+}
+
 /**
  * The configuration a runner starts with: the file --config names (flag), else the one the variable
  * names (fromEnv); the image's built-in configuration (builtInConfig) only where the variable names
@@ -142,9 +151,9 @@ export async function configFrom({ flag, fromEnv, stateDir, paths = IMAGE_PATHS 
     if (!file) {
         return null;
     }
-    if (!flag && file === paths.config && !(await stat(file).catch(() => null))) {
+    if (!flag && file === paths.config && !existsSync(file)) {
         const dir = dirname(file);
-        const names = await readdir(dir).catch(() => []);
+        const names = namesIn(dir);
         const others = names.filter((n) => !n.startsWith("."));
         if (!others.length) {
             return { options: builtInConfig(stateDir, paths), builtIn: true };

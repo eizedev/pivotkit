@@ -41,7 +41,8 @@ function placedZones(view) {
  *   context: { titles: Map<string, string> } }} options  info, orderOf: useHostProps's; context: the result's date context
  */
 export function useFields({ view, encoded, labels, info, fieldDefaults, orderOf, locale, context }) {
-    const dateLocale = useMemo(() => dateDisplayLocale(view.formatting?.locale || locale), [view.formatting?.locale, locale]);
+    const valueLocale = view.formatting?.locale || locale;
+    const dateLocale = useMemo(() => dateDisplayLocale(valueLocale), [valueLocale]);
     const types = useMemo(() => new Map(viewFields(view, encoded).map((f) => [f.name.toLowerCase(), f.type])), [view, encoded]);
     const typeOf = useCallback((field) => types.get(sourceOf(view, field ?? "").toLowerCase()) ?? "string", [types, view]);
     /** A field's display name (fieldDefaults label), else its name. */
@@ -77,5 +78,5 @@ export function useFields({ view, encoded, labels, info, fieldDefaults, orderOf,
     const placed = useMemo(() => placedZones(view), [view]);
     /** A field's settings: the host's (fieldDefaults), and an identifier's own when the host says nothing (field-info.js). */
     const defaultsOf = useCallback((field) => fieldDefaultsFor(fieldDefaults, field, encoded.column(field)), [fieldDefaults, encoded]);
-    return { described: [...fieldInfo.values()].some((i) => i.description), fields: /** @type {import("pivotkit-core").SchemaField[]} */ (encoded.schema.fields), dateLocale, types, typeOf, nameOf, sourceNameOf, ownOrder, titleOf, infoOf, fieldInfo, placed, defaultsOf };
+    return { described: [...fieldInfo.values()].some((i) => i.description), fields: /** @type {import("pivotkit-core").SchemaField[]} */ (encoded.schema.fields), valueLocale, dateLocale, types, typeOf, nameOf, sourceNameOf, ownOrder, titleOf, infoOf, fieldInfo, placed, defaultsOf };
 }

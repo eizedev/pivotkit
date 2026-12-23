@@ -22,9 +22,9 @@ import { warnOnce } from "./warn-once.js";
 
 /** @typedef {{ en: string, de: string, from?: "en" }} Text  `from`: the German is the English text (a host's, textLang) */
 /**
- * @typedef {"save" | "link" | "viewsInMore" | "dataInMore" | "startOverInMore" | "zonesFolded" | "tableHidden" | "chartHidden"} Now
+ * @typedef {"save" | "link" | "unchangedCsv" | "viewsInMore" | "dataInMore" | "startOverInMore" | "zonesFolded" | "tableHidden" | "chartHidden"} Now
  * @typedef {{ en: string, de: string, needs?: Now | Now[], unless?: Now }} Step
- *   `needs`: shown only where the report offers saving or a link, a button is in More now, the zones
+ *   `needs`: shown only where the report offers saving, a link or the unchanged CSV, a button is in More now, the zones
  *   are folded away or the other tab shows (each of a list); `unless`: not where that holds
  */
 /**
@@ -422,8 +422,11 @@ export const HELP_TOPICS = Object.freeze([
         group: "export",
         question: { en: "How do I export to CSV or a web page?", de: "Wie exportiere ich als CSV oder Webseite?" },
         keywords: { en: "csv html web page text download", de: "csv html webseite text herunterladen" },
-        steps: [{ en: "Open “{exportLabel}” and choose “{csv}” or “{html}”.", de: "Öffne „{exportLabel}“ und wähle „{csv}“ oder „{html}“." }],
-        docs: "use/export.md#what-each-one-holds"
+        steps: [
+            { en: "Open “{exportLabel}” and choose “{csv}” or “{html}”.", de: "Öffne „{exportLabel}“ und wähle „{csv}“ oder „{html}“." },
+            { en: "For a database or another program, choose “{csvUnchanged}”: its texts have no ' in front.", de: "Für eine Datenbank oder ein anderes Programm wähle „{csvUnchanged}“: Seine Texte haben kein ' davor.", needs: "unchangedCsv" }
+        ],
+        docs: "use/export.md#csv-for-excel-or-unchanged"
     },
     {
         id: "print",
@@ -568,7 +571,9 @@ export function helpNames(labels, field, value = "…", mod = labels.ctrlKey) {
         drillTitle: labels.drillTitle,
         exportLabel: labels.exportLabel,
         xlsx: labels.exportXlsx,
-        csv: labels.exportCsv,
+        // alone where the host leaves the unchanged CSV out (help-panel.jsx)
+        csv: labels.exportCsvForExcel,
+        csvUnchanged: labels.exportCsvUnchanged,
         html: labels.exportHtml,
         png: labels.exportPng,
         svg: labels.exportSvg,

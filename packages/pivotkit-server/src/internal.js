@@ -14,6 +14,8 @@ export { createLimits, REQUEST_LIMITS, limitKeyOf } from "./limits.js";
 export { isLoopback, connectionLimitsOf, idleText, refusedText, GRACE_MS, CONNECTION_LIMITS, SIGNED_IN, takeSignIn } from "./listen.js";
 export { stopOnSignals } from "./stop.js";
 export { brandingOfContext, brandingAnswer, pageRedirect, docsLink, EMPTY_ICON_LINK } from "./branding.js";
+export { runCommand } from "./command.js";
+export { endProcess } from "./exit.js";
 export { pageColorsCss } from "./brand-colors.js";
 export { hashOf } from "./style-hash.js";
 export { CALLER_LOG_FIELDS, flushed, LOG_DEFAULTS, LOG_LEVELS, LOG_FORMATS, REFUSED_REASONS, SEVERITY, SOURCE_LOG_TEXT, logSettingsOf, logUnanswered, noteAnswered, noteProtocolRefusal, refusalReason, startErrorLine, startFields } from "./log.js";

@@ -14,8 +14,7 @@
 
 import { checkViews } from "../views.js";
 import { fieldKey } from "../policy.js";
-import { nameText } from "./sources.js";
-import { heading, plain, problem, warning } from "./format.js";
+import { heading, nameText, plain, problem, warning } from "./format.js";
 
 /** @type {import("./index.js").Section} */
 export async function section(options, _registry, runtime) {

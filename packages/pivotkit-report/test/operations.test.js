@@ -3,9 +3,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Validator } from "@cfworker/json-schema";
-import { encode } from "pivotkit-core";
+import { ISSUE_CAP, OUTSIDE_LIMITS, computePivot, encode, toGrid } from "pivotkit-core";
+import { RENDER_FORMATS, render } from "pivotkit-report";
 import { OPERATIONS, OPERATION_ERRORS, OPERATION_NAMES, OperationError, VIEW_GUIDE, checkInput, exampleViews, findingOf } from "pivotkit-report/operations";
+import { inlineOf } from "../src/operations/render-view.js";
+import { viewFindings } from "../src/operations/view-findings.js";
 import { FIXED, HOSTILE, SALES, echarts } from "./fixtures.js";
+import { longKeys, longTexts } from "../../../tests/long-keys.js";
 
 const ORDERS = SALES.map((r) => ({ ...r, Sales: r.Units * r.Price, OrderDate: r.Date }));
 const encoded = encode(ORDERS, { timeZone: "UTC" });
@@ -339,8 +343,97 @@ test("env.unknownItems: an item of an in filter that is none of a text field's v
     assert.equal(rendered.result.findings.filter((f) => f.code === "itemUnknown").length, 2);
 });
 
+test("env.unknownItems: at most ISSUE_CAP.perCode are said, one tooManyIssues counts the rest with the view's own, and a closed field counts nowhere", async () => {
+    const over = ISSUE_CAP.perCode + 5;
+    const items = Array.from({ length: over }, (_, i) => `zz${i}`);
+    const filter = (field, list) => ({ field, type: "in", items: list, blanks: "exclude" });
+    const findingsOf = async (filters, more = {}) => (await OPERATIONS.validate_view.run({ source: "sales", view: { version: 2, rows: ["Units"], filters } }, { ...env, unknownItems: true, ...more })).result.findings;
+    const counted = (findings) => [findings.filter((f) => f.code === "itemUnknown").length, findings.filter((f) => f.code === "tooManyIssues").map((f) => f.message)];
+    assert.deepEqual(counted(await findingsOf([filter("Region", items)])), [ISSUE_CAP.perCode, ["5 more issues left out"]]);
+    const both = await findingsOf([filter("Region", [...items, ...items.map(() => "north")])]);
+    assert.deepEqual(counted(both), [ISSUE_CAP.perCode, ["10 more issues left out"]]);
+    assert.equal(both.at(-1).code, "tooManyIssues");
+    const closed = { exposesItems: (field) => field === "Region" };
+    assert.deepEqual(await findingsOf([filter("Region", ["Nort"]), filter("Product", items)], closed), await findingsOf([filter("Region", ["Nort"]), filter("Product", ["zz"])], closed));
+    // a filter over the limit is no part of the view: that it is left out is said, not what it holds
+    const many = await findingsOf([...Array.from({ length: OUTSIDE_LIMITS.filters }, () => filter("Region", ["North"])), filter("Region", ["zz"])]);
+    assert.deepEqual(many.map((f) => f.code), ["tooMany"]);
+});
+
+test("env.exposesItems: anything but a function or nothing is refused, by every operation that reads a view", async () => {
+    const view = { version: 2, rows: ["Region"] };
+    for (const exposesItems of [null, false, true, {}]) {
+        for (const [name, input] of [["validate_view", {}], ["describe_view", {}], ["render_view", { format: "csv" }]]) {
+            await assert.rejects(OPERATIONS[name].run({ source: "sales", view, ...input }, { ...env, exposesItems: /** @type {any} */ (exposesItems) }), (e) => e.code === "INVALID_OPTION" && /env\.exposesItems/.test(e.message), `${name} ${exposesItems}`);
+        }
+        await assert.rejects(render(view, encode([{ Region: "North" }]), { format: "csv", itemHints: /** @type {any} */ (exposesItems) }), (e) => e.code === "INVALID_OPTION" && /field's name and an issue's code/.test(e.message));
+    }
+});
+
+test("env.exposesItems: no operation looks up the items of a field it says no for", async () => {
+    const encoded = encode([{ Region: "North", Product: "Pear", Units: 1 }]);
+    const looked = [];
+    const data = Object.assign(Object.create(encoded), { column: (name) => looked.push(name) && encoded.column(name) });
+    const closed = { data: async () => ({ data, name: "sales" }), link: async () => ({ url: "https://reports.example.com/" }), unknownItems: true, exposesItems: (field) => field === "Product" };
+    const filters = ["Region", "Product"].map((field) => ({ field, type: "in", items: ["north", "Nort", "pear"], blanks: "exclude" }));
+    const sort = ["Region", "Product"].map((field) => ({ field, by: "custom" }));
+    const [view, layout] = [{ version: 2, rows: ["Units"], filters, sort }, { rows: ["Units"], filters }];
+    const schedule = { name: "Weekly", every: { unit: "day", at: "07:00" }, formats: ["csv"], recipients: ["Sales team"] };
+    for (const [name, input] of [["validate_view", { view }], ["validate_view", { layout }], ["describe_view", { view }], ["suggest_view", { layout }], ["create_link", { view }], ["draft_schedule", { view, ...schedule }]]) {
+        looked.length = 0;
+        const { result } = await OPERATIONS[name].run({ source: "sales", ...input }, closed);
+        assert.deepEqual([...new Set(result.findings.map((f) => f.field).filter(Boolean))], ["Product"], name);
+        assert.equal(result.findings.some((f) => f.code === "sortNoItems"), "view" in input, name);
+        // the description a draft starts from reads each column once, whatever the filters name
+        assert.ok(looked.filter((field) => field === "Region").length <= ("layout" in input ? 1 : 0), `${name}: ${looked}`);
+    }
+    // only true is a yes
+    const unsure = await OPERATIONS.validate_view.run({ source: "sales", view }, { ...closed, exposesItems: () => /** @type {any} */ (undefined) });
+    assert.deepEqual(unsure.result.findings.filter((f) => f.field), []);
+    // each code is asked for on its own
+    const cased = await OPERATIONS.validate_view.run({ source: "sales", view }, { ...closed, exposesItems: (_field, code) => code === "itemCase" });
+    assert.deepEqual([...new Set(cased.result.findings.filter((f) => f.field).map((f) => f.code))], ["itemCase"]);
+});
+
+test("env.exposesItems and render()'s itemHints: no format looks up the items of a field they say no for", async () => {
+    const encoded = encode([{ Region: "North", Day: "2026-01-05", Units: 1 }, { Region: "South", Day: "2026-02-05", Units: 2 }], { types: { Day: "date" } });
+    // a report filters the data, so it reads the column too: a look-up is told by where the read comes from
+    let lookups = 0;
+    const column = (name) => {
+        lookups += name === "Region" && /\bitemHint\b/.test(String(new Error().stack)) ? 1 : 0;
+        return encoded.column(name);
+    };
+    const data = Object.assign(Object.create(encoded), { column });
+    // a date on Columns: "auto" draws bars by swapping rows and columns, from a pivot of its own
+    const view = { version: 2, rows: ["Region"], cols: ["Day"], values: [{ field: "Units", agg: "sum" }], display: "both", filters: [{ field: "Region", type: "in", items: ["north", "South"], blanks: "exclude" }] };
+    const runs = Object.keys(RENDER_FORMATS).flatMap((format) => (format === "html" ? ["on", "off"].map((chart) => ({ format, chart })) : [{ format }]));
+    for (const run of runs) {
+        const { chart, ...rest } = run;
+        const byOperation = (open) => OPERATIONS.render_view.run({ source: "sales", view, ...run }, { ...env, data: async () => ({ data, name: "sales" }), unknownItems: true, exposesItems: () => open });
+        const byRender = (open) => render(view, data, { ...rest, ...(chart ? { chart: chart === "on" } : {}), echarts, ...FIXED, itemHints: () => open });
+        for (const made of [byOperation, byRender]) {
+            lookups = 0;
+            await made(true);
+            assert.ok(lookups > 0, `${JSON.stringify(run)}: the count sees a look-up`);
+            lookups = 0;
+            const { file, body } = /** @type {any} */ (await made(false));
+            assert.ok(file ?? body, JSON.stringify(run));
+            assert.equal(lookups, 0, JSON.stringify(run));
+        }
+    }
+    await assert.rejects(render(view, data, { format: "csv", itemHints: /** @type {any} */ (true) }), (e) => e.code === "INVALID_OPTION" && e.details.option === "itemHints");
+});
+
 test("checkInput: a text over its length says the limit, its own length and to shorten it", () => {
     assert.throws(() => checkInput(OPERATIONS.render_view.input, { source: "s", view: "{}", format: "csv", name: "n".repeat(81) }), (e) => e.code === "INVALID_INPUT" && e.message === "input.name must have at most 80 characters, not 81; shorten it");
+});
+
+test("render_view always guards a CSV: no input turns it off", async () => {
+    const notes = { data: async () => ({ data: encode([{ Note: "=1+1", N: 1 }]), name: "notes.csv", notes: [] }) };
+    const input = { source: "notes", layout: { rows: ["Note"], values: [{ field: "N", agg: "sum" }] }, format: "csv" };
+    assert.match(new TextDecoder().decode((await OPERATIONS.render_view.run(input, notes)).file.bytes), /\n'=1\+1,1/);
+    assert.equal(Object.hasOwn(OPERATIONS.render_view.input.properties, "formulaGuard"), false);
+    assert.throws(() => checkInput(OPERATIONS.render_view.input, { ...input, formulaGuard: false }), /formulaGuard/);
 });
 
 test("render_view for a reader: numbers as the view shows them, one header row, the caller's locale for a layout", async () => {
@@ -360,6 +453,21 @@ test("render_view for a reader: numbers as the view shows them, one header row, 
     // a well-formed tag no Intl service knows would fall back to the machine's locale: refused
     await assert.rejects(OPERATIONS.render_view.run({ source: "amounts", layout, format: "csv", locale: "xx-XX" }, amounts), (e) => e instanceof OperationError && e.code === "INVALID_INPUT" && /locale/.test(e.message));
     assert.throws(() => checkInput(OPERATIONS.render_view.input, { source: "amounts", numbers: "rounded" }), /numbers/);
+});
+
+test("render_view with inline: the text beside the file keeps to env.limits too", async () => {
+    const rows = Array.from({ length: 50 }, (_, i) => ({ Id: i, Amount: 1 / (i + 3) }));
+    const env = { data: async () => ({ data: encode(rows), name: "amounts.csv", notes: [] }), limits: { exportText: 600 } };
+    const layout = { rows: ["Id"], values: [{ field: "Amount", agg: "sum" }] };
+    // the file with the few digits shown fits, the text with all digits does not
+    const run = (inline) => OPERATIONS.render_view.run({ source: "amounts", layout, format: "csv", numbers: "shown", ...(inline ? { inline } : {}) }, env);
+    assert.ok((await run()).file);
+    await assert.rejects(run({ numbers: "full", maxCells: 1_000 }), (e) => e.code === "LIMIT_EXCEEDED" && /limits\.exportText/.test(e.message));
+    const grid = toGrid(computePivot(encode(rows), layout));
+    for (const format of ["csv", "json"]) {
+        assert.throws(() => inlineOf(grid, format, { inline: {} }, { exportText: 50 }), (e) => e.code === "LIMIT_EXCEEDED", format);
+        assert.ok(inlineOf(grid, format, { inline: {} }, { exportText: 5_000 }).inline.text, format);
+    }
 });
 
 test("render_view with inline: the file as asked (full by default) and beside it the text for a reader, with the values shown as 0", async () => {
@@ -392,4 +500,12 @@ test("render_view reads its view once: written as JSON once, not again by render
     const out = await OPERATIONS.render_view.run({ source: "sales", view, format: "csv" }, env);
     assert.equal(out.result.ok, true);
     assert.equal(written, 1);
+});
+
+test("env.unknownItems finds long values of one length fast", async () => {
+    const texts = longTexts(60);
+    const data = encode(texts.map((Text) => ({ Text })));
+    const view = { version: 2, rows: ["Text"], filters: [{ field: "Text", type: "in", items: ["none"] }] };
+    const { keys, ofOneLength } = await longKeys(() => assert.equal(viewFindings([], view, data, /** @type {any} */ ({ unknownItems: true })).length, 1));
+    assert.ok(keys >= 60 && ofOneLength <= 4, `${ofOneLength} of ${keys} keys of one length`);
 });

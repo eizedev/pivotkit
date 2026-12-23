@@ -24,8 +24,9 @@
  * @property {boolean} [keepsValues]  keeps a value per source row and cell (a list or a set), so its
  *   memory grows with the rows, not only with the cells; counts heavier against `limits.work`
  * @property {(columnType: string) => ResultType} resultType
- * @property {(column: import("./encode.js").Column | null, cells: number, ranks: Int32Array | null, labelOf: (code: number) => string, separator: string) => Kernel} create
- *   `separator`: between the items of a list (labels.js listSeparator)
+ * @property {(column: import("./encode.js").Column | null, cells: number, ranks: Int32Array | null, labelOf: (code: number) => string, separator: string, grow: (length: number) => void) => Kernel} create
+ *   `separator`: between the items of a list (labels.js listSeparator); `grow`: told the characters a
+ *   list grows by, before it is joined; it throws over `limits.listText`
  */
 
 /** @type {(columnType: string) => ResultType} */
@@ -49,6 +50,7 @@ function count(column, cells) {
     };
 }
 
+/** Sets of distinct codes, one per cell. `add` returns the size of the cell's set when the row's code is new in it, else 0. */
 function uniqueSets(column, cells) {
     const sets = new Array(cells);
     const codes = column.codes;
@@ -57,13 +59,15 @@ function uniqueSets(column, cells) {
         add: (cell, row) => {
             const code = codes[row];
             if (code === -1) {
-                return;
+                return 0;
             }
             let s = sets[cell];
             if (s === undefined) {
                 s = sets[cell] = new Set();
             }
+            const before = s.size;
             s.add(code);
+            return s.size > before ? s.size : 0;
         }
     };
 }
@@ -215,10 +219,20 @@ export const AGGREGATORS = Object.freeze({
         numeric: false,
         keepsValues: true,
         resultType: textResult,
-        create: (column, cells, ranks, labelOf, separator) => {
+        create: (column, cells, ranks, labelOf, separator, grow) => {
             const u = uniqueSets(column, cells);
+            const lengths = new Int32Array(column.dict.length).fill(-1);
             return {
-                add: u.add,
+                add: (cell, row) => {
+                    const size = u.add(cell, row);
+                    if (size > 0) {
+                        const code = column.codes[row];
+                        if (lengths[code] < 0) {
+                            lengths[code] = labelOf(code).length;
+                        }
+                        grow(lengths[code] + (size > 1 ? separator.length : 0));
+                    }
+                },
                 get: (cell) => {
                     const s = u.sets[cell];
                     if (!s) {

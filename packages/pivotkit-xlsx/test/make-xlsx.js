@@ -25,7 +25,7 @@ const escapeXml = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").
 
 /**
  * A cell of a generated sheet.
- * @typedef {null | string | number | boolean | { date: Date } | { formula: string, value: number } | { error: string } | { inline: string } | { styleOnly: true }} Cell
+ * @typedef {null | string | number | boolean | { date: Date } | { formula: string, value?: number } | { error: string } | { inline: string } | { styleOnly: true }} Cell
  */
 
 /**
@@ -86,7 +86,7 @@ export function makeXlsx(spec) {
                 else if ("date" in v) {
                     const serial = v.date.getTime() / 86_400_000 + 25_569;
                     row += `<c r="${ref}" s="${serial % 1 === 0 ? 1 : 2}"><v>${serial}</v></c>`;
-                } else if ("formula" in v) row += `<c r="${ref}"><f>${escapeXml(v.formula)}</f><v>${v.value}</v></c>`;
+                } else if ("formula" in v) row += `<c r="${ref}"><f>${escapeXml(v.formula)}</f>${v.value === undefined ? "" : `<v>${v.value}</v>`}</c>`;
                 else if ("error" in v) row += `<c r="${ref}" t="e"><v>${escapeXml(v.error)}</v></c>`;
                 else if ("inline" in v) row += `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(v.inline)}</t></is></c>`;
                 else if ("styleOnly" in v) row += `<c r="${ref}" s="3"/>`;

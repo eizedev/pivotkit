@@ -46,7 +46,7 @@ export function fieldItems(data, field, options) {
     options = optionsOf(options, "fieldItems");
     expect(isEncoded(data), "fieldItems(data, field): data must come from encode()");
     const limits = resolveLimits(options);
-    const { view } = normalize(options.view ?? {}, data, { limits: options.limits });
+    const { view } = normalize(options.view ?? {}, data, { limits: options.limits, itemHints: () => false });
     const locale = resolveLocale(view.formatting.locale, options.locale);
     const labels = { ...DEFAULT_LABELS, ...(options.labels || {}) };
     if (typeof field !== "string") {

@@ -10,19 +10,22 @@ import { PivotkitError, chartPlan, chartThemeFrom, computePivot, swapAxes, toSer
 // the option from the chart's entry point: a bundle with pivotkit-report keeps it off its first load
 import { decorateOption, drawnTiles, toEChartsOption } from "pivotkit-core/chart";
 import { BIDI_CONTROLS } from "./texts.js";
-import { LIGHT_TOKENS } from "./tokens.js";
+import { LIGHT_TOKENS, SAFE_FUNCTIONS } from "./tokens.js";
 
 /** Presentation attributes a `style` attribute's declarations become (other declarations are dropped). */
 const PRESENTATION = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "opacity", "font-size", "font-family", "font-weight", "font-style", "text-anchor", "dominant-baseline", "paint-order", "visibility"]);
 /** Elements an ECharts SVG may hold. */
 const ELEMENTS = new Set(["svg", "g", "rect", "path", "text", "tspan", "circle", "ellipse", "line", "polyline", "polygon", "defs", "clipPath", "linearGradient", "radialGradient", "stop", "pattern", "image", "title", "desc"]);
 
-/** Control characters XML does not allow (an SVG with one is not shown at all): left out. */
-// eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+/**
+ * What XML 1.0 does not allow as a character (Char), and DEL: control characters, half a surrogate pair,
+ * U+FFFE and U+FFFF. A browser shows no picture of an SVG with one. The `u` flag reads a whole pair, such
+ * as an emoji, as one character.
+ */
+const NOT_XML = /[^\t\n\r\u0020-\u007E\u0080-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
-/** Whether XML 1.0 allows a character (Char): a numeric reference to any other makes the SVG unreadable. */
-const xmlChar = (code) => code === 0x9 || code === 0xa || code === 0xd || (code >= 0x20 && code <= 0xd7ff && code !== 0x7f) || (code >= 0xe000 && code <= 0xfffd) || (code >= 0x10000 && code <= 0x10ffff);
+/** A text of the chart without the characters XML does not allow and without bidi controls. */
+const readable = (text) => text.replace(NOT_XML, "").replace(BIDI_CONTROLS, "");
 
 /** Where the end tag of the <style> element that starts at `lt` begins: the first one after it; -1 for none. */
 function styleEnd(svg, lt) {
@@ -32,8 +35,8 @@ function styleEnd(svg, lt) {
     return found ? found.index : -1;
 }
 
-/** Whether a numeric reference stays: a character XML allows that is no bidi control. */
-const keptReference = (code) => xmlChar(code) && !Number.isNaN(code) && !String.fromCodePoint(code).match(BIDI_CONTROLS);
+/** Whether a numeric reference stays: it names a character that would stay in a text. */
+const keptReference = (code) => code <= 0x10ffff && readable(String.fromCodePoint(code)) !== "";
 
 /** An attribute name as XML writes one: a quote, "=" or "<" in a name would break the SVG as XML. */
 const ATTRIBUTE_NAME = /^[A-Za-z_][\w:.-]*$/;
@@ -43,13 +46,42 @@ const NAMESPACES = Object.freeze({ xmlns: "http://www.w3.org/2000/svg", "xmlns:x
 const decode = (text) => text.replace(/&(quot|#39|apos|lt|gt|amp);/g, (_, e) => ({ quot: '"', "#39": "'", apos: "'", lt: "<", gt: ">", amp: "&" })[e]);
 const encode = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+/** Attributes that are no CSS: texts and names, and a transform, whose functions load nothing. */
+const NOT_CSS = /^(?:aria-|data-|id$|class$|xml)|transform$/;
+
+/**
+ * Whether an attribute's value, read as CSS (as `fill`, `mask` and other presentation attributes are),
+ * could load an address: an escape, which can spell url(), a comment, which can hide where a quoted text
+ * ends, or a function that is no fragment's url(#id) and none of SAFE_FUNCTIONS. A quoted text (a font's
+ * name) calls nothing.
+ * @param {string} value
+ */
+function loads(value) {
+    const bare = value.replace(/\burl\(#[\w:.-]+\)/gi, "").replace(/"[^"]*"|'[^']*'/g, "");
+    return /\\|\/\*/.test(value) || bare.split("(").slice(0, -1).some((before) => !SAFE_FUNCTIONS.has(/[\w-]*$/.exec(before)[0].toLowerCase()));
+}
+
+/** The declarations of a `style` attribute that become presentation attributes, by property. */
+function presentationOf(style) {
+    const kept = new Map();
+    for (const declaration of style.split(";")) {
+        const colon = declaration.indexOf(":");
+        const prop = declaration.slice(0, colon).trim().toLowerCase();
+        const v = declaration.slice(colon + 1).trim();
+        if (colon > 0 && PRESENTATION.has(prop) && !loads(v)) {
+            kept.set(prop, v);
+        }
+    }
+    return kept;
+}
+
 /** @param {string} reason */
 const unsafe = (reason) => new PivotkitError("INVALID_ARGUMENT", `the chart's SVG was refused: ${reason}`, { reason });
 
 /**
  * Checks an SVG string and makes it safe to open and to show under a strict Content-Security-Policy:
  * only the elements an ECharts chart draws, no event handler attribute, no link but to a fragment or
- * a data: image, no attribute name but a plain one, no namespace but SVG's and xlink's, no text that is not escaped; every `style` attribute becomes presentation attributes
+ * a data: image, no CSS that could load an address (loads), no attribute name but a plain one, no namespace but SVG's and xlink's, no text that is not escaped; every `style` attribute becomes presentation attributes
  * (a policy without 'unsafe-inline' blocks style attributes, not those) and a <style> element (ECharts'
  * hover states) and characters XML does not allow, also as numeric references, are left out. Throws INVALID_ARGUMENT
  * (`details.reason`) for anything else.
@@ -68,7 +100,7 @@ export function cleanSvg(svg) {
         if (/[<>]/.test(text) || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/.test(text)) {
             throw unsafe("text that is not escaped");
         }
-        out.push(text.replace(CONTROL, "").replace(BIDI_CONTROLS, "").replace(/&#(x[0-9a-fA-F]+|\d+);/g, (entity, number) => (keptReference(number[0] === "x" ? parseInt(number.slice(1), 16) : Number(number)) ? entity : "")));
+        out.push(readable(text).replace(/&#(x[0-9a-fA-F]+|\d+);/g, (entity, number) => (keptReference(number[0] === "x" ? parseInt(number.slice(1), 16) : Number(number)) ? entity : "")));
         if (lt === -1) {
             break;
         }
@@ -97,9 +129,9 @@ export function cleanSvg(svg) {
             throw unsafe(`the element <${name}>`);
         }
         let written = `<${closing}${name}`;
-        const presentation = new Map();
+        let presentation = new Map();
         for (const [, attrName, double, single] of attrs.matchAll(attribute)) {
-            const value = decode(double ?? single ?? "").replace(CONTROL, "").replace(BIDI_CONTROLS, "");
+            const value = readable(decode(double ?? single ?? ""));
             const lower = attrName.toLowerCase();
             if (!ATTRIBUTE_NAME.test(attrName)) {
                 throw unsafe("an attribute name that is not a plain name");
@@ -114,17 +146,10 @@ export function cleanSvg(svg) {
                 throw unsafe(`a link in ${attrName}`);
             }
             if (lower === "style") {
-                for (const declaration of value.split(";")) {
-                    const colon = declaration.indexOf(":");
-                    const prop = declaration.slice(0, colon).trim().toLowerCase();
-                    const v = declaration.slice(colon + 1).trim();
-                    if (colon > 0 && PRESENTATION.has(prop) && !/url\s*\(|expression\s*\(/i.test(v)) {
-                        presentation.set(prop, v);
-                    }
-                }
+                presentation = presentationOf(value);
                 continue;
             }
-            if (/url\s*\(\s*['"]?\s*(?!#)/i.test(value)) {
+            if (!NOT_CSS.test(lower) && loads(value)) {
                 throw unsafe(`an address in ${attrName}`);
             }
             written += ` ${attrName}="${encode(value)}"`;
@@ -159,7 +184,8 @@ export function cleanSvg(svg) {
 export function chartSvg(result, { echarts, style, width, height, locale, labels, limits, now, maxCategories, colorMap }) {
     const view = result.view;
     const plan = chartPlan(view, result.encoded);
-    const drawn = plan.swap ? computePivot(result.encoded, swapAxes(view), { locale, limits, ...(now !== undefined ? { now } : {}) }) : result;
+    // its issues are the result's own, read there: no item is looked up again
+    const drawn = plan.swap ? computePivot(result.encoded, swapAxes(view), { locale, limits, ...(now !== undefined ? { now } : {}), itemHints: () => false }) : result;
     const series = toSeries(drawn, { labels, limits, maxCategories });
     const option = toEChartsOption(drawn, { theme: chartThemeFrom(style), locale, labels, limits, maxCategories, series, chart: plan.chart, ...(colorMap ? { colorMap } : {}) });
     // a heatmap colour ECharts' parser does not read (oklch(), rgb() with spaces) would turn the cells

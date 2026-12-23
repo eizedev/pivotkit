@@ -6,7 +6,7 @@
  * the help and the checks cannot drift apart.
  */
 
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { LIMITS, closest } from "pivotkit-core";
 import { OPERATION_NAMES } from "pivotkit-report/operations";
@@ -19,6 +19,7 @@ import { ANSWER_IDLE_RANGE, CONNECTION_LIMITS } from "./listen.js";
 import { SERVER_LIMITS } from "./server-limits.js";
 import { PAGE } from "./options/branding.js";
 import { CREATE_NEEDS_FILE, ConfigError, checkOrigins, configErrorOf } from "./options/shared.js";
+import { parseJson } from "./json-text.js";
 import { linkParamsProblem } from "./link-params.js";
 
 /** The error of a wrong option (options/shared.js, so a fragment can throw it without importing this module). */
@@ -110,7 +111,7 @@ export { ConfigError } from "./options/shared.js";
  * @property {number} [concurrency]  requests of one caller at once (default 4)
  * @property {{ maxBytes?: number }} [data]  the largest body of a caller that may send data (default 10 MiB, at most 64 MiB)
  * @property {{ maxRows?: number, maxCells?: number, concurrency?: number, waitMs?: number, loadMs?: number, idleMs?: number, writeMs?: number }} [records]  the rows route's bounds (options/records.js RECORDS_DEFAULTS)
- * @property {{ origins?: string[], minutes?: number, key?: { env?: string, file?: string, create?: boolean }, levels?: string[], viewer?: boolean }} [browser]  the browser path: browser tokens, the pages that read rows with them and the viewer page (options/browser.js)
+ * @property {{ origins?: string[], minutes?: number, key?: { env?: string, file?: string, create?: boolean }, levels?: string[], viewer?: boolean, unchangedCsv?: boolean }} [browser]  the browser path: browser tokens, the pages that read rows with them and the viewer page (options/browser.js)
  */
 
 /**
@@ -512,16 +513,12 @@ function resourceUrlOf(text, path) {
 export async function loadConfig(file) {
     let text;
     try {
-        text = await readFile(file, "utf8");
+        // synchronous: the file threads get their number from this file (file-threads.js)
+        text = readFileSync(file, "utf8");
     } catch (e) {
         throw new ConfigError(`${file}: ${e?.code === "ENOENT" ? "not found" : "cannot be read"}`);
     }
-    let options;
-    try {
-        options = JSON.parse(text.replace(/^\uFEFF/, ""));
-    } catch (e) {
-        throw new ConfigError(`${file}: not valid JSON (${String(e.message).slice(0, 120)})`);
-    }
+    const options = parseJson(text, (problem) => new ConfigError(`${file}: ${problem}`));
     validateOptions(options);
     return { ...options, baseDir: options.baseDir ? resolve(dirname(resolve(file)), options.baseDir) : dirname(resolve(file)) };
 }

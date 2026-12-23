@@ -11,9 +11,11 @@
  *   <meta name="description">.
  *
  * Anything else is refused with PivotkitError INVALID_TEMPLATE, `details.reason` and the placeholder:
- * a placeholder in a comment or a doctype, right after "<" or "</" (where a tag's name starts), in raw text (<script>, <style>, ...;
+ * a placeholder in a comment or a doctype, right after "<" or "</" (where a tag's name starts), in <title>
+ * and <textarea> also after the start of an end tag ("</ti"), in raw text (<script>, <style>, ...;
  * an element ends at its end tag as HTML reads it: "</script" then HTML whitespace, "/" or ">"), anywhere
- * after a <script> that holds "<!--" or after <plaintext>, in an attribute's name,
+ * after a <script> that holds "<!--" or after <plaintext>, after markup whose end depends on whether a
+ * browser reads it as SVG or as HTML (see `inForeign` below), in an attribute's name,
  * an unquoted value or any other attribute (href, src, style, on..., srcdoc, ...), an unknown name
  * (with a "did you mean"), a "{{" without "}}", a NUL character, or a template over TEMPLATE_LIMIT
  * characters (LIMIT_EXCEEDED).
@@ -51,10 +53,21 @@ export const PLACEHOLDERS = Object.freeze({
 /** Attributes whose quoted value may hold a text placeholder. */
 export const ATTRIBUTES = Object.freeze(["lang", "dir", "title", "alt", "class", "aria-label", "aria-description"]);
 
-/** Elements whose content the browser does not read as markup (or not as text): no placeholder inside. */
-const RAW_TEXT = new Set(["script", "style", "xmp", "iframe", "noembed", "noframes", "noscript", "plaintext", "template"]);
+/** Elements whose content the browser does not read as markup: no placeholder inside. */
+const RAW_TEXT = new Set(["script", "style", "xmp", "iframe", "noembed", "noframes", "noscript", "plaintext"]);
 /** Elements whose content is text, entities read: an escaped text placeholder is safe there. */
 const RCDATA = new Set(["title", "textarea"]);
+
+/** Where a comment ends, after its "<!--": also right there as "<!-->" and "<!--->", and at "--!>". */
+const COMMENT_END = /^-?>|--!?>/;
+/** Elements that change how a browser reads what is in them. */
+const CONTEXTS = new Set(["template", "svg", "math"]);
+/** Elements inside <svg> or <math> whose content is HTML again. */
+const HTML_INSIDE = new Set(["foreignobject", "desc", "title", "mi", "mo", "mn", "ms", "mtext", "annotation-xml"]);
+/** A CDATA section, as drawing programs write it around an SVG's styles. */
+const CDATA = /<!\[CDATA\[[\s\S]*?\]\]>/g;
+/** Text that markup starts in: a tag, a comment or a declaration. */
+const MARKUP = /<[a-zA-Z/!?]/;
 
 /**
  * HTML's whitespace (tab, line feed, form feed, carriage return, space): where a tag's name, an
@@ -93,6 +106,61 @@ function refuse(reason, message, details = {}) {
 const lineOf = (source, at) => source.slice(0, at).split("\n").length;
 
 /**
+ * Refuses a placeholder at `at` where its text would start a tag or go on with the name of an end tag:
+ * "<" + "img src=x onerror=...", and in <title> and <textarea>, whose text ends at their end tag, also
+ * "</ti" + "tle ".
+ * @param {string} source
+ * @param {number} at
+ */
+function noTagStart(source, at) {
+    if (/<(?:\/[a-zA-Z]*)?$/.test(source.slice(Math.max(0, at - 12), at))) {
+        throw refuse("tagName", `a placeholder is not allowed where a tag's name starts (line ${lineOf(source, at)})`, { line: lineOf(source, at) });
+    }
+}
+
+/** The name of the placeholder at `at` ("{{") and its end; refused without "}}" or with a name PLACEHOLDERS lacks. */
+function placeholderAt(source, at) {
+    const end = source.indexOf("}}", at + 2);
+    const next = source.indexOf("{{", at + 2);
+    if (end === -1 || (next !== -1 && next < end)) {
+        throw refuse("unclosed", `"{{" without "}}" (line ${lineOf(source, at)})`, { line: lineOf(source, at) });
+    }
+    const name = source.slice(at + 2, end).trim();
+    if (!Object.hasOwn(PLACEHOLDERS, name)) {
+        const near = /^[\w-]{1,64}$/.test(name) ? closest(name, Object.keys(PLACEHOLDERS)) : null;
+        throw refuse("unknownPlaceholder", `unknown placeholder {{${name.slice(0, 64)}}} (line ${lineOf(source, at)})${near ? `; did you mean {{${near}}}?` : ""}`, { placeholder: name.slice(0, 64), line: lineOf(source, at), ...(near ? { suggestion: near } : {}) });
+    }
+    return { name, end: end + 2 };
+}
+
+/**
+ * The comment, doctype or declaration at `at`, which a browser skips: its end and how a placeholder in
+ * it is refused; null for anything else. "</" and no letter is a comment up to ">", as "<!" and "<?" are
+ * ("</{{" is the placeholder's to refuse). `unclear`: a CDATA section that ends elsewhere in HTML.
+ * @param {string} source
+ * @param {number} at
+ */
+function skippedAt(source, at) {
+    const after = (/** @type {number} */ close, /** @type {number} */ length) => (close === -1 ? source.length : close + length);
+    if (source.startsWith("<!--", at)) {
+        const close = COMMENT_END.exec(source.slice(at + 4));
+        return { end: close ? at + 4 + close.index + close[0].length : source.length, reason: "comment", what: "in a comment", unclear: false };
+    }
+    if (!/^<(?:[!?]|\/(?!\{\{)[^a-zA-Z])/.test(source.slice(at, at + 4))) {
+        return null;
+    }
+    const end = after(source.indexOf(">", at), 1);
+    return { end, reason: "markup", what: "in a doctype or declaration", unclear: source.startsWith("<![CDATA[", at) && after(source.indexOf("]]>", at), 3) !== end };
+}
+
+/** Where the content of a RAW_TEXT or RCDATA element ends that starts at `from`: at its end tag. */
+function contentEnd(source, from, name) {
+    const found = new RegExp(`</${name}[${WS}/>]`, "i").exec(source.slice(from));
+    // <plaintext> has no end: the rest of the document is its text
+    return found && name !== "plaintext" ? from + found.index : source.length;
+}
+
+/**
  * Checks a template and cuts it at its placeholders. Throws INVALID_TEMPLATE (see above).
  * @param {string} source
  * @returns {Template}
@@ -110,6 +178,12 @@ export function parseTemplate(source) {
     /** @type {Array<string | Slot>} */
     const parts = [];
     const names = new Set();
+    /**
+     * The elements open here that change how a browser reads what is in them: <template> (a script's to
+     * use, so no placeholder goes in), <svg>, <math> and what holds HTML in those.
+     * @type {string[]}
+     */
+    const open = [];
     let text = "";
     let i = 0;
     const n = source.length;
@@ -123,21 +197,15 @@ export function parseTemplate(source) {
     };
     /** Reads the placeholder at i ("{{"), checks its name and kind, returns its end. */
     const slotAt = (at, allowMarkup, where) => {
-        const end = source.indexOf("}}", at + 2);
-        const next = source.indexOf("{{", at + 2);
-        if (end === -1 || (next !== -1 && next < end)) {
-            throw refuse("unclosed", `"{{" without "}}" (line ${lineOf(source, at)})`, { line: lineOf(source, at) });
-        }
-        const name = source.slice(at + 2, end).trim();
-        if (!Object.hasOwn(PLACEHOLDERS, name)) {
-            const near = /^[\w-]{1,64}$/.test(name) ? closest(name, Object.keys(PLACEHOLDERS)) : null;
-            throw refuse("unknownPlaceholder", `unknown placeholder {{${name.slice(0, 64)}}} (line ${lineOf(source, at)})${near ? `; did you mean {{${near}}}?` : ""}`, { placeholder: name.slice(0, 64), line: lineOf(source, at), ...(near ? { suggestion: near } : {}) });
+        const { name, end } = placeholderAt(source, at);
+        if (open.includes("template")) {
+            throw refuse("rawText", `a placeholder {{${name}}} is not allowed inside <template> (line ${lineOf(source, at)})`, { placeholder: name, line: lineOf(source, at) });
         }
         const kind = PLACEHOLDERS[name];
         if (kind === "markup" && !allowMarkup) {
             throw refuse("markupInText", `{{${name}}} is markup and is allowed in the document's text only, not ${where} (line ${lineOf(source, at)})`, { placeholder: name, line: lineOf(source, at) });
         }
-        return { slot: { name, kind }, end: end + 2 };
+        return { slot: { name, kind }, end };
     };
     const flush = () => {
         if (text) {
@@ -150,12 +218,29 @@ export function parseTemplate(source) {
         parts.push(slot);
         names.add(slot.name);
     };
+    // In <svg> and <math> a browser reads <style>, <script> or <title> as
+    // any element, its content as markup, and "<![CDATA[" up to "]]>". Where that differs from HTML's
+    // reading, no placeholder may follow: which reading holds is not modelled.
+    const inForeign = () => open.includes("svg") || open.includes("math");
+    const unclear = (from) => noSlot(from, n, "foreign", "after markup that a browser reads differently in <svg> or <math>");
+    /** Copies source[from, to), text with placeholders for text; `inElement`: the content of an RCDATA element. */
+    const copyText = (from, to, where, inElement = false) => {
+        for (let j = from; j < to; ) {
+            if (source.startsWith("{{", j)) {
+                if (inElement) {
+                    noTagStart(source, j);
+                }
+                const { slot, end } = slotAt(j, false, where);
+                pushSlot(slot);
+                j = end;
+            } else {
+                text += source[j++];
+            }
+        }
+    };
     while (i < n) {
         if (source.startsWith("{{", i)) {
-            // right after "<" or "</" the text would start a tag: "<" + "img src=x onerror=..."
-            if (/<\/?$/.test(source.slice(Math.max(0, i - 2), i))) {
-                throw refuse("tagName", `a placeholder is not allowed where a tag's name starts (line ${lineOf(source, i)})`, { line: lineOf(source, i) });
-            }
+            noTagStart(source, i);
             const { slot, end } = slotAt(i, true, "here");
             pushSlot(slot);
             i = end;
@@ -165,20 +250,14 @@ export function parseTemplate(source) {
             text += source[i++];
             continue;
         }
-        if (source.startsWith("<!--", i)) {
-            const close = source.indexOf("-->", i + 4);
-            const end = close === -1 ? n : close + 3;
-            noSlot(i, end, "comment", "in a comment");
-            text += source.slice(i, end);
-            i = end;
-            continue;
-        }
-        if (source[i + 1] === "!" || source[i + 1] === "?") {
-            const close = source.indexOf(">", i);
-            const end = close === -1 ? n : close + 1;
-            noSlot(i, end, "markup", "in a doctype or declaration");
-            text += source.slice(i, end);
-            i = end;
+        const skipped = skippedAt(source, i);
+        if (skipped) {
+            noSlot(i, skipped.end, skipped.reason, skipped.what);
+            if (skipped.unclear) {
+                unclear(i);
+            }
+            text += source.slice(i, skipped.end);
+            i = skipped.end;
             continue;
         }
         const tag = TAG_NAME.exec(source.slice(i, i + 256));
@@ -254,16 +333,7 @@ export function parseTemplate(source) {
                 noSlot(range.start, range.end, "attribute", `in the attribute "${range.attr}" (only ${ATTRIBUTES.join(", ")} and the content of <meta name="description"> without http-equiv)`);
             }
             text += range.quote;
-            let j = range.start;
-            while (j < range.end) {
-                if (source.startsWith("{{", j)) {
-                    const { slot, end } = slotAt(j, false, "in an attribute");
-                    pushSlot(slot);
-                    j = end;
-                } else {
-                    text += source[j++];
-                }
-            }
+            copyText(range.start, range.end, "in an attribute");
             text += range.quote;
         }
         text += pending.slice(last);
@@ -271,32 +341,26 @@ export function parseTemplate(source) {
             text += ">";
             i++;
         }
+        if (closing && open.at(-1) === name) {
+            open.pop();
+        } else if (!closing && (CONTEXTS.has(name) || (HTML_INSIDE.has(name) && inForeign()))) {
+            open.push(name);
+        }
         if (!closing && (RAW_TEXT.has(name) || RCDATA.has(name))) {
-            // the element's content up to its end tag
-            const endTag = new RegExp(`</${name}[${WS}/>]`, "i");
-            const rest = source.slice(i);
-            const found = endTag.exec(rest);
-            // <plaintext> has no end: the rest of the document is its text
-            const end = found && name !== "plaintext" ? i + found.index : n;
+            const end = contentEnd(source, i, name);
             if (name === "script" && source.slice(i, end).includes("<!--")) {
                 // "<!--" in a script starts the "escaped" states, in which a "<script" inside it moves
                 // the script's end past the next "</script>": not modelled here, so nothing after it
                 noSlot(i, n, "scriptComment", 'after a <script> that holds "<!--"');
             }
+            if (inForeign() && MARKUP.test(source.slice(i, end).replace(CDATA, ""))) {
+                unclear(i);
+            }
             if (RAW_TEXT.has(name)) {
                 noSlot(i, end, "rawText", `inside <${name}>`);
                 text += source.slice(i, end);
             } else {
-                let j = i;
-                while (j < end) {
-                    if (source.startsWith("{{", j)) {
-                        const { slot, end: e } = slotAt(j, false, `inside <${name}>`);
-                        pushSlot(slot);
-                        j = e;
-                    } else {
-                        text += source[j++];
-                    }
-                }
+                copyText(i, end, `inside <${name}>`, true);
             }
             i = end;
         }

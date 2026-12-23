@@ -15,8 +15,8 @@
  *
  * A field's level (levelOf): its own rule, else "hide" for a column the file gives no header (a
  * blank header cell, a row longer than the header: its values may be another column's, shifted by a
- * delimiter in a value), else "hide" for a repeated header of a hidden column, else the automatic
- * rule, else the default. The automatic rule (autoLevel) gives "values" to a text
+ * delimiter in a value), else the automatic rule, else the default. A repeated header ("Email (2)")
+ * without a rule of its own also keeps to the rule of "Email", where that is the stricter level. The automatic rule (autoLevel) gives "values" to a text
  * field of a registered source whose data looks like a category (few values, each in many rows, short,
  * nothing personal or technical, a name off the deny list); it applies only where no default is
  * written (server, source or profile), never to a caller bound to a profile and never to a file: path,
@@ -140,6 +140,7 @@ const LOOKS_TEXT = Object.freeze({ email: "an e-mail address", phone: "a phone n
  * @property {boolean} implicitDefault  no default is written at server, source or profile level
  * @property {AutoValues | false} auto  the automatic "values" rule, where it applies
  * @property {import("./stats.js").SourceStats | null} stats  the data's statistics (withStats), or none yet
+ * @property {Record<string, string>} [repeats]  the data's renamed columns (SourceStats.repeats, withStats)
  */
 
 /** The server's policy defaults. */
@@ -266,7 +267,16 @@ export function resolvePolicy(server = {}, source = {}, profile = undefined, how
  * @param {import("./stats.js").SourceStats | null | undefined} stats
  * @returns {Policy}
  */
-export const withStats = (policy, stats) => ({ ...policy, stats: stats ?? null });
+export const withStats = (policy, stats) => ({ ...policy, stats: stats ?? null, repeats: stats?.repeats });
+
+/**
+ * The policy a worker decides findings by, from the plain data its job brings (registry.js levelsOf
+ * and listingOf) and the statistics of the data it read: the same levels as the main thread's.
+ * @param {{ default: Level, fields: Record<string, Level>, counts: boolean, rows: boolean }} levels
+ * @param {{ items: number, valuesMax: number, auto: AutoValues | false }} listing
+ * @param {import("./stats.js").SourceStats | null} stats
+ */
+export const workerPolicy = (levels, listing, stats) => /** @type {Policy} */ (withStats(/** @type {any} */ ({ ...levels, ...listing, fields: new Map(Object.entries(levels.fields)) }), stats));
 
 /**
  * A field's statistics by its key, own keys only: a name such as "constructor" is data, never an
@@ -286,6 +296,21 @@ export const fieldKey = (name) => String(name).normalize("NFC").replace(/\s+/gu,
 
 /** A reader's name for a repeated header ("Email (2)", "email (3)"): the part before it is the first one's name. */
 const REPEATED = /^(.*\S) \(\d+\)$/;
+
+/**
+ * The rule a repeated header without one of its own keeps to: that of the column it repeats
+ * ("Email" for "Email (2)", and for "Email (2) (2)" where "Email (2)" has none), as its key, or null.
+ * @param {ReadonlyMap<string, string>} fields  the policy's rules by fieldKey
+ * @param {string} key  fieldKey of the column's name
+ */
+function repeatedRule(fields, key) {
+    for (let base = REPEATED.exec(key)?.[1]; base !== undefined; base = REPEATED.exec(base)?.[1]) {
+        if (fields.has(base)) {
+            return base;
+        }
+    }
+    return null;
+}
 
 /**
  * Letters a name could hide a deny word with, as the plain Latin letter: look-alikes of other scripts
@@ -479,17 +504,54 @@ export const UNNAMED_WHY = "the file gives this column no header";
 /**
  * A field's level with why, and whether the automatic rule gave it: its own rule, else "hide" for a
  * column the file gives no header (policy.unnamed: the reader named it "Column N"; "summary" would
- * still put its values into a rendered file), else "hide" for a column the reader renamed because
- * its header repeats a hidden one ("Email (2)" next to "Email"), else the automatic rule, else the
- * default. "values" falls back to "summary" where the data does
- * not allow it (listable), and needs the statistics (withStats).
- * @param {{ default: string, fields: Map<string, string>, unnamed?: ReadonlySet<string>, auto?: AutoValues | false, stats?: import("./stats.js").SourceStats | null, counts?: boolean, rows?: boolean, valuesMax?: number }} policy  unnamed: the keys (fieldKey) of the columns the file gives no header
+ * still put its values into a rendered file), else the automatic rule, else the default. A column the
+ * reader renamed because its header repeats another's ("Email (2)" next to "Email") takes the level of
+ * the other's rule instead where that is stricter, as the other column gets it: a "values" that falls
+ * back to "summary" there does so here. "values" falls back to "summary" where the data does not allow
+ * it (listable), and needs the statistics (withStats). Where the name does not say which column it
+ * repeats (policy.repeats: "Cost (2)" for a second "Cost (2024)"), the stricter of its own level and the
+ * other's rule holds, also over a rule of its own: a rule on either name keeps the column back.
+ * @param {{ default: string, fields: Map<string, string>, unnamed?: ReadonlySet<string>, auto?: AutoValues | false, stats?: import("./stats.js").SourceStats | null, counts?: boolean, rows?: boolean, valuesMax?: number, repeats?: Record<string, string> }} policy  unnamed: the keys (fieldKey) of the columns the file gives no header
  * @param {string} name
  * @returns {{ level: Level, why: string, auto?: true }}
  */
 export function levelInfo(policy, name) {
     const p = /** @type {any} */ (policy);
     const key = fieldKey(name);
+    const named = levelByName(p, name, key);
+    const origin = p.repeats && Object.hasOwn(p.repeats, key) ? p.repeats[key] : null;
+    return origin !== null && p.fields.has(origin) ? keptTo(p, key, named, origin) : named;
+}
+
+/** A column's level, or the level of the column it repeats (`base`, a rule's key) where that is stricter. */
+function keptTo(p, key, level, base) {
+    const ruled = stricter(level.level, levelByName(p, base, base).level);
+    return ruled === level.level ? level : listable(p, key, ruled, ruled === "hide" ? "repeats a hidden column's header" : `repeats the header of a column at ${ruled}`);
+}
+
+/**
+ * A column's level where the data is not read, so that what it repeats is not known: levelOf's or,
+ * for a name an HTTP source may have given a repeated column ("Cost (2)" for a second "Cost (2024)",
+ * sources/http.js), the strictest of it and the rules on the same name with another number. The
+ * source counts up from 2 past every name taken, so a number above `most` is the column's own.
+ * @param {Parameters<typeof levelInfo>[0]} policy
+ * @param {string} name
+ * @param {number} most  the most columns a table of the source may have; 0 where it renames none so
+ * @returns {Level}
+ */
+export function levelUnread(policy, name, most) {
+    const own = levelOf(policy, name);
+    const key = fieldKey(name);
+    const [, stem, number] = /^(.*\S) \(([1-9]\d*)\)$/.exec(key) ?? [];
+    if (stem === undefined || Number(number) < 2 || Number(number) > most) {
+        return own;
+    }
+    const others = [...policy.fields.keys()].filter((rule) => rule !== key && REPEATED.exec(rule)?.[1] === stem);
+    return others.map((rule) => levelOf(policy, rule)).reduce((a, b) => /** @type {Level} */ (stricter(a, b)), own);
+}
+
+/** levelInfo by the column's name alone. */
+function levelByName(p, name, key) {
     const own = p.fields.get(key);
     if (own) {
         return listable(p, key, own, "a rule");
@@ -497,10 +559,16 @@ export function levelInfo(policy, name) {
     if (p.unnamed?.has(key)) {
         return { level: "hide", why: UNNAMED_WHY };
     }
-    const base = REPEATED.exec(key)?.[1];
-    if (base !== undefined && (p.fields.get(base) ?? p.default) === "hide") {
-        return { level: "hide", why: "repeats a hidden column's header" };
-    }
+    const free = levelWithoutRule(p, name, key);
+    const base = repeatedRule(p.fields, key);
+    return base === null ? free : keptTo(p, key, free, base);
+}
+
+/**
+ * levelInfo of a column no rule names: the automatic rule's level, else the default.
+ * @returns {{ level: Level, why: string, auto?: true }}
+ */
+function levelWithoutRule(p, name, key) {
     const stat = fieldStatsOf(p.stats, key);
     if (p.auto && stat && stat.type !== "string") {
         return listable(p, key, p.default, `a ${stat.type} field (the automatic rule is for text)`);
@@ -516,12 +584,25 @@ export function levelInfo(policy, name) {
     return listable(p, key, p.default, "the default");
 }
 
+/**
+ * The level the configuration gives a field, whatever the data: its rule, else the default or, for a
+ * repeated header, the rule it keeps to. To compare policies without data (check-config).
+ * @param {{ default: Level, fields: ReadonlyMap<string, Level> }} policy
+ * @param {string} name
+ * @returns {Level}
+ */
+export function configuredLevel({ default: free, fields }, name) {
+    const key = fieldKey(name);
+    const base = repeatedRule(fields, key);
+    return fields.get(key) ?? (base === null ? free : stricter(free, /** @type {Level} */ (fields.get(base))));
+}
+
 /** Whether any field of a policy can be at "values": a rule or the default names it, or the automatic rule is on. */
 export const mayList = (policy) => Boolean(policy.auto) || policy.default === "values" || [...policy.fields.values()].includes("values");
 
 /**
  * A field's level (levelInfo's, without why).
- * @param {{ default: string, fields: Map<string, string>, auto?: AutoValues | false, stats?: import("./stats.js").SourceStats | null, counts?: boolean, rows?: boolean, valuesMax?: number }} policy
+ * @param {{ default: string, fields: Map<string, string>, auto?: AutoValues | false, stats?: import("./stats.js").SourceStats | null, counts?: boolean, rows?: boolean, valuesMax?: number, repeats?: Record<string, string> }} policy
  * @param {string} name
  * @returns {Level}
  */
@@ -553,15 +634,17 @@ export const CLOSED_DATE_GROUPING = "yearQuarter";
  * describe_source reports at every level; counts go where `counts` is false, the row count where
  * `rows` is false. A shown date keeps its span.
  * @param {{ default: string, fields: Record<string, string>, counts?: boolean, rows?: boolean }} levels
+ * @param {() => Record<string, string> | undefined} [repeatsOf]  the read data's renamed columns (SourceStats.repeats), asked once it is read
  */
-export function draftingOf(levels) {
-    const policy = { default: levels.default, fields: new Map(Object.entries(levels.fields)) };
+export function draftingOf(levels, repeatsOf = () => undefined) {
+    const fields = new Map(Object.entries(levels.fields));
+    const levelNow = (/** @type {string} */ name) => levelOf({ default: levels.default, fields, repeats: repeatsOf() }, name);
     return (description) => ({
         rows: levels.rows === false ? null : description.rows,
         fields: description.fields.map((f) => {
             const { distinct, blanks, min, max, ...rest } = f;
             const counts = levels.counts === false ? {} : { distinct, blanks };
-            if (levelOf(policy, f.name) !== "show") {
+            if (levelNow(f.name) !== "show") {
                 return { ...rest, ...counts, ...(f.type === "date" ? { by: CLOSED_DATE_GROUPING } : {}) };
             }
             return { ...rest, ...counts, min, max };
@@ -683,9 +766,20 @@ const FIELD_FINDINGS = Object.freeze({
 const VIEW_FINDINGS = new Set(["filterEmpty", "noRowsKept", "chartCut", "tableCut"]);
 
 /**
+ * Whether a caller may learn about the items of a field by a finding of this code (itemCase,
+ * itemUnknown, sortNoItems), as FIELD_FINDINGS says: `env.exposesItems` of pivotkit-report's operations.
+ * @param {Policy} policy  with the data's statistics (withStats)
+ * @param {string} field  its name as the data spells it
+ * @param {string} code
+ */
+export const exposesItems = (policy, field, code) => typeof field === "string" && field !== "" && Object.hasOwn(FIELD_FINDINGS, code) && FIELD_FINDINGS[code](policy, field);
+
+/**
  * Findings as the policy allows: a finding about a field's items as FIELD_FINDINGS says, a finding
  * about the view's result (VIEW_FINDINGS) only where every field is shown; notes of how a file was
- * read ("info") are left out. A finding that names a hidden column keeps only its code.
+ * read ("info") are left out. The operations look no item up that exposesItems keeps back; this is the
+ * second check. A finding carries its field's name cleaned and cut (findingText), so it is looked
+ * up as every field of the view that reads so. A finding that names a hidden column keeps only its code.
  * @param {Array<{ severity: string, code: string, path?: string, message: string, suggestion?: string, field?: string }>} findings
  * @param {Policy} policy  with the data's statistics (withStats)
  * @param {string[]} uses
@@ -693,11 +787,15 @@ const VIEW_FINDINGS = new Set(["filterEmpty", "noRowsKept", "chartCut", "tableCu
  */
 export function exposeFindings(findings, policy, uses, hidden = []) {
     const closed = touchesClosed(policy, uses);
+    const fieldsOf = (field) => {
+        const alike = (uses ?? []).filter((name) => findingText(name) === field);
+        return alike.length ? alike : [field];
+    };
     const lower = hidden.map(fieldKey).filter(Boolean);
     const names = (f) => [f.message, f.suggestion, f.field].filter((t) => t !== undefined).map(fieldKey);
     return findings
         // a reader's note of how it read the file (its encoding, its separator) is no help to the model
         .filter((f) => f.severity !== "info")
-        .filter((f) => (Object.hasOwn(FIELD_FINDINGS, f.code) ? typeof f.field === "string" && f.field !== "" && FIELD_FINDINGS[f.code](policy, f.field) : !(closed && VIEW_FINDINGS.has(f.code))))
+        .filter((f) => (Object.hasOwn(FIELD_FINDINGS, f.code) ? fieldsOf(f.field).every((field) => exposesItems(policy, field, f.code)) : !(closed && VIEW_FINDINGS.has(f.code))))
         .map((f) => (lower.some((h) => names(f).some((t) => t.includes(h))) ? { severity: f.severity, code: f.code, path: "", message: f.code } : f));
 }

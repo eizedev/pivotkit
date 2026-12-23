@@ -12,6 +12,9 @@ import { fileKind } from "./file.js";
 import { httpKind } from "./http.js";
 import { inlineKind } from "./inline.js";
 import { withoutExtras } from "./input.js";
+import { takesParams } from "./params.js";
+import { noteMissedRules } from "../data-notes.js";
+import { exceededOf, withoutResultSize } from "../result-limits.js";
 
 export { FILE_PREFIX } from "./file.js";
 export { INLINE_ID } from "./inline.js";
@@ -28,7 +31,8 @@ export const kindOf = (source) => (source.http ? "http" : source.load ? "code" :
 
 /**
  * Runs an operation over a resolved source (registry.resolve's) with its kind: the input without
- * the extra inputs (params), which the source already took.
+ * the extra inputs (params), which the source already took. A limit's numbers that the caller's
+ * policy keeps back (result-limits.js) go to the log instead of into the error.
  * @param {any} context  createContext's
  * @param {string} op
  * @param {Record<string, any>} input
@@ -45,6 +49,19 @@ export async function runResolved(context, op, input, resolved, caller, how = {}
     // the print template only where it is used: an html render (registry.js templateOf)
     const template = resolved.template && op === "render_view" && input.format === "html" ? await resolved.template() : undefined;
     const base = { link: resolved.link, template, locale: context.options.locale, timeZone: context.options.timeZone };
+    // a worker that read the columns says it with its answer, a load in this thread when it is new
+    const noteMissed = (/** @type {string[] | null} */ missed) => noteMissedRules(context, resolved, caller, missed);
     // the signal stays in this thread: base and the spec are posted to a worker
-    return KINDS[/** @type {keyof typeof KINDS} */ (resolved.sourceKind)].run(context.computer, op, withoutExtras(input), resolved, base, caller, context.log, { signal: how.signal, env: context.env, wait: how.wait });
+    try {
+        const { missed, ...ran } = await KINDS[/** @type {keyof typeof KINDS} */ (resolved.sourceKind)].run(context.computer, op, withoutExtras(input), resolved, base, caller, context.log, { signal: how.signal, env: context.env, wait: how.wait, noteMissed });
+        noteMissed(missed);
+        return ran;
+    } catch (e) {
+        const answer = withoutResultSize(e, resolved.policy, { fixedLoad: !takesParams(resolved.source) });
+        if (answer !== e) {
+            const { limit, value, max } = /** @type {import("../result-limits.js").Exceeded} */ (exceededOf(e));
+            context.log.info("a call ran into a limit; its answer keeps the numbers back", { source: context.registry.logName(resolved.spec.id), exceeded: limit, value, max });
+        }
+        throw answer;
+    }
 }

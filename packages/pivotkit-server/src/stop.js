@@ -1,9 +1,11 @@
 /*
  * How a server process ends on SIGINT or SIGTERM, for both runners (pivotkit-server serve and
  * pivotkit-mcp --http): the server closes (running requests may finish), the log is written out,
- * and the process exits 0, or 1 when closing failed (with an error line).
+ * and the process ends with 0, or 1 when closing failed (with an error line), also beside a file call
+ * that does not come back (exit.js).
  */
 
+import { endProcess } from "./exit.js";
 import { flushed } from "./log.js";
 
 /**
@@ -12,7 +14,7 @@ import { flushed } from "./log.js";
  * @param {{ log: { error(error: unknown, extra?: Record<string, unknown>): void }, stderr: { write(text: string, done?: () => void): unknown }, before?: () => void, signals?: { once(signal: string, fn: () => void): unknown, off(signal: string, fn: () => void): unknown }, exit?: (code: number) => void }} how  before: a line to write first; signals and exit: the process's (tests replace them)
  * @returns {() => Promise<void>}  the stop, as the signals run it
  */
-export function stopOnSignals(server, { log, stderr, before, signals = process, exit = (code) => process.exit(code) }) {
+export function stopOnSignals(server, { log, stderr, before, signals = process, exit = endProcess }) {
     const stop = async () => {
         signals.off("SIGINT", stop);
         signals.off("SIGTERM", stop);

@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCS } from "../src/commands.js";
+import { parseShortFilter } from "../src/layout-flags.js";
+import { cpuClock } from "../../../tests/cpu-time.js";
 import { run, tempDir } from "./helpers.js";
 
 const DATA = [
@@ -240,4 +242,10 @@ test("render --help shows the short form and the JSON form of --filter", async (
     assert.equal(help.code, 0);
     assert.match(help.stdout, /--filter <field=item\|json>/);
     assert.match(help.stdout, /Country=Germany/);
+});
+
+test("a comparison with a number of very many digits is refused at once", () => {
+    const cpu = cpuClock();
+    assert.throws(() => parseShortFilter(`Units>=${"1".repeat(100_000)}x`, new Set(["units"])), (e) => e.code === "BAD_VALUE");
+    assert.ok(cpu() < 1_500, `${Math.round(cpu())} ms of CPU`);
 });

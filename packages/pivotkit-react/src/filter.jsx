@@ -15,14 +15,14 @@ import { useFormName } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Popover } from "./popover.jsx";
-import { filtersOf, isFiltered, ruleOp, selectedItems } from "./view-ops.js";
+import { filtersOf, isFiltered, itemKey, ruleOp, selectedItems } from "./view-ops.js";
 import { RULE_OPS, conditionKind, isNumberField, searchItems, setItemFilter, setLabelFilter, storedNumberText, textOn } from "./menu-ops.js";
 
 /** Values listed at once; the search finds the others. */
 export const FILTER_LIST_MAX = 300;
 
 /** A value as a key of the set of values picked. */
-export const keyOf = (v) => JSON.stringify(v);
+export const keyOf = itemKey;
 
 /**
  * The values of a field to pick from: a search, Select all and Select none (of what the search

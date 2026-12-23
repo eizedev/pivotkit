@@ -121,7 +121,7 @@ export function registerTools(server, context, caller) {
                 // data sent with source "inline:": how many rows and columns, never a value
                 const entry = { tool: name, ...callerFields(caller), requestId: id, source: context.registry.logName(args?.source), ...inlineLogFields(args), ...saveLogFields(name, args) };
                 // the call runs in its scope: its work and every line it logs (the call line too) name its id and trace
-                return withRequestId(id, async () => {
+                return context.calls.run(() => withRequestId(id, async () => {
                     try {
                         if (caller.scopes !== null && !scopes.every((s) => caller.scopes?.has(s))) {
                             throw new OperationError("NOT_ALLOWED", `your token may not use ${name}`);
@@ -140,7 +140,7 @@ export function registerTools(server, context, caller) {
                         context.log.call({ ...entry, ok: false, status: OPERATION_ERRORS[/** @type {keyof typeof OPERATION_ERRORS} */ (code)] ?? 500, code, ms: Date.now() - started });
                         return errorResult(error, { requestId: id, source: typeof args?.source === "string" && context.registry.ids().includes(args.source) ? args.source : undefined });
                     }
-                });
+                }));
             }
         );
     }

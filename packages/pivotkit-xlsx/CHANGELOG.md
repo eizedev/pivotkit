@@ -6,6 +6,76 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-23
+
+### Added
+
+- The note `FORMULAS_WITHOUT_VALUE` counts the formulas a program saved without their result, as
+  ImportExcel does without `-Calculate`. It counts them in every row, also in one that holds nothing else
+  and is missing in the table. They were empty without a word
+  ([what to do](https://pivotkit.eize.dev/use/load-data/#empty-column)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.16.0` (was `^0.15.1`): a host updates both together, or it gets two
+  copies of pivotkit-core.
+- pivotkit-xlsx reads workbooks with a reader of its own instead of read-excel-file. An ordinary workbook
+  gives the same table, in less time and memory, and the reader is 20.5 KiB instead of 33.0 KiB (gzip).
+- **Breaking:** more workbooks that break the file format are refused as `DAMAGED`, instead of read with a
+  value missing or wrong. The entries below say which. Open such a workbook in Excel and save it, or correct
+  the program that writes it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- A workbook with tags that do not fit, such as one that is not closed, is refused as `DAMAGED`. So is a
+  cell that breaks the format, such as one with two values, and the message names it where it can. Some of
+  these workbooks were read with a value missing or a wrong one.
+- A workbook with text that is not valid UTF-8 is refused as `DAMAGED`. The message names the first five
+  cells with such text and how many more there are. Such text was read with wrong characters.
+- An ISO date with a day the calendar does not have, such as 30 February, is refused as `DAMAGED`. It was
+  read as a day in the next month.
+- Content for some versions of Excel only is left out, with the note `CELLS_LEFT_OUT` where a cell lacks
+  some. Around a shared string, a format or a sheet it is refused.
+- A number that is not decimal, such as `0x1F`, a cell in the wrong row and a second list of cells are
+  refused as `DAMAGED`. A number in a date format that is no date is an empty cell, with the
+  note `ERROR_CELLS`: a negative one with a time, such as a duration below zero, or one after the year
+  9999. It gave a wrong date such as `1899-12-28T04:30:00` or `+010000-01-01`. A day before 1900 stays a
+  date. Where the format has a section for negative numbers (`yyyy-mm-dd;-0`), a negative one is that number.
+- A cell with a value where its type has no place for it, such as `<is>` in a number cell, is refused as
+  `DAMAGED`. It was read as empty. So is a cell or a shared string without a value that holds a text outside the
+  elements for one, and an element inside a value.
+- A workbook is refused as `DAMAGED` when a part that is read is in the file twice, also when the two names
+  differ only in upper and lower case. Programs differ in which of the two they read. The parts read are the
+  chosen sheet, the shared strings, the formats, the list of sheets, its relationships and the content types.
+- `sheets()` gives the names of the sheets cleaned as column names are, and numbers those that look the same.
+  `sheet` takes the name in the file too. A workbook with more than 10,000 sheets is refused as `DAMAGED`.
+- A workbook that names its formats in a part it does not hold is refused as `DAMAGED`. Its dates were
+  read as numbers. A part whose name differs only in upper and lower case is found.
+
+### Fixed
+
+- A long read lets the page run about every 100 ms. The page froze, and Cancel had no effect until the
+  whole workbook was read ([#161](https://github.com/eizedev/pivotkit/issues/161)).
+- Numbers in a date format without separators (`yyyymmdd`, `hhmm`) or with an era or a Buddhist year are
+  dates. A cell without a format takes the workbook's first one. A format that shows only negative
+  numbers as dates, such as `0;yyyy`, no longer makes a date of the others.
+- A workbook written by SheetJS is no longer refused as a macro workbook
+  ([#1556](https://github.com/eizedev/pivotkit/issues/1556)).
+- A date written as text in the ISO form is the date and time in the file. It shifted by the time zone of
+  the machine ([#1557](https://github.com/eizedev/pivotkit/issues/1557)).
+- A workbook that writes its 1904 date system as `date1904="true"` gets the right dates. They were
+  1,462 days too early.
+- A sheet whose name holds one of Excel's escapes, such as `_x005F_`, is listed by the name Excel shows and
+  can be read.
+- Cells and rows without an address, values `true` and `false` in a cell, and text in CDATA are read.
+  Some of these workbooks were refused, or the text was missing.
+
+### Security
+
+- A crafted workbook of a few kilobytes could take minutes to read and gigabytes of memory. Affected:
+  every version up to and including 0.12.1. The reader now bounds
+  what one part, tag, name, attribute, text and format may cost, however many use it. It refuses a sheet
+  whose cells repeat texts to more than `limits.repeatedText`. Memory still grows with the cells: the
+  [measured costs and limits](https://pivotkit.eize.dev/security/#untrusted-workbooks) are in the docs.
+  Update pivotkit-core too.
+
 ## [0.12.1] - 2026-12-14
 
 ### Changed
@@ -193,7 +263,8 @@ First release.
   worker is started and a strict Content-Security-Policy works. `dist/` holds a bundle for pages
   without a bundler, with `THIRD_PARTY_LICENSES.txt`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.1...pivotkit-xlsx@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.0...pivotkit-xlsx@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.11.0...pivotkit-xlsx@0.12.0
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.10.0...pivotkit-xlsx@0.11.0

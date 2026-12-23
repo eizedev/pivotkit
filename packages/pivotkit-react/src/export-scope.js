@@ -108,3 +108,17 @@ export function dataExportFor(exportData, encoded) {
     }
     return scope;
 }
+
+/**
+ * Whether the menus offer the CSV without the formula guard (the host's unchangedCsv), for everything
+ * that shows or writes it. Only true and undefined do: with any other value the host meant to turn it
+ * off, such as "false" or 0.
+ * @param {unknown} unchangedCsv
+ * @returns {boolean}
+ */
+export function offersUnchangedCsv(unchangedCsv) {
+    if (unchangedCsv !== undefined && typeof unchangedCsv !== "boolean") {
+        warnOnce(`pivotkit: unchangedCsv ${JSON.stringify(String(unchangedCsv)).slice(0, 40)} is neither true nor false; the unchanged CSV is off`);
+    }
+    return unchangedCsv === undefined || unchangedCsv === true;
+}

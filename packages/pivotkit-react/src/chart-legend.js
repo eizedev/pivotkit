@@ -7,7 +7,7 @@
  * first load does not carry it.
  */
 
-import { autoChartType } from "pivotkit-core";
+import { autoChartType, textKey } from "pivotkit-core";
 
 /** How long the zoom slider rests before a window of another size lays its labels out again, in ms. */
 export const RELAYOUT_WAIT = 250;
@@ -145,14 +145,14 @@ export function shownOf(s, option, hidden, slices) {
  * @param {boolean} slices
  */
 export function shownOnly(s, hidden, slices) {
-    const out = new Set(hidden);
+    const out = new Set(hidden.map(textKey));
     if (!out.size) {
         return s;
     }
     if (!slices) {
-        return { ...s, series: s.series.filter((x) => !out.has(x.name)) };
+        return { ...s, series: s.series.filter((x) => !out.has(textKey(x.name))) };
     }
-    const keep = s.categories.map((name, i) => (out.has(name) ? -1 : i)).filter((i) => i >= 0);
+    const keep = s.categories.map((name, i) => (out.has(textKey(name)) ? -1 : i)).filter((i) => i >= 0);
     return {
         ...s,
         categories: keep.map((i) => s.categories[i]),

@@ -1,6 +1,6 @@
 // Read time and memory of pivotkit-xlsx on a generated ticket export of 94,000 rows x 20 columns,
-// once plain and once with Excel's used range reaching row 900,000 (all 20 columns formatted), next to
-// read-excel-file alone on the same file. Timings for the log and the pull request: machines differ.
+// once plain and once with Excel's used range reaching row 900,000 (all 20 columns formatted).
+// Timings for the log and the pull request: machines differ.
 //
 //   npm run bench -w pivotkit-xlsx                 # Node
 //   npm run bench -w pivotkit-xlsx -- --browser    # also Chromium (Playwright), the bundle of dist/
@@ -16,7 +16,7 @@ const ROWS = 94_000;
 const here = fileURLToPath(new URL(".", import.meta.url));
 
 /** Runs one read in a fresh Node process and returns its numbers (time, peak RSS growth, rows). */
-function measureInNode(file, how) {
+function measureInNode(file) {
     const script = `
         const { readFileSync } = await import("node:fs");
         const bytes = readFileSync(${JSON.stringify(file)});
@@ -25,15 +25,8 @@ function measureInNode(file, how) {
         const sample = () => { peak = Math.max(peak, process.memoryUsage().rss); };
         const timer = setInterval(sample, 5);
         const t0 = performance.now();
-        let rows;
-        if (${JSON.stringify(how)} === "pivotkit-xlsx") {
-            const { read } = await import("pivotkit-xlsx/reader");
-            rows = (await read(new Uint8Array(bytes), { name: "tickets.xlsx", onProgress: sample })).rowCount;
-        } else {
-            // its Node entry: the universal one starts fflate's worker_threads, which fail on Node 26
-            const { readSheet } = await import("read-excel-file/node");
-            rows = (await readSheet(bytes)).length;
-        }
+        const { read } = await import("pivotkit-xlsx/reader");
+        const rows = (await read(new Uint8Array(bytes), { name: "tickets.xlsx", onProgress: sample })).rowCount;
         const ms = performance.now() - t0;
         clearInterval(timer);
         sample();
@@ -92,7 +85,6 @@ if (browser) spawnSync(process.execPath, ["build.js"], { cwd: join(here, ".."), 
 for (const [label, file] of Object.entries(files)) {
     const size = (await readBytes(file)).length;
     console.log(`\n${label}: ${ROWS.toLocaleString("en-US")} rows x 20 columns, ${(size / 1e6).toFixed(1)} MB`);
-    console.log("  Node, pivotkit-xlsx          ", JSON.stringify(measureInNode(file, "pivotkit-xlsx")));
-    console.log("  Node, read-excel-file alone  ", JSON.stringify(measureInNode(file, "read-excel-file")));
-    if (browser) console.log("  Chromium, pivotkit-xlsx (CSP)", JSON.stringify(await measureInChromium(file)));
+    console.log("  Node          ", JSON.stringify(measureInNode(file)));
+    if (browser) console.log("  Chromium (CSP)", JSON.stringify(await measureInChromium(file)));
 }

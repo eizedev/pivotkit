@@ -21,7 +21,7 @@ Official plugins:
 
 | Plugin | What | Size (gzip) | pivotkit-core |
 | --- | --- | --- | --- |
-| <span id="pivotkit-xlsx"></span>[`pivotkit-xlsx`](https://www.npmjs.com/package/pivotkit-xlsx) | Excel workbooks (`.xlsx`): one sheet, the first visible one or the one asked for; dates from the cell formats; the values Excel saved, never formulas. Refuses `.xls`, `.xlsb`, macro and password-protected workbooks, ZIP bombs and XML with a document type, before anything is parsed. Built on [read-excel-file](https://www.npmjs.com/package/read-excel-file) (MIT). | 0.2 KiB descriptor, 33.6 KiB when the first workbook is read | 0.15 (plugin API 1) |
+| <span id="pivotkit-xlsx"></span>[`pivotkit-xlsx`](https://www.npmjs.com/package/pivotkit-xlsx) | Excel workbooks (`.xlsx`): one sheet, the first visible one or the one asked for; dates from the cell formats; the values Excel saved, never formulas. Refuses `.xls`, `.xlsb`, macro and password-protected workbooks, ZIP bombs and XML with a document type, before anything is parsed. | 0.2 KiB descriptor, 20.5 KiB when the first workbook is read | 0.16 (plugin API 1) |
 
 ### pivotkit-xlsx
 
@@ -60,7 +60,7 @@ const table = await readFile(file, { plugins: [xlsxReader] });
 ```
 
 Without a bundler, for the web component on a plain page, use the package's `dist/`. It holds the
-plugin as ES modules with read-excel-file and fflate bundled. Serve the whole `dist/` folder, because
+plugin as ES modules with fflate bundled. Serve the whole `dist/` folder, because
 the reader is a chunk that loads on demand. Its licences are in `dist/THIRD_PARTY_LICENSES.txt`.
 
 ```html
@@ -79,31 +79,29 @@ What it reads and refuses:
 
 | | |
 | --- | --- |
-| Sheets | The first visible worksheet. Another one by name or position (`sheet`). `sheets(file)` from `pivotkit-xlsx/reader` lists them with `visible`. It lists hidden sheets but reads one only when asked for it. |
-| Values | - numbers, text (shared and inline) and booleans<br>- a date where the cell's format is a date format<br>- a formula's saved value<br>A cell with an Excel error (`#N/A`) is blank, with a note. A time without a date reads as that time on 30 December 1899, Excel's day 0. |
-| The used range | The reader leaves out rows without a value while it unpacks the sheet, before it parses it. A sheet whose formatting reaches row 900,000 below 94,000 rows of data reads as 94,000 rows, with a note. At that point the reader also refuses a value beyond `limits.rows` or `limits.columns`, and a sheet whose values span more than `limits.importCells`. This happens before the parser makes the sheet a dense table. |
-| Shared strings and formats | The parser gets only the shared strings up to the highest one a cell of the sheet names. They and the cell and number formats count together against `limits.importCells`, plus 1,000 rows for a title block. The reader checks this while it unpacks them. Strings are numbered across the workbook, so the reader refuses a sheet that names a string past that limit. The parser keeps an entry for each, so a file of a few hundred kilobytes cannot make millions of them. |
-| Refused | - `.xls` (Excel 97-2003), `.xlsb` and `.xlsm`<br>- any workbook with `vbaProject.bin` or the macro content type<br>- password-protected workbooks and encrypted ZIP entries<br>- a ZIP whose directory names more than `limits.archiveEntries` parts or more than `limits.unpackedBytes` bytes, checked before anything is unpacked<br>- a part that unpacks to more than its directory states<br>- `<!DOCTYPE` or `<!ENTITY` in any XML part it reads<br>- a `<` inside a tag, which XML never allows (as `DAMAGED`)<br>- a sheet named as the workbook's shared strings or styles (as `DAMAGED`) |
+| Sheets | The first visible worksheet. Another one by name or position (`sheet`). `sheets(file)` from `pivotkit-xlsx/reader` lists them with `visible`, their names cleaned as column names are. It lists hidden sheets but reads one only when asked for it, or when all are hidden. Hidden rows and columns of a sheet are read like the others. |
+| Values | - numbers, text (shared and inline) and booleans; Excel's escapes such as `_x000D_` are decoded, in sheet names too<br>- a date where the cell's format is a date format<br>- a formula's saved value. Formulas are not calculated: one that a program saved without its value is blank, with a note ([what to do](../use/load-data.md#empty-column)).<br>A cell with an Excel error (`#N/A`) or a number in a date format that is no date (a negative one with a time, or one after the year 9999) is blank, with a note. A time without a date reads as that time on 30 December 1899, Excel's day 0. |
+| Dates and times | A date is wall clock, as the cell shows it. A date written as text in the ISO form, which some programs do, is too; with a time zone, it is converted to UTC. Whether a number is a date follows from the first section of its format, the one for positive numbers. |
+| The used range | The reader leaves out rows without a value. A sheet whose formatting reaches row 900,000 below 94,000 rows of data reads as 94,000 rows, with a note. A value beyond `limits.rows` or `limits.columns`, or values that span more than `limits.importCells`, stop the read at that cell. |
+| Shared strings and formats | The reader keeps only the shared strings the cells of the sheet name. The strings up to the highest one named and the formats count together against `limits.importCells`, plus 1,000 rows for a title block. Strings are numbered across the workbook, so the reader refuses a sheet that names a string past that limit. |
+| Files of other programs | Cells and rows without an address count on from the one before. Prefixed names (`x:row`) and elements of other programs between the cells are fine. What is in markup for some versions of Excel only (`mc:AlternateContent`) is left out, with a note where a cell lacks something. |
+| Refused | - `.xls` (Excel 97-2003), `.xlsb` and `.xlsm`<br>- any workbook with `vbaProject.bin` or the macro content type<br>- password-protected workbooks and encrypted ZIP entries<br>- a ZIP whose directory names more than `limits.archiveEntries` parts or more than `limits.unpackedBytes` bytes, checked before anything is unpacked<br>- a part that unpacks to more than its directory states<br>- `<!DOCTYPE` or `<!ENTITY` in any XML part it reads<br>- a workbook whose tags do not fit or whose text is not valid UTF-8 in what is read, as `DAMAGED` with the place ([what exactly](../security.md#untrusted-workbooks)) |
 | Content-Security-Policy | It uses no worker, no `eval` and no inline script. A strict policy (`script-src 'self'`) works. |
 
 ??? info "Measured: 94,000 rows x 20 columns"
-    `npm run bench -w pivotkit-xlsx -- --browser` read two files on a Mac (Apple silicon, Node 26,
-    Chromium of Playwright 1.64):
+    `npm run bench -w pivotkit-xlsx` read two files on a Mac (Apple silicon, Node 26):
 
     - a generated ticket export of 94,000 rows and 20 columns of mixed types (12 MB)
     - the same with all 20 columns formatted to row 900,000 (52 MB)
 
     The numbers are approximate. Machines differ.
 
-    | File | pivotkit-xlsx, Node | read-excel-file alone, Node | pivotkit-xlsx, Chromium (strict CSP) |
-    | --- | --- | --- | --- |
-    | 12 MB, 94,000 rows | 2.3 s, about 650 MB more memory (RSS) | 1.2 s, about 500 MB | 2.0 s |
-    | 52 MB, used range to row 900,000 | 4.4 s, about 780 MB | 7.8 s, about 2,100 MB | 4.0 s |
+    | File | Time | More memory (RSS) |
+    | --- | --- | --- |
+    | 12 MB, 94,000 rows | 1.8 s | about 350 MB |
+    | 52 MB, used range to row 900,000 | 7 s | about 460 MB |
 
-    On a plain file, pivotkit-xlsx takes longer than read-excel-file alone. It unpacks and checks the
-    sheet itself, copies it once more into the archive read-excel-file gets, and cleans and types the
-    columns. On the used-range file it is twice as fast and needs less than half the memory, because
-    the empty rows never reach the parser.
+    In the second file, most of the time goes into unpacking and passing over 16 million empty cells.
 
 ## Find plugins
 

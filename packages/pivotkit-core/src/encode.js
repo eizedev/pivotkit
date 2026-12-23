@@ -8,8 +8,9 @@
 import { calendarOrder } from "./calendar-order.js";
 import { checkLimit, expect } from "./errors.js";
 import { resolveLimits } from "./limits.js";
+import { textKey } from "./text-key.js";
 import { isIsoDate, resolveTimeZone, toWallMs, wallClock } from "./time.js";
-import { MS_PER_DAY, createCache, optionsOf } from "./util.js";
+import { MS_PER_DAY, createCache, finite, isPlainObject, optionsOf } from "./util.js";
 
 /**
  * The type of a column. "null" is a column without any value; it can be counted but not grouped by
@@ -110,18 +111,14 @@ function inferType(raw, inferNumbers) {
     let type = null;
     for (let i = 0; i < raw.length; i++) {
         const t = classify(raw[i], inferNumbers);
-        if (t === "string") {
-            // text absorbs every other type: nothing after it can change the result
-            return "string";
-        }
         if (t === null || t === type) {
             continue;
         }
-        if (type === null) {
-            type = t;
-        } else {
+        // text absorbs every other type, and two types make text: nothing after it changes that
+        if (t === "string" || type !== null) {
             return "string";
         }
+        type = t;
     }
     return type ?? "null";
 }
@@ -144,20 +141,10 @@ function toText(v) {
 }
 
 function toNumberValue(v) {
-    if (typeof v === "number") {
-        return Number.isFinite(v) ? v : NaN;
-    }
-    if (typeof v === "bigint") {
+    if (typeof v === "bigint" || typeof v === "boolean") {
         return Number(v);
     }
-    if (typeof v === "boolean") {
-        return v ? 1 : 0;
-    }
-    if (typeof v === "string" && isNumericText(v)) {
-        const n = Number(v.trim());
-        return Number.isFinite(n) ? n : NaN;
-    }
-    return NaN;
+    return finite(typeof v === "string" && isNumericText(v) ? Number(v) : v);
 }
 
 function toBooleanValue(v) {
@@ -181,10 +168,7 @@ function toBooleanValue(v) {
 
 /** Per type: raw value -> dictionary key, null for blank. */
 const KEY_OF = {
-    number: (v) => {
-        const n = toNumberValue(v);
-        return Number.isNaN(n) ? null : n;
-    },
+    number: toNumberValue,
     boolean: toBooleanValue,
     date: (v, toWall) => {
         const ms = toWallMs(v, toWall);
@@ -210,7 +194,7 @@ function encodeColumn(name, raw, type, toWall) {
     const codes = new Int32Array(n);
     const dict = [];
     const index = new Map();
-    const values = type === "number" || type === "boolean" || type === "date" ? new Float64Array(n) : null;
+    const values = type === "string" || type === "null" ? null : new Float64Array(n);
     const keyOf = KEY_OF[type];
     let dateOnly = true;
     for (let i = 0; i < n; i++) {
@@ -226,15 +210,16 @@ function encodeColumn(name, raw, type, toWall) {
         if (type === "date" && key % MS_PER_DAY !== 0) {
             dateOnly = false;
         }
-        let code = index.get(key);
+        const found = textKey(key);
+        let code = index.get(found);
         if (code === undefined) {
             code = dict.length;
             dict.push(key);
-            index.set(key, code);
+            index.set(found, code);
         }
         codes[i] = code;
         if (values) {
-            values[i] = typeof key === "boolean" ? (key ? 1 : 0) : key;
+            values[i] = Number(key);
         }
     }
     const key = name.toLowerCase();
@@ -270,7 +255,7 @@ function encodeColumn(name, raw, type, toWall) {
  */
 export function isColumnar(input) {
     const d = /** @type {any} */ (input);
-    return d !== null && typeof d === "object" && !Array.isArray(d) && Array.isArray(d.columns) && Array.isArray(d.data);
+    return isPlainObject(d) && Array.isArray(d.columns) && Array.isArray(d.data);
 }
 
 /** An array or a typed array: the values of one column. */
@@ -448,5 +433,5 @@ function makeEncoded(length, columns, meta) {
  */
 export function isEncoded(data) {
     const d = /** @type {any} */ (data);
-    return d !== null && typeof d === "object" && Array.isArray(d.columns) && typeof d.column === "function" && "cache" in d;
+    return isPlainObject(d) && Array.isArray(d.columns) && typeof d.column === "function" && "cache" in d;
 }

@@ -2,8 +2,9 @@
  * Limits against hostile or accidental huge input. The view limits cap what normalize() accepts from a
  * view; the resource limits cap memory and time: `rows` in encode(); `groups` and `pivotCells` in
  * computePivot(), counted while the key trees and the cell index grow, and `work`, its cell updates,
- * computed exactly before the aggregation starts; `cells` in toGrid() and
- * toSeries(), which are dense (rows x columns) and would otherwise allocate gigabytes for two
+ * computed exactly before the aggregation starts, and `listText`, the characters of its lists of
+ * distinct values, counted before a list is joined; `exportText`, the characters an export writes,
+ * counted while it writes them; `cells` in toGrid() and toSeries(), which are dense (rows x columns) and would otherwise allocate gigabytes for two
  * high-cardinality fields; `cacheEntries` per encoded data set. The defaults are sized for a browser
  * tab and the up to 1,000,000 rows measured in three browsers (docs/concepts/limits.md, "Why the
  * defaults are what they are", has the numbers behind them). Every function that takes `options.limits` merges it over these defaults.
@@ -32,7 +33,9 @@ export const LIMITS = Object.freeze({
     groups: 500_000, // nodes of the row and column key trees together (leaves, subtotals, grand totals)
     pivotCells: 2_000_000, // aggregated cells of computePivot(): per distinct (row leaf, column leaf) pair, (row depth + 1) x (column depth + 1)
     work: 100_000_000, // cell updates of computePivot(): filtered rows x (row depth + 1) x (column depth + 1) x measures, KEEPS_VALUES_WEIGHT each for median, countUnique, listUnique
+    listText: 25_000_000, // characters the listUnique values of computePivot() add in all cells, separators and repeated values included
     cells: 2_000_000, // cells of a grid (toGrid) or data points of a chart (toSeries)
+    exportText: 300_000_000, // characters of the cells an export writes (CSV, TSV, JSON, XLSX, HTML), quoted or escaped, repeated texts included
     cacheEntries: 16, // derived columns and sort orders kept per encoded data set (least recently used go)
     // loading a file (pivotkit-core/import and reader plugins), each checked before the step it guards
     fileBytes: 104_857_600, // bytes of a file, before it is read (100 MiB)
@@ -40,7 +43,8 @@ export const LIMITS = Object.freeze({
     importCells: 10_000_000, // rows x columns of a loaded table, counted while its rows are read
     textLength: 32_767, // characters of one value of a loaded table (Excel's cell limit); longer text is cut
     archiveEntries: 10_000, // parts of an archive format (an .xlsx is a ZIP), from its directory, before any is unpacked
-    unpackedBytes: 524_288_000 // bytes all parts of an archive unpack to, from its directory, before any is unpacked (500 MiB)
+    unpackedBytes: 524_288_000, // bytes all parts of an archive unpack to, from its directory, before any is unpacked (500 MiB)
+    repeatedText: 512_000_000 // characters that cells add to a table by naming a text the file holds once (a workbook's shared strings)
 });
 
 /**

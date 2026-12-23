@@ -57,6 +57,13 @@ order", "Calendar order, reversed") for that order.
 A host's `labels` without one of these keys keep the text of the language the locale picks, English
 or German, as any key left out does.
 
+<a id="csv-texts"></a>The menus' CSV entries have three texts per place: the table (`exportCsv`), the source data
+(`exportDataCsv`) and the drill-down (`drillCsv`). The plain key names the only entry when the host
+leaves the unchanged CSV out. With both, the entries are `exportCsvForExcel` and `exportCsvUnchanged`,
+and likewise for the other two. The second line of an entry is `csvForExcel` or `csvForPrograms`. The
+texts behind the **i** are in `settingInfo`, under the plain key and the one with `Unchanged`;
+`settingInfo.csvOther` points to the unchanged entry.
+
 The help's button is `helpButton`; its built-in questions and answers are English and German only.
 A host's own questions ([`helpTopics`](help.md)) take one text for every language. The menus' texts include `tipsAndHelp`, `helpInToolbar`,
 `helpAndShortcuts`, `help`,

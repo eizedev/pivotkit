@@ -11,6 +11,7 @@
  */
 
 import { Buffer } from "node:buffer";
+import { textKey } from "pivotkit-core";
 
 /** A text column's code of a blank (null or undefined); a text's code is its place in the dictionary plus one. */
 const BLANK = 0;
@@ -118,11 +119,12 @@ function packColumn(name, type, values) {
                 all[i] = BLANK;
                 continue;
             }
-            let code = index.get(v);
+            const key = textKey(v);
+            let code = index.get(key);
             if (code === undefined) {
                 dict.push(v);
                 code = dict.length;
-                index.set(v, code);
+                index.set(key, code);
             }
             all[i] = code;
         }

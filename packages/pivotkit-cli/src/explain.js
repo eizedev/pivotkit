@@ -7,9 +7,11 @@
  * marked `followsFrom` and counted there.
  */
 
-import { DEFAULT_LABELS, REPORT_LABELS, closest, viewFileFields } from "pivotkit-core";
+import { DEFAULT_LABELS, REPORT_LABELS, viewFileFields } from "pivotkit-core";
+import { suggester } from "pivotkit-core/internal";
 import { extname } from "node:path";
 import { printable, shortName } from "pivotkit-node/files";
+import { VALUE_LENGTH, cut } from "./cut.js";
 import { DATA_EXTENSIONS } from "./data.js";
 import { quoteArg } from "./layout-view.js";
 import { viewFileOf } from "./view.js";
@@ -18,14 +20,6 @@ import { viewFileOf } from "./view.js";
 const NAME_LENGTH = 30;
 /** A list of field names in a message: at most about this many characters, then "and n more". */
 const LIST_LENGTH = 140;
-/** A cell value in a message (what made a column text, a sign of a pivot result): at most this many characters. */
-const VALUE_LENGTH = 20;
-
-/** Text cut to `max` characters with "…". */
-const cut = (text, max) => {
-    const chars = Array.from(String(text));
-    return chars.length > max ? `${chars.slice(0, max).join("")}…` : chars.join("");
-};
 
 /** Field names as a message lists them: each cut, as many as fit, then "and n more". */
 function nameList(names) {
@@ -41,7 +35,7 @@ function nameList(names) {
 }
 
 /** What to take instead of an exported pivot result. */
-const PIVOT_RESULT_ADVICE = Object.freeze(["in the report, take Export → Source data → All rows as CSV, and give that file to --data", "or give --data the file the report was made from, if you have it"]);
+const PIVOT_RESULT_ADVICE = Object.freeze(["in the report, take Export → Source data → All rows as CSV, unchanged, and give that file to --data", "or give --data the file the report was made from, if you have it"]);
 
 /** At most this many fields of a missing field's type are named as the one it may have been renamed to. */
 const RENAME_CANDIDATES = 3;
@@ -178,9 +172,10 @@ function renameHints(missing, columns, types, { wanted, fields }) {
     const typeOf = new Map(fields.map((f) => [String(f.name).toLowerCase(), f.type]));
     const wantedKeys = new Set(wanted.map((w) => String(w).toLowerCase()));
     const unusedOfType = (type) => columns.filter((c, i) => types[i] === type && !wantedKeys.has(c.toLowerCase()));
+    const nearest = suggester();
     return missing
         .map((name) => {
-            const near = closest(String(name), columns);
+            const near = nearest(String(name), columns);
             if (near) return `missing: "${cut(name, NAME_LENGTH)}" (did you mean "${cut(near, NAME_LENGTH)}"?)`;
             const type = typeOf.get(String(name).toLowerCase());
             return renameHint(name, type, type ? unusedOfType(type) : []);

@@ -57,7 +57,8 @@ import {
     setYearsCombined,
     storedNumberText,
     textOn,
-    textRule
+    textRule,
+    totalRange
 } from "./menu-ops.js";
 
 const twin = (op) => op === "between" || op === "notBetween";
@@ -1106,15 +1107,15 @@ export function FilterLevel({ view, field, encoded, types, labels, locale, commi
     const byTotals = kept.length - shown;
     /** The totals from the lowest to the highest item, as the table writes them: "the totals go from 6.8 (Jan) to 22.3 (Aug)". */
     const spread = (map, by) => {
-        const entries = [...map.entries()].filter(([, v]) => v !== null);
-        if (!entries.length) {
+        const range = totalRange(map);
+        if (!range) {
             return null;
         }
-        const [lo, hi] = [entries.reduce((a, e) => (e[1] < a[1] ? e : a)), entries.reduce((a, e) => (e[1] > a[1] ? e : a))];
+        const [lo, hi] = range;
         const spec = view.values.find((v) => sameRef({ field: v.field ?? null, agg: v.agg }, by));
         const text = formatter(spec?.format ?? (by.agg === "count" || by.agg === "countUnique" ? "integer" : "number"), { locale });
-        const item = (k) => labelOf(JSON.parse(k)) ?? k;
-        return fill(labels.totalSpread, { low: text(lo[1]), lowItem: item(lo[0]), high: text(hi[1]), highItem: item(hi[0]) });
+        const name = (e) => labelOf(e.item) ?? String(e.item);
+        return fill(labels.totalSpread, { low: text(lo.total), lowItem: name(lo), high: text(hi.total), highItem: name(hi) });
     };
     /** A rule on the total in words: "Average of Mean °C that is greater than 25". */
     const totalWords = (r) => {

@@ -10,8 +10,10 @@
  * Strings stay text unless they are ISO dates, as in `encode`: JSON says what is a number.
  */
 
-import { ROW_STEP, bytesOf, checkFileLimit, createTable, fileError, fileName, pause, readOptions } from "./import-table.js";
+import { ROW_STEP, bytesOf, checkFileLimit, createTable, fileError, fileName, readOptions } from "./import-table.js";
+import { pause } from "./util.js";
 import { decodeText } from "./import-text.js";
+import { whatIsWrong } from "./json-error.js";
 
 /** Levels of nested objects that become columns; deeper ones stay JSON text. */
 const FLATTEN_DEPTH = 4;
@@ -153,7 +155,7 @@ export async function read(file, options) {
     try {
         doc = JSON.parse(text);
     } catch (error) {
-        throw fileError("INVALID_JSON", name, `this is no valid JSON (${String(/** @type {Error} */ (error).message).slice(0, 200)}).`);
+        throw fileError("INVALID_JSON", name, `this is no valid JSON${whatIsWrong(text, /** @type {Error} */ (error).message)}.`);
     }
     o.signal?.throwIfAborted();
     const found = findRows(doc);

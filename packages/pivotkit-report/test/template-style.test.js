@@ -242,3 +242,21 @@ test("a template of many tags that never end is read in time (#988)", () => {
         assert.ok(time(TEMPLATE_LIMIT) < 500, piece);
     }
 });
+
+test("a long selector list, or a font shorthand of many open calc(, costs no more than its length", () => {
+    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
+    const css = (/** @type {string} */ text) => /** @type {any} */ ({ parts: [{ name: "style" }, `<style>${text}</style>`] });
+    // twice the same place in one list is one rule, and another place of the list still counts
+    const list = templateThemes(css(".pk-report, body, .pk-report { --pk-chart-1: #c0392b }"), {}, {}, kit);
+    assert.equal(list.light["--pk-chart-1"], "#c0392b");
+    const lists = `${".pk-report,".repeat(8_000)}.pk-report{${"--pk-a:1;".repeat(8_000)}--pk-chart-1:#c0392b}`;
+    const calcs = `.pk-report{--pk-chart-1:#c0392b;font:${" calc(".repeat(30_000)}`;
+    for (const text of [lists, calcs]) {
+        assert.ok(text.length < TEMPLATE_LIMIT);
+        const cpu = cpuClock();
+        const { light } = templateThemes(css(text), {}, {}, kit);
+        const ms = cpu();
+        assert.equal(light["--pk-chart-1"], "#c0392b");
+        assert.ok(ms < 1000, `${text.slice(0, 20)}: ${Math.round(ms)} ms of CPU`);
+    }
+});

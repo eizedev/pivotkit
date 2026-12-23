@@ -419,7 +419,7 @@ const SHOTS = [
     {
         name: "export-menu",
         query: "data=tickets",
-        size: WIDE,
+        size: TALL,
         open: async (page) => {
             await page.getByTestId("export").click();
             await page.getByTestId("export-copy-table").waitFor();

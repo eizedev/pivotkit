@@ -12,7 +12,7 @@
  */
 
 import { DEFAULT_THEME } from "pivotkit-core";
-import { scaleColor } from "pivotkit-core/export";
+import { exportCounter, scaleColor } from "pivotkit-core/export";
 import { escapeHtml } from "./template.js";
 
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -29,12 +29,13 @@ const totalClass = (total) => (total === 2 ? " pk-grand" : total === 1 ? " pk-su
 
 /**
  * @param {import("pivotkit-core").Grid} grid
- * @param {{ maxCells: number, caption?: string, colorScale?: string[], dataBar?: string }} options
+ * @param {{ maxCells: number, caption?: string, colorScale?: string[], dataBar?: string, limits?: Partial<import("pivotkit-core").Limits> }} options
  *   colorScale, dataBar: the colours of a scale or a bar whose view names none (the host's tokens,
  *   tokens.js conditionalColors; else pivotkit-core's DEFAULT_THEME)
  * @returns {HtmlTable}
  */
-export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_THEME.colorScale], dataBar = DEFAULT_THEME.dataBar }) {
+export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_THEME.colorScale], dataBar = DEFAULT_THEME.dataBar, limits }) {
+    const count = exportCounter({ limits });
     const width = Math.max(1, grid.columnCount);
     const bodyCount = grid.rows.length - grid.headerRows;
     // the header always; then whole body rows while the cells fit
@@ -84,7 +85,7 @@ export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_TH
                     return "";
                 }
                 const kind = cell.kind === "corner" ? " pk-corner" : "";
-                return `<th scope="col" class="pk-th${kind}${totalClass(cell.total)}"${span(cell)}>${escapeHtml(cell.text)}</th>`;
+                return count(`<th scope="col" class="pk-th${kind}${totalClass(cell.total)}"${span(cell)}>${escapeHtml(cell.text)}</th>`);
             })
             .join("");
         head.push(`<tr>${cells}</tr>`);
@@ -101,10 +102,10 @@ export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_TH
                 const spans = span({ ...cell, rowSpan });
                 if (cell.kind === "rowHeader") {
                     const collapsed = cell.toggle?.collapsed ? " pk-collapsed" : "";
-                    return `<th scope="row" class="pk-th pk-row${totalClass(cell.total)}${collapsed}"${spans}>${escapeHtml(cell.text)}</th>`;
+                    return count(`<th scope="row" class="pk-th pk-row${totalClass(cell.total)}${collapsed}"${spans}>${escapeHtml(cell.text)}</th>`);
                 }
                 const number = cell.valueType === "text" ? " pk-text" : " pk-num";
-                return `<td class="pk-td${number}${totalClass(cell.total)}${colorRule(cell.style)}"${spans}>${escapeHtml(cell.text)}</td>`;
+                return count(`<td class="pk-td${number}${totalClass(cell.total)}${colorRule(cell.style)}"${spans}>${escapeHtml(cell.text)}</td>`);
             })
             .join("");
         body.push(`<tr>${cells}</tr>`);

@@ -51,7 +51,7 @@ const FRAGMENT = `#pivot=${encodeViewLink(VIEW)}`;
  * pivotkit-server on loopback with the viewer page on, its sign-in that provider's.
  * @param {Record<string, unknown>} [branding]  more of branding (colors, support)
  */
-async function viewerServer(branding = {}) {
+async function viewerServer(branding = {}, browser = {}) {
     const provider = await localIssuer();
     const who = { sub: "alice", deny: false };
     const codes = new Map();
@@ -98,7 +98,7 @@ async function viewerServer(branding = {}) {
             auth: { mode: "oauth", issuer: provider.url, resource: "http://127.0.0.1/mcp", allowInsecureIssuer: true, requiredScopes: ["pivotkit"], defaultProfile: "staff" },
             // the download links are one-time ones here: their sign-in needs an https address
             output: { dir: "out", downloads: { bind: "once", key: { env: "DL_KEY" }, signIn: { clientId: CLIENT_ID, scopes: ["openid", "pivotkit"] } } },
-            rest: { audience: [AUDIENCE], browser: { key: { env: "BROWSER_KEY" }, viewer: true, levels: ["me", "signedIn"] } },
+            rest: { audience: [AUDIENCE], browser: { key: { env: "BROWSER_KEY" }, viewer: true, ...browser, levels: ["me", "signedIn"] } },
             branding: { name: "Example Corp", ...branding },
             http: { port: 0, enable: ["rest"] },
             log: "off",
@@ -472,6 +472,22 @@ test("the report writes the operator's schema address into its view files (brand
         expect(JSON.parse(readFileSync(await download.path(), "utf8")).$schema).toBe("https://intranet.example/schema/view-file-2.json");
     } finally {
         await viewer.close();
+    }
+});
+
+test("the Export menu has the CSV for Excel and the unchanged one; rest.browser.unchangedCsv false leaves the guarded one", async ({ page }) => {
+    for (const [browser, count] of [[{}, 1], [{ unchangedCsv: false }, 0]]) {
+        const viewer = await viewerServer({}, browser);
+        try {
+            await page.goto(`${viewer.server.url}/live/sales${FRAGMENT}`);
+            const report = page.locator("pivot-report");
+            await expect(report.getByTestId("pivot-table")).toContainText("North");
+            await toolbar(report, "export");
+            await expect(report.getByTestId("export-csv")).toContainText(count ? "Table as CSV for Excel (.csv)" : "Table as CSV (.csv)");
+            await expect(report.getByTestId("export-csv-unchanged")).toHaveCount(count);
+        } finally {
+            await viewer.close();
+        }
     }
 });
 

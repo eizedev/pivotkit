@@ -39,6 +39,7 @@
  * @typedef {import("./view.js").SortSpec} SortSpec
  * @typedef {import("./view.js").Issue} Issue
  * @typedef {import("./view.js").IssueParams} IssueParams
+ * @typedef {import("./view.js").ItemHints} ItemHints
  * @typedef {import("./pivot.js").PivotResult} PivotResult
  * @typedef {import("./tree.js").PivotNode} PivotNode
  * @typedef {import("./grid.js").Grid} Grid
@@ -70,6 +71,7 @@ export { relativeDateRange } from "./filters.js";
 export { MAX_DATE_MS, isDateMs } from "./time.js";
 export { foldText, MATCH_DEFAULTS } from "./text-match.js";
 export { closest, HINT_LIMITS } from "./hints.js";
+export { textKey } from "./text-key.js";
 export { numberRepeats, toGrid } from "./grid.js";
 export { autoChartType, toSeries } from "./chart-series.js";
 export { toEChartsOption } from "./chart.js";

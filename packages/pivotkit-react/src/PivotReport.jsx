@@ -323,7 +323,7 @@ function TopBars({ live, labels, locale, api }) {
  *   live: the server's rows, where the report has a server (a banner when reading them again failed)
  */
 function Report(props) {
-    const { locale = "en-US", theme = "auto", height = 640, className, label, loading = false, allowImport = false, fileName = "pivot", onExport, exportData = false, drillDownExport = false } = props;
+    const { locale = "en-US", theme = "auto", height = 640, className, label, loading = false, allowImport = false, fileName = "pivot" } = props;
     const host = useHostProps(props);
     const root = useRef(/** @type {HTMLDivElement | null} */ (null));
     // the column with the toolbar, the zones and the result
@@ -367,7 +367,8 @@ function Report(props) {
     const drill = useDrill(props, { result: pivot.result, imported, swapped: pivot.plan.swap, defaultsOf: fields.defaultsOf, nameOf: fields.nameOf, infoOf: fields.infoOf, noteDrilled: activity.noteDrilled });
     const placing = usePlacing({ view, encoded, labels, limits, locale, commit, fields, info: host.info, drawer, root, noteDrag: activity.noteDrag });
     const chart = useChartState({ view, labels, commit, announce });
-    const exporting = useExport({ fileName, result: pivot.computed, encoded, exportData, locale, labels, limits, root, chartRef: chart.chartRef, announce, onExport, title: saved.name, source: data.sourceName, loadECharts, colorMap: host.colorMap });
+    // with the host's own: onExport, exportData, drillDownExport, unchangedCsv
+    const exporting = useExport({ ...props, fileName, result: pivot.computed, encoded, locale, valueLocale: fields.valueLocale, labels, limits, root, chartRef: chart.chartRef, announce, title: saved.name, source: data.sourceName, loadECharts, colorMap: host.colorMap });
     const api = useImportApi(imp, { ...data, history, hostEncoded: data.source.encoded, hostSource: props.source, labels, locale, plugins: host.plugins, worker: props.importWorker, limits: host.fileLimits, timeZone: props.timeZone, onDataLoad: props.onDataLoad, announce, say, dismiss, big, drawer, dismissed, undo: steps.undoLatest, root });
     useKeepData(data, {
         snapshot: history.snapshot,
@@ -424,7 +425,7 @@ function Report(props) {
                     <div className={`pk-layout${drawer.open ? " pk-drawer-open" : ""}`}>
                         <FieldSlot slotRef={panelRef} root={root} labels={labels} fields={fields} placing={placing} drawer={drawer} dismissed={dismissed} announce={announce} />
                         <div className="pk-main" ref={mainRef}>
-                            <ReportToolbar view={view} labels={labels} locale={locale} size={size} shown={shown} empty={empty} exportData={exportData} history={history} data={data} steps={steps} loads={loads} saved={saved} share={link.context} exporting={exporting} chartState={pivot.chartShown ? chart.state : null} drawer={drawer} dismissed={dismissed} dataMenu={allowImport ? { api } : null} help={helpParts} fields={fields} />
+                            <ReportToolbar view={view} labels={labels} locale={locale} size={size} shown={shown} empty={empty} history={history} data={data} steps={steps} loads={loads} saved={saved} share={link.context} exporting={exporting} chartState={pivot.chartShown ? chart.state : null} drawer={drawer} dismissed={dismissed} dataMenu={allowImport ? { api } : null} help={helpParts} fields={fields} />
                             <Zones view={view} types={fields.types} labels={labels} commit={commit} encoded={encoded} locale={fields.dateLocale} onSwap={results.onSwap} id={zonesId} folded={fold.folded} onFold={() => fold.setFolded(!fold.folded)} defaultsOf={fields.defaultsOf} infoOf={fields.infoOf} titleOf={fields.titleOf} earlier={history.earlier} explain={dismissed.explainZones} showInfo={dismissed.showFieldInfo} adding={placing.adding} />
                             <AboveResult labels={labels} view={view} types={fields.types} context={pivot.context} narrow={drawer.narrow} enlarged={big.enlarged} hint={pivot.tableOnScreen && view.values.length ? hintId : null} link={link} notes={notes} tips={tips} onTipDismiss={dismissed.dismiss} focusReport={focusReport} />
                             <ResultArea id={resultId} hintId={hintId} view={view} labels={labels} locale={locale} size={size} themeName={themeName} root={root} big={big} waiting={loading || link.opening || imp.pasting} loadingIndicator={props.loadingIndicator} encoded={encoded} viewKey={history.viewKey} pivot={pivot} chart={chart} chartHost={host} drill={drill} fields={fields} showInfo={dismissed.showFieldInfo} onSort={placing.sortFromHeader} steps={results} empty={startScreen} source={imp.mod ? <imp.mod.SourceLine api={api} /> : null} recover={recover} />
@@ -434,7 +435,7 @@ function Report(props) {
                             </div>
                         </div>
                         {/* inside the layout: clipped to the report's box with it (its slide-in too) */}
-                        {drill.drill ? <MenuPanel name="DrillPanel" props={{ drill: drill.drill, onClose: drill.closeDrill, labels: pivot.context.labels, locale, exportContext: { encoded, onExport, announce, root, exportData, drillDownExport } }} /> : null}
+                        {drill.drill ? <MenuPanel name="DrillPanel" props={{ drill: drill.drill, onClose: drill.closeDrill, labels: pivot.context.labels, locale, exportContext: exporting.context }} /> : null}
                     </div>
                     {/* the filter and the drill-down load with the menus (lazy-menus.jsx) */}
                     {placing.filterTarget ? <MenuPanel name="FilterPopover" props={{ target: placing.filterTarget, onClose: placing.closeFilter, view, encoded, locale, labels, commit }} /> : null}

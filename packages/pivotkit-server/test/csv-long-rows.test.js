@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { call, factsOf, restServer, workspace } from "./helpers.js";
+import { MAIN, makeXlsxWithSheet } from "../../pivotkit-xlsx/test/workbooks.js";
 import { checkConfig } from "pivotkit-server";
 
 /**
@@ -107,6 +108,20 @@ test("#479: the ROWS_DROPPED note stays when a hidden column is called name (not
         const described = await call(`${server.api}/sources/describe`, { body: { source: "people" } });
         assert.ok(described.data.notes.some((n) => n.code === "ROWS_DROPPED"), JSON.stringify(described.data.notes));
         assert.ok(described.data.notes.some((n) => n.code === "COLUMNS_ADDED"), JSON.stringify(described.data.notes));
+    } finally {
+        await server.close();
+    }
+});
+
+test("the notes on a workbook's cells with an error, left out or without a formula's result stay when a hidden column is called Excel", async () => {
+    const cell = (address, value) => `<c r="${address}" t="str"><v>${value}</v></c>`;
+    const some = '<mc:AlternateContent xmlns:mc="urn:mc"><mc:Choice Requires="y"><c r="C2"><v>1</v></c></mc:Choice></mc:AlternateContent>';
+    const book = makeXlsxWithSheet(`<worksheet xmlns="${MAIN}"><sheetData><row r="1">${cell("A1", "Excel")}${cell("B1", "Team")}</row><row r="2">${cell("A2", "x")}<c r="B2" t="e"><v>#N/A</v></c>${some}</row><row r="3">${cell("A3", "y")}${cell("B3", "a")}</row><row r="4">${cell("A4", "z")}<c r="B4"><f>B3</f></c></row></sheetData></worksheet>`);
+    const dir = workspace({ "people.xlsx": book });
+    const server = await restServer({ sources: { people: { file: "data/people.xlsx", policy: { default: "show", fields: { Excel: "hide" } } } }, baseDir: dir });
+    try {
+        const { data } = await call(`${server.api}/sources/describe`, { body: { source: "people" } });
+        assert.deepEqual(data.notes.map((n) => n.code).filter((code) => /CELLS|FORMULAS/.test(code)).sort(), ["CELLS_LEFT_OUT", "ERROR_CELLS", "FORMULAS_WITHOUT_VALUE"], JSON.stringify(data.notes));
     } finally {
         await server.close();
     }

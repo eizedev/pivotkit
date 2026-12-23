@@ -85,22 +85,22 @@ The server also gives the model short **instructions** when it connects, a **pro
 
 - the **id** of a source the operator configured (`sales`)
 - when the operator allows files, **`file:`** and a path inside the allowed directories
-  (`file:q3.csv`, `file:/srv/reports/q3.csv`).
+  (`file:q3.csv`, `file:/srv/reports/q3.csv`). A relative path is looked up in each of them in turn.
 
-A relative path is looked up in each allowed directory in turn. The formats are CSV, TSV, TXT, JSON
-and XLSX, read as the [command line](cli.md#files) reads them.
+Files are CSV, TSV, TXT, JSON or XLSX, read as the [command line](cli.md#files) reads them.
 
-A `file:` path to the file of a configured source is that source: its scopes and its policy hold.
-The output directory may not lie inside an allowed directory, nor hold one, so the model cannot read
-back a report it was not shown. Put only data files into an allowed directory. The first line of any
-CSV, TSV, TXT or JSON file there becomes field names, which the model sees at every level.
+A `file:` path to the file of a configured source is that source: its scopes and its policy hold,
+also after a link moved or a folder was swapped. **Older and newer versions beside it are not**: once
+`latest.csv` points at the next export, the last one is under `files.policy`. Keep them out of the
+allowed directories, or make `files.scopes` and `files.policy` as strict as the source's. `check-config`
+warns where neither holds. While a source's file cannot be looked up, no file is read by path.
 
-The server checks a file named by `file:` on its real path (symbolic links and `..` resolved)
-against the allowed directories. It then opens the file once, without following a link at its end,
-and checks it again on the open file. A file with a second name (a hard link) is refused unless
-`files.hardLinks` is true. A file that is missing, outside the directories or replaced while it is
-read gets the same answer, `FILE_NOT_AVAILABLE`, so a model cannot probe which files exist
-elsewhere.
+- Put only data files into an allowed directory: the first line of any CSV, TSV, TXT or JSON file
+  there becomes field names, which the model sees at every level.
+- The output directory may not lie inside one, nor hold one: a model could read unseen reports.
+- A hard link is refused unless `files.hardLinks` is true.
+- A file that is missing, outside the directories or replaced while it is read gets one answer,
+  `FILE_NOT_AVAILABLE` ([how the server checks a file](../security.md#mcp)).
 
 ### Data in the request { #data }
 
@@ -150,8 +150,8 @@ source's policy hides stays hidden in every profile. Only where one part has two
 
 | Level | describe_source shows | Findings | Results |
 | --- | --- | --- | --- |
-| `show` | name, type, counts, up to `items` values (`complete: true` when that is all of them; no `complete` with `counts: false`), the smallest and largest value | An item in another case or with other spaces gets the data's spelling (`itemCase`, in `suggestion`, not in `message`). The item is not corrected, so the report stays empty until the view uses that spelling. Where the list is complete, an item that is none of the values gets `itemUnknown` with the closest one. A render whose fields are all `show` says when its filters keep no rows (`noRowsKept`) or a table or chart was cut | csv and json come back inline when they fit `inline` |
-| `values` | name, type, counts and every distinct value, sorted (`items`, `complete: true`; `auto: true` where the [automatic rule](#auto-values) gave the level) | `itemCase` and `itemUnknown` for this field. No `noRowsKept`, `filterEmpty`, `tableCut` or `chartCut`, which would tell whether a combination of listed values exists | as `summary`: written to a file only. Rows, columns and size withheld |
+| `show` | name, type, counts, up to `items` values (`complete: true` when that is all of them; no `complete` with `counts: false`), the smallest and largest value | An item in another case or with other spaces gets the data's spelling (`itemCase`, in `suggestion`, not in `message`). The item is not corrected, so the report stays empty until the view uses that spelling. Where the list is complete, an item that is none of the values gets `itemUnknown` with the closest one, and a `custom` sort without `items` gets `sortNoItems` when the field has no order of its own. A render whose fields are all `show` says when its filters keep no rows (`noRowsKept`) or a table or chart was cut | csv and json come back inline when they fit `inline` |
+| `values` | name, type, counts and every distinct value, sorted (`items`, `complete: true`; `auto: true` where the [automatic rule](#auto-values) gave the level) | `itemCase`, `itemUnknown` and `sortNoItems` for this field. No `noRowsKept`, `filterEmpty`, `tableCut` or `chartCut`, which would tell whether a combination of listed values exists | as `summary`: written to a file only. Rows, columns and size withheld |
 | `summary` (default) | name, type, counts | Names. No check of an item against the data: a misspelt item renders an empty report | written to a file only. Rows, columns and size withheld |
 | `hide` | not listed. `hiddenFields` counts them | never named | the column is dropped when the data is read |
 
@@ -199,8 +199,8 @@ unknown `level` as `summary`, since more levels may come.
 | `items` | `20` | Values listed per `show` field |
 | `valuesMax` | `50` | Server and source: the most distinct values a `values` field may have (at most 1000) |
 | `autoValues` | `false` | Server and source: the [automatic rule](#auto-values): `true`, `false` or `{ "maxDistinct", "minRowsPerValue", "minRows", "deny" }` |
-| `rows` | `true` | Show the number of rows (`false` also keeps a render's `sourceRows` and `keptRows` back, and the HTML report's row count) |
-| `counts` | `true` | Show distinct and blank counts per field |
+| `rows` | `true` | Show the number of rows (`false` also keeps a render's `sourceRows` and `keptRows` back, the HTML report's row count, and the numbers of a limit's error) |
+| `counts` | `true` | Show distinct and blank counts per field (`false` also keeps the numbers of a limit's error back) |
 | `inline` | `{ "cells": 500, "bytes": 32768 }` | The largest csv or json result that may come back inline. `bytes` counts the text that is sent, for json the one on one line. `false`: never |
 | `results` | `false` | The REST service's file route may hand out the rendered file ([downloads](rest.md#downloads)) |
 
@@ -301,10 +301,10 @@ its span.
 
 !!! warning "summary is not confidentiality"
     `summary` keeps values out of what the model reads directly, and `values` lists them on purpose.
-    A model that writes filters over other fields and looks at what comes back inline can still
-    learn about the data. Every number in a report is real, and a small group can identify a person.
-    For a field the model must not learn anything about, use `hide`, or leave the column out of the
-    data. Field names are data too. Pseudonymised values are not offered.
+    A model can still learn from what comes back inline, and with repeated views it can work out
+    [how many rows hold a value](../privacy.md#personal-data) of a field it may filter by. A small
+    group can identify a person. For a field the model must not learn anything about, use `hide`, or
+    leave the column out. Field names are data too. Pseudonymised values are not offered.
 
 ## Configuration { #configuration }
 
@@ -342,7 +342,7 @@ one probably meant.
 | `sources.<id>.perPerson` | - | false | A code source whose data differs per caller. Its reports get only links the person who asked can open ([code sources](code-sources.md#code-options)) |
 | `httpSources.enabled`, `.allowIpLiterals`, `.backends` | - | true, false, none | HTTP sources on or off, an IP address as a host, backends many sources share (with `intranet` for loopback and private addresses) ([HTTP sources](sources.md#http-options)) |
 | `files.allowDirs` | `--allow-dir dir` | none | Directories the model may name files in (`file:`) |
-| `files.list` | `--list-files` | false | list_sources lists the data files of the allowed directories (not their subdirectories) by name, never by path; a name an earlier directory has is listed once |
+| `files.list` | `--list-files` | false | list_sources lists the data files of the allowed directories (not their subdirectories) by name, never by path, without the files of configured sources; a name an earlier directory has is listed once |
 | `files.hardLinks` | - | false | Read files that have a second name |
 | `files.scopes`, `files.policy` | - | none, the server's | Scopes and policy of `file:` sources |
 | `output.dir` | `--output dir` | none | Where reports and drafts are written. Made at start when missing, with its parents and mode 0700, since reports may hold what a model may not see. With `output.baseUrl` set, the mode is 0755 narrowed by the umask, so the web server can read it. The start logs a warning. With `output.create: false`, a missing directory is an error |

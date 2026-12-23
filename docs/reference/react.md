@@ -34,7 +34,8 @@ Installation and a first example are in [Getting started with React](../getting-
 | `drillDown` | `boolean` | `true` | The panel with the rows behind a clicked value. Off and without `onCellClick`, the chart's menu has no **Show the rows**. |
 | `exportData` | `boolean \| { columns?: string[] }` | `false` | Export → Source data: every row of the data as a CSV or JSON file, for the user's own analysis or the command line. It also gives the drill-down its copy and download. `{ columns }` keeps both to some columns. [More](#prop-exportdata) |
 | `drillDownExport` | `boolean` | `false` | The drill-down's copy and download while `exportData` is off, with every column. [More](#prop-drilldownexport) |
-| `drillDownLimit` | `number` | `1000` | Rows passed to the panel and to `onCellClick`; the panel's exports (Copy, Copy as JSON, Download CSV and Excel) hold these rows and say when there are more ("1,000 of 4,212 rows"). |
+| `unchangedCsv` | `boolean` | `true` | The Export menu, Source data and the drill-down offer each CSV as **CSV for Excel**, with a `'` before text a spreadsheet would run as a formula, and as **CSV, unchanged**, every text as it is ([which one is for what](../use/export.md#csv-for-excel-or-unchanged)). `false` leaves the unchanged ones out: for readers who open every CSV in a spreadsheet, or data from strangers. The one left is named **Table as CSV**, and nothing in the report writes the other. Any value but `true` and `undefined` counts as `false`. |
+| `drillDownLimit` | `number` | `1000` | Rows passed to the panel and to `onCellClick`; the panel's exports (Copy, Copy as JSON, the CSV files and Excel) hold these rows and say when there are more ("1,000 of 4,212 rows"). |
 | `locale` | `string` | `"en-US"` | Numbers, dates and sorting (a view's own `formatting.locale` wins), and the language of the labels: `de-*` picks German. A locale the browser has no data for, such as `xx-XX`, takes `en-US` with a warning. |
 | `timeZone` | `string` | `"UTC"` | The zone `data` is encoded in; see pivotkit-core. |
 | `labels` | partial labels |  | Texts merged over the language's labels, see [Localisation](localisation.md). |
@@ -46,8 +47,8 @@ Installation and a first example are in [Getting started with React](../getting-
 | `limits` | `Partial<Limits>` |  | pivotkit-core's [limits](../concepts/limits.md#limits) for the host's data. [More](#prop-limits) |
 | `label` | `string` | `labels.report` | The name of the report's region landmark ("Pivot report"). Several reports on one page need one name each (`label="Tickets per team"`), so a screen reader can tell them apart. |
 | `className` | `string` |  | Added to the root element `.pk-root`. |
-| `fileName` | `string` | `"pivot"` | Name of exported files. Each export adds its format's extension, unless the name already ends with it: `sales.csv` gives `sales.csv` as CSV and `sales.csv.xlsx` as Excel. [Source data](#prop-exportdata) adds `-data` and its extension. Path separators and characters a file system refuses are replaced. |
-| `onExport` | `({ kind, fileName, blob, text, rows }) => unknown` |  | Every exported file before it is downloaded, and every copy before it goes on the clipboard; returning `false` skips it. [More](#prop-onexport) |
+| `fileName` | `string` | `"pivot"` | Name of exported files. Each export adds its format's extension, unless the name already ends with it: `sales.csv` gives `sales.csv` as CSV and `sales.csv.xlsx` as Excel. [Source data](#prop-exportdata) adds `-data` and its extension, an unchanged CSV `-unchanged`. Path separators and characters a file system refuses are replaced. |
+| `onExport` | `({ kind, fileName, blob, text, rows, formulaGuard }) => unknown` |  | Every exported file before it is downloaded, and every copy of the report's data before it goes on the clipboard; returning `false` skips it. [More](#prop-onexport) |
 | `tips` | `"on"` or `"off"` or `string` or `string[]` | `"on"` | The [tips](#tips) above the result: `"on"`, `"off"` (none, and no switch in More), or the ids of the tips allowed, as an array or a comma-separated text. |
 | `help` | `boolean` or `"more"` | `true` | The help **How do I…?**: its button after More and its entry in More, only the entry (`"more"`), or none (`false`). [More](help.md) |
 | `docsUrl` | `string`, `(topic) => string \| null \| undefined` or `false` | the pivotkit docs | Where the help's links go. [More](help.md) |
@@ -315,8 +316,8 @@ Type: `Partial<Limits>`.
 
 pivotkit-core's [limits](../concepts/limits.md#limits).
 
-- Data over `limits.rows`, or a layout over `limits.work`, `groups`, `pivotCells` or `cells`: the
-  report shows a message in place of the result. The message says what to change.
+- Data over `limits.rows`, or a layout over `limits.work`, `groups`, `pivotCells`, `listText`
+  or `cells`: the report shows a message in place of the result. It says what to change.
 - A field beyond `limits.axisFields` or `limits.values`: the report refuses it with a note.
 - A saved view with more fields: the report loads the fields that fit and says so above the result.
 
@@ -325,11 +326,12 @@ over these.
 
 ### `onExport` { #prop-onexport }
 
-Type: `({ kind, fileName, blob, text, rows }) => unknown`.
+Type: `({ kind, fileName, blob, text, rows, formulaGuard }) => unknown`.
 
-The report calls it with every exported file before the download, and with every copy before it
-goes on the clipboard. Returning `false` skips the download or the copy. The host can then keep the
-file or the text, to upload it, say.
+The report calls it with every exported file before the download, and with every copy of the
+report's data before it goes on the clipboard. Returning `false` skips the download or the copy. The
+host can then keep the file or the text, to upload it, say. The Views menu's **Copy link** and **Copy
+view as JSON** do not call it: they hold [the view](view-file.md#privacy), no rows.
 
 `kind` says what it is:
 
@@ -344,7 +346,7 @@ file or the text, to upload it, say.
   `false` prints nothing, so the host can print it its own way, such as a PDF of its server.
 
 A copy has its `text` and the `fileName` it would have as a file. A drill-down export has
-`rows: { shown, count }`.
+`rows: { shown, count }`. A CSV file has `formulaGuard`, `false` for the unchanged one.
 
 An empty report has no field placed. Its table's Export entries are greyed out ("Add a field
 first."), and the report does not call `onExport` for them. Source data stays while the data have
@@ -357,17 +359,17 @@ report does not call `onExport` for them.
 
 Type: `boolean | { columns?: string[] }`. Default `false`.
 
-Adds the group **Source data** last in the Export menu, with **All rows as CSV (.csv)** and **All
-rows as JSON (.json)**. The files hold:
+Adds the group **Source data** last in the Export menu: all rows as CSV for Excel, as unchanged CSV
+and as JSON. The files hold:
 
 - every row of the data the report shows: yours, or a file the user loaded
 - every column except the derived fields a view adds
 - the fields' own names, and values not formatted (pivotkit-core's
-  [`dataToCsvParts` and `dataToJson`](core.md))
+  [`dataToCsvParts` and `dataToJson`](core.md)). Only the CSV for Excel [follows the report's language](../use/export.md#csv-for-excel-or-unchanged)
 
-The files are named `<fileName>-data.csv` and `<fileName>-data.json`. With the view file of
+The files are named `<fileName>-data.csv`, `<fileName>-data-unchanged.csv` and `<fileName>-data.json`. With the view file of
 "Download view", the [command line](cli.md) renders the report again:
-`pivotkit render <view> --data <fileName>-data.csv`. Each file passes [`onExport`](#prop-onexport)
+`pivotkit render <view> --data <fileName>-data-unchanged.csv`. Each file passes [`onExport`](#prop-onexport)
 first (`kind` `"data-csv"`, `"data-json"`).
 
 The file holds what the report holds. That includes columns no view places and rows its filters
@@ -397,11 +399,10 @@ To keep the rows in, set `drillDown={false}`.
 Type: `boolean`. Default `false`.
 
 Gives the drill-down panel its **Export** menu while `exportData` is off: Copy, Copy as JSON,
-Download CSV and Download Excel. The copies and files hold every column and the rows the panel
+the CSV files and Download Excel. The copies and files hold every column and the rows the panel
 shows. Source data stays off.
 
 - With `exportData` on, the panel has the menu anyway. `drillDownExport` changes nothing there.
-- With `exportData={{ columns }}`, the menu keeps to those columns. With none left, it stays off.
 - `onCellClick` gets the rows either way. The prop decides only what people can copy and download.
 
 ### `storageKey` { #prop-storagekey }
@@ -501,13 +502,10 @@ Plain JSON that the report merges over the ECharts option it builds. Objects mer
 list entry by entry, and an object given for a list goes into every entry. It wins over the view's
 chart settings.
 
-When it draws the chart, the report leaves out the following, with a console warning:
-
-- functions, and values that are not plain JSON
-- the ECharts options that are markup or addresses: a string `formatter`, `rich`, `link`, `image`,
-  the tooltip's element
-
-The report compares it by value. See [Charts](../concepts/charts.md#chartoptions-for-developers).
+When it draws the chart, the report leaves out what is not plain JSON, and what is markup, an address
+or CSS that is not plain. A console warning names it, and
+[Charts](../concepts/charts.md#chartoptions-for-developers) lists it. The report compares
+`chartOptions` by value.
 
 ### `colorMap` { #prop-colormap }
 
@@ -525,7 +523,7 @@ Type: `boolean` or `string`; default: off.
 Turns on "Copy link" in the Views menu, and opening a shared link.
 
 - `true` links to the page's own address without its query string: origin, path, fragment.
-- A string is the base URL as it is.
+- A string is the base URL as it is. Pass one when the page's fragment can hold a token.
 
 The view is in the URL fragment, `#pivot=` or `#pivot-<storageKey>=`. The report reads it after the
 first render, and when only the fragment changes. See [Sharing](../concepts/sharing.md).
@@ -535,8 +533,8 @@ first render, and when only the fragment changes. See [Sharing](../concepts/shar
 Type: `"session"`.
 
 With `"session"`, the report keeps the view in `sessionStorage` (`pivotkit:view:<storageKey>`) for
-this tab and shows it again after a reload. It reads the store after the first render. A link wins.
-Reset goes to the start view, which the tab then keeps.
+this tab and shows it again after a reload. What wins over it, what Reset does and why a loaded
+file's view is not kept: [Keeping the view per tab](../concepts/sharing.md#keeping-the-view-per-tab).
 
 ### `loading` { #prop-loading }
 

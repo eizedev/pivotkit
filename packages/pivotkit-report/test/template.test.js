@@ -41,6 +41,13 @@ test("refused: every place where filled-in text could become markup, a link or c
     refused("<{{title}}>", "tagName");
     refused("</{{title}}>", "tagName");
     refused('<p title="{{table}}">', "markupInText");
+    // a value could complete the end tag of <title> and <textarea>: "</ti" + "tle ", "<" + "/title "
+    for (const [name, half] of [["title", "ti"], ["textarea", "TEXT"]]) {
+        for (const before of ["<", "</", `</${half}`, `</${name}`]) {
+            refused(`<${name}>a ${before}{{title}}</${name}>`, "tagName");
+        }
+        assert.deepEqual(parseTemplate(`<${name}>1 < {{title}} </b> {{rows}}</${name}>`).names, ["title", "rows"]);
+    }
     refused("<title>{{table}}</title>", "markupInText");
     refused("<textarea>{{chart}}</textarea>", "markupInText");
     refused("<p>{{title</p>", "unclosed");
@@ -62,6 +69,35 @@ test("an element ends where a browser ends it: HTML whitespace only, a script's 
     // HTML whitespace and "/" end an element: the placeholder after it is text
     for (const end of ["</script>", "</script >", "</script\t>", "</script\n>", "</script\f>", "</script/>", "</SCRIPT>"]) {
         assert.deepEqual(parseTemplate(`<script>1</script${end.slice(8)}<p>{{title}}</p>`).names, ["title"], JSON.stringify(end));
+    }
+});
+
+test("a comment ends where a browser ends it, so a script after it is seen", () => {
+    // each of these ran the filled-in title in Chromium
+    for (const comment of ["<!-->", "<!--->", "<!-- a --!>", '</1 <a title=">']) {
+        refused(`${comment}<script> -->{{title}}</script>`, "rawText");
+        assert.deepEqual(parseTemplate(`${comment}<p>{{title}}</p>`).names, ["title"], comment);
+    }
+    refused("<!--!> {{title}} -->", "comment");
+    refused("</1 {{title}}>", "markup");
+    refused('<template><script></template>{{title}}</script>', "rawText");
+    refused("<template><p title='{{title}}'></p></template>", "rawText");
+    assert.deepEqual(parseTemplate("<template><p>x</p></template>{{title}}").names, ["title"]);
+});
+
+test("in <svg> and <math> no placeholder follows markup that HTML reads differently; an ordinary logo is fine", () => {
+    refused('<svg><![CDATA[ > <a title="]]><script>{{title}}</script>">', "foreign");
+    refused("<svg><title><script>{{title}}</script></title></svg>", "foreign");
+    refused('<svg><style><a onclick="</style>{{title}}"></a></svg>', "foreign");
+    refused("<math><mi><title><script>{{title}}</script></title></mi></math>", "foreign");
+    // a <p> in the way: a browser ignores this </svg> and is still in the drawing
+    refused('<svg><foreignObject><p></svg><textarea><script>{{title}}</script></textarea>', "foreign");
+    for (const logo of [
+        '<svg viewBox="0 0 9 9"><title>Logo</title><style>.a{fill:red}</style><path class="a" d="M0 0"/></svg>',
+        '<svg><style type="text/css"><![CDATA[ .a > .b { fill: red } ]]></style><g class="a"/></svg>',
+        "<svg><![CDATA[a]]></svg>"
+    ]) {
+        assert.deepEqual(parseTemplate(`${logo}<title>{{title}}</title><script>if (a<b) c();</script><p>{{rows}}</p>`).names, ["title", "rows"], logo);
     }
 });
 

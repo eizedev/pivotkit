@@ -12,14 +12,71 @@
  * `sublink` and their targets open a window (util/format.js windowOpen, title/install.js);
  * `extraCssText`, `className`, `appendTo`, `appendToBody` and `renderMode` change the tooltip's
  * element and where it lives; `image` keys and "image://" symbols load an address; `rich` text styles
- * are left out with them, as a string `formatter` anywhere (its "{a|...}" refers to them). They are
- * dropped wherever they are and named, so nothing in chartOptions is markup, an address or run.
+ * are left out with them, as a string `formatter` anywhere (its "{a|...}" refers to them). A string
+ * `tooltip` of a data item is that item's `formatter` (TooltipView.js). They are dropped wherever they
+ * are and named.
+ *
+ * Other strings end up in CSS: ECharts joins the tooltip's own settings, the fonts and the colours (a
+ * series' or the palette's colour is its border) into the tooltip's style and into its arrow's markup,
+ * unescaped, and `cursor` becomes the canvas's CSS. A tooltip setting that is not set comes from the
+ * same name at the top of the option (Model.js: `padding`, `textStyle.align`), so those names count
+ * wherever they are. There only plain CSS passes (plainCss).
+ *
+ * A page can register ECharts' toolbox: its data view writes `title` and `lang` with innerHTML
+ * (DataView.js), so no text there opens a tag.
+ *
+ * The names are those ECharts 6.1.0 reads. A test compares the tooltip's with the installed ECharts.
  */
 
 /** Keys dropped at any depth: markup, addresses, the tooltip's element (see above). */
 const UNSAFE_KEYS = new Set(["rich", "link", "sublink", "target", "subtarget", "linkTarget", "image", "extraCssText", "className", "appendTo", "appendToBody", "renderMode"]);
 /** Keys whose string value is a template or markup: dropped when they hold a string. */
-const TEMPLATE_KEYS = new Set(["formatter", "content"]);
+const TEMPLATE_KEYS = new Set(["formatter", "content", "tooltip"]);
+/** Keys whose strings, at any depth below them, ECharts writes into the tooltip's or the canvas's CSS. */
+export const CSS_KEYS = /color|font|tooltip|cursor|padding|border|shadow|^(?:align|decoration|lineHeight|transitionDuration)$/i;
+/** Ends in the name of a CSS function such a string may call: colours, calc() and a page's own property. None loads anything. */
+const CSS_FUNCTION = /(?:^|[^\w-])(?:(?:rgb|hsl)a?|hwb|(?:ok)?l(?:ab|ch)|color(?:-mix)?|light-dark|calc|var)$/i;
+/** Letters of any script (a font's name), numbers and the signs of colours and lengths. */
+const CSS_TEXT = /^[\p{L}\p{M}\p{N}\s#.,%()|/+_-]*$/u;
+
+/**
+ * Whether a string is plain CSS: nothing that ends the declaration, the string or the markup around it,
+ * and no function but CSS_FUNCTION's. Quotes pass only around a font's name: only the style holds
+ * fonts, while colours are also written into the arrow's markup.
+ * @param {string} text
+ * @param {boolean} font
+ */
+function plainCss(text, font) {
+    const bare = font ? text.replace(/"[^"\\<>;\n\r\f]*"|'[^'\\<>;\n\r\f]*'/g, "") : text;
+    // before each "(" stands a function's name
+    return CSS_TEXT.test(bare) && bare.split("(").slice(0, -1).every((before) => CSS_FUNCTION.test(before));
+}
+
+/** What the texts at or below an entry become: "css" (CSS_KEYS), "lang" (the toolbox's texts), or "" for neither. */
+const kindOf = (key, above) => (above === "css" || CSS_KEYS.test(key) ? "css" : key === "lang" ? key : above);
+
+/** Why a text is dropped, or null: `key` is its entry's name, `kind` kindOf's. */
+function textProblem(text, key, kind) {
+    // ECharts reads "emptyImage://" as a hollow "image://" (symbol.js)
+    if (/^\s*(?:empty)?image:\/\//i.test(text)) {
+        return "an image address, not allowed";
+    }
+    if ((kind === "lang" || key === "title") && text.includes("<")) {
+        return "markup, not allowed";
+    }
+    return kind === "css" && !plainCss(text, /font/i.test(key)) ? "not a plain colour, font, size or cursor, not allowed" : null;
+}
+
+/** Why an entry is dropped for its name, or null. */
+function keyProblem(key, value) {
+    if (FORBIDDEN.has(key)) {
+        return "not allowed";
+    }
+    if (UNSAFE_KEYS.has(key)) {
+        return "markup, an address or the tooltip's element, not allowed";
+    }
+    return TEMPLATE_KEYS.has(key) && typeof value === "string" ? "a text template (written as markup), not allowed" : null;
+}
 
 /** How deep the object may nest, and how many entries it may have in all. */
 export const CHART_OPTIONS_CAPS = Object.freeze({ depth: 12, entries: 2000 });
@@ -55,16 +112,21 @@ export function cleanChartOptions(value) {
         const d = Object.getOwnPropertyDescriptor(o, key);
         return d && !("value" in d) ? getter : d?.value;
     };
-    const clean = (v, path, depth) => {
+    // `key`: the entry's name, for a list's entries the list's; `kind`: kindOf's
+    const clean = (v, path, depth, key, kind) => {
         if (v === getter) {
             problems.push(`${path}: a getter, not allowed`);
             return undefined;
         }
-        if (typeof v === "string" && /^\s*image:\/\//i.test(v)) {
-            problems.push(`${path}: an image address, not allowed`);
-            return undefined;
+        if (typeof v === "string") {
+            const why = textProblem(v, key, kind);
+            if (why) {
+                problems.push(`${path}: ${why}`);
+                return undefined;
+            }
+            return v;
         }
-        if (v === null || typeof v === "string" || typeof v === "boolean") {
+        if (v === null || typeof v === "boolean") {
             return v;
         }
         if (typeof v === "number") {
@@ -85,30 +147,23 @@ export function cleanChartOptions(value) {
                     if (over(path)) {
                         break;
                     }
-                    const c = clean(read(v, i), `${path}[${i}]`, depth + 1);
+                    const c = clean(read(v, i), `${path}[${i}]`, depth + 1, key, kind);
                     out.push(c === undefined ? null : c);
                 }
                 return out;
             }
             const out = {};
             for (const key of Object.keys(v)) {
-                if (FORBIDDEN.has(key)) {
-                    problems.push(`${path}.${key}: not allowed`);
-                    continue;
-                }
-                if (UNSAFE_KEYS.has(key)) {
-                    problems.push(`${path}.${key}: markup, an address or the tooltip's element, not allowed`);
-                    continue;
-                }
                 const value = read(v, key);
-                if (TEMPLATE_KEYS.has(key) && typeof value === "string") {
-                    problems.push(`${path}.${key}: a text template (written as markup), not allowed`);
+                const why = keyProblem(key, value);
+                if (why) {
+                    problems.push(`${path}.${key}: ${why}`);
                     continue;
                 }
                 if (over(path)) {
                     break;
                 }
-                const c = clean(value, `${path}.${key}`, depth + 1);
+                const c = clean(value, `${path}.${key}`, depth + 1, key, kindOf(key, kind));
                 if (c !== undefined) {
                     out[key] = c;
                 }
@@ -118,7 +173,7 @@ export function cleanChartOptions(value) {
         problems.push(`${path}: ${typeof v === "function" ? "a function" : typeof v === "object" ? "not plain JSON" : `a ${typeof v}`}, not allowed`);
         return undefined;
     };
-    return { options: /** @type {Record<string, unknown>} */ (clean(value, "chartOptions", 0)), problems };
+    return { options: /** @type {Record<string, unknown>} */ (clean(value, "chartOptions", 0, "", "")), problems };
 }
 
 /**

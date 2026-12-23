@@ -9,6 +9,7 @@ import { PivotkitError } from "pivotkit-core";
 import { IMPORT_TYPES, readFile, retype } from "pivotkit-core/import";
 import xlsxReader from "pivotkit-xlsx";
 import { CliError, DATA_FORMATS, INFO_NOTES, asCliError, printable, shortName } from "pivotkit-node/files";
+import { VALUE_LENGTH, cut } from "./cut.js";
 
 /** The extensions of a data file besides JSON (JSON may be a view as well). */
 export const DATA_EXTENSIONS = Object.freeze(DATA_FORMATS.filter((f) => f !== "json"));
@@ -203,7 +204,7 @@ export function withViewTypes(data, fields) {
         const raw = table.raw[c];
         const lost = raw.findIndex((v, i) => v !== null && String(v).trim() !== "" && (next.data[c][i] === null || next.data[c][i] === undefined));
         if (lost >= 0) {
-            findings.push({ severity: "warning", code: "typeFromViewFailed", path: "", message: printable(`${data.name}: "${name}" is ${f.type} in the view file, but its value ${JSON.stringify(String(raw[lost]))} (row ${lost + 1}) is none; read as ${table.types[c]}`) });
+            findings.push({ severity: "warning", code: "typeFromViewFailed", path: "", message: printable(`${data.name}: "${name}" is ${f.type} in the view file, but its value ${JSON.stringify(cut(raw[lost], VALUE_LENGTH))} (row ${lost + 1}) is none; read as ${table.types[c]}`) });
             continue;
         }
         table = next;

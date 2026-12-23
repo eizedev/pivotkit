@@ -129,7 +129,8 @@ Lines of calls, requests, downloads and refusals add:
 - `source`: a limit of the source's own settings, `http.maxBytes` or `http.maxPages`
 - `pattern`: a parameter's pattern could not check the value in time
 - no `limit`: another limit, such as one of `limits.*` or the cap on data sent in the request. The
-  answer's detail names it, and the log does not hold it. A `call` line of MCP has no `limit`
+  answer's detail names it, without numbers where the policy keeps sizes back. An `info` line of the
+  same `requestId` then has them: `exceeded` (such as `groups`), `value` and `max`. A `call` line of MCP has no `limit`
 
 <a id="reasons"></a>The values of `reason`:
 
@@ -248,8 +249,8 @@ of `auth.subjectClaim`.
 | `viewer` | A sign-in on the [viewer page](records.md#records-viewer): the browser token's ID (`token`), or the refusal's `code`, `reason` and `linkAccess` |
 | `records` | The end of an answer of the [rows route](records.md#records), whole or cut off. Besides the fields above: `profile` and the browser token's ID (`token`). Whole: `status` 200. Cut off: `outcome` `error`, a `reason` ([which](records.md#records-log)), no `status`, level `warn` |
 | `refused` | A request refused before it reached an operation, with its `reason` |
-| `warning` | Something the operator should look at: a backend that failed, refused connections, a client that [stopped reading its answer](mcp.md#http), a setting that does not fit, a static token's file that cannot be used, with the cause (at most once a minute per token) |
-| `info` | Something that changed: the issuer's metadata loaded, old reports deleted (to make room, or by `output.maxAgeDays`: one line per sweep, "reports and schedule drafts no longer waiting older than N days deleted", with the counts `reports` and `drafts` and `maxAgeDays`; or by `output.draftMaxAgeDays`: "schedule drafts still waiting for approval older than N days deleted", with `drafts` and `draftMaxAgeDays`) |
+| `warning` | Something the operator should look at: a backend that failed, refused connections, a client that [stopped reading its answer](mcp.md#http), a setting that does not fit, a source's file that cannot be looked up (no permission, a network drive that does not answer: no file is read by path until it can), a file whose read still hangs after its `TIMEOUT` (`source`), a static token's file that cannot be used, with the cause (at most once a minute per token), or a policy rule that keeps a field back and <a id="rules-without-column"></a>matches no column of the loaded data ([a renamed column](../privacy.md#renamed-columns)), with the `source` and the `rule` as your configuration spells it, such as `sources.pay.policy.fields.Salary`. That one comes once until the rule matches again, and only for a rule stricter than the default level. Data that differs by caller or parameter warns once per rule until a restart. A rule for several sources (`policy.fields`, a profile's, `files.policy`) warns when a source loses the column while the server runs. It also warns when every configured source was read and none has the column (not for `files.policy`). The log cannot tell a rename when another column has the rule's name, or when the data has no columns, such as an empty JSON list |
+| `info` | Something that changed: the issuer's metadata loaded, old reports deleted (to make room, or by `output.maxAgeDays`: one line per sweep, "reports and schedule drafts no longer waiting older than N days deleted", with the counts `reports` and `drafts` and `maxAgeDays`; or by `output.draftMaxAgeDays`: "schedule drafts still waiting for approval older than N days deleted", with `drafts` and `draftMaxAgeDays`), a source's file that can be looked up again after the warning or whose read has ended (`source`) |
 | `error` | An unexpected error: its class, its message only at `debug`, never its stack |
 | `debug` | Only at `debug`: why a token was refused, what a backend answered, a large body that took one of the [places for large bodies](rest.md#data) (`held`: the number of places taken now) |
 

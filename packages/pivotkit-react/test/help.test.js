@@ -19,7 +19,7 @@ const data = encode([
 ]);
 const norm = (v) => normalize(v, data).view;
 const types = { Region: "string", Product: "string", Date: "date", Units: "number" };
-const FEATURES = { drillDown: true, save: true, link: true, import: true, fullScreen: true, date: true, number: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, fieldsHidden: false, tableHidden: false, chartHidden: false, resetOff: false, undoOff: false };
+const FEATURES = { drillDown: true, save: true, link: true, unchangedCsv: true, import: true, fullScreen: true, date: true, number: true, viewsInMore: false, dataInMore: false, startOverInMore: false, zonesFolded: false, fieldsHidden: false, tableHidden: false, chartHidden: false, resetOff: false, undoOff: false };
 /** The report as Show me reads it. */
 const state = (view, extra = {}) => ({ view: norm(view), typeOf: (f) => types[f.replace(/ \(.*\)$/, "")] ?? "string", fields: Object.keys(types), display: "table", features: FEATURES, ...extra });
 
@@ -70,7 +70,7 @@ test("a step names each control by the label it shows, in the report's language:
     assert.deepEqual([en.filter, en.topItems, en.sortByValue, en.showAs, en.grandTotal, en.group, en.xlsx, en.optionsFor, en.addToFilters, en.loadData], ["Filter", "Top items", "Sort by value", "Show as", "% of grand total", "Group", "Excel workbook (.xlsx)", "Options for Date", "Add to Filters", "Load data…"]);
     // sorting by a value: the entries of a field's menu, by the value's name (H1 of the review)
     assert.deepEqual([en.sortLargest, en.sortSmallest, en.undoKeys], ["Largest Sum of Units first", "Smallest Sum of Units first", "⌘Z"]);
-    assert.deepEqual([en.tableSettings, en.rowSubtotals, en.collapseAll, en.swap, en.chartSettings, en.valueLabels, en.referenceLines, en.average, en.png, en.aggregation, en.sum, en.format, en.conditional, en.rename, en.addRuleTotal, en.bins, en.csv, en.print, en.startOver, en.reset, en.fullScreen], ["Table settings", "Row subtotals", "Collapse all", "Swap rows and columns", "Chart settings", "Value labels", "Reference lines", "Average", "Chart image (.png)", "Summarize by", "Sum", "Number format", "Highlight", "Name", "Filter by total", "Number ranges", "Table as CSV (.csv)", "Print or save as PDF…", "Start over", "Reset", "Full screen"]);
+    assert.deepEqual([en.tableSettings, en.rowSubtotals, en.collapseAll, en.swap, en.chartSettings, en.valueLabels, en.referenceLines, en.average, en.png, en.aggregation, en.sum, en.format, en.conditional, en.rename, en.addRuleTotal, en.bins, en.csv, en.print, en.startOver, en.reset, en.fullScreen], ["Table settings", "Row subtotals", "Collapse all", "Swap rows and columns", "Chart settings", "Value labels", "Reference lines", "Average", "Chart image (.png)", "Summarize by", "Sum", "Number format", "Highlight", "Name", "Filter by total", "Number ranges", "Table as CSV for Excel (.csv)", "Print or save as PDF…", "Start over", "Reset", "Full screen"]);
     const de = helpNames(MENU.de, "Datum", "Summe von Menge");
     assert.deepEqual([de.filter, de.topItems, de.optionsFor, de.addToFilters, de.sortLargest, de.undoKeys], ["Filter", "Oberste Einträge", "Optionen für Datum", "Zum Bereich Filter hinzufügen", "Größte Summe von Menge zuerst", "Strg+Z"]);
     assert.equal(helpText(HELP_TOPICS.find((t) => t.id === "percent").steps[2].en, en), "Choose “Show as”, then “% of grand total”.");
@@ -252,11 +252,15 @@ test("every question's Show me: steps of one control each, cards that say a step
 
 test("a question the report does not offer is not listed; a step only where the report is so now", () => {
     const share = HELP_TOPICS.find((t) => t.id === "share");
-    const none = { ...FEATURES, drillDown: false, save: false, link: false, import: false, fullScreen: false };
+    const none = { ...FEATURES, drillDown: false, save: false, link: false, unchangedCsv: false, import: false, fullScreen: false };
     assert.deepEqual(HELP_TOPICS.filter((t) => !offered(t, none)).map((t) => t.id), ["drill-down", "share", "load-data", "full-screen"]);
     assert.equal(offered(share, { ...none, link: true }), true);
     assert.deepEqual(offeredSteps(share, { ...none, link: true }).map((s) => s.needs), ["link"]);
     assert.deepEqual(offeredSteps(share, FEATURES).map((s) => s.needs), ["save", "link"]);
+    // the unchanged CSV is named only where the host leaves it on
+    const csv = HELP_TOPICS.find((t) => t.id === "export-csv");
+    assert.equal(offeredSteps(csv, FEATURES).length, 2);
+    assert.equal(offeredSteps(csv, none).length, 1);
     // Views in More (a phone): the answer says so first (H2 of the review)
     assert.deepEqual(offeredSteps(share, { ...FEATURES, viewsInMore: true }).map((s) => s.needs), ["viewsInMore", ["save", "viewsInMore"], "link"]);
     // Start over in More: one step says where, the toolbar's step does not show (UX review of round 3)

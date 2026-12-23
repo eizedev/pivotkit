@@ -145,6 +145,7 @@ export const de = {
     tooManyCells: "Diese Anordnung ergibt mit ihren Teilergebnissen mehr als {max} Zellen. Ein Feld aus dem Bereich Zeilen oder Spalten entfernen oder filtern.",
     tooManyRows: "Die Daten haben {value} Zeilen, mehr als die Grenze von {max}.",
     tooMuchWork: "Diese Anordnung braucht {value} Zellberechnungen, mehr als die Grenze von {max}. Ein Feld aus dem Bereich Zeilen oder Spalten entfernen oder einen Wert wie Median oder Anzahl eindeutiger Werte.",
+    tooMuchListText: "Die Listen verschiedener Werte haben in dieser Anordnung mehr als {max} Zeichen. Eine Liste oder ein Feld aus dem Bereich Zeilen oder Spalten entfernen oder filtern.",
     zoneFull: "{zone} nimmt höchstens {max} Felder auf. Zuerst eines entfernen.",
     viewTrimmed: "„{name}“ hat mehr als {max} Felder im Bereich {zone}; der Bericht zeigt die ersten {max}.",
     unusedParts: { one: "{count} Teil dieser Ansicht konnte nicht verwendet werden", other: "{count} Teile dieser Ansicht konnten nicht verwendet werden" },

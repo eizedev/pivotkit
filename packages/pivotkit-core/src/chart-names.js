@@ -6,6 +6,7 @@
  * no key that holds in every language. toSeries() gives both.
  */
 
+import { textKey } from "./text-key.js";
 import { SLICE_CHART_TYPES } from "./view.js";
 
 /**
@@ -28,8 +29,8 @@ const entriesOf = (chart, s) => (chart.type === "treemap" || SLICE_CHART_TYPES.i
  * @returns {(stored: string) => string}
  */
 function shownNames(chart, s, fold = (n) => n) {
-    const shown = new Map(entriesOf(chart, s).map((e) => [fold(e.stored), e.name]));
-    return (stored) => shown.get(fold(stored)) ?? stored;
+    const shown = new Map(entriesOf(chart, s).map((e) => [textKey(fold(e.stored)), e.name]));
+    return (stored) => shown.get(textKey(fold(stored))) ?? stored;
 }
 
 /** Colours find their names without regard to case (chart-colors.js). */

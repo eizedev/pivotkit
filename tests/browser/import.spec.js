@@ -8,7 +8,8 @@
 // Files are real: CSV and JSON text, workbooks built by pivotkit-xlsx's test generator. A drop is a
 // real DataTransfer holding a File, dispatched as dragenter, dragover and drop.
 import { test as plain } from "@playwright/test";
-import { chips, drag, expect, tableRows, test, toolbar, watchConsole } from "./fixtures.js";
+import { encodeViewLink } from "pivotkit-core/link";
+import { chips, drag, expect, tableRows, test, toolbar, twoFrames, watchConsole } from "./fixtures.js";
 import { makeXlsx } from "../../packages/pivotkit-xlsx/test/make-xlsx.js";
 import { dataMenu, dropFiles, fieldNames, fileOf, nextFileChooser, pasteKey, pickThroughMenu } from "./import-helpers.js";
 import { de as importDe, en as importEn } from "../../packages/pivotkit-react/src/import-labels.js";
@@ -287,6 +288,18 @@ test("saved views stay with their file: Back to original data, the same file aga
     await expect(page.getByTestId("saved-view-Tickets by team")).toHaveCount(0);
 });
 
+test("a workbook with formulas saved without their results: the preview counts them and says what to do", async ({ page }) => {
+    await page.goto("?data=sales&import");
+    await expect(page.getByTestId("pivot-table")).toBeVisible();
+    // as PowerShell's Export-Excel writes them without -Calculate
+    const bytes = makeXlsx({ sheets: [{ name: "Sheet1", rows: [["Item", "Units", "Total"], ["A1", 1, { formula: "B2*2" }], ["A2", 2, { formula: "B3*2" }]] }] });
+    await dropFiles(page, page.getByTestId("pivot-table"), [fileOf("export.xlsx", XLSX, bytes)]);
+    const dialog = page.getByRole("dialog", { name: "Load export.xlsx" });
+    expect((await preview(dialog)).rows).toEqual([["A1", "1", ""], ["A2", "2", ""]]);
+    await expect(dialog.getByTestId("import-notes").locator("li[data-code='FORMULAS_WITHOUT_VALUE']")).toHaveText("Formulas without a saved result are empty: 2. Open the file in Excel, save it, then import it again.");
+    await expect(dialog.getByTestId("import-apply")).toBeEnabled();
+});
+
 test("an Excel workbook through pivotkit-xlsx: the sheet to read, its first rows and the notes in German", async ({ page }) => {
     await page.goto("?data=sales&lang=de&import");
     await expect(page.getByTestId("pivot-table")).toBeVisible();
@@ -555,13 +568,13 @@ test("importLimits (issue #169): the host's 2,000 rows stay while a file over th
     const csvOf = (n) => `Team,Hours\n${Array.from({ length: n }, (_, i) => `T${i % 7},${i}`).join("\n")}\n`;
     // a file of 1,001 rows, dropped: refused, the limit named, the host's data stays
     await dropFiles(page, page.getByTestId("pivot-table"), [{ name: "big.csv", type: CSV, text: csvOf(1001) }]);
-    await expect(page.locator(".pk-toast.pk-error")).toHaveText("big.csv could not be loaded: it has more than 1,000 rows (limits.rows): load a smaller extract of it, or a host can raise this limit");
+    await expect(page.locator(".pk-toast.pk-error")).toHaveText("big.csv could not be loaded: it has more than 1,000 rows (limits.rows): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect(page.getByTestId("import-dialog")).toHaveCount(0);
     await expect.poll(() => fieldNames(page)).toEqual(hostFields);
     await page.locator(".pk-toast-x").first().click();
     // five columns: over the host's limits.columns, which importLimits leaves to it
     await pickThroughMenu(page, page, { name: "tickets.csv", type: CSV, text: TICKETS });
-    await expect(page.locator(".pk-toast.pk-error")).toHaveText("tickets.csv could not be loaded: it has more than 4 columns (limits.columns): load a smaller extract of it, or a host can raise this limit");
+    await expect(page.locator(".pk-toast.pk-error")).toHaveText("tickets.csv could not be loaded: it has more than 4 columns (limits.columns): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect.poll(() => fieldNames(page)).toEqual(hostFields);
     await page.locator(".pk-toast-x").first().click();
     // 1,000 rows fit: the preview, Load data, the file's data shown
@@ -590,7 +603,7 @@ strict("the element's importLimits property: the page's 1,000 rows show, a file 
     const worker = page.waitForEvent("worker", { timeout: 10_000 });
     await dropFiles(page, report.getByTestId("pivot-table"), [{ name: "tickets.csv", type: CSV, text: TICKETS }]);
     expect((await worker).url()).toMatch(/\/import-worker\.js$/);
-    await expect(report.locator(".pk-toast.pk-error")).toHaveText("tickets.csv could not be loaded: it has more than 3 rows (limits.rows): load a smaller extract of it, or a host can raise this limit");
+    await expect(report.locator(".pk-toast.pk-error")).toHaveText("tickets.csv could not be loaded: it has more than 3 rows (limits.rows): load a smaller extract of it, or ask the people who run this application to raise it");
     await expect(report.getByTestId("import-dialog")).toHaveCount(0);
     await expect.poll(() => fieldNames(report)).toEqual(before);
     expect(await page.evaluate(() => window.__loads)).toEqual([]);
@@ -762,6 +775,97 @@ async function ticketsWithTeam(page, scope = page) {
     await drag(page, scope.locator('.pk-field[data-field="Team"]'), scope.locator('[data-zone="rows"]'));
     await expect.poll(() => chips(scope, "rows")).toEqual(["Team"]);
     return tableRows(scope);
+}
+
+// persistView: a view of a loaded file's data holds values of the file, so the tab keeps none of them.
+// The file has the host's columns, so its view would also fit the host's data.
+const PEOPLE = "Region,Country,Product,Revenue\nWard Nine,Jane Example,Bed,5\nWard Nine,John Example,Ward Bed,7\nWard Ten,Jane Example,Bed,3\n";
+const PEOPLE_VIEW = {
+    rows: ["Region", "Country"],
+    cols: ["Product"],
+    values: [{ field: "Revenue", agg: "sum" }],
+    filters: [{ field: "Country", type: "in", items: ["Jane Example", "John Example"] }],
+    sort: [{ field: "Region", by: "custom", order: "asc", items: ["Ward Ten", "Ward Nine"] }],
+    collapsed: { rows: [["Ward Nine"]], cols: [] },
+    chart: { hidden: ["Ward Bed"] }
+};
+const TAB_VIEW = "pivotkit:view:host-import";
+
+/** Opens the host page on a view the tab keeps (Region in Rows) and loads PEOPLE; gives that kept view. */
+async function peopleOverKeptView(page, query) {
+    // everything written to the tab's store, as it is written: a value may stand there for a moment only
+    await page.addInitScript(() => {
+        const set = Storage.prototype.setItem;
+        window.__kept = [];
+        Storage.prototype.setItem = function (key, value) {
+            if (this === sessionStorage) window.__kept.push(value);
+            return set.call(this, key, value);
+        };
+    });
+    await page.goto(`pages/host.html?import&persist&remount&zonesopen${query}`);
+    await page.getByRole("button", { name: "Remove Country" }).click();
+    await expect.poll(() => tabView(page).then((v) => v?.rows)).toEqual(["Region"]);
+    const kept = await tabView(page);
+    await dropFiles(page, page.getByTestId("pivot-table"), [{ name: "people.csv", type: CSV, text: PEOPLE }]);
+    await page.getByTestId("import-apply").click();
+    await expect(page.getByTestId("source-line")).toContainText("people.csv");
+    return kept;
+}
+const tabView = (page) => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? "null"), TAB_VIEW);
+/** The view shown holds the file's values in each of the four places. */
+async function expectPeopleView(page) {
+    await expect.poll(() => page.evaluate(() => window.__lastView)).toMatchObject({ filters: [{ items: ["Jane Example", "John Example"] }], sort: [{ items: ["Ward Ten", "Ward Nine"] }], collapsed: { rows: [["Ward Nine"]] }, chart: { hidden: ["Ward Bed"] } });
+}
+const expectNoneKept = async (page) => expect(await page.evaluate(() => window.__kept.filter((text) => /Ward|Example/.test(text)))).toEqual([]);
+
+test("persistView with a loaded file: a link opened on it is not kept, and a reload shows the host's data with the view from before the file", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the same code in every browser");
+    const kept = await peopleOverKeptView(page, "&share");
+    await page.evaluate((text) => (location.hash = `pivot-host-import=${text}`), encodeViewLink(PEOPLE_VIEW));
+    await expectPeopleView(page);
+    await twoFrames(page);
+    await expectNoneKept(page);
+    expect(await tabView(page)).toEqual(kept);
+    // without the link in the address, which would win over the tab's view
+    await page.evaluate(() => history.replaceState(null, "", location.pathname + location.search));
+    await page.reload();
+    await expect.poll(() => chips(page, "rows")).toEqual(["Region"]);
+    await expect(page.getByTestId("source-line")).toHaveCount(0);
+    await expectNoneKept(page);
+    expect(await tabView(page)).toEqual(kept);
+});
+
+for (const [host, query] of [["", ""], [", a host that passes the view back a moment later", "&asyncecho=300"]]) {
+    test(`persistView with a loaded file${host}: nothing is kept over a new mount and the way back, then the host's view is again`, async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "the same code in every browser");
+        const kept = await peopleOverKeptView(page, query);
+        await toolbar(page, "views");
+        await page.getByTestId("load-view").click();
+        await page.getByTestId("load-view-text").fill(JSON.stringify(PEOPLE_VIEW));
+        await page.getByTestId("load-view-apply").click();
+        await expectPeopleView(page);
+        await expect.poll(() => chips(page, "cols")).toEqual(["Product"]);
+        await mountAgain(page, "host-remount");
+        await expect.poll(() => chips(page, "cols")).toEqual(["Product"]);
+        await expect(page.getByTestId("source-line")).toContainText("people.csv");
+        // back while the file's view is shown: a slow host passes it for a moment with its own data
+        await dataMenu(page);
+        await page.getByTestId("back-to-original").click();
+        await expect(page.getByTestId("source-line")).toHaveCount(0);
+        await expect.poll(() => chips(page, "cols")).toEqual(kept.cols);
+        await expectNoneKept(page);
+        expect(await tabView(page)).toEqual(kept);
+        // Undo shows the file again, Redo the host's data
+        await page.getByTestId("undo").click();
+        await expect.poll(() => chips(page, "cols")).toEqual(["Product"]);
+        await page.getByTestId("redo").click();
+        await expect.poll(() => chips(page, "cols")).toEqual(kept.cols);
+        await expectNoneKept(page);
+        // the view of the host's data is kept as before
+        await page.getByRole("button", { name: "Remove Region" }).click();
+        await expect.poll(() => tabView(page).then((v) => v.rows)).toEqual([]);
+        await expectNoneKept(page);
+    });
 }
 
 // PowerShell Universal mounts the report twice within about 30 ms on Sync-UDElement (#135); "Mount

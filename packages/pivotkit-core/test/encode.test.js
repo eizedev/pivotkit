@@ -154,3 +154,12 @@ test("a case collision has a code: one column, a value of a row left out, a colu
     assert.deepEqual([...columnar.column("a").values], [1]);
     assert.deepEqual(columnar.issues.map((i) => [i.code, i.params]), [["columnCaseLeftOut", { column: "A", spelling: "a" }]]);
 });
+
+test("thousands of long texts of one length are told apart without comparing each with all others", () => {
+    const texts = Array.from({ length: 2_500 }, (_, i) => "a".repeat(20_000) + String(i).padStart(6, "0"));
+    const cpu = cpuClock();
+    const { columns } = encode({ columns: ["Text"], data: [[...texts, texts[7], "a".repeat(16_383), "a".repeat(32_766), "a"]] });
+    assert.ok(cpu() < 1_000, `${Math.round(cpu())} ms of CPU`);
+    assert.equal(columns[0].dict.length, 2_503);
+    assert.deepEqual([...columns[0].codes.slice(-5)], [2_499, 7, 2_500, 2_501, 2_502]);
+});

@@ -17,7 +17,7 @@ import { drillOf } from "./drill-table.js";
 import { Icon } from "./icons.jsx";
 import { fill, plural } from "./labels.js";
 import { LayerContext, MenuButton } from "./popover.jsx";
-import { ExportOption } from "./toolbar-panels.jsx";
+import { CsvOptions, ExportOption } from "./toolbar-panels.jsx";
 import { Section } from "./section.jsx";
 import { prepareExporters } from "./export-run.js";
 
@@ -26,7 +26,7 @@ import { prepareExporters } from "./export-run.js";
 /**
  * @param {{ drill: import("./drill-table.js").DrillSource | null, onClose: () => void, labels: import("./labels.js").UiLabels, locale: string,
  *   exportContext?: { encoded: import("pivotkit-core").Encoded, onExport?: (file: import("./export-run.js").ExportFile) => unknown,
- *     announce: (text: string, extra?: { tone?: "error" }) => void, root: React.RefObject<HTMLElement | null>, exportData?: unknown, drillDownExport?: boolean } }} props
+ *     announce: (text: string, extra?: { tone?: "error" }) => void, root: React.RefObject<HTMLElement | null>, exportData?: unknown, drillDownExport?: boolean, unchangedCsv?: boolean, limits?: Partial<import("pivotkit-core").Limits> } }} props
  *   `exportContext`: the panel's exports: offered with the host's exportData, or with drillDownExport
  *   while exportData is off (#263); exportData's `{ columns }` keeps them to those (#259)
  */
@@ -58,10 +58,10 @@ export function DrillPanel({ drill: source, onClose, labels, locale, exportConte
     }
     const n = drill.count.toLocaleString(locale);
     const partial = drill.rows.length < drill.count;
-    const run = (kind, close) => () => {
+    const run = (close) => (kind) => () => {
         close();
         if (exportContext) {
-            void exportDrill(kind, { drill, labels, ...exportContext, columns, root: exportContext.root.current });
+            void exportDrill(kind, { ...exportContext, drill, labels, columns, root: exportContext.root.current });
         }
     };
     return (
@@ -104,12 +104,12 @@ export function DrillPanel({ drill: source, onClose, labels, locale, exportConte
                                         ) : null}
                                         {/* the same sections as the toolbar's Export menu, folded or open with them */}
                                         <Section title={labels.exportDownload}>
-                                            <ExportOption icon="file" text={labels.drillCsv} onSelect={run("drill-csv", close)} testId="drill-csv" />
-                                            <ExportOption icon="file" text={labels.drillXlsx} onSelect={run("drill-xlsx", close)} testId="drill-xlsx" />
+                                            <CsvOptions labels={labels} name="drillCsv" kind="drill-csv" run={run(close)} unchangedCsv={exportContext.unchangedCsv} testId="drill-csv" />
+                                            <ExportOption icon="file" text={labels.drillXlsx} onSelect={run(close)("drill-xlsx")} testId="drill-xlsx" />
                                         </Section>
                                         <Section title={labels.exportCopy}>
-                                            <ExportOption icon="copy" text={labels.drillCopy} info="drillCopy" onSelect={run("drill-copy", close)} testId="drill-copy" />
-                                            <ExportOption icon="copy" text={labels.drillJson} info="drillJson" onSelect={run("drill-json", close)} testId="drill-json" />
+                                            <ExportOption icon="copy" text={labels.drillCopy} info="drillCopy" onSelect={run(close)("drill-copy")} testId="drill-copy" />
+                                            <ExportOption icon="copy" text={labels.drillJson} info="drillJson" onSelect={run(close)("drill-json")} testId="drill-json" />
                                         </Section>
                                     </>
                                 )}

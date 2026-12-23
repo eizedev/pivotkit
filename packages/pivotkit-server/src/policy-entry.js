@@ -5,4 +5,5 @@
  *   import { resolvePolicy, levelOf } from "pivotkit-server/policy";
  */
 
-export { AUTO_VALUES, autoLevel, deniedWord, exposeFindings, exposeSource, levelInfo, levelOf, listsAll, POLICY_DEFAULTS, POLICY_LEVELS, resolvePolicy, stricter, touchesClosed, withStats } from "./policy.js";
+export { AUTO_VALUES, autoLevel, deniedWord, exposeFindings, exposeSource, exposesItems, levelInfo, levelOf, listsAll, POLICY_DEFAULTS, POLICY_LEVELS, resolvePolicy, stricter, touchesClosed, withStats } from "./policy.js";
+export { withoutResultSize } from "./result-limits.js";

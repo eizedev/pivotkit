@@ -338,7 +338,7 @@ export function toEChartsOption(result, options) {
     };
     // stacked to 100 %: each part as its share of the stack, the axis from 0 to 100 % (chart.stackPercent)
     const percent = stacksToPercent(chart);
-    const shares = percent ? percentShares(s.series, new Set(chart.hidden)) : null;
+    const shares = percent ? percentShares(s.series, chart.hidden) : null;
     if (shares) {
         const whole = formatterFor("percent100:0", locale);
         Object.assign(valueAxis, { max: 100, min: shares.negative ? -100 : 0, axisLabel: { ...valueAxis.axisLabel, formatter: (v) => whole(v) } });

@@ -64,6 +64,7 @@ export const LOOKS_LIKE = Object.freeze({
  * @typedef {object} SourceStats
  * @property {number} rows
  * @property {Record<string, FieldStats>} fields  by the policy's key of the field's name (fieldKey)
+ * @property {Record<string, string>} [repeats]  the columns an HTTP source renamed so that the name no longer says which one it repeats, and that one's name, both as fieldKey (sources/http.js)
  */
 
 /**

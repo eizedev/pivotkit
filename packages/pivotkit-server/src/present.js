@@ -13,8 +13,9 @@
 
 import { OPERATIONS, OperationError, findingText } from "pivotkit-report/operations";
 import { brandingOfContext } from "./branding.js";
+import { noteAutoValues } from "./data-notes.js";
 import { checkDepth } from "./input-depth.js";
-import { exposeFindings, exposeSource, levelInfo, levelOf, mayList, touchesClosed, withStats } from "./policy.js";
+import { exposeFindings, exposeSource, levelOf, mayList, touchesClosed, withStats } from "./policy.js";
 import { outputDir } from "./output.js";
 import { deliver, resourceLinkOf } from "./delivery.js";
 import { listHint } from "./scopes.js";
@@ -233,66 +234,22 @@ export function presentedInput(name, how = {}) {
     return { ...input, properties };
 }
 
-/** The limits whose numbers count a result's groups or cells (what a filter keeps), not a file's or a view's size. */
-const RESULT_LIMITS = new Set(["groups", "pivotCells", "cells", "work"]);
-
 /**
  * Runs an operation over a resolved source, in a worker or (a code source) in this thread, with a
- * view's name replaced by the view (withNamedView; how.surface words its errors). A limit
- * the data reached (groups, cells) says by its numbers how large a result is: unless every field of
- * the source is shown, the error keeps the limit's name and drops the numbers.
+ * view's name replaced by the view (withNamedView; how.surface words its errors).
  */
 async function compute(context, name, input, resolved, caller, how = {}) {
-    try {
-        // a view's name (a named view, views.js) becomes the view before the operation runs
-        const given = await withNamedView(context, name, input, resolved, how);
-        const ran = await runResolved(context, name, given.input, resolved, caller, { signal: how.signal });
-        // the policy decides "values" by the statistics of the data this run read: bound to it here
-        const policy = withStats(resolved.policy, ran.stats);
-        // a link or draft of a named view: only where the caller may see the values it holds
-        checkCarriedView(name, given.named, policy);
-        noteAutoValues(context, resolved.spec, policy);
-        // the row count and dataAsOf list_sources gives (registry.js noteRead)
-        context.registry.noteRead(resolved.spec, ran);
-        return { ...ran, policy };
-    } catch (e) {
-        const allShown = resolved.policy.default === "show" && [...resolved.policy.fields.values()].every((l) => l === "show");
-        const limit = e instanceof OperationError && e.code === "LIMIT_EXCEEDED" ? /\(limits\.(\w+)\)/.exec(e.message)?.[1] : undefined;
-        if (limit && RESULT_LIMITS.has(limit) && !allShown) {
-            throw new OperationError("LIMIT_EXCEEDED", `the report is over a limit of the server (limits.${limit}): filter more or make the view smaller`);
-        }
-        throw e;
-    }
-}
-
-/** The fields the automatic rule gives "values" under a policy with statistics, sorted. */
-export const autoValuesFields = (policy) => (policy.auto && policy.stats ? Object.keys(policy.stats.fields).filter((key) => levelInfo(policy, key).auto).sort() : []);
-
-/** The automatic "values" fields last seen per source, per context: a change after a reload is logged. */
-const autoSeen = new WeakMap();
-
-/**
- * Keeps a source's automatic "values" fields and logs a warning when a read of the data changes them
- * (a new file, a new version of a code source); the first time they are known it only keeps them
- * (the start log counts them). Counts only: no field name, no value (check-config names the fields).
- * @param {any} context
- * @param {{ id: string, kind: string }} spec
- * @param {import("./policy.js").Policy} policy  with statistics
- */
-export function noteAutoValues(context, spec, policy) {
-    if (spec.kind !== "source" || !policy.auto || !policy.stats) {
-        return;
-    }
-    if (!autoSeen.has(context)) {
-        autoSeen.set(context, new Map());
-    }
-    const seen = autoSeen.get(context);
-    const now = autoValuesFields(policy);
-    const before = seen.get(spec.id);
-    seen.set(spec.id, now);
-    if (before !== undefined && before.join("\n") !== now.join("\n")) {
-        context.log.warn(`the source ${spec.id}: the data changed which fields the automatic rule puts at values (check-config names them)`, { source: spec.id, added: now.filter((f) => !before.includes(f)).length, removed: before.filter((f) => !now.includes(f)).length });
-    }
+    // a view's name (a named view, views.js) becomes the view before the operation runs
+    const given = await withNamedView(context, name, input, resolved, how);
+    const ran = await runResolved(context, name, given.input, resolved, caller, { signal: how.signal });
+    // the policy decides "values" by the statistics of the data this run read: bound to it here
+    const policy = withStats(resolved.policy, ran.stats);
+    // a link or draft of a named view: only where the caller may see the values it holds
+    checkCarriedView(name, given.named, policy);
+    noteAutoValues(context, resolved.spec, policy);
+    // the row count and dataAsOf list_sources gives (registry.js noteRead)
+    context.registry.noteRead(resolved.spec, ran);
+    return { ...ran, policy };
 }
 
 /** A source for a caller, with the values it passed for the source's parameters (and, for "inline:", the data it sent). */

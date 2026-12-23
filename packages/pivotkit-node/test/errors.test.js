@@ -70,20 +70,30 @@ test("allowedDirs gives real paths, and refuses a missing directory or a file by
     await assert.rejects(allowedDirs(["notes.txt"], dir), (e) => e.kind === "usage" && e.code === "ALLOW_DIR_NOT_DIRECTORY" && e.message === "--allow-dir notes.txt: not a directory");
 });
 
-test("readSafe refuses a file that another took the place of between the open and the check", async () => {
+test("readSafe refuses a file that another took the place of between the open and the check: another inode, device or real path", async () => {
     const dir = tempDir();
     writeFileSync(join(dir, "sales.csv"), "Region\nNorth\n");
     const options = { cwd: dir, allow: [], maxBytes: 1000 };
     assert.equal(new TextDecoder().decode(await readSafe("sales.csv", options)), "Region\nNorth\n");
-    // the path's stat after the open names another inode, as when the file was replaced in between
-    const stat = fs.stat;
-    fs.stat = async (...args) => ({ ...(await stat(...args)), ino: -1 });
-    syncBuiltinESMExports();
-    try {
-        await assert.rejects(readSafe("sales.csv", options), (e) => e.kind === "io" && e.code === "CHANGED" && e.message === "sales.csv: changed while it was opened");
-    } finally {
-        fs.stat = stat;
+    const { stat, realpath } = fs;
+    let calls = 0;
+    for (const swapped of [
+        // the path's stat after the open names another inode or device, as when the file was replaced in between
+        { stat: async (...args) => ({ ...(await stat(...args)), ino: -1 }) },
+        { stat: async (...args) => ({ ...(await stat(...args)), dev: -1 }) },
+        // the path leads elsewhere after the open, or nowhere, as when a directory on the way became a link
+        { realpath: async (...args) => (++calls === 1 ? realpath(...args) : join(dir, "elsewhere.csv")) },
+        { realpath: async (...args) => (++calls === 1 ? realpath(...args) : Promise.reject(new Error("gone"))) }
+    ]) {
+        calls = 0;
+        Object.assign(fs, swapped);
         syncBuiltinESMExports();
+        try {
+            await assert.rejects(readSafe("sales.csv", options), (e) => e.kind === "io" && e.code === "CHANGED" && e.message === "sales.csv: changed while it was opened", Object.values(swapped)[0].toString());
+        } finally {
+            Object.assign(fs, { stat, realpath });
+            syncBuiltinESMExports();
+        }
     }
     assert.equal((await readSafe("sales.csv", options)).length, 13);
 });

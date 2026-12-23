@@ -225,12 +225,12 @@ export function outputErrorOf(e) {
  * them): when only drafts are left, it refuses. Drafts that still wait may take at most half of
  * output.maxFiles (draftCap) and of output.maxMb (draftBytesCap), so callers who may draft cannot
  * fill the directory and stop every render (checkDraftRoom). A
- * directory that holds the operator's own files (output.cleanUp false) is never cleaned: a full one
- * refuses.
+ * directory that holds the operator's own files, or may (output.cleanUp false), is never cleaned: a full
+ * one refuses.
  * @returns {Promise<number>}  the files deleted
  */
 export async function makeRoom(context, dir, bytes, draft) {
-    const { maxFiles, maxMb, cleanUp } = context.output;
+    const { maxFiles, maxMb, cleanUp, unknownFiles } = context.output;
     const maxBytes = maxMb * 1_048_576;
     if (bytes > maxBytes) {
         throw new OperationError("NO_OUTPUT", `the report is larger than the output directory may hold (output.maxMb: ${maxMb})`);
@@ -247,8 +247,10 @@ export async function makeRoom(context, dir, bytes, draft) {
         const oldest = cleanUp ? reports.shift() : undefined;
         if (!oldest) {
             const over = count + 1 > maxFiles ? `holds ${count} files, the most it may (output.maxFiles: ${maxFiles})` : `is full (output.maxMb: ${maxMb})`;
-            const why = !cleanUp ? " and holds the operator's own files, so the server deletes none there" : " and what is left are schedule drafts, awaiting approval or not, which are not deleted to make room";
-            throw new OperationError("NO_OUTPUT", `the output directory ${over}${why}; the operator must clean it up`);
+            const why = unknownFiles
+                ? " and may hold the operator's own files, since not all of them could be looked up at the start, so the server deletes none there; the operator must clean it up, or restart the server once they can be"
+                : `${!cleanUp ? " and holds the operator's own files, so the server deletes none there" : " and what is left are schedule drafts, awaiting approval or not, which are not deleted to make room"}; the operator must clean it up`;
+            throw new OperationError("NO_OUTPUT", `the output directory ${over}${why}`);
         }
         await unlink(oldest.path).catch((e) => (e?.code === "ENOENT" ? undefined : Promise.reject(outputErrorOf(e))));
         count--;

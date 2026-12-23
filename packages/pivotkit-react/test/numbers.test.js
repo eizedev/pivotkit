@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { numberText, parseNumber } from "../src/numbers.js";
+import { readsHostileTexts } from "../../../tests/hostile-texts.js";
 
 test("numbers typed in English: grouping commas, a decimal point, signs", () => {
     const en = (t) => parseNumber(t, "en-US");
@@ -80,4 +81,8 @@ test("the marks of at most 32 locales are kept: the first of 41 locales is read 
     } finally {
         Intl.NumberFormat = Original;
     }
+});
+
+test("a long text typed as a number is answered at once", async () => {
+    for (const locale of ["en-US", "de-DE", "fr-FR"]) await readsHostileTexts(`a number in ${locale}`, (text) => () => parseNumber(text, locale));
 });

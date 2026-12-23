@@ -14,44 +14,56 @@
 import { PivotkitError } from "./errors.js";
 import { resolveLimits } from "./limits.js";
 import { isDateMs, parseIso } from "./time.js";
+import { createUniqueNames } from "./unique-names.js";
 import { CONTROLS, HIDDEN } from "./util.js";
 
 /** The separators in the English messages; a front end names them in its own language from `params.separator`. */
-const SEPARATOR_NAMES = Object.freeze({ ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars" });
+const SEPARATOR_NAMES = { ",": "commas", ";": "semicolons", "\t": "tabs", "|": "vertical bars" };
 /** A separator in words; a plugin's note may lack it. */
 const separatorName = (separator) => SEPARATOR_NAMES[separator] ?? (separator ? `"${separator}"` : "another character");
 
 /** The column types a loaded table can have (`encode`'s, without "null"). */
 export const IMPORT_TYPES = Object.freeze(["string", "number", "date", "boolean"]);
 
+/** A number as a person reads it. */
+const shown = (x) => (typeof x === "number" ? x.toLocaleString("en-US") : x);
+
+/**
+ * The English text of each note, by its code.
+ * @type {Record<string, (p: Record<string, any>) => string>}
+ */
+const NOTE_TEXTS = {
+    ENCODING: (p) => `Read as ${p.encoding}.`,
+    SEPARATOR: (p) => `Values separated by ${separatorName(p.separator)}.`,
+    LINES_SKIPPED: (p) => `${shown(p.count)} line(s) above the column names were skipped (a title block).`,
+    COLUMN_RENAMED: (p) => p.from === "" ? `Column ${shown(p.position)} has no name; it is named "${p.to}".` : `Column "${p.from}" is named "${p.to}".`,
+    COLUMNS_RENAMED_MORE: (p) => `${shown(p.count)} more columns were renamed.`,
+    COLUMN_DROPPED: (p) => `Column ${shown(p.position)} has no name and no values and was left out.`,
+    COLUMNS_ADDED: (p) => `${shown(p.rows)} row(s) have more values than there are column names; the extra values are in ${shown(p.count)} column(s) named "Column …".`,
+    ROWS_EMPTY: (p) => `${shown(p.count)} empty row(s) were left out.`,
+    TEXT_CUT: (p) => `${shown(p.count)} value(s) longer than ${shown(p.max)} characters were cut.`,
+    CHARACTERS_REMOVED: (p) => `Control or text direction characters were removed from ${shown(p.count)} value(s).`,
+    DATE_ORDER: (p) => `Dates in "${p.column}" were read as ${p.order === "mdy" ? "month/day/year" : "day/month/year"}; the values fit both.`,
+    DECIMAL_MARK: (p) => `Numbers in "${p.column}" were read with "${p.decimal}" as the decimal mark; some, such as "${p.example}", also fit the other mark.`,
+    VALUES_NOT_CONVERTED: (p) => `${shown(p.count)} value(s) in "${p.column}" are no ${p.type} and are empty.`,
+    NUMBERS_TOO_LARGE: (p) => `Numbers in "${p.column}" too large to hold are empty: ${shown(p.count)}.`,
+    NUMBERS_ROUNDED: (p) => `Long whole numbers in "${p.column}" may have lost digits: ${shown(p.count)}. IDs belong in text.`,
+    JSON_PROPERTY: (p) => `The rows were read from "${p.property}".`,
+    JSON_FLATTENED: (p) => `Nested values became columns named with a dot ("${p.example}").`,
+    JSON_KEYS_MERGED: (p) => `A key with a dot and a nested key both give the column "${p.column}"; where a row has both, the later value is kept.`,
+    SHEET: (p) => Number(p.count) > 1 ? `Read sheet "${p.sheet}" of ${shown(p.count)} sheets.` : `Read sheet "${p.sheet}".`,
+    USED_RANGE: (p) => `The sheet's used range reaches row ${shown(p.usedRow)}; values end at row ${shown(p.lastRow)}, the empty rows below were skipped.`,
+    ERROR_CELLS: (p) => `${shown(p.count)} cell(s) hold an Excel error (such as #N/A) or an impossible date and are empty.`,
+    CELLS_LEFT_OUT: (p) => `${shown(p.count)} cell(s) lack content written for some versions of Excel only.`,
+    FORMULAS_WITHOUT_VALUE: (p) => `Formulas without a saved result are empty: ${shown(p.count)}. Open the file in Excel, save it, then import it again.`
+};
+
 /**
  * The notes a reader gives, by code: what was read how, and what was changed. `params` holds the
  * names and numbers a text needs; `message` is the English text (`noteMessage`). A UI shows its own
  * text per code.
  */
-export const IMPORT_NOTE_CODES = Object.freeze([
-    "ENCODING",
-    "SEPARATOR",
-    "LINES_SKIPPED",
-    "COLUMN_RENAMED",
-    "COLUMNS_RENAMED_MORE",
-    "COLUMN_DROPPED",
-    "COLUMNS_ADDED",
-    "ROWS_EMPTY",
-    "TEXT_CUT",
-    "CHARACTERS_REMOVED",
-    "DATE_ORDER",
-    "DECIMAL_MARK",
-    "VALUES_NOT_CONVERTED",
-    "NUMBERS_TOO_LARGE",
-    "NUMBERS_ROUNDED",
-    "JSON_PROPERTY",
-    "JSON_FLATTENED",
-    "JSON_KEYS_MERGED",
-    "SHEET",
-    "USED_RANGE",
-    "ERROR_CELLS"
-]);
+export const IMPORT_NOTE_CODES = Object.freeze(Object.keys(NOTE_TEXTS));
 
 /**
  * @typedef {"string" | "number" | "date" | "boolean"} ImportType
@@ -105,15 +117,31 @@ const REMOVED = new RegExp(`${CONTROLS.source}|${HIDDEN.source}`, "gu");
 const REMOVED_ANY = new RegExp(REMOVED.source, "u");
 const BREAKS = /[\t\r\n\u2028\u2029]+/g;
 
+/** The longest message and the longest name or value from a file in one, in characters. */
+const MESSAGE_LENGTH = 1_024;
+const QUOTED_LENGTH = 256;
+
+/** Text from a file for a message: cleaned, and cut without leaving half of an astral character. */
+const shortText = (text, max) => cleanText(text).slice(0, max).replace(/\p{Surrogate}$/u, "");
+
 /**
- * A PivotkitError for a file that cannot be read, naming it.
+ * A PivotkitError for a file that cannot be read, naming it. The message and the texts in `params` may
+ * quote the file: they are cleaned and cut here, and a text of `params` is cut in the message too.
  * @param {string} reason  machine code: WRONG_TYPE, BINARY, UNCLOSED_QUOTE, INVALID_JSON, NO_TABLE, ...
  * @param {string} file
  * @param {string} message  English text; the file name is put in front
  * @param {Record<string, unknown>} [params]
  */
 export function fileError(reason, file, message, params = {}) {
-    return new PivotkitError("INVALID_FILE", `"${file}": ${message}`, { reason, file, ...params });
+    const details = { reason, file, ...params };
+    let text = `"${file}": ${message}`;
+    for (const [key, value] of Object.entries(details)) {
+        if (typeof value !== "string") continue;
+        details[key] = shortText(value, QUOTED_LENGTH);
+        // a long name must not push what to do out of the message
+        if (value.length > QUOTED_LENGTH) text = text.replaceAll(value, () => details[key]);
+    }
+    return new PivotkitError("INVALID_FILE", shortText(text, MESSAGE_LENGTH), details);
 }
 
 /**
@@ -128,10 +156,9 @@ export function fileError(reason, file, message, params = {}) {
  *   formats"): in the message and in `details.what`, so a UI can tell two counts of one limit apart
  */
 export function limitError(limit, value, max, file, what) {
-    const n = (x) => x.toLocaleString("en-US");
     return new PivotkitError(
         "LIMIT_EXCEEDED",
-        `"${file}" has more than ${n(max)} ${what} (limits.${limit}): load a smaller extract of it, or a host can raise this limit`,
+        `"${file}" has more than ${shown(max)} ${what} (limits.${limit}): load a smaller extract of it, or raise this limit`,
         { limit, value, max, file, what }
     );
 }
@@ -148,9 +175,7 @@ export function checkFileLimit(limit, value, max, file, what) {
 /** The file's name for messages. */
 export function fileName(file, options) {
     const own = file && typeof file === "object" && typeof (/** @type {any} */ (file).name) === "string" ? /** @type {any} */ (file).name : "";
-    const name = cleanText(String(options?.name ?? own ?? "")).slice(0, 256);
-    // A UTF-16 cap must not leave half of an astral character at the end.
-    return (/\p{Surrogate}$/u.test(name) ? name.slice(0, -1) : name) || "file";
+    return shortText(String(options?.name ?? own ?? ""), QUOTED_LENGTH) || "file";
 }
 
 /**
@@ -186,69 +211,18 @@ export function readOptions(options) {
     return { ...o, limits: resolveLimits(o) };
 }
 
-/** Lets the event loop run (a UI paints, an abort arrives) during a long read. */
-export const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 /**
  * The English text of a note.
  * @param {string} code
  * @param {Record<string, string | number>} p
  */
-export function noteMessage(code, p) {
-    const n = (x) => (typeof x === "number" ? x.toLocaleString("en-US") : x);
-    switch (code) {
-        case "ENCODING":
-            return `Read as ${p.encoding}.`;
-        case "SEPARATOR":
-            return `Values separated by ${separatorName(p.separator)}.`;
-        case "LINES_SKIPPED":
-            return `${n(p.count)} line(s) above the column names were skipped (a title block).`;
-        case "COLUMN_RENAMED":
-            return p.from === "" ? `Column ${n(p.position)} has no name; it is named "${p.to}".` : `Column "${p.from}" is named "${p.to}".`;
-        case "COLUMNS_RENAMED_MORE":
-            return `${n(p.count)} more columns were renamed.`;
-        case "COLUMN_DROPPED":
-            return `Column ${n(p.position)} has no name and no values and was left out.`;
-        case "COLUMNS_ADDED":
-            return `${n(p.rows)} row(s) have more values than there are column names; the extra values are in ${n(p.count)} column(s) named "Column …".`;
-        case "ROWS_EMPTY":
-            return `${n(p.count)} empty row(s) were left out.`;
-        case "TEXT_CUT":
-            return `${n(p.count)} value(s) longer than ${n(p.max)} characters were cut.`;
-        case "CHARACTERS_REMOVED":
-            return `Control or text direction characters were removed from ${n(p.count)} value(s).`;
-        case "DATE_ORDER":
-            return `Dates in "${p.column}" were read as ${p.order === "mdy" ? "month/day/year" : "day/month/year"}; the values fit both.`;
-        case "DECIMAL_MARK":
-            return `Numbers in "${p.column}" were read with "${p.decimal}" as the decimal mark; some, such as "${p.example}", also fit the other mark.`;
-        case "VALUES_NOT_CONVERTED":
-            return `${n(p.count)} value(s) in "${p.column}" are no ${p.type} and are empty.`;
-        case "NUMBERS_TOO_LARGE":
-            return `Numbers in "${p.column}" too large to hold are empty: ${n(p.count)}.`;
-        case "NUMBERS_ROUNDED":
-            return `Long whole numbers in "${p.column}" may have lost digits: ${n(p.count)}. IDs belong in text.`;
-        case "JSON_PROPERTY":
-            return `The rows were read from "${p.property}".`;
-        case "JSON_FLATTENED":
-            return `Nested values became columns named with a dot ("${p.example}").`;
-        case "JSON_KEYS_MERGED":
-            return `A key with a dot and a nested key both give the column "${p.column}"; where a row has both, the later value is kept.`;
-        case "SHEET":
-            return Number(p.count) > 1 ? `Read sheet "${p.sheet}" of ${n(p.count)} sheets.` : `Read sheet "${p.sheet}".`;
-        case "USED_RANGE":
-            return `The sheet's used range reaches row ${n(p.usedRow)}; values end at row ${n(p.lastRow)}, the empty rows below were skipped.`;
-        case "ERROR_CELLS":
-            return `${n(p.count)} cell(s) hold an Excel error (such as #N/A) and are empty.`;
-        default:
-            return code;
-    }
-}
+export const noteMessage = (code, p) => (Object.hasOwn(NOTE_TEXTS, code) ? NOTE_TEXTS[code](p) : code);
 
 /** A note with its English text. */
 export function note(code, params = {}) {
     // a param can come from the file (a sheet name, a JSON key, a separator): text, cleaned and short
     const clean = {};
-    for (const [k, v] of Object.entries(params)) clean[k] = typeof v === "string" ? v.replace(REMOVED, "").slice(0, 256) : v;
+    for (const [k, v] of Object.entries(params)) clean[k] = typeof v === "string" ? v.replace(REMOVED, "").slice(0, QUOTED_LENGTH) : v;
     return { code, params: clean, message: noteMessage(code, clean) };
 }
 
@@ -266,7 +240,8 @@ export function cleanText(text) {
 // English: "," only between groups of three digits ("1,234.5"), so "1,5" is never 15
 // a first group of digits never starts with 0: "0,125" and "0.500" are decimals, not 125 and 500
 const EN_NUMBER = /^[+-]?(?:(?:[1-9]\d{0,2}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-const DE_NUMBER = /^[+-]?(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,\d+)?$/;
+// an exponent only without groups: "1.234e5" is English
+const DE_NUMBER = /^[+-]?(?:(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,\d+)?|\d+(?:,\d+)?[eE][+-]?\d+)$/;
 // only groups of three: "1,234,567" or "1.234.567", a whole number in either notation
 const GROUPED = /^[+-]?[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})*$/;
 // a leading zero before another digit: a postcode or an identifier ("01067", "007"), kept as text
@@ -277,6 +252,8 @@ const DOTTED_DATE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?:
 const SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
 const TRUE_TEXT = new Set(["true", "wahr"]);
 const FALSE_TEXT = new Set(["false", "falsch"]);
+/** The longest of these words, in characters. */
+const MAX_BOOLEAN = 6;
 
 const pad2 = (x) => String(x).padStart(2, "0");
 
@@ -359,6 +336,7 @@ function keepsText(t) {
 }
 
 function textToBoolean(t) {
+    if (t.length > MAX_BOOLEAN) return null;
     const s = t.toLowerCase();
     if (TRUE_TEXT.has(s)) return true;
     if (FALSE_TEXT.has(s)) return false;
@@ -371,6 +349,13 @@ function textToBoolean(t) {
 const MS_PER_DAY = 86_400_000;
 // Excel's day 0 in the 1900 system (serials from 61 on; Excel counts a 29 February 1900 that never was)
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
+const YEAR_10000 = Date.UTC(10000, 0, 1);
+
+/** The nearest whole second; the last moments of the year 9999, a common "never expires", stay in it. */
+function nearestSecond(ms) {
+    const second = Math.round(ms / 1000) * 1000;
+    return second === YEAR_10000 && ms < YEAR_10000 ? second - 1000 : second;
+}
 
 /** ISO wall-clock text of a Date whose UTC fields are the wall clock (as a spreadsheet's dates are read). */
 export function dateToIso(d) {
@@ -379,13 +364,13 @@ export function dateToIso(d) {
         return null;
     }
     // a spreadsheet's serial date is a fraction of a day: 08:49:40 can come back as 08:49:39.999
-    const second = Math.round(ms / 1000) * 1000;
-    if (Math.abs(ms - second) <= 2) ms = second;
-    const iso = new Date(ms).toISOString(); // "2026-11-10T08:30:00.000Z"
+    if (Math.abs(ms - Math.round(ms / 1000) * 1000) <= 2) ms = nearestSecond(ms);
+    // "2026-11-10T08:30:00.000Z"; a year before 0 or after 9999 is longer, so what goes is cut from the end
+    const iso = new Date(ms).toISOString();
     if (ms % MS_PER_DAY === 0) {
-        return iso.slice(0, 10);
+        return iso.slice(0, -"T00:00:00.000Z".length);
     }
-    return ms % 1000 === 0 ? iso.slice(0, 19) : iso.slice(0, 23);
+    return ms % 1000 === 0 ? iso.slice(0, -".000Z".length) : iso.slice(0, -"Z".length);
 }
 
 /**
@@ -412,7 +397,7 @@ const TO = {
         if (v instanceof Date) return dateToIso(v) ?? undefined;
         if (typeof v === "string") return textToDate(v, hints.dateOrder) ?? undefined;
         if (typeof v === "number" && hints.serialDates && v > 0 && v < 2_958_466) {
-            return dateToIso(new Date(Math.round((EXCEL_EPOCH + v * MS_PER_DAY) / 1000) * 1000)) ?? undefined;
+            return dateToIso(new Date(nearestSecond(EXCEL_EPOCH + v * MS_PER_DAY))) ?? undefined;
         }
         return undefined;
     },
@@ -422,6 +407,7 @@ const TO = {
         if (typeof v === "string") {
             const b = textToBoolean(v);
             if (b !== null) return b;
+            if (v.length > MAX_BOOLEAN) return undefined;
             const s = v.toLowerCase();
             if (s === "yes" || s === "1") return true;
             if (s === "no" || s === "0") return false;
@@ -610,12 +596,27 @@ function countNumber(v, column, counts) {
     else if (Number.isInteger(v) && !Number.isSafeInteger(v) && Math.abs(v) < ROUNDED_BELOW) add(counts.rounded);
 }
 
+/** The characters of a text that are cleaned; what follows them is cut. */
+const LONGEST_CLEANED = 1024 * 1024;
+
+/**
+ * A text of a file cleaned before its cells are read, for a format whose cells name texts (a workbook's
+ * shared strings): cleaned once, however many cells have it, and counted for the notes in each.
+ */
+class CleanText {
+    constructor(text, max) {
+        this.removed = 0;
+        this.cut = 0;
+        this.text = cleanString(text, max, this);
+    }
+}
+
 /**
  * A cleaned value as read: text without control and direction characters, line breaks as spaces,
  * trimmed and cut to `max`; a non-finite number (JSON's 1e999), an invalid date and empty text are
- * null; a nested value is its JSON text. `counts` counts the text changed for the notes.
+ * null; a nested value is its JSON text. `counts` counts the text changed, where a note says so.
  */
-function cleanValue(v, max, counts) {
+function cleanValue(v, max, counts = { removed: 0, cut: 0 }) {
     if (v === null || v === undefined) return null;
     switch (typeof v) {
         case "string":
@@ -628,6 +629,11 @@ function cleanValue(v, max, counts) {
             return Number.isSafeInteger(Number(v)) ? Number(v) : String(v);
         case "object":
             if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
+            if (v instanceof CleanText) {
+                counts.removed += v.removed;
+                counts.cut += v.cut;
+                return v.text !== null && v.text.length > max ? cleanString(v.text, max, counts) : v.text;
+            }
             try {
                 const json = JSON.stringify(v) ?? "";
                 // an empty object holds no value: a blank cell, as an empty text is
@@ -641,16 +647,20 @@ function cleanValue(v, max, counts) {
 }
 
 function cleanString(s, max, counts) {
-    let t = s;
+    // far more than is kept: replacing in a text of tens of millions of characters takes gigabytes
+    const most = Math.max(LONGEST_CLEANED, max);
+    let t = s.slice(0, most);
     if (REMOVED_ANY.test(t)) {
         t = t.replace(REMOVED, "");
         counts.removed++;
     }
     t = t.replace(BREAKS, " ").trim();
-    if (t.length > max) {
+    if (t.length > max || s.length > most) {
         t = t.slice(0, max);
         counts.cut++;
     }
+    // a copy where little is left: V8 keeps the whole text behind a part of it
+    if (t.length * 2 < s.length) t = ` ${t}`.slice(1);
     return t === "" ? null : t;
 }
 
@@ -714,6 +724,7 @@ export function createTable(options) {
     const notes = [];
     /** numbers a double changed, by column: too large to hold, and whole numbers that may have lost digits */
     const counts = { removed: 0, cut: 0, empty: 0, extraRows: 0, tooLarge: new Map(), rounded: new Map() };
+    const clean = (v, changed) => cleanValue(v, limits.textLength, changed);
     /** @type {number[]} the rows with more cells than the named header (longRowsOf decides) */
     const wideRows = [];
     /** what longRowsOf needs to tell a separator that ends every line: the rows' least and most width, and whether a cell beyond the named header has a value */
@@ -738,7 +749,7 @@ export function createTable(options) {
         const row = new Array(cells.length);
         for (let i = 0; i < cells.length; i++) {
             countNumber(cells[i], i, counts);
-            const v = cleanValue(cells[i], limits.textLength, counts);
+            const v = clean(cells[i], counts);
             row[i] = v;
             if (v !== null) filled = i + 1;
         }
@@ -769,7 +780,7 @@ export function createTable(options) {
 
     const setHeader = (cells) => {
         header = cells.map((v) => {
-            const c = cleanValue(v, limits.name, { removed: 0, cut: 0 });
+            const c = cleanValue(v, limits.name);
             return c === null ? null : c instanceof Date ? dateToIso(c) : String(c);
         });
         headerWidth = header.length;
@@ -786,7 +797,7 @@ export function createTable(options) {
         if (header === null) {
             const width = rows.map((r) => {
                 let filled = 0;
-                for (const v of r) if (cleanValue(v, limits.textLength, { removed: 0, cut: 0 }) !== null) filled++;
+                for (const v of r) if (clean(v) !== null) filled++;
                 return filled;
             });
             const at = headerAt(width, rows.map((r) => r.length));
@@ -799,6 +810,13 @@ export function createTable(options) {
     };
 
     return {
+        /**
+         * A text that several cells have, cleaned once: put what it returns in each of their rows.
+         * `text` is what the table keeps of it, null when nothing is left.
+         * @param {string} text
+         * @returns {{ readonly text: string | null }}
+         */
+        text: (text) => new CleanText(text, limits.textLength),
         /** The column names, when the format has them apart from the rows. */
         header(cells) {
             setHeader(cells);
@@ -849,28 +867,22 @@ function longRowsOf(wideRows, shape, namedWidth) {
 /** Column names: cleaned, "Column N" for an empty one, "Name (2)" for a repeated one (case-insensitive). */
 function nameColumns(header, count, notes) {
     const names = [];
-    const taken = new Set();
+    const unique = createUniqueNames();
     let renamed = 0;
     const rename = (position, from, to) => {
         renamed++;
         if (renamed <= MAX_RENAMED_NOTES) notes.push(note("COLUMN_RENAMED", { position, from, to }));
     };
-    const free = (base) => {
-        let name = base;
-        for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} (${i})`;
-        return name;
-    };
     for (let c = 0; c < count; c++) {
         const given = c < header.length ? header[c] : null;
         let name;
         if (given === null || given === "") {
-            name = free(`Column ${c + 1}`);
+            name = unique(`Column ${c + 1}`);
             if (c < header.length) rename(c + 1, "", name);
         } else {
-            name = free(given);
+            name = unique(given);
             if (name !== given) rename(c + 1, given, name);
         }
-        taken.add(name.toLowerCase());
         names.push(name);
     }
     if (renamed > MAX_RENAMED_NOTES) notes.push(note("COLUMNS_RENAMED_MORE", { count: renamed - MAX_RENAMED_NOTES }));

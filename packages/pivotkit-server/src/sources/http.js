@@ -35,7 +35,7 @@ import { LIMITS } from "pivotkit-core";
 import { retryAfterSeconds } from "pivotkit-node/net";
 import { OperationError } from "pivotkit-report/operations";
 import { identityKey } from "../auth.js";
-import { overLimit, withoutHiddenRows } from "../data.js";
+import { missedOf, overLimit, withoutHiddenRows } from "../data.js";
 import { isPacked, packedBytes } from "../packed.js";
 import { httpSettingsOf } from "../options/http.js";
 import { fieldKey, levelOf } from "../policy.js";
@@ -247,17 +247,21 @@ function plainOf(value, max) {
  * A backend's column names one at a time, in the order the columns come: cleaned (no control or
  * direction characters, trimmed, capped), one name per field (a name that repeats one without regard
  * to case gets " (2)"). The same names as for all at once, so a column can be named as it first comes.
- * @returns {(name: unknown, i: number) => string}
+ * A number the name has itself is replaced ("Cost (2024)" twice: "Cost (2)"): saved views and rules use
+ * these names. The name then no longer says what it repeats, so `repeats` does (policy.js levelInfo).
+ * @returns {(name: unknown, i: number) => { name: string, repeats: string | null }}  repeats: the fieldKey of the backend's name where a number of it was replaced
  */
 function columnNamer() {
     const seen = new Set();
     return (name, i) => {
-        let clean = cleanText(String(name ?? "")).trim().slice(0, NAME_TEXT) || `column ${i + 1}`;
-        for (let n = 2; seen.has(fieldKey(clean)); n++) {
-            clean = `${clean.replace(/ \(\d+\)$/, "")} (${n})`;
+        const clean = cleanText(String(name ?? "")).trim().slice(0, NAME_TEXT) || `column ${i + 1}`;
+        const stem = clean.replace(/ \(\d+\)$/, "");
+        let unique = clean;
+        for (let n = 2; seen.has(fieldKey(unique)); n++) {
+            unique = `${stem} (${n})`;
         }
-        seen.add(fieldKey(clean));
-        return clean;
+        seen.add(fieldKey(unique));
+        return { name: unique, repeats: unique !== clean && stem !== clean ? fieldKey(clean) : null };
     };
 }
 
@@ -297,15 +301,24 @@ export function tableBuilder(limits, how) {
     let keptOfHeader = /** @type {number[]} */ ([]);
     /** The kept columns' names, in their order. */
     const names = /** @type {string[]} */ ([]);
+    /** Every column's name, the hidden ones too, for missedOf. */
+    const all = /** @type {string[]} */ ([]);
     const nameOf = columnNamer();
+    /** The columns whose name does not say what it repeats, for the levels (SourceStats.repeats). @type {Map<string, string>} */
+    const repeats = new Map();
     const policy = how.levels ? { default: how.levels.default, fields: new Map(Object.entries(how.levels.fields)) } : null;
     let dropped = 0;
     /** Names the column at place `i`; its place in a kept row, or -1 where the levels hide it. */
     const placeOf = (raw, i) => {
-        const name = nameOf(raw, i);
-        if (policy && levelOf(policy, name) === "hide") {
+        const { name, repeats: origin } = nameOf(raw, i);
+        const own = origin === null ? {} : { [fieldKey(name)]: origin };
+        all.push(name);
+        if (policy && levelOf({ ...policy, repeats: own }, name) === "hide") {
             dropped++;
             return -1;
+        }
+        if (origin !== null) {
+            repeats.set(fieldKey(name), origin);
         }
         names.push(name);
         return names.length - 1;
@@ -383,7 +396,7 @@ export function tableBuilder(limits, how) {
                 body.push(out);
             }
         },
-        /** @returns {{ columns: string[], rows: unknown[][], dropped?: number }} */
+        /** @returns {{ columns: string[], rows: unknown[][], dropped?: number, missed?: string[] | null, repeats?: Record<string, string> }} */
         finish() {
             if (lists === null) {
                 return { columns: [], rows: [] };
@@ -404,7 +417,7 @@ export function tableBuilder(limits, how) {
                     row.push(null);
                 }
             }
-            return { columns: names, rows: body, ...(policy ? { dropped } : {}) };
+            return { columns: names, rows: body, ...(how.levels ? { dropped, missed: missedOf(how.levels, all), ...(repeats.size ? { repeats: Object.fromEntries(repeats) } : {}) } : {}) };
         }
     };
 }
@@ -413,11 +426,11 @@ export function tableBuilder(limits, how) {
  * A JSON answer's table under the caller's levels: the loader dropped the hidden columns already, as
  * the rows came; withoutHiddenRows checks again, and `dropped` counts both.
  * @param {import("../data.js").SourceSpec["levels"]} levels
- * @param {{ columns: string[], rows: unknown[][], dropped?: number }} table
+ * @param {{ columns: string[], rows: unknown[][], dropped?: number, repeats?: Record<string, string> }} table
  */
 function shownOf(levels, table) {
     const shown = withoutHiddenRows(levels, table);
-    return { ...shown, dropped: shown.dropped + (table.dropped ?? 0) };
+    return { ...shown, dropped: shown.dropped + (table.dropped ?? 0), ...(table.repeats ? { repeats: table.repeats } : {}) };
 }
 
 /** An error over one of the source's own limits (http.maxBytes, http.maxPages): the request line's `limit` says "source". */
@@ -759,15 +772,16 @@ function tableBytes(loaded) {
  * table without them (for a caller without an identity, whose load is never kept, the bytes go to
  * the operation's worker as they are). `tableKey` names this load's table for the worker (a new load has a new one,
  * so a worker never answers from an older table).
- * @param {{ read: (spec: any, upload: { bytes: Uint8Array, format: "csv" }, tableKey: string | null, asOf: string | null, signal?: AbortSignal) => Promise<{ table: import("../packed.js").PackedTable, notes: any[] }> }} computer  compute.js's pool
+ * @param {{ read: (spec: any, upload: { bytes: Uint8Array, format: "csv" }, tableKey: string | null, asOf: string | null, signal?: AbortSignal) => Promise<{ table: import("../packed.js").PackedTable, notes: any[], missed: string[] | null }> }} computer  compute.js's pool
  * @param {any} resolved  registry.resolve's
  * @param {import("../registry.js").Caller} caller
  * @param {any} log
  * @param {AbortSignal} [signal]
  * @param {Record<string, string | undefined>} [env]  where the sign-in reads its { env } secrets (default process.env)
  * @param {{ ms: number, setting: string }} [wait]  the most the caller waits for the load (run.js runLoad)
+ * @param {(missed: string[] | null) => void} [noteMissed]  told of each new load's rules without a column (data.js missedOf), where this thread knows them
  */
-export async function loadFor(computer, resolved, caller, log, signal = undefined, env = undefined, wait = undefined) {
+export async function loadFor(computer, resolved, caller, log, signal = undefined, env = undefined, wait = undefined, noteMissed = undefined) {
     const source = resolved.source;
     const settings = httpSettingsOf(source);
     const spec = resolved.spec;
@@ -799,7 +813,8 @@ export async function loadFor(computer, resolved, caller, log, signal = undefine
                 // key), so the bytes go straight to the operation's worker, which drops the hidden columns
                 return { table: null, upload, notes: [], asOf, pages, bytes, serial };
             }
-            const read = upload ? await readCsv(computer, spec, upload, tableKeyFor(serial), asOf, readSignal) : { table: shownOf(spec.levels, /** @type {any} */ (table)), notes: [] };
+            const { missed, ...read } = upload ? await readCsv(computer, spec, upload, tableKeyFor(serial), asOf, readSignal) : { table: shownOf(spec.levels, /** @type {any} */ (table)), notes: [], missed: /** @type {any} */ (table).missed };
+            noteMissed?.(missed);
             return { ...read, asOf, pages, bytes, serial };
         },
         source: name,
@@ -832,10 +847,10 @@ export const httpKind = Object.freeze({
      * @param {any} base
      * @param {import("../registry.js").Caller} caller
      * @param {any} log
-     * @param {{ signal?: AbortSignal, env?: Record<string, string | undefined>, wait?: { ms: number, setting: string } }} [how]  env: where the sign-in reads its { env } secrets (the context's); wait: the most the caller waits for the load
+     * @param {{ signal?: AbortSignal, env?: Record<string, string | undefined>, wait?: { ms: number, setting: string }, noteMissed?: (missed: string[] | null) => void }} [how]  env: where the sign-in reads its { env } secrets (the context's); wait: the most the caller waits for the load; noteMissed: loadFor's
      */
     async run(computer, op, input, resolved, base, caller, log, how = {}) {
-        const { value, stale, tableKey } = await loadFor(computer, resolved, caller, log, how.signal, how.env, how.wait);
+        const { value, stale, tableKey } = await loadFor(computer, resolved, caller, log, how.signal, how.env, how.wait, how.noteMissed);
         const job = { ...base, spec: resolved.spec, tableKey, asOf: value.asOf, ...(value.upload ? { upload: value.upload } : { table: value.table }), ...(value.notes.length ? { notes: value.notes } : {}) };
         const ran = await computer.run(op, input, job);
         return { ...ran, asOf: ran.asOf ?? value.asOf, stale };

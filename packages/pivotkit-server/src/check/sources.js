@@ -21,11 +21,13 @@
  * (profiles), so no file is read twice. check/index.js says what a section returns.
  */
 
+import { fewThreadsText } from "../file-threads.js";
+import { orLate } from "../late.js";
 import { basename, extname } from "node:path";
 import { closest, encode } from "pivotkit-core";
 import { readSafe, readTable } from "pivotkit-node/files";
 import { findingText } from "pivotkit-report/operations";
-import { serverLimitsOf } from "../config.js";
+import { COMPUTE_DEFAULTS, serverLimitsOf } from "../config.js";
 import { autoValuesOf, autoValuesOption, fieldKey, fieldStatsOf, levelInfo, resolvePolicy, withStats } from "../policy.js";
 import { sourceStats } from "../stats.js";
 import { allShown, quotedBreakOf } from "../data.js";
@@ -33,7 +35,8 @@ import { checkTemplates } from "../print-template.js";
 import { HTTP_HEADING } from "./http.js";
 import { docsLink, docsOf } from "../options/branding.js";
 import { PARAM_LIMITS } from "../sources/params.js";
-import { heading, plain, problem, warning } from "./format.js";
+import { allowedFolderItems } from "./allowed-folders.js";
+import { heading, nameText, plain, problem, warning } from "./format.js";
 
 /**
  * The warning for a policy that shows by default and hides fields by name: a deny list, where a
@@ -55,8 +58,14 @@ export const templateItems = (template) => {
     return template.missing ? [problem(`${template.key}: ${template.missing}`, { effect: `the server starts; ${template.reports} fail until it can be read` })] : [];
 };
 
-/** A column's name as check-config prints it: cleaned of control and direction characters, capped. */
-export const nameText = (name) => findingText(name).slice(0, 80);
+/**
+ * The PROBLEM line of a source whose file is not there, or on a drive that does not answer.
+ * @param {{ id: string, exists: boolean, cause?: string }} source  one of registry.check's
+ * @param {string} file  sources.<id>.file
+ */
+function missingFileItems({ id, exists, cause }, file) {
+    return exists ? [] : [problem(`sources.${id}.file: ${file} ${cause ? `cannot be looked up (${cause})` : "is not there"}`, { effect: `the server starts; ${id} answers FILE_NOT_AVAILABLE` })];
+}
 
 /** @type {import("./index.js").Section} */
 export async function section(options, registry, runtime) {
@@ -81,6 +90,7 @@ export async function section(options, registry, runtime) {
     if (!sources.length && !registry.allow.length) {
         items.push(warning("no sources and no files by path: callers can use only data they send in a request; name a configuration file (--config or $PIVOTKIT_CONFIG) or a source (--source id=file)"));
     }
+    items.push(...[fewThreadsText(options, runtime.env)].filter((t) => t !== null).map((t) => warning(t)));
     for (const s of sources) {
         const written = options.sources?.[s.id] ?? {};
         const fields = Object.entries(s.policy.fields);
@@ -95,9 +105,7 @@ export async function section(options, registry, runtime) {
         // a file's full path on a line of its own: never cut, and the lines around it keep their width
         items.push(...(s.file ? [plain(`${s.id}: a file`), plain(s.file, 2)] : [plain(`${s.id}: ${written.http ? `an HTTP source, described under ${HTTP_HEADING}` : "a code source, described under Code sources"}`)]));
         items.push(...paramTitleItems(s.id, written));
-        if (s.file && !s.exists) {
-            items.push(problem(`sources.${s.id}.file: ${written.file} is not there`, { effect: `the server starts; ${s.id} answers FILE_NOT_AVAILABLE` }));
-        }
+        items.push(...missingFileItems(s, written.file));
         const configured = spelt(options.policy?.fields, written.policy?.fields);
         items.push(plain(`policy: ${s.policy.default} by default${fields.length ? `; ${fields.map(([k, l]) => `${byKey.get(k) ?? configured.get(k) ?? k} ${l}`).join(", ")}` : ""}`, 2));
         if (s.policy.default === "show" && fields.some(([, l]) => l === "hide")) {
@@ -182,6 +190,7 @@ export async function section(options, registry, runtime) {
         if (options.files?.hardLinks) {
             items.push(plain("hard links: read"));
         }
+        items.push(...(await allowedFolderItems(options, registry.allow, sources)));
     } else {
         items.push(heading("Files by path: off"));
     }
@@ -238,7 +247,11 @@ function fieldLevelItems(id, resolved, names, stats, sourcePolicy, serverPolicy)
 async function columnsOf(path, sheet, options) {
     const limits = serverLimitsOf(options);
     try {
-        const bytes = await readSafe(path, { cwd: "/", allow: [], maxBytes: limits.fileBytes, hardLinks: true });
+        const timeMs = options.compute?.timeMs ?? COMPUTE_DEFAULTS.timeMs;
+        const bytes = await orLate(readSafe(path, { cwd: "/", allow: [], maxBytes: limits.fileBytes, hardLinks: true }), timeMs, null);
+        if (!bytes) {
+            throw new Error(`the file was not read within ${timeMs / 1000} s, compute.timeMs`);
+        }
         const { table } = await readTable(bytes, basename(path), { ...(sheet ? { sheet } : {}), ...(options.timeZone ? { timeZone: options.timeZone } : {}), limits });
         // the statistics as the server counts them: encoded the same way (data.js)
         const stats = sourceStats(encode({ columns: table.columns, types: table.types, data: table.data }, { timeZone: options.timeZone ?? "UTC", limits }));

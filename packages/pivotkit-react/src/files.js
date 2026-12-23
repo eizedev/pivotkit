@@ -5,6 +5,11 @@
 
 import { withoutOwnExtension } from "pivotkit-core";
 
+/**
+ * The characters that turn the direction of text, as pivotkit-core's exports leave them out. A copy,
+ * which a test keeps equal: a new subpath of pivotkit-core would break the pages with an import map.
+ */
+export const BIDI_CONTROLS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 /** Characters no file system takes, path separators and control characters. */
 // eslint-disable-next-line no-control-regex
 const UNSAFE = /[<>:"/\\|?*\u0000-\u001F\u007F]+/g;
@@ -17,13 +22,13 @@ const RESERVED = /^(con|prn|aux|nul|com[\d¹²³]|lpt[\d¹²³])(\.|$)/i;
 /**
  * A safe name from the host's `fileName`, an extension it ends with kept (fileNameWith adds the
  * format's once): no path, no characters a file system
- * refuses, no leading dots, at most 120 characters; "pivot" when nothing is left.
+ * refuses, none that turn the direction of text ("x\u202Evsc.exe" shows as "xexe.csv"), no leading dots, at most 120 characters; "pivot" when nothing is left.
  * @param {unknown} name
  */
 export function safeFileName(name) {
     const text = typeof name === "string" ? name : "";
     // cut first, then trim, so the name never ends in a dot or a space (Windows drops them)
-    const cleaned = trimEnd(text.replace(UNSAFE, "-").replace(/^[\s.-]+/, "").slice(0, 120));
+    const cleaned = trimEnd(text.replace(BIDI_CONTROLS, "").replace(UNSAFE, "-").replace(/^[\s.-]+/, "").slice(0, 120));
     return cleaned && !RESERVED.test(cleaned) ? cleaned : "pivot";
 }
 

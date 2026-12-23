@@ -86,6 +86,18 @@ test("an item check is a hint for a shown field and nothing for a summary one: n
         assert.deepEqual(closed.data.findings.filter((f) => f.code === "itemCase"), []);
     }));
 
+test("a full list of findings says nothing of a summary field's items either", () =>
+    withServer({ fields: { Region: "show" } }, async (client) => {
+        const guess = async (item) => {
+            const filters = [{ field: "Region", type: "in", items: Array.from({ length: 100 }, () => "north") }, { field: "Product", type: "in", items: [item] }];
+            const { data } = await call(client, "validate_view", { source: "sales", view: { rows: ["Region"], filters } });
+            return data.findings;
+        };
+        const there = await guess("a");
+        assert.deepEqual(there, await guess("zz"));
+        assert.ok(!there.some((f) => f.code === "tooManyIssues"));
+    }));
+
 test("policy switches: no counts, no row count, default hide with one shown field, inline off", () =>
     withServer({ default: "hide", fields: { Region: "show" }, counts: false, rows: false, inline: false }, async (client) => {
         const described = await call(client, "describe_source", { source: "sales" });
@@ -147,6 +159,22 @@ test("a cut chart and a limit say no count for a view over a summary field", () 
     });
 });
 
+test("an xlsx with too many columns says no count for a view over a summary field", () => {
+    const rows = Array.from({ length: 16_500 }, (_, i) => `${i},${i < 3 ? "Ada" : "Bob"}`);
+    const dir = workspace({ "wide.csv": `Id,Customer\n${rows.join("\n")}\n` });
+    return mcpSession({ sources: { wide: { file: "data/wide.csv" } }, output: { dir: "out" }, baseDir: dir }, async (client) => {
+        const guess = async (customer) => {
+            const view = { cols: ["Id"], values: [{ agg: "count" }], filters: [{ field: "Customer", type: "in", items: [customer], not: true, blanks: "include" }] };
+            const { text } = await call(client, "render_view", { source: "wide", view, format: "xlsx" });
+            return text.replace(/ \(request id [A-Za-z0-9_-]{11}\)$/, "");
+        };
+        const there = await guess("Ada");
+        assert.equal(there, await guess("Eve"));
+        assert.match(there, /^LIMIT_EXCEEDED: the report has too many columns for an Excel sheet/);
+        assert.doesNotMatch(there, /\d/);
+    });
+});
+
 test("chartCut and tableCut findings are left out for a view over a summary field", () => {
     const dir = workspace({ "people.csv": PEOPLE });
     return mcpSession({ sources: { people: { file: "data/people.csv", policy: { fields: { Dept: "show" } } } }, output: { dir: "out" }, baseDir: dir }, async (client) => {
@@ -154,6 +182,15 @@ test("chartCut and tableCut findings are left out for a view over a summary fiel
         assert.equal(r.data.ok, true);
         assert.deepEqual(r.data.findings.filter((f) => f.code === "chartCut"), []);
         assert.doesNotMatch(r.text, /\b(60|50) of\b/);
+    });
+});
+
+test("a file: source gets the hints about its items, as its fields' levels allow", () => {
+    const dir = workspace();
+    return mcpSession({ files: { allowDirs: ["data"] }, policy: { fields: { Region: "show" } }, baseDir: dir }, async (client) => {
+        const filters = ["Region", "Product"].map((field) => ({ field, type: "in", items: ["north", "Nort", "a"], blanks: "exclude" }));
+        const { data } = await call(client, "validate_view", { source: "file:sales.csv", view: { rows: ["Region"], filters, sort: [{ field: "Region", by: "custom" }, { field: "Product", by: "custom" }] } });
+        assert.deepEqual(data.findings.map((f) => [f.code, f.field]), [["itemCase", "Region"], ["sortNoItems", "Region"], ["itemUnknown", "Region"], ["itemUnknown", "Region"]]);
     });
 });
 

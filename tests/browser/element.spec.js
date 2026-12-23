@@ -228,11 +228,22 @@ test.describe("two elements on one page", () => {
         expect(download.suggestedFilename()).toBe("pivot-data.csv");
         const event = (await events(page, "pivot-export")).at(-1);
         expect(event.detail.kind).toBe("data-csv");
+        expect(event.detail.formulaGuard).toBe(true);
         const text = await readFile(await download.path(), "utf8");
         // a byte order mark, the fields' own names, the 2,000 rows of the page's data
         expect(text.slice(0, 1)).toBe("\uFEFF");
         expect(text.split("\r\n")[0].slice(1)).toBe("Region,Country,Product,Category,Channel,Month,Units,Revenue,Discount");
         expect(text.trimEnd().split("\r\n")).toHaveLength(2001);
+        // unchanged-csv="false": the entry for other programs goes
+        await sales.getByTestId("export").click();
+        await expect(sales.getByTestId("export-data-csv-unchanged")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.evaluate(() => document.getElementById("sales").setAttribute("unchanged-csv", "false"));
+        expect(await sales.evaluate((el) => el.unchangedCsv)).toBe(false);
+        await sales.getByTestId("export").click();
+        await expect(sales.getByTestId("export-data-csv")).toBeVisible();
+        await expect(sales.getByTestId("export-data-csv-unchanged")).toHaveCount(0);
+        await page.keyboard.press("Escape");
         // the property off again: the group goes
         await page.evaluate(() => (document.getElementById("sales").exportData = false));
         await sales.getByTestId("export").click();

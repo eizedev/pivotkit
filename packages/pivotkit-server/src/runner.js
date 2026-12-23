@@ -120,6 +120,21 @@ function servePort(options, env) {
     return fromEnv === undefined ? undefined : Number(fromEnv);
 }
 
+/**
+ * The options of serve and check-config, the port among them (servePort).
+ * @param {string[]} argv
+ * @param {Parameters<typeof run>[1]} io
+ */
+async function serveOptions(argv, io) {
+    const read = await optionsFrom(argv, io.env, { flags: SERVER_FLAGS, configEnv: CONFIG_ENV });
+    io.withOptions?.(read.options);
+    const port = servePort(read.options, io.env);
+    if (port !== undefined) {
+        read.options.http = { ...read.options.http, port };
+    }
+    return read;
+}
+
 /** healthcheck's help. */
 const HEALTHCHECK_HELP = `Usage: pivotkit-server healthcheck [url] [--port <port>]\n\nExit 0 when the server answers GET /healthz, else 1.\nWithout a url it asks http://127.0.0.1:<port>/healthz. The port: --port, then http.port of $${CONFIG_ENV}'s file, then $PIVOTKIT_PORT, then ${DEFAULT_PORT}.\n`;
 
@@ -217,7 +232,7 @@ async function checkSourceCommand(argv, io) {
 /**
  * Runs a subcommand; resolves when it has started (serve, mcp) or with the exit code.
  * @param {string[]} argv
- * @param {{ env: Record<string, string | undefined>, stdout: { write(t: string): unknown }, stderr: { write(t: string): unknown, isTTY?: boolean }, stdin?: any, cwd?: string }} io
+ * @param {{ env: Record<string, string | undefined>, stdout: { write(t: string): unknown }, stderr: { write(t: string): unknown, isTTY?: boolean }, stdin?: any, cwd?: string, withOptions?: (options: any) => void }} io  withOptions is called with the options before any file is read by a file thread (command.js)
  * @returns {Promise<number | null>}  an exit code, or null while it serves
  */
 export async function run(argv, io) {
@@ -263,11 +278,7 @@ export async function run(argv, io) {
             io.stdout.write(helpText());
             return 0;
         }
-        const { options, values, stateDir } = await optionsFrom(rest, io.env, { flags: SERVER_FLAGS, configEnv: CONFIG_ENV });
-        const port = servePort(options, io.env);
-        if (port !== undefined) {
-            options.http = { ...options.http, port };
-        }
+        const { options, values, stateDir } = await serveOptions(rest, io);
         if (command === "check-config" || values["check-config"]) {
             const { checkConfig } = await import("./check.js");
             const { discover } = await import("./auth.js");

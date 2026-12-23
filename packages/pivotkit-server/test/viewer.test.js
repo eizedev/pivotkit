@@ -7,11 +7,10 @@
 // cannot break out of the page, whose policy allows no inline script or style.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SignJWT } from "jose";
 import { checkConfig, validateOptions } from "pivotkit-server";
 import { ACCESS_PARAM } from "../src/link-access.js";
 import { DOCS_SITE } from "../src/options/branding.js";
@@ -19,6 +18,7 @@ import { TEXTS, VIEWER_CSP } from "../src/viewer/pages.js";
 import { ELEMENT_INSTALL, elementProblem, viewerAssets } from "../src/viewer/assets.js";
 import { cookieJar } from "../src/downloads/tokens.js";
 import { assertSignInCookie, call, factsOf, restServer, tempDir, untilReady, workspace } from "./helpers.js";
+import { codeGrants } from "./auth/code-grants.js";
 import { localIssuer } from "./auth/local-issuer.js";
 import { until } from "../../../tests/until.js";
 
@@ -34,32 +34,12 @@ const HOSTILE = `Sales </script><script>alert(1)</script> "><img src=x onerror=a
 const HOSTILE_NAME = `</script><script>alert(3)</script>"><img src=x onerror=1>`;
 
 let provider;
-/** Codes the provider gave out: what the token endpoint checks and what its answer holds. */
-const codes = new Map();
+/** The codes the provider gave out (auth/code-grants.js). */
+let codes;
 
 before(async () => {
     provider = await localIssuer();
-    // the token endpoint: a code for an ID token and an access token for the REST service
-    provider.routes["/token"] = (req, res) => {
-        const chunks = [];
-        req.on("data", (c) => chunks.push(c));
-        req.on("end", async () => {
-            const form = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
-            const grant = codes.get(form.get("code"));
-            codes.delete(form.get("code"));
-            const verifier = form.get("code_verifier") ?? "";
-            const ok = grant && form.get("grant_type") === "authorization_code" && form.get("client_id") === grant.clientId && form.get("redirect_uri") === grant.redirectUri && createHash("sha256").update(verifier).digest("base64url") === grant.challenge;
-            if (!ok) {
-                res.writeHead(400, { "content-type": "application/json" });
-                res.end(JSON.stringify({ error: "invalid_grant" }));
-                return;
-            }
-            const idToken = await new SignJWT({ nonce: grant.nonce }).setProtectedHeader({ alg: "RS256", kid: "k1" }).setIssuer(provider.url).setAudience(grant.clientId).setSubject(grant.sub).setIssuedAt().setExpirationTime("5m").sign(provider.key.privateKey);
-            const access = grant.access === null ? {} : { access_token: await provider.token({ claims: { client_id: grant.clientId, groups: grant.groups ?? [], ...(grant.scope ? { scope: grant.scope } : {}) }, aud: grant.aud ?? REST_RESOURCE, sub: grant.accessSub ?? grant.sub }) };
-            res.writeHead(200, { "content-type": "application/json" });
-            res.end(JSON.stringify({ ...access, token_type: "Bearer", id_token: idToken }));
-        });
-    };
+    codes = codeGrants(provider, REST_RESOURCE);
 });
 after(() => provider.close());
 
@@ -396,6 +376,26 @@ test("viewer: the report's page names the operator's schema address for the view
     }
 });
 
+test("viewer: rest.browser.unchangedCsv false tells the report's page to offer the guarded CSV only; on by default", async () => {
+    for (const [browser, unchangedCsv] of [[{ unchangedCsv: false }, false], [{ unchangedCsv: true }, undefined], [{}, undefined]]) {
+        const viewer = await viewerServer({ browser });
+        try {
+            assert.equal((await signedIn(viewer, "/live/sales", "alice")).data.unchangedCsv, unchangedCsv);
+        } finally {
+            await viewer.server.close();
+        }
+    }
+});
+
+test("rest.browser.unchangedCsv takes true or false only", () => {
+    const options = (unchangedCsv) => ({ auth: { mode: "token", tokens: [{ name: "a", env: "A" }] }, rest: { browser: { unchangedCsv } } });
+    for (const value of ["false", "off", 0, null, {}]) {
+        assert.throws(() => validateOptions(options(value)), /rest\.browser\.unchangedCsv/, JSON.stringify(value));
+    }
+    validateOptions(options(false));
+    validateOptions(options(true));
+});
+
 test("viewer: the report's help links follow branding.docsUrl: the operator's base, none for null, pivotkit's site by default; refused pages too", async () => {
     const cases = [
         { docsUrl: undefined, docs: undefined },
@@ -584,6 +584,12 @@ test("check-config: the viewer page's address, what to register at the provider,
     assert.match(text, /^ {2}viewer page: https:\/\/reports\.example\.com\/live\/<source> \(rest\.browser\.viewer\); a source's link opens it when it is that address\n {4}register https:\/\/reports\.example\.com\/live\/_\/callback at the provider for the client pivotkit-web\n {4}the sign-in asks for openid pivotkit \(output\.downloads\.signIn\.scopes\): its access token must be one the REST service accepts: its aud in rest\.audience, with rest\.requiredScopes$/m);
     assert.doesNotMatch(text, /http\.enable|does not ask for|rest\.browser\.viewer is off|trustProxy is off/);
     assert.match(text, /support: IT Service Desk, https:\/\/intranet\.example\/help \(on the viewer page\)/);
+
+    // the page's CSV: said where the operator leaves the unchanged one out, a warning where no page has it
+    assert.doesNotMatch(text, /unchangedCsv/);
+    const report = async (browser) => factsOf((await checkConfig({ ...options, sources: { sales: { file: "data/sales.csv" } }, rest: { browser: { key: { env: "BROWSER_KEY" }, unchangedCsv: false, ...browser } } }, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);
+    assert.match(await report({ viewer: true }), /^ {4}its Export menu has only the CSV with the guard against formulas \(rest\.browser\.unchangedCsv is off\)$/m);
+    assert.match(await report({}), /WARNING \(Browser path\): rest\.browser\.unchangedCsv acts on the viewer page only, and rest\.browser\.viewer is off/);
 
     // behind the proxy of an https address without http.trustProxy: all sign-ins share the proxy's address
     const proxied = factsOf((await checkConfig({ ...options, http: { publicUrl: PUBLIC } }, { http: true, rest: true, env: { BROWSER_KEY }, name: "pivotkit-server" })).text);

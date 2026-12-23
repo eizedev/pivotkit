@@ -25,7 +25,7 @@ import { CARD } from "./help-topics.js";
  * @property {(field: string) => string} typeOf  a field's type ("date", "number", "string")
  * @property {string[]} fields  the data's fields, in the field list's order
  * @property {"table" | "chart" | "both"} display  what the result shows
- * @property {{ drillDown: boolean, save: boolean, link: boolean, import: boolean, fullScreen: boolean, date: boolean, number: boolean,
+ * @property {{ drillDown: boolean, save: boolean, link: boolean, unchangedCsv: boolean, import: boolean, fullScreen: boolean, date: boolean, number: boolean,
  *   viewsInMore: boolean, dataInMore: boolean, startOverInMore: boolean, zonesFolded: boolean, fieldsHidden: "drawer" | "rail" | false,
  *   tableHidden: boolean, chartHidden: boolean, resetOff: boolean, undoOff: boolean }} features
  *   what the report offers and its data holds, which toolbar buttons are in More now, whether the zones are

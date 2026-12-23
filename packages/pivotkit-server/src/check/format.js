@@ -30,6 +30,7 @@
  * the two are never confused.
  */
 
+import { findingText } from "pivotkit-report/operations";
 import { pathOf } from "../config.js";
 
 /**
@@ -37,6 +38,9 @@ import { pathOf } from "../config.js";
  * its section on the upgrading page.
  * @typedef {{ text: string, anchor: string }} Upgrade
  */
+
+/** A column's name as check-config prints it: cleaned of control and direction characters, capped. */
+export const nameText = (name) => findingText(name).slice(0, 80);
 
 /** The width check-config wraps its lines at. */
 export const WIDTH = 78;

@@ -102,7 +102,9 @@ The exposure policy, for another front end over the same sources.
 | `listsAll` | Whether `describe_source` lists every value of a field. |
 | `stricter` | The stricter of two levels. |
 | `exposeSource` | A source's description, cut to what the policy shows. |
-| `exposeFindings` | A view's findings, cut to what the policy shows. |
+| `exposeFindings` | A view's findings, cut to what the policy shows. It cannot take back what the number of issues left out (`tooManyIssues`) tells, so it needs `exposesItems` beside it. |
+| `exposesItems` | Whether a finding may tell about the items of a field: `env.exposesItems` of the [operations](report.md#operations). A host that calls `render`, or `validate` of pivotkit-core, passes it as `itemHints`: `(field, code) => exposesItems(policy, field, code)`. |
+| `withoutResultSize` | An error of an operation or of `render` as a caller of this policy may read it: `withoutResultSize(error, policy, { fixedLoad })`. The `message` and `details.value` of a `LIMIT_EXCEEDED` name the size of the result or of the data, and so how many rows hold a value: neither may reach a caller who does not see every field, or not the row count. Pass `fixedLoad: true` only where nothing the caller sends, such as a parameter, changes which data you load. |
 | `touchesClosed` | Whether a view uses a field that is not at `show`. |
 | `POLICY_LEVELS` | The exposure levels, as in `pivotkit-server`. |
 | `POLICY_DEFAULTS` | The default policy, as in `pivotkit-server`. |
@@ -217,6 +219,8 @@ More about the handler:
   `createRestHandler`.
 - `createContext(options, { env })` is where the `{ env }` secrets of a backend's sign-in and of
   `output.upload`'s headers are read, at start and on every use. Default: `process.env`.
+- Files on a network drive need more file threads than Node.js starts:
+  [set `UV_THREADPOOL_SIZE`](network-drives.md#threads).
 - `loopback` says whether the server listens on loopback only. It decides whether `auth: none` is
   allowed, so it must match the address you listen on.
 - `rest.fetch(request, { address })` takes the client's address for the limit on refused tokens.

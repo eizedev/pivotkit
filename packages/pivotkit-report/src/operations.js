@@ -26,9 +26,9 @@ import { FINDING_TEXT, findingOf, findingText } from "./operations/findings.js";
 import { LAYOUT_NOTE_SEVERITY, checkViewOrLayout, describedFor, noteFinding, viewOfLayout, viewOrLayout } from "./operations/layout.js";
 import { inlineOf, localeOf } from "./operations/render-view.js";
 import { DESCRIBED_VIEW, FINDINGS, FORMATS, GROUP_MAX, INLINE_INPUT, LAYOUT, LOCALE, NUMBERS, SOURCE, USES, VIEW, object } from "./operations/schemas.js";
-import { unknownItems } from "./operations/unknown-items.js";
+import { viewFindings } from "./operations/view-findings.js";
 import { VIEW_GUIDE, exampleViews } from "./operations/view-guide.js";
-import { fileNotes, isEncoded, readView, sourceData, unreadable, usesOf, viewLimits } from "./operations/view-input.js";
+import { checkOptions, fileNotes, isEncoded, readView, sourceData, unreadable, usesOf, viewOnly } from "./operations/view-input.js";
 
 export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, OperationError, VIEW_GUIDE, checkInput, exampleViews, findingOf, findingText, viewOfLayout };
 
@@ -50,6 +50,7 @@ export { FINDING_TEXT, GROUP_MAX, LAYOUT_NOTE_SEVERITY, OPERATION_ERRORS, Operat
  * @property {Date | number | string} [now]
  * @property {Record<string, unknown>} [renderOptions]  a front end's own render options (the CLI's template, bom, size)
  * @property {boolean} [unknownItems]  add itemUnknown findings: an item of an "in" filter on a text field (up to UNKNOWN_ITEMS_DISTINCT distinct values) that is none of the field's values, with the closest one as the suggestion; a front end with an exposure policy passes them on only for fields whose values it lists completely
+ * @property {(field: string, code: "itemCase" | "itemUnknown" | "sortNoItems") => boolean} [exposesItems]  whether the caller may learn about the items of a field (its name as the data spells it) by a finding of this code: needed by a front end with an exposure policy. Asked after `data` is read, before an item is looked up, so neither the findings, their count nor the time tells whether an item exists. Only true is a yes. Default: every field
  * @property {(description: { rows: number | null, fields: any[] }) => { rows: number | null, fields: any[] }} [drafting]  what a draft (suggest_view, a layout) may read of the data's description: a front end with an exposure policy takes out the counts and spans it does not show
  */
 
@@ -228,11 +229,10 @@ export const OPERATIONS = Object.freeze({
         run: async (input, env) => {
             const source = await sourceData(env, input.source);
             const built = viewOfLayout(describedFor(source, env), input.layout ?? {}, { suggest: true, ...(env.locale ? { locale: env.locale } : {}) });
-            const limits = { limits: viewLimits(env) };
-            const { errors, warnings } = validate(built.view, source.data, limits);
-            const findings = [...(source.notes ?? []), ...built.notes.map(noteFinding), ...errors.map(findingOf), ...warnings.map(findingOf), ...unknownItems(built.view, source.data, env)];
+            const { errors, warnings } = validate(built.view, source.data, checkOptions(env));
+            const findings = [...(source.notes ?? []), ...built.notes.map(noteFinding), ...viewFindings([...errors, ...warnings], built.view, source.data, env)];
             const name = `Draft: ${built.name}`;
-            const view = toViewFile(normalize(built.view, source.data, limits).view, {
+            const view = toViewFile(normalize(built.view, source.data, viewOnly(env)).view, {
                 name,
                 description: `A draft suggested from the fields of ${source.name || input.source}: check what it shows before it is used.`,
                 source: { id: input.source },
@@ -273,10 +273,10 @@ export const OPERATIONS = Object.freeze({
             if (read.failed) {
                 return { result: { valid: false, findings: [...(source.notes ?? []), unreadable(read)], uses: [] } };
             }
-            const { errors, warnings } = validate(read.view, source.data, { limits: viewLimits(env) });
-            const findings = [...(source.notes ?? []), ...given.notes, ...fileNotes(read), ...errors.map(findingOf), ...warnings.map(findingOf), ...unknownItems(read.view, source.data, env)];
+            const { errors, warnings } = validate(read.view, source.data, checkOptions(env));
+            const findings = [...(source.notes ?? []), ...given.notes, ...fileNotes(read), ...viewFindings([...errors, ...warnings], read.view, source.data, env)];
             const valid = !findings.some((f) => f.severity === "error");
-            return { result: { valid, findings, uses: usesOf(read.view, source.data, env), ...(given.fromLayout ? { view: normalize(read.view, source.data, { limits: viewLimits(env) }).view } : {}) } };
+            return { result: { valid, findings, uses: usesOf(read.view, source.data, env), ...(given.fromLayout ? { view: normalize(read.view, source.data, viewOnly(env)).view } : {}) } };
         }
     },
 
@@ -296,12 +296,12 @@ export const OPERATIONS = Object.freeze({
             if (read.failed) {
                 return { result: { valid: false, findings: [...(source.notes ?? []), unreadable(read)], uses: [] } };
             }
-            const described = describeView(read.view, source.data, { limits: viewLimits(env) });
+            const described = describeView(read.view, source.data, checkOptions(env));
             // its errors and warnings are the findings
             const { errors, warnings, ...parts } = described;
             const valid = described.valid;
             return {
-                result: { valid, name: findingText(read.name), description: { ...parts, text: findingText(described.text) }, findings: [...(source.notes ?? []), ...fileNotes(read), ...errors.map(findingOf), ...warnings.map(findingOf), ...unknownItems(read.view, source.data, env)], uses: usesOf(read.view, source.data, env) }
+                result: { valid, name: findingText(read.name), description: { ...parts, text: findingText(described.text) }, findings: [...(source.notes ?? []), ...fileNotes(read), ...viewFindings([...errors, ...warnings], read.view, source.data, env)], uses: usesOf(read.view, source.data, env) }
             };
         }
     },
@@ -374,17 +374,18 @@ export const OPERATIONS = Object.freeze({
                 ...(typeof source.asOf === "string" ? { dataAsOf: source.asOf } : {}),
                 ...(input.numbers ? { numbers: input.numbers } : {}),
                 ...(input.flatHeader !== undefined ? { flatHeader: input.flatHeader } : {}),
+                itemHints: checkOptions(env).itemHints,
                 ...extra,
                 [VIEW_READ]: read
             }));
-            const findings = [...(source.notes ?? []), ...given.notes, ...result.issues.map(findingOf), ...(read.failed ? [] : unknownItems(read.view, source.data, env))];
+            const findings = [...(source.notes ?? []), ...given.notes, ...viewFindings(result.issues, read.failed ? null : read.view, source.data, env)];
             const kind = RENDER_FORMATS[format];
             // the file's name: the one asked for, else the title, the view's name, the data's name
             const name = input.name ?? input.title ?? (read.name || dataFileName(source));
             return {
                 result: { ok: result.ok && !given.notes.some((f) => f.severity === "error"), findings, uses: result.view ? viewFileFields(result.view) : [], ...(given.fromLayout && result.view ? { view: result.view } : {}), format, mediaType: kind.mediaType, summary: result.summary },
                 ...(result.body ? { file: { bytes: result.body, mediaType: kind.mediaType, extension: kind.extension, name: withoutOwnExtension(name, kind.extension) } } : {}),
-                ...(result.body && result.grid && input.inline ? inlineOf(result.grid, format, input) : {})
+                ...(result.body && result.grid && input.inline ? inlineOf(result.grid, format, input, env.limits) : {})
             };
         }
     },
@@ -420,8 +421,8 @@ export const OPERATIONS = Object.freeze({
             if (read.failed) {
                 return { result: { ok: false, findings: [unreadable(read)], uses: [] } };
             }
-            const { errors, warnings } = validate(read.view, source.data, { limits: viewLimits(env) });
-            const findings = [...given.notes, ...errors.map(findingOf), ...warnings.map(findingOf), ...unknownItems(read.view, source.data, env)];
+            const { errors, warnings } = validate(read.view, source.data, checkOptions(env));
+            const findings = [...given.notes, ...viewFindings([...errors, ...warnings], read.view, source.data, env)];
             if (errors.length || given.notes.some((f) => f.severity === "error")) {
                 return { result: { ok: false, findings, uses: usesOf(read.view, source.data, env) } };
             }
@@ -491,8 +492,8 @@ export const OPERATIONS = Object.freeze({
             if ((input.every.unit === "week") !== (input.every.weekday !== undefined) || (input.every.unit === "month") !== (input.every.day !== undefined)) {
                 throw new OperationError("INVALID_INPUT", "every: a week needs weekday, a month needs day, a day neither");
             }
-            const { errors, warnings } = validate(read.view, source.data, { limits: viewLimits(env) });
-            const findings = [...given.notes, ...errors.map(findingOf), ...warnings.map(findingOf), ...unknownItems(read.view, source.data, env)];
+            const { errors, warnings } = validate(read.view, source.data, checkOptions(env));
+            const findings = [...given.notes, ...viewFindings([...errors, ...warnings], read.view, source.data, env)];
             if (errors.length || given.notes.some((f) => f.severity === "error")) {
                 return { result: { ok: false, findings, uses: usesOf(read.view, source.data, env), draft: null } };
             }

@@ -120,7 +120,7 @@ function meantFilter(rawField, op, rawItem) {
     const field = rawField.trim();
     const item = rawItem.trim();
     // a decimal number only ("1e3", ".5"); "0x10" stays text
-    const value = op !== "!=" && /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(item) ? Number(item) : item;
+    const value = op !== "!=" && /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(item) ? Number(item) : item;
     const json = JSON.stringify(op === "!=" ? { field, type: "in", items: [item], not: true } : { field, type: "compare", op, value });
     const meant = printable(json) === json ? `JSON: ${json}` : `JSON as a view writes it: see ${DOCS}reference/cli/#layout-flags`;
     return `the short form keeps one item: Field=Item. For this filter give ${meant}`;

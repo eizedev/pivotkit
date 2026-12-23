@@ -310,7 +310,7 @@ function wordsOf(labels) {
  * not change them. validate()'s errors and warnings stay English.
  * @param {unknown} input  a view (any input normalize() takes)
  * @param {unknown} schema  encoded data, { fields } or the fields array
- * @param {{ limits?: Partial<import("./limits.js").Limits>, labels?: import("./describe-labels.js").DescribeLabelsInput, locale?: string }} [options]
+ * @param {{ limits?: Partial<import("./limits.js").Limits>, labels?: import("./describe-labels.js").DescribeLabelsInput, locale?: string, itemHints?: import("./view.js").ItemHints }} [options]
  */
 export function describeView(input, schema, options) {
     options = optionsOf(options, "describeView");
@@ -321,7 +321,8 @@ export function describeView(input, schema, options) {
     // the messages quote names as the view has them: without controls, invisible or direction characters (#1034)
     // as a name (id): inner spaces stay, so a quoted name reads as the data writes it
     const clean = (list) => list.map((i) => ({ ...i, message: plainText(i.message, ITEM_LENGTH, { id: true }) ?? i.message }));
-    const view = normalize(input, schema, options).view;
+    // the issues are validate()'s: no item is looked up a second time
+    const view = normalize(input, schema, { ...options, itemHints: () => false }).view;
     const fields = viewFields(view, schema);
     say.numbers = new Set(fields.filter((f) => f.type === "number" && !f.derived).map((f) => f.name));
     // a label of invisible characters alone says nothing: the value's own words instead

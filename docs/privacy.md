@@ -87,12 +87,13 @@ For sources with fields kept back, write CSV with quoted values, or use xlsx or 
   free text can be personal data too.
 - **Field names** are data too: every caller sees the names of the fields it may use, at every level.
 - **Aggregates** can be personal data. A sum over a group of one is that person's value. A count
-  can answer "is this person in the data?". The policy withholds a result's shape when a view uses a
-  field that is not shown, but every number in a report is real. pivotkit does not suppress small
-  cells. Filter out or merge small groups in the data itself when that matters.
-- **Error codes and timing** are not hidden. A view over a field that is not shown can end in
-  `LIMIT_EXCEEDED` or a timeout. That answer tells the caller one bit about the data: whether the
-  work went over a limit.
+  can answer "is this person in the data?". pivotkit does not suppress small cells: filter out or
+  merge small groups in the data itself when that matters.
+- **How many rows hold a value** can be worked out for every field a caller may filter by, at `values`
+  and `summary` too. No answer names the size of a result over such a field, but a view over a limit
+  fails and a smaller one does not, and a render takes longer the more rows its filters keep. Repeated
+  requests with other filters find the exact count. Only `hide` prevents it: the server drops the
+  field when it reads the data, and a filter on it is refused whatever the value.
 - **Links and drafts** carry a view (field names, filter items) to whoever opens them. This policy
   does not limit the report page a link opens. It also does not limit a scheduled report once a
   person approves the draft. Whoever may open them sees the values. Keep those pages behind your own
@@ -103,15 +104,19 @@ For sources with fields kept back, write CSV with quoted values, or use xlsx or 
     - Case, Unicode form and the kind of whitespace do not matter.
     - A no-break space or doubled spaces in a header match one space in the policy.
     - Two rules for the same field keep the stricter level.
-    - The reader renames a column whose header repeats a hidden one ("Email (2)"). That column is
-      hidden too.
+    - A column whose header repeats is read as "Email (2)". Unless a rule names it, it keeps to a
+      stricter rule for `Email`, as a column really called "Salary (2023)" does to one for `Salary`.
     - A column the reader names itself ("Column 8" for cells without a header) is hidden, unless a
-      rule names it. For a source of personal data, start from `"default": "hide"` and list the
-      fields to show.
+      rule names it.
     - A JSON source's nested properties become fields with a dotted name
       ([column names](reference/import.md#column-names-and-values)). A rule for `meta` does not cover
-      `meta.Secret`. Only a rule that names `meta.Secret` does. For JSON sources, start from
-      `"default": "hide"` too.
+      `meta.Secret`. Only a rule that names `meta.Secret` does.
+- <a id="renamed-columns"></a>**A renamed column loses its rule** and gets the default level. With
+  `"Salary": "hide"` and the default `show`, callers read the salaries once the column is called
+  `Pay`. In a file without its header row, the first values become field names, which callers see at
+  `summary` too. For personal data, and for any JSON source, start from `"default": "hide"` and list
+  the fields to show: a column nobody named stays hidden. The server still answers after a rename,
+  and its log [warns](reference/operations.md#rules-without-column).
 
 ## The `values` level { #values }
 
@@ -277,9 +282,6 @@ The server keeps in its memory, never on disk:
     - even after `maxStale` passed or the person lost access. The server does not give it to anyone
       then.
 
-    The server keeps an HTTP source's answer, JSON or CSV, without the columns the caller's policy
-    hides.
-
 - **In each compute worker**, the data sets of its last four runs, of any source, without hidden
   fields. They take at most a quarter of `compute.memoryMb` and stay until newer ones push them out
   or the server replaces the worker. Only this process can ask for them again, for the same load and
@@ -302,8 +304,6 @@ The server keeps in its memory, never on disk:
     also drops a caller whose bucket is full again, so the server keeps an address at most about two
     minutes after its last refused token. A running count goes when its requests end. Each map holds
     at most 10,000 keys.
-
-Data in memory goes with a restart.
 
 For code sources, HTTP sources (CSV and JSON) and CSV files, what the server keeps holds no hidden
 column. This holds for the loads it keeps per person, the data sets a compute worker keeps and the

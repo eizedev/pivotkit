@@ -272,3 +272,6 @@ export function plainText(value, max, { id = false } = {}) {
     }
     return id ? text.slice(0, max) : `${text.slice(0, max - 1).trimEnd()}…`;
 }
+
+/** Lets the event loop run (a UI paints, an abort arrives) during a long read. */
+export const pause = () => new Promise((resolve) => setTimeout(resolve, 0));

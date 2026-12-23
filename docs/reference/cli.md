@@ -54,10 +54,10 @@ data and its start views as the report downloads them, so the HTML report shows 
 [playground](../demo.md) shows.
 
 Your own report: in the report, **Views**, **Download view** gives the view file. **Export**,
-**Source data**, **All rows as CSV** gives the data it was made on, where the application turns it
-on (the playground does). `pivotkit render <name>.pivotkit.json --data <name>-data.csv -o report.html`
-makes the report again. The table's own CSV (**Export**, **Table as CSV**) is the result, not the
-data, so a view does not apply to it.
+**Source data**, **All rows as CSV, unchanged** gives the data it was made on, where the application
+turns it on (the playground does). `pivotkit render <name>.pivotkit.json --data <name>-data-unchanged.csv -o
+report.html` makes the report again. The table's own CSVs (**Export**, **Table as CSV …**) are the result,
+not the data, so a view does not apply to them.
 
 ## Commands
 
@@ -98,6 +98,7 @@ read as JSON text, so give a file whose name starts with `{` as `./{name}.json`.
 | `--numbers full\|shown` | render | `csv`, `json`: how numbers are written. `full`, the default, keeps 15 significant digits, as the server's saved file and download do. `shown` rounds each number to the decimals the view shows, as the services' inline text does. A value `shown` writes as 0 gets no warning here. Works with a server too. |
 | `--flat-header` | render | `csv`: one header row instead of one per column field. Each column says its labels joined with ` / `, without the value's name when the view has one value. Works with a server too. |
 | `--bom auto\|on\|off` | render | `csv`: a byte order mark first, so Excel reads the file as UTF-8. `auto`: in a file of `-o`, not on stdout, where a program would read it as part of the first header. |
+| `--formula-guard on\|off` | render | `csv`: a `'` before text a spreadsheet would run as a formula ([the rules](../security.md#exports)). `on` is the default. `off` writes every text as it is, for a database or another program. Do not open such a file in Excel. Only without a server: a server always guards. |
 | `--suggest` | render, describe | A draft view from the data's fields ([below](#a-view-from-the-datas-fields)). |
 | `--rows`, `--cols <field>` | render, describe `--suggest` | A field on the rows or the columns, outer first; repeat the flag for the next level. |
 | `--values <agg:field>` | | `sum:Revenue`, `"average:Mean °C"`, `count` (the rows), or a field alone (a number summed, an identifier or another type counted). Repeatable. |
@@ -189,7 +190,7 @@ error dataMismatch: pivotkit-weather.csv does not have the fields the view uses
   the data has: Month, Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec, Grand Total
   missing: "City" (string); the data has string fields the view does not use: "Month", "Jan": one of them renamed? --map "City=<its new name>"
   it looks like an exported pivot result ("Grand Total", "Average of Mean °C"), not the rows the report was made from:
-  in the report, take Export → Source data → All rows as CSV, and give that file to --data
+  in the report, take Export → Source data → All rows as CSV, unchanged, and give that file to --data
   or give --data the file the report was made from, if you have it
   and 2 more errors from the missing fields (--json lists them)
 error groupingNoSource at derived[0]: unknown source field
@@ -197,10 +198,9 @@ error groupingNoSource at derived[0]: unknown source field
 nothing written: the view has errors.
 ```
 
-That is the table's own CSV (Export, **Table as CSV**): the result of a view, not the data a view
-applies to ([Try it](#try-it)). With both signs (a "Grand Total" column and a value's name such as
-"Average of …"), the message says it looks like one. With one sign, it says it may be one. A long
-list of fields is cut ("… and 12 more"). `dataFields` in `--json` has all.
+That is the table's own CSV, not the data a view applies to ([Try it](#try-it)). With both signs (a
+"Grand Total" column and a value's name such as "Average of …"), the message says it looks like one, with
+one sign that it may be one. A long list of fields is cut ("… and 12 more"). `dataFields` in `--json` has all.
 
 Messages quote the data's field names and at most one cell value, cut at 20 characters. A file is
 named by its base name. The hints:
@@ -498,10 +498,10 @@ machine can read it while curl runs.
 - `login` reads the server's metadata and its issuer, and starts the device code flow there.
 - It names the issuer's host first. It warns when the code page's host is neither the issuer's host
   nor a parent or subdomain of it. The warning is a hint, not a guarantee: check the page yourself.
-  Then it prints an address and a code on stderr. Open the address, enter the code and sign in.
-- `login` takes the client ID the server publishes (`rest.signIn.clientId`) and says so. Where the
-  server publishes none, the operator gives you the client ID. Pass it with `--client-id` or
-  `PIVOTKIT_CLIENT_ID`. Either pins the ID: `login` then never takes the published one.
+- It names every permission (scope) it asks for, and who named it.
+- Then it prints an address and a code on stderr. Open the address, enter the code and sign in.
+- `login` takes the client ID the server publishes and says so. `--client-id` or `PIVOTKIT_CLIENT_ID`
+  [gives another one](sign-in.md#sign-in-cli-operator), or the one a server does not publish.
 - `login` waits as long as the provider allows, at most 30 minutes. It polls at the provider's
   interval, at most every five minutes, and says so when the provider asks for longer. It asks again
   after a network error, a timeout, a 429 or a 5xx, three times in a row at most.
@@ -653,7 +653,7 @@ What a CSV cannot carry stays different from the data the view was made on:
 
 - A row without any value is skipped.
 - Text is trimmed, and its line breaks are read as spaces.
-- Text a spreadsheet would run as a formula carries the leading `'` the report wrote.
+- Text a spreadsheet would run as a formula carries a [`'`](../security.md#exports), except in the unchanged CSV.
 
 The JSON of Source data keeps all of it. The files hold wall-clock dates without a time zone. Give
 `--time-zone` and `--now` for a report that is the same on every run.
@@ -688,8 +688,8 @@ The JSON of Source data keeps all of it. The files hold wall-clock dates without
   changes the directories while it runs. A hard link inside an allowed directory to a file outside it
   reads that file, since no path check can tell a hard link apart. Run the CLI as a user that can
   only reach what it should, or in a container, where that matters.
-- **Messages** name a file by its base name and never print a file's content. Names and messages
-  from a view or the data are cleaned of control characters and cut at 200 characters.
+- **Messages** name a file by its base name. Of its content they show field names and one value of at
+  most 20 characters. They have no control characters, and names end at 200 characters.
 - **`pivotkit example`** writes its files the same way, in the current directory, after checking that
   none of them is there yet. If one is, nothing is written (exit 2, `EXISTS`). `--allow-dir` holds.
 - Templates and file paths come only from the person running the command. The REST service and the

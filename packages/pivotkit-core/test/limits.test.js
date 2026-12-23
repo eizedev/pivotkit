@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { ISSUE_CAP, LIMITS, OUTSIDE_LIMITS, PivotkitError, validate, computePivot, describeSource, encode, normalize, outsideLimits, toEChartsOption, toGrid, toSeries, toViewFile, viewFromLayout } from "../src/index.js";
+import { ISSUE_CAP, LIMITS, OUTSIDE_LIMITS, PivotkitError, validate, computePivot, describeSource, describeView, encode, normalize, outsideLimits, toEChartsOption, toGrid, toSeries, toViewFile, viewFromLayout } from "../src/index.js";
 import { encodeViewLink } from "../src/link.js";
 import { limitText } from "../src/internal.js";
-import { toCsv, toXlsx } from "../src/export.js";
+import { rowsToCsv, rowsToCsvBytes, rowsToXlsx, toCsv, toCsvBytes, toJson, toTsv, toXlsx } from "../src/export.js";
 import { derivedColumn } from "../src/derive.js";
 import { ITEM_LENGTH } from "../src/limits.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
@@ -113,6 +113,88 @@ test("computePivot counts its cell updates before it builds anything, heavier fo
     const heavy = { ...view, values: [{ field: "v", agg: "median" }], sort: [{ field: "A", by: "value", value: { field: "v", agg: "sum" } }] };
     assert.throws(() => computePivot(data, heavy, { limits: { work: 1319 } }), isError("LIMIT_EXCEEDED", "work"));
     assert.doesNotThrow(() => computePivot(data, heavy, { limits: { work: 1320 } }));
+});
+
+test("lists of distinct values: every character counts, in subtotals, totals and repeated values, before a list is joined", () => {
+    const data = encode(Array.from({ length: 12 }, (_, i) => ({ A: `a${i % 2}`, B: `b${i % 3}`, C: `c${i % 2}`, id: `N-${100 + (i % 6)}`, n: 1000.5 + i })));
+    const shown = (grid) => grid.rows.slice(grid.headerRows).flatMap((row) => row.filter((c) => c?.kind === "value")).reduce((sum, c) => sum + c.text.length, 0);
+    const list = { field: "id", agg: "listUnique" };
+    for (const [view, options] of [
+        [{ rows: ["A", "B"], cols: ["C"], values: [list] }],
+        // the same list three times is written three times
+        [{ rows: ["A"], values: [list, { ...list, label: "again" }, { ...list, label: "more" }] }],
+        // numbers as they are shown, with "; " between them in German
+        [{ rows: ["A"], values: [{ field: "n", agg: "listUnique" }] }, { locale: "de-DE" }]
+    ]) {
+        const exact = shown(toGrid(computePivot(data, view, options)));
+        assert.ok(exact > 50);
+        assert.doesNotThrow(() => computePivot(data, view, { ...options, limits: { listText: exact } }));
+        assert.throws(() => computePivot(data, view, { ...options, limits: { listText: exact - 1 } }), isError("LIMIT_EXCEEDED", "listText"), JSON.stringify(view));
+    }
+    // only lists count: the other aggregations of a text, and a list that is counted
+    assert.doesNotThrow(() => computePivot(data, { rows: ["A"], values: [{ field: "id", agg: "countUnique" }, { field: "id", agg: "first" }] }, { limits: { listText: 1 } }));
+});
+
+test("lists of distinct values: 5,000 order numbers with subtotals pass, a report of gigabytes stops early", () => {
+    const rows = (n, length) => encode(Array.from({ length: n }, (_, i) => ({ a: i % 5, b: (i >> 2) % 5, c: (i >> 3) % 4, d: (i >> 4) % 4, id: String(i).padStart(length, "x") })));
+    const view = (values) => ({ rows: ["a", "b"], cols: ["c", "d"], values: Array.from({ length: values }, (_, i) => ({ field: "id", agg: "listUnique", label: `v${i}` })) });
+    assert.doesNotThrow(() => toGrid(computePivot(rows(5_000, 10), view(3))));
+    const large = rows(100_000, 100);
+    const before = process.memoryUsage().heapUsed;
+    assert.throws(() => computePivot(large, view(16)), isError("LIMIT_EXCEEDED", "listText"));
+    assert.ok(process.memoryUsage().heapUsed - before < 100e6, `${Math.round((process.memoryUsage().heapUsed - before) / 1e6)} MB`);
+});
+
+test("an export counts the characters its cells hold, after quoting and escaping, and stops over limits.exportText", () => {
+    const data = encode(Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, t: '"<&\n'.repeat(50) })));
+    const view = { rows: ["t", "id"], values: [{ field: "t", agg: "first" }] };
+    const grid = toGrid(computePivot(data, view));
+    const indices = Array.from({ length: 20 }, (_, i) => i);
+    const writers = {
+        toCsv: (limits) => toCsv(grid, { limits }),
+        flat: (limits) => toCsv(grid, { limits, flatHeader: true }),
+        toCsvBytes: (limits) => toCsvBytes(grid, { limits }),
+        toTsv: (limits) => toTsv(grid, { limits }),
+        rows: (limits) => toTsv([["a", "x".repeat(20_000)]], { limits }),
+        toJson: (limits) => toJson(grid, { limits }),
+        toXlsx: (limits) => toXlsx(grid, { limits }),
+        rowsToCsv: (limits) => rowsToCsv(data, indices, { limits }),
+        rowsToCsvBytes: (limits) => rowsToCsvBytes(data, indices, { limits }),
+        rowsToXlsx: (limits) => rowsToXlsx(data, indices, { limits })
+    };
+    for (const [name, write] of Object.entries(writers)) {
+        assert.throws(() => write({ exportText: 5_000 }), isError("LIMIT_EXCEEDED", "exportText"), name);
+        assert.doesNotThrow(() => write({ exportText: 100_000 }), name);
+    }
+    // for the CSV all of it but the separators and line ends, a quote written twice; a cell's own two
+    // quotes may count or not
+    const csv = toCsv(grid);
+    const cells = csv.length - 2 * grid.rows.length - (grid.columnCount - 1) * grid.rows.length;
+    assert.ok(cells > 2 * 20 * 245, "every row holds the text twice, as a label and as a value");
+    assert.doesNotThrow(() => toCsv(grid, { limits: { exportText: cells } }));
+    assert.throws(() => toCsv(grid, { limits: { exportText: cells - 2 * grid.rows.length * grid.columnCount - 1 } }), isError("LIMIT_EXCEEDED", "exportText"));
+    // the column labels of the JSON, which the grid holds once
+    const wide = toGrid(computePivot(data, { cols: ["t", "id"], values: [{ agg: "count" }] }));
+    assert.throws(() => toJson(wide, { limits: { exportText: 5_000 } }), isError("LIMIT_EXCEEDED", "exportText"));
+});
+
+test("the one header row of flatHeader counts each label once per column that repeats it, and no more", () => {
+    const label = "L".repeat(1_000);
+    const grid = toGrid(computePivot(encode(Array.from({ length: 40 }, (_, i) => ({ group: label, id: i }))), { cols: ["group", "id"], values: [{ agg: "count" }], totals: { rows: false, cols: false, subtotals: false } }));
+    const csv = toCsv(grid, { flatHeader: true });
+    assert.ok(csv.length > 40_000, "every column's header holds the label");
+    // all characters but the separators and the line ends
+    const cells = csv.split("\r\n").reduce((sum, line) => sum + line.replaceAll(",", "").length, 0);
+    assert.doesNotThrow(() => toCsv(grid, { flatHeader: true, limits: { exportText: cells } }));
+    assert.throws(() => toCsv(grid, { flatHeader: true, limits: { exportText: cells - 1 } }), isError("LIMIT_EXCEEDED", "exportText"));
+});
+
+test("a long text that sixteen values repeat in every row is refused before the file is built", () => {
+    const text = "L".repeat(5_000);
+    const grid = toGrid(computePivot(encode(Array.from({ length: 20_000 }, (_, i) => ({ id: i, t: text }))), { rows: ["id"], values: Array.from({ length: 16 }, (_, i) => ({ field: "t", agg: "first", label: `v${i}` })) }));
+    for (const write of [toCsv, toJson, toXlsx]) {
+        assert.throws(() => write(grid), isError("LIMIT_EXCEEDED", "exportText"), write.name);
+    }
 });
 
 test("many low-cardinality fields with many medians are refused before any work", () => {
@@ -268,6 +350,43 @@ test("the issues of one view are capped per code and in all, the rest counted in
     assert.equal(result.errors.length + result.warnings.length, ISSUE_CAP.total + 1);
     assert.equal(result.valid, false);
     assert.equal(result.warnings.at(-1).code, "tooManyIssues");
+});
+
+test("itemHints: the items of a field it says no for are not looked up, in every function that lists issues", () => {
+    const data = encode([{ Region: "North", Product: "Pear" }]);
+    const items = Array.from({ length: ISSUE_CAP.perCode + 5 }, () => "north");
+    const view = { version: 2, filters: [{ field: "region", type: "in", items, blanks: "exclude" }, { field: "Product", type: "in", items: ["pear"], blanks: "exclude" }] };
+    const told = (issues) => issues.map((i) => [i.code, i.params?.field]);
+    assert.deepEqual(told(normalize(view, data).issues).at(-1), ["tooManyIssues", undefined]);
+    const asked = [];
+    const options = { itemHints: (field) => asked.push(field) && field !== "Region" };
+    for (const list of [() => normalize(view, data, options).issues, () => validate(view, data, options).warnings, () => computePivot(data, view, options).issues, () => describeView(view, data, options).warnings]) {
+        asked.length = 0;
+        assert.deepEqual(told(list()), [["itemCase", "Product"]]);
+        // once per field and pass (describeView checks and normalizes), not once per item
+        assert.deepEqual([...new Set(asked)], ["Region", "Product"]);
+        assert.ok(asked.length <= 4, String(asked.length));
+        // only true is a yes
+        assert.deepEqual(told(normalize(view, data, { itemHints: () => /** @type {any} */ (undefined) }).issues), []);
+    }
+    for (const itemHints of [null, false, true]) {
+        assert.throws(() => normalize(view, data, { itemHints: /** @type {any} */ (itemHints) }), (e) => e instanceof PivotkitError && e.code === "INVALID_OPTION");
+    }
+});
+
+test("itemHints: a field's own order is looked up only for a yes to sortNoItems", () => {
+    const encoded = encode([{ Region: "North", Product: "Pear" }]);
+    const looked = [];
+    const data = Object.assign(Object.create(encoded), { column: (name) => looked.push(name) && encoded.column(name) });
+    const view = { version: 2, sort: ["Region", "Product"].map((field) => ({ field, by: "custom" })) };
+    const asked = [];
+    const options = { itemHints: (field, code) => asked.push([field, code]) && field !== "Region" };
+    for (const check of [validate, describeView]) {
+        asked.length = looked.length = 0;
+        assert.deepEqual(check(view, data, options).warnings.map((i) => [i.code, i.params?.field]), [["sortNoItems", "Product"]], check.name);
+        assert.deepEqual([asked, looked], [[["Region", "sortNoItems"], ["Product", "sortNoItems"]], ["Product"]], check.name);
+    }
+    assert.deepEqual(validate(view, data, { itemHints: () => /** @type {any} */ (undefined) }).warnings, []);
 });
 
 test("an item longer than ITEM_LENGTH is an issue, never cut to a shorter item", () => {

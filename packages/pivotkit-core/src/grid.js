@@ -15,7 +15,7 @@ import { axisLines } from "./layout.js";
 import { resolveLimits } from "./limits.js";
 import { isPivotResult } from "./pivot.js";
 import { SHOW_AS } from "./show-as.js";
-import { decimalsOf, hexToRgb, resolveLocale, optionsOf } from "./util.js";
+import { decimalsOf, hexToRgb, isPlainObject, optionsOf, resolveLocale } from "./util.js";
 
 /**
  * @typedef {object} GridCell
@@ -247,7 +247,7 @@ export function scaleColor(colors, t) {
  */
 export function isGrid(grid) {
     const g = /** @type {any} */ (grid);
-    return g !== null && typeof g === "object" && Array.isArray(g.rows) && Array.isArray(g.merges) && Number.isInteger(g.columnCount);
+    return isPlainObject(g) && Array.isArray(g.rows) && Array.isArray(g.merges) && Number.isInteger(g.columnCount);
 }
 
 /**

@@ -269,7 +269,7 @@ export function resolveInline(reg, _ref, caller, how, params) {
         // when the data arrived: what dataAsOf says
         asOf: asOfText(new Date()),
         suppliedAsOf: supplied,
-        spec: { id: INLINE_ID, kind: "inline", name: nameOf(meta?.name), levels: reg.levelsOf(policy), limits: reg.limits, timeZone: reg.options.timeZone, schedulable: false }
+        spec: { id: INLINE_ID, kind: "inline", name: nameOf(meta?.name), levels: reg.levelsOf(policy), listing: reg.listingOf(policy), limits: reg.limits, timeZone: reg.options.timeZone, schedulable: false }
     };
 }
 
