@@ -63,8 +63,8 @@ const DOCS_BUILD_OUTPUT = new Set(["playground", "schema", "assets"]);
  * What to do when a function or a page grew. A number cannot judge sense: the guard is an alarm to
  * look at the whole, and squeezing lines or cutting words to pass it makes the code or page worse.
  */
-const STOP = `Stop and read the whole of it; write what you found in the pull request's whole-change check (.github/PULL_REQUEST_TEMPLATE.md, "Whole-change check").`;
-const OR_RAISE = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the whole-change check; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
+const STOP = "Stop and read the whole of it.";
+const OR_RAISE = `Or raise the baseline with ${UPDATE} --accept-growth, with the reason in the pull request's Summary; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
 
 /** What to do when a guard fails, said once per guard. */
 const ADVICE = {
@@ -362,7 +362,7 @@ async function main(argv) {
         writeFileSync(BASELINE, formatBaseline(nextBaseline(baseline, measured, acceptGrowth)));
         console.log(`wrote ${posix(fileURLToPath(BASELINE))}`);
     } else if (update) {
-        console.error(`\nThe baseline was not written: something grew. Reshape it, or raise the baseline with ${UPDATE} --accept-growth and give the reason in the pull request's whole-change check.`);
+        console.error(`\nThe baseline was not written: something grew. Reshape it, or raise the baseline with ${UPDATE} --accept-growth and give the reason in the pull request's Summary.`);
     }
     process.exitCode = failed ? 1 : 0;
 }

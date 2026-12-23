@@ -67,7 +67,7 @@ When it fails, [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change) says what to
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
 cut words only to pass a number. A pull request may raise these two limits itself, after measuring,
-and names the raise with its measurement in the whole-change check:
+and names the raise with its measurement in its Summary:
 
 - a size budget (`SIZE_BUDGET_KIB` in a package's `build.js`) by up to 0.2 KiB, except the first
   load (`initial` in pivotkit-element), which only the maintainer raises
@@ -198,7 +198,14 @@ and an independent review before the merge.
 ### Issues
 
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
-- A design decision on an issue is written as a comment there. A lasting one becomes a
+- Maintainers' issues and pull requests (also those their agents open) each have one text: the
+  description, kept current. It says the problem, how to reproduce it, the cause, the decision with
+  its reason, and the solution. "Worth knowing" adds a wrong turn when it spares the next person
+  time. No work logs, review rounds or lists of files read or changed. Maintainers comment only to
+  talk with other people.
+- Someone else's issue or pull request keeps its text: cause, decision and solution go into one
+  reply, kept current. Contributors only fill in the template.
+- A lasting design decision becomes a
   [decision record](CONTRIBUTING.md#record-a-decision).
 
 ### Pull requests and interfaces
