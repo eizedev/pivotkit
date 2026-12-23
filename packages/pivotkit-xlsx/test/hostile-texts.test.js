@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strToU8, unzipSync } from "fflate";
 import { read, sheets } from "pivotkit-xlsx/reader";
-import { cpuClock } from "../../../tests/cpu-time.js";
+import { costsAtMost } from "../../../tests/cpu-time.js";
 import { readsHostileTexts } from "../../../tests/hostile-texts.js";
 import { longTexts } from "../../../tests/long-keys.js";
 import { makeXlsx } from "./make-xlsx.js";
@@ -78,20 +78,9 @@ for (const [place, partsOf] of Object.entries(PLACES)) {
 
 /** What a file made to be slow may cost, in ms of CPU. */
 const MOST = 1_500;
-/** The CPU time of `runs` on a file, in ms. Each may refuse the file. */
-const costOf = async (file, runs) => {
-    const cpu = cpuClock();
+/** Runs each of `runs` on a file. Each may refuse it. */
+const runOn = (file, runs) => async () => {
     for (const run of runs) await run(file).catch((error) => assert.equal(error.name, "PivotkitError", String(error)));
-    return Math.round(cpu());
-};
-/**
- * Checks a cost against MOST. A slow machine, or one that counts coverage at each character, needs more
- * for any file: there it may cost `times` as much as the file `plain` makes, which is not made to be slow.
- */
-const checkCost = async (used, times, plain, runs, what = "") => {
-    if (used < MOST) return;
-    const usual = await costOf(plain(), runs);
-    assert.ok(used < times * usual, `${what}${used} ms of CPU, ${usual} for the plain file`);
 };
 
 const each = (texts, one) => texts.map(one).join("");
@@ -133,8 +122,7 @@ for (const [place, partsOf] of Object.entries(MANY)) {
             const parts = Object.entries({ ...unzipSync(base), ...Object.fromEntries(Object.entries(replaced).map(([path, part]) => [path, strToU8(part)])) });
             return fileOf(zipOf(Array.isArray(made) ? [...parts, ...made.map(([path, part]) => [path, strToU8(part)])] : parts, { level: 0 }));
         };
-        // four times the texts cost about 4 times as much; 16 times when each is compared with all others
-        await checkCost(await costOf(fileWith(6_000), [read]), 8, () => fileWith(1_500), [read]);
+        await costsAtMost(MOST, runOn(fileWith(6_000), [read]), runOn(fileWith(1_500), [read]));
     });
 }
 
@@ -177,7 +165,7 @@ for (const [place, partsOf] of Object.entries(USED_BY_MANY)) {
             for (const length of LENGTHS) {
                 const fileWith = (text) => fileOf(rebuild(base, Object.fromEntries(Object.entries(partsOf(text)).map(([path, part]) => [path, strToU8(part)])), { level: 0 }));
                 // a text that is read once costs hardly more than one of a single letter
-                await checkCost(await costOf(fileWith(letter.repeat(length)), [sheets, read]), 4, () => fileWith(letter), [sheets, read], `${length} times ${JSON.stringify(letter)}: `);
+                await costsAtMost(MOST, runOn(fileWith(letter.repeat(length)), [sheets, read]), runOn(fileWith(letter), [sheets, read]), { times: 4, what: `${length} times ${JSON.stringify(letter)}: ` });
             }
         }
     });

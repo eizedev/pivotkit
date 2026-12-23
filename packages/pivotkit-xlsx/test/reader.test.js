@@ -13,7 +13,7 @@ import { MAIN, col, directory, fileOf, makeXlsxWithSheet, rebuild, rejects, zipO
 import { createNamespaces } from "../src/namespaces.js";
 import { createRows } from "../src/rows.js";
 import { readDirectory, unpackStream } from "../src/zip.js";
-import { cpuClock } from "../../../tests/cpu-time.js";
+import { costsAtMost, cpuClock } from "../../../tests/cpu-time.js";
 
 const tickets = (count, extra = {}) =>
     makeXlsx({ sheets: [{ name: "Notes", hidden: true, rows: [["internal"], ["x"]] }, { name: "Tickets", rows: () => ticketRows(count), ...extra }, { name: "Summary", rows: [["Total"], [count]] }] });
@@ -956,10 +956,8 @@ test("a million tags without a value or comments cost little, wherever they stan
     };
     for (const [place, parts] of Object.entries(places)) {
         for (const piece of ["<a/>", "<!---->"]) {
-            const file = fileOf(rebuild(base, parts(piece.repeat(1_000_000))));
-            const cpu = cpuClock();
-            await read(file);
-            assert.ok(cpu() < 2_000, `${piece} ${place}: ${Math.round(cpu())} ms of CPU`);
+            const [file, small] = [1_000_000, 250_000].map((n) => fileOf(rebuild(base, parts(piece.repeat(n)))));
+            await costsAtMost(2_000, () => read(file), () => read(small), { what: `${piece} ${place}: ` });
         }
     }
     // many merged cells are read
@@ -1281,15 +1279,16 @@ test("rows that are slow to take do not hold the page: each is a step of its own
 });
 
 test("a cell whose formatted runs add up to millions of characters is cut, in little memory", async () => {
-    const runs = `<r><t>${"a\n".repeat(400_000)}</t></r>`.repeat(20);
-    const rows = `<row r="1"><c r="A1" t="inlineStr"><is>${runs}</is></c></row><row r="2"><c r="A2" t="s"><v>0</v></c></row>`;
-    const file = fileOf(rebuild(makeXlsx({ sheets: [{ name: "S", rows: [["A"], [1]] }], level: 0 }), {
-        "xl/worksheets/sheet1.xml": strToU8(`<worksheet xmlns="${MAIN}"><sheetData>${rows}</sheetData></worksheet>`),
-        "xl/sharedStrings.xml": strToU8(`<sst xmlns="${MAIN}"><si>${runs}</si></sst>`)
-    }));
-    const cpu = cpuClock();
-    const table = await read(file);
-    assert.ok(cpu() < 2_000, `${Math.round(cpu())} ms of CPU`);
+    const fileWith = (count) => {
+        const runs = `<r><t>${"a\n".repeat(400_000)}</t></r>`.repeat(count);
+        const rows = `<row r="1"><c r="A1" t="inlineStr"><is>${runs}</is></c></row><row r="2"><c r="A2" t="s"><v>0</v></c></row>`;
+        return fileOf(rebuild(makeXlsx({ sheets: [{ name: "S", rows: [["A"], [1]] }], level: 0 }), {
+            "xl/worksheets/sheet1.xml": strToU8(`<worksheet xmlns="${MAIN}"><sheetData>${rows}</sheetData></worksheet>`),
+            "xl/sharedStrings.xml": strToU8(`<sst xmlns="${MAIN}"><si>${runs}</si></sst>`)
+        }));
+    };
+    const [file, small] = [fileWith(20), fileWith(5)];
+    const table = await costsAtMost(2_000, () => read(file), () => read(small));
     assert.ok(table.data[0][0].length <= 32_767);
     assert.equal(table.notes.find((n) => n.code === "TEXT_CUT")?.params.count, 1);
 });
