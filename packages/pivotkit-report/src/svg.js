@@ -58,7 +58,7 @@ const NOT_CSS = /^(?:aria-|data-|id$|class$|xml)|transform$/;
  */
 function loads(value) {
     const bare = value.replace(/\burl\(#[\w:.-]+\)/gi, "").replace(/"[^"]*"|'[^']*'/g, "");
-    return /\\|\/\*/.test(value) || bare.split("(").slice(0, -1).some((before) => !SAFE_FUNCTIONS.has(/[\w-]*$/.exec(before)[0].toLowerCase()));
+    return /\\|\/\*/.test(value) || bare.split("(").slice(0, -1).some((before) => !SAFE_FUNCTIONS.has(/[\w-]*$/.exec(before)?.[0].toLowerCase() ?? ""));
 }
 
 /** The declarations of a `style` attribute that become presentation attributes, by property. */
