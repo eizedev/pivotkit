@@ -74,12 +74,15 @@ There are two kinds of limits:
 | `groups` | 500,000 | Nodes of the row and column key trees of `computePivot` together: every item, every subtotal and the two grand totals. | The distinct leaves of an axis, once `computePivot` has grouped the rows and before the first node is made. Then each node before it is made. |
 | `pivotCells` | 2,000,000 | Cells `computePivot` aggregates. For each distinct pair of row leaf and column leaf in the filtered rows: (row fields + 1) x (column fields + 1), its subtotals and totals included. | A lower bound (the leaves of the larger axis times that product) before the cell index is built. Then each pair before it is stored. |
 | `work` | 100,000,000 | Cell updates of `computePivot`: filtered rows x (row fields + 1) x (column fields + 1) x measures. Measures are the values plus the values a sort uses, each once. A `median`, `countUnique` or `listUnique` counts 10 times, because it keeps an entry per row and cell. | Exactly, after the filters and before the key trees are built. |
+| `listText` | 25,000,000 | The lists a report builds, on the screen too: characters of all List Unique values of `computePivot`, every cell, subtotal and total, the separators too. A list that several values show counts for each. | As the lists grow, before one is joined. |
 | `cells` | 2,000,000 | Cells of a grid (`toGrid`: header and body rows x columns). Data points of a chart (`toSeries`). The values of a source rows file: `rowsToCsv`, the drill-down's, and `dataToCsv` and `dataToJson`, Export → Source data (rows x fields). | Before the grid, the series or the file is built. |
+| `exportText` | 300,000,000 | The file an export writes: characters of its cells after quoting or escaping, in CSV, TSV, JSON, XLSX and HTML. A text that many cells show counts in each. Not for Export → Source data. | As the cells are written, before they become one text. |
 | `cacheEntries` | 16 | Derived columns and sort orders kept per data set. | On each new entry. The least recently used go first. |
 | `fileBytes` | 104,857,600 (100 MiB) | Bytes of a file [loaded](../reference/import.md#limits). | Before a byte is read. |
 | `columns` | 1,000 | Columns of a loaded table. Also a view's own names for fields (`fieldLabels`): a host that lowers it for loaded files lowers that too. | As they appear. For `fieldLabels`, in `normalize`, which leaves out the rest with a `tooMany` error; the JSON Schema keeps the default. |
-| `importCells` | 10,000,000 | Rows x columns of a loaded table. For a workbook also its shared strings and its cell and number formats, with 1,000 rows more for a title block above the header. | As the rows are read. A workbook's before it is parsed, while its parts are unpacked. |
+| `importCells` | 10,000,000 | Rows x columns of a loaded table. For a workbook also its shared strings and its cell and number formats, with 1,000 rows more for a title block above the header. | As the rows are read. A workbook's formats, cells and shared strings as each is read, before the table is built. |
 | `textLength` | 32,767 | Characters of one value of a loaded table (Excel's cell limit). | As the value is read. Longer text is cut, with a note. |
+| `repeatedText` | 512,000,000 | Characters that the cells of a workbook add to the table by naming a text the file holds once. The first cell with a text does not count. | As each text is read, before the table is built. |
 | `archiveEntries` | 10,000 | Parts of an archive file (an `.xlsx` is a ZIP). | From its directory, before anything is unpacked. |
 | `unpackedBytes` | 524,288,000 (500 MiB) | Bytes the parts of an archive file unpack to. | From its directory, before anything is unpacked. A part that unpacks to more than its directory states stops the read. |
 | `axisFields` | 8 | Fields per axis (rows, columns). | In `normalize`, which drops the rest as an issue. |
@@ -125,11 +128,9 @@ all (`ISSUE_CAP`). One last warning, `tooManyIssues`, counts the rest. So a smal
 make a list of issues larger than itself. The generated JSON Schemas carry the default `LIMITS`. A
 host with other limits checks those with `normalize`.
 
-The defaults are sized for a browser tab. The report was [measured in the
-browser](#measured-in-the-browser) up to the default of 1,000,000 rows.
-[Why the defaults are what they are](#why-the-defaults-are-what-they-are) explains each one. You can
-raise `groups` to 2^27 at most. A host that takes data or views from untrusted users can lower the
-limits, for example
+The defaults are sized for a browser tab. [Why the defaults are what they
+are](#why-the-defaults-are-what-they-are) explains each one. A host that takes data or views from
+untrusted users can lower the limits, for example
 `{ rows: 200_000, groups: 100_000, pivotCells: 500_000, work: 20_000_000, cells: 500_000 }`.
 
 The XLSX export adds Excel's own limits:
@@ -164,8 +165,8 @@ report merges it key by key over `limits`:
 
 Without `importLimits`, a file has the host's `limits`. They hold for everything about the file:
 
-- the readers (`fileBytes`, `rows`, `columns`, `importCells`, `textLength`, `archiveEntries`,
-  `unpackedBytes`), on the page or in the import worker
+- the readers (`fileBytes`, `rows`, `columns`, `importCells`, `textLength`, `repeatedText`,
+  `archiveEntries`, `unpackedBytes`), on the page or in the import worker
 - its views, results and exports while its data is shown
 
 The host's own `data` keeps `limits`. A key of `importLimits` may also be higher than the same key of
@@ -179,8 +180,7 @@ file should have differently:
 With these `importLimits`:
 
 - Only the default `rows` (1,000,000) caps the host's rows.
-- A file has at most 1,000 rows and 5,000,000 bytes. Without `importLimits`, a file gets the host's
-  `limits`, here the default 1,000,000 rows and 100 MiB.
+- A file has at most 1,000 rows and 5,000,000 bytes.
 - Both have at most 500,000 cells in a grid.
 
 The report refuses a file over a limit and names the limit
@@ -195,7 +195,7 @@ own data and files merges the import limits over its limits itself (`{ ...limits
 
 - the view with `outsideLimits()`
 - the data with `rows`
-- the table with `cells`
+- the table with `cells`, its file with `exportText`
 
 They also count against limits of their own, `REPORT_LIMITS`:
 
@@ -240,20 +240,24 @@ Measured in Node 26 on arm64. Numbers of `rows` to `cacheEntries` added on 2026-
     medians and unique counts at 10 million, about 400 MB at most. 100,000 rows on three row and two
     column fields with five values make 6 million.
 
+- `listText`: 5,000 order numbers of 10 characters on two row and two column fields make about 0.4
+  million, 100,000 UUIDs 23 million. At 20 million, Chromium took 0.7 s to the first table.
+- `exportText`: JavaScript holds at most about 537 million characters in one text (V8). 1,000,000 rows
+  with a text of 100 characters make about 110 million as CSV, 220 million as XLSX. At 300 million, a CSV
+  took Node about 1.5 GB more memory, and 2.6 GB with text outside Latin-1 (Chinese, Greek), in a file up
+  to three times as large.
 - `values`: Each value is a column per column item. More than 16 side by side cannot be read, and
   `work` bounds what they cost.
 - `cacheEntries`: A derived column takes 12 bytes per row, so 16 entries of a million rows stay at
   about 200 MB.
 - `fileBytes`, `importCells`: A loaded table keeps each value twice until it is encoded, as read and
   as typed. The encoded columns keep it once more. A CSV file of 100 MiB or 10 million values is
-  about what a tab handles without slowing to a crawl. A workbook of 94,000 rows x 20 columns (12
-  MB) took about 650 MB of memory while it was read
-  ([measured](../reference/plugins.md#pivotkit-xlsx)). Its parser keeps about 100 bytes per shared
-  string and per format, so they count against `importCells` too. A sheet cannot name more strings
-  than it has cells. 11 million shared strings cost about 1 GB, less than a table at that limit
-  ([measured](../security.md#untrusted-workbooks)).
-- `textLength`: Excel's own limit per cell. Longer text in a CSV file is more likely an error than a
-  value.
+  about what a tab handles without slowing to a crawl. A workbook's shared strings and formats take
+  memory too, so they count. [Measured](../reference/plugins.md#pivotkit-xlsx): 94,000 rows x 20 columns.
+- `textLength`: Excel's own limit per cell. Longer text in a CSV file is more likely an error.
+- `repeatedText`: Cells that name one text share it in memory. A copy or a CSV file of the table holds
+  it once per cell, up to about 2.3 GB at the default. 500,000 rows with ten labels of 55 characters
+  make 275 million.
 - `archiveEntries`, `unpackedBytes`: A workbook has a few dozen parts. 94,000 rows x 20 columns
   unpack to about 100 MB. 500 MiB leaves room for a used range of formatted empty cells: a sheet
   formatted to row 900,000 unpacks to about 300 MB. The limit refuses a ZIP bomb, which unpacks to
@@ -261,18 +265,13 @@ Measured in Node 26 on arm64. Numbers of `rows` to `cacheEntries` added on 2026-
   reader keeps costs a few times its size ([measured](../security.md#untrusted-workbooks)), so lower
   it for files from people you do not trust.
 
-In the UI, a layout over a limit shows a message in place of the result. It says which limit was
-hit and what to change, for example "This layout makes more than 500,000 groups of rows and
-columns. Remove a field with many values from Rows or Columns, or filter it." The person takes a
-field off and goes on.
+In the UI, a layout over a limit shows a message in place of the result. It says what to change, for
+example "This layout makes more than 500,000 groups of rows and columns. Remove a field with many
+values from Rows or Columns, or filter it." An export over `exportText` says so in its note.
 
 The UI refuses a ninth field on Rows or Columns, or a seventeenth value, with the note "Rows holds
 at most 8 fields. Remove one first." A saved view with more loads the fields that fit and says so
-above the result. The texts are `tooManyRows`, `tooMuchWork`, `tooManyGroups`, `tooManyCells`,
-`tooLarge`, `zoneFull` and `viewTrimmed` in the [labels](../reference/localisation.md).
-
-The time and memory grow with the rows. [Measured in the browser](#measured-in-the-browser) shows
-how much, from 100,000 to the default 1,000,000 rows.
+above the result. A host can replace all these texts ([labels](../reference/localisation.md)).
 
 ### The date context in the UI
 

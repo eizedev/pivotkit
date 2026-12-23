@@ -85,8 +85,10 @@ text. `data` is one of these:
 | `colorMap` |  | A fixed colour per series or slice name for the chart: a colour, or `[light, dark]` as pivotkit-react's prop takes it (the light one on paper and in an SVG, the dark one on a dark screen). The view's `chart.colors` win. |
 | `tableCells` | 200,000 | `html`: the cells of the table at most, a whole number of at least 1 or `Infinity`; a larger table is cut after the last whole row and says so. |
 | `rowCount` | `true` | `html`: `false` leaves the data's row count out of `{{rows}}` and the details. The REST service and the MCP server pass it where the policy withholds the row count (`rows: false`). |
+| `itemHints` | every field | `(field, code) => boolean`: whether a field's items are looked up in the data for the issue `code` ([`normalize`](core.md)). Only `true` is a yes. A host that shows the issues to people who may not see every field's values needs it: taking issues out afterwards still leaves their number in `tooManyIssues`. |
 | `bom` | `true` | `csv`: start with a byte order mark, so Excel reads the file as UTF-8. `false` for a program that reads the first header cell by its name. |
 | `numbers` | `"full"` | `csv` and `json`: `"shown"` rounds each number to the decimals the view shows ([`toCsv`](core.md)). |
+| `formulaGuard` | `true` | `csv`: a `'` before text a spreadsheet would run as a formula ([the rules](../security.md#exports)). `false` writes every text as it is, for a program that is no spreadsheet. The REST service and the MCP server always guard. |
 | `flatHeader` | `false` | `csv`: one header row instead of one per column field. |
 | `dataAsOf` | none | When the data is from, in UTC to the second (`"2026-11-15T08:00:00Z"`); any other form, or a time that does not exist, is refused. `html`: "Data as of" in the details and the `{{dataAsOf}}` [placeholder](print-template.md), in the locale and time zone with the zone named; `xlsx`: the custom document property `DataAsOf` (a date). csv, json and svg leave it out. The REST service and the MCP server pass it; the command line passes none for local files. |
 
@@ -111,7 +113,7 @@ A bad view never throws: its issues come back. `render` throws `PivotkitError` f
     - an unknown `format`
     - a `size` out of range
     - an unknown option
-    - a `chart`, `chartEmbed`, `bom`, `strict`, `trusted`, `numbers`, `flatHeader` or `rowCount` of a value it does not take
+    - a `chart`, `chartEmbed`, `bom`, `formulaGuard`, `strict`, `trusted`, `numbers`, `flatHeader` or `rowCount` of a value it does not take
     - an SVG or `chart: true` without `echarts`
     - a `now` that is no date
     - a `dataAsOf` in another form
@@ -137,7 +139,7 @@ The report's own issues are warnings, except `viewFile`:
 | Format | Holds |
 | --- | --- |
 | `json` | pivotkit-core's [`toJson`](core.md): the header texts per column and each row's labels and values. |
-| `csv` | [`toCsvBytes`](core.md): UTF-8 with a byte order mark, the locale's separator, formulas neutralized. |
+| `csv` | [`toCsvBytes`](core.md): UTF-8 with a byte order mark, the locale's separator, formulas neutralized unless `formulaGuard` is `false`. |
 | `xlsx` | [`toXlsx`](core.md): every number with its decimals and formats, the sheet named after the title. |
 | `svg` | The chart as the screen draws it ([`chartPlan`](core.md), the theme's colours, the axis laid out for the size), the first 50 categories. |
 | `html` | The report below. |
@@ -201,6 +203,7 @@ then `renderToSVGString()`. Then `cleanSvg` checks every element and attribute:
 - only the elements a chart draws
 - no event attribute
 - no link but to a fragment or a `data:` image
+- no CSS that could load an address: of the functions, only `url(#id)`, colours and `calc()`-like ones
 - no unescaped text
 - control characters left out
 - every `style` attribute turned into presentation attributes, so the SVG also shows under a strict
@@ -275,6 +278,12 @@ A request with both a `view` and a `layout`, or neither, is `INVALID_INPUT`.
 - `echarts`, `limits`, `locale`, `timeZone`, `now`
 - `renderOptions`: a front end's own render options. Pass `rowCount: false` where your policy
   withholds the row count.
+- `exposesItems(field, code)`: whether a finding (`itemCase`, `itemUnknown`, `sortNoItems`) may tell
+  the caller about the items of a field. A front end with an exposure policy needs it, beside
+  `exposeFindings` on the result. Without it, every field's items are looked up; with it, only `true`
+  is a yes. Any other value than a function is `INVALID_OPTION`. With
+  [`pivotkit-server/policy`](service-exports.md#policy) it is
+  `(field, code) => exposesItems(policy, field, code)`, `policy` with the data's statistics (`withStats`).
 
 A view with errors is no error: the result has `ok` or `valid` false, with `findings`. A front end
 must handle `OperationError`. It has a `code` of `OPERATION_ERRORS` and its HTTP `status`. Some codes
@@ -283,6 +292,11 @@ also have `details`:
 - `requestId`, to quote to the operator
 - `retryable`
 - `retryAfter`, in seconds
+
+A limit of pivotkit-core or of `render` throws its `PivotkitError` through the operation. Its
+`message` and `details.value` name the size of the result, so neither may reach a caller who does not
+see every field: pass each error through
+[`withoutResultSize(error, policy)`](service-exports.md#policy) first.
 
 `data(source)` gives the data with its `name`, how a report names it. It may also give:
 

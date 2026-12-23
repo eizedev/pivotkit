@@ -16,7 +16,7 @@
  * pickFilter().
  */
 
-import { LIMITS, MAX_DATE_MS, aggregatorsFor, isFormat, swapAxes } from "pivotkit-core";
+import { LIMITS, MAX_DATE_MS, aggregatorsFor, isFormat, swapAxes, textKey } from "pivotkit-core";
 import { CHART_TYPES } from "./chart-types.js";
 
 /** @typedef {"rows" | "cols" | "values" | "filters"} Zone */
@@ -635,13 +635,16 @@ export function filtersOf(view, field, types) {
     return view.filters.filter((f) => same(f.field, field) && (!types || types.includes(f.type)));
 }
 
+/** An item of a field, or the path of a group, as the key of a Set or Map. Nothing reads it back: a long one is no JSON. */
+export const itemKey = (value) => textKey(JSON.stringify(value));
+
 /** The values a field's picks let through, from the field's values (null is the blank); all of them without a pick. */
 export function selectedItems(view, field, all) {
     let selected = all;
     for (const f of filtersOf(view, field, ["in"])) {
-        const listed = new Set(f.items.map((v) => JSON.stringify(v)));
+        const listed = new Set(f.items.map(itemKey));
         const blank = f.blanks !== "exclude";
-        selected = selected.filter((v) => (v === null ? blank : f.blanks !== "only" && listed.has(JSON.stringify(v)) !== f.not));
+        selected = selected.filter((v) => (v === null ? blank : f.blanks !== "only" && listed.has(itemKey(v)) !== f.not));
     }
     return selected;
 }
@@ -690,8 +693,8 @@ export function toggleCollapsed(view, axis, path) {
  * @returns {{ canExpand: boolean, canCollapse: boolean, collapsed: number, open: number, why: { expand: string | null, collapse: string | null } }}
  */
 export function rowFolding(view, outer) {
-    const keys = new Set(view.collapsed.rows.map((p) => JSON.stringify(p)));
-    const collapsed = outer.filter((p) => keys.has(JSON.stringify(p))).length;
+    const keys = new Set(view.collapsed.rows.map(itemKey));
+    const collapsed = outer.filter((p) => keys.has(itemKey(p))).length;
     const open = view.rows.length < 2 ? 0 : outer.length - collapsed;
     const canExpand = view.collapsed.rows.length > 0;
     const canCollapse = open > 0;

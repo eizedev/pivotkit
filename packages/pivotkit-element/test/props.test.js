@@ -37,6 +37,10 @@ test("drill-down is on unless it says false; save-templates is a boolean attribu
     assert.equal(fromAttribute(def("drill-down"), "FALSE"), false);
     assert.equal(toAttribute(def("drill-down"), false), "false");
     assert.equal(toAttribute(def("drill-down"), true), null);
+    // the menus' unchanged CSV is on until the host takes it away
+    assert.equal(fromAttribute(def("unchanged-csv"), null), true);
+    assert.equal(fromAttribute(def("unchanged-csv"), "false"), false);
+    assert.equal(toAttribute(def("unchanged-csv"), false), "false");
     // the source data in the Export menu: off unless the page sets the boolean attribute
     assert.equal(fromAttribute(def("export-data"), null), false);
     assert.equal(fromAttribute(def("export-data"), ""), true);
@@ -171,21 +175,39 @@ test("allow-import is a boolean attribute; the plugins are a property", () => {
     assert.ok(OBJECT_PROPS.includes("limits"));
 });
 
+test("unchanged-csv: a value that is neither on nor off turns it off, as attribute and as property, and the console says so", () => {
+    const said = [];
+    const warn = console.warn;
+    console.warn = (text) => said.push(text);
+    try {
+        for (const [value, on] of [["", true], [" TRUE ", true], ["off", false], ["0", false], ["null", false], ["no", false], ["unchanged-csv", false]]) {
+            assert.equal(fromAttribute(def("unchanged-csv"), value), on, value);
+        }
+        for (const [value, text] of [[true, null], [undefined, null], [null, "false"], [0, "false"], ["false", "false"], ["off", "false"], ["", "false"], ["true", "false"]]) {
+            assert.equal(toAttribute(def("unchanged-csv"), value), text, String(value));
+        }
+    } finally {
+        console.warn = warn;
+    }
+    assert.ok(said.includes('pivotkit: unchanged-csv="off" is neither true nor false; it is off'), said.join());
+    assert.ok(said.includes('pivotkit: unchangedCsv "0" is neither true nor false; it is off'), said.join());
+});
+
 test('every boolean attribute reads "false" as off, in any case and with spaces (#548)', () => {
     // a boolean attribute: present without a value is on. Found from the table: a new one fails the
     // list below until it is added, and is then checked like the others
     const booleans = ATTRIBUTES.filter((d) => d.kind !== "json" && fromAttribute(d, "") === true);
-    assert.deepEqual(booleans.map((d) => d.attr).sort(), ["allow-import", "can-publish", "drill-down", "drill-down-export", "export-data", "help", "loading", "save-templates", "share-link"]);
+    assert.deepEqual(booleans.map((d) => d.attr).sort(), ["allow-import", "can-publish", "drill-down", "drill-down-export", "export-data", "help", "loading", "save-templates", "share-link", "unchanged-csv"]);
     for (const d of booleans) {
         for (const off of ["false", "FALSE", " False ", "\tfalse\n"]) {
             assert.ok(!fromAttribute(d, off), `${d.attr}=${JSON.stringify(off)} must be off`);
         }
         assert.equal(fromAttribute(d, "true"), true, `${d.attr}="true"`);
         // any other value stays on, as HTML reads a boolean attribute (share-link takes it as a URL,
-        // export-data as JSON: their own tests above)
-        if (!["flag-or-url", "flag-or-json"].includes(d.kind)) assert.equal(fromAttribute(d, d.attr), true, `${d.attr}="${d.attr}"`);
+        // export-data as JSON, unchanged-csv is off then: their own tests above)
+        if (!["flag-or-url", "flag-or-json", "on-or-off"].includes(d.kind)) assert.equal(fromAttribute(d, d.attr), true, `${d.attr}="${d.attr}"`);
         // the property false removes the attribute, or writes "false" where on is the default
-        assert.equal(toAttribute(d, false), d.kind === "on-unless-false" || d.kind === "on-unless-false-or-more" ? "false" : null, d.attr);
+        assert.equal(toAttribute(d, false), ["on-unless-false", "on-unless-false-or-more", "on-or-off"].includes(d.kind) ? "false" : null, d.attr);
     }
 });
 

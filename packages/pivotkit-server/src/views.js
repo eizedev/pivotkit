@@ -18,12 +18,12 @@
 
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
-import { CATALOG, VIEW_ISSUES, closest, fromViewFile, normalize, viewFileFields } from "pivotkit-core";
+import { CATALOG, closest, fromViewFile, LIMITS, normalize, VIEW_ISSUES, viewFileFields } from "pivotkit-core";
 import { cleanText } from "pivotkit-core/import";
 import { readSafe } from "pivotkit-node/files";
 import { OperationError, findingText } from "pivotkit-report/operations";
 import { pathOf } from "./config.js";
-import { fieldKey, levelOf } from "./policy.js";
+import { fieldKey, levelOf, levelUnread } from "./policy.js";
 import { MAX_VIEWS, VIEW_BYTES, VIEW_NAME } from "./options/views.js";
 
 export { MAX_VIEWS, VIEW_BYTES, VIEW_NAME };
@@ -281,8 +281,26 @@ const UNNAMED_NAME = /^column \d+(?: \(\d+\))?$/;
  */
 const maybeUnnamed = (policy, field) => UNNAMED_NAME.test(fieldKey(field)) && !policy.fields.has(fieldKey(field));
 
+/**
+ * A field's level by its name for a source whose data is not read: levelUnread, with what the source
+ * may rename. Only an HTTP source's JSON answer is named so (sources/http.js); the readers of files
+ * and CSV keep the number a name has.
+ * @param {any} context
+ * @param {string} id
+ * @param {import("./policy.js").Policy} policy
+ * @returns {(field: string) => import("./policy.js").Level}
+ */
+function levelsUnread(context, id, policy) {
+    const http = context.options.sources?.[id]?.http;
+    const most = http && http.format !== "csv" ? (context.registry.limits.columns ?? LIMITS.columns) : 0;
+    return (field) => levelUnread(policy, field, most);
+}
+
 /** Whether a caller may know of a view: no field it uses is hidden from the caller, or may be. */
-const knownUnder = (policy, view) => view.needs.every((f) => levelOf(policy, f) !== "hide" && !maybeUnnamed(policy, f));
+function knownTo(context, id, policy) {
+    const levelAt = levelsUnread(context, id, policy);
+    return (view) => view.needs.every((f) => levelAt(f) !== "hide" && !maybeUnnamed(policy, f));
+}
 
 /** An own list of a view, or none. */
 const listOf = (obj, key) => (obj && typeof obj === "object" && Object.hasOwn(obj, key) && Array.isArray(obj[key]) ? obj[key] : []);
@@ -348,7 +366,7 @@ export async function viewListFor(context, id, policy) {
     warnOnce(context, id, problems);
     let room = DESCRIPTIONS_TEXT;
     return views
-        .filter((v) => knownUnder(policy, v))
+        .filter(knownTo(context, id, policy))
         .map((v) => {
             const text = cleanText(v.description).slice(0, DESCRIPTION_TEXT);
             const description = text.length <= room ? text : "";
@@ -372,6 +390,7 @@ export async function viewListFor(context, id, policy) {
  * @returns {Promise<string | null>}
  */
 async function nearestKnown(context, id, name, names, policy) {
+    const known = knownTo(context, id, policy);
     let others = names.filter((n) => n !== name);
     for (;;) {
         const near = closest(name, others);
@@ -379,7 +398,7 @@ async function nearestKnown(context, id, name, names, policy) {
             return null;
         }
         const { views } = await viewsOf(context.options, id, { only: near });
-        if (views.some((v) => knownUnder(policy, v))) {
+        if (views.some(known)) {
             return near;
         }
         others = others.filter((n) => n !== near);
@@ -399,7 +418,7 @@ async function nearestKnown(context, id, name, names, policy) {
  */
 export async function findNamedView(context, id, name, policy, how = {}) {
     const { views, problems, names } = await viewsOf(context.options, id, { only: name });
-    const found = views.find((v) => v.name === name && knownUnder(policy, v));
+    const found = views.filter(knownTo(context, id, policy)).find((v) => v.name === name);
     if (found) {
         return found;
     }
@@ -457,14 +476,14 @@ export async function withNamedView(context, op, input, resolved, how = {}) {
  * @param {import("./policy.js").Policy} policy  with statistics (withStats)
  */
 export function checkCarriedView(op, named, policy) {
-    if (named && CARRIES_VIEW.has(op) && holdsUnseenValues(named, policy)) {
+    if (named && CARRIES_VIEW.has(op) && holdsUnseenValues(named, (f) => levelOf(policy, f))) {
         const what = op === "create_link" ? "a link" : "a draft";
         throw new OperationError("NOT_ALLOWED", `the view ${named.name} holds values of a field whose values you may not see, and ${what} would carry them; render_view makes its report as a file`);
     }
 }
 
 /** Whether a view holds values of a field whose values the caller may not see listed. */
-const holdsUnseenValues = (named, policy) => valueFields(named.view).some((f) => !VALUES_SEEN.has(levelOf(policy, f)));
+const holdsUnseenValues = (named, levelAt) => valueFields(named.view).some((f) => !VALUES_SEEN.has(levelAt(f)));
 
 /**
  * A named view itself, for GET /sources/{id}/views/{name}: a host page opens it as its start layout.
@@ -489,7 +508,7 @@ export async function viewOf(context, id, name, caller) {
         throw new OperationError("INVALID_INPUT", "a view's name has letters, digits, - and _, at most 80; GET /sources lists the views");
     }
     const named = await findNamedView(context, id, name, policy, { surface: "rest" });
-    if (holdsUnseenValues(named, policy)) {
+    if (holdsUnseenValues(named, levelsUnread(context, id, policy))) {
         throw new OperationError("NOT_ALLOWED", `the view ${named.name} holds values of a field whose values you may not see; render_view makes its report as a file`);
     }
     const description = cleanText(named.description).slice(0, DESCRIPTION_TEXT);

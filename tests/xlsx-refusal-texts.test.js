@@ -21,10 +21,10 @@ test("the report says a refusal of shared strings and formats, or of values, in 
     const strings = await read(zipSync(parts), "export", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     assert.equal(strings.code, "LIMIT_EXCEEDED", String(strings));
     assert.equal(strings.details.limit, "importCells");
-    assert.equal(errorText(strings, "export", en, { lang: "en", locale: "en-US" }), "it has more than 11,000 different texts and formats (limits.importCells): load a smaller extract of it, or a host can raise this limit");
-    assert.equal(errorText(strings, "export", de, { lang: "de", locale: "de-DE" }), "sie hat mehr als 11.000 verschiedene Texte und Formate (limits.importCells): eine kleinere Auswahl daraus laden, oder eine Anwendung kann diese Grenze anheben");
+    assert.equal(errorText(strings, "export", en, { lang: "en", locale: "en-US" }), "it has more than 11,000 different texts and formats (limits.importCells): load a smaller extract of it, or ask the people who run this application to raise it");
+    assert.equal(errorText(strings, "export", de, { lang: "de", locale: "de-DE" }), "sie hat mehr als 11.000 verschiedene Texte und Formate (limits.importCells): eine kleinere Auswahl daraus laden oder die Betreiber dieser Anwendung bitten, die Grenze anzuheben");
     // a sheet whose values span too much stays rows x columns
     const wide = await read(makeXlsx({ sheets: [{ name: "S", rows: Array.from({ length: 1_200 }, (_, r) => Array.from({ length: 10 }, (_, c) => r * 10 + c)) }] }), "book.xlsx");
     assert.equal(wide.details?.limit, "importCells", String(wide));
-    assert.equal(errorText(wide, "book.xlsx", en, { lang: "en", locale: "en-US" }), "it has more than 11,000 values (rows x columns) (limits.importCells): load a smaller extract of it, or a host can raise this limit");
+    assert.equal(errorText(wide, "book.xlsx", en, { lang: "en", locale: "en-US" }), "it has more than 11,000 values (rows x columns) (limits.importCells): load a smaller extract of it, or ask the people who run this application to raise it");
 });

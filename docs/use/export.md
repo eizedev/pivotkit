@@ -17,13 +17,14 @@ copy hold the numbers as the table shows them. The CSV keeps all decimals, excep
 "show as" values, which it writes as the table shows them. Where the application offers it,
 **Source data** downloads all the rows behind the report instead of the table.
 
-![The Export menu: Excel workbook, Table as CSV, HTML report and the chart images under Download; Print or save as PDF under Print; Copy table, Copy data as JSON and Copy chart image under Copy; All rows as CSV and as JSON under Source data](../assets/screenshots/export-menu-light.png#only-light)
-![The Export menu: Excel workbook, Table as CSV, HTML report and the chart images under Download; Print or save as PDF under Print; Copy table, Copy data as JSON and Copy chart image under Copy; All rows as CSV and as JSON under Source data](../assets/screenshots/export-menu-dark.png#only-dark)
+![The Export menu: Excel workbook, Table as CSV for Excel, Table as CSV unchanged, HTML report and the chart images under Download; Print or save as PDF under Print; Copy table, Copy data as JSON and Copy chart image under Copy; All rows as CSV for Excel, as CSV unchanged and as JSON under Source data](../assets/screenshots/export-menu-light.png#only-light)
+![The Export menu: Excel workbook, Table as CSV for Excel, Table as CSV unchanged, HTML report and the chart images under Download; Print or save as PDF under Print; Copy table, Copy data as JSON and Copy chart image under Copy; All rows as CSV for Excel, as CSV unchanged and as JSON under Source data](../assets/screenshots/export-menu-dark.png#only-dark)
 
 | Entry | Gives | Best for |
 | --- | --- | --- |
 | **Excel workbook (.xlsx)** | The table only, no chart: every number with all its decimals, the number formats, the merged headers, the bold totals and the highlighting. | Calculating on in Excel. |
-| **Table as CSV (.csv)** | The table as text: percentages and "show as" calculations as the table shows them, other numbers with all their decimals. | Other programs. |
+| **Table as CSV for Excel (.csv)** | The table as text: percentages and "show as" calculations as the table shows them, other numbers with all their decimals. Some texts get a `'` [against formulas](#csv-for-excel-or-unchanged). | Excel, LibreOffice, Google Sheets. |
+| **Table as CSV, unchanged (.csv)** | The same table, every text as it is. | A database, a CRM, other programs. |
 | **HTML report (.html)** | A page with the table as it is shown, the chart when the chart is shown, and the filters. Opens in any browser, prints well. | Sending a report to read or to print. |
 | **Chart image (.png)** | The chart as drawn. Greyed out while the chart is not shown or not drawn yet, with the [reason](behaviour.md#greyed-out-buttons-and-entries) under it. | A slide or a message. |
 | **Chart image (.svg)** | The chart as a vector image, drawn anew from the view: sharp at any size. Greyed out only while the table is shown. | A document or a print layout. |
@@ -31,7 +32,8 @@ copy hold the numbers as the table shows them. The CSV keeps all decimals, excep
 | **Copy table** | The table as it is shown, tab-separated. | Pasting into Excel, Numbers or Google Sheets. |
 | **Copy data as JSON** | The table's data for a program. | A developer. |
 | **Copy chart image** | The chart as drawn, as a picture on the clipboard. Greyed out like **Chart image (.png)**. Where the page does not allow copying, the note offers **Download PNG**. | Pasting into a slide, a message or a document. |
-| **All rows as CSV (.csv)** | All the original rows behind the report, before grouping, filters and totals, with every field. | Your own analysis. Or a colleague who builds the report again with a script: give them this file and the view from **Views**, **Download view**. The [command line](../reference/cli.md) needs these two things. |
+| **All rows as CSV for Excel (.csv)** | All the original rows behind the report, before grouping, filters and totals, with every field. A spreadsheet in the report's language opens it with a double click. Some texts get a `'` [against formulas](#csv-for-excel-or-unchanged). | Your own analysis in a spreadsheet. |
+| **All rows as CSV, unchanged (.csv)** | The same rows, every text as it is, always with `,` between values, `.` as the decimal mark and dates as `2026-07-03T08:15:00`. | Another program. Or a colleague who builds the report again with a script: give them this file and the view from **Views**, **Download view**. The [command line](../reference/cli.md) needs these two things. |
 | **All rows as JSON (.json)** | The same rows for a program: numbers as numbers, text as text, a blank as `null`. | A developer. |
 
 While you have placed no field, there is no table to export. The table's entries are greyed out
@@ -46,14 +48,17 @@ yet." A field does not turn them on. Loading data with rows does.
   does. It may hold only some of the fields.
 - The drill-down's Export menu has **Download** and **Copy** with the rows behind a number. It has no
   HTML report, SVG or print.
-- An **i** says what an entry holds. It stands next to Excel, Table as CSV, HTML report, Print, Copy
-  table, Copy data as JSON and the two source data entries. Its text opens above the menu, also at
+- An **i** says what an entry holds. It stands next to Excel, the CSV entries, HTML report, Print, Copy
+  table, Copy data as JSON and the source data entries. A CSV entry has a second line that says what it is for. Its text opens above the menu, also at
   the window's edge.
 
 ## The table or the rows behind it?
 
-The table's exports are Excel, Table as CSV, the HTML report, and the copies. They hold the table:
-its groups and its totals. The top of this page says how each one writes the numbers.
+The table's exports are the Excel workbook, both CSV files, the HTML report and the copies. They hold
+the table: its groups and its totals. The top of this page says how each one writes the numbers.
+
+The Excel workbook, the CSV files and the copies do not say which filters were applied. The HTML report
+and the print do, below the table. To pass on filtered numbers in Excel or CSV, name the filters yourself.
 
 **Source data** holds what the report is made of:
 
@@ -64,9 +69,10 @@ its groups and its totals. The top of this page says how each one writes the num
 
 | You want | Take |
 | --- | --- |
-| The table for a colleague, a slide, a mail | Excel workbook, Table as CSV or HTML report |
-| The rows to analyse yourself, in Excel or another tool | All rows as CSV |
-| The report built again by a script or the command line | All rows as CSV and the view from **Views**, **Download view**. Then `pivotkit render <view> --data <rows>`. See [command line](../reference/cli.md#try-it). |
+| The table for a colleague, a slide, a mail | Excel workbook, Table as CSV for Excel or HTML report |
+| The rows to analyse yourself, in Excel | All rows as CSV for Excel |
+| The rows for a database or another tool | All rows as CSV, unchanged |
+| The report built again by a script or the command line | All rows as CSV, unchanged, and the view from **Views**, **Download view**. Then `pivotkit render <view> --data <rows>`. See [command line](../reference/cli.md#try-it). |
 | The rows for a program | All rows as JSON |
 
 For the rows behind ONE number, a cell's drill-down, see the [drill-down](drill-down.md#copy-or-download-the-rows).
@@ -102,7 +108,8 @@ For the rows behind ONE number, a cell's drill-down, see the [drill-down](drill-
     separator and the decimal mark follow the report's language. Percentages and "show values as"
     calculations are written as the table shows them, such as "-2.6%". Spreadsheets read them back as
     the fraction. Other numbers keep all their decimals, up to 15 significant digits. The file repeats a
-    row label on every row it spans.
+    row label on every row it spans. The two entries hold the same table and differ in how they write
+    some texts: [CSV for Excel or unchanged](#csv-for-excel-or-unchanged).
 
 ??? info "HTML report"
     One file that opens in any browser, offline. It holds:
@@ -157,19 +164,26 @@ For the rows behind ONE number, a cell's drill-down, see the [drill-down](drill-
     The fields keep the names the data gives them, not the report's display names, since a view uses
     those names.
 
-    The CSV is a machine format:
+    The two CSV files differ in the separator, the decimal mark and dates with a time:
+
+    - The CSV for Excel follows the report's language, as the table's CSV does: `;` and `1234,5` in
+      German, `,` and `1234.5` in English. A time stands after a blank:
+      `2026-07-03 08:15:00`. If your Excel is set to another language than the report, open the file
+      with **Data**, **From Text/CSV**.
+    - The unchanged CSV always has `,` between values and `.` as the decimal mark, for programs.
+      A time stands after a `T`: `2026-07-03T08:15:00`.
+
+    Both have:
 
     - UTF-8 with a byte order mark
-    - always `,` between values and `.` as the decimal mark. If your Excel uses a comma as the decimal
-      mark, open the file with **Data**, **From Text/CSV**.
     - numbers with all their digits
-    - dates as `2026-07-03` or `2026-07-03T08:15:00`
+    - dates without a time as `2026-07-03`
     - yes/no as `true` and `false`
     - a blank as an empty value
 
-    A text or a field name a spreadsheet would run as a formula gets a leading `'`, as in every CSV.
-    See [Safe to open](#safe-to-open) below. The JSON keeps text as it is, without a `'`. It keeps
-    numbers as numbers and a blank as `null`.
+    In the CSV for Excel, a text or a field name a spreadsheet would run as a formula gets a `'`
+    ([why](#csv-for-excel-or-unchanged)). The unchanged CSV and the JSON keep text as it is. The JSON also
+    keeps numbers as numbers and a blank as `null`.
 
     A very large data set is refused with a note: more than 2,000,000 values, counted as rows times
     fields. The application can raise that limit.
@@ -191,18 +205,46 @@ The files take the application's report name. When it gives none, they use "pivo
 
 - `pivot.xlsx`, `pivot.csv`, `pivot.html`, `pivot.png`, `pivot.svg`
 - the source data: `pivot-data.csv` and `pivot-data.json`
+- the unchanged CSV: `pivot-unchanged.csv` and `pivot-data-unchanged.csv`
 
 A downloaded view is `<name>.pivotkit.json`, after the view's or the data's name. See
 [views](views.md#share-a-view). The rows behind a number take the cell's name. See
 [drill-down](drill-down.md#copy-or-download-the-rows). The live demo names its files after its data
 set (`pivotkit-tickets.xlsx`), and after a file you load into it (`quarter-csv.xlsx`).
 
-## Safe to open
+## CSV for Excel or unchanged
 
-Some labels a spreadsheet would run as a formula: those that start with `=` or `@`,
-or with `+` or `-` and are no number, also in full-width form such as `＝`. In the CSV and in the copies, such a label gets a leading `'`.
-The Excel file writes text as text, never as a formula. The HTML report and the SVG write every text as text, never
-as markup. See [security](../security.md#exports).
+A spreadsheet can run a text as a formula, for example one that starts with `=` or `@`. A CSV file cannot
+say "this is text". So the report offers each CSV twice:
+
+- **CSV for Excel** puts a `'` in front of such a text. Take it for Excel, LibreOffice or Google Sheets.
+- **CSV, unchanged** writes every text as it is. Take it for a database, a CRM or another program, or
+  to load the rows into a report again. Do not open it in a spreadsheet: a text that looks like a
+  formula can run as one there. The file name ends in `-unchanged`.
+
+| In your data | CSV for Excel | CSV, unchanged | Which file |
+| --- | --- | --- | --- |
+| a phone number: `+49 30 1234` | `+49 30 1234` | `+49 30 1234` | either |
+| a phone number with brackets: `+49 (0)30 1234` | `'+49 (0)30 1234` | `+49 (0)30 1234` | unchanged, to import contacts |
+| a list line: `- Milk` | `'- Milk` | `- Milk` | unchanged, for another program |
+| a name: `@anna` | `'@anna` | `@anna` | unchanged, for another program |
+| a placeholder for nothing: `-` | `'-` | `-` | unchanged, for another program |
+| a negative number: `-5` | `-5` | `-5` | either |
+| a formula: `=2+3` | `'=2+3` | `=2+3` | for Excel, to open it |
+
+Numbers, dates and the separator are the same in both. Only in [all rows](#what-each-one-holds) the
+separator, the decimal mark and dates with a time differ.
+
+The CSV for Excel can have more quotes around its texts, and it leaves out invisible characters that turn the direction of text. Inside a text, a `'` is rare: it
+stands only where a spreadsheet could start a new cell with a formula, as in `Meet;'=2+3`.
+[Security](../security.md#exports) has the exact rules.
+
+The copies get the `'` at the start of a text, as you paste them into a spreadsheet. The Excel file
+needs none: it writes text as text. The HTML report and the SVG write every text as text, never as
+markup.
+
+The application can leave the unchanged entries out. Then each menu has one CSV entry, such as **Table
+as CSV (.csv)**. It is the one for Excel, with the `'`.
 
 ## When copying is not allowed
 
@@ -211,16 +253,23 @@ a note says so: "This page does not allow copying. Download a file instead."
 
 !!! note "For developers"
     - `fileName` names the files.
-    - Every file and every copy passes `onExport` first, so the host can keep it or print it its own
-      way. The kinds are `xlsx`, `csv`, `html`, `png`, `svg`, `print` with the HTML before the
+    - Every file, and every copy of the report's data, passes `onExport` first, so the host can keep it
+      or print it its own way. **Copy link** and **Copy view as JSON** in the Views menu do not: they
+      hold [the view, with the values chosen in it](../reference/view-file.md#privacy), and no rows.
+      The kinds are `xlsx`, `csv`, `html`, `png`, `svg`, `print` with the HTML before the
       dialog opens, `json` for a downloaded view file, `copy-table`, `copy-json`, `copy-chart`, and `data-csv` and
-      `data-json` for the source data. See [React props](../reference/react.md#props).
+      `data-json` for the source data. A CSV file also says `formulaGuard`: `false` for the unchanged one, which a program
+      should read. See [React props](../reference/react.md#props).
     - Source data is off unless the host sets `exportData`. See
       [React](../reference/react.md#prop-exportdata) and [web component](../reference/element.md):
       `export-data`. It holds every row and column the report has, also those it does not show. Or
       it holds the columns `exportData` names. The drill-down's copy and download follow
       `exportData`, and keep to those columns as well. `drillDownExport` turns them on alone. See
       [security](../security.md#source-data).
+    - Turn the unchanged CSV off where your readers open every CSV in a spreadsheet, or where the data
+      holds texts from strangers: `unchangedCsv={false}` in [React](../reference/react.md#props),
+      `unchanged-csv="false"` on the [web component](../reference/element.md), and
+      `rest.browser.unchangedCsv` for pivotkit-server's [viewer page](../reference/records.md).
     - Its files are pivotkit-core's `dataToCsvParts` and `dataToJson`. See
       [pivotkit-core](../reference/core.md).
     - The HTML report and the SVG come from [pivotkit-report](../reference/report.md), the same as

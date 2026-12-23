@@ -71,7 +71,7 @@ The Data menu says which formats the report reads, for example
 | The first rows | Eight rows as they will be loaded, numbers in your language's notation. |
 | Type | Under each column name: **Text**, **Number**, **Date** or **Yes/No**. The report picks one from the values. You can change it here. A value that does not fit the type you pick stays empty, and a note counts these values. |
 | Decimal mark | When a value such as `1,234` can be read two ways, its column asks what it means: 1234 (thousands) or 1 point 234. |
-| Notes | How the report read the file and what it changed: the encoding, the separator, lines skipped above the column names, empty rows left out, columns renamed, values cut, and numbers that could read two ways or were too long or too large. |
+| Notes | How the report read the file and what it changed: the encoding, the separator, lines skipped above the column names, empty rows left out, columns renamed, values cut, formulas without a saved result, and numbers that could read two ways or were too long or too large. |
 
 While the report reads a large file, the preview shows the progress, with **Cancel**. The preview
 shows up to 60 columns. The others keep the type and decimal mark the report found.
@@ -87,6 +87,23 @@ shows up to 60 columns. The others keep the type and decimal mark the report fou
       15 digits, such as an identifier. So nothing is lost.
     - Values counts a column with an ID-like name instead of summing it, such as ID, Nr, No, Number
       or Key. See [adding fields](fields.md#adding-fields).
+
+### A column of a workbook is empty or 0 { #empty-column }
+
+The report does not calculate formulas. It shows the results saved in the workbook, and some programs
+save none. Then a note says "Formulas without a saved result are empty", with their number.
+
+- A row that holds only such formulas is missing in the table, for example a row of totals.
+- When more than half of the column names are such formulas, the first row of values becomes the names.
+
+Other programs save 0 for a formula they cannot calculate, such as the Python library
+[XlsxWriter](https://xlsxwriter.readthedocs.io/working_with_formulas.html). Excel calculates it when it
+opens the file. The report shows the saved 0, without a note.
+
+In both cases:
+
+- Open the file in Excel, save it, then load it again.
+- In a PowerShell script with the ImportExcel module, `Export-Excel -Calculate` saves the results.
 
 ## After loading
 
@@ -149,7 +166,8 @@ other reason is in the words of the reader, in English.
 | Note | What to do |
 | --- | --- |
 | "tickets.csv could not be loaded: the quote that opens a value in line 12 is never closed." | Fix the line in the file, or export it again. |
-| "big.csv could not be loaded: it has more than 1,000,000 rows (limits.rows): load a smaller extract of it, or a host can raise this limit" | Load a smaller extract. The application can raise the limit. An application can allow fewer rows for a file than its own data has. The same note names the other limits: columns, bytes, or values (rows x columns). For a workbook it also names too many different texts and formats, the parts in its ZIP directory, or the bytes it unpacks to. |
+| "big.csv could not be loaded: it has more than 1,000,000 rows (limits.rows): load a smaller extract of it, or ask the people who run this application to raise it" | Load a smaller extract. Or ask the people who run the application you use the report in to raise the limit: the name in brackets tells them which one. It can be lower for a file than for the application's own data. The same note names the other limits: columns, bytes, or values (rows x columns). For a workbook it also names too many different texts and formats, too many characters in repeated texts, the parts in its ZIP directory, or the bytes it unpacks to. |
+| "… open the workbook in Excel and save it again." or "… the workbook is damaged …" | The file is cut off, or the program that wrote it did not keep to the Excel format. The report refuses it, so that no value is wrong without a word. Open it in Excel, check the values, save it and load it again. If Excel cannot open it, get the file again. If this happens with every file of a program, send the note to the people who run it. |
 | "… the workbook holds macros …", "… an Excel 97-2003 workbook …", "… protected with a password …" | Save it as an Excel workbook (`.xlsx`) without macros, or as CSV. |
 | "… no reader for this kind of file." | The report does not read this format, for example a PDF. Save the data as CSV. |
 | "Drop one file at a time." | You dropped more than one file. |

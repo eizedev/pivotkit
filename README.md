@@ -254,7 +254,7 @@ access; `docs.serve` turns it off ([container image](https://pivotkit.eize.dev/r
 
 ```bash
 docker run -d --name pivotkit -p 127.0.0.1:3333:3333 \
-  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.12.0
+  -v pivotkit:/var/lib/pivotkit ghcr.io/eizedev/pivotkit:0.13.0
 curl -H "Authorization: Bearer $(docker exec pivotkit pivotkit-server token show admin)" \
   http://127.0.0.1:3333/api/v1/sources
 ```

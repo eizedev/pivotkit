@@ -8,9 +8,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { VIEW_ISSUES } from "pivotkit-core";
+import { ISSUE_CAP, VIEW_ISSUES } from "pivotkit-core";
 import { IMPORT_NOTE_CODES } from "pivotkit-core/import";
 import { REPORT_ISSUE_CODES } from "pivotkit-report";
+import { findingOf } from "pivotkit-report/operations";
 import { exposeFindings, resolvePolicy, withStats } from "pivotkit-server/policy";
 import { BY_REGION, call, restServer, workspace } from "./helpers.js";
 
@@ -89,6 +90,127 @@ test("suggest_view: a summary date field's grouping, and the fields a draft take
     // the date is shown here, so its grouping may follow its span: the fields picked may not follow the counts
     const fieldsOf = (d) => d.counted.picks.map((p) => [p.part, p.field]);
     assert.deepEqual(fieldsOf(a), fieldsOf(b), "the draft does not depend on counts the policy keeps back");
+});
+
+/** A filter on the given items. */
+const only = (field, items) => ({ field, type: "in", items, blanks: "exclude" });
+
+/** The answers of every route that takes a view over the source "sales", without what differs per call. */
+async function answersOf(server, view) {
+    const body = { source: "sales", view };
+    const answers = {};
+    for (const [route, more] of Object.entries({
+        "/views/validate": {},
+        "/views/describe": {},
+        "/views/render": { format: "csv" },
+        "/views/render/file": { format: "csv" },
+        "/views/link": {},
+        "/schedules/draft": { name: "Weekly", every: { unit: "day", at: "07:00" }, formats: ["csv"], recipients: ["Sales team"] },
+        "/views/suggest": { view: undefined, layout: { rows: view.rows, filters: view.filters } }
+    })) {
+        const { status, data } = await call(`${server.api}${route}`, { body: { ...body, ...more } });
+        answers[route] = { status, findings: data?.findings };
+    }
+    return answers;
+}
+
+const CASED = "ID,Region,Customer,Sales\n1,North,Ada,10\n2,South,Bob,20\n";
+
+test("the findings of a full list are the same whether an item of a summary field exists or not, on every route", async () => {
+    const dir = workspace({ "sales.csv": CASED });
+    const server = await restServer({ sources: { sales: { file: "data/sales.csv", link: "https://reports.example.com/sales" } }, policy: { fields: { Region: "show", Sales: "show" }, results: true }, output: { dir: "out" }, baseDir: dir });
+    try {
+        // the list is full with the shown field's findings: one more would be counted
+        const full = Array.from({ length: ISSUE_CAP.perCode }, () => "north");
+        const guess = (item) => answersOf(server, { version: 2, rows: ["Region"], filters: [only("Region", full), only("Customer", [item])] });
+        const [there, absent] = [await guess("ada"), await guess("eve")];
+        assert.deepEqual(there, absent);
+        for (const route of Object.keys(there).filter((r) => r !== "/views/render/file")) {
+            assert.equal(there[route].status, 200, route);
+            assert.equal(there[route].findings.filter((f) => f.code === "itemCase").length, ISSUE_CAP.perCode, route);
+            assert.ok(!there[route].findings.some((f) => f.code === "tooManyIssues"), route);
+        }
+        // the other way round: the summary field's findings take no room of the shown one's
+        const crowd = (item) => answersOf(server, { version: 2, rows: ["Region"], filters: [only("Customer", full.map(() => item)), only("Region", ["north"])] });
+        const [many, none] = [await crowd("ada"), await crowd("eve")];
+        assert.deepEqual(many, none);
+        assert.deepEqual(many["/views/validate"].findings.map((f) => [f.code, f.field]), [["itemCase", "Region"]]);
+        // what the caller may have is still capped and counted
+        const over = await answersOf(server, { version: 2, rows: ["Region"], filters: [only("Region", [...full, "north", "south"]), only("Customer", ["ada"])] });
+        assert.match(over["/views/validate"].findings.find((f) => f.code === "tooManyIssues").message, /^2 more/);
+    } finally {
+        await server.close();
+    }
+});
+
+test("a full list of findings is the same whether a summary field has an order of its own or not", async () => {
+    const many = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+    // a name in other cases, each a label of its own for the same field
+    const spellings = (name, n) => many(n, (i) => [...name].map((c, at) => ((i >> at) & 1 ? c.toUpperCase() : c.toLowerCase())).join(""));
+    // more findings than the list holds, with the sort's among them: one of the sort's would push out another
+    const view = {
+        version: 2,
+        rows: ["Region"],
+        ...Object.fromEntries(many(100, (i) => [`zz${i}`, 1])),
+        derived: many(64, (i) => ({ name: `g${i}`, field: "Region", by: "nope" })),
+        values: many(16, () => ({ field: "Region", agg: "nope" })),
+        filters: [only("Region", many(200, (i) => (i % 2 ? "north" : {}))), ...many(49, () => ({ field: "Region", type: "in", items: ["North"], not: 3, blanks: "q" }))],
+        sort: [{ field: "Customer", by: "custom" }, ...many(62, () => ({ field: "Region", by: "label" }))],
+        collapsed: { rows: many(100, () => ["a", "b", "c"]) },
+        chart: { colors: many(100, () => 1) },
+        fieldLabels: Object.fromEntries([...many(100, (i) => [`nof${i}`, "x"]), ...spellings("customer", 100).map((name) => [name, 3]), ...spellings("quantity", 100).map((name) => [name, "Amount"])])
+    };
+    const findingsOf = async (customers) => {
+        const dir = workspace({ "sales.csv": `Region,Customer,Quantity\n${customers.map((name, i) => `North,${name},${i}`).join("\n")}\n` });
+        const server = await restServer({ sources: { sales: { file: "data/sales.csv" } }, policy: { fields: { Region: "show", Quantity: "show" } }, output: { dir: "out" }, baseDir: dir });
+        try {
+            const { status, data } = await call(`${server.api}/views/validate`, { body: { source: "sales", view } });
+            assert.equal(status, 200, JSON.stringify(data));
+            return data.findings;
+        } finally {
+            await server.close();
+        }
+    };
+    const months = await findingsOf(["Jan", "Feb", "Mar"]);
+    assert.deepEqual(await findingsOf(["Ada", "Bob", "Eve"]), months);
+    assert.ok(months.length > ISSUE_CAP.total, `the list is full: ${months.length}`);
+});
+
+test("the full list with the automatic rule: a field it leaves at summary changes no finding", async () => {
+    const lines = Array.from({ length: 300 }, (_, i) => `${["Open", "Closed", "Waiting"][i % 3]},P${i},${i}`);
+    const dir = workspace({ "sales.csv": `Status,Customer,Sales\n${lines.join("\n")}\n` });
+    const server = await restServer({ sources: { sales: { file: "data/sales.csv" } }, policy: { autoValues: true }, output: { dir: "out" }, baseDir: dir });
+    try {
+        const full = Array.from({ length: ISSUE_CAP.perCode }, () => "open");
+        const guess = async (item) => (await call(`${server.api}/views/validate`, { body: { source: "sales", view: { version: 2, rows: ["Status"], filters: [only("Status", full), only("Customer", [item])] } } })).data.findings;
+        const there = await guess("p7");
+        assert.deepEqual(there, await guess("p777"));
+        assert.deepEqual([there.length, there[0].field], [ISSUE_CAP.perCode, "Status"], "the rule lists Status, so its findings stay");
+    } finally {
+        await server.close();
+    }
+});
+
+test("a field whose name is cut in a finding keeps its own level", async () => {
+    const long = `Customer ${"x".repeat(220)}`;
+    const dir = workspace({ "sales.csv": `Region,${long}\nNorth,Ada\n` });
+    const findingsOf = async (policy) => {
+        const server = await restServer({ sources: { sales: { file: "data/sales.csv" } }, policy, output: { dir: "out" }, baseDir: dir });
+        try {
+            return (await call(`${server.api}/views/validate`, { body: { source: "sales", view: { version: 2, rows: ["Region"], filters: [only(long, ["ada", "Eve"])] } } })).data.findings.map((f) => f.code);
+        } finally {
+            await server.close();
+        }
+    };
+    assert.deepEqual(await findingsOf({ default: "show", fields: { [long]: "summary" } }), []);
+    assert.deepEqual(await findingsOf({ default: "summary", fields: { [long]: "show" } }), ["itemCase", "itemUnknown"]);
+    // exposeFindings on its own: two names that read alike once cleaned are as open as the less open one
+    const marked = "Cust\u200Bomer";
+    const finding = findingOf({ severity: "warning", code: "itemCase", path: "", message: "", params: { field: marked } });
+    const policy = resolvePolicy({}, { default: "show", fields: { [marked]: "summary" } });
+    assert.deepEqual(exposeFindings([finding], policy, [marked]), []);
+    assert.deepEqual(exposeFindings([finding], policy, [marked, "Customer"]), []);
+    assert.equal(exposeFindings([finding], policy, ["Customer"]).length, 1);
 });
 
 /** Findings that tell something of the data's values: only as the policy allows (FIELD_FINDINGS, VIEW_FINDINGS in src/policy.js). */

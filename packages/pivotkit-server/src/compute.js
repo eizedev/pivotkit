@@ -14,13 +14,15 @@
 import { Worker } from "node:worker_threads";
 import { OperationError } from "pivotkit-report/operations";
 import { COMPUTE_DEFAULTS } from "./config.js";
-import { CACHE_ENTRIES, KEPT_JOB, READ_JOB, RECORDS_JOB, codeTable } from "./data.js";
+import { CACHE_ENTRIES, KEPT_JOB, READ_JOB, RECORDS_JOB, codeTable, sourceNotAvailable } from "./data.js";
+import { limitedError } from "./result-limits.js";
 import { isOwnError, sourceFailure } from "./sources/run.js";
+import { createHeldFiles, endWorker, idleWorker } from "./worker-end.js";
 
 /**
  * The head of a rows job: the data's columns (their names and the types the answer gives them), its
- * row count and, for a view, the fields it uses and how many errors it has.
- * @typedef {{ columns: Array<{ name: string, type: "string" | "number" | "boolean" | "date" | null }>, rows: number, uses?: string[], viewErrors?: number }} RecordsHead
+ * row count and, for a view, the fields it uses and how many errors it has; `repeats` SourceStats'.
+ * @typedef {{ columns: Array<{ name: string, type: "string" | "number" | "boolean" | "date" | null }>, rows: number, uses?: string[], viewErrors?: number, repeats?: Record<string, string> }} RecordsHead
  */
 
 /**
@@ -169,13 +171,27 @@ function startWorker(file, options) {
     }
 }
 
+/** Notes a key a worker kept (or that it no longer holds it). */
+const note = (slot, key, kept) => {
+    const at = slot.keys.indexOf(key);
+    if (at >= 0) {
+        slot.keys.splice(at, 1);
+    }
+    if (kept) {
+        slot.keys.push(key);
+        if (slot.keys.length > CACHE_ENTRIES) {
+            slot.keys.shift();
+        }
+    }
+};
+
 /**
  * @param {{ workers?: number, timeMs?: number, memoryMb?: number, queueMs?: number }} [options]
- * @param {{ worker?: URL, cacheBytes?: number, hooks?: boolean }} [internal]  worker: another worker script (tests that need a worker which misbehaves); cacheBytes: the workers' bound on kept data sets instead of a quarter of memoryMb (tests that need a bound below what a run needs, independent of the run's own memory); hooks: the tests' look into the workers (heapSnapshots, keptDataSets; test/memory.test.js), absent otherwise
+ * @param {{ worker?: URL, cacheBytes?: number, hooks?: boolean, onHeld?: Parameters<typeof createHeldFiles>[0] }} [internal]  onHeld: told when a file's read holds a stopped worker (worker-end.js); worker: another worker script (tests that need a worker which misbehaves); cacheBytes: the workers' bound on kept data sets instead of a quarter of memoryMb (tests that need a bound below what a run needs, independent of the run's own memory); hooks: the tests' look into the workers (heapSnapshots, keptDataSets; test/memory.test.js), absent otherwise
  */
 export function createComputer(options = {}, internal = {}) {
     const { workers: size, timeMs, memoryMb, queueMs } = { ...COMPUTE_DEFAULTS, ...options };
-    /** @type {Array<{ worker: Worker, busy: boolean, exited: boolean, ready: Promise<unknown>, keys: string[], cacheBytes: number | null }>} */
+    /** @type {Array<{ worker: Worker, busy: boolean, exited: boolean, stopped: boolean, ready: Promise<unknown>, keys: string[], cacheBytes: number | null }>} */
     const pool = [];
     /** How many table jobs went with their table, and how many without (the worker had kept it). */
     const sent = { tables: 0, cached: 0 };
@@ -183,6 +199,7 @@ export function createComputer(options = {}, internal = {}) {
     let piecesIn = 0;
     /** @type {Array<() => void>} calls waiting for a free worker */
     const waiting = [];
+    const heldFiles = createHeldFiles(internal.onHeld);
     let closed = false;
     let next = 1;
 
@@ -192,7 +209,7 @@ export function createComputer(options = {}, internal = {}) {
         worker.unref();
         /** @type {string[]} the table keys it said it kept, oldest first (its cache may have pushed them out since) */
         const keys = [];
-        const slot = { worker, busy: false, exited: false, ready: /** @type {Promise<unknown>} */ (Promise.resolve()), keys, cacheBytes: /** @type {number | null} */ (null) };
+        const slot = { worker, busy: false, exited: false, stopped: false, ready: /** @type {Promise<unknown>} */ (Promise.resolve()), keys, cacheBytes: /** @type {number | null} */ (null) };
         // an error without a listener would end the process: a worker that dies between runs (or while
         // it starts) is only replaced; a run's own listener says what happened to that run
         worker.on("error", () => undefined);
@@ -262,23 +279,25 @@ export function createComputer(options = {}, internal = {}) {
         }
     }
 
-    /** Notes a key a worker kept (or that it no longer holds it). */
-    const note = (slot, key, kept) => {
-        const at = slot.keys.indexOf(key);
-        if (at >= 0) {
-            slot.keys.splice(at, 1);
+    /** Waits until a worker that was taken can run this job; else throws, the worker released or replaced. */
+    async function prepare(slot, spec) {
+        await slot.ready;
+        const held = await heldFiles.has(spec?.path);
+        if (slot.exited) {
+            // it died while it started: this call fails rather than waiting for its time
+            slot.busy = false;
+            replace(slot);
+            throw new OperationError("INTERNAL", "internal error");
         }
-        if (kept) {
-            slot.keys.push(key);
-            if (slot.keys.length > CACHE_ENTRIES) {
-                slot.keys.shift();
-            }
+        if (held) {
+            release(slot);
+            throw sourceNotAvailable(spec.name);
         }
-    };
+    }
 
     /**
      * Runs an operation in a worker.
-     * @returns {Promise<{ outcome: import("pivotkit-report/operations").OperationOutcome, hidden: number, stats: import("./stats.js").SourceStats | null, asOf: string | null, stale: { since: string } | null }>}
+     * @returns {Promise<{ outcome: import("pivotkit-report/operations").OperationOutcome, hidden: number, stats: import("./stats.js").SourceStats | null, asOf: string | null, missed: string[] | null, stale: { since: string } | null }>}
      */
     async function inWorker(op, input, job, signal = undefined) {
         if (closed) {
@@ -288,16 +307,20 @@ export function createComputer(options = {}, internal = {}) {
         const slot = await acquire(key);
         // an idle worker is unref'd, so it never keeps the process alive; a call waiting for one
         // must, or a host's process can end while the worker starts or runs (Node 22 does)
-        const { worker } = slot;
-        worker.ref();
-        if (op === RECORDS_JOB) {
-            // ref'd until the rows job ends: streamIn unrefs it
-            return /** @type {any} */ (streamIn(slot, key, input, job));
-        }
+        slot.worker.ref();
+        let streams = false;
         try {
+            await prepare(slot, job.spec);
+            if (op === RECORDS_JOB) {
+                // ref'd until the rows job ends: streamIn sees to it
+                streams = true;
+                return /** @type {any} */ (streamIn(slot, key, input, job));
+            }
             return await runIn(slot, key, op, input, job, signal);
         } finally {
-            worker.unref();
+            if (!streams) {
+                idleWorker(slot);
+            }
         }
     }
 
@@ -336,7 +359,7 @@ export function createComputer(options = {}, internal = {}) {
         /** The worker is stopped and replaced: over its time, or its callers went away. */
         const stop = (error) => {
             end();
-            worker.terminate().catch(() => undefined);
+            heldFiles.endReader(slot, /** @type {any} */ (message.spec));
             replace(slot);
             how.fail(error);
         };
@@ -407,17 +430,10 @@ export function createComputer(options = {}, internal = {}) {
      * writer once the worker has read the data. The worker stays taken until the job ends: the writer
      * wrote every piece, or was stopped, or the job ran over compute.timeMs (the worker is then
      * terminated and replaced). Pieces come one per `next()`, so this thread holds at most one.
-     * @returns {Promise<{ outcome: { head: RecordsHead }, hidden: number, stats: null, asOf: string | null, stale: null, writer: RecordsWriter }>}
+     * @returns {Promise<{ outcome: { head: RecordsHead }, hidden: number, stats: null, asOf: string | null, missed: string[] | null, stale: null, writer: RecordsWriter }>}
      */
-    async function streamIn(slot, key, input, job) {
-        await slot.ready;
+    function streamIn(slot, key, input, job) {
         const { worker } = slot;
-        if (slot.exited) {
-            slot.busy = false;
-            worker.unref();
-            replace(slot);
-            throw new OperationError("INTERNAL", "internal error");
-        }
         return new Promise((resolve, reject) => {
             let headed = false;
             let ended = false;
@@ -472,7 +488,7 @@ export function createComputer(options = {}, internal = {}) {
                 fail,
                 onEnd: () => {
                     ended = true;
-                    worker.unref();
+                    idleWorker(slot);
                     onEnd.splice(0).forEach((f) => f());
                 },
                 onMessage: (msg, own) => {
@@ -481,7 +497,7 @@ export function createComputer(options = {}, internal = {}) {
                         if (key !== null) {
                             note(slot, key, msg.kept === true);
                         }
-                        resolve({ outcome: { head: msg.head }, hidden: msg.hidden ?? 0, stats: null, asOf: msg.asOf ?? null, stale: null, writer });
+                        resolve({ outcome: { head: msg.head }, hidden: msg.hidden ?? 0, stats: null, asOf: msg.asOf ?? null, missed: msg.missed ?? null, stale: null, writer });
                         return;
                     }
                     if (msg.piece) {
@@ -495,7 +511,7 @@ export function createComputer(options = {}, internal = {}) {
                     own.end();
                     release(slot);
                     if (msg.error) {
-                        fail(new OperationError(msg.error.code, msg.error.message));
+                        fail(limitedError(msg.error.code, msg.error.message, msg.error.exceeded));
                     } else {
                         waiter?.resolve(null);
                         waiter = null;
@@ -513,13 +529,6 @@ export function createComputer(options = {}, internal = {}) {
 
     /** inWorker's run on the worker it took. */
     async function runIn(slot, key, op, input, job, signal) {
-        await slot.ready;
-        if (slot.exited) {
-            // it died while it started: replaced, and this call fails rather than waiting for its time
-            slot.busy = false;
-            replace(slot);
-            throw new OperationError("INTERNAL", "internal error");
-        }
         if (signal?.aborted) {
             // its callers went away while it waited for a worker
             release(slot);
@@ -539,13 +548,13 @@ export function createComputer(options = {}, internal = {}) {
                     }
                     release(slot);
                     if (msg.error) {
-                        reject(new OperationError(msg.error.code, msg.error.message));
+                        reject(limitedError(msg.error.code, msg.error.message, msg.error.exceeded));
                         return;
                     }
                     if (msg.outcome.file) {
                         msg.outcome.file.bytes = msg.outcome.file.bytes instanceof Uint8Array ? msg.outcome.file.bytes : new Uint8Array(msg.outcome.file.bytes);
                     }
-                    resolve({ outcome: msg.outcome, hidden: msg.hidden, stats: msg.stats ?? null, asOf: msg.asOf ?? null, stale: msg.stale ?? null });
+                    resolve({ outcome: msg.outcome, hidden: msg.hidden, stats: msg.stats ?? null, asOf: msg.asOf ?? null, missed: msg.missed ?? null, stale: msg.stale ?? null });
                 }
             });
         });
@@ -617,7 +626,7 @@ export function createComputer(options = {}, internal = {}) {
         size: () => (closed ? 0 : pool.filter((s) => !s.exited).length),
         async close() {
             closed = true;
-            await Promise.all(pool.map((s) => s.worker.terminate().catch(() => undefined)));
+            await Promise.all(pool.map(endWorker));
         }
     };
 }

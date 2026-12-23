@@ -1,7 +1,7 @@
 {
   "name": "pivotkit-xlsx",
-  "version": "0.12.1",
-  "description": "Reader plugin for pivotkit: load Excel workbooks (.xlsx) into a pivot report in the browser, with checks against ZIP bombs, macros and oversized used ranges before parsing.",
+  "version": "0.13.0",
+  "description": "Reader plugin for pivotkit: load Excel workbooks (.xlsx) into a pivot report in the browser, with checks against ZIP bombs, macros and damaged files.",
   "license": "MIT",
   "author": "eizedev <oss@eize.dev>",
   "homepage": "https://pivotkit.eize.dev/reference/plugins/",
@@ -58,8 +58,7 @@
   },
   "dependencies": {
     "fflate": "0.8.3",
-    "pivotkit-core": "^0.15.1",
-    "read-excel-file": "9.3.20"
+    "pivotkit-core": "^0.16.0"
   },
   "types": "./types/index.d.ts",
   "publishConfig": {

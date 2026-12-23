@@ -279,7 +279,9 @@ file had it. A field that is given must be right. This holds for `hints` too: `d
 | `JSON_KEYS_MERGED` | A key `"a.b"` and a nested `{ "a": { "b": … } }` share the column `a.b` | `column` |
 | `SHEET` | A workbook: the sheet read | `sheet`, `count`, `visible` |
 | `USED_RANGE` | A workbook's used range reaches far below its values | `usedRow`, `lastRow` |
-| `ERROR_CELLS` | Cells with an Excel error (`#N/A`) | `count` |
+| `ERROR_CELLS` | Cells with an Excel error (`#N/A`), or with a number in a date format that is no date: a negative one with a time, such as a duration below zero, or one after the year 9999. They are empty. | `count` |
+| `CELLS_LEFT_OUT` | A workbook's cells that are left out, or lack a part of their text, because it is in markup for some versions of Excel only (`mc:AlternateContent`) | `count` |
+| `FORMULAS_WITHOUT_VALUE` | Formulas of a workbook that a program saved without their result, in any row and in the columns a table may have (`limits.columns`). They are empty, and a row with nothing else is left out: [what to do](../use/load-data.md#empty-column). | `count` |
 
 `message` is the English text (`noteMessage(code, params)`). A UI shows its own text per code.
 `params` can quote the file, such as a sheet name, a JSON key or a separator. They are cleaned and at
@@ -302,19 +304,21 @@ that reads large JSON files on a small device lowers `fileBytes` for them.
 | `columns` | 1,000 | Columns, as they appear. |
 | `importCells` | 10,000,000 | Rows x columns, counted as they are read; a workbook's shared strings and formats too. |
 | `textLength` | 32,767 | Characters of one value (Excel's cell limit); longer text is cut, with a note. |
+| `repeatedText` | 512,000,000 | Characters a workbook's cells add by naming one text again, as each text is read. |
 | `archiveEntries` | 10,000 | Parts of an archive (an `.xlsx` is a ZIP), from its directory, before anything is unpacked. |
 | `unpackedBytes` | 500 MiB | What the parts unpack to, from the directory, before anything is unpacked (a ZIP bomb). |
 
 A file over a limit throws `PivotkitError` `LIMIT_EXCEEDED` with `details` `{ limit, value, max,
 file, what }`. The message names the file, the limit and what to change: `"tickets.csv" has
-more than 1,000,000 rows (limits.rows): load a smaller extract of it, or a host can raise this
-limit`. `what` is what was counted, in English, as the message says it. The previous data stays.
+more than 1,000,000 rows (limits.rows): load a smaller extract of it, or raise this limit`.
+`what` is what was counted, in English, as the message says it. The previous data stays.
 
-pivotkit-react says it in the report's language from `details`, after the file's name:
-"big.csv could not be loaded: it has more than 1,000 rows (limits.rows): …".
+pivotkit-react says it in the report's language from `details`, after the file's name, and to a
+person who cannot raise a limit: "big.csv could not be loaded: it has more than 1,000 rows
+(limits.rows): load a smaller extract of it, or ask the people who run this application to raise it".
 
-- It does so for the limits `rows`, `columns`, `fileBytes`, `importCells`, `archiveEntries` and
-  `unpackedBytes`.
+- It does so for the limits `rows`, `columns`, `fileBytes`, `importCells`, `repeatedText`,
+  `archiveEntries` and `unpackedBytes`.
 - The texts are `labels.dataImport.overLimit` and `limitWhat`.
 - When a workbook's shared strings and formats reach `importCells`, `details.what` names them. The
   report uses the words of `workbookCells`, "different texts and formats".
@@ -340,7 +344,7 @@ A file that cannot be read throws `PivotkitError` with the code `INVALID_FILE`, 
 | `ENCRYPTED` | A password-protected workbook. |
 | `MACROS` | A workbook with macros (`.xlsm`, `vbaProject.bin`). |
 | `XML_DECLARATION` | A part of a workbook declares a document type or entities, which a workbook never needs. |
-| `DAMAGED` | A workbook is damaged, cut off, a part unpacks to more than its directory states, or an XML part holds a text of more than 1 MiB or a tag of more than 256 KiB (an Excel cell holds at most 32,767 characters). |
+| `DAMAGED` | A workbook is damaged or cut off, has tags that do not fit, holds text that is not valid UTF-8 (the message names the cells), or is over one of the reader's [fixed limits](../security.md#untrusted-workbooks). |
 
 `readFile` throws `INVALID_ARGUMENT` when a reader plugin returns one of these. Each is a bug of the
 plugin, and the message names the plugin and the field.
@@ -361,15 +365,15 @@ plugin, and the message names the plugin and the field.
   readers do not report it.
 
 `signal`, an `AbortSignal`, stops a read between steps with the signal's `AbortError`. The readers
-give the event loop a turn every 16,384 rows. So a page stays responsive enough to show progress and a
-Cancel button. For files of tens of megabytes, a host can run `readFile` in a module worker of its
+give the event loop a turn between steps: CSV and JSON every 16,384 rows, a workbook about every 100 ms.
+So a page stays responsive enough to show progress and a Cancel button. The last step, which finds the
+columns' types, runs in one piece. For files of tens of megabytes, a host can run `readFile` in a module worker of its
 own. The readers use no DOM, and the table is plain arrays, which `postMessage` copies.
 
 The readers start no worker themselves. The report runs the built-in ones in a worker where the host
 gives one ([`importWorker`](react.md#prop-importworker)). pivotkit-element brings its own,
-`dist/import-worker.js`. pivotkit-xlsx hands read-excel-file an uncompressed archive of the parts it
-needs, so no `blob:` worker starts. read-excel-file unpacks with fflate, which would start one for
-parts over 512 KiB. So a strict Content-Security-Policy without `worker-src blob:` works. A host that
+`dist/import-worker.js`. pivotkit-xlsx starts none either, not even a `blob:` worker to unpack.
+So a strict Content-Security-Policy without `worker-src blob:` works. A host that
 runs the readers in its own worker needs `worker-src 'self'`, or the worker's origin.
 
 ## Functions

@@ -179,15 +179,12 @@ The `User-Agent` header of each request:
     - `templatesFromSchema` follows local references only and fetches nothing.
     - The report only shows what the host allows (`canPublish`, `deletable`). The host's server must
       check who may save, publish or delete, and validate every view it receives.
-- `chartOptions` belongs to the host, but is often JSON from a server, so pivotkit cleans it
-  ([Charts](concepts/charts.md#chartoptions-for-developers)):
-    - Only plain JSON values pass. Prototype keys and functions are dropped.
-    - Depth and size are capped.
+- `chartOptions` belongs to the host, but is often JSON from a server. pivotkit cleans it, so nothing
+  in it is markup, an address or run ([Charts](concepts/charts.md#chartoptions-for-developers)):
+    - Only plain JSON values pass, up to a depth and a size. Prototype keys and functions are dropped.
     - The ECharts options that are markup or addresses are dropped too: a string `formatter`, `rich`,
       `link`, `image` and the tooltip's element.
-
-    So nothing in it is markup, an address or run.
-
+    - Colours, fonts, the cursor and the tooltip's settings pass only as plain CSS, without `url()`.
 - A bad view does not throw. pivotkit drops what it cannot use and reports it. See
   [Views and saved views](concepts/views.md#a-view-is-user-input).
 - A filter's values are checked like its names:
@@ -200,8 +197,8 @@ The `User-Agent` header of each request:
 - A view cannot ask for unbounded work:
     - Its size and its parts are capped: 8 fields per axis, 16 values.
     - The work of a pivot is computed before it starts.
-    - The groups, the aggregated cells and every dense structure are counted against
-      [limits](concepts/limits.md#limits) before or while they are allocated. Dense structures are
+    - The groups, the aggregated cells, the text of lists and of exports, and every dense structure are
+      counted against [limits](concepts/limits.md#limits) before or while they are allocated. Dense structures are
       the rows x columns of a table and the data points of a chart.
     - Over a limit, pivotkit throws `PivotkitError` with `LIMIT_EXCEEDED`. The UI shows a message
       that says which limit was hit and what to change.
@@ -223,39 +220,42 @@ link is shown only for an absolute `https:` URL, and it opens with `rel="noopene
 
 ## Exports
 
-- **CSV**: text that a spreadsheet would run as a formula gets a leading `'`. That is:
-    - text starting with a tab or a carriage return
-    - text whose first visible character is `=` or `@`, also in full-width form such as `＝`. Spaces, line
-      breaks, control characters and invisible characters such as a zero-width space do not count as visible.
-    - text starting with `+` or `-`, also in full-width form, unless it is a number as a locale writes it (`-5%`, `-1.234,5`, `-1’234.5`, `-5,3 %`, `-€1.50`) or a
-      number range such as the bin label `-10 – 0`
+- **CSV for Excel** (every CSV file, unless the unchanged one is asked for): text that a spreadsheet
+  would run as a formula gets a `'`. A spreadsheet need not split a file at its own separator: a German
+  Excel splits a file with `,` at `;`. The guard holds for `,`, `;`, `|` and a tab alike.
 
-    Characters that change the direction of text are left out, as the import leaves them out:
-    U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069. So a name cannot read as another
-    one, and no formula hides behind one.
+    | Text | Written | Why |
+    | --- | --- | --- |
+    | starts with `=`, `@`, `+` or `-`, also as `＝`, or with a tab or a carriage return | `'=2+3` | it starts a formula, in a field's name too, also after spaces and invisible characters |
+    | `-5%`, `-1.234,5`, `+49 30 123`, `-10 – 0` | as it is | the whole text is a number or a number range |
+    | `Meet;=2+3`, `a;-F(1)` | `Meet;'=2+3`, `a;'-F(1)` | a cell can start after another separator or a line break. There `+`, `-` and `@` count only before a call, a reference to another sheet written with `!`, or a program: `Milk; - Bread` stays. A later cell of the line counts too, since another program's cell can go on there: next to `Great!` it gets the `'` |
+    | `a,;` | `"a,;'"` | the closing quote would open a cell that takes in the next lines. In a file of one column only a text with a line break gets this `'` |
+    | `sep=;` or `ID` first in the file | `'sep=;`, `"ID"` | Excel reads them as the separator or as another format. `ID` only without a byte order mark |
 
-- **Source data as CSV**: the same guard on every value and on the field names of its header. A field
-  named `=x` is written `'=x`, and a script reading the file gets that name.
-- **Source data as JSON**: every text and name as it is. There is no guard, and no bidi controls are
-  removed. Programs read JSON, and no spreadsheet runs it. A program that turns it into CSV applies
-  its own guard.
-- **Copies** (Copy table, the drill-down's Copy): the same guard on every cell, since a spreadsheet
-  runs a pasted formula too. Copy as JSON writes values, never markup or code.
-- **XLSX**: text is written as inline strings, never as formulas, and without bidi controls, as in the
-  CSV. pivotkit-core writes the XML itself. No spreadsheet library is involved. Excel's sheet limits
-  are checked before writing.
+- **Not covered**: a program that splits at a space or ignores quotes, and `-A1` inside a text (it only computes).
+- **CSV, unchanged** (in the menus by default, also on pivotkit-server's viewer page; `formulaGuard: false`; `--formula-guard off`):
+  no guard, for programs. A CSV rendered by the REST service or an MCP tool is always guarded. [Turn it off](use/export.md#csv-for-excel-or-unchanged)
+  where readers open every CSV in a spreadsheet or the data holds texts from strangers: a spreadsheet runs them.
+- **Copies** (Copy table, the drill-down's Copy): the `'` at a text's start only. Excel can split pasted
+  text where "Text to Columns" last did, and a formula inside a text can start there. They and the CSV for
+  Excel leave bidi controls out (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069).
+- **JSON**: every text as it is, since programs read it. One that turns it into CSV applies its own guard.
+- **XLSX**: text is written as inline strings, never as formulas, and without bidi controls.
+  pivotkit-core writes the XML itself. Excel's sheet limits are checked before writing.
 - **HTML report and SVG** ([pivotkit-report](reference/report.md)):
-    - Every text is escaped and loses its bidi controls, as in the CSV. In the SVG that holds also for
-      text written as a numeric reference.
-    - A [print template](reference/print-template.md) may hold placeholders only in text and in a few
-      attributes. pivotkit checks it before it renders anything.
+    - Every text is escaped and loses its bidi controls, in the SVG also a numeric reference to one.
+    - A [print template](reference/print-template.md) is trusted like code. It may hold placeholders
+      only in text and in a few attributes. pivotkit checks that before it renders anything.
     - The report's Content-Security-Policy loads and runs nothing. Its chart is an image.
     - The SVG is checked element by element: no script, event attribute, link or style attribute.
     - Printing from the page fills a frame sandboxed without scripts.
 - Downloads use a blob URL on an `<a download>`. Nothing is sent anywhere. File names are made safe:
-  path separators and characters a file system refuses are replaced. With `onExport`, or the
-  cancelable `pivot-export` event, your page gets every file and every copy first. It can keep it
-  instead.
+  path separators and characters a file system refuses are replaced, bidi controls removed. With
+  `onExport`, or the cancelable `pivot-export` event, your page gets every file and every copy of the
+  report's data first, and can keep it instead.
+- **Copy link** and **Copy view as JSON** in the Views menu do not pass `onExport`. They hold no rows,
+  but the view with its name and [the values chosen in it](reference/view-file.md#privacy), such as a
+  filter's, and the data's id and parameters. The JSON also has the data's name and the fields' types.
 
 ## Loaded files are untrusted input
 
@@ -270,32 +270,27 @@ and a hostile file affects only that person's tab. Its readers treat it as hosti
     - Each part is unpacked as a stream. The stream stops when the part would grow beyond the size
       the directory states. So a ZIP bomb or a forged directory cannot unpack more than the limits
       allow.
-    - `unpackedBytes` bounds what is unpacked, not the memory a read takes. See
-      [Untrusted workbooks](#untrusted-workbooks).
+    - What a workbook may still cost: [Untrusted workbooks](#untrusted-workbooks).
     - A sheet's values are checked against `rows`, `columns` and `importCells` by the row and column
-      they stand in. pivotkit reads those as the parser reads them, with any namespace prefix. It
-      checks them while the sheet streams in and before the sheet is parsed. Otherwise a file of a
-      few hundred bytes with a value in row 300,000 and column XFD would become a dense array of
-      billions of cells in the parser.
-    - pivotkit leaves out rows without a value, such as a used range of formatted empty cells. That
-      saves time and memory. The limits do not depend on it.
+      they stand in, as each cell is read. So a file of a few hundred bytes with a value in row
+      300,000 and column XFD never becomes a table of billions of cells.
     - A host can give loaded files lower limits than its own data
       ([`importLimits`](concepts/limits.md#limits-of-a-loaded-file)).
 - **Nothing in a file runs**:
     - No formula is evaluated. pivotkit reads a workbook's saved values.
     - A workbook with macros (`.xlsm`, `vbaProject.bin`) is refused.
-    - An XML part that declares a document type or entities (`<!DOCTYPE`, `<!ENTITY`) is refused
-      before it is parsed. That rules out entity expansion ("billion laughs") and external entities.
+    - An XML part that declares a document type or entities (`<!DOCTYPE`, `<!ENTITY`) is refused.
+      That rules out entity expansion ("billion laughs") and external entities.
     - Nothing is fetched.
 - **Names and values are text**:
     - Control characters, invisible format characters and the characters that turn text around
       (U+202E) are removed from column names and values. These are then shown as text, like any
       data.
     - The `params` of a table's notes and the messages of errors quote the file too, for example a
-      sheet name or a JSON key. They are cleaned the same way and cut to 256 characters. They are
-      still the file's text: show them as text (`textContent`), never as HTML.
-    - Text that a spreadsheet would run as a formula stays as it is in the table. The
-      [exports](#exports) guard it.
+      sheet name or a JSON key. They are cleaned the same way and cut to 256 characters, an error's message to
+      1,024. They are still the file's text: show them as text (`textContent`), never as HTML.
+    - Text that a spreadsheet would run as a formula stays as it is in the table.
+      [Exports](#exports) says which files guard it.
 - **Clear refusals**: a file that is something else is refused with what it is and what to do. Such
   files are an `.xls`, a password-protected workbook, or a workbook named `.csv`.
 - **Plugins** run with the rights of the page. Use [plugins](reference/plugins.md) whose source you
@@ -304,62 +299,66 @@ and a hostile file affects only that person's tab. Its readers treat it as hosti
     - The file is read only after a person picked or dropped it. It is shown first in a preview.
     - Only **Load data** replaces the data. The host can refuse it (`onDataLoad`, `pivot-data-load`).
     - Names and values from the file are shown as text in the preview, the field list and the table.
-    - A loaded file's data lives only in the tab's memory. None of its values is stored, and a reload
-      brings the host's data back.
-    - The file's name and its column names are stored where views are kept or shared. The source id
-      of a saved view, a view file or a link names the file, with up to 120 characters and a hash. A
-      view file lists the fields it uses.
+    - A loaded file's table lives only in the tab's memory. A reload brings the host's data back.
+    - A view that a person saves or shares holds the values chosen in it, such as a filter's, its
+      column names and the file's name (up to 120 characters and a hash). While the file is
+      shown, `persistView` [stores nothing](concepts/sharing.md#keeping-the-view-per-tab).
     - Undo keeps at most three data sets, so loading one file after another does not keep every one
       in memory.
 
 ### Untrusted workbooks
 
-`unpackedBytes` (500 MiB) bounds how much of a workbook is unpacked. The memory a read takes depends
-on how much of it is kept.
+`unpackedBytes` (500 MiB) bounds how much of a workbook is unpacked, not the memory a read takes.
 
-Before read-excel-file parses a part, pivotkit-xlsx does this:
+pivotkit-xlsx is strict. It refuses the whole workbook as `DAMAGED` instead of guessing at a value:
 
-- It leaves out what it never reads: rows without a value, anything between rows that is no row, and
-  what follows `</sheetData>`.
-- It cuts runs of whitespace to 128 KiB.
-- It refuses as `DAMAGED` a text of more than 1 MiB, a tag of more than 256 KiB, or a `<` inside a
-  tag.
+- a part whose tags do not fit: one that is not closed, one closed by another name, a `<` inside a tag
+- a cell with two values, a row or cell in the wrong place or order, a type or a cell format the
+  workbook does not have, a number cell with anything but a decimal number
+- a cell read as empty that holds a value where its type has no place for one, or a text outside the
+  elements for one, and an element inside a value
+- a cell whose address names another row, a second list of cells, a shared string, a format or a sheet in
+  markup for some versions of Excel only, and formats the workbook names but does not hold
+- text that is not valid UTF-8 in what is read: the chosen sheet, the shared strings, the formats and the
+  list of sheets. The message names the first five cells with such text and how many more there are.
+  Other sheets are not checked.
+- a day the calendar does not have, such as 30 February, in a date written as text
+- a sheet, shared strings and styles that together unpack to more than 64 MiB and 100 times their size
+  in the file, before they are unpacked. Sheets of everyday data unpack to 5 to 20 times.
+- a file whose parts share bytes, or a part that is read and is in the file twice, in any case of its name
 
-So a small file padded with whitespace costs time in proportion to its unpacked size. It costs memory
-mostly for the pieces being unpacked, which the garbage collector frees as it goes. At its peak that
-is up to about 2 to 3 times the unpacked size. What is kept costs a few times its size, as for any
-workbook that large.
+These limits bound what one text, tag or name costs, however many cells, sheets or elements use it. Over
+one of them, the workbook is refused as `DAMAGED`:
 
-read-excel-file keeps an entry for each shared string and each cell or number format. Each entry
-costs about 100 bytes, even for a string of one letter. pivotkit-xlsx bounds these entries:
+| What | At most |
+| --- | --- |
+| One text written in a cell | 1 MiB |
+| One tag | 256 KiB |
+| One comment or CDATA section | 1 MiB |
+| Elements inside each other | 256 |
+| The name of an element or a part, a prefix, a namespace, an attribute that is read | 1,000 characters |
+| A number format | 255 characters |
+| Number formats, cell formats | 5,000 and 150,000 |
+| Sheets | 10,000 |
 
-- Of the shared strings, it keeps only those up to the highest one a cell of the sheet names. It
-  leaves out strings that only other sheets use.
-- It counts the strings and formats it keeps against `importCells` plus 1,000 rows for a title
-  block. It counts them together, and with a namespace prefix too. More stop the read with
-  `LIMIT_EXCEEDED`, so they cost no more than a table at that limit.
-- Shared strings are numbered across the whole workbook. So a small sheet is refused too when its
-  cell names a string past that limit, for example in a workbook whose other sheets hold millions of
-  strings.
-- The sheet may name its strings in a way the filter does not read: with a prefix, or with a value
-  that is no plain number. Then all strings are kept, up to the same limit.
-- A comment, CDATA section or processing instruction in a row or in the shared strings is skipped,
-  as the parser skips it.
+A shared string of more than 1 MiB is cut, not refused. What cells add by naming one text again counts
+against `repeatedText` ([Limits](concepts/limits.md#limits)). The shared strings and the formats count
+together against `importCells`, plus 1,000 rows for a title block. More stop the read with
+`LIMIT_EXCEEDED`. Strings are numbered across the whole workbook, so a small sheet can be refused too.
 
-Measured with Node 26 on an Apple M4, as the peak memory of the whole process. The numbers are
-approximate, and machines differ:
+The time grows with what the sheet unpacks to, the memory with the cells that hold a value. An everyday
+sheet takes about 5 times as much memory as it unpacks to, a sheet full of dates about 12 times. At the
+default `unpackedBytes` that can be 6 GB, more than a browser tab or Node's default heap holds.
+Approximate, with Node 26 on an Apple M4, as the peak memory of the whole process, files of up to 1 MB with
+a heap of at most 1 GB. The second row is the worst file of up to 1 MB that we built:
 
 | Workbook | Unpacked | Time | Memory |
 | --- | --- | --- | --- |
-| 54 KB, sheet XML padded with whitespace | 50 MiB | 0.4 s | about 200 MB |
-| 105 KB, whitespace before, in and after the rows, in a tag, in shared strings | 100 MiB | 0.4 to 0.8 s | about 190 to 310 MB |
-| 257 KB, 6 million one-letter shared strings, a sheet of two cells | 100 MiB | 0.3 s | about 120 MB |
-| 1.3 MB, 30 million one-letter shared strings, a sheet of two cells | 495 MiB | 1.3 s | about 120 MB |
-| 455 KB, 11 million one-letter shared strings, a cell naming the last one | 178 MiB | 5 to 8 s | about 1 GB |
-| 81 KB, 11 million cell formats (`<xf/>`) | 52 MiB | 2 s | about 1.3 GB |
-| 1.3 MB, 30 million one-letter shared strings, a cell naming the last one | 495 MiB | refused after 2 to 3 s | about 300 MB |
-
-The last three are what the defaults still allow. Lowering `importCells` lowers them in proportion.
+| 3 MB, 464,000 rows x 20 dates | 200 MB | 10 s | about 2 GB |
+| 1 MB, 602,000 rows x 10 dates | 98 MB | 7 s | about 1.2 GB |
+| 270 KB, 212,000 rows x 20 dates | 66 MB | 5 s | about 1 GB |
+| 157 KB, rows that each declare namespaces | 66 MB | 1 s | about 200 MB |
+| 100 KB, texts full of `&amp;` | 66 MB | 2 s | about 280 MB |
 
 For workbooks from people you do not trust:
 
@@ -379,8 +378,8 @@ For workbooks from people you do not trust:
 `--allow-dir` is not a sandbox. A hard link inside an allowed directory reaches the file it names.
 Another process of the same user can change the directories while the CLI runs.
 
-Its messages never hold a file's content. `describe` shows a data file's values only when asked
-(`--items`).
+Its messages hold no more of a file than field names and one value, cut at 20 characters. `describe`
+shows a data file's values only when asked (`--items`).
 
 With a server (`--url`, `--source`):
 
@@ -406,7 +405,7 @@ gets at each level, and how to set them per client.
   shows what the model reads.
 
     - A view may touch a field that is not `show`, `values` included. Then its result is written to a
-      file. Its row count, size and content are withheld from the model.
+      file. The answer has no row count, size or content.
     - Findings are decided per field. A finding about a field's items comes only for a field whose
       values are listed.
     - A finding that would tell whether rows exist comes only for a view of `show` fields. Such
@@ -431,6 +430,8 @@ gets at each level, and how to set them per client.
 - **The policy is not confidentiality.**
     - A model can still learn from what it may see: results over `show` fields, the lists of `values`
       fields, and counts.
+    - Repeated requests can tell [how many rows hold a value](privacy.md#personal-data) of any field
+      the caller may filter by.
     - Every number in a report is real. A small group can identify a person.
     - Field names are data too.
 
@@ -446,12 +447,12 @@ gets at each level, and how to set them per client.
 - **Files**: no directory is open to the model by default.
     - With `files.allowDirs`, the model may name files inside those directories. The server checks
       them by real path, on the path and again on the open file.
-    - A hard link is refused.
+    - A hard link is refused, unless `files.hardLinks` is true.
     - A file that is missing, outside or replaced gets one answer, so paths outside cannot be probed.
     - This is not a sandbox (see [the command line](#the-command-line)). Run the server as a user
       that can only read what it should.
     - Configured sources are the operator's paths and need no allowed directory. A `file:` path to
-      one of them is that source, with its scopes and policy.
+      one of them is that source, with its scopes and policy, also after a link moved.
     - The output directory may not lie inside an allowed directory.
     - Every file in an allowed directory can be read. Its first line becomes field names the model
       sees, so keep only data files there.
@@ -571,11 +572,8 @@ gets at each level, and how to set them per client.
 MCP server. The exposure policy, the workers and their limits, the output directory, the Host check
 and the sign-in above hold for it too. What differs:
 
-- **A caller gets what its policy allows, never more.** A program is not a model, but the levels
-  still hold:
-    - A field at `summary` keeps its values out of every answer.
-    - A field at `values` lists its values, but no result over them.
-    - `hide` drops the field.
+- **A caller gets what its policy allows.** A program is not a model, but the
+  [levels](reference/mcp.md#policy) hold, and what they cannot keep from a caller is the same.
 
     A **profile** can give one caller more: values, downloads. The configuration binds it, the
     caller never chooses it, and a field the source hides stays hidden in every profile
@@ -914,9 +912,8 @@ latest release, from the reader's browser. pivotkit in your app makes no such re
 
 - pivotkit-core has one runtime dependency: [fflate](https://github.com/101arrowz/fflate) for the XLSX
   zip and the compressed view links.
-- pivotkit-xlsx depends on pivotkit-core, fflate and [read-excel-file](https://www.npmjs.com/package/read-excel-file)
-  (MIT); `dist/` bundles read-excel-file, saxen and fflate, licenses in `dist/THIRD_PARTY_LICENSES.txt`.
-  It reads with read-excel-file's universal entry, not the ones that bring worker-f and unzipper-esm.
+- pivotkit-xlsx depends on pivotkit-core and fflate. `dist/` bundles fflate, its license is in
+  `dist/THIRD_PARTY_LICENSES.txt`.
 - pivotkit-react depends on pivotkit-core, pivotkit-report and @dnd-kit/dom. React, ReactDOM and
   ECharts come from your app, so their security updates stay with you.
 - pivotkit-element bundles everything it needs and has no runtime dependency. The licenses of the

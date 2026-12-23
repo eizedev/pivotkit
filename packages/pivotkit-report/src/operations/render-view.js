@@ -13,20 +13,21 @@ import { OperationError } from "./errors.js";
  * @param {import("pivotkit-core").Grid} grid
  * @param {string} format
  * @param {{ inline: { numbers?: "full" | "shown", maxCells?: number }, flatHeader?: boolean }} input
+ * @param {Partial<import("pivotkit-core").Limits>} [limits]
  * @returns {{ inline?: { text: string, zeros: number } }}
  */
-export function inlineOf(grid, format, input) {
+export function inlineOf(grid, format, input, limits) {
     const numbers = input.inline.numbers ?? "shown";
     if ((format !== "csv" && format !== "json") || grid.bodyRows.length * grid.columnCount > (input.inline.maxCells ?? Infinity)) {
         return {};
     }
-    const text = format === "json" ? toJson(grid, { numbers, space: 0 }) : toCsv(grid, { numbers, flatHeader: input.flatHeader === true });
-    return { inline: { text, zeros: numbers === "shown" ? shownZeros(grid) : 0 } };
+    const text = format === "json" ? toJson(grid, { numbers, space: 0, limits }) : toCsv(grid, { numbers, flatHeader: input.flatHeader === true, limits });
+    return { inline: { text, zeros: numbers === "shown" ? shownZeros(grid, limits) : 0 } };
 }
 
 /** The values "shown" writes as 0 though they are not 0 (a sum of 1e-9 at two decimals): json's values shown against full. */
-function shownZeros(grid) {
-    const values = (numbers) => JSON.parse(toJson(grid, { numbers, space: 0 })).rows.flatMap((/** @type {{ values: unknown[] }} */ row) => row.values);
+function shownZeros(grid, limits) {
+    const values = (numbers) => JSON.parse(toJson(grid, { numbers, space: 0, limits })).rows.flatMap((/** @type {{ values: unknown[] }} */ row) => row.values);
     const full = values("full");
     return values("shown").filter((v, i) => v === 0 && typeof full[i] === "number" && full[i] !== 0).length;
 }

@@ -8,12 +8,13 @@
 
 import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { VIEW_FILE_LIMITS, referenceLineRules, swapAxes } from "pivotkit-core";
-import { CHART_TYPES, CHART_TYPE_NAMES, ITEM_TYPES, chartTypeOf } from "./chart-types.js";
+import { colorsDrawn, legendEntries } from "./chart-entries.js";
+import { CHART_TYPES, CHART_TYPE_NAMES, chartTypeOf } from "./chart-types.js";
 import { ClearInput } from "./clear-input.jsx";
 import { useFormName } from "./dom.js";
 import { parseTarget } from "./menu-ops.js";
 import { numberText } from "./numbers.js";
-import { dataExportFor } from "./export-scope.js";
+import { dataExportFor, offersUnchangedCsv } from "./export-scope.js";
 import { Icon } from "./icons.jsx";
 import { fill, hostFailure } from "./labels.js";
 import { Option } from "./popover.jsx";
@@ -52,21 +53,6 @@ function ChartTypeOptions({ view, plan, labels, onChart, close }) {
     ));
 }
 
-/**
- * The legend's entries of the chart drawn, each with its name in a view: a pie's and a donut's
- * slices, the series of bars, lines and areas; a heatmap has none.
- * @param {string} drawn  the picker entry drawn
- * @param {{ categories: string[], storedCategories: string[], series: Array<{ name: string, storedName: string }> } | null | undefined} series  toSeries'
- * @returns {{ name: string, stored: string }[]}
- */
-function legendEntries(drawn, series) {
-    if (!series || drawn === "heatmap") {
-        return [];
-    }
-    const stored = new Map(ITEM_TYPES.includes(drawn) ? series.categories.map((name, i) => [name, series.storedCategories[i]]) : series.series.map((s) => [s.name, s.storedName]));
-    return [...stored].map(([name, stored]) => ({ name, stored }));
-}
-
 /** The chart's title: applied with Enter or Apply; the × removes it at once. */
 function ChartTitle({ title, labels, onDisplay }) {
     const [text, setText] = useState(title ?? "");
@@ -100,28 +86,6 @@ function ChartTitle({ title, labels, onDisplay }) {
             </button>
         </form>
     );
-}
-
-/**
- * The colour each series, slice or treemap tile is drawn with, by name, from the chart's ECharts
- * option: its own colour where it has one (a fixed one, chart.colors or the host's colorMap; a tile's
- * as pivotkit-core darkened it for its text), else the palette's of its place, as ECharts gives it.
- * @param {any} instance  the chart's ECharts instance
- * @returns {Map<string, string>}
- */
-function colorsDrawn(instance) {
-    const out = new Map();
-    const option = instance.getOption?.();
-    const palette = Array.isArray(option?.color) ? option.color : [];
-    const of = (/** @type {any} */ item, /** @type {number} */ i) => item?.itemStyle?.color ?? palette[i % Math.max(1, palette.length)];
-    for (const [i, s] of (option?.series ?? []).entries()) {
-        if (s.type === "pie" || s.type === "treemap") {
-            (s.data ?? []).forEach((/** @type {any} */ d, /** @type {number} */ j) => out.set(String(d.name), of(d, j)));
-        } else {
-            out.set(String(s.name), of(s, i));
-        }
-    }
-    return out;
 }
 
 /**
@@ -823,25 +787,42 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
 
 /**
  * One entry of an export menu: the option and, when it needs explaining, its "i".
- * @param {{ icon: string, text: string, info?: string, onSelect: () => void, testId: string, disabled?: boolean, reason?: string, onIntent?: () => void }} props
- *   `onIntent`: when the pointer comes to the entry, presses on it or the focus does (an entry with
+ * @param {{ icon: string, text: string, hint?: string, info?: string, more?: string, onSelect: () => void, testId: string, disabled?: boolean, reason?: string, onIntent?: () => void }} props
+ *   `hint`: its second line; `more`: a sentence after its "i"; `onIntent`: when the pointer comes to the entry, presses on it or the focus does (an entry with
  *   its "i")
  */
-export function ExportOption({ icon, text, info, onSelect, testId, disabled, reason, onIntent }) {
+export function ExportOption({ icon, text, hint, info, more, onSelect, testId, disabled, reason, onIntent }) {
     // an entry that does nothing now prepares nothing either
     const intent = disabled ? undefined : onIntent;
     const option = (
-        <Option icon={icon} onSelect={onSelect} disabled={disabled} reason={reason} testId={testId}>
+        <Option icon={icon} onSelect={onSelect} hint={hint} disabled={disabled} reason={reason} testId={testId}>
             {text}
         </Option>
     );
     return info ? (
         <div className="pk-setting-row" onPointerEnter={intent} onPointerDown={intent} onFocus={intent}>
             {option}
-            <SettingInfo id={/** @type {any} */ (info)} name={text} />
+            <SettingInfo id={/** @type {any} */ (info)} name={text} more={more} />
         </div>
     ) : (
         option
+    );
+}
+
+/**
+ * The CSV entries of an export menu: the one for Excel, whose texts are guarded against formulas, and
+ * the unchanged one for other programs, unless the host switches it off (unchangedCsv).
+ * @param {{ labels: import("./labels.js").UiLabels, name: "exportCsv" | "exportDataCsv" | "drillCsv", kind: "csv" | "data-csv" | "drill-csv", run: (kind: string) => () => void,
+ *   testId: string, unchangedCsv?: boolean, off?: { disabled?: boolean, reason?: string } }} props
+ *   `name`: the text of the one entry; beside the unchanged one it says "for Excel" (`<name>ForExcel`, `<name>Unchanged`)
+ */
+export function CsvOptions({ labels, name, kind, run, testId, unchangedCsv, off }) {
+    const both = offersUnchangedCsv(unchangedCsv);
+    return (
+        <>
+            <ExportOption icon="file" text={labels[both ? `${name}ForExcel` : name]} hint={labels.csvForExcel} info={name} more={both ? labels.settingInfo.csvOther : undefined} onSelect={run(kind)} {...off} testId={testId} />
+            {both ? <ExportOption icon="file" text={labels[`${name}Unchanged`]} hint={labels.csvForPrograms} info={`${name}Unchanged`} onSelect={run(`${kind}-unchanged`)} {...off} testId={`${testId}-unchanged`} /> : null}
+        </>
     );
 }
 
@@ -853,9 +834,10 @@ export function ExportOption({ icon, text, info, onSelect, testId, disabled, rea
  * the click; so does a print (the print frame is made ready when the menu opens, the report's modules
  * load when Print is pointed at or focused: use-export.js). An empty report (no field placed) has no table to export: those entries are off, and say
  * so; the source data is there all the same, while the data have rows (#585). The chart's images are off while the table is shown.
- * `dataExport`: the host's exportData with the data shown, read by export-scope.js (#259).
+ * `dataExport`: the host's exportData with the data shown, read by export-scope.js (#259), and its
+ * unchangedCsv.
  * @param {{ labels: import("./labels.js").UiLabels, onExport: (kind: string) => void, chartState: "ready" | "loading" | "failed" | null, display: string, empty?: boolean,
- *   dataExport?: { exportData: unknown, encoded: import("pivotkit-core").Encoded | null }, prepare: (what: "menu" | "print") => (() => void) | undefined, close: () => void }} props
+ *   dataExport?: { exportData: unknown, unchangedCsv?: boolean, encoded: import("pivotkit-core").Encoded | null }, prepare: (what: "menu" | "print") => (() => void) | undefined, close: () => void }} props
  */
 export function ExportPanel({ labels, onExport, chartState, display, empty = false, dataExport, prepare, close }) {
     const source = dataExport ? dataExportFor(dataExport.exportData, dataExport.encoded).source : false;
@@ -876,7 +858,7 @@ export function ExportPanel({ labels, onExport, chartState, display, empty = fal
         <>
             <Section title={labels.exportDownload}>
                 <ExportOption icon="file" text={labels.exportXlsx} info="exportXlsx" onSelect={run("xlsx")} {...off} testId="export-xlsx" />
-                <ExportOption icon="file" text={labels.exportCsv} info="exportCsv" onSelect={run("csv")} {...off} testId="export-csv" />
+                <CsvOptions labels={labels} name="exportCsv" kind="csv" run={run} off={off} unchangedCsv={dataExport?.unchangedCsv} testId="export-csv" />
                 <ExportOption icon="file" text={labels.exportHtml} info="exportHtml" onSelect={run("html")} {...off} testId="export-html" />
                 <ExportOption icon="image" text={labels.exportPng} disabled={empty || !chartReady} reason={imageOff} onSelect={run("png")} testId="export-png" />
                 <ExportOption icon="image" text={labels.exportSvg} disabled={empty || display === "table"} reason={imageOff} onSelect={run("svg")} testId="export-svg" />
@@ -891,7 +873,7 @@ export function ExportPanel({ labels, onExport, chartState, display, empty = fal
             </Section>
             {source ? (
                 <Section title={labels.exportDataGroup}>
-                    <ExportOption icon="file" text={labels.exportDataCsv} info="exportDataCsv" onSelect={run("data-csv")} {...noRows} testId="export-data-csv" />
+                    <CsvOptions labels={labels} name="exportDataCsv" kind="data-csv" run={run} off={noRows} unchangedCsv={dataExport?.unchangedCsv} testId="export-data-csv" />
                     <ExportOption icon="file" text={labels.exportDataJson} info="exportDataJson" onSelect={run("data-json")} {...noRows} testId="export-data-json" />
                 </Section>
             ) : null}

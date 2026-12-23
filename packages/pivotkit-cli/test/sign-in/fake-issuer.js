@@ -43,7 +43,7 @@ export async function fakeIssuer(plan = {}) {
                     res.end(JSON.stringify({ code: "NOT_FOUND", status: 404, detail: "no such route" }));
                     return;
                 }
-                return send(res, 200, { resource: plan.resource ?? `${origin}/api/v1`, authorization_servers: [`${origin}/issuer`], scopes_supported: ["pivotkit.read"], resource_name: "pivotkit REST", ...(plan.published ? { pivotkit_client_id: plan.published } : {}) });
+                return send(res, 200, { resource: plan.resource ?? `${origin}/api/v1`, authorization_servers: [`${origin}/issuer`], scopes_supported: plan.serverScopes ?? ["pivotkit.read"], resource_name: "pivotkit REST", ...(plan.published ? { pivotkit_client_id: plan.published } : {}) });
             }
             if (req.url === "/.well-known/oauth-authorization-server/issuer" && plan.firstAddress) {
                 // a provider with OpenID Connect discovery only: the first address answers otherwise
@@ -62,7 +62,7 @@ export async function fakeIssuer(plan = {}) {
                 return send(res, 200, {});
             }
             if (req.url === "/device") {
-                return send(res, 200, { device_code: DEVICE_CODE, user_code: USER_CODE, verification_uri: plan.verifyUri?.(origin) ?? `${origin}/activate`, expires_in: plan.expiresIn ?? 600, interval: plan.interval ?? 1 });
+                return send(res, 200, { device_code: DEVICE_CODE, user_code: USER_CODE, verification_uri: plan.verifyUri?.(origin) ?? `${origin}/activate`, ...(plan.completeUri ? { verification_uri_complete: plan.completeUri(origin) } : {}), expires_in: plan.expiresIn ?? 600, interval: plan.interval ?? 1 });
             }
             if (req.url === "/token" && body.grant_type === "urn:ietf:params:oauth:grant-type:device_code") {
                 state.polls++;

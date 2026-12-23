@@ -7,6 +7,8 @@
  * The report's Undo takes a view step while the data shown has one, else a data step (undoData); Redo
  * the same way round. A new step of either kind drops what was undone (withoutFuture). Each data set
  * kept is memory, so at most DATA_STEPS steps are kept back and forth together, the oldest going first.
+ * The view history of the host's data stays when its step goes (`host`; it holds no data), so "Back to
+ * original data" finds the host's view after any number of loads.
  * Pure: the data and the histories are values the report hands in. Loaded with the import UI (the
  * report has data steps only once a file was loaded).
  */
@@ -20,7 +22,8 @@ export const DATA_STEPS = 3;
  * @property {import("./view-history.js").HistoryState} history  the view history it had
  * @property {string} note  what the step did ("tickets.csv loaded"), for "Undone: …"
  *
- * @typedef {{ past: DataStep[], future: DataStep[] }} DataSteps
+ * @typedef {{ past: DataStep[], future: DataStep[], host?: import("./view-history.js").HistoryState }} DataSteps  host: the
+ *   history of the host's data whose step was dropped
  */
 
 /** No data steps. */
@@ -36,7 +39,9 @@ export const NO_DATA_STEPS = Object.freeze({ past: Object.freeze([]), future: Ob
  * @returns {DataSteps}
  */
 export function pushData(steps, before, note) {
-    return { past: [...steps.past, { data: before.data, history: { ...before.history, future: [] }, note }].slice(-DATA_STEPS), future: [] };
+    const past = [...steps.past, { data: before.data, history: { ...before.history, future: [] }, note }];
+    const dropped = past.slice(0, -DATA_STEPS).find((step) => step.data === null);
+    return { past: past.slice(-DATA_STEPS), future: [], host: dropped?.history ?? steps.host };
 }
 
 /**
@@ -51,7 +56,7 @@ export function undoData(steps, now) {
     if (!step) {
         return null;
     }
-    return { steps: { past: steps.past.slice(0, -1), future: [...steps.future, { data: now.data, history: now.history, note: step.note }] }, step };
+    return { steps: { ...steps, past: steps.past.slice(0, -1), future: [...steps.future, { data: now.data, history: now.history, note: step.note }] }, step };
 }
 
 /**
@@ -65,7 +70,7 @@ export function redoData(steps, now) {
     if (!step) {
         return null;
     }
-    return { steps: { past: [...steps.past, { data: now.data, history: now.history, note: step.note }], future: steps.future.slice(0, -1) }, step };
+    return { steps: { ...steps, past: [...steps.past, { data: now.data, history: now.history, note: step.note }], future: steps.future.slice(0, -1) }, step };
 }
 
 /**
@@ -73,11 +78,11 @@ export function redoData(steps, now) {
  * @param {DataSteps} steps
  * @returns {DataSteps}
  */
-export const withoutFuture = (steps) => (steps.future.length ? { past: steps.past, future: [] } : steps);
+export const withoutFuture = (steps) => (steps.future.length ? { ...steps, future: [] } : steps);
 
 /**
  * The history the host's data had when it was left last (for "Back to original data": its view comes
- * back), or null when no step holds it.
+ * back), or null when it was never left.
  * @param {DataSteps} steps
  */
 export function hostHistory(steps) {
@@ -86,5 +91,5 @@ export function hostHistory(steps) {
             return steps.past[i].history;
         }
     }
-    return null;
+    return steps.host ?? null;
 }

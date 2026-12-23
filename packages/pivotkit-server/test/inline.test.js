@@ -47,6 +47,17 @@ const contextOf = (options) => createContext({ log: "off", ...options });
 /** The error of a promise, or a failure when it resolves. */
 const errorOf = (promise) => promise.then(() => assert.fail("expected an error"), (e) => e);
 
+test("a view over data the caller sent gets the hints about its items", async () => {
+    const context = await contextOf({});
+    try {
+        const view = { version: 2, rows: ["Region"], filters: [{ field: "Region", type: "in", items: ["north", "Nort"], blanks: "exclude" }], sort: [{ field: "Region", by: "custom" }] };
+        const { result } = await present(context, "validate_view", { source: "inline:", data: TICKETS, view }, LOCAL);
+        assert.deepEqual(result.findings.map((f) => f.code), ["itemCase", "sortNoItems", "itemUnknown"]);
+    } finally {
+        await context.close();
+    }
+});
+
 test("MCP: a table the caller sends is described and rendered; dataAsOf is its arrival, the caller's asOf only suppliedAsOf", async () => {
     const dir = workspace();
     const context = await contextOf({ output: { dir: join(dir, "out") } });

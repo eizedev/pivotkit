@@ -7,6 +7,8 @@
 // It does not count child processes, or time spent waiting for a timer, the network or another
 // process: bound only work this process computes.
 
+import assert from "node:assert/strict";
+
 /**
  * Starts a clock of this process's CPU time.
  * @returns {() => number} the CPU time used since the start, in ms
@@ -17,4 +19,29 @@ export function cpuClock() {
         const used = process.cpuUsage(start);
         return (used.user + used.system) / 1000;
     };
+}
+
+/**
+ * Checks that `work` costs less than `most` ms of CPU. A slow machine, or one that counts coverage at each
+ * character, needs more for any input: there `work` may cost `times` as much as `usual`, the same work on
+ * an input that is not made to be slow, or on a quarter of it (four times the input costs about 4 times as
+ * much, and 16 times when each item is compared with all others).
+ * @template T
+ * @param {number} most
+ * @param {() => T | Promise<T>} work
+ * @param {() => unknown} usual
+ * @param {{ times?: number, what?: string }} [options]  what: names the case in the message
+ * @returns {Promise<T>} what `work` returns
+ */
+export async function costsAtMost(most, work, usual, { times = 8, what = "" } = {}) {
+    const cpu = cpuClock();
+    const result = await work();
+    const used = Math.round(cpu());
+    if (used >= most) {
+        const again = cpuClock();
+        await usual();
+        const least = Math.round(again());
+        assert.ok(used < times * least, `${what}${used} ms of CPU, and ${least} for the usual input`);
+    }
+    return result;
 }

@@ -2,9 +2,11 @@
 // JSON (what was left out is unused.test.js), and the host's chartOptions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { encode, linkFragment, linkParam, toViewFile, viewFileText, withLinkFragment } from "pivotkit-core";
 import { decodeViewLink, encodeViewLink } from "pivotkit-core/link";
-import { CHART_OPTIONS_CAPS, cleanChartOptions, mergeChartOptions } from "../src/chart-options.js";
+import { CHART_OPTIONS_CAPS, CSS_KEYS, cleanChartOptions, mergeChartOptions } from "../src/chart-options.js";
 import { LABELS } from "../src/labels.js";
 import { readLink } from "../src/link-open.js";
 import { shareActions } from "../src/share-actions.js";
@@ -240,6 +242,76 @@ test("chartOptions: markup, addresses and text templates are left out wherever t
     assert.ok(problems.includes("chartOptions.tooltip.formatter: a text template (written as markup), not allowed"));
     assert.ok(problems.includes("chartOptions.series[0].symbol: an image address, not allowed"));
     assert.ok(problems.includes("chartOptions.title.link: markup, an address or the tooltip's element, not allowed"));
+});
+
+test("chartOptions: what ECharts writes into the tooltip's style and arrow is plain CSS", () => {
+    const address = "#fff;background-image:url(https://example.com/x)";
+    const markup = '"><img src=x onerror=alert(1)>';
+    const strings = (/** @type {string} */ v) => [
+        { tooltip: { backgroundColor: v } }, { tooltip: { borderWidth: v } }, { tooltip: { padding: [4, v] } }, { tooltip: { shadowColor: v } },
+        { tooltip: { textStyle: { decoration: v } } }, { tooltip: { textStyle: { align: v } } }, { tooltip: { textStyle: { fontFamily: v } } },
+        // a series' own tooltip, the fonts of the whole chart and the colours that become the tooltip's border
+        { series: { tooltip: { textStyle: { textShadowColor: v } } } }, { textStyle: { fontFamily: v } }, { color: [v] }, { series: [{ itemStyle: { borderColor: v } }] },
+        { series: [{ itemStyle: { color: { type: "linear", colorStops: [{ offset: 0, color: v }] } } }] }, { visualMap: { inRange: { color: ["#fff", v] } } },
+        // the canvas's cursor, as a text and as a list (which becomes a text)
+        { series: { cursor: v } }, { series: [{ data: [{ value: 1, cursor: [v] }] }] },
+        // the tooltip takes what it does not set from the top of the option
+        { padding: v }, { borderRadius: v }, { shadowBlur: v }, { transitionDuration: v }, { textStyle: { align: v } }, { textStyle: { decoration: v } }, { textStyle: { lineHeight: v } }
+    ];
+    for (const bad of [address, markup, "url(https://example.com/x)", "u\\72l(//example.com/x)", "image-set('//example.com/x' 1x)", "-webkit-image-set(x)", "var(--a, url(x))", "red;", "x' onclick=alert(1)", '"a;b"', '"a\nb"', "&quot"]) {
+        for (const options of strings(bad)) {
+            const { options: left, problems } = cleanChartOptions(options);
+            assert.equal(problems.length, 1, JSON.stringify(options));
+            assert.match(problems[0], /not a plain colour, font, size or cursor/);
+            assert.ok(!JSON.stringify(left).includes(JSON.stringify(bad)), JSON.stringify(options));
+        }
+    }
+    // a quote would end the style attribute of the tooltip's arrow, so only a font's name has one
+    assert.equal(cleanChartOptions({ tooltip: { backgroundColor: '"Arial"' } }).problems.length, 1);
+    // a data item's tooltip as text is its formatter
+    assert.deepEqual(cleanChartOptions({ series: [{ data: [{ value: 1, tooltip: markup }] }] }).options, { series: [{ data: [{ value: 1 }] }] });
+    const fine = {
+        color: ["#abc", "rebeccapurple", "rgba(1, 2, 3, .5)", "hsl(200 50% 40% / 80%)", "oklch(0.7 0.1 200)", "color-mix(in srgb, red 20%, rgb(0 0 0))", "var(--brand)"],
+        tooltip: { trigger: "axis", triggerOn: "mousemove|click", position: ["50%", "10%"], borderColor: "transparent", padding: [4, 8], axisPointer: { type: "cross", lineStyle: { type: "dashed" } }, textStyle: { fontFamily: "\"Segoe UI\", 'M+ (Rounded)', Meiryo, メイリオ, sans-serif", fontWeight: "bold", decoration: "underline", align: "right" } },
+        // names and texts are no style: any character stays
+        title: { text: 'Sales; "net" (<b>)', subtext: "url(x)", textStyle: { ellipsis: "…" } },
+        series: [{ name: "A; b: {c}", cursor: "zoom-in", label: { align: "center", padding: [2, 4] }, data: [{ name: "url(x)", value: 1, cursor: "not-allowed" }] }]
+    };
+    assert.deepEqual(cleanChartOptions(fine), { options: fine, problems: [] });
+});
+
+test("chartOptions: every setting the installed ECharts reads for the tooltip's CSS counts as CSS", () => {
+    const file = createRequire(import.meta.resolve("echarts")).resolve("echarts/lib/component/tooltip/TooltipHTMLContent.js");
+    const source = readFileSync(file, "utf8");
+    const body = (/** @type {string} */ name) => new RegExp(`function ${name}\\([\\s\\S]*?\\n}`).exec(source)?.[0] ?? "";
+    const parts = [body("assembleArrow"), body("assembleFont"), body("assembleCssText")];
+    assert.ok(parts.every(Boolean), "the functions that write the tooltip's CSS");
+    const read = parts.flatMap((part) => [...part.matchAll(/\.get\('(\w+)'\)/g)].map((m) => m[1]));
+    // names it builds: ['decoration', 'align'], and border- with ['width', 'color', 'radius']
+    const lists = parts.flatMap((part) => [...part.matchAll(/each\(\[([^\]]+)\]/g)].map((m) => m[1].replaceAll("'", "").split(", ")));
+    assert.deepEqual(lists, [["decoration", "align"], ["width", "color", "radius"]]);
+    const names = [...new Set([...read, "padding", "decoration", "align", "borderWidth", "borderColor", "borderRadius"])];
+    assert.ok(names.includes("transitionDuration") && names.includes("lineHeight"));
+    assert.deepEqual(names.filter((name) => !CSS_KEYS.test(name)), []);
+});
+
+test("chartOptions: a hollow image symbol is an image address too", () => {
+    for (const symbol of ["emptyimage://https://example.com/x.png", "emptyImage://https://example.com/x.png"]) {
+        assert.deepEqual(cleanChartOptions({ series: [{ symbol }], legend: { icon: symbol } }).options, { series: [{}], legend: {} });
+    }
+    const fine = { series: [{ symbol: "emptyCircle" }], legend: { icon: "path://M0,0L1,1" } };
+    assert.deepEqual(cleanChartOptions(fine), { options: fine, problems: [] });
+});
+
+test("chartOptions: the toolbox's texts open no tag; its other features and plain texts stay", () => {
+    const markup = "<img src=x onerror=alert(1)>";
+    for (const toolbox of [{ feature: { dataView: { title: markup } } }, { feature: { dataView: { title: [markup] } } }, { feature: { dataView: { lang: ["Data", markup, "Refresh"] } } }, { feature: { dataView: { lang: { 0: markup } } } }, { lang: [markup], feature: { dataView: { lang: null } } }]) {
+        const { options, problems } = cleanChartOptions({ toolbox });
+        assert.deepEqual(problems.map((p) => p.split(": ")[1]), ["markup, not allowed"], JSON.stringify(toolbox));
+        assert.ok(!JSON.stringify(options).includes("<"), JSON.stringify(options));
+    }
+    const fine = { toolbox: { feature: { dataView: { title: 'Data & "more"', lang: ["Datenansicht", "Schließen", "Aktualisieren"], readOnly: true }, saveAsImage: { title: "Save as image", name: "sales" }, magicType: { type: ["line", "bar"], title: { line: "Line", bar: "Bar" } }, restore: {} } } };
+    assert.deepEqual(cleanChartOptions(fine), { options: fine, problems: [] });
 });
 
 test("a view from outside (link, file, pasted JSON, the tab's) keeps at most 50 filters, or the host's lower limit", () => {

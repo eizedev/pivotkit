@@ -83,9 +83,10 @@ function ownerOf(caller, shared) {
  * @param {any} log
  * @param {AbortSignal} [signal]  the caller's request: the call stops waiting when it fires
  * @param {{ ms: number, setting: string }} [wait]  the most the caller waits for the load (run.js runLoad)
+ * @param {(missed: string[] | null) => void} [noteMissed]  told of each new load's rules without a column (data.js missedOf)
  * @returns {Promise<{ value: { table: import("../packed.js").PackedTable, asOf: string, serial: string, bytes: number }, stale: { since: string } | null, tableKey: string | null }>}
  */
-export async function loadCode(resolved, caller, log, signal = undefined, wait = undefined) {
+export async function loadCode(resolved, caller, log, signal = undefined, wait = undefined, noteMissed = undefined) {
     const source = resolved.source;
     const spec = resolved.spec;
     const shared = source.cacheShared === true;
@@ -102,7 +103,8 @@ export async function loadCode(resolved, caller, log, signal = undefined, wait =
     let given = null;
     const ran = await loadRunner.runLoad(key, (signal) => source.load(params, { caller: view, signal }), {
         prepare: (loaded) => {
-            const read = codeTable(spec, loaded);
+            const { missed, ...read } = codeTable(spec, loaded);
+            noteMissed?.(missed);
             return { ...read, serial: randomBytes(9).toString("base64url"), bytes: packedBytes(read.table) };
         },
         source: name,
@@ -141,10 +143,10 @@ export const codeKind = Object.freeze({
      * @param {any} base
      * @param {import("../registry.js").Caller} caller
      * @param {any} log  the server's log
-     * @param {{ signal?: AbortSignal, wait?: { ms: number, setting: string } }} [how]  signal: the caller's request; wait: the most it waits for the load
+     * @param {{ signal?: AbortSignal, wait?: { ms: number, setting: string }, noteMissed?: (missed: string[] | null) => void }} [how]  signal: the caller's request; wait: the most it waits for the load; noteMissed: loadCode's
      */
     async run(computer, op, input, resolved, base, caller, log, how = {}) {
-        const { value, stale, tableKey } = await loadCode(resolved, caller, log, how.signal, how.wait);
+        const { value, stale, tableKey } = await loadCode(resolved, caller, log, how.signal, how.wait, how.noteMissed);
         const ran = await computer.run(op, input, { ...base, spec: resolved.spec, table: value.table, tableKey, asOf: value.asOf });
         return { ...ran, asOf: ran.asOf ?? value.asOf, stale };
     }

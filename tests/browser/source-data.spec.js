@@ -31,9 +31,10 @@ test.describe("Export → Source data", () => {
         await page.goto("?data=sales&empty");
         await toolbar(page, "export");
         const groups = await exportGroups(page);
-        expect(groups.at(-1)).toEqual({ title: "Source data", items: ["export-data-csv", "export-data-json"] });
-        await expect(page.getByTestId("export-data-csv")).toHaveText("All rows as CSV (.csv)");
-        await expect(page.getByTestId("export-csv")).toHaveText(/Table as CSV \(\.csv\)/);
+        expect(groups.at(-1)).toEqual({ title: "Source data", items: ["export-data-csv", "export-data-csv-unchanged", "export-data-json"] });
+        await expect(page.getByTestId("export-data-csv")).toContainText("All rows as CSV for Excel (.csv)");
+        await expect(page.getByTestId("export-data-csv-unchanged")).toContainText("All rows as CSV, unchanged (.csv)");
+        await expect(page.getByTestId("export-csv")).toContainText("Table as CSV for Excel (.csv)");
         // no field placed: the table's exports are off, the rows are there
         await expect(page.getByTestId("export-csv")).toBeDisabled();
         await expect(page.getByTestId("export-data-csv")).toBeEnabled();
@@ -44,8 +45,8 @@ test.describe("Export → Source data", () => {
     test("German: Quelldaten, Alle Zeilen als CSV", async ({ page }) => {
         await page.goto("?data=sales&lang=de");
         await toolbar(page, "export");
-        await expect(page.getByTestId("export-data-csv")).toHaveText("Alle Zeilen als CSV (.csv)");
-        await expect(page.getByTestId("export-csv")).toHaveText("Tabelle als CSV (.csv)");
+        await expect(page.getByTestId("export-data-csv")).toContainText("Alle Zeilen als CSV für Excel (.csv)");
+        await expect(page.getByTestId("export-csv")).toContainText("Tabelle als CSV für Excel (.csv)");
         expect((await exportGroups(page)).at(-1).title).toBe("Quelldaten");
     });
 
@@ -59,8 +60,8 @@ test.describe("Export → Source data", () => {
         const lines = (await readFile(await csv.path(), "utf8")).replace(/^\uFEFF/, "").trimEnd().split("\r\n");
         expect(lines[0]).toBe("Ticket,Team,Priority,Status,Category,Channel,Created,Lead hours,SLA met,Reopened");
         expect(lines).toHaveLength(2001);
-        // a time as ISO text, a duration in hours as the number it is, yes/no as true/false
-        expect(lines[1]).toMatch(/^INC-100000,[^,]+,P\d [A-Za-z]+,[A-Za-z ]+,[A-Za-z]+,[A-Za-z]+,\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d,(\d+(\.\d)?)?,(true|false)?,(true|false)$/);
+        // a time with a blank before it, as a spreadsheet reads it, a duration in hours as the number it is, yes/no as true/false
+        expect(lines[1]).toMatch(/^INC-100000,[^,]+,P\d [A-Za-z]+,[A-Za-z ]+,[A-Za-z]+,[A-Za-z]+,\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,(\d+(\.\d)?)?,(true|false)?,(true|false)$/);
         await toolbar(page, "export");
         const [json] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-json").click()]);
         expect(json.suggestedFilename()).toBe("pivotkit-tickets-data.json");

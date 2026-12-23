@@ -23,10 +23,10 @@ A client that can read files or open links can reach more than pivotkit hands it
 
 !!! note "In plain words"
     Through pivotkit, the model gets the names of your columns and how many rows and distinct values
-    they have. It gets values only of the columns you mark `show` or `values`. pivotkit writes a
-    report that uses any other column to a file it does not hand the model, and the person opens that
-    file. A client with file tools can still read that file. The company that runs the model receives
-    whatever the model reads.
+    they have. It gets values only of the columns you mark `show` or `values`. With many requests it
+    can still work out [how many rows hold a value](privacy.md#personal-data) of any column you do
+    not `hide`. A report that uses a column not marked `show` goes to a file, which the person opens.
+    A client with file tools can read it too. The company that runs the model receives what it reads.
 
 ## One request at each level { #levels }
 
@@ -154,8 +154,8 @@ In short:
 | `hide` | that a field is hidden (`hiddenFields`), not its name | none: the server drops the column when it reads the data. For code sources, HTTP sources and CSV files, no data the server keeps holds it. See [memory](privacy.md#memory). |
 
 The server withholds the whole result of a view that uses a field that is not `show` anywhere in
-the view: in rows, columns, values, filters or sorting. So a filter on a `summary` field cannot read
-counts.
+the view: in rows, columns, values, filters or sorting. So no answer to a filter on a `summary` field
+has a count. Repeated requests can still [work one out](privacy.md#personal-data).
 
 - xlsx, html and svg never come back inline. The model reads the file's name. Where every field of
   the view is `show`, it also reads the counts in `summary`.

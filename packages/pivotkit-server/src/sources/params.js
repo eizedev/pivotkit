@@ -579,6 +579,12 @@ export function paramsList(declared) {
 }
 
 /**
+ * Whether a caller chooses a value a source is loaded with: it has a parameter that is not bound to a claim.
+ * @param {any} source  a configured source; null for a file or data sent in the request, which take none
+ */
+export const takesParams = (source) => Object.values(source?.params ?? {}).some((p) => /** @type {any} */ (p)?.claim === undefined);
+
+/**
  * The names of the claims the sources' parameters are bound to (params.<name>.claim): the only
  * claims a verified token gives its caller (Caller.claims).
  * @param {Record<string, { params?: Record<string, any> }> | undefined} sources  options.sources

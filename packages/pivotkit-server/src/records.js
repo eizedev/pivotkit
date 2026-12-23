@@ -46,7 +46,7 @@ import { brandingOfContext } from "./branding.js";
 import { browserBindingOf, sameParams } from "./browser-tokens.js";
 import { asOfMembers } from "./sources/as-of.js";
 import { isPerson } from "./sources/auth.js";
-import { normalizeParams } from "./sources/params.js";
+import { normalizeParams, takesParams } from "./sources/params.js";
 import { runResolved } from "./sources/index.js";
 import { PARAMS_INPUT } from "./sources/input.js";
 import { checkViewText, findNamedView, isViewName } from "./views.js";
@@ -241,7 +241,7 @@ export function createRecords(context) {
             const { maxRows, setting } = sourceMaxRowsOf(options, input.source);
             const rowsShown = resolved.policy.rows !== false;
             // a parameter is a way out only where the source takes one the caller sends (not bound to a claim)
-            const sendsParams = Object.values(options.sources?.[input.source]?.params ?? {}).some((p) => p?.claim === undefined);
+            const sendsParams = takesParams(options.sources?.[input.source]);
             // the limit goes into the problem too (maxRows, maxCells), so a page can say it in its own words
             if (head.rows > maxRows) {
                 await writer.stop();
@@ -317,7 +317,7 @@ async function namedViewFor(context, id, name, policy, problemOf) {
  * @returns {{ columns: number[], withheld: string[] } | { refused: Response }}
  */
 export function choose(head, policy, input, problemOf = plainProblemOf) {
-    const levels = head.columns.map((c) => levelOf(policy, c.name));
+    const levels = head.columns.map((c) => levelOf({ ...policy, repeats: head.repeats }, c.name));
     const visible = (i) => levels[i] !== "hide";
     const withheld = head.columns.filter((_, i) => visible(i) && levels[i] !== "show").map((c) => c.name);
     /** The place of a field by name (case-insensitive), among the fields the caller may know of. */

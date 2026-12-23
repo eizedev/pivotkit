@@ -507,3 +507,27 @@ for (const refresh of ["array", "dataKey"]) test(`open date editor promotes afte
     await expect(value).toHaveAttribute("type", "text");
     await expect(value).toHaveValue("-000001-01-01");
 });
+
+test("a rule on the total that nothing meets names the items with the nearest totals, also ones of 20,000 characters", async ({ page }) => {
+    await page.goto("pages/host.html");
+    await page.evaluate(async () => {
+        const React = await import("react");
+        const { createRoot } = await import("react-dom/client");
+        const { PivotReport } = await import("pivotkit-react");
+        const section = document.createElement("section");
+        section.id = "long-items-report";
+        document.body.append(section);
+        const data = [{ Text: `low ${"y".repeat(20_000)}`, Units: 1 }, { Text: "middle", Units: 2 }, { Text: `high ${"y".repeat(20_000)}`, Units: 3 }];
+        createRoot(section).render(React.createElement(PivotReport, {
+            data, height: 640,
+            defaultView: { rows: ["Text"], values: [{ field: "Units", agg: "sum" }], filters: [{ field: "Text", type: "value", by: { field: "Units", agg: "sum" }, op: ">", value: 25 }] }
+        }));
+    });
+    const report = page.locator("#long-items-report");
+    await expect(report.locator(".pk-root")).toBeVisible();
+    await openZones(report);
+    await report.getByTestId("chip-menu-Text").click();
+    await page.getByTestId("topic-filter").click();
+    await expect(page.getByTestId("filter-summary-head")).toHaveText("Nothing shown");
+    await expect(page.getByTestId("filter-summary-why")).toHaveText(/the totals go from 1 \(low y+\) to 3 \(high y+\)\.$/);
+});

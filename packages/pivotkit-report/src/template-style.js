@@ -59,7 +59,7 @@ const DARK_ROOTS = Object.freeze([':root:not([data-pk-theme="light"])', ':root[d
 const SCREEN = /^(?:screen|all)$/i;
 const DARK_SCREEN = /^(?:(?:screen|all)\s+and\s*)?\(\s*prefers-color-scheme\s*:\s*dark\s*\)$/i;
 
-/** A resolved value longer than this is dropped (a chain of var()s could grow it without bound). */
+/** A resolved value or a `font` shorthand longer than this is dropped (a chain of var()s could grow it without bound). */
 const RESOLVED_LENGTH = 1000;
 /** var()s that follow each other deeper than this are no value (and the work stays off the stack's limit). */
 const MAX_DEPTH = 64;
@@ -218,7 +218,7 @@ function declarationsOf(block) {
             out.push([name, value, important]);
         } else if (name === "font-family") {
             out.push([name, value, important]);
-        } else if (name === "font") {
+        } else if (name === "font" && value.length <= RESOLVED_LENGTH) {
             const family = familyOfFont(value);
             if (family) {
                 out.push(["font-family", family, important]);
@@ -445,9 +445,13 @@ function rulesOf(text, { maxLength, PivotkitError }, dark, pinned) {
         }
         for (const rule of topRules(withoutComments(m[3]), applies, PivotkitError)) {
             const decls = declarationsOf(rule.block).filter(([, value]) => value.length <= maxLength);
+            // a place counts once however often the list names it: a long list of one selector is one rule
+            const seen = new Set();
             for (const selector of rule.selector.split(",")) {
                 const place = placeOf(selector, rule.layered, dark, pinned);
-                if (place) {
+                const key = place && `${place.level} ${place.rank}`;
+                if (place && !seen.has(key)) {
+                    seen.add(key);
                     rules.push({ ...place, at: /** @type {number} */ (m.index), decls });
                 }
             }

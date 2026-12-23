@@ -5,7 +5,7 @@
  */
 
 import { ConfigError } from "pivotkit-server";
-import { FILE_FLAGS, SHARED_FLAGS, flagLines, httpFlags, optionsFrom as sharedOptionsFrom, startErrorLine, startFields, startFormatOf, stopOnSignals } from "pivotkit-server/internal";
+import { FILE_FLAGS, SHARED_FLAGS, endProcess, flagLines, httpFlags, optionsFrom as sharedOptionsFrom, startErrorLine, startFields, startFormatOf, stopOnSignals } from "pivotkit-server/internal";
 import { VERSION, createMcpContext } from "./context.js";
 
 /** @type {Readonly<Record<string, { type: "string" | "boolean", multiple?: boolean, short?: string, value?: string, text: string }>>} */
@@ -43,7 +43,7 @@ export async function optionsFrom(argv, env) {
  * Runs the server; resolves when it has started (stdio, HTTP) or with the exit code (help, version,
  * check-config, an error).
  * @param {string[]} argv
- * @param {{ env: Record<string, string | undefined>, stdout: { write(t: string): unknown }, stderr: { write(t: string): unknown, isTTY?: boolean } }} io
+ * @param {{ env: Record<string, string | undefined>, stdout: { write(t: string): unknown }, stderr: { write(t: string): unknown, isTTY?: boolean }, withOptions?: (options: any) => void }} io  withOptions is called with the options before any file is read by a file thread (pivotkit-server's command.js)
  * @returns {Promise<number | null>}  an exit code, or null while it serves
  */
 export async function run(argv, io) {
@@ -57,6 +57,7 @@ export async function run(argv, io) {
             return 0;
         }
         const { options, values, stateDir } = await optionsFrom(argv, io.env);
+        io.withOptions?.(options);
         if (values["check-config"]) {
             const [{ checkConfig }, { discover }] = await Promise.all([import("pivotkit-server"), import("pivotkit-server/internal")]);
             // the issuer is asked only where it is used: over HTTP
@@ -79,6 +80,15 @@ export async function run(argv, io) {
         context.log.started({ version: VERSION, transport: "stdio", sources: context.registry.ids().length, files: context.registry.allow.length > 0, output: Boolean(context.output), ...startFields(options, context.registry, context.log, { http: false }) });
         void context.countAutoValues();
         serveStdio((ctx) => context.server(ctx), { legacy: "serve", onerror: (e) => context.log.error(e, { where: "stdio" }) });
+        // the client is gone, and serveStdio answers nothing more: calls that run are finished, so their
+        // reports are still written; the turn in between lets a call that just came in start
+        const end = () => setImmediate(async () => {
+            await context.calls.none();
+            endProcess(0);
+        });
+        process.stdin.once("end", end);
+        // a client that no longer reads: serveStdio then stops reading too, so stdin never ends
+        process.stdout.once("error", end);
         return null;
     } catch (e) {
         const text = e instanceof ConfigError ? e.message : `could not start: ${String(e?.message ?? e).slice(0, 300)}`;

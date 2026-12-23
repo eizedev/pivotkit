@@ -34,15 +34,13 @@ const table = await readFile(file, { plugins: [xlsxReader] });
 const data = encode(table);
 ```
 
-## Checks before parsing
+## What it refuses
 
-Before it parses a file, pivotkit-xlsx refuses `.xls` and `.xlsb` files, workbooks with macros,
-password-protected workbooks, ZIP bombs and XML with a document type. For each, it says what to do.
+pivotkit-xlsx refuses `.xls` and `.xlsb` files, workbooks with macros, password-protected workbooks,
+ZIP bombs and damaged workbooks. For each, it says what to do. It names the cell where it can.
 
-While it unpacks a sheet, it leaves out a used range of formatted empty cells far below the data.
-
-It builds on [read-excel-file](https://www.npmjs.com/package/read-excel-file) (MIT). It starts no
-worker, so a strict Content-Security-Policy works.
+It reads workbooks itself and needs only pivotkit-core and fflate. It starts no worker, so a strict
+Content-Security-Policy works.
 
 ## Where in the docs
 

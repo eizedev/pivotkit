@@ -32,12 +32,14 @@ A million rows is the default `rows` limit, for data the browser loads itself. A
 most `rest.records.maxRows` rows per answer, 50,000 by default. The operator can raise it
 ([limits](reference/records.md#records-limits), [what that costs](reference/records.md#records-sizing)).
 
-Beyond the rows, the [limits](concepts/limits.md#limits) guard four more things:
+Beyond the rows, the [limits](concepts/limits.md#limits) guard six more things:
 
 - the work of a layout: `work`
 - its groups: `groups`
 - its aggregated cells: `pivotCells`
+- the text of its lists of distinct values: `listText`
 - the size of the table: `cells`
+- the text of an exported file: `exportText`
 
 For more rows, see [more than a million rows](concepts/limits.md#more-than-a-million-rows).
 

@@ -55,6 +55,18 @@ test("cleanSvg refuses what a chart never draws, and turns style attributes into
     refuses('<image href="javascript:alert(1)"/>', "link");
     refuses('<image xlink:href="https://example.com/x.png"/>', "link");
     refuses('<rect fill="url(https://example.com/x)"/>', "address");
+    // CSS spells url() with escapes too, and other functions load an address as well
+    for (const value of ["u\\72l(//example.com/x)", "\\75 rl(//example.com/x)", "image-set('//example.com/x' 1x)", "-webkit-image-set(&quot;//example.com/x&quot; 1x)", "IMAGE-SET('//example.com/x' 1x)", "url(#a) src('//example.com/x')", "url(#a), url(//example.com/x)", "/* ' */ image-set('//example.com/x' 1x) /* ' */"]) {
+        for (const name of ["mask", "filter", "fill", "cursor", "clip-path"]) refuses(`<rect ${name}="${value}"/>`, `an address in ${name}`);
+        // of a style attribute only what is plain becomes an attribute
+        assert.equal(cleanSvg(svg(`<rect style="fill:${value};stroke:red"/>`)), svg('<rect stroke="red"/>'), value);
+    }
+    assert.equal(cleanSvg(svg('<rect style="fill:url(#g1)"/>')), svg('<rect fill="url(#g1)"/>'));
+    // what a chart draws stays: its own gradients, every way to write a colour, transforms, a font's name
+    for (const attribute of ['fill="url(#g1)"', 'clip-path="url(#zr0-c0)"', 'fill="rgba(1,2,3,0.5)"', 'stroke="oklch(0.7 0.1 200)"', 'fill="color-mix(in srgb, red 20%, rgb(0 0 0))"', 'fill="var(--brand)"', 'transform="translate(1 2) rotate(45)"', 'font-family="&quot;M+ (Rounded)&quot;, sans-serif"', 'aria-label="Sales (net)"']) {
+        assert.equal(cleanSvg(svg(`<rect ${attribute}/>`)), svg(`<rect ${attribute}/>`));
+    }
+    assert.equal(cleanSvg(svg('<linearGradient gradientTransform="rotate(45)"></linearGradient>')), svg('<linearGradient gradientTransform="rotate(45)"></linearGradient>'));
     refuses("<text>a < b</text>", "markup");
     refuses("<text>a & b</text>", "escaped");
     refuses("<a><text>x</text></a>", "<a>");
@@ -83,6 +95,16 @@ test("bidi controls in cells and the title are left out of every text format, as
         assert.ok(!bidi.test(r.text), `${format}: ${JSON.stringify(r.text.match(/.{0,20}[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069].{0,20}/)?.[0])}`);
         assert.ok(r.text.includes("invoicetxt.exe"), format);
     }
+});
+
+test("cleanSvg leaves out half a surrogate pair, U+FFFE and U+FFFF in text, attribute values and references; an emoji stays", () => {
+    const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    const hostile = "a\uFFFEb\uFFFFc\uD83Dd\uDE00e\u{1F600}f\uFFFDg";
+    const clean = "abcde\u{1F600}f\uFFFDg";
+    assert.equal(cleanSvg(svg(`<text aria-label="${hostile}" font-family="${hostile}">${hostile}</text>`)), svg(`<text aria-label="${clean}" font-family="${clean}">${clean}</text>`));
+    assert.equal(cleanSvg(svg("<text>a&#xFFFE;b&#65535;c&#xDE00;d&#x110000;e&#x1F600;&#x10FFFF;</text>")), svg("<text>abcde&#x1F600;&#x10FFFF;</text>"));
+    // two halves that only something left out keeps apart do not become a character
+    assert.equal(cleanSvg(svg("<text>a\uD83D\u202E\uDE00b</text>")), svg("<text>ab</text>"));
 });
 
 test("cleanSvg leaves out bidi controls written as numeric references, in text and attribute values", () => {

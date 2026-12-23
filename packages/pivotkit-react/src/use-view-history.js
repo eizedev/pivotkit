@@ -27,6 +27,8 @@
  *
  * restore(view) shows a view the report found itself (the tab's stored view, a shared link) as if it
  * had started on it: a new history at that view, the start (the target of Reset) unchanged.
+ *
+ * `late`: a controlled host has not passed back the view it was told yet, so viewKey is an older view.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -52,7 +54,7 @@ export function schemaKeyOf(encoded) {
  * @returns {{ view: import("pivotkit-core").View, viewKey: string, tag: any, setTag: (tag: any) => void, commit: (next: object, note: string, tag?: any) => boolean,
  *   undo: () => string | null, redo: () => string | null, reset: (note: string) => void,
  *   restore: (view: object, tag?: any) => void, keyOf: (view: object) => string, earlier: () => any[], canUndo: boolean, canRedo: boolean, canReset: boolean, startEmpty: boolean,
- *   snapshot: () => import("./view-history.js").HistoryState, replace: (state: import("./view-history.js").HistoryState) => void }}
+ *   late: boolean, snapshot: () => import("./view-history.js").HistoryState, replace: (state: import("./view-history.js").HistoryState) => void }}
  */
 export function useViewHistory({ encoded, view, defaultView, onViewChange, limits, outsideNote, orderOf, dataKey = 0, initial: initialState = null }) {
     const controlled = view !== undefined;
@@ -88,7 +90,8 @@ export function useViewHistory({ encoded, view, defaultView, onViewChange, limit
     }, [viewKey, json, state, schema]);
     const current = useMemo(() => /** @type {import("pivotkit-core").View} */ (JSON.parse(shown)), [shown]);
     // the history a step works on (pure: a new schema or an outside change, settled)
-    const waiting = viewKey !== null && pending.length > 0 && state.schema === schema;
+    const late = viewKey !== null && pending.length > 0;
+    const waiting = late && state.schema === schema;
     const live = useMemo(() => waiting ? state : settle(state, { schema, start, shown, outside: outsideNote }), [waiting, state, schema, start, shown, outsideNote]);
 
     const apply = useCallback(
@@ -161,7 +164,7 @@ export function useViewHistory({ encoded, view, defaultView, onViewChange, limit
     const emptyKey = useMemo(() => json(null), [json]);
     const startEmpty = live.start === emptyKey;
     return useMemo(
-        () => ({ view: current, viewKey: shown, tag: live.tag, setTag, commit, undo, redo, reset, restore, keyOf: json, earlier, canUndo, canRedo, canReset, startEmpty, snapshot, replace: apply }),
-        [current, shown, live.tag, setTag, commit, undo, redo, reset, restore, json, earlier, canUndo, canRedo, canReset, startEmpty, snapshot, apply]
+        () => ({ view: current, viewKey: shown, tag: live.tag, setTag, commit, undo, redo, reset, restore, keyOf: json, earlier, canUndo, canRedo, canReset, startEmpty, late, snapshot, replace: apply }),
+        [current, shown, live.tag, setTag, commit, undo, redo, reset, restore, json, earlier, canUndo, canRedo, canReset, startEmpty, late, snapshot, apply]
     );
 }

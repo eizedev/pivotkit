@@ -12,12 +12,12 @@ import { brandingOf } from "./branding.js";
 import { colorWarnings } from "./brand-colors.js";
 import { createRequire } from "node:module";
 import { access, constants, lstat, mkdir, realpath, stat } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { isInside } from "pivotkit-node/files";
 import { ConfigError, OUTPUT_DEFAULTS, maxAgeDaysOf, pathOf, validateOptions } from "./config.js";
 import { COMPUTE_HOOKS, createComputer } from "./compute.js";
 import { createLog } from "./log.js";
-import { createRegistry } from "./registry.js";
+import { FILE_PREFIX, createRegistry } from "./registry.js";
 import { checkTemplates } from "./print-template.js";
 import { checkViews } from "./views.js";
 import { callerOf, createAuthCore, identityKey } from "./auth.js";
@@ -26,10 +26,14 @@ import { offersOf } from "./sources/input.js";
 import { httpSettingsOf } from "./options/http.js";
 import { sourceCacheOf } from "./options/code.js";
 import { loadRunner } from "./sources/run.js";
+import { NOTHING_THERE } from "./sources/source-files.js";
 import { warnUnreadableSecrets } from "./sources/auth.js";
 import { outputModes, prune } from "./output.js";
-import { autoValuesFields, noteAutoValues } from "./present.js";
+import { noteAutoValues, noteMissedRules } from "./data-notes.js";
 import { resolvePolicy, withStats } from "./policy.js";
+
+/** The caller the start reads a source as: every scope, no profile. */
+const START_CALLER = Object.freeze({ scopes: null, client: "start", profile: null });
 
 /** Why the server cannot take work yet, by /readyz check: fixed texts, never an address. */
 const NOT_READY = Object.freeze({ auth: "the OAuth issuer's metadata is not loaded", workers: "no compute worker is running", output: "the output directory is not writable" });
@@ -81,7 +85,7 @@ export const VERSION = createRequire(import.meta.url)("../package.json").version
  * @property {import("./config.js").ServerOptions} options
  * @property {any} registry  the sources (registry.js)
  * @property {any} computer  the compute pool (compute.js)
- * @property {{ dir: string, baseUrl: string | null, maxFiles: number, maxMb: number, maxAgeDays: number, draftMaxAgeDays: number, cleanUp: boolean, showPath: boolean } | null} output  cleanUp: the oldest reports may be deleted to make room (not where the operator's own files lie)
+ * @property {{ dir: string, baseUrl: string | null, maxFiles: number, maxMb: number, maxAgeDays: number, draftMaxAgeDays: number, cleanUp: boolean, unknownFiles: boolean, showPath: boolean } | null} output  cleanUp: the oldest reports may be deleted to make room (not where the operator's own files lie, or may lie: unknownFiles)
  * @property {any} log  the log (log.js)
  * @property {import("./sources/input.js").Offers} offers  the extra inputs each surface offers (fixed at start)
  * @property {import("./branding.js").Branding} branding  the operator's name, documentation links, icon and page (fixed at start)
@@ -142,6 +146,48 @@ async function makeOutputDir(wanted, output, log) {
     log.warn(`the output directory did not exist and was created (mode 0${outputModes(output).dir.toString(8)}${output.baseUrl ? " narrowed by the umask: output.baseUrl is served" : ""}); check output.dir if that was not meant`);
 }
 
+/** Says in the log that the read of a source's file does not end, and that it has: each once (worker-end.js). */
+const heldReadLog = (log, registry) => (spec, held) => {
+    const source = registry.logName(spec.id);
+    const file = source === FILE_PREFIX ? "a file by path" : `the file of the source ${source}`;
+    if (held) {
+        log.warn(`${file} was not read in time and its read still hangs: it is not available until that ends`, { source });
+    } else {
+        log.info(`the read of ${file} has ended: it is available if it can be read`, { source });
+    }
+};
+
+/**
+ * What the server may delete in the output directory: by age, and the oldest reports to make room.
+ * Nothing where the operator's own files lie or may lie; an age limit the operator set is refused in
+ * the first case, and off in the second, so a drive that does not answer never stops the start.
+ * @param {Record<string, any>} options
+ * @param {Awaited<ReturnType<typeof createRegistry>>} registry
+ * @param {string} dir  the output directory's real path
+ * @param {ReturnType<typeof createLog>} log
+ * @returns {Promise<{ maxAgeDays: number, draftMaxAgeDays: number, cleanUp: boolean, unknownFiles: boolean }>}
+ */
+async function deletionOf(options, registry, dir, log) {
+    const { shared, unknown } = await ownFilesIn(options, registry, dir);
+    // an age limit deletes only files with the output mark (reportsIn in output.js); where the
+    // operator's own files lie, it is refused all the same, so no sweep runs beside them
+    for (const key of /** @type {const} */ (["maxAgeDays", "draftMaxAgeDays"])) {
+        if (options.output[key] && shared) {
+            throw new ConfigError(`output.dir: is the configuration's directory or holds a source, template or token file, which output.${key} could delete with the old reports; give the reports a directory of their own`);
+        }
+    }
+    if (unknown.length) {
+        log.warn(unknownOutputText(unknown));
+        return { maxAgeDays: 0, draftMaxAgeDays: 0, cleanUp: false, unknownFiles: true };
+    }
+    if (shared) {
+        log.warn(SHARED_OUTPUT_TEXT);
+    }
+    // the default age limit only where the reports have a directory of their own: a default the
+    // operator did not set never keeps the server from starting
+    return { maxAgeDays: maxAgeDaysOf(options, shared), draftMaxAgeDays: options.output.draftMaxAgeDays ?? OUTPUT_DEFAULTS.draftMaxAgeDays, cleanUp: !shared, unknownFiles: false };
+}
+
 /**
  * The output directory of output.dir, checked and made where it is missing, with its limits: refused
  * where it would hold what the model may not see, or the operator's own files with an age limit.
@@ -187,26 +233,14 @@ async function outputOf(options, { registry, log, showPaths }) {
     if (insideAllowed(dir)) {
         throw new ConfigError(`output.dir: ${OUTPUT_INSIDE_ALLOWED}`);
     }
-    // an age limit deletes only files with the output mark (reportsIn in output.js); where the
-    // operator's own files lie, it is refused all the same, so no sweep runs beside them
-    const shared = (await ownFileDirs(options)).includes(dir);
-    for (const key of /** @type {const} */ (["maxAgeDays", "draftMaxAgeDays"])) {
-        if (options.output[key] && shared) {
-            throw new ConfigError(`output.dir: is the configuration's directory or holds a source, template or token file, which output.${key} could delete with the old reports; give the reports a directory of their own`);
-        }
-    }
-    if (shared) {
-        log.warn(SHARED_OUTPUT_TEXT);
-    }
+    const deletes = await deletionOf(options, registry, dir, log);
     const refused = await notWritable(dir);
     if (refused === "EROFS") {
         log.warn(`${notWritableText(refused)}; every report will fail with NO_OUTPUT until then`);
     } else if (refused) {
         log.warn("output.dir is not writable by the server's user: every report will fail with NO_OUTPUT until its owner or mode is fixed");
     }
-    // the default age limit only where the reports have a directory of their own: a default the
-    // operator did not set never keeps the server from starting
-    return { dir, baseUrl: options.output.baseUrl ?? null, maxFiles: options.output.maxFiles ?? OUTPUT_DEFAULTS.maxFiles, maxMb: options.output.maxMb ?? OUTPUT_DEFAULTS.maxMb, maxAgeDays: maxAgeDaysOf(options, shared), draftMaxAgeDays: options.output.draftMaxAgeDays ?? OUTPUT_DEFAULTS.draftMaxAgeDays, cleanUp: !shared, showPath: showPaths };
+    return { dir, baseUrl: options.output.baseUrl ?? null, maxFiles: options.output.maxFiles ?? OUTPUT_DEFAULTS.maxFiles, maxMb: options.output.maxMb ?? OUTPUT_DEFAULTS.maxMb, ...deletes, showPath: showPaths };
 }
 
 /**
@@ -234,7 +268,7 @@ export async function createContext(options, runtime = {}) {
     await warnUnreadableSecrets(options, log, (source) => httpSettingsOf(source).auth, env);
     const output = options.output?.dir ? await outputOf(options, { registry, log, showPaths: runtime.showPaths ?? false }) : null;
     // the tests' look into the workers, by a key only code that imports compute.js can give (never a setting)
-    const computer = createComputer(options.compute, runtime[COMPUTE_HOOKS] === true ? { hooks: true } : {});
+    const computer = createComputer(options.compute, { onHeld: heldReadLog(log, registry), ...(runtime[COMPUTE_HOOKS] === true ? { hooks: true } : {}) });
     /** Gives back this context's sourceCache.maxMb (set once the context is made, below). */
     let releaseCache = () => undefined;
     /** @type {Promise<any> | null} */
@@ -295,7 +329,7 @@ export async function createContext(options, runtime = {}) {
             const wanted = Object.entries(options.sources ?? {}).filter(([, s]) => s.file && resolvePolicy(options.policy, s.policy).auto);
             const ids = [];
             for (const [id] of wanted) {
-                const resolved = await registry.resolve(id, { scopes: null, client: "start", profile: null }).catch(() => null);
+                const resolved = await registry.resolve(id, START_CALLER).catch(() => null);
                 if (resolved) {
                     ids.push(resolved);
                 }
@@ -309,10 +343,9 @@ export async function createContext(options, runtime = {}) {
                 for (const resolved of ids) {
                     const ran = await counting.run("describe_source", { source: resolved.spec.id, items: 0 }, { spec: resolved.spec }).catch(() => null);
                     if (ran?.stats) {
-                        const policy = withStats(resolved.policy, ran.stats);
                         // kept, so a later change of the data is logged
-                        noteAutoValues(context, resolved.spec, policy);
-                        fields += autoValuesFields(policy).length;
+                        fields += noteAutoValues(context, resolved.spec, withStats(resolved.policy, ran.stats));
+                        noteMissedRules(context, resolved, START_CALLER, ran.missed);
                     }
                 }
                 log.info(`the automatic rule puts ${fields} field${fields === 1 ? "" : "s"} of ${ids.length} source${ids.length === 1 ? "" : "s"} at values (their distinct values are listed); policy.autoValues false turns it off, check-config lists the fields`, { fields, sources: ids.length });
@@ -453,17 +486,43 @@ export const notWritableText = (code) => (code === "EROFS" ? "output.dir is on a
 /** What the start and check-config say of an output directory that holds the operator's own files. */
 export const SHARED_OUTPUT_TEXT = "output.dir is the configuration's directory or holds a source, template or token file: reports there are never deleted to make room, so a full directory refuses new ones; give the reports a directory of their own";
 
+/** What the start and check-config say where the operator's own files cannot be looked up, so they may lie in the output directory. */
+export const unknownOutputText = (names) => `output.dir: it may hold files of yours, since these cannot be looked up: ${names.join(", ")}. Until a start that can, no report is deleted, by age or to make room, so a full directory refuses new ones`;
+
 /**
- * The real directories that hold the operator's own files: each source file, print template, view
- * file and token file, each folder of views, and the base directory (a configuration file's directory, unless it sets baseDir).
+ * Whether a directory holds the operator's own files: a source file, print template, view file or
+ * token file, a folder of views, or the configuration (the base directory: a configuration file's
+ * directory, unless it sets baseDir). The sources' files are looked up with a time limit
+ * (registry.check). One that cannot be looked up may lie here, so `unknown` names it by its option, and
+ * nothing may be deleted then either.
  * @param {import("./config.js").ServerOptions} options
- * @returns {Promise<string[]>}
+ * @param {{ check: () => Promise<Array<{ id: string, real: string | null, cause?: string }>> }} registry
+ * @param {string} dir  its real path
+ * @returns {Promise<{ shared: boolean, unknown: string[] }>}
  */
-export async function ownFileDirs(options) {
-    const files = [...Object.values(options.sources ?? {}).flatMap((s) => [s.file, s.template, ...Object.values(s.views ?? {})]), options.output?.template, ...(options.auth?.tokens ?? []).map((t) => t.file)].filter((f) => typeof f === "string");
-    const dirs = await Promise.all(files.map((f) => realpath(pathOf(options, f)).then(dirname, () => null)));
-    // a folder of named views is the operator's itself
-    const viewDirs = await Promise.all(Object.values(options.sources ?? {}).map((s) => (typeof s.viewsDir === "string" ? realpath(pathOf(options, s.viewsDir)).catch(() => null) : null)));
-    const base = options.baseDir ? await realpath(options.baseDir).catch(() => null) : null;
-    return [...dirs, ...viewDirs, base].filter((d) => d !== null);
+export async function ownFilesIn(options, registry, dir) {
+    /** Each file, and each folder (true), by the option that names it. @type {any[][]} */
+    const named = [
+        ...Object.entries(options.sources ?? {}).flatMap(([id, s]) => [
+            [`sources.${id}.template`, s.template],
+            ...Object.entries(s.views ?? {}).map(([name, view]) => [`sources.${id}.views.${name}`, view]),
+            // a folder of named views is the operator's itself
+            [`sources.${id}.viewsDir`, s.viewsDir, true]
+        ]),
+        ["output.template", options.output?.template],
+        ...(options.auth?.tokens ?? []).map((t, i) => [`auth.tokens[${i}].file`, t.file]),
+        ["baseDir", options.baseDir && resolve(options.baseDir), true]
+    ].filter(([, path]) => typeof path === "string");
+    const checked = (await registry.check()).map((s) => ({ name: `sources.${s.id}.file`, dir: s.real === null ? null : dirname(s.real), unknown: Boolean(s.cause) }));
+    const others = named.map(async ([name, path, folder]) => {
+        try {
+            const real = await realpath(pathOf(options, path));
+            return { name, dir: folder ? real : dirname(real), unknown: false };
+        } catch (e) {
+            return { name, dir: null, unknown: !NOTHING_THERE.has(e?.code) };
+        }
+    });
+    const own = [...checked, ...(await Promise.all(others))];
+    const shared = own.some((f) => f.dir === dir);
+    return { shared, unknown: shared ? [] : own.filter((f) => f.unknown).map((f) => f.name) };
 }

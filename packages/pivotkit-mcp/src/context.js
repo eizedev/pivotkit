@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { McpServer, fromJsonSchema } from "@modelcontextprotocol/server";
 import { callerOf, createContext } from "pivotkit-server";
 import { MCP_TOKEN_ENV, brandingOfContext } from "pivotkit-server/internal";
+import { createCalls } from "./calls.js";
 import { registerTools } from "./tools.js";
 
 export { callerOf };
@@ -53,7 +54,7 @@ const PROMPT_ARGS = { type: "object", properties: { request: { type: "string", d
  * Builds the shared context with the MCP server's factory.
  * @param {import("pivotkit-server").ServerOptions} options
  * @param {import("pivotkit-server").ContextRuntime} [runtime]  `showPaths`: tell the model a written file's full path (a local stdio server)
- * @returns {Promise<import("pivotkit-server").ServerContext & { server(requestContext?: { authInfo?: import("@modelcontextprotocol/server").AuthInfo }): McpServer }>}
+ * @returns {Promise<import("pivotkit-server").ServerContext & { calls: ReturnType<typeof createCalls>, server(requestContext?: { authInfo?: import("@modelcontextprotocol/server").AuthInfo }): McpServer }>}
  */
 export async function createMcpContext(options, runtime = {}) {
     const shared = await createContext(options, { tokenEnv: MCP_TOKEN_ENV, service: { name: "pivotkit-mcp", version: VERSION }, ...runtime });
@@ -70,6 +71,7 @@ export async function createMcpContext(options, runtime = {}) {
     const serverInfo = { name: "pivotkit-mcp", title: branding.name, ...(branding.icon ? { icons: [{ src: branding.icon.src, mimeType: "image/png", sizes: [`${branding.icon.width}x${branding.icon.height}`] }] } : {}) };
     const context = Object.assign(shared, {
         version: VERSION,
+        calls: createCalls(),
 
         /**
          * A fresh McpServer with the tools, the prompt and the skill, for one request or connection.

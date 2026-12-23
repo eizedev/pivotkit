@@ -6,8 +6,20 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
+### Added
+
+- `render` takes `formulaGuard: false` for `csv`: every text as it is, for a database or another program
+  ([options](https://pivotkit.eize.dev/reference/report/)).
+
 ### Changed
 
+- Depends on `pivotkit-core` `^0.16.0` (was `^0.15.1`).
+- **Breaking:** a number item in the headings and the chart of every format but `xlsx` has the locale's decimal mark:
+  `1234,5` for `de-DE`, not `1234.5`. A list of distinct numbers has `; ` between its items there
+  ([pivotkit-core's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
+  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - The HTML report's chart is dark on a dark screen, like the table next to it. The file holds the
   chart twice, in the light and in the dark colours, so it is larger by about the size of the chart.
   The dark chart takes `darkTokens`, a print template's own dark colours and the dark colour of a
@@ -24,8 +36,47 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ### Fixed
 
+- The operations list at most 100 `itemUnknown` findings, as of every other code; `tooManyIssues` counts
+  the rest.
+- The finding `itemUnknown` is quick for a field with a thousand texts of more than 16,383 characters.
+- `cleanSvg` takes `url(#id)`, colour functions and the likes of `calc()` in an attribute, and refuses
+  every other CSS function, CSS escapes and comments. The charts pivotkit draws are the same
+  ([report](https://pivotkit.eize.dev/reference/report/#the-chart-as-svg)).
+- A chart's SVG leaves out U+FFFE, U+FFFF and half a surrogate pair in a text of the data. A browser
+  showed no picture of an SVG with one. Emoji stay.
 - The details below the table are printed as large as the table (`--pk-print-size`, 10 pt, or
   `--pk-print-small`, 7 pt, for more than 16 columns), not larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
+- The format `csv`: a file of one column has a value that holds a comma, a semicolon, `|` or a tab in
+  quotes, such as `"1,5"` ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+
+### Security
+
+- A front end of your own that runs `OPERATIONS` for callers who may not see every field's values must set
+  `env.exposesItems` from this version on. `exposeFindings` on the result is not enough: the number of
+  findings left out told whether a value is in the data. Without `env.exposesItems`, the operations look
+  up the items of every field, as before. With `pivotkit-server/policy` it is
+  `(field, code) => exposesItems(policy, field, code)`, `policy` with the data's statistics (`withStats`).
+  A front end that calls `render` itself passes the new option `itemHints`. pivotkit-server and
+  pivotkit-mcp set it from 0.13.0 on ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- The format `csv` could start a formula in a spreadsheet that splits at
+  another separator than the file's. Text gets a `'` there now, after a comma, a semicolon, `|` or a
+  tab. The fix is in pivotkit-core
+  ([its changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
+  [what is guarded](https://pivotkit.eize.dev/security/#exports)).
+- The check of a print template reads comments, `<template>` and `<svg>` as a browser does. A placeholder
+  behind an unusual construct such as `<!-->` could sit in a script without the check seeing it. Such a
+  template is refused now with `INVALID_TEMPLATE`, in an `<svg>` or `<math>` with the new
+  `details.reason` `foreign`. The built-in template and those of `pivotkit example templates` were not
+  affected ([where placeholders may stand](https://pivotkit.eize.dev/reference/print-template/#where-a-placeholder-may-stand)).
+- A report whose lists of distinct values have more than 25,000,000 characters in all is refused with
+  `LIMIT_EXCEEDED`. `limits` sets another value ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+- An export whose cells hold more than 300,000,000 characters in all is refused with `LIMIT_EXCEEDED`.
+  `limits` sets another value ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+- A print template with a very long selector list or `font` value no longer takes seconds and much
+  memory to read. A `font` shorthand of more than 1,000 characters is left out.
+- A placeholder in a template's `<title>` or `<textarea>` right after `<`, `</` or the start of a name such
+  as `</ti` is refused with `INVALID_TEMPLATE`, `tagName`. A value could end the element there. No value
+  could add a tag of its own.
 
 ## [0.11.2] - 2026-12-14
 
@@ -422,7 +473,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.2...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.0...HEAD
+[0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.2...pivotkit-report@0.12.0
 [0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.1...pivotkit-report@0.11.2
 [0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.0...pivotkit-report@0.11.1
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.10.0...pivotkit-report@0.11.0

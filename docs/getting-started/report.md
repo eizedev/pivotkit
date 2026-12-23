@@ -72,7 +72,7 @@ npx -y pivotkit-cli example   # sales.csv and two views in this directory, to tr
 These files work as they are:
 
 - the files the report downloads: **Views**, **Download view** and **Export**, **Source data**,
-  **All rows as CSV**
+  **All rows as CSV, unchanged**
 - the example files of `npx pivotkit-cli example`
 
 pivotkit-core reads the CSV:

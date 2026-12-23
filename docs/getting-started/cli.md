@@ -164,17 +164,17 @@ A view applies to the data it was made on: the rows, with the fields under their
 report in the browser, such as the [live demo](../demo.md):
 
 1. **Views**, **Download view (.pivotkit.json)**: the view file.
-2. **Export**, **Source data**, **All rows as CSV (.csv)**: the rows. The application decides whether
+2. **Export**, **Source data**, **All rows as CSV, unchanged (.csv)**: the rows. The application decides whether
    it offers this group: see [exportData](../reference/react.md#prop-exportdata). If you loaded the
    file yourself, you have it already.
 3. Render them. The names below are the playground's with its sales data set. The view file is
-   named after the view's name. The data file is named after the application's file name with `-data`.
+   named after the view's name. The data file is named after the application's file name with `-data-unchanged`.
 
     ```bash
-    pivotkit render revenue-by-region-and-category.pivotkit.json --data pivotkit-sales-data.csv -o report.html
+    pivotkit render revenue-by-region-and-category.pivotkit.json --data pivotkit-sales-data-unchanged.csv -o report.html
     ```
 
-The table's own CSV (**Export**, **Table as CSV**) is the result of the view, not its data. If you
+The table's own CSV (**Export**, **Table as CSV for Excel** or **unchanged**) is the result of the view, not its data. If you
 give it as `--data`, the CLI says so and names what to take instead. See
 [when the data does not fit](../reference/cli.md#data-mismatch).
 

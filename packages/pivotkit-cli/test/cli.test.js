@@ -102,6 +102,21 @@ test("--bom: a CSV file of -o starts with a byte order mark for Excel, stdout no
     assert.ok(bom((await run(["render", "view.json", "--data", "sales.csv", "-f", "csv", "--bom", "on"], { cwd: dir })).bytes));
 });
 
+test("--formula-guard: a ' before a formula in a CSV by default and with on, every text as it is with off", async () => {
+    const dir = fixtureDir();
+    writeFileSync(join(dir, "notes.csv"), "Note,N\r\n=1+1,1\r\n@anna,2\r\n");
+    const render = (...flags) => run(["render", "notes.csv", "--rows", "Note", "--values", "sum:N", "-f", "csv", ...flags], { cwd: dir });
+    const guarded = (await render()).stdout;
+    assert.match(guarded, /\n'@anna,2\r\n'=1\+1,1\r\n/);
+    assert.equal((await render("--formula-guard", "on")).stdout, guarded);
+    assert.equal((await render("--formula-guard", "off")).stdout, guarded.replaceAll("'", ""));
+    const wrong = await render("--formula-guard", "no");
+    assert.equal(wrong.code, 2);
+    assert.match(wrong.stderr, /--formula-guard/);
+    const html = await run(["render", "notes.csv", "--rows", "Note", "--values", "sum:N", "-f", "html", "--formula-guard", "off"], { cwd: dir });
+    assert.match(html.stderr, /--formula-guard does nothing in html \(only in csv\)/);
+});
+
 test("-o names the format by a known extension; another extension or none is a usage error, not HTML in a .pdf", async () => {
     const dir = fixtureDir();
     for (const [file, message] of [["report.pdf", /report\.pdf: \.pdf is no format pivotkit writes; give -f html, csv, json, xlsx, svg/], ["report", /report: no extension to take the format from/]]) {
@@ -426,6 +441,11 @@ test("a view file's type that the data's values do not fit is not applied: a war
     const warning = JSON.parse(r.stdout).findings.find((f) => f.code === "typeFromViewFailed");
     assert.equal(warning?.severity, "warning");
     assert.match(warning.message, /"Units".*number.*many/);
+    // of a long value the message shows its start only
+    writeFileSync(join(dir, "long.csv"), "Region,Units\nNorth,a value that is confidential\n");
+    const long = await run(["render", "view.pivotkit.json", "--data", "long.csv", "-f", "csv", "--json", "-o", "long-out.csv"], { cwd: dir });
+    assert.match(long.stdout, /its value \\"a value that is conf…\\" \(row 1\)/);
+    assert.ok(!long.stdout.includes("confidential"));
     // the values stay: never blanked by a type that does not fit
     assert.match(readFileSync(join(dir, "out.csv"), "utf8"), /many,1/);
     assert.equal((await run(["render", "view.pivotkit.json", "--data", "data.csv", "-f", "csv", "--strict"], { cwd: dir })).code, 1);

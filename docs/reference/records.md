@@ -365,6 +365,7 @@ titles, and `create_link` takes `group` by its title too:
 | `rest.browser.key` | made in the state directory | The key of the tokens and of `pk-access`: a secret like `output.downloads.key` (`{ "env" }` or `{ "file" }`, 32 bytes or more) |
 | `rest.browser.levels` | `["signedIn"]` | The access levels live links may carry: `me`, `signedIn`, `group` |
 | `rest.browser.viewer` | `false` | The server's own [viewer page](#records-viewer) for live links, at `/live/<source>` |
+| `rest.browser.unchangedCsv` | `true` | The viewer page's Export menu has the CSV [for Excel and unchanged](../use/export.md#csv-for-excel-or-unchanged). `false`: only the one with a `'` against formulas |
 | `rest.browser.groupTitles` | none | [Titles](#records-group-titles) for groups of the groups claim: `[{ "group", "title" }]`, at most 1,000 |
 
 - With a state directory, the server makes the key at the first start where a profile reads rows

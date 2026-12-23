@@ -25,6 +25,7 @@
  */
 
 import { isIP } from "node:net";
+import { parseJson } from "./json-text.js";
 import { createGuardedFetch, GuardedFetchError, guardedFetch } from "./sources/fetch.js";
 import { ConfigError, HTTPS_ISSUER_TEXT } from "./options/shared.js";
 
@@ -202,7 +203,7 @@ async function fetchJson(url, rules, signal) {
     if (answer.status !== 200) {
         throw new Error(`${answer.status} from ${url}`);
     }
-    return JSON.parse(new TextDecoder().decode(answer.body));
+    return parseJson(new TextDecoder().decode(answer.body), (problem) => new Error(`the answer from ${url} is ${problem}`));
 }
 
 /**

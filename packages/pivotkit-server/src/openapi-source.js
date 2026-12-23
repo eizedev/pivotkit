@@ -26,6 +26,7 @@
 
 import { CodedError } from "pivotkit-core/internal";
 import { open, readFile } from "node:fs/promises";
+import { parseJson } from "./json-text.js";
 import { DOCS_SITE, docsLink, docsOf, docsUrlProblems } from "./options/branding.js";
 import { SOURCE_ID } from "pivotkit-node/rest";
 import { FIELD_DESCRIPTION_MAX, TODO_MARK, todoEntries, todoPaths } from "./options/base.js";
@@ -216,12 +217,7 @@ export function readDocument(text) {
     if (nestingOf(body, OPENAPI_LIMITS.nesting) > OPENAPI_LIMITS.nesting) {
         throw new OpenApiError(`the document is nested deeper than ${OPENAPI_LIMITS.nesting} levels`);
     }
-    let doc;
-    try {
-        doc = JSON.parse(body);
-    } catch (e) {
-        throw new OpenApiError(`the document is not valid JSON: ${cleanText(/** @type {Error} */ (e).message, 120)}`);
-    }
+    const doc = parseJson(body, (problem) => new OpenApiError(`the document is ${problem}`));
     if (!isObject(doc)) {
         throw new OpenApiError("the document is not a JSON object");
     }

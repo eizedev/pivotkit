@@ -21,13 +21,11 @@ export function bundledPackages(metafile) {
  * @param {import("esbuild").Metafile} metafile
  * @param {string} base  the build's working directory (metafile paths are relative to it)
  * @param {string} intro  the first lines: who bundles what
- * @param {string[]} [vendored]  directories (relative to `base`) of packages a bundled package carries a copy of
- *   in its own files, so the bundle holds their code without importing them (read-excel-file's saxen)
  */
-export async function thirdPartyLicenses(metafile, base, intro, vendored = []) {
+export async function thirdPartyLicenses(metafile, base, intro) {
     const parts = [intro, ""];
     const seen = new Set();
-    for (const dir of [...bundledPackages(metafile), ...vendored]) {
+    for (const dir of bundledPackages(metafile)) {
         const abs = resolve(base, dir);
         const meta = JSON.parse(await readFile(join(abs, "package.json"), "utf8"));
         const id = `${meta.name}@${meta.version}`;

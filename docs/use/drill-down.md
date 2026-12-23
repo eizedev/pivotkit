@@ -43,8 +43,8 @@ Your browser cannot play this video. The caption below says what it shows.
 
 ## Copy or download the rows
 
-![The rows behind the grand total, enlarged, with the Export menu open: Copy, Copy as JSON, Download CSV, Download Excel, and the note that it holds the first 1,000 of 4,000 rows](../assets/screenshots/drill-export-light.png#only-light)
-![The rows behind the grand total, enlarged, with the Export menu open: Copy, Copy as JSON, Download CSV, Download Excel, and the note that it holds the first 1,000 of 4,000 rows](../assets/screenshots/drill-export-dark.png#only-dark)
+![The rows behind the grand total, enlarged, with the Export menu open: Download CSV for Excel, Download CSV unchanged, Download Excel, Copy, Copy as JSON, and the note that it holds the first 1,000 of 4,000 rows](../assets/screenshots/drill-export-light.png#only-light)
+![The rows behind the grand total, enlarged, with the Export menu open: Download CSV for Excel, Download CSV unchanged, Download Excel, Copy, Copy as JSON, and the note that it holds the first 1,000 of 4,000 rows](../assets/screenshots/drill-export-dark.png#only-dark)
 
 Where the application allows it, the panel has an **Export** menu with two groups, **Copy** and
 **Download**. Without it, the panel shows the rows only:
@@ -53,7 +53,7 @@ Where the application allows it, the panel has an **Export** menu with two group
 | --- | --- |
 | **Copy** | The rows as the panel shows them, with dates and numbers in your language. They are tab-separated, with a header row. When you paste them into Excel, Numbers or Google Sheets, they land in columns. A spreadsheet in the same language reads the numbers and dates back as numbers and dates. An **i** says so. |
 | **Copy as JSON** | The rows as objects for a program, with the data's field names and raw values: numbers as numbers, dates as ISO dates, a blank as `null`. |
-| **Download CSV**, **Download Excel** | The rows with the headers the panel shows. Each value has the format it has in the panel: a field's format, numbers with up to 6 decimals, dates as their day. The Excel file keeps numbers and dates as numbers and freezes the header row. |
+| **Download CSV for Excel**, **Download CSV, unchanged**, **Download Excel** | The rows with the headers the panel shows. Each value has the format it has in the panel: a field's format, numbers with up to 6 decimals, dates as their day. The Excel file keeps numbers and dates as numbers and freezes the header row. The two CSV files hold the same rows and differ in how they write some texts: [which one to take](export.md#csv-for-excel-or-unchanged). |
 
 ??? info "File names, large values and notes"
     - The application decides whether the panel has the Export menu. Without it, the panel shows the
@@ -63,8 +63,8 @@ Where the application allows it, the panel has an **Export** menu with two group
       says "Holds the first 1,000 of 4,212 rows, as shown here.", and the note after a copy says
       "Copied 1,000 of 4,212 rows".
     - A copy says what it gave, such as "Copied 25 rows: …". The notes show above the open panel.
-    - Text a spreadsheet would run as a formula gets a leading `'`, as in every export. See
-      [security](../security.md#exports).
+    - In the CSV for Excel, text a spreadsheet would run as a formula gets a `'`. In a copy it gets one
+      only where the formula stands at the start of the text. See [security](../security.md#exports).
 
 !!! note "For developers"
     - `drillDown` turns the panel off.
@@ -75,5 +75,6 @@ Where the application allows it, the panel has an **Export** menu with two group
       `drill-xlsx`.
     - The Export menu follows `exportData`. With `exportData` off, `drillDownExport` turns it on.
     - `exportData={{ columns }}` keeps its copies and files to those columns.
+    - `unchangedCsv={false}` leaves **Download CSV, unchanged** out.
 
     See the [pivotkit-react reference](../reference/react.md#props).

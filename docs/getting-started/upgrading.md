@@ -121,64 +121,98 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
+### From 0.18 to 0.19 { #from-0-18 }
 
-These changes are on `main` and come with the next release.
+Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
+pivotkit-element from 0.18 to 0.19, pivotkit-core from 0.15 to 0.16, pivotkit-server and pivotkit-mcp
+from 0.12 to 0.13, pivotkit-cli and pivotkit-report from 0.11 to 0.12, pivotkit-xlsx from 0.12 to
+0.13 and pivotkit-node from 0.6 to 0.7.
+
+**It has security fixes.** Update every pivotkit package you use, and update them together: a newer
+pivotkit-core alone does not bring every fix.
+
+- In a page or a script: those you use of pivotkit-core, pivotkit-react, pivotkit-element,
+  pivotkit-report and pivotkit-xlsx.
+- On a server: pivotkit-server and pivotkit-mcp [in one command](#update), or the image.
+- On the command line: pivotkit-cli.
+
+The section **Security** in each package's changelog lists the fixes, for example
+[pivotkit-core](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md), [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
+[pivotkit-xlsx](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-xlsx/CHANGELOG.md) and
+[pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md).
+The [other changelogs](https://github.com/eizedev/pivotkit/tree/main/packages) are beside them.
+
+The tables list the changes that need an action. The first one is for everyone, the others are by what
+you run. The packages' changelogs mark the breaks **Breaking** and list the other changes.
+
+- [Every report](#from-0-18-reports), in a page, on a server or from the command line
+- [A page or an application of your own](#from-0-18-page)
+- [The server and the MCP server](#from-0-18-server)
+- [The command line](#from-0-18-cli)
+- [CSV files and workbooks](#from-0-18-files), whichever program writes or reads them
+
+#### Every report { #from-0-18-reports }
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | A number item on Rows, on Columns, in a filter list or in a chart has the locale's decimal mark: `1234,5` in a German report, not `1234.5`. It stays ungrouped, so `2024` and `10115` do not change. List Unique writes `; ` between numbers there: `1; 1,5; 2`. The CSV, TSV, HTML and JSON exports write the same text. An Excel workbook keeps the item as a number. Saved views that name such an item as `1.5`, in a rule on the label or as a chart's hidden or coloured entry, work as before, in every language ([#1481](https://github.com/eizedev/pivotkit/issues/1481)) | the report has a locale with a decimal comma, and a script reads such items or the lists of List Unique from an export, or your page reads headings or labels from `toGrid()`, `toSeries()`, `fieldItems()` or a chart event | read the item with the comma and split such a list at `;`, or set the view's `formatting.locale` to `en-US`. In chart data, `storedName` and `storedCategories` hold the names with a dot. A `colorMap` may name an entry either way |
+| **Calendar order, reversed** in a field's menu writes a `custom` sort without `items` into the view ([#1410](https://github.com/eizedev/pivotkit/issues/1410)). The view version stays 2, but an earlier pivotkit takes such a sort for an error, `sortNoItems`. Its report shows the months forwards. Its server and MCP tools render no file and make no link or schedule of the view, and drop it as a configured saved view. Its CLI writes a file only with `--lenient`. The JSON Schemas of earlier releases refuse it too | a report with this release saves or shares views that an earlier server, MCP server, CLI or schema check reads, or your own code reads `items` of every `custom` sort | update the servers and the CLI before you save such views. In your code, read a sort without `items` as the field's own order |
+| A report whose List Unique values have more than 25,000,000 characters in all, subtotals and totals included, is refused with `LIMIT_EXCEEDED` | your reports list very many or very long distinct values | take a list or a field off the report, or raise [`limits.listText`](../concepts/limits.md#limits) |
+| An export whose cells hold more than 300,000,000 characters in all is refused with `LIMIT_EXCEEDED`. Export → Source data has no such limit | your exports repeat very long texts in very many cells | take a field or value off the report, or raise [`limits.exportText`](../concepts/limits.md#limits) |
+| The chart in the HTML report is dark on a dark screen, in the default dark colours where you set none. The file is larger by about the size of the chart | you set brand colours in `tokens` or in a print template's plain `:root` rule | set the dark ones too: in [`darkTokens`](../reference/report.md#options), or in the template's [rule for a dark screen](../reference/print-template.md#dark-mode) |
+| More print templates are refused with `INVALID_TEMPLATE`: a placeholder inside the `<style>`, `<script>`, `<title>` or `<textarea>` of an `<svg>` or `<math>`, behind an unusual comment, or right after `<` in a `<title>` | you have a print template of your own | render it once. The error names the line and the reason: [where a placeholder may stand](../reference/print-template.md#where-a-placeholder-may-stand) |
+
+#### A page or an application of your own { #from-0-18-page }
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| [Versions move together](#update) | you list pivotkit-core, pivotkit-report or pivotkit-xlsx yourself | update them to the release of pivotkit-react 0.19.0: core 0.16.0, report 0.12.0, xlsx 0.13.0 |
+| pivotkit-react 0.19.0 needs pivotkit-core 0.16.0 and pivotkit-report 0.12.0: it imports names that earlier ones do not have | your page has no bundler and maps these packages with an import map | map all three together |
+| Security fix: the number of findings left out told whether a value is in a field whose values are kept back, in every earlier version. The operations of `pivotkit-report/operations` now ask `env.exposesItems` for which fields they look up the items. `render`, and `validate`, `normalize`, `describeView` and `computePivot` of pivotkit-core, ask the option `itemHints` | a front end of your own runs `OPERATIONS` or calls these functions for people who may not see every field's values | set [`env.exposesItems`](../reference/report.md#operations) or `itemHints`, and keep `exposeFindings` on the result. With `pivotkit-server/policy`, both are `(field, code) => exposesItems(policy, field, code)`. Pass each error through [`withoutResultSize`](../reference/service-exports.md#policy) before a caller reads it |
+| Security fix: `chartOptions` takes colours, fonts, `cursor` and the tooltip's settings only as plain CSS, and a data item's `tooltip` no longer as a text | you pass `chartOptions` | look at the chart and the console, which names what was left out ([the rules](../concepts/charts.md#chartoptions-for-developers)) |
+| The menus offer each CSV twice, **CSV for Excel** and **CSV, unchanged**. `onExport` and `pivot-export` get both with the same `kind` and tell them apart by `formulaGuard` | the data holds text from strangers, or people open every CSV in a spreadsheet: the unchanged one has no guard against formulas. Or your page keeps or uploads the CSV files | turn the unchanged one off with [`unchangedCsv`](../reference/react.md#props), on pivotkit-server's viewer page with [`rest.browser.unchangedCsv`](../reference/records.md). A page that keeps both reads `formulaGuard` |
+| `toCsv`, `toCsvBytes`, `rowsToCsv` and `rowsToCsvBytes` throw `INVALID_ARGUMENT` for a `separator` that is empty (`""`) or no text, or holds a quote, a line break, `=`, `+`, `-`, `@` or the minus sign `−`, also in full-width form such as `＠` ([core](../reference/core.md)) | your code passes such a separator, for example `" - "` or `"->"` | pass `,`, `;`, `\|` or a tab, or leave `separator` out |
+| The copies and downloads of a drill-down keep to the report's `limits`, for a loaded file to its `importLimits`. They used the defaults before. Over a limit, a note says that the export failed | you lowered `limits.cells` or `limits.exportText`, or the same in `importLimits` | check that `cells` is at least (`drillDownLimit` + 1) x the fields of your data, or lower [`drillDownLimit`](../reference/react.md): 1,000 rows with 12 fields need 12,012 |
+| After loading a file, a bar at the top of the report says what was loaded, in place of the short note ([#1467](https://github.com/eizedev/pivotkit/issues/1467)) | your tests look for that note (`.pk-toast`) | look for `[data-testid="load-bar"]` |
+| Delete and Publish of a saved view name its sheet: three new texts, `viewOnSheet`, `deleteConfirmSheet` and `publishConfirmSheet` ([#1472](https://github.com/eizedev/pivotkit/issues/1472)) | your `labels` are in a language of your own, or change `deleteConfirm` or `publishConfirm` | add the three new ones too. Otherwise the locale's built-in language shows |
+| The menus' CSV entries have [new texts](../reference/localisation.md#csv-texts). The import note `ERROR_CELLS` is one text, no longer one per plural form | your `labels` are in a language of your own, or change `exportCsv`, `exportDataCsv`, `drillCsv` or `ERROR_CELLS` | add the new texts, and write `ERROR_CELLS` as one text. Otherwise the locale's built-in language shows |
 | The note `SEPARATOR` of a loaded file no longer has `params.name`, the English word for the separator. This holds for pivotkit-core's readers, `onDataLoad` and `pivot-data-load` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your own code reads `params.name` of this note | name the character in `params.separator` in your language, or show the note's English `message` |
 | The import preview takes a separator's name from the new text `dataImport.separatorNames` ([#940](https://github.com/eizedev/pivotkit/issues/940)) | your `labels` are in a language of your own | add [`separatorNames`](../reference/localisation.md). Without it the names are English, as before |
-| **Calendar order, reversed** in a field's menu writes a `custom` sort without `items` into the view ([#1410](https://github.com/eizedev/pivotkit/issues/1410)). The view version stays 2, but an earlier pivotkit takes such a sort for an error, `sortNoItems`. Its report shows the months forwards. Its server and MCP tools render no file and make no link or schedule of the view, and drop it as a configured saved view. Its CLI writes a file only with `--lenient`. The JSON Schemas of earlier releases refuse it too | a report with this release saves or shares views that an earlier server, MCP server, CLI or schema check reads, or your own code reads `items` of every `custom` sort | update the servers and the CLI before you save such views. In your code, read a sort without `items` as the field's own order |
+
+#### The server and the MCP server { #from-0-18-server }
+
+The server's viewer page offers the unchanged CSV too. The row on the menus in
+[the table above](#from-0-18-page) says how to turn it off.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| pivotkit-mcp 0.13 needs pivotkit-server 0.13. pivotkit-server 0.13 takes pivotkit-element 0.19 for the [viewer page](../reference/records.md#records-viewer), so npm does not keep 0.18 next to it | you run pivotkit-server with pivotkit-mcp or pivotkit-element installed | [update them in one command](#update-global) |
+| Which file a `file:` path may read is decided on every request: a configured source's file keeps the source's scopes and policy, also after it moved, and `list_sources` leaves it out. Other versions beside it are under `files.scopes` and `files.policy` | you set `files.allowDirs`, and a source's file or a copy of it lies in one of these directories | run `check-config`, which warns where the directory is less strict than the source, and move the files or [tighten `files.policy`](../reference/mcp.md#sources) |
+| A column with a number in brackets, such as `Email (2)` or `Salary (2023)`, keeps to the rule for `Email` or `Salary` where that is stricter than the level it had | a policy names the column without the number at `summary` or `values`, and reports show the values of the numbered one | add a [rule for the numbered column](../privacy.md#personal-data) with the level it should have |
 | pivotkit-server, pivotkit-mcp over HTTP and `serveFetch` close the connection of a client that stops reading its answer for 60 seconds ([#1520](https://github.com/eizedev/pivotkit/issues/1520)) | people pause large downloads for longer or read over very slow networks, or a program stops reading a large answer for longer | set [`http.answerIdleMs`](../reference/mcp.md#http) to a longer time, or to `0` for no limit. A host of `serveFetch` sets [`limits.idleMs`](../reference/service-exports.md) |
+| A source whose file takes more than 5 seconds to look up is refused with `FILE_NOT_AVAILABLE`, also on a share that is only slow. Files by path under `files.allowDirs` are then refused too. If a source's file, a print template, a view or a token file cannot be looked up at the start, the server deletes no old reports until its next start. An `output.dir` that is full then refuses new ones | such files are on a network drive (NFS or SMB) that is slow or can stop answering | run `check-config` and [read what to keep on a local disk](../reference/network-drives.md). Watch the log for these warnings and the free space of `output.dir`, and restart the server once the share answers. In a container, leave it [30 seconds to stop](../reference/container.md#health), not less |
 
-### pivotkit-server and pivotkit-mcp: from 0.11 to 0.12 { #from-0-11 }
-
-pivotkit-server and pivotkit-mcp move from 0.11 to 0.12. The other packages stay. The release
-changes the container image and the pivotkit-element pivotkit-server takes. The table lists the changes that need an action. The [changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md) lists the others.
+#### The command line { #from-0-18-cli }
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| The image runs on distroless Node 24 on Debian 13 (was Debian 12) | you build an image of your own `FROM` it and copy programs or libraries into it, or your scanner or policy expects Debian 12 | rebuild what you copy for Debian 13, and update the policy |
-| The image is about 43 MB larger (linux/amd64): it holds this documentation site | your registry, mirror or offline transfer has a size limit | allow for it |
-| The image serves this documentation at `/docs/`, without a token, while `branding.name` is pivotkit's ([#1477](https://github.com/eizedev/pivotkit/issues/1477)) | you do not want pages without sign-in on the server | add `"docs": { "serve": "off" }` to your configuration ([the documentation](../reference/container.md#docs)) |
-| The pages need their own path through a reverse proxy | you keep the pages on, and your proxy forwards a list of paths | add `/docs/` to it ([the list](../reference/rest.md#running)) |
-| pivotkit-server 0.12.0 takes pivotkit-element 0.18.1 for the [viewer page](../reference/records.md#records-viewer). npm updates pivotkit-element 0.18.0 with it, or stops with `ERESOLVE` where 0.18.0 is pinned exactly | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.12.0 pivotkit-element@0.18.1` |
-| `latest` moves only to the highest release, and `<major>.<minor>` only to the highest release of that minor version ([#1487](https://github.com/eizedev/pivotkit/issues/1487)) | you pull `latest` or `<major>.<minor>` and expect every release there | pull the exact `<version>` |
+| `pivotkit render`, `validate` and `describe` with `--strict` exit 1 for a workbook with formulas that were saved without their result. These cells are empty, as before; the warning `FORMULAS_WITHOUT_VALUE` is new | a script runs one of these commands with `--strict` on workbooks that a program wrote, such as PowerShell's `Export-Excel` without `-Calculate` | [save the results](../use/load-data.md#empty-column): open the workbook in Excel and save it, or write it with `Export-Excel -Calculate`. Or run the command without `--strict` |
 
-### pivotkit-react and pivotkit-element: from 0.18.0 to 0.18.1 { #from-0-18-0 }
-
-A patch release of pivotkit-react and pivotkit-element. The other packages stay. pivotkit-server
-0.11.2 takes pivotkit-element 0.18.1 too: its peer range admits every 0.18 patch. So with
-pivotkit-server 0.11.2, update pivotkit-element alone; pivotkit-server 0.12.0 needs it
-([the row above](#from-0-11)). The table lists the changes that need an action. The packages'
-changelogs list the fixes.
+#### CSV files and workbooks { #from-0-18-files }
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| The note of a failed result offers **Undo** and **Start over**, each only where it does something, and its hint names only the buttons shown: three new texts, `resultFailedHintUndo`, `resultFailedHintStartOver` and `resultFailedHintNone` ([#1450](https://github.com/eizedev/pivotkit/issues/1450)) | your `labels` give a language of your own, or override `resultFailedHint` | translate or override the three new ones too, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
-| A disabled option outside a menu, such as **PNG** in Export without a chart or a chart type that does not fit, has `aria-disabled="true"` and the class `pk-disabled` in place of the `disabled` attribute, so it keeps the keyboard focus ([#1117](https://github.com/eizedev/pivotkit/issues/1117)) | your tests or styles find such an option (`.pk-option`, `[data-pk-option]`) by `disabled` or `:disabled` | match `[aria-disabled="true"]` or `.pk-disabled`; Playwright's `toBeDisabled()` covers both |
-
-### pivotkit-react and pivotkit-element: from 0.17 to 0.18 { #from-0-17 }
-
-pivotkit-react and pivotkit-element move from 0.17 to 0.18. The other packages are patch releases:
-pivotkit-core 0.15.1, pivotkit-xlsx 0.12.1, pivotkit-report 0.11.2, pivotkit-node 0.6.2, and
-pivotkit-cli, pivotkit-server and pivotkit-mcp 0.11.2. The table lists the changes that need an
-action. The packages' changelogs list the others.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| A `fileName` that ends with the format's extension gets it once: `fileName="sales.csv"` downloads `sales.csv` from CSV (0.17: `sales.csv.csv`) and `sales.csv.xlsx` from Excel ([#1420](https://github.com/eizedev/pivotkit/issues/1420)) | your tests, scripts or `onExport` expect the doubled name | match the new name |
-| pivotkit-react 0.18.0 needs pivotkit-core 0.15.1: its exports import `withoutOwnExtension` | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.15.1 together with pivotkit-react 0.18.0 |
-| pivotkit-server 0.11.2 takes pivotkit-element 0.18.0 for the [viewer page](../reference/records.md#records-viewer), so npm does not keep pivotkit-element 0.17 next to it | you run pivotkit-server with pivotkit-element installed | update both together: `npm install pivotkit-server@0.11.2 pivotkit-element@0.18.0` |
-| A result that fails to show says so in its place, with **Undo** and **Start over**: two new texts, `resultFailed` ("This result could not be shown.") and `resultFailedHint` | your `labels` give a language of your own | translate the two new ones, or they read in the locale's built-in language ([localisation](../reference/localisation.md#built-in-languages)) |
-| An error while the table or the chart renders stays inside the report: it shows the note in the result's place, and an error boundary of yours around the report no longer sees it. React logs the error in the console ([#853](https://github.com/eizedev/pivotkit/issues/853)) | your error boundary or monitoring reports errors of the report | read them from the console, or from your monitoring's console capture |
-| At widths where the toolbar fits one line only with Undo and Redo as icons, they show their icons alone; their names stay as tooltip and accessible name ([#1429](https://github.com/eizedev/pivotkit/issues/1429)) | your tests find Undo or Redo by their visible text | find them by role and name: `getByRole("button", { name: "Undo" })` |
+| CSV files have a `'` inside a text where a spreadsheet could start a formula: `Meet;'=2+3` ([what is guarded](../security.md#exports)) | a script reads text from a CSV and compares it | write the CSV with [`formulaGuard: false`](../reference/core.md) or `--formula-guard off`, or take **CSV, unchanged** in the report |
+| The first cell of a CSV file: one that starts with `ID` is in quotes when the file has no byte order mark, one that starts with `sep=` gets a `'` ([what is guarded](../security.md#exports)) | a script matches the start of the file as text, such as `^ID,` | read the file with a CSV parser, or write it with `formulaGuard: false` |
+| A CSV file of one column has a value with a comma, a semicolon, a vertical bar or a tab in quotes: `"1,5"`, not `1,5`. The unchanged CSV has them too ([core](../reference/core.md)) | a script reads such a file line by line | read the file with a CSV parser |
+| Export → Source data: the CSV for Excel, `<name>-data.csv`, has the separator and the decimal mark of the report's language: `;` and `1234,5` in German. It had `,` and `1234.5` in every language. In every language, a blank stands before a time, `2026-07-03 08:15:00`, not a `T` ([what it holds](../use/export.md#what-each-one-holds)) | a program reads this file, or your page takes it from `onExport` or `pivot-export`, and the report's language writes a decimal comma or the data has times | take **All rows as CSV, unchanged**, `formulaGuard: false` in `onExport`. It has `,`, `.` and `T` in every language. Where you turned `unchangedCsv` off, take the JSON |
+| pivotkit-xlsx refuses a workbook that breaks the file format, as `DAMAGED`. Some of these were read before, with a value missing or wrong ([what is refused](../security.md#untrusted-workbooks)) | you load workbooks that a program other than Excel wrote | try one of each program. Open a refused one in Excel and save it, or correct the program |
+| A workbook whose cells repeat texts to more than 512,000,000 characters in all is refused with `LIMIT_EXCEEDED` | your workbooks repeat very long texts in very many cells | load a smaller extract, or raise [`limits.repeatedText`](../concepts/limits.md#limits) |
+| A saved view made on another sheet of a loaded workbook does not load that sheet by itself when it has such formulas. The preview stays open with the note | people open saved views on workbooks with such formulas | click **Load data** in the preview, or [save the results](../use/load-data.md#empty-column) in the workbook |
 
 ## Older releases { #older }
 
-The changes of 0.17 and earlier are in each package's changelog:
+The changes of 0.18 and earlier, with pivotkit-server and pivotkit-mcp 0.12, are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -186,6 +220,7 @@ The changes of 0.17 and earlier are in each package's changelog:
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.18](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L134),
 [0.17](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L134),
 [0.16](https://github.com/eizedev/pivotkit/blob/a8f2486b91f82caddd2832949946f9414a2f8602/docs/getting-started/upgrading.md?plain=1#L124),
 [0.15](https://github.com/eizedev/pivotkit/blob/13c2808af527572c077a2c83b56ff2c0bb5c5d44/docs/getting-started/upgrading.md?plain=1#L118),

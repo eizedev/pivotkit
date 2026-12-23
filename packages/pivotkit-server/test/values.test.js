@@ -105,6 +105,64 @@ test("stats.js: rows per value, longest value and what values look like; never a
     assert.equal(LOOKS_LIKE.phone("2026"), false, "a year is no phone number");
 });
 
+test("a repeated header (\"Email (2)\") keeps to the rule of the first where that is stricter, over every default and rule", () => {
+    // a list of values fits both columns, and the automatic rule would list both
+    const stats = { rows: 300, fields: { code: stat(), "code (2)": stat(), "code (2) (2)": stat() } };
+    const levels = /** @type {const} */ (["show", "values", "summary", "hide"]);
+    for (const byDefault of [...levels, "auto"]) {
+        const server = byDefault === "auto" ? { autoValues: true } : { default: byDefault };
+        const free = byDefault === "auto" ? "values" : byDefault;
+        for (const rule of levels) {
+            const at = `default ${byDefault}, Code ${rule}`;
+            const policy = withStats(resolvePolicy(server, { fields: { Code: rule } }), stats);
+            const expected = levels[Math.max(levels.indexOf(/** @type {any} */ (free)), levels.indexOf(rule))];
+            for (const name of ["Code (2)", "code  (2)", "Code (2) (2)"]) {
+                assert.equal(levelOf(policy, name), expected, `${at}: ${name}`);
+            }
+            for (const own of levels) {
+                assert.equal(levelOf(withStats(resolvePolicy(server, { fields: { Code: rule, "Code (2)": own } }), stats), "Code (2)"), own, `${at}: a rule of its own (${own})`);
+            }
+        }
+    }
+});
+
+test("a repeated header under a rule at values: summary where either column cannot list its values", () => {
+    const level = (code, second) => levelInfo(withStats(resolvePolicy({ default: "show" }, { fields: { Code: "values" } }), { rows: 300, fields: { ...(code ? { code } : {}), "code (2)": second } }), "Code (2)");
+    assert.deepEqual(level(stat(), stat()), { level: "values", why: "repeats the header of a column at values" });
+    assert.equal(level(stat({ distinct: 60 }), stat()).level, "summary", "the first falls back");
+    assert.equal(level(stat(), stat({ distinct: 60 })).level, "summary", "the second falls back");
+    assert.equal(level(stat(), { type: "number", distinct: 3 }).level, "summary");
+    assert.equal(level(null, stat()).level, "summary", "no first column: nothing says its values fit");
+});
+
+test("a repeated header's level is the same in describe_source, in results, in check-config and the rule's own column missing is said", async () => {
+    const dir = workspace({ "people.csv": "Name,Email,Email\nAnn,a@example.invalid,second@example.invalid\n", "only.csv": "Name,Email (2)\nAnn,second@example.invalid\n" });
+    const sources = Object.fromEntries(["people", "only"].map((id) => [id, { file: `data/${id}.csv`, policy: { default: "show", fields: { Email: "summary" } } }]));
+    const server = await restServer({ sources, rest: { inline: true }, baseDir: dir });
+    try {
+        for (const id of ["people", "only"]) {
+            const { data } = await call(`${server.api}/sources/${id}`);
+            assert.equal(data.fields.find((f) => f.name === "Email (2)").level, "summary", id);
+            const view = { rows: ["Email (2)"], values: [{ agg: "count" }] };
+            const rendered = await call(`${server.api}/views/render`, { body: { source: id, view, format: "csv" } });
+            assert.doesNotMatch(JSON.stringify([data, rendered.data]), /second@/, id);
+        }
+        // without "Email" its rule matches nothing, though "Email (2)" keeps to it: the column may be renamed
+        const warned = server.log.filter((l) => /policy rule/.test(l.msg)).map((l) => l.source);
+        assert.deepEqual(warned, ["only"]);
+    } finally {
+        await server.close();
+    }
+    // check-config wraps its lines
+    const checked = async (options) => (await checkConfig({ ...options, baseDir: dir })).text.replace(/\s+/g, " ");
+    const policy = { fields: { Name: "show", Email: "summary" }, profiles: { p: { fields: { Email: "hide" } } } };
+    const only = await checked({ policy, sources: { only: { file: "data/only.csv", policy: { default: "show" } } } });
+    assert.deepEqual([...only.matchAll(/(\S+): no column of/g)].map((m) => m[1]), ["policy.fields.Email", "policy.profiles.p.fields.Email"]);
+    const text = await checked({ sources });
+    assert.equal(text.match(/Email \(2\): summary \(repeats the header of a column at summary\)/g)?.length, 2);
+    assert.deepEqual([...text.matchAll(/(\S+): no column of/g)].map((m) => m[1]), ["sources.only.policy.fields.Email"]);
+});
+
 test("levelOf: own rule, then a repeated hidden header, then the automatic rule, then the default; values falls back to summary where the data does not allow it", () => {
     const stats = { rows: 300, fields: { status: stat(), "email (2)": stat(), sales: { type: "number", distinct: 300 }, big: stat({ distinct: 60, minRows: 5 }), long: stat({ maxLength: 81 }), team: stat() } };
     const policy = withStats(resolvePolicy({ autoValues: true }, { fields: { Team: "summary", Email: "hide", Sales: "values", Big: "values", Long: "values" } }), stats);
@@ -236,8 +294,24 @@ test("render_view over a values field: no inline result, no summary, the content
     }
 });
 
+test("lists of distinct values over limits.listText, an export over limits.exportText: the limit's normal answer, its numbers only where every field is shown", async () => {
+    const view = { rows: ["Team"], values: [{ field: "Status", agg: "listUnique" }] };
+    for (const [policy, limit, numbers] of [[{ autoValues: true }, "listText", false], [{ default: "show" }, "listText", true], [{ autoValues: true }, "exportText", false], [{ default: "show" }, "exportText", true]]) {
+        const { server } = await ticketServer({ policy, limits: { [limit]: 50 } });
+        try {
+            const over = await call(`${server.api}/views/render`, { body: { source: "tickets", view, format: "csv" } });
+            assert.equal(over.status, 413, JSON.stringify(over.data));
+            assert.equal(over.data.code, "LIMIT_EXCEEDED");
+            assert.ok(over.data.detail.includes(`limits.${limit}`), over.data.detail);
+            assert.equal(/\d/.test(over.data.detail), numbers, over.data.detail);
+        } finally {
+            await server.close();
+        }
+    }
+});
+
 test("findings per field: itemCase for a show or values field, itemUnknown only where the list is complete, nothing for a summary field", async () => {
-    const { server } = await ticketServer({ policy: { autoValues: true }, sources: { tickets: { file: "data/tickets.csv", policy: { fields: { Region: "show", Kundenname: "summary", Mail: "show", Sales: "show" }, items: 20 } } } });
+    const { server } = await ticketServer({ policy: { autoValues: true }, sources: { tickets: { file: "data/tickets.csv", policy: { fields: { Region: "show", Kundenname: "summary", Mail: "show", Sales: "show" }, items: 20 } }, cut: { file: "data/tickets.csv", policy: { fields: { Region: "show" }, items: 5 } } } });
     try {
         const validate = (filters) => call(`${server.api}/views/validate`, { body: { source: "tickets", view: { rows: ["Status"], values: [{ field: "Sales", agg: "sum" }], filters } } }).then((r) => r.data.findings);
         // a values field (Status): another case is itemCase, a misspelling itemUnknown with the closest listed value
@@ -249,9 +323,11 @@ test("findings per field: itemCase for a show or values field, itemUnknown only 
         // a show field with all 13 values listed (items 20): itemUnknown
         const region = await validate([{ field: "Region", type: "in", items: ["R99"], blanks: "exclude" }]);
         assert.deepEqual(region.map((f) => f.code), ["itemUnknown"]);
-        // a show field whose list is cut at items (300 values): no itemUnknown, the list does not say
         const sales = await call(`${server.api}/views/validate`, { body: { source: "tickets", view: { rows: ["Mail"], filters: [{ field: "Mail", type: "in", items: ["x@example.com"], blanks: "exclude" }] } } });
         assert.ok(sales.data.findings.some((f) => f.code === "itemUnknown"), "Mail lists 3 values: complete");
+        // a show field whose list is cut at items (Region has 13): the list does not say what is missing
+        const cut = await call(`${server.api}/views/validate`, { body: { source: "cut", view: { rows: ["Region"], filters: [{ field: "Region", type: "in", items: ["R99", "r1"], blanks: "exclude" }] } } });
+        assert.deepEqual(cut.data.findings.map((f) => f.code), ["itemCase"]);
     } finally {
         await server.close();
     }

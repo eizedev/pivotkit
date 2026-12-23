@@ -18,7 +18,7 @@
  * reads rows, for a source whose backend exchanges the person's token: the browser path refuses it, and
  * for signedIn beside me or group: a link without its level then opens for every signed-in person,
  * for group titles (rest.browser.groupTitles) no link can use or one title for several groups,
- * for a viewer page without pivotkit-element installed next to the server (it answers 503; the
+ * for rest.browser.unchangedCsv off without a viewer page, for a viewer page without pivotkit-element installed next to the server (it answers 503; the
  * warning names the npm command with the range pivotkit-server takes) or with one outside that
  * range, for a viewer page that is not served (http.enable without rest), for a sign-in that does
  * not ask for the REST service's required scopes, for a viewer page behind a proxy (an https
@@ -140,6 +140,8 @@ export async function section(options, _registry, runtime) {
     }
     if (settings.viewer) {
         items.push(...(await viewerItems(options, runtime)));
+    } else if (!settings.unchangedCsv) {
+        items.push(warning("rest.browser.unchangedCsv acts on the viewer page only, and rest.browser.viewer is off: a page of your own sets unchangedCsv on its report"));
     }
     if (stray) {
         items.push(stray);
@@ -162,6 +164,9 @@ async function viewerItems(options, runtime) {
         plain(`register ${base}${VIEWER_CALLBACK_PATH} at the provider for the client ${signIn.clientId}`, 2),
         plain(`the sign-in asks for ${signIn.scopes.join(" ")} (output.downloads.signIn.scopes): its access token must be one the REST service accepts: its aud in rest.audience, with rest.requiredScopes`, 2)
     ];
+    if (!browserSettingsOf(options).unchangedCsv) {
+        items.push(plain("its Export menu has only the CSV with the guard against formulas (rest.browser.unchangedCsv is off)", 2));
+    }
     if (!runtime.rest) {
         items.push(warning("the viewer page is part of the REST service, which this server does not serve (http.enable): its links answer 404 until http.enable includes rest"));
     }

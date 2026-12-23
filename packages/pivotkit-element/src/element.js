@@ -75,6 +75,8 @@ export { EVENTS };
  *   "data-json": Export → Source data, every row of the data shown as it is; "copy-table",
  *   "copy-json": Export → Copy table, Copy data as JSON; "copy-chart": Export → Copy chart image, the
  *   PNG before it goes on the clipboard; "drill-*": the drill-down panel's Export menu
+ * @property {boolean} [formulaGuard]  a CSV file ("csv", "data-csv", "drill-csv"): false for "CSV,
+ *   unchanged", whose texts a spreadsheet may run as formulas
  * @property {string} fileName  with the extension ("pivot.xlsx"); for a copy the name it would have as a file
  * @property {Blob} blob
  * @property {string} [text]  a copy's text
@@ -400,6 +402,18 @@ export class PivotReportElement extends Base {
     }
     set drillDownExport(value) {
         this.#write("drill-down-export", value);
+    }
+
+    /**
+     * The menus' "CSV, unchanged" next to "CSV for Excel": every text as it is, without the formula
+     * guard (default true; attribute unchanged-csv="false" takes it away). Any value but true and
+     * undefined turns it off, null too.
+     */
+    get unchangedCsv() {
+        return /** @type {boolean} */ (this.#read("unchanged-csv"));
+    }
+    set unchangedCsv(value) {
+        this.#write("unchanged-csv", value);
     }
 
     /** Rows passed to the panel and to pivot-cell-click (default 1000). */
@@ -959,6 +973,7 @@ export class PivotReportElement extends Base {
             drillDownLimit: this.drillDownLimit,
             exportData: this.exportData,
             drillDownExport: this.drillDownExport,
+            unchangedCsv: this.unchangedCsv,
             locale: localeOf(this.locale, this.getAttribute("lang")),
             timeZone: this.timeZone,
             labels: v.labels,

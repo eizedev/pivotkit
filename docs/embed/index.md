@@ -148,6 +148,7 @@ These features are off by default, so a host decides:
 | `allowImport` | People load their own file or pasted cells into the report. | [Load your own data](../use/load-data.md) |
 | `exportData` | Export → Source data: every row as CSV or JSON. The drill-down's copy and download. | [Export](../use/export.md#the-table-or-the-rows-behind-it) |
 | `drillDownExport` | The drill-down's copy and download without Source data. | [The rows behind a number](../use/drill-down.md#copy-or-download-the-rows) |
+| `unchangedCsv` | On by default: each CSV also without the `'` against formulas, for other programs. `false` leaves it out. | [CSV for Excel or unchanged](../use/export.md#csv-for-excel-or-unchanged) |
 | `shareLink`, `persistView` | Links, and the tab's view. | [Sharing](../concepts/sharing.md) |
 | `templateStore` | Views in the browser. | [Templates and shared views](../concepts/templates.md) |
 | `server` | The report reads its rows from pivotkit-server with a short-lived token. | [Live rows](../reference/live-rows.md) |

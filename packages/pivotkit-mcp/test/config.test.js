@@ -46,7 +46,8 @@ test("a configuration file: paths relative to it, flags add to it, --check-confi
     const check = runner(["--config", join(dir, "pivotkit-mcp.json"), "--source", "more=data/none.csv", "--allow-dir", "data", "--check-config"], other);
     assert.equal(check.status, 1, "a missing file is a problem: exit 1");
     const said = factsOf(check.stdout);
-    assert.match(said, /^pivotkit-mcp: the server starts, but not everything will work\.\n1 problem, 0 warnings\./);
+    assert.match(said, /^pivotkit-mcp: the server starts, but not everything will work\.\n1 problem, 1 warning\./);
+    assert.match(said, /WARNING \(Files by path\): sources\.sales\.file: lies in a folder of files\.allowDirs, which is less strict than the source \(files\.policy gives customer summary, the source hide\)/);
     assert.match(said, /\n {2}sales: a file\n {4}\S+data[\\/]sales\.csv\n {4}policy: summary by default; Region show, Customer hide\n/);
     assert.match(said, /PROBLEM: sources\.more\.file: data\/none\.csv is not there -> the server starts; more answers FILE_NOT_AVAILABLE/);
     assert.match(said, /Files by path: allowed in .*data/);

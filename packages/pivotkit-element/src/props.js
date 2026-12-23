@@ -6,9 +6,13 @@
  * - "string", "number", "theme", "height": the attribute is the property's storage (reflected), as
  *   with a native element: setting the property sets the attribute, null or undefined removes it.
  * - Every boolean attribute reads "false" (any case, trimmed) as off, so a page that writes
- *   `share-link="false"` does not switch it on. Any other value is on, as HTML reads it.
+ *   `share-link="false"` does not switch it on. Any other value is on, as HTML reads it,
+ *   but for "on-or-off".
  * - "flag": present = true, absent or "false" = false. "on-unless-false": true unless the attribute
  *   is "false" (drill-down defaults to on).
+ * - "on-or-off": true without the attribute, empty or "true"; any other value is off, and said once in
+ *   the console unless it is "false" (unchanged-csv: a mistake must not hand out the unguarded file).
+ *   The property is off for anything but true and undefined.
  * - "flag-or-url": present = true, a value other than "" and "true" is a URL ("false" turns it
  *   off).
  * - "flag-or-json": present = true, "false" off, a JSON object that object (Source data's
@@ -27,7 +31,7 @@
  */
 
 /**
- * @typedef {"string" | "number" | "theme" | "height" | "flag" | "on-unless-false" | "flag-or-url" | "flag-or-json" | "session" | "none" | "on-off" | "on-unless-false-or-more" | "url-or-false" | "json"} AttributeKind
+ * @typedef {"string" | "number" | "theme" | "height" | "flag" | "on-unless-false" | "on-or-off" | "flag-or-url" | "flag-or-json" | "session" | "none" | "on-off" | "on-unless-false-or-more" | "url-or-false" | "json"} AttributeKind
  * @typedef {{ attr: string, prop: string, kind: AttributeKind }} AttributeDef
  */
 
@@ -43,6 +47,7 @@ export const ATTRIBUTES = Object.freeze([
     { attr: "drill-down-limit", prop: "drillDownLimit", kind: "number" },
     { attr: "export-data", prop: "exportData", kind: "flag-or-json" },
     { attr: "drill-down-export", prop: "drillDownExport", kind: "flag" },
+    { attr: "unchanged-csv", prop: "unchangedCsv", kind: "on-or-off" },
     { attr: "save-templates", prop: "saveTemplates", kind: "flag" },
     { attr: "template-store", prop: "templateStore", kind: "string" },
     { attr: "can-publish", prop: "canPublish", kind: "flag" },
@@ -101,6 +106,14 @@ const READERS = Object.freeze({
     "on-off": (value) => {
         const v = value?.trim().toLowerCase();
         return v === "on" || v === "off" ? v : undefined;
+    },
+    // a switch for safety: a value that is neither on nor off turns it off
+    "on-or-off": (value) => {
+        const v = value?.trim().toLowerCase() ?? "";
+        if (v !== "" && v !== "true" && v !== "false") {
+            warnOnce(`pivotkit: unchanged-csv=${JSON.stringify(v.slice(0, 40))} is neither true nor false; it is off`);
+        }
+        return v === "" || v === "true";
     },
     session: (value) => (value?.trim().toLowerCase() === "session" ? "session" : undefined),
     none: (value) => (value?.trim().toLowerCase() === "none" ? "none" : undefined),
@@ -177,6 +190,12 @@ export function fromAttribute(def, value) {
  */
 const WRITERS = Object.freeze({
     "on-unless-false": (value) => (value === false ? "false" : null),
+    "on-or-off": (value) => {
+        if (value !== undefined && typeof value !== "boolean") {
+            warnOnce(`pivotkit: unchangedCsv ${JSON.stringify(String(value)).slice(0, 40)} is neither true nor false; it is off`);
+        }
+        return value === undefined || value === true ? null : "false";
+    },
     "on-unless-false-or-more": (value) => (value === false ? "false" : value === "more" ? "more" : null),
     "url-or-false": (value) => (value === false ? "false" : typeof value === "string" && value.trim() ? value.trim() : null),
     none: (value) => (value === false || (typeof value === "string" && value.trim().toLowerCase() === "none") ? "none" : null)

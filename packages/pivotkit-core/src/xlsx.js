@@ -19,6 +19,7 @@
 import { strToU8, zipSync } from "fflate";
 import { BIDI_CONTROLS } from "./csv.js";
 import { DEFAULT_THEME } from "./defaults.js";
+import { exportCounter } from "./export-counter.js";
 import { checkLimit, expect } from "./errors.js";
 import { excelNumberFormat } from "./excel-format.js";
 import { isGrid } from "./grid.js";
@@ -160,7 +161,7 @@ const entryTime = () => new Date(1980, 0, 1);
 /**
  * The grid as an .xlsx workbook, the same bytes for the same grid and options.
  * @param {import("./grid.js").Grid} grid  from toGrid()
- * @param {{ sheetName?: string, theme?: { colorScale?: string[], dataBar?: string }, dataAsOf?: string }} [options]
+ * @param {{ sheetName?: string, theme?: { colorScale?: string[], dataBar?: string }, dataAsOf?: string, limits?: Partial<import("./limits.js").Limits> }} [options]
  *   theme: colours (#rgb or #rrggbb) for conditional formats whose view names none; colorScale two or
  *   three, low to high (pivotkit-react passes the report's resolved --pk-scale-* tokens); dataAsOf:
  *   when the data is from, ISO 8601 in UTC to the second ("2026-11-15T08:00:00Z"), written as the
@@ -198,11 +199,12 @@ export function toXlsx(grid, options) {
         }
         return xfIndex.get(key);
     };
+    const count = exportCounter(options);
     const textCell = (ref, text, bold, top) => {
         const t = text.length > EXCEL_MAX_TEXT ? text.slice(0, EXCEL_MAX_TEXT) : text;
-        return `<c r="${ref}" t="inlineStr" s="${styleOf("General", bold, top)}"><is><t xml:space="preserve">${xmlEscape(t)}</t></is></c>`;
+        return count(`<c r="${ref}" t="inlineStr" s="${styleOf("General", bold, top)}"><is><t xml:space="preserve">${xmlEscape(t)}</t></is></c>`);
     };
-    const numberCell = (ref, v, code, bold, top) => `<c r="${ref}" s="${styleOf(code, bold, top)}"><v>${v}</v></c>`;
+    const numberCell = (ref, v, code, bold, top) => count(`<c r="${ref}" s="${styleOf(code, bold, top)}"><v>${v}</v></c>`);
 
     const widths = new Array(grid.columnCount).fill(6);
     /** valueIndex -> { cells: [[r, c]], min, max } */

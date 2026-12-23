@@ -136,7 +136,7 @@ async function renderEnv(values, ctx, data, { format, fromLayout }) {
             strict: !values.lenient,
             ...(template !== undefined ? { template } : {}),
             // a byte order mark lets Excel read a CSV file as UTF-8; a program reading stdout gets none
-            ...(format === "csv" ? { bom: values.bom === "on" || ((values.bom ?? "auto") === "auto" && Boolean(values.output)) } : {}),
+            ...(format === "csv" ? { bom: values.bom === "on" || ((values.bom ?? "auto") === "auto" && Boolean(values.output)), formulaGuard: values["formula-guard"] !== "off" } : {}),
             ...(width || height ? { size: { ...(width ? { width } : {}), ...(height ? { height } : {}) } } : {})
         }
     };

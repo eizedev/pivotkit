@@ -3,12 +3,16 @@
  * normalize() and validate() (an unknown field, an item spelled in another case). Bounded: at most
  * HINT_LIMITS.candidates names are looked at, names longer than HINT_LIMITS.length are skipped, and
  * the edit distance stops at HINT_LIMITS.distance, so a hint never costs more than a few thousand
- * steps per name, whatever the view or the data hold.
+ * steps per name, whatever the view or the data hold. A check of many names takes its hints from one
+ * suggester(), which looks at NAMES_PER_CHECK names in all.
  */
 
 import { foldText } from "./text-match.js";
 
 export const HINT_LIMITS = Object.freeze({ candidates: 1_000, length: 64, distance: 3 });
+
+/** The names all hints of one check look at together: 20 searches of HINT_LIMITS.candidates names. */
+export const NAMES_PER_CHECK = 20_000;
 
 /**
  * The edit distance of two texts (insert, delete or replace one character, or swap two neighbours:
@@ -83,4 +87,22 @@ export function closest(name, candidates) {
         }
     }
     return best;
+}
+
+/**
+ * closest() for all names of one check: once its searches could look at more than
+ * NAMES_PER_CHECK names together, a name gets no hint (null). A few typos in a view always get
+ * theirs; a view made of thousands of unknown names costs no more than those.
+ * @returns {(name: unknown, candidates: readonly string[]) => string | null}
+ */
+export function suggester() {
+    let left = NAMES_PER_CHECK;
+    return (name, candidates) => {
+        const cost = Math.min(candidates.length, HINT_LIMITS.candidates);
+        if (cost > left) {
+            return null;
+        }
+        left -= cost;
+        return closest(name, candidates);
+    };
 }

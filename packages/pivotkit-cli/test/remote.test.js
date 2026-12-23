@@ -518,7 +518,7 @@ test("PIVOTKIT_URL is only the address: local options keep working, and --source
 test("the option table: a local option with a server, a server's option without one, both usage errors that name it", async () => {
     const server = await fakeServer((req, res) => json(res, { valid: true, findings: [] }));
     try {
-        for (const flag of [["--data", "x.csv"], ["--limit", "rows=5"], ["--template", "t.html"], ["--locale", "de-DE"], ["--lenient"], ["--link", "#pk=x"], ["--width", "500"], ["--bom", "on"], ["--now", "2026-01-01"], ["--save-view", "v.json"], ["--schema-url", "https://reports.example/schema/"]]) {
+        for (const flag of [["--data", "x.csv"], ["--limit", "rows=5"], ["--template", "t.html"], ["--locale", "de-DE"], ["--lenient"], ["--link", "#pk=x"], ["--width", "500"], ["--bom", "on"], ["--formula-guard", "off"], ["--now", "2026-01-01"], ["--save-view", "v.json"], ["--schema-url", "https://reports.example/schema/"]]) {
             const r = await remote(server, ["render", "view.json", "--source", "sales", ...flag]);
             assert.equal(r.code, 2, flag[0]);
             assert.match(r.stderr, new RegExp(`${flag[0]} is not available with --source or --url`));

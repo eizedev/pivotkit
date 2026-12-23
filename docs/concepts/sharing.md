@@ -91,7 +91,9 @@ about missing fields.
 `shareLink` turns links on. It is off by default.
 
 - `true` links to the page's own address without its query string: origin, path and fragment. A query
-  may hold a token or an id the host did not mean to share.
+  may hold a token or an id the host did not mean to share. The fragment can hold one too: in a hash
+  route's own query (`#/reports/a?token=…`), or after a sign-in that answers in the fragment. Such a
+  page passes a string.
 - A string is the base URL, used as it is. A host that wants its query in the link passes the whole
   URL.
 
@@ -253,6 +255,9 @@ fresh.
 - Blocked storage, as in a private window, changes nothing.
 - Reset goes to the start view, and the tab then keeps that.
 - A link wins over the stored view.
+- While a [loaded file's](../reference/import.md) data is shown, the report stores nothing: the view
+  holds values of the file. A reload shows the host's data with the view from before the file. Once
+  the host's data is back, the report stores its view again.
 
 Give each report on a page its own `storageKey`.
 

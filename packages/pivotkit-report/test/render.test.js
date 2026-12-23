@@ -269,6 +269,7 @@ test("options are checked: an unknown format, a chart size out of range, SVG wit
     await assert.rejects(render(BY_REGION, SALES, { format: "html", chart: "on" }), option("chart"));
     await assert.rejects(render(BY_REGION, SALES, { format: "html", chartEmbed: "svg" }), option("chartEmbed"));
     await assert.rejects(render(BY_REGION, SALES, { format: "csv", bom: "no" }), option("bom"));
+    await assert.rejects(render(BY_REGION, SALES, { format: "csv", formulaGuard: "off" }), option("formulaGuard"));
     // texts are texts and the table's cells a whole number of at least 1: not a TypeError deep inside, not an empty table
     for (const [key, wrong] of [["title", 5], ["description", {}], ["source", ["a"]], ["labels", "de"], ["texts", 1], ["tableCells", Number.NaN], ["tableCells", 0], ["tableCells", 10.5], ["tableCells", "100"]]) {
         await assert.rejects(render(BY_REGION, SALES, { format: "html", [key]: wrong, ...FIXED }), option(key), `${key} ${String(wrong)}`);
@@ -305,6 +306,15 @@ test("CSV: a byte order mark by default, none with bom: false", async () => {
     assert.deepEqual([...withBom.body.slice(0, 3)], [0xef, 0xbb, 0xbf]);
     assert.equal(new TextDecoder().decode(without.body.slice(0, 6)), "Region");
     assert.deepEqual(without.body, withBom.body.slice(3));
+});
+
+test("CSV: formulas guarded by default; formulaGuard: false writes every text as it is", async () => {
+    const data = [{ Note: "@anna", N: 2 }, { Note: "=1+1", N: 1 }];
+    const view = { version: 2, rows: ["Note"], values: [{ field: "N", agg: "sum" }] };
+    const text = async (options) => (await render(view, data, { format: "csv", bom: false, ...FIXED, ...options })).text;
+    assert.match(await text({}), /\n'@anna,2\r\n'=1\+1,1\r\n/);
+    assert.equal(await text({ formulaGuard: true }), await text({}));
+    assert.equal(await text({ formulaGuard: false }), (await text({})).replaceAll("'", ""));
 });
 
 test("a limit throws PivotkitError LIMIT_EXCEEDED before the work", async () => {
@@ -396,4 +406,17 @@ test("a chart over REPORT_LIMITS.categories categories draws the first ones and 
     assert.ok(!labels.includes("I50"));
     assert.deepEqual(r.issues.map((i) => i.code), ["chartCut"]);
     assert.equal(r.summary.truncated, true);
+});
+
+test("limits.exportText bounds every format that writes the table, after escaping", async () => {
+    const data = Array.from({ length: 10 }, (_, i) => ({ id: i, t: "&".repeat(1_000) }));
+    const view = { rows: ["id"], values: [{ field: "t", agg: "first" }] };
+    for (const format of ["csv", "json", "xlsx", "html"]) {
+        await assert.rejects(render(view, data, { format, ...FIXED, limits: { exportText: 9_000 } }), (e) => e instanceof PivotkitError && e.code === "LIMIT_EXCEEDED" && e.details.limit === "exportText", format);
+    }
+    // "&amp;" in HTML and in the workbook's XML: five times the 11,000 characters of the CSV
+    const limits = { exportText: 20_000 };
+    assert.equal((await render(view, data, { format: "csv", ...FIXED, limits })).ok, true);
+    await assert.rejects(render(view, data, { format: "html", ...FIXED, limits }), /limits\.exportText/);
+    await assert.rejects(render(view, data, { format: "xlsx", ...FIXED, limits }), /limits\.exportText/);
 });

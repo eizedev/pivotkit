@@ -309,7 +309,9 @@ test("output.maxMb: the oldest reports go until the new one fits; a directory of
         const res = await call(`${shared.api}/views/render`, { body: { source: "sales", view: BY_REGION, format: "csv" } });
         assert.equal(res.status, 409);
         assert.equal(res.data.code, "NO_OUTPUT");
-        assert.match(res.data.detail, /output\.maxFiles/);
+        assert.match(res.data.detail, /output\.maxFiles.* holds the operator's own files, .*; the operator must clean it up$/);
+        // where that is only not known, the refusal says so
+        await assert.rejects(makeRoom({ output: { maxFiles: 1, maxMb: 1, cleanUp: false, unknownFiles: true } }, join(dir, "data"), 10, false), /output\.maxFiles.* may hold the operator's own files, since not all of them could be looked up at the start, .* or restart the server/);
         assert.deepEqual(readdirSync(join(dir, "data")).sort(), ["old.pivotkit-out.csv", "sales.csv"]);
     } finally {
         await shared.close();

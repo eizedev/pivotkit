@@ -19,7 +19,7 @@ import { closedReason } from "../registry.js";
 import { bytesText } from "../text.js";
 import { realpath } from "node:fs/promises";
 import { OUTPUT_DEFAULTS, pathOf, publicOriginOf } from "../config.js";
-import { ownFileDirs } from "../context.js";
+import { ownFilesIn } from "../context.js";
 import { personBound } from "../sources/auth.js";
 import { mcpCapOf, restDataOffered } from "../sources/inline.js";
 import { heading, idsText, plain, problem, secretText, warning } from "./format.js";
@@ -111,7 +111,7 @@ async function retention(options, registry, runtime) {
     // a directory that holds the configuration or a source file refuses maxAgeDays (check/output.js): reports need their own first
     const dir = pathOf(options, options.output.dir);
     const real = await realpath(dir).catch(() => dir);
-    const shared = (await ownFileDirs(options)).includes(real);
+    const { shared } = await ownFilesIn(options, registry, real);
     const limit = `leave out output.maxAgeDays (the default deletes reports after ${OUTPUT_DEFAULTS.maxAgeDays} days) or set a number of days`;
     const fix = shared ? `give the reports a directory of their own and ${limit}` : limit;
     const maxFiles = options.output.maxFiles ?? OUTPUT_DEFAULTS.maxFiles;

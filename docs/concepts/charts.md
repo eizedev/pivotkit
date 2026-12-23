@@ -294,24 +294,22 @@ One console warning names what it left out. The check loads with ECharts. The re
 `chartOptions` by value, so a host may build a new object on every render. The report's own
 formatters, which write numbers in the user's language, stay.
 
-**No markup, addresses or templates.** Some ECharts options are not data:
-
-- ECharts writes a string `formatter` of the tooltip, and the tooltip's `content`, into the page as
-  HTML (`innerHTML`). The page would run what they hold. They would also replace the report's tooltip
-  of plain text nodes, the one a strict Content-Security-Policy allows.
-- A title's `link` and `sublink` open a window.
-
-So the report leaves out these keys wherever they are in `chartOptions`, and the warning names each
-one:
+**No markup, addresses or templates.** Some ECharts options are not data. The report leaves them out
+wherever they are in `chartOptions`, and the warning names each one:
 
 | Left out | Why |
 | --- | --- |
-| a string `formatter` (any depth: tooltip, labels, legend, axes) and a string `content` | written as HTML in the tooltip; the others are templates of the same kind and refer to `rich` |
+| a string `formatter` (any depth: tooltip, labels, legend, axes), a string `content` and a data item's `tooltip` as a string | ECharts writes them into the tooltip as HTML, and the page would run what they hold. They would also replace the report's tooltip of plain text nodes, the one a strict Content-Security-Policy allows. In labels, the legend and the axes they are templates that refer to `rich` |
 | `rich` | text styles that templates refer to |
-| `link`, `sublink`, `target`, `subtarget`, `linkTarget` | open an address |
-| `image` and any text that starts with `image://` (a symbol) | load an address |
+| `link`, `sublink`, `target`, `subtarget`, `linkTarget` | open an address in a window |
+| `image` and any text that starts with `image://` or `emptyImage://` (a symbol) | load an address |
 | `extraCssText`, `className`, `appendTo`, `appendToBody`, `renderMode` | change the tooltip's element and where it lives |
+| a text that is not plain CSS in `tooltip`, `cursor`, `align`, `decoration`, `lineHeight`, `transitionDuration`, or a key with `color`, `font`, `padding`, `border` or `shadow` in its name | ECharts writes it into the CSS of the tooltip or the chart as it is. The tooltip takes what it does not set from the top of the option |
+| a text with `<` in `lang` or as a `title` (`toolbox.feature.dataView`) | on a page that registers ECharts' toolbox, its data view writes it as HTML. `title.text` keeps every character |
+
+Plain CSS is a colour (`#c00`, `rebeccapurple`, `rgba()`, `hsl()`, `oklch()`, `var(--brand)`), a size, a
+word such as `bold` or `pointer`, or a list of fonts. Only a font's name may have quotes. `calc()` passes too, and
+`url()` never does.
 
 What is left of `chartOptions` is styles, sizes, numbers and names. Nothing in it is markup or an
-address, and nothing in it runs. The rule follows ECharts 6.1.0, its `TooltipHTMLContent` and
-`windowOpen`.
+address, and nothing in it runs. The rule follows the options ECharts 6.1.0 reads.

@@ -28,6 +28,30 @@ test("dataToCsv: the fields' own names, every row, raw values, comma and dot wha
     assert.equal(lines[3], `"line\nbreak and bidi",,,,,,,A-1`);
 });
 
+test("spreadsheetLocale: the locale's separator and decimal mark and a blank before a time, as toCsv writes them; everything else stays", async () => {
+    const german = { spreadsheetLocale: "de-DE" };
+    const lines = csvLines(dataToCsv(data, german));
+    assert.equal(lines[0], "Name;Amount;Tiny;Huge;Day;At;Ok;Code");
+    // every digit, days and true/false as in the machine format, a blank before a time; a comma in a text needs no quotes now
+    assert.equal(lines[1], `"'=HYPERLINK(""x"")";1234,5678912;1e-7;1,5e+21;2026-07-03;2026-07-03 08:15:00;true;007`);
+    assert.equal(lines[2], "Plain, with comma;-2;0,30000000000000004;-3;2026-07-04;2026-07-04 00:00:00.250;false;12");
+    assert.equal(lines[3], `"line\nbreak and bidi";;;;;;;A-1`);
+    // a text that looks like a number is a text: its point stays
+    assert.equal(dataToCsv(encode([{ V: "1.5x", N: -1.5 }]), german), "V;N\r\n1.5x;-1,5\r\n");
+    for (const locale of ["en-US", "he-IL", "de-CH"]) {
+        assert.equal(dataToCsv(data, { spreadsheetLocale: locale }), dataToCsv(data).replace(/(\d)T(\d)/g, "$1 $2"), locale);
+    }
+    // the bytes and the parts too; read back, the same columns, types and values
+    assert.equal(new TextDecoder().decode(dataToCsvBytes(data, german)), dataToCsv(data, german));
+    assert.equal(dataToCsvParts(data, german).map((p) => new TextDecoder().decode(p)).join(""), dataToCsv(data, german));
+    for (const spreadsheetLocale of ["de-DE", "en-US"]) {
+        const back = encode(await readFile(new File([dataToCsvBytes(data, { spreadsheetLocale, columns: ROUND })], "data.csv")));
+        assert.deepEqual(columnsOf(back), roundColumns(data), spreadsheetLocale);
+        assert.equal(back.column("At").dateOnly, false);
+    }
+    assert.throws(() => dataToCsv(data, { spreadsheetLocale: "not a locale" }), { code: "INVALID_OPTION" });
+});
+
 test("dataToCsv: a host's display names do not change the header (a view names fields by their own names)", () => {
     const csv = dataToCsv(data, { columns: ["amount", "NAME", "missing"] });
     assert.equal(csvLines(csv)[0], "Amount,Name");

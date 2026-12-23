@@ -12,11 +12,13 @@
 import { AGGREGATOR_ALIASES, AGGREGATOR_NAMES, aggregatorFits, aggregatorOf } from "./aggregators.js";
 import { DERIVED, MIN_BIN_SIZE } from "./derive.js";
 import { FILTERS, FILTER_TYPES_V1, WEEK_START, fieldKinds, fieldTypeHint, itemFor, readItem } from "./filters.js";
-import { closest } from "./hints.js";
+import { PivotkitError } from "./errors.js";
+import { suggester } from "./hints.js";
 import { isFormat } from "./format.js";
 import { ISSUE_CAP, ITEM_LENGTH, resolveLimits } from "./limits.js";
 import { migrate1 } from "./migrate-1.js";
 import { SHOW_AS } from "./show-as.js";
+import { textKey } from "./text-key.js";
 import { foldText } from "./text-match.js";
 import { canonicalTimeZone } from "./time.js";
 import { canonicalLocale, finite, get, isPlainObject, optionsOf, shown } from "./util.js";
@@ -153,6 +155,8 @@ const isColor = (c) => typeof c === "string" && COLOR.test(c);
 
 /**
  * @typedef {{ field?: string, value?: string | number, agg?: string, type?: string, max?: number, zone?: string, suggestion?: string, allowed?: string }} IssueParams
+ * @typedef {(field: string, code: "itemCase" | "sortNoItems") => boolean} ItemHints  a host's answer whether a field's items are
+ *   looked up for an issue of this code; only true is a yes
  * @typedef {{ path: string, message: string, code?: string, severity?: "error" | "warning", params?: IssueParams }} Issue  what was
  *   dropped or changed: where (`path`), an English message for developers, and with normalize() a
  *   `code` of VIEW_ISSUE_CODES, its `severity` and the `params` its text needs
@@ -535,7 +539,7 @@ function filtersSection(raw, view, ctx) {
             return ctx.unknownField(path, get(flt, "field"));
         }
         if (!def) {
-            const renamed = typeof type === "string" && Object.hasOwn(FILTER_TYPES_V1, type) ? { suggestion: FILTER_TYPES_V1[type] } : suggest(type, Object.keys(FILTERS));
+            const renamed = typeof type === "string" && Object.hasOwn(FILTER_TYPES_V1, type) ? { suggestion: FILTER_TYPES_V1[type] } : ctx.suggest(type, Object.keys(FILTERS));
             return ctx.issue(path, type === undefined ? `a filter needs a type: one of ${Object.keys(FILTERS).join(", ")}` : `unknown filter type ${JSON.stringify(type)}; the types: ${Object.keys(FILTERS).join(", ")}`, "unknownFilterType", { value: shown(type), ...renamed });
         }
         ctx.keys(flt, def.keys, path);
@@ -859,14 +863,21 @@ const SECTIONS = [derivedSection, axesSection, valuesSection, filtersSection, so
  */
 const KEY_SYNONYMS = Object.freeze({ columns: "cols", column: "cols", measures: "values", measure: "values", aggregations: "values", filter: "filters", sorting: "sort" });
 
-/** `{ suggestion }` with the name of `candidates` closest to `name`, else nothing ("did you mean"). */
-function suggest(name, candidates) {
-    const suggestion = closest(name, candidates);
-    return suggestion === null ? {} : { suggestion };
+/**
+ * "Did you mean" for one check: `{ suggestion }` with the name of `candidates` closest to `name`, else
+ * nothing. All of a check's hints share one bound (suggester()).
+ * @returns {(name: unknown, candidates: readonly string[]) => { suggestion?: string }}
+ */
+function suggestions() {
+    const nearest = suggester();
+    return (name, candidates) => {
+        const suggestion = nearest(name, candidates);
+        return suggestion === null ? {} : { suggestion };
+    };
 }
 
 /** The hint for an unknown aggregator: its alias, else the closest name. */
-function suggestAggregator(agg) {
+function suggestAggregator(agg, suggest) {
     const alias = typeof agg === "string" && Object.hasOwn(AGGREGATOR_ALIASES, agg.trim().toLowerCase()) ? AGGREGATOR_ALIASES[agg.trim().toLowerCase()] : null;
     return alias ? { suggestion: alias } : suggest(agg, AGGREGATOR_NAMES);
 }
@@ -880,9 +891,14 @@ const HINT_ITEMS = 100_000;
  * @param {import("./limits.js").Limits} limits
  * @param {(issue: Issue) => void} add  issueList().add
  * @param {boolean} strict  validate(): also the warnings that only a strict check gives
+ * @param {ItemHints} itemHints  whether a field's items are looked up for an issue of this code: a host
+ *   that keeps a field's values back says no, so neither the issues, their count nor the time tell of
+ *   its items. Asked once per field and code
+ * @param {ReturnType<typeof suggestions>} suggest
  */
-function context(schema, limits, add, strict) {
+function context(schema, limits, add, strict, itemHints, suggest) {
     const fields = new Map(schemaFields(schema).map((f) => [f.name.toLowerCase(), f]));
+    const fieldNames = [...fields.values()].map((f) => f.name);
     // the text items of a field, as they are and by their folded text, built on first use: only
     // encoded data has items
     const textItems = new Map();
@@ -890,8 +906,8 @@ function context(schema, limits, add, strict) {
     const hasItems = Boolean(data) && !Array.isArray(data) && typeof data.column === "function";
     const itemsOf = (name) => {
         if (!textItems.has(name)) {
-            const column = hasItems ? data.column(name) : undefined;
-            textItems.set(name, column && column.type === "string" && column.dict.length <= HINT_ITEMS ? { exact: new Set(column.dict), byFold: new Map(column.dict.map((v) => [foldText(v), v])) } : null);
+            const column = hasItems && itemHints(name, "itemCase") === true ? data.column(name) : undefined;
+            textItems.set(name, column && column.type === "string" && column.dict.length <= HINT_ITEMS ? { exact: new Set(column.dict.map(textKey)), byFold: new Map(column.dict.map((v) => [textKey(foldText(v)), v])) } : null);
         }
         return textItems.get(name);
     };
@@ -910,7 +926,7 @@ function context(schema, limits, add, strict) {
         unknownField: (path, name) =>
             name === undefined
                 ? ctx.issue(path, "names no field", "unknownField", { field: "" })
-                : ctx.issue(path, `unknown field ${JSON.stringify(name)}`, "unknownField", { field: shown(name), ...suggest(name, [...fields.values()].map((f) => f.name)) }),
+                : ctx.issue(path, `unknown field ${JSON.stringify(name)}`, "unknownField", { field: shown(name), ...suggest(name, fieldNames) }),
         /** Warns about each key of `obj` (a part of the view) that is not of `allowed`. */
         keys: (obj, allowed, path) => {
             if (!isPlainObject(obj)) {
@@ -928,7 +944,7 @@ function context(schema, limits, add, strict) {
          * of the data and always has an order: the calendar's, or its numbers'.
          */
         ownOrderHint: (field, path) => {
-            const column = strict && hasItems ? data.column(field) : null;
+            const column = strict && hasItems && itemHints(field, "sortNoItems") === true ? data.column(field) : null;
             if (column && !column.order) {
                 ctx.warn(path, `"${field}" has no order of its own in the data and the sort lists no items: it sorts by label`, "sortNoItems", { field });
             }
@@ -942,7 +958,7 @@ function context(schema, limits, add, strict) {
                 return;
             }
             const items = itemsOf(field.name);
-            const match = items && !items.exact.has(item) ? items.byFold.get(foldText(item)) : undefined;
+            const match = items && !items.exact.has(textKey(item)) ? items.byFold.get(textKey(foldText(item))) : undefined;
             if (match !== undefined) {
                 // the item meant is the suggestion, which front ends show as their "did you mean"
                 ctx.warn(path, `item ${JSON.stringify(item)} is no item of "${field.name}": the data spells it otherwise`, "itemCase", { field: field.name, value: shown(item), suggestion: match });
@@ -968,7 +984,7 @@ function context(schema, limits, add, strict) {
             const fieldName = get(ref, "field");
             const f = fieldName === null || fieldName === undefined ? null : ctx.resolve(fieldName);
             if (!aggregatorOf(agg)) {
-                ctx.issue(path, `unknown aggregator ${JSON.stringify(agg)}`, "unknownAggregator", { value: shown(agg), ...suggestAggregator(agg) });
+                ctx.issue(path, `unknown aggregator ${JSON.stringify(agg)}`, "unknownAggregator", { value: shown(agg), ...suggestAggregator(agg, suggest) });
                 return null;
             }
             if (f === undefined) {
@@ -996,12 +1012,20 @@ function context(schema, limits, add, strict) {
  *
  * @param {unknown} input  a view object or its JSON text
  * @param {unknown} schema  encoded data, { fields: [{ name, type }] } or the fields array
- * @param {{ limits?: Partial<import("./limits.js").Limits> }} [options]
+ * @param {{ limits?: Partial<import("./limits.js").Limits>, itemHints?: ItemHints }} [options]
  * @returns {{ view: View, issues: Issue[] }}
  */
 export function normalize(input, schema, options) {
     options = optionsOf(options, "normalize");
     return check(input, schema, options, false);
+}
+
+/** The itemHints of the options: a function, by default yes for every field. */
+function itemHintsOf({ itemHints = () => true }) {
+    if (typeof itemHints !== "function") {
+        throw new PivotkitError("INVALID_OPTION", "options.itemHints must be a function of a field's name and an issue's code");
+    }
+    return itemHints;
 }
 
 /** normalize() and validate(): `strict` adds the warnings only a strict check gives. */
@@ -1031,12 +1055,13 @@ function check(input, schema, options, strict) {
         return { view, issues: issues.done() };
     }
     const raw = migrated.view;
+    const suggest = suggestions();
     for (const key of Object.keys(raw)) {
         if (!Object.hasOwn(view, key) && !OPTIONAL_KEYS.includes(key)) {
             issues.add(issueOf(key.slice(0, 100), "unknown key", "unknownKey", { value: shown(key), ...(Object.hasOwn(KEY_SYNONYMS, key.toLowerCase()) ? { suggestion: KEY_SYNONYMS[key.toLowerCase()] } : suggest(key, VIEW_KEYS.view)) }));
         }
     }
-    const ctx = context(schema, limits, issues.add, strict);
+    const ctx = context(schema, limits, issues.add, strict, itemHintsOf(options), suggest);
     for (const section of SECTIONS) {
         section(raw, view, ctx);
     }
@@ -1073,7 +1098,7 @@ function issueList() {
  * be what was meant is a warning (with the warnings only a strict check gives). Valid without errors.
  * @param {unknown} input
  * @param {unknown} schema
- * @param {{ limits?: Partial<import("./limits.js").Limits> }} [options]
+ * @param {{ limits?: Partial<import("./limits.js").Limits>, itemHints?: ItemHints }} [options]
  * @returns {{ valid: boolean, errors: Issue[], warnings: Issue[] }}
  */
 export function validate(input, schema, options) {

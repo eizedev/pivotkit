@@ -2,6 +2,8 @@
  * The visible lines of a pivot axis, shared by the grid and the chart. Not part of the public API.
  */
 
+import { textKey } from "./text-key.js";
+
 function pathKey(path) {
     return JSON.stringify(path);
 }
@@ -18,7 +20,7 @@ function pathKey(path) {
  * @returns {Array<{ node: import("./tree.js").PivotNode, kind: "leaf" | "collapsed" | "subtotal" | "grand" }>}
  */
 export function axisLines(root, depth, collapsedPaths, subtotals, grandTotal) {
-    const collapsed = new Set(collapsedPaths.map(pathKey));
+    const collapsed = new Set(collapsedPaths.map((path) => textKey(pathKey(path))));
     const lines = [];
     if (depth === 0) {
         lines.push({ node: root, kind: "leaf" });
@@ -29,7 +31,7 @@ export function axisLines(root, depth, collapsedPaths, subtotals, grandTotal) {
             lines.push({ node, kind: "leaf" });
             return;
         }
-        if (collapsed.has(pathKey(node.path))) {
+        if (collapsed.has(textKey(pathKey(node.path)))) {
             lines.push({ node, kind: "collapsed" });
             return;
         }

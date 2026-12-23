@@ -266,7 +266,7 @@ export async function createViewerHandler(context, rest, runtime = {}) {
         // texts: what the report says when this token ends; a page without a token needs none
         const lang = languageOf(request);
         const report = given ? { source: input.source, params: input.names, texts: TEXTS[lang].report } : {};
-        return viewerPage(brand, lang, { heading, report: true, title: given, headers: { "set-cookie": cookie }, data: { step: "report", to: entry.to, ...report, ...shown.data } });
+        return viewerPage(brand, lang, { heading, report: true, unchangedCsv: browserSettingsOf(options).unchangedCsv, title: given, headers: { "set-cookie": cookie }, data: { step: "report", to: entry.to, ...report, ...shown.data } });
     }
 
     /** The answer of a request after its precheck. */

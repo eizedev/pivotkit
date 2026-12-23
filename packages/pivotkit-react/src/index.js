@@ -98,6 +98,8 @@
  *   row of the data shown as it is (`<fileName>-data.csv`, `<fileName>-data.json`); "copy-table", "copy-json": Export → Copy table,
  *   Copy data as JSON; "copy-chart": Export → Copy chart image, the PNG before it goes on the clipboard; "drill-*": the drill-down panel's Export menu (Copy, Copy as JSON, Download
  *   CSV, Download Excel)
+ * @property {boolean} [formulaGuard]  a CSV file ("csv", "data-csv", "drill-csv"): false for "CSV,
+ *   unchanged", whose texts a spreadsheet may run as formulas
  * @property {string} fileName  with the extension ("pivot.xlsx"), made safe; for a copy the name it
  *   would have as a file ("pivot.tsv", "Central – Jul 2026.json")
  * @property {Blob} blob
@@ -158,7 +160,7 @@
  * @property {string} [fileName]  name of exported files (default "pivot"); made safe. Each export adds
  *   its format's extension unless the name ends with it ("sales.csv" as CSV is "sales.csv")
  * @property {(file: ExportFile) => unknown} [onExport]  every exported file before its download, and
- *   every copy before it goes on the clipboard; returning false skips the download or the copy (the
+ *   every copy of the report's data before it goes on the clipboard; returning false skips the download or the copy (the
  *   host keeps the file or the text, for example to upload it)
  * @property {boolean | { columns?: string[] }} [exportData]  the Export menu's "Source data": every row
  *   of the data shown, as a CSV or JSON file, for the user's own analysis or the command line.
@@ -168,6 +170,10 @@
  *   copy and no download, unless `drillDownExport` is set
  * @property {boolean} [drillDownExport]  the drill-down panel's copy and download while `exportData`
  *   is off, with every column (default false). With `exportData` on, the panel has them anyway
+ * @property {boolean} [unchangedCsv]  the menus' "CSV, unchanged" next to "CSV for Excel": the same
+ *   file with every text as it is, without the formula guard (default true). `false` takes it out of
+ *   the Export menu, Source data and the drill-down panel, and nothing in the report writes it: for
+ *   users who open every file in Excel, or data from strangers
  * @property {"on" | "off" | string | string[]} [tips]  the tips above the result: "on" (default), "off"
  *   (none, and no switch in Options), or the ids of the tips allowed (an array, or a comma-separated text)
  * @property {string} [storageKey]  remembers dismissed tips in localStorage under this key (one per

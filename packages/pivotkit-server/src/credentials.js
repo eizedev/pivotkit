@@ -35,6 +35,7 @@ import { parseArgs } from "node:util";
 import { closest } from "pivotkit-core";
 import { isInside } from "pivotkit-node/files";
 import { REST_BASE } from "pivotkit-node/rest";
+import { parseJson } from "./json-text.js";
 import { ConfigError, loadConfig, pathOf, publicOriginOf, validateOptions } from "./config.js";
 import { STATE_ENV, configFrom, planState, psQuoted, shellQuoted, stateDirOf } from "./state.js";
 import { KEY_USES, keyProblem, tokenProblem } from "./secret-rules.js";
@@ -276,7 +277,7 @@ export async function changedConfig(path, config, options, change) {
     const bytes = await readFile(path);
     const before = bytes.toString("utf8");
     const bom = before.startsWith("\uFEFF") ? "\uFEFF" : "";
-    const changed = change(JSON.parse(before.slice(bom.length)));
+    const changed = change(parseJson(before, (problem) => usage("CONFIG", `${config}: ${problem}`)));
     if ("done" in changed) {
         return { done: true, path };
     }

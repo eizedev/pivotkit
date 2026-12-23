@@ -5,8 +5,8 @@
  * source it may not use is "not found", the same answer as for a source that does not exist.
  */
 
-import { readdir, realpath, stat } from "node:fs/promises";
-import { extname } from "node:path";
+import { readdir } from "node:fs/promises";
+import { extname, join } from "node:path";
 import { allowedDirs } from "pivotkit-node/files";
 import { closest } from "pivotkit-core";
 import { cleanText } from "pivotkit-core/import";
@@ -17,6 +17,7 @@ import { exchangeIssuerOfSource, isPerson, personBound, personFits } from "./sou
 import { FILE_PREFIX, INLINE_ID, KINDS, kindOf } from "./sources/index.js";
 import { resolveFilePath } from "./sources/file.js";
 import { resolveInline } from "./sources/inline.js";
+import { createSourceFiles, fileNow } from "./sources/source-files.js";
 import { normalizeParams, paramsList } from "./sources/params.js";
 import { checkLinkParams, linkEntriesOf, linkParamsOf, notCarriedOf, withLinkQuery } from "./link-params.js";
 import { readTemplateFile, templateUnavailable } from "./print-template.js";
@@ -142,10 +143,17 @@ export function isClosedForDelivery(options, ref) {
 /**
  * The data files of the allowed directories for list_sources (not their subdirectories), each by its
  * name, never by the server's path: "file:<name>" reads the first allowed directory that has it
- * (sources/file.js), so a name an earlier directory has is listed once.
+ * (sources/file.js), so a name an earlier directory has is listed once. A configured source's file is
+ * left out: it is that source, which the list names by its id to a caller who may use it. No file is
+ * listed while it is not known which are sources'.
  * @param {string[]} allow
+ * @param {ReturnType<typeof createSourceFiles>} sourceFiles
  */
-async function listedFiles(allow) {
+async function listedFiles(allow, sourceFiles) {
+    const ownerOf = await sourceFiles.now().catch(() => null);
+    if (!ownerOf) {
+        return [];
+    }
     const listed = new Set();
     const out = [];
     for (const dir of allow) {
@@ -158,11 +166,29 @@ async function listedFiles(allow) {
         for (const e of data) {
             if (!listed.has(e.name)) {
                 listed.add(e.name);
+                const file = await fileNow(join(dir, e.name)).catch(() => null);
+                if (!file || ownerOf(file)) {
+                    continue;
+                }
                 out.push({ id: `${FILE_PREFIX}${e.name}`, title: e.name.slice(0, 120), kind: /** @type {const} */ ("file"), link: false, schedulable: false });
             }
         }
     }
     return out;
+}
+
+/** The policy's levels as plain data for a worker (data.js drops the hidden columns). */
+function levelsOf(policy) {
+    return { default: policy.default, fields: Object.fromEntries(policy.fields), counts: policy.counts, rows: policy.rows };
+}
+
+/**
+ * The rest of what decides a field's level and list, for a worker's findings (policy.js
+ * workerPolicy). Apart from the levels: those are part of the keys kept data is found by, and
+ * this changes nothing in the data.
+ */
+function listingOf(policy) {
+    return { items: policy.items, valuesMax: policy.valuesMax, auto: policy.auto };
 }
 
 /**
@@ -190,16 +216,8 @@ export async function createRegistry(options, { log = null } = {}) {
     };
     /** The profile a caller's policy takes, if any. */
     const profileOf = (caller) => (caller.profile && Object.hasOwn(options.policy?.profiles ?? {}, caller.profile) ? options.policy?.profiles?.[caller.profile] : undefined);
-    // the operator's sources by their files' real paths: a file: path to one of them is that source
-    const sourceFiles = new Map();
-    for (const [id, source] of sources) {
-        if (source.file) {
-            const real = await realpath(pathOf(options, source.file)).catch(() => null);
-            if (real) {
-                sourceFiles.set(real, id);
-            }
-        }
-    }
+    // a file: path to a source's file is that source, asked on every request
+    const sourceFiles = createSourceFiles(options, sources, log);
 
     /** SOURCE_NOT_FOUND for an id, with the nearest id the caller may use. */
     function notFound(id, caller, how = {}) {
@@ -221,16 +239,17 @@ export async function createRegistry(options, { log = null } = {}) {
     const closedSources = new Map([...sources.keys()].map((id) => [id, isClosedForDelivery(options, id)]));
 
     /**
+     * Whether a source's data may differ by caller or call: bound to a person, a perPerson code source
+     * or one that is given the caller (no cacheShared), or a source with params.
+     */
+    const varies = (id, source) => bound.has(id) || source.perPerson === true || Boolean(source.load && source.cacheShared !== true) || Object.keys(source.params ?? {}).length > 0;
+
+    /**
      * Whether every caller who may use a source reads the same rows: an operator's file, or a code
      * source shared by all callers (cacheShared) without params. Never a source bound to a person, a
      * perPerson code source or an HTTP source (its data is kept per caller).
      */
-    const sameForAll = (id, source) => {
-        const perCaller = bound.has(id) || source.perPerson === true;
-        const perCall = Object.keys(source.params ?? {}).length > 0;
-        const shared = Boolean(source.file) || Boolean(source.load && source.cacheShared === true);
-        return shared && !perCaller && !perCall;
-    };
+    const sameForAll = (id, source) => !source.http && !varies(id, source);
     /** @type {Map<string, { rows: number, dataAsOf: string }>} the last read of such a source: what list_sources says about its data */
     const lastRead = new Map();
     /**
@@ -262,6 +281,7 @@ export async function createRegistry(options, { log = null } = {}) {
         holds,
         notFound,
         levelsOf,
+        listingOf,
         fileClosed: closedUnder(options, files.policy),
         /**
          * The print template of a source's html reports: its own (sources.<id>.template), else the
@@ -320,7 +340,8 @@ export async function createRegistry(options, { log = null } = {}) {
                 descriptions: descriptionsOf(source),
                 sourceClosed: closedSources.get(ref) ?? true,
                 personBound: bound.has(ref),
-                spec: { id: ref, kind: "source", ...(await KINDS[kind].specOf(reg, ref, source)), name: source.title ?? ref, levels: levelsOf(policy), limits, timeZone: options.timeZone, schedulable: !bound.has(ref) }
+                varies: varies(ref, source),
+                spec: { id: ref, kind: "source", ...(await KINDS[kind].specOf(reg, ref, source)), name: source.title ?? ref, levels: levelsOf(policy), listing: listingOf(policy), limits, timeZone: options.timeZone, schedulable: !bound.has(ref) }
             };
         },
 
@@ -337,7 +358,7 @@ export async function createRegistry(options, { log = null } = {}) {
                 .map(([id, s]) => ({ id, title: s.title ?? id, ...(s.description ? { description: s.description } : {}), kind: /** @type {const} */ ("source"), link: Boolean(s.link), ...(linkParamsOf(s) ? { linkParams: linkParamsOf(s) } : {}), schedulable: !bound.has(id), ...(s.params && paramsList(s.params).length ? { params: paramsList(s.params) } : {}) }))
                 .map((entry) => ({ ...entry, ...lastReadFor(entry.id, sources.get(entry.id), profile) }));
             if (files.list && allow.length && holds(caller, files.scopes) && how.files !== false) {
-                out.push(...(await listedFiles(allow)));
+                out.push(...(await listedFiles(allow, sourceFiles)));
             }
             return out;
         },
@@ -388,23 +409,18 @@ export async function createRegistry(options, { log = null } = {}) {
         // the quick-start page has no caller: a source only a signed-in person can use is not there
         titles: () => [...sources.entries()].filter(([id]) => !bound.has(id)).map(([id, s]) => ({ id, title: s.title ?? id, scopes: s.scopes ?? [] })),
 
-        /** For --check-config: each source's file, whether it exists, its fields by level, and whether it is closed for links (isClosedForDelivery). */
+        /** For --check-config: each source's file, where it really is (`real`), whether it exists or why that is not known (`cause`), its fields by level, and whether it is closed for links (isClosedForDelivery). */
         async check() {
             const out = [];
+            const found = new Map((await sourceFiles.all()).map((f) => [f.id, f]));
             for (const [id, s] of sources) {
                 const policy = resolvePolicy(options.policy, s.policy);
-                const file = s.file ? pathOf(options, s.file) : null;
-                const exists = file ? await stat(file).then((i) => i.isFile()).catch(() => false) : true;
-                out.push({ id, file, exists, policy: { default: policy.default, fields: Object.fromEntries(policy.fields), items: policy.items, inline: policy.inline }, resolved: policy, scopes: s.scopes ?? [], link: s.link ?? null, closed: closedSources.get(id) ?? true });
+                const { file: now, cause } = found.get(id) ?? {};
+                out.push({ id, file: s.file ? pathOf(options, s.file) : null, real: now?.real ?? null, exists: s.file ? Boolean(now?.isFile) : true, ...(cause ? { cause } : {}), policy: { default: policy.default, fields: Object.fromEntries(policy.fields), items: policy.items, inline: policy.inline }, resolved: policy, scopes: s.scopes ?? [], link: s.link ?? null, closed: closedSources.get(id) ?? true });
             }
             return out;
         }
     };
-
-    /** The policy's levels as plain data for a worker (data.js drops the hidden columns). */
-    function levelsOf(policy) {
-        return { default: policy.default, fields: Object.fromEntries(policy.fields), counts: policy.counts, rows: policy.rows };
-    }
 
     /**
      * An operator's template file, read the safe way (print-template.js, as at start and in

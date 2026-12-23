@@ -650,6 +650,7 @@
           },
           "levels": "strings",
           "viewer": "boolean",
+          "unchangedCsv": "boolean",
           "groupTitles": {
             "list": {
               "object": {

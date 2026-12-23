@@ -8,7 +8,7 @@
  * with the menus (menus.js).
  */
 
-import { CATALOG, COLOR_SCALES, aggregatorsFor, fieldLabel, formatter, isFormat, valueAddsUp } from "pivotkit-core";
+import { CATALOG, COLOR_SCALES, aggregatorsFor, fieldLabel, formatter, isFormat, textKey, valueAddsUp } from "pivotkit-core";
 import { fill, plural } from "./labels.js";
 import { dateRangeText, dateDisplayLocale } from "./date-context.js";
 import { calendarDays, groupHint, groupStats } from "./group-context.js";
@@ -797,7 +797,7 @@ function chartNotes(drawn, pie, legend, chart, labels) {
  * @returns {NonNullable<Choice["color"]>}
  */
 function entryColor(name, i, { mine, drawnColors, drawn, labels, pick }) {
-    const drawnNow = drawnColors.get(name) ?? "";
+    const drawnNow = drawnColors.get(textKey(name)) ?? "";
     const value = mine?.color ?? drawnNow;
     return { id: `series-${i}-color`, value, shown: drawn === "treemap" && drawnNow ? drawnNow : value, label: fill(labels.colorOf, { name }), pick };
 }
@@ -869,7 +869,7 @@ function entriesTopic(chart, entries, { act, drawnColors, drawn, labels }) {
  *   `drawn`: the picker entry drawn (chart-types.js); `entries`: the legend's (series, a pie's slices);
  *   `lines`: which reference lines the chart can draw (pivotkit-core's referenceLineChecks, or its
  *   view's rules with the note "table" while the chart is not drawn yet), and the target as the locale writes it;
- *   `drawnColors`: the colour the chart draws each name with, as #rrggbb (the colour fields start from it);
+ *   `drawnColors`: the colour the chart draws each name (its textKey) with, as #rrggbb (the colour fields start from it);
  *   `folding`: rowFolding() of view-ops.js. With it, Layout ends with the groups of Rows folded or
  *   not, in the words of the fields ("Show each Country", "Show Region only"; rowFoldTexts)
  * @returns {Topic[]}

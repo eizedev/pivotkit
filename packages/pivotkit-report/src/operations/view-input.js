@@ -3,7 +3,7 @@
  * checked against the limits for a view from outside, and the fields it uses.
  */
 
-import { OUTSIDE_LIMITS, fromViewFile, normalize, outsideLimits, viewFileFields } from "pivotkit-core";
+import { OUTSIDE_LIMITS, PivotkitError, fromViewFile, normalize, outsideLimits, viewFileFields } from "pivotkit-core";
 import { OperationError } from "./errors.js";
 import { findingText } from "./findings.js";
 
@@ -40,10 +40,34 @@ export const fileNotes = (read) => read.issues.map((i) => ({ severity: /** @type
 export const viewLimits = (env) => outsideLimits(env.limits);
 
 /**
+ * env.exposesItems, undefined where the front end gives none. Anything else that is no function
+ * would open every field without a word, so it is refused.
+ * @param {import("../operations.js").OperationEnv} env
+ */
+export function exposesItemsOf({ exposesItems }) {
+    if (exposesItems !== undefined && typeof exposesItems !== "function") {
+        throw new PivotkitError("INVALID_OPTION", "env.exposesItems must be a function of a field's name and a finding's code");
+    }
+    return exposesItems;
+}
+
+/**
+ * The options a view is checked with: the limits, and only the item hints the front end allows.
+ * @returns {{ limits: Partial<import("pivotkit-core").Limits>, itemHints?: import("pivotkit-core").ItemHints }}
+ */
+export const checkOptions = (env) => ({ limits: viewLimits(env), itemHints: exposesItemsOf(env) });
+
+/**
+ * The options for a normalized view whose issues nobody reads: no item is looked up.
+ * @returns {{ limits: Partial<import("pivotkit-core").Limits>, itemHints: import("pivotkit-core").ItemHints }}
+ */
+export const viewOnly = (env) => ({ limits: viewLimits(env), itemHints: () => false });
+
+/**
  * The data's fields a view uses, as the data spells them: the view normalized against the data first,
  * so " Email" and "email" are "Email", and a name the data does not have is no use of anything.
  */
-export const usesOf = (view, data, env) => viewFileFields(normalize(view, data, { limits: viewLimits(env) }).view);
+export const usesOf = (view, data, env) => viewFileFields(normalize(view, data, viewOnly(env)).view);
 
 /** Whether a source's data is encoded (rows) rather than a field list. */
 export const isEncoded = (data) => Boolean(data && typeof data === "object" && !Array.isArray(data) && typeof (/** @type {any} */ (data).column) === "function");

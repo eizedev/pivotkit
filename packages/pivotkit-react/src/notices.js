@@ -11,7 +11,7 @@ import { fieldLabel } from "pivotkit-core";
 import { fill } from "./labels.js";
 import { valueLabel } from "./names.js";
 import { ALL_TIPS } from "./tip-state.js";
-import { filtersOf, isFiltered } from "./view-ops.js";
+import { filtersOf, isFiltered, itemKey } from "./view-ops.js";
 
 /** Tips shown at a time: one, the most important; the next waits until it is followed or dismissed. */
 export const TIP_LIMIT = 1;
@@ -101,8 +101,8 @@ export const NOTICES = Object.freeze([
  * @param {any[][]} collapsed  the axis' collapsed paths
  */
 function expandedGroup(nodes, depth, collapsed) {
-    const shut = new Set(collapsed.map((path) => JSON.stringify(path)));
-    const open = (path) => path.every((_, i) => !shut.has(JSON.stringify(path.slice(0, i + 1))));
+    const shut = new Set(collapsed.map(itemKey));
+    const open = (path) => path.every((_, i) => !shut.has(itemKey(path.slice(0, i + 1))));
     return nodes.some((node) => node.depth > 0 && node.depth < depth && node.children.length > 1 && open(node.path));
 }
 

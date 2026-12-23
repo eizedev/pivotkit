@@ -10,7 +10,7 @@ import { belowLimits, itemsOf } from "./limits-context.js";
 import { fill } from "./labels.js";
 import { parseNumber } from "./numbers.js";
 import { dayMs, isoDay, isoYear, itemRuleText, valueConditionText, wholeYears, yearOf, yearText } from "./names.js";
-import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, numericResult, opOf, pickFilter, same, sameRef, selectedItems, setSort, sortOf, sourceOf } from "./view-ops.js";
+import { axisOf, clone, emptyPick, filterZoneFields, filtersOf, groupingOf, itemKey, numericResult, opOf, pickFilter, same, sameRef, selectedItems, setSort, sortOf, sourceOf } from "./view-ops.js";
 
 /** The operators of the menus' rules: on an item's name, on an item or its total. */
 export const RULE_OPS = Object.freeze({
@@ -184,8 +184,8 @@ function replaceFilter(view, field, previous, entry, before = null) {
  * @param {Array<unknown>} all  every value of the field
  */
 export function setItemFilter(view, field, selected, all) {
-    const keep = new Set(selected.map((v) => JSON.stringify(v)));
-    const excluded = all.filter((v) => !keep.has(JSON.stringify(v)));
+    const keep = new Set(selected.map(itemKey));
+    const excluded = all.filter((v) => !keep.has(itemKey(v)));
     return replaceFilters(view, field, ["in"], excluded.length ? [pickFilter(field, excluded)] : []);
 }
 
@@ -569,7 +569,7 @@ export const resetFilter = (view, field) => replaceFilters(view, field, ["in", "
  * @param {{ field: string | null, agg: string }} by
  * @param {any[]} filters
  * @param {Partial<import("pivotkit-core").Limits>} [limits]  the host's, as the report computes with
- * @returns {{ totals: Map<string, number | null>, rows: number }}  totals by the item's key (JSON), and the rows left; none over a limit
+ * @returns {{ totals: Map<string, { item: any, total: number | null }>, rows: number }}  each item with its total by the item's key (itemKey), and the rows left; none over a limit
  */
 export function itemTotals(encoded, view, field, by, filters, limits) {
     const totals = new Map();
@@ -584,9 +584,19 @@ export function itemTotals(encoded, view, field, by, filters, limits) {
     }
     for (const node of result.rowRoot.children) {
         const v = result.value(node, result.colRoot, 0);
-        totals.set(JSON.stringify(node.key), typeof v === "number" && Number.isFinite(v) ? v : null);
+        totals.set(itemKey(node.key), { item: node.key, total: typeof v === "number" && Number.isFinite(v) ? v : null });
     }
     return { totals, rows: result.rows.length };
+}
+
+/**
+ * The items with the lowest and the highest total.
+ * @param {ReturnType<typeof itemTotals>["totals"]} totals
+ * @returns {[{ item: any, total: number }, { item: any, total: number }] | null}  null when no item has a total
+ */
+export function totalRange(totals) {
+    const given = /** @type {Array<{ item: any, total: number }>} */ ([...totals.values()].filter((e) => e.total !== null));
+    return given.length ? [given.reduce((a, e) => (e.total < a.total ? e : a)), given.reduce((a, e) => (e.total > a.total ? e : a))] : null;
 }
 
 /**

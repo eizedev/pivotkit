@@ -18,7 +18,7 @@ test("the package exports its documented entry points and nothing else", () => {
     ]);
     assert.deepEqual(Object.keys(rest).sort(), ["PROBLEM_CODES", "REST_BASE", "REST_BODY_BYTES", "REST_ERRORS", "REST_LIMITS", "REST_ROUTES", "createRestHandler", "openApiDocument"]);
     assert.deepEqual(Object.keys(policy).sort(), [
-        "AUTO_VALUES", "POLICY_DEFAULTS", "POLICY_LEVELS", "autoLevel", "deniedWord", "exposeFindings", "exposeSource", "levelInfo", "levelOf", "listsAll", "resolvePolicy", "stricter", "touchesClosed", "withStats"
+        "AUTO_VALUES", "POLICY_DEFAULTS", "POLICY_LEVELS", "autoLevel", "deniedWord", "exposeFindings", "exposeSource", "exposesItems", "levelInfo", "levelOf", "listsAll", "resolvePolicy", "stricter", "touchesClosed", "withStats", "withoutResultSize"
     ]);
     // the internal entry holds no name of the public ones: one place per name
     assert.deepEqual(Object.keys(internal).filter((name) => name in server || name in rest || name in policy), []);

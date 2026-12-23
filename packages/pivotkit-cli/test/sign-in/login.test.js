@@ -7,7 +7,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { run, tempDir } from "../helpers.js";
 import { accountOf } from "../../src/credential-store.js";
-import { scopeOf } from "../../src/sign-in.js";
+import { permissionsText, scopeOf } from "../../src/sign-in.js";
 import { ACCESS, CLIENT, REFRESH, USER_CODE, assertClean, envOf, fakeIssuer, inProcess, tokenFile, withWaits } from "./fake-issuer.js";
 
 test("login runs the device code flow, keeps the refresh token in a file only its owner reads, and says what to open", async () => {
@@ -17,7 +17,7 @@ test("login runs the device code flow, keeps the refresh token in a file only it
         const r = await run(["login", "--url", fake.url, "--client-id", CLIENT, "--store", "file"], { env: envOf(dir) });
         assert.equal(r.code, 0, r.stderr);
         assert.equal(r.stdout, "");
-        assert.match(r.stderr, /^Sign in at 127\.0\.0\.1:\d+, the sign-in provider of 127\.0\.0\.1:\d+\.\nOpen /, "the issuer's host comes before the code");
+        assert.match(r.stderr, /^Sign in at 127\.0\.0\.1:\d+, the sign-in provider of 127\.0\.0\.1:\d+\.\nPermissions asked for at 127\.0\.0\.1:\d+: "pivotkit\.read" \(named by the server\), "offline_access" \(to keep you signed in\)\.\nOpen /, "the issuer's host and the permissions come before the code");
         assert.match(r.stderr, new RegExp(`Open ${fake.origin}/activate and enter the code ${USER_CODE}`));
         assert.match(r.stderr, process.platform === "win32" ? /The refresh token is in .*, a file in your user profile\./ : /Signed in to .*\/api\/v1\. The refresh token is in .*, a file only you can read \(mode 0600\)\./);
         assertClean(r);
@@ -129,6 +129,94 @@ test("the scope: --scope as given, else the server's scopes and offline_access w
     assert.throws(() => scopeOf('a"b', [], null), /--scope takes scopes/);
 });
 
+/** A host name of more than 200 characters that starts like a known one; its end says whose it is. */
+const longHost = (end) => `login.example.com.${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.${end}`;
+
+test("login prints long hosts whole where a person reads them: the sign-in line, the permissions and the warning about the code page", async () => {
+    const issuer = `https://${longHost("issuer.example")}/issuer`;
+    const page = longHost("page.example");
+    const answers = {
+        "https://reports.example/.well-known/oauth-protected-resource/api/v1": { resource: "https://reports.example/api/v1", authorization_servers: [issuer] },
+        [`${new URL(issuer).origin}/.well-known/oauth-authorization-server/issuer`]: { issuer, token_endpoint: `${issuer}/token`, device_authorization_endpoint: `${issuer}/device` },
+        [`${issuer}/device`]: { device_code: "d", user_code: USER_CODE, verification_uri: `https://${page}/activate`, expires_in: 600, interval: 1 },
+        [`${issuer}/token`]: { access_token: ACCESS[0], token_type: "Bearer", refresh_token: REFRESH[0] }
+    };
+    const fetched = globalThis.fetch;
+    // names no DNS knows: the answers come from here
+    globalThis.fetch = async (url) => Response.json(answers[String(url)] ?? {}, { status: answers[String(url)] ? 200 : 404 });
+    try {
+        await withWaits(async () => {
+            const r = await inProcess(["login", "--url", "https://reports.example/api/v1", "--client-id", CLIENT, "--store", "file"], tempDir());
+            assert.equal(r.code, 0, r.stderr);
+            const lines = r.stderr.split("\n");
+            const host = new URL(issuer).host;
+            assert.ok(host.length > 200 && page.length > 200);
+            assert.ok(lines.includes(`Sign in at ${host}, the sign-in provider of reports.example.`), r.stderr);
+            assert.ok(lines.some((l) => l.startsWith(`Permissions asked for at ${host}: `)), r.stderr);
+            assert.ok(lines.some((l) => l.startsWith(`warning: the code page is on ${page}, not on ${host}. `)), r.stderr);
+        });
+    } finally {
+        globalThis.fetch = fetched;
+    }
+});
+
+test("messages name an address whole, and cut a text that is none", async () => {
+    const address = `https://reports.example/${"p".repeat(300)}/api/v1`;
+    const login = async (plan) => {
+        const fake = await fakeIssuer(plan);
+        try {
+            const r = await inProcess(["login", "--url", fake.url, "--client-id", CLIENT, "--store", "file"], tempDir());
+            assert.equal(r.code, 2, r.stderr);
+            return r.stderr;
+        } finally {
+            await fake.close();
+        }
+    };
+    assert.ok((await login({ resource: address })).includes(`for another address (${address}); give that address with --url`));
+    assert.ok((await login({ issuer: address })).includes(`names another issuer (${address})`));
+    // also one that is never used: a proxy that reports http
+    const plain = address.replace("https:", "http:");
+    assert.ok((await login({ resource: plain })).includes(`for another address (${plain}); give that address`));
+    for (const text of ["x".repeat(300), `https://reports.example/${"\u00e9".repeat(300)}`, `http://ann:secret@reports.example/${"p".repeat(300)}`, `ftp://reports.example/${"p".repeat(300)}`, `http://reports.example/${"p".repeat(20_000)}`]) {
+        const said = await login({ resource: text });
+        assert.ok(said.includes("for another address (") && !said.includes(text), said);
+    }
+    // the commands that name the server a person gives, or signed in to
+    const dir = tempDir();
+    for (const command of ["token", "logout"]) {
+        const r = await inProcess([command, "--url", address], dir);
+        assert.ok(r.stderr.includes(`not signed in to ${address}; run pivotkit login --url ${address}`), r.stderr);
+    }
+});
+
+test("the permissions before the code: each one whole, who named it, and a list too long to show is refused", async () => {
+    const text = (given, server, issuer = null) => permissionsText(scopeOf(given, server, issuer), given, server, "auth.example.com");
+    assert.equal(text("a b", ["admin"]), 'Permissions asked for at auth.example.com: "a", "b" (from --scope).');
+    assert.equal(text(undefined, ["a", "offline_access"]), 'Permissions asked for at auth.example.com: "a", "offline_access" (named by the server).');
+    assert.equal(text(undefined, []), 'Permissions asked for at auth.example.com: "offline_access" (to keep you signed in).');
+    assert.equal(text(undefined, [], ["openid"]), "Permissions asked for at auth.example.com: none named, the provider decides.");
+    // a long host is not cut: its end says whose it is
+    const host = `login.example.com.${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(30)}.evil.example`;
+    assert.ok(permissionsText("a", "a", [], host).startsWith(`Permissions asked for at ${host}: `));
+    // a scope longer than a printed name's 200 characters in all is not cut
+    const five = Array.from({ length: 5 }, (_, i) => `${i}`.padEnd(199, "s"));
+    assert.ok(five.every((s) => text(undefined, five).includes(`"${s}"`)));
+    const fake = await fakeIssuer({ serverScopes: [...five, "admin"] });
+    try {
+        const r = await run(["login", "--url", fake.url, "--client-id", CLIENT, "--store", "file"], { env: envOf(tempDir()) });
+        assert.equal(r.code, 2);
+        assert.match(r.stderr, /the server names too many permissions to show them all \(1,005 characters, at most 1,000\); name the ones to ask for with --scope/);
+        assert.ok(!fake.requests.some((q) => q.url === "/device"), "nothing was asked for");
+        const chosen = await run(["login", "--url", fake.url, "--client-id", CLIENT, "--store", "file", "--scope", "admin", "--json"], { env: envOf(tempDir()) });
+        assert.equal(chosen.code, 0, chosen.stderr);
+        assert.match(chosen.stderr, /: "admin" \(from --scope\)\.\n/);
+        assert.doesNotMatch(chosen.stdout, /Permissions/);
+        JSON.parse(chosen.stdout);
+    } finally {
+        await fake.close();
+    }
+});
+
 test("phishing (RFC 8628 5.4): the issuer's host comes before the code, with a warning when the code page is on another site", async () => {
     await withWaits(async () => {
         const fake = await fakeIssuer({ verifyUri: (origin) => origin.replace("127.0.0.1", "localhost") + "/activate" });
@@ -139,6 +227,21 @@ test("phishing (RFC 8628 5.4): the issuer's host comes before the code, with a w
             const warning = lines.findIndex((l) => /^warning: the code page is on localhost:\d+, not on 127\.0\.0\.1:\d+/.test(l));
             const code = lines.findIndex((l) => l.includes(USER_CODE));
             assert.ok(warning >= 0 && warning < code, r.stderr);
+        } finally {
+            await fake.close();
+        }
+    });
+    // the address with the code in it names another host than the plain one: it is checked too
+    await withWaits(async () => {
+        const fake = await fakeIssuer({ completeUri: (origin) => `${origin.replace("127.0.0.1", "localhost")}/activate?code=x` });
+        try {
+            const r = await inProcess(["login", "--url", fake.url, "--client-id", CLIENT, "--store", "file"], tempDir());
+            assert.equal(r.code, 0, r.stderr);
+            const lines = r.stderr.split("\n");
+            const warnings = lines.filter((l) => l.startsWith("warning: the code page is on "));
+            assert.equal(warnings.length, 1, r.stderr);
+            assert.match(warnings[0], /on localhost:\d+, not on 127\.0\.0\.1:\d+/);
+            assert.ok(lines.indexOf(warnings[0]) < lines.findIndex((l) => l.startsWith("or open ")), r.stderr);
         } finally {
             await fake.close();
         }
@@ -214,4 +317,18 @@ test("PIVOTKIT_CLIENT_ID wins over the published client ID", async () => {
             await fake.close();
         }
     });
+});
+
+test("the addresses to open are printed whole, also long ones; what is no plain character in them is encoded", async () => {
+    const long = `/activate?session=${"a1".repeat(300)}`;
+    const fake = await fakeIssuer({ verifyUri: (origin) => `${origin}${long}`, completeUri: (origin) => `${origin}${long}&code=\u001b[31m\u202e\u00e9` });
+    try {
+        const r = await run(["login", "--url", fake.url, "--client-id", CLIENT, "--store", "file"], { env: envOf(tempDir()) });
+        assert.equal(r.code, 0, r.stderr);
+        assert.ok(r.stderr.includes(`Open ${fake.origin}${long} and enter the code ${USER_CODE}\n`), r.stderr);
+        assert.ok(r.stderr.includes(`or open ${fake.origin}${long}&code=%1B[31m%E2%80%AE%C3%A9\n`), r.stderr);
+        assertClean(r);
+    } finally {
+        await fake.close();
+    }
 });

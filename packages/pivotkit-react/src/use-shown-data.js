@@ -22,7 +22,7 @@ const dataOf = (d) => (Array.isArray(d) || Array.isArray(d?.columns) ? d : []);
  * would be a file of its own in the first load. test/data-steps.test.js keeps the two the same.
  */
 export const NO_DATA_STEPS = Object.freeze({ past: [], future: [] });
-export const withoutFuture = (s) => (s.future.length ? { past: s.past, future: [] } : s);
+export const withoutFuture = (s) => (s.future.length ? { ...s, future: [] } : s);
 
 /** @type {readonly string[]} */
 const NO_SHEETS = Object.freeze([]);

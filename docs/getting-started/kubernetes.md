@@ -8,7 +8,7 @@ description: Run pivotkit-server with the REST service and the MCP server on Kub
 This page runs the [container image](../reference/container.md) on Kubernetes. One Deployment
 serves the [REST service](../reference/rest.md) at `/api/v1` and the [MCP server](../reference/mcp.md)
 at `/mcp` on port 3333, from one configuration file. The example manifest
-[docker/kubernetes.example.yaml](https://github.com/eizedev/pivotkit/blob/pivotkit-server@0.12.0/docker/kubernetes.example.yaml)
+[docker/kubernetes.example.yaml](https://github.com/eizedev/pivotkit/blob/pivotkit-server@0.13.0/docker/kubernetes.example.yaml)
 holds every part shown below. The sections explain each one.
 
 ## Set it up { #setup }
@@ -16,7 +16,7 @@ holds every part shown below. The sections explain each one.
 1. Download the manifest:
 
     ```bash
-    curl -fsSLO https://raw.githubusercontent.com/eizedev/pivotkit/pivotkit-server@0.12.0/docker/kubernetes.example.yaml
+    curl -fsSLO https://raw.githubusercontent.com/eizedev/pivotkit/pivotkit-server@0.13.0/docker/kubernetes.example.yaml
     ```
 
 2. Edit your copy. Always set these:
@@ -143,7 +143,7 @@ What each setting is for:
 | The namespace's label `pod-security.kubernetes.io/enforce: restricted` | Kubernetes refuses any pod in the namespace that does not meet the restricted Pod Security Standard: non-root, no privilege escalation, no capabilities, a seccomp profile. Every pod of the example meets it. |
 | `readOnlyRootFilesystem`, no capabilities, `RuntimeDefault` seccomp | The same as `--read-only --cap-drop ALL` in [Run it](../reference/container.md#run). `/tmp` is an `emptyDir`. |
 | Probes with `Host: localhost` | A probe sends the pod's IP address as `Host`, which the server refuses. `/healthz` answers while the process runs, for liveness and startup. `/readyz` answers 200 only when the server can take work: an OAuth issuer is loaded ([each on its own](../reference/sign-in.md#issuers)), the workers are up and the output directory is writable ([Health](../reference/container.md#health)). |
-| `terminationGracePeriodSeconds: 30` | After SIGTERM the server takes no new connection. It lets running reports finish for up to 25 seconds (`http.graceMs`). |
+| `terminationGracePeriodSeconds: 30` | After SIGTERM the server takes no new connection. It lets running reports finish for up to 25 seconds (`http.graceMs`), and needs a few seconds more [beside a file read that hangs](../reference/network-drives.md#end). Do not set less. |
 
 A source whose file is missing does not stop the server or `/readyz`. A call to that source answers
 404 `FILE_NOT_AVAILABLE` until the file is there. `pivotkit-server check-config` reports such a file
@@ -474,7 +474,7 @@ pod stops before the new one starts.
 
 ## The whole manifest { #manifest }
 
-[docker/kubernetes.example.yaml](https://github.com/eizedev/pivotkit/blob/pivotkit-server@0.12.0/docker/kubernetes.example.yaml)
+[docker/kubernetes.example.yaml](https://github.com/eizedev/pivotkit/blob/pivotkit-server@0.13.0/docker/kubernetes.example.yaml)
 holds, in this order:
 
 - the Namespace

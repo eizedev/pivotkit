@@ -19,10 +19,11 @@ import { fill, messageOf } from "./labels.js";
 
 /**
  * @param {import("./export-run.js").ExportContext} context
- * @returns {{ run: (kind: "xlsx" | "csv" | "png" | "html" | "svg" | "print" | "copy-table" | "copy-json" | "copy-chart" | "data-csv" | "data-json") => Promise<void>,
- *   prepare: (what: "menu" | "print") => (() => void) | undefined }}
+ * @returns {{ run: (kind: "xlsx" | "csv" | "csv-unchanged" | "png" | "html" | "svg" | "print" | "copy-table" | "copy-json" | "copy-chart" | "data-csv" | "data-csv-unchanged" | "data-json") => Promise<void>,
+ *   prepare: (what: "menu" | "print") => (() => void) | undefined, context: import("./export-run.js").ExportContext }}
  *   `prepare`: the Export menu's, when it opens ("menu"; it returns what ends the menu's print frame)
- *   and when Print is pointed at or focused ("print"); one function for the report's lifetime
+ *   and when Print is pointed at or focused ("print"); one function for the report's lifetime;
+ *   `context`: what the host lets out (exportData, drillDownExport, unchangedCsv), for the menus that offer it
  */
 export function useExport(context) {
     const { root, loadECharts } = context;
@@ -40,5 +41,5 @@ export function useExport(context) {
             context.announce(fill(context.labels.toastExportFailed, { message: messageOf(e) }), { tone: "error" });
         }
     };
-    return { run, prepare };
+    return { run, prepare, context };
 }

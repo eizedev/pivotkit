@@ -33,6 +33,10 @@ import { USER_AGENT } from "./user-agent.js";
 
 /** The most bytes of a metadata document or token answer. */
 const ANSWER_BYTES = 262_144;
+/** The most characters of an address: login prints one whole, below the warning about its host. */
+const ADDRESS_LENGTH = 4096;
+/** The most characters of the permissions a server names: login shows every one of them before the code. */
+const SERVER_SCOPES_LENGTH = 1000;
 
 /**
  * RFC 8628: the poll interval without one from the issuer, what slow_down adds and the interval it
@@ -88,12 +92,26 @@ export function checkedUrl(text, what, allowHttp) {
     if (typeof text !== "string" || !URL.canParse(text)) {
         throw new RemoteError("BAD_METADATA", `${what} is no address`);
     }
+    if (text.length > ADDRESS_LENGTH) {
+        throw new RemoteError("BAD_METADATA", `${what} has more than ${ADDRESS_LENGTH.toLocaleString("en-US")} characters`);
+    }
     const url = new URL(text);
     const ok = url.protocol === "https:" || (url.protocol === "http:" && allowHttp && isLoopback(url.hostname));
     if (!ok || url.username || url.password || url.hash) {
-        throw new RemoteError("BAD_METADATA", `${what} is no https:// address (${printable(url.origin)})`);
+        throw new RemoteError("BAD_METADATA", `${what} is no https:// address (${url.origin})`);
     }
     return url;
+}
+
+/**
+ * A text that should be an address, to print: whole where it is an http or https address without user
+ * name and password, in visible ASCII and no longer than any address used here, since its end counts and a person may have to type it; any other
+ * text as printable cuts it. To show it only: checkedUrl says which addresses are used.
+ * @param {string} text
+ */
+function addressText(text) {
+    const url = text.length <= ADDRESS_LENGTH && /^https?:\/\/[\x21-\x7e]+$/i.test(text) ? URL.parse(text) : null;
+    return url && !url.username && !url.password ? text : printable(text);
 }
 
 /**
@@ -129,11 +147,11 @@ async function call(url, form, env, { parse = true } = {}) {
         try {
             answer = await send(url, { method: form ? "POST" : "GET", headers, body: form ? new URLSearchParams(form).toString() : undefined }, isLoopback(url.hostname), controller.signal);
         } catch {
-            throw new RemoteError(controller.signal.aborted ? "TIMEOUT" : "NETWORK", `${printable(url.origin)} cannot be reached${controller.signal.aborted ? ` within ${limitMs / 1000} s` : ""}`);
+            throw new RemoteError(controller.signal.aborted ? "TIMEOUT" : "NETWORK", `${url.origin} cannot be reached${controller.signal.aborted ? ` within ${limitMs / 1000} s` : ""}`);
         }
         if (answer.status >= 300 && answer.status < 400) {
             answer.cancel();
-            throw new RemoteError("REDIRECT", `${printable(url.origin)} redirected; redirects are not followed`, { status: answer.status });
+            throw new RemoteError("REDIRECT", `${url.origin} redirected; redirects are not followed`, { status: answer.status });
         }
         const chunks = [];
         let size = 0;
@@ -142,7 +160,7 @@ async function call(url, form, env, { parse = true } = {}) {
                 size += chunk.length;
                 if (size > ANSWER_BYTES) {
                     answer.cancel();
-                    throw new RemoteError("ANSWER_TOO_LARGE", `the answer of ${printable(url.origin)} is too large`, { status: answer.status });
+                    throw new RemoteError("ANSWER_TOO_LARGE", `the answer of ${url.origin} is too large`, { status: answer.status });
                 }
                 chunks.push(chunk);
             }
@@ -150,7 +168,7 @@ async function call(url, form, env, { parse = true } = {}) {
             if (e instanceof RemoteError) {
                 throw e;
             }
-            throw controller.signal.aborted ? new RemoteError("TIMEOUT", `${printable(url.origin)} did not answer within ${limitMs / 1000} s`, { status: answer.status }) : new RemoteError("ANSWER_CUT", `the answer of ${printable(url.origin)} was cut off`, { status: answer.status });
+            throw controller.signal.aborted ? new RemoteError("TIMEOUT", `${url.origin} did not answer within ${limitMs / 1000} s`, { status: answer.status }) : new RemoteError("ANSWER_CUT", `the answer of ${url.origin} was cut off`, { status: answer.status });
         }
         if (!parse) {
             return { status: answer.status, data: {} };
@@ -162,7 +180,7 @@ async function call(url, form, env, { parse = true } = {}) {
             data = null;
         }
         if (!data || typeof data !== "object" || Array.isArray(data)) {
-            throw new RemoteError("BAD_ANSWER", `${printable(url.origin)} answered without a JSON object (HTTP ${answer.status})`, { status: answer.status });
+            throw new RemoteError("BAD_ANSWER", `${url.origin} answered without a JSON object (HTTP ${answer.status})`, { status: answer.status });
         }
         return { status: answer.status, data };
     } finally {
@@ -198,7 +216,7 @@ export async function resourceOf(server, env) {
     }
     const given = server.base.href.replace(/\/$/, "");
     if (typeof data.resource !== "string" || data.resource.replace(/\/$/, "") !== given) {
-        throw new RemoteError("BAD_METADATA", `the server's metadata is for another address${typeof data.resource === "string" ? ` (${printable(data.resource)})` : ""}; give that address with --url`);
+        throw new RemoteError("BAD_METADATA", `the server's metadata is for another address${typeof data.resource === "string" ? ` (${addressText(data.resource)})` : ""}; give that address with --url`);
     }
     const issuers = Array.isArray(data.authorization_servers) ? data.authorization_servers.filter((s) => typeof s === "string") : [];
     if (issuers.length === 0) {
@@ -231,7 +249,7 @@ export async function issuerOf(issuer, env, allowHttp) {
             continue;
         }
         if (answer.data.issuer !== issuer) {
-            throw new RemoteError("BAD_METADATA", `the issuer's metadata names another issuer (${printable(String(answer.data.issuer))})`);
+            throw new RemoteError("BAD_METADATA", `the issuer's metadata names another issuer (${addressText(String(answer.data.issuer))})`);
         }
         const meta = answer.data;
         if (typeof meta.device_authorization_endpoint !== "string") {
@@ -244,7 +262,7 @@ export async function issuerOf(issuer, env, allowHttp) {
             scopes: Array.isArray(meta.scopes_supported) ? meta.scopes_supported.filter((s) => typeof s === "string") : null
         };
     }
-    throw new RemoteError("BAD_METADATA", `the issuer's metadata cannot be read at ${printable(url.origin)}`);
+    throw new RemoteError("BAD_METADATA", `the issuer's metadata cannot be read at ${url.origin}`);
 }
 
 /**
@@ -264,6 +282,33 @@ export function scopeOf(given, serverScopes, issuerScopes) {
     }
     const offline = issuerScopes === null || issuerScopes.includes("offline_access") ? ["offline_access"] : [];
     return [...new Set([...serverScopes, ...offline])].join(" ");
+}
+
+/**
+ * The permissions login asks for, as it says them before the code: each one whole, in quotes (which no
+ * scope holds), and who named it. More than a person can read is refused, never cut.
+ * @param {string} scope  scopeOf's
+ * @param {string | undefined} given  --scope
+ * @param {string[]} serverScopes
+ * @param {string} issuerHost
+ */
+export function permissionsText(scope, given, serverScopes, issuerHost) {
+    const asked = scope.split(" ").filter(Boolean);
+    const quoted = (list) => list.map((s) => `"${s}"`).join(", ");
+    const at = `Permissions asked for at ${issuerHost}`;
+    if (given !== undefined) {
+        return `${at}: ${quoted(asked)} (from --scope).`;
+    }
+    const named = asked.filter((s) => serverScopes.includes(s));
+    const length = named.join(" ").length;
+    if (length > SERVER_SCOPES_LENGTH) {
+        throw new RemoteError("BAD_METADATA", `the server names too many permissions to show them all (${length.toLocaleString("en-US")} characters, at most ${SERVER_SCOPES_LENGTH.toLocaleString("en-US")}); name the ones to ask for with --scope`);
+    }
+    const parts = [
+        ...(named.length ? [`${quoted(named)} (named by the server)`] : []),
+        ...(named.length < asked.length ? [`${quoted(asked.filter((s) => !named.includes(s)))} (to keep you signed in)`] : [])
+    ];
+    return `${at}: ${parts.join(", ") || "none named, the provider decides"}.`;
 }
 
 /**
@@ -368,10 +413,12 @@ export async function loginCommand(values, ctx) {
     const client = clientIdOf(values, env, published);
     const clientId = client.id;
     if (client.published) {
-        say(`Using the client ID ${printable(clientId)} that the server publishes, at ${printable(new URL(issuer).host)}.`);
+        say(`Using the client ID ${printable(clientId)} that the server publishes, at ${new URL(issuer).host}.`);
     }
     const endpoints = await issuerOf(issuer, env, server.loopback);
     const scope = scopeOf(values.scope, serverScopes, endpoints.scopes);
+    const issuerHost = new URL(issuer).host;
+    const permissions = permissionsText(scope, values.scope, serverScopes, issuerHost);
     const started = await call(endpoints.device, { client_id: clientId, ...(scope ? { scope } : {}) }, env);
     if (started.status !== 200) {
         throw oauthError(started.data, started.status, "the device code was refused");
@@ -382,15 +429,19 @@ export async function loginCommand(values, ctx) {
     }
     const verify = checkedUrl(d.verification_uri ?? d.verification_url, "the issuer's verification_uri", server.loopback);
     const complete = typeof d.verification_uri_complete === "string" && URL.canParse(d.verification_uri_complete) ? checkedUrl(d.verification_uri_complete, "the issuer's verification_uri_complete", server.loopback) : null;
-    const issuerHost = new URL(issuer).host;
-    // RFC 8628 5.4: the person checks where they sign in before they enter the code
-    say(`Sign in at ${printable(issuerHost)}, the sign-in provider of ${printable(server.base.host)}.`);
-    if (!sameSite(verify.hostname, new URL(issuer).hostname)) {
-        say(`warning: the code page is on ${printable(verify.host)}, not on ${printable(issuerHost)}. Enter the code only if this is your sign-in provider's page.`);
+    // RFC 8628 5.4: the person checks where they sign in, and for what, before they enter the code
+    // hosts and addresses whole, where printable would cut the end, which says whose host it is: a parsed
+    // URL's are ASCII without control characters, and checkedUrl bounds them
+    say(`Sign in at ${issuerHost}, the sign-in provider of ${server.base.host}.`);
+    say(permissions);
+    // both addresses: the one with the code in it may name another host than the first
+    const pages = new Map([verify, complete].flatMap((page) => (page ? [[page.host, page]] : [])));
+    for (const page of [...pages.values()].filter((p) => !sameSite(p.hostname, new URL(issuer).hostname))) {
+        say(`warning: the code page is on ${page.host}, not on ${issuerHost}. Enter the code only if this is your sign-in provider's page.`);
     }
-    say(`Open ${printable(verify.href)} and enter the code ${printable(d.user_code)}`);
+    say(`Open ${verify.href} and enter the code ${printable(d.user_code)}`);
     if (complete) {
-        say(`or open ${printable(complete.href)}`);
+        say(`or open ${complete.href}`);
     }
     const expiresIn = Math.min(Number.isFinite(d.expires_in) && d.expires_in > 0 ? d.expires_in : 600, DEVICE_POLL.maxWaitSeconds);
     say(`Waiting for the sign-in (the code ends in ${Math.max(1, Math.round(expiresIn / 60))} min)...`);
@@ -417,7 +468,7 @@ export async function loginCommand(values, ctx) {
     const where = kept.store === "keychain" ? kept.where : `${kept.where}, ${fileStoreText()}`;
     return {
         findings: [],
-        note: `Signed in to ${printable(resource)}. The refresh token is in ${where}${kept.fellBack ? ` (no keychain: ${kept.why})` : ""}. Get an access token with: pivotkit token`,
+        note: `Signed in to ${addressText(resource)}. The refresh token is in ${where}${kept.fellBack ? ` (no keychain: ${kept.why})` : ""}. Get an access token with: pivotkit token`,
         extra: { server: resource, issuer, store: kept.store }
     };
 }
@@ -430,7 +481,7 @@ async function loginOf(values, env, store) {
         const server = serverOf(values, env);
         const key = Object.keys(logins).find((k) => k.replace(/\/$/, "") === server.base.href.replace(/\/$/, ""));
         if (!key) {
-            throw signInAgain(new CliError("usage", "NOT_SIGNED_IN", `not signed in to ${printable(server.base.href.replace(/\/$/, ""))}; run pivotkit login --url ${printable(server.base.href.replace(/\/$/, ""))}`));
+            throw signInAgain(new CliError("usage", "NOT_SIGNED_IN", `not signed in to ${server.base.href.replace(/\/$/, "")}; run pivotkit login --url ${server.base.href.replace(/\/$/, "")}`));
         }
         return logins[key];
     }
@@ -459,7 +510,7 @@ export async function tokenCommand(values, ctx) {
     const env = ctx.io.env;
     const store = credentialStore(env);
     const login = await loginOf(values, env, store);
-    const again = `sign in again: pivotkit login --url ${printable(login.resource)}`;
+    const again = `sign in again: pivotkit login --url ${addressText(login.resource)}`;
     return store.locked(login.resource, async () => {
         // read inside the lock: a run before this one may have rotated it
         const refresh = await store.get(login);
@@ -513,5 +564,5 @@ export async function logoutCommand(values, ctx) {
     }
     await store.remove(login.resource);
     const issuerText = revoked ? "The issuer revoked the refresh token." : login.revocationEndpoint ? "The issuer could not be told; the refresh token works there until it expires." : "The issuer offers no revocation; its session may still be open, end it there.";
-    return { findings: [], note: `Signed out of ${printable(login.resource)}. ${issuerText}`, extra: { server: login.resource, revoked } };
+    return { findings: [], note: `Signed out of ${addressText(login.resource)}. ${issuerText}`, extra: { server: login.resource, revoked } };
 }

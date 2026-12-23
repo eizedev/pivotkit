@@ -316,3 +316,10 @@ test("check-config shows parameter titles and warns on claim-bound titles", asyn
     assert.ok(text.includes("sources.mine.params.customer.title: has no effect because claim-bound parameters are never named in a report"));
     assert.doesNotMatch(text, /Customer account/);
 });
+
+test("a number of file threads that the file sources alone can use up is a warning", async () => {
+    const dir = workspace();
+    const said = async (threads) => (await checkConfig({ sources: { sales }, baseDir: dir }, { http: true, env: { UV_THREADPOOL_SIZE: threads }, name: "pivotkit-server" })).text.replace(/\s+/g, " ");
+    assert.match(await said("1"), /WARNING[^:]*: if the source's file is on a network drive that does not answer, .*: UV_THREADPOOL_SIZE is 1; /);
+    assert.doesNotMatch(await said("5"), /UV_THREADPOOL_SIZE/);
+});

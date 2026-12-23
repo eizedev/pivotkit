@@ -5,14 +5,8 @@ description: The kinds of data source pivotkit-server and pivotkit-mcp read - fi
 
 # Data sources
 
-A source is what a caller names with `source`. It is one of these:
-
-- an id the operator configured under `sources`
-- a `file:` path inside `files.allowDirs`
-- `inline:`, a table the caller sends with the request ([MCP](mcp.md#data), [REST](rest.md#data)).
-  No exposure policy applies to it.
-
-A configured source is one of these kinds:
+A caller names a source with `source`: an id from `sources`, a `file:` path or `inline:`
+([what a source is](mcp.md#sources)). A configured source is one of these kinds:
 
 | Kind | Configured with | Where it is read |
 | --- | --- | --- |
@@ -20,9 +14,11 @@ A configured source is one of these kinds:
 | HTTP | `http`: an operator's backend, its address with typed parameters | Requested in the server's thread, a JSON answer parsed there, a CSV answer in a worker; computed in a worker; see [HTTP sources](#http) |
 | Code | `load`: a function of a library host | Loaded in the host's thread, computed in a worker; see [Code sources](code-sources.md#code) |
 
-Every kind has the same exposure policy, scopes and field descriptions, and its results carry
-`dataAsOf` ([pivotkit-mcp](mcp.md), [REST](rest.md)). Every kind can publish
-[named views](#views).
+Every kind has the same exposure policy, scopes, field descriptions and [named views](#views), and
+its results carry `dataAsOf` ([pivotkit-mcp](mcp.md), [REST](rest.md)).
+
+Files may be on an NFS or SMB share: [Files on a network drive](network-drives.md) says what happens when it
+stops answering.
 
 ## Named views { #views }
 
@@ -71,9 +67,10 @@ Where views appear:
 
     - A view that uses a field hidden from the caller is not listed. Its name answers as a name that
       does not exist, and an error never suggests it.
-    - The same holds for a view that uses a field named like a column without a header (`Column 3`,
-      `Column 3 (2)`) that has no rule of its own. Such a column is hidden, and the listing is decided
-      without the data. A column the file really calls `Column 3` needs a rule to list its views.
+    - The listing is decided without the data, so a field that may be hidden counts as hidden: one named
+      like a column without a header (`Column 3`, `Column 3 (2)`), unless it has a rule of its own.
+      With a JSON answer over HTTP, a second `Cost (2024)` is read as `Cost (2)`: the strictest rule on
+      `Cost` with any number counts for a view's `Cost (2)`.
     - A link, a draft and `GET /sources/{id}/views/{name}` carry the view itself. A view that holds
       values of a field the caller sees at `summary` gets none of them (`NOT_ALLOWED`). A field at
       `show` or `values` is fine; the `GET` reads no data, so `values` by the
@@ -101,9 +98,8 @@ Where views appear:
     - These stop the start: a file that is no view, a name taken twice.
     - A file in the folder whose name is no view name, such as a browser's `My view (1).json`, is
       skipped with a warning. Rename it to use it.
-    - A file or folder that is not there is a `PROBLEM` the server starts with. Its views are left
-      out until it can be read.
-    - A file that turns broken while the server runs is left out. The log says why, once.
+    - The views of a file that is not there (a `PROBLEM` the server starts with) or turns broken while
+      the server runs (the log says why, once) are left out until it can be read.
     - For a file source, `check-config` warns about a view that needs a field the data does not
       have.
     - `check-config` lists the views per source and the fields each one needs:

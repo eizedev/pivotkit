@@ -222,7 +222,7 @@ The file route sends the file and saves none, so it takes no `save` (400 `INVALI
 `withheld` lists what the answer leaves out because the view uses a field that is not `show`
 (`values` included).
 
-The server decides findings per field. One about a field's items names the field in `field`:
+You get a finding about a field's items only where you may learn them. It has the field in `field`:
 
 - For a `show` or `values` field: an item spelt differently (`itemCase`, the item meant is in
   `suggestion`, not in `message`).
@@ -281,17 +281,16 @@ The exposure policy is the [MCP server's](mcp.md#policy). Each field has a level
 `summary` (default) or `hide`. A source's policy goes over the server's. The
 [automatic values rule](mcp.md#auto-values) is opt-in.
 
-A REST caller is a program, not a model, but the same rules hold:
-
-- A field at `summary` keeps its values out of every answer.
-- A field at `values` lists its values but no result over them.
+A REST caller is a program, not a model, but the levels hold, and what they cannot keep from a
+caller is the same: repeated requests can tell
+[how many rows hold a value](../privacy.md#personal-data) of any field it may filter by.
 
 [What reaches an AI model](../model-data.md#rest) shows the answers per token.
 
 | Level | `GET /sources/{id}` | Findings | Results |
 | --- | --- | --- | --- |
-| `show` | values up to `items`, `complete`, smallest and largest | `itemCase`; `itemUnknown` where the list is complete; `noRowsKept`, `filterEmpty`, `tableCut`, `chartCut` when every field of the view is `show` | inline where `rest.inline` and `inline` allow |
-| `values` | every value, sorted, `complete: true` (`auto: true` from the automatic rule) | `itemCase`, `itemUnknown` | file only, `withheld` |
+| `show` | values up to `items`, `complete`, smallest and largest | `itemCase`; `itemUnknown` and `sortNoItems` where the list is complete; `noRowsKept`, `filterEmpty`, `tableCut`, `chartCut` when every field of the view is `show` | inline where `rest.inline` and `inline` allow |
+| `values` | every value, sorted, `complete: true` (`auto: true` from the automatic rule) | `itemCase`, `itemUnknown`, `sortNoItems` | file only, `withheld` |
 | `summary` | name, type, counts | none about items | file only, `withheld` |
 | `hide` | not listed | none | dropped |
 

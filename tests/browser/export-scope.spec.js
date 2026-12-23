@@ -1,7 +1,7 @@
 // What exportData lets out (#259, #263): off (the default), no Source data, and the drill-down shows
 // its rows but has no copy and no download; drillDownExport turns those back on with every column;
 // with { columns }, both hold only those columns, in that order, and with none that matches both
-// are off. A host page (tests/browser/pages/host.jsx) with 2,000 sales rows.
+// are off. Each CSV comes for Excel and unchanged, unless unchangedCsv is false. A host page (tests/browser/pages/host.jsx) with 2,000 sales rows.
 import { readFile } from "node:fs/promises";
 import { captureClipboard, copied, expect, test, toolbar } from "./fixtures.js";
 
@@ -13,8 +13,8 @@ async function openDrill(page) {
     await expect(panel.locator(".pk-drill-table tbody tr").first()).toBeVisible();
     return panel;
 }
-// the console warning these tests ask for (they check it themselves)
-test.use({ ignoreConsole: [/^pivotkit: exportData\.columns (names no column of the data: "Nope"|is not a list)/] });
+// the console warnings these tests ask for (they check it themselves)
+test.use({ ignoreConsole: [/^pivotkit: (exportData\.columns (names no column of the data: "Nope"|is not a list)|unchangedCsv "false" is neither)/] });
 
 const csvLines = async (download) => (await readFile(await download.path(), "utf8")).replace(/^\uFEFF/, "").trimEnd().split("\r\n");
 
@@ -124,4 +124,87 @@ test("exportData with columns: Source data and the drill-down's exports hold tho
     await page.getByTestId("drill-json").click();
     expect(Object.keys(JSON.parse(await copied(page))[0])).toEqual(["Revenue", "Region"]);
     expect(warnings).toEqual(['pivotkit: exportData.columns names no column of the data: "Nope"']);
+});
+
+// the three menus with a CSV, and how each is opened
+const CSV_ENTRIES = [
+    { id: "export-csv", name: "Table as CSV", open: (page) => toolbar(page, "export") },
+    { id: "export-data-csv", name: "All rows as CSV", open: (page) => toolbar(page, "export") },
+    { id: "drill-csv", name: "Download CSV", open: async (page) => (await openDrill(page)).getByTestId("drill-export").click() }
+];
+
+for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    test(`every CSV has two entries, each with a line that says what for, at ${size.width} px`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await page.goto("pages/host.html?exportdata");
+        await expect(page.locator(".pk-root")).toBeVisible();
+        for (const { id, name, open } of CSV_ENTRIES) {
+            await open(page);
+            const forExcel = page.getByTestId(id);
+            const unchanged = page.getByTestId(`${id}-unchanged`);
+            await expect(forExcel).toContainText(`${name} for Excel`);
+            await expect(unchanged).toContainText(`${name}, unchanged`);
+            for (const [entry, line] of [[forExcel, "Against formulas: a ' before some texts"], [unchanged, "For a database, a CRM, other programs"]]) {
+                await entry.scrollIntoViewIfNeeded();
+                await expect(entry.getByText(line)).toBeVisible();
+                // a screen reader hears the line too: in the name or as the description
+                const heard = await entry.evaluate((el) => `${el.textContent} ${(el.getAttribute("aria-describedby") ?? "").split(" ").map((i) => (i ? el.getRootNode().getElementById(i)?.textContent : "")).join(" ")}`);
+                expect(heard).toContain(line);
+                expect(await entry.getAttribute("aria-label")).toBeNull();
+            }
+            await page.keyboard.press("Escape");
+        }
+    });
+}
+
+test("CSV for Excel guards a name, CSV unchanged writes it as it is, in a file of its own name", async ({ page }) => {
+    await page.goto("pages/host.html?drillexport&atname");
+    await expect(page.locator(".pk-root")).toBeVisible();
+    const download = async (id) => (await Promise.all([page.waitForEvent("download"), page.getByTestId(id).click()]))[0];
+    await toolbar(page, "export");
+    const guarded = await download("export-csv");
+    await toolbar(page, "export");
+    const unchanged = await download("export-csv-unchanged");
+    expect([guarded, unchanged].map((d) => d.suggestedFilename())).toEqual(["pivot.csv", "pivot-unchanged.csv"]);
+    const [a, b] = [await csvLines(guarded), await csvLines(unchanged)];
+    expect(a.join("\n")).toContain("'@Region");
+    expect(b).toEqual(a.map((line) => line.replace("'@Region", "@Region")));
+    const panel = await openDrill(page);
+    await panel.getByTestId("drill-export").click();
+    expect((await csvLines(await download("drill-csv")))[0]).toMatch(/^'@Region,/);
+    await panel.getByTestId("drill-export").click();
+    const rows = await download("drill-csv-unchanged");
+    expect(rows.suggestedFilename()).toMatch(/-unchanged\.csv$/);
+    expect((await csvLines(rows))[0]).toMatch(/^@Region,/);
+});
+
+test("unchangedCsv with a value that is no boolean: the unchanged entries are off, and the console says so", async ({ page }) => {
+    const said = [];
+    page.on("console", (message) => said.push(message.text()));
+    await page.goto("pages/host.html?exportdata&unchangedcsv=false");
+    await toolbar(page, "export");
+    await expect(page.getByTestId("export-csv")).toContainText("Table as CSV (.csv)");
+    await expect(page.getByTestId("export-data-csv")).toBeVisible();
+    await expect(page.getByText("CSV, unchanged")).toHaveCount(0);
+    expect(said).toContain('pivotkit: unchangedCsv "false" is neither true nor false; the unchanged CSV is off');
+});
+
+test("unchangedCsv false: only the CSV for Excel, whose text does not name the other", async ({ page }) => {
+    await page.goto("pages/host.html?exportdata&unchangedcsv=off");
+    await expect(page.locator(".pk-root")).toBeVisible();
+    await toolbar(page, "export");
+    await page.getByTestId("setting-info-exportCsv").click();
+    await expect(page.getByRole("dialog", { name: "About Table as CSV (.csv)" })).toContainText("@anna becomes '@anna");
+    await expect(page.getByText("CSV, unchanged")).toHaveCount(0);
+    // the text over the menu closes first
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    for (const { id, name, open } of CSV_ENTRIES) {
+        await open(page);
+        await expect(page.getByTestId(id)).toBeVisible();
+        // with no other to tell it from, it has its plain name; what the ' is for stays under it
+        await expect(page.getByTestId(id)).toHaveText(`${name}${id === "drill-csv" ? "" : " (.csv)"}Against formulas: a ' before some texts`);
+        await expect(page.getByTestId(`${id}-unchanged`)).toHaveCount(0);
+        await page.keyboard.press("Escape");
+    }
 });

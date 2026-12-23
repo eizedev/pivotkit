@@ -224,7 +224,7 @@ function healthRoute(context, hosts, hostProblem) {
  * @param {import("./config.js").ServerOptions} options
  * @param {{ env: Record<string, string | undefined>, stderr: { write(t: string): unknown }, loopback: boolean, viewerFiles?: { ownDir?: string, elementDir?: string | null }, docsDir?: string }} runtime
  *   docsDir: where the documentation's pages are, in place of the image's (tests)
- * @returns {Promise<import("./listen.js").FetchHandler & { context: any, enable: string[], docs: ReturnType<typeof docsState>, downloads: ReturnType<typeof createDownloadHandler>, listening(url: string): void, close(): Promise<void> }>}
+ * @returns {Promise<import("./listen.js").FetchHandler & { context: any, enable: string[], docs: ReturnType<typeof docsState>, downloads: ReturnType<typeof createDownloadHandler>, pages: Array<{ handles(path: string): boolean }>, listening(url: string): void, close(): Promise<void> }>}
  */
 export async function createServerHandler(options, runtime) {
     const asked = options.http?.enable;
@@ -330,6 +330,8 @@ export async function createServerHandler(options, runtime) {
             enable,
             docs,
             downloads,
+            // the server's own pages: test/every-way.test.js needs a case for each
+            pages,
             // every 4xx answer has a line: the routes' own (each family names its path), or a refused line by its
             // status; a body that cannot be read goes to the family of its path (problem below)
             precheck: hosted.precheck,
@@ -388,7 +390,8 @@ export async function serve(given, runtime) {
     handler.listening(url);
     // what would fail on the first call is said now: a source file that is not there, a test issuer
     for (const s of await handler.context.registry.check()) {
-        if (!s.exists) {
+        // one that cannot be looked up is in the log already (source-files.js)
+        if (!s.exists && !s.cause) {
             handler.context.log.warn(`the source ${s.id} names a file that is not there; its calls answer FILE_NOT_AVAILABLE`);
         }
     }

@@ -10,9 +10,9 @@
  * - The header is found below a title block, values are cleaned and typed by import-table.js.
  */
 
-import { ROW_STEP, bytesOf, createTable, fileError, fileName, limitError, pause, readOptions } from "./import-table.js";
+import { ROW_STEP, bytesOf, createTable, fileError, fileName, limitError, readOptions } from "./import-table.js";
 import { decodeText } from "./import-text.js";
-import { localeDecimal } from "./util.js";
+import { localeDecimal, pause } from "./util.js";
 
 const CANDIDATES = [",", ";", "\t", "|"];
 /** Characters of the start of a file the separator is guessed from. */

@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-23
+
 ### Added
 
 - `branding.schemaUrl` names the folder that holds the view file's JSON Schema in your network.
@@ -13,9 +15,25 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   without internet access can check a view file. `check-config` shows it. Without it, `$schema` keeps
   pivotkit.eize.dev ([your own schema address](https://pivotkit.eize.dev/reference/branding/#schema),
   [#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+- The viewer page's Export menu offers the table's CSV twice, for Excel with a `'` against formulas and
+  unchanged for other programs
+  ([which one is for what](https://pivotkit.eize.dev/use/export/#csv-for-excel-or-unchanged)).
+  `rest.browser.unchangedCsv: false` leaves the unchanged one out.
+- `check-config` warns when a source's file lies in a folder of `files.allowDirs` whose `files.scopes` or
+  `files.policy` is less strict than the source, in any setting: another version of the file there is read
+  without the source's rules. It also names a source whose file cannot be looked up, since no file is
+  read by path then ([files by path](https://pivotkit.eize.dev/reference/mcp/#sources)).
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.16.0` (was `^0.15.1`), `pivotkit-node` `^0.7.0` (was `^0.6.2`),
+  `pivotkit-report` `^0.12.0` (was `^0.11.2`) and `pivotkit-xlsx` `^0.13.0` (was `^0.12.1`).
+- Takes `pivotkit-element` `^0.19.0` as an optional peer dependency (was `^0.18.1`). Update both in one
+  command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- **Breaking:** a number item in the reports, except in `xlsx`, and on the viewer page has the locale's decimal mark:
+  `1234,5` for `de-DE`, not `1234.5`. A list of distinct numbers has `; ` between its items there
+  ([pivotkit-core's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
+  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
   about the size of the chart. A print template that sets its chart colours only in a plain `:root`
   rule shows the default dark colours there: set yours in its rule for a dark screen too
@@ -35,12 +53,90 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `check-config` shows it. A rows request keeps a longer `rest.records.idleMs`, but
   `rest.records.writeMs` still ends its answer. Hosts of `serveFetch` get the limit too:
   `limits.idleMs` sets it, `onIdle` reports it
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
 
 ### Fixed
 
+- The server goes on when nobody reads its log any more, for example after a pipe was closed. Before, the
+  next log line ended it with exit code 1.
+- At most 100 `itemUnknown` findings are listed, as of every other code; `tooManyIssues` counts the rest.
+- An uploaded file or a source with thousands of texts of more than 16,383 characters no longer takes seconds
+  to pack.
+- The notes on cells with an error and on cells left out of a workbook are never cleaned of a hidden column's
+  name, as the other fixed notes.
 - The documentation under `/docs/` in the container image no longer links a playground that the image
   does not have: the links open the one on pivotkit.eize.dev, with internet access.
+- The error for a configuration, an OpenAPI document or an issuer's metadata that is no valid JSON no
+  longer quotes the start of the text, which could put a secret of the configuration into a log. It
+  names the place: `not valid JSON (unexpected character at line 2 column 11)`.
+- **Breaking:** a network drive that does not answer no longer stops the other sources or the start, also with
+  `output.dir`. Its sources answer `FILE_NOT_AVAILABLE` after 5 seconds, then at once, until the drive
+  answers; one that is only slower than that is refused too. When it stops during a read, other sources
+  may answer `BUSY` for up to `compute.timeMs`, once for each file on it. The log and `check-config` name the sources,
+  and the log says when a source's file can be looked up again or its read has ended.
+  The command starts more file threads for this, unless `UV_THREADPOOL_SIZE` is set. `check-config` warns
+  where the number is too small, also on Windows with a Node.js that does not take it from the command. A
+  stopped server and a failed start end beside such a drive, too. Named views, print templates, token
+  files, folders in `files.allowDirs` and `output.dir` on it can still stop the other sources
+  ([network drives](https://pivotkit.eize.dev/reference/network-drives/),
+  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- **Breaking:** where a source's file, a print template, a view or a token file cannot be looked up at the
+  start, the server deletes no report until its next start, since the file may lie in `output.dir`. When
+  that directory is full, new reports are refused. The log and `check-config` say that nothing is deleted
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- The CSV reports, also those that come back inline: a file of one column has a value that holds a comma,
+  a semicolon, `|` or a tab in quotes, such as `"1,5"`
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+
+### Security
+
+Update pivotkit-server, and pivotkit-mcp where you use it: a newer pivotkit-core or pivotkit-report
+alone does not help. The first three entries concern you in these cases:
+
+- A field is at `summary` or `values`: all three, in every earlier version.
+- A source has parameters that callers set: the one on a load over a limit, since 0.2.0.
+
+The entries:
+
+- An xlsx render over Excel's limit of rows or columns answered with the exact number. With a filter on
+  a field at `summary` or `values`, a caller could read from it how many rows hold a value, also with
+  `counts: false` and `rows: false`. The error now says what to do, without a number. How many rows hold a value
+  can still be worked out by repeated requests; only `hide` prevents it
+  ([privacy](https://pivotkit.eize.dev/privacy/#personal-data)).
+- A load over a limit (`limits.rows`, `limits.columns`, `limits.importCells`) named the size of what a
+  caller's parameter gave, and with `rows: false` or `counts: false` a limit's error named sizes too. Such
+  an error has no numbers now; an `info` line of the log has them. A front end of its own passes its
+  errors through `withoutResultSize` of `pivotkit-server/policy`.
+- The number of findings left out (`tooManyIssues`) and the response time told whether a value exists in
+  a field at `summary`. The server no longer looks such a field's items up for a finding.
+  `pivotkit-server/policy` exports `exposesItems` for another front end.
+- The CSV reports, also those that come back inline, could start a formula in a spreadsheet that splits at
+  another separator than the file's. Text gets a `'` there now, after a comma, a semicolon, `|` or a
+  tab. The fix is in pivotkit-core
+  ([its changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
+  [what is guarded](https://pivotkit.eize.dev/security/#exports)).
+- A crafted Excel file of a few kilobytes kept a worker busy until `compute.timeMs` or used up its memory:
+  one a caller sends (`data: true`), or one that a source reads. Two of them kept both default workers
+  from other requests. It is refused with an error now. The fixes are in pivotkit-xlsx and pivotkit-core
+  ([what it refuses](https://pivotkit.eize.dev/security/#untrusted-workbooks)).
+- A policy rule holds by the column's name, so a column renamed in the data gets the default level. The
+  log now warns when a rule that keeps a field back matches no column of the loaded data; answers stay
+  as they are. For personal data, start from `"default": "hide"`
+  ([renamed columns](https://pivotkit.eize.dev/privacy/#renamed-columns)).
+- A column whose header repeats another's is read as "Email (2)". It kept to the rule of "Email" only where
+  that was `hide`; with `summary` or `values` it had the default level. Now it keeps to every rule stricter
+  than its own level, unless a rule names "Email (2)". A column really called so is treated the same
+  ([names](https://pivotkit.eize.dev/privacy/#personal-data)). An HTTP source reads a second "Cost (2024)" as
+  "Cost (2)": the stricter rule of the two names now holds for it, and for the views that use it. This concerns every earlier version.
+- With `files.allowDirs`, which file belongs to a configured source was decided at the start. A source's
+  file that changed its place later, or appeared later, could be read by path under `files.policy` and
+  `files.scopes`. The server decides on every request now, and `files.list` no longer lists such files.
+  Older and newer versions beside a source's file are under `files.policy`: check that it fits them
+  ([files by path](https://pivotkit.eize.dev/reference/mcp/#sources)). This concerns every earlier version.
+- A report whose lists of distinct values have more than 25,000,000 characters in all is refused with
+  `LIMIT_EXCEEDED`. `limits.listText` sets another value ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+- An export whose cells hold more than 300,000,000 characters in all is refused with `LIMIT_EXCEEDED`.
+  `limits.exportText` sets another value ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
 
 ## [0.12.0] - 2026-12-19
 
@@ -54,25 +150,25 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   the clips play and seek ([#1513](https://github.com/eizedev/pivotkit/issues/1513)). The `started`
   line says what the server does in `docs`, and `check-config` says it under "Documentation". The
   image grows by about 43 MB. To keep pages without sign-in off, set `docs.serve` to `off`; to keep
-  them on behind a proxy that forwards a list of paths, add `/docs/` to it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11),
+  them on behind a proxy that forwards a list of paths, add `/docs/` to it ([upgrading](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L144),
   [#1477](https://github.com/eizedev/pivotkit/issues/1477)).
 
 ### Changed
 
 - The container image runs on distroless Node 24 on Debian 13 (was Debian 12), and builds on
   `node:24-trixie-slim`. Its labels name the base image and its digest. An image built `FROM` it
-  rebuilds what it copies for Debian 13 ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11),
+  rebuilds what it copies for Debian 13 ([upgrading](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L141),
   [#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - The container image's `latest` tag moves only to the highest release. A patch of an older minor
   version keeps `latest` where it is, and an older patch tagged later keeps `<major>.<minor>` where
-  it is ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11),
+  it is ([upgrading](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L134),
   [#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - The container image is tested on arm64 before it is published. Pull requests that change it and
   a weekly run scan it for vulnerabilities ([#1488](https://github.com/eizedev/pivotkit/issues/1488),
   [#1487](https://github.com/eizedev/pivotkit/issues/1487)).
 - Takes `pivotkit-element` `^0.18.1` as an optional peer dependency (was `^0.18.0`), the version
   that bundles pivotkit-react 0.18.1. npm updates pivotkit-element 0.18.0 with it, or stops with
-  `ERESOLVE` where 0.18.0 is pinned exactly: install both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-11)).
+  `ERESOLVE` where 0.18.0 is pinned exactly: install both in one command ([upgrading](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L145)).
   Installed next to pivotkit-element 0.18.0 anyway, the viewer page still serves it, and the start's
   log line and `check-config` say it is not tested with this pivotkit-server.
 - A refused `branding.support.url`, `branding.docsUrl` or `http.page.url` names every cause it has:
@@ -98,7 +194,7 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `pivotkit-report` `^0.11.2` (was `^0.11.1`) and `pivotkit-xlsx` `^0.12.1` (was `^0.12.0`).
 - Takes `pivotkit-element` `^0.18.0` as an optional peer dependency (was `^0.17.1`), the version
   that bundles pivotkit-react 0.18.0. npm does not keep pivotkit-element 0.17 next to it: install
-  both in one command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-17)).
+  both in one command ([upgrading](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L172)).
 
 ## [0.11.1] - 2026-12-14
 
@@ -1582,7 +1678,9 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.2...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.12.0...pivotkit-server@0.13.0
+[0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.2...pivotkit-server@0.12.0
 [0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.1...pivotkit-server@0.11.2
 [0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.0...pivotkit-server@0.11.1
 [0.11.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.10.1...pivotkit-server@0.11.0

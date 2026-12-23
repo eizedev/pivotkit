@@ -3,12 +3,14 @@
 // plugin contract, and the columnar input of encode.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { BUILT_IN_READERS, PLUGIN_API_VERSION, csvReader, jsonReader, loadReader, readFile, readerFor, retype, validatePlugin } from "../src/import.js";
 import { LIMITS, PivotkitError, computePivot, encode, toGrid } from "../src/index.js";
 
-import { fileName, noteMessage } from "../src/import-table.js";
+import { createTable, dateToIso, fileError, fileName, noteMessage } from "../src/import-table.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
+import { longKeys, longTexts } from "../../../tests/long-keys.js";
 
 const fixture = (name) => readFileSync(new URL(`./import-fixtures/${name}`, import.meta.url));
 const fileOf = (name, bytes = fixture(name)) => new File([bytes], name);
@@ -160,6 +162,17 @@ test("JSON shapes: array of arrays, { columns, rows }, columnar { columns, data 
     await rejects(readFile(text("d.json", '{"columns":["A"],"data":[[1,2],[3]]}')), (e) => e.code === "INVALID_FILE");
     await rejects(readFile(text("e.json", '{"a":1}')), (e) => e.details.reason === "NO_TABLE" && e.message.startsWith('"e.json": no table found'));
     await rejects(readFile(text("f.json", '[{"a":1},')), (e) => e.details.reason === "INVALID_JSON" && e.details.file === "f.json");
+    // the place and what is wrong there, never more of the file than one character
+    for (const [json, wrong] of [
+        ["AKIAFAKEKEY=1", 'unexpected "A" at line 1 column 1'],
+        ['[{"name": "secret"},\n {"name": NaN}]', 'unexpected "N" at line 2 column 11'],
+        ['[{"name": "secret"},]', 'unexpected "," at line 1 column 20'],
+        ["<html>secret</html>", 'unexpected "<" at line 1 column 1']
+    ]) {
+        await rejects(readFile(text("f.json", json)), (e) => e.message === `"f.json": this is no valid JSON (${wrong}).`);
+    }
+    // where the engine says the place itself, its words stay
+    await rejects(readFile(text("f.json", '[{"name": "secret"}\n {"name": 1}]')), (e) => /JSON \(.*line 2 column 2\)*\.$/.test(e.message) && !e.message.includes("secret"));
 });
 
 test("JSON: an empty object is a blank cell in every shape; other objects stay JSON text", async () => {
@@ -200,6 +213,8 @@ test("column names: trimmed, control characters out, empty ones numbered, repeat
     assert.deepEqual(t.columns, ["Name", "name (2)", "Column 3", "Team", "NAME (3)"]);
     const renamed = t.notes.filter((n) => n.code === "COLUMN_RENAMED").map((n) => n.message);
     assert.deepEqual(renamed, ['Column "name" is named "name (2)".', 'Column 3 has no name; it is named "Column 3".', 'Column "NAME" is named "NAME (3)".']);
+    const again = await readFile(text("again.csv", "A,a,A (2),A,B,A (2)\n1,2,3,4,5,6\n"));
+    assert.deepEqual(again.columns, ["A", "a (2)", "A (2) (2)", "A (3)", "B", "A (2) (3)"]);
     // the two columns without a name and without a value are left out
     assert.deepEqual(t.notes.filter((n) => n.code === "COLUMN_DROPPED").map((n) => n.params.position), [6, 7]);
 });
@@ -396,6 +411,14 @@ test("retype with decimal: the picked mark reads text in that mark alone; what d
     assert.deepEqual(col(retype(t, { Kg: "number" }), "Kg"), [1.234, -2500, 0.125, 5.5, null, 1234.5]);
 });
 
+test("a number with an exponent is read with a decimal comma too, as pivotkit's own CSV writes it", async () => {
+    const t = await readFile(text("a.csv", "A;B;C\n1,5e+21;1e-7;1.234e5\n-3;0,25;1.5\n2,5E-3;1;2\n"));
+    assert.deepEqual(col(t, "A"), [1.5e21, -3, 0.0025]);
+    assert.deepEqual(col(t, "B"), [1e-7, 0.25, 1]);
+    // with a point it is English, never a group of three
+    assert.deepEqual(col(t, "C"), [123400, 1.5, 2]);
+});
+
 test("JSON numbers a double cannot hold are noted: too large ones are empty, long whole numbers may have lost digits", async () => {
     const big = await readFile(text("a.json", '[{"a":1e999,"b":1},{"a":5,"b":2}]'));
     assert.deepEqual(col(big, "a"), [null, 5]);
@@ -479,7 +502,7 @@ test("limits: the file size before reading, rows, columns and cells while readin
     await rejects(readFile(big), (e) => e.code === "LIMIT_EXCEEDED" && e.details.limit === "fileBytes" && e.details.file === "huge.csv");
     assert.equal(read, false, "the bytes were not read");
     const rows = "A\n" + "1\n".repeat(11);
-    await rejects(readFile(text("rows.csv", rows), { limits: { rows: 10 } }), (e) => e.details.limit === "rows" && e.message === '"rows.csv" has more than 10 rows (limits.rows): load a smaller extract of it, or a host can raise this limit');
+    await rejects(readFile(text("rows.csv", rows), { limits: { rows: 10 } }), (e) => e.details.limit === "rows" && e.message === '"rows.csv" has more than 10 rows (limits.rows): load a smaller extract of it, or raise this limit');
     await rejects(readFile(text("cols.csv", "A,B,C\n1,2,3\n"), { limits: { columns: 2 } }), (e) => e.details.limit === "columns");
     await rejects(readFile(text("cells.csv", "A,B\n1,2\n3,4\n5,6\n"), { limits: { importCells: 5 } }), (e) => e.details.limit === "importCells");
     await rejects(readFile(text("j.json", JSON.stringify(Array.from({ length: 11 }, (_, i) => ({ i })))), { limits: { rows: 10 } }), (e) => e.details.limit === "rows");
@@ -687,4 +710,129 @@ test("file names capped at 256 units keep complete Unicode characters", () => {
         assert.ok(fileName({ name }).isWellFormed(), "no lone surrogate");
     }
     assert.equal(fileName({ name: "" }), "file");
+});
+
+test("table.text: a text many cells have is cleaned once, and each cell counts in the notes", () => {
+    const text = `\u202e${"a\n".repeat(500_000)}b`;
+    const build = (rows, cell) => {
+        const table = createTable({ file: "a.x", limits: { ...LIMITS, textLength: 10_000 } });
+        table.header(["Text"]);
+        const value = cell(table);
+        for (let i = 0; i < rows; i++) table.row([value]);
+        return table;
+    };
+    const replace = String.prototype.replace;
+    let cleaned = 0;
+    String.prototype.replace = function (...args) {
+        if (this.length > 10_000) cleaned++;
+        return replace.apply(this, args);
+    };
+    let table;
+    try {
+        table = build(30_000, (t) => t.text(text)).finish({ Text: "boolean" });
+    } finally {
+        String.prototype.replace = replace;
+    }
+    assert.ok(cleaned <= 2, `${cleaned} times`);
+    const count = (t, code) => t.notes.find((n) => n.code === code)?.params.count;
+    assert.equal(count(table, "CHARACTERS_REMOVED"), 30_000);
+    assert.equal(count(table, "TEXT_CUT"), 30_000);
+    assert.equal(count(table, "VALUES_NOT_CONVERTED"), 30_000);
+    // the same table as from cells that hold the text themselves
+    assert.deepEqual(build(3, (t) => t.text(text)).finish(), build(3, () => text).finish());
+});
+
+test("table.text: such a text can name a column, and nothing is left of one without visible characters", () => {
+    const table = createTable({ file: "a.x", limits: LIMITS });
+    const name = table.text(`\u202e${"n".repeat(300)}`);
+    assert.equal(name.text, "n".repeat(300));
+    assert.equal(table.text("\u202e").text, null);
+    table.row([name, "b"]);
+    table.row([table.text("x"), 1]);
+    const { columns, data } = table.finish();
+    assert.deepEqual(columns, ["n".repeat(256), "b"]);
+    assert.deepEqual(data, [["x"], [1]]);
+});
+
+test("the last moments of the year 9999 stay in it, on every way a date takes into a pivot", async () => {
+    const last = Date.parse("9999-12-31T23:59:59.999Z");
+    assert.deepEqual([last, last - 1, last - 499].map((ms) => dateToIso(new Date(ms))), ["9999-12-31T23:59:59", "9999-12-31T23:59:59", "9999-12-31T23:59:59.500"]);
+    // elsewhere a time that is off by a fraction of a second is the whole second
+    assert.equal(dateToIso(new Date("2026-12-31T23:59:59.999Z")), "2027-01-01");
+    assert.deepEqual(["+010000-01-01T00:00:00Z", "-000001-12-31T10:00:00Z"].map((text) => dateToIso(new Date(text))), ["+010000-01-01", "-000001-12-31T10:00:00"]);
+    // numbers made dates, as Excel counts days
+    const table = createTable({ file: "a.x", limits: LIMITS, hints: { serialDates: true } });
+    for (const row of [["d"], [2_958_465.9999999884], [2_958_465.99999]]) table.row(row);
+    assert.deepEqual(table.finish(["date"]).data, [["9999-12-31T23:59:59", "9999-12-31T23:59:59"]]);
+    // files and rows
+    const texts = ["9999-12-31", "9999-12-31T23:59:59.999", "9999-12-31T23:59:59.9999999", "9999-12-31T23:59:59.999Z"];
+    const files = [["a.csv", `d,x\n${texts.map((text) => `${text},1`).join("\n")}`], ["a.json", JSON.stringify(texts.map((d) => ({ d })))]];
+    for (const [name, text] of files) assert.deepEqual((await readFile(new File([text], name))).data[0], texts, name);
+    for (const values of [texts, [new Date(last)], [last]]) {
+        const grid = toGrid(computePivot(encode(values.map((d) => ({ d })), { types: { d: "date" } }), { derived: [{ name: "Year", field: "d", by: "year" }], rows: ["Year"], values: [{ agg: "count" }] }));
+        const count = String(values.length);
+        assert.deepEqual(grid.rows.map((row) => row.map((cell) => cell.text ?? cell)), [["Year", "Count"], ["9999", count], ["Grand Total", count]]);
+    }
+});
+
+test("a cut or trimmed text does not keep the whole text it comes from in memory", () => {
+    const run = spawnSync(process.execPath, ["--expose-gc", "--input-type=module", "-e", `
+        import { createTable } from ${JSON.stringify(new URL("../src/import-table.js", import.meta.url).href)};
+        import { LIMITS } from ${JSON.stringify(new URL("../src/index.js", import.meta.url).href)};
+        const table = createTable({ file: "a.x", limits: LIMITS });
+        table.header(["cut", "trimmed"]);
+        gc();
+        const before = process.memoryUsage().heapUsed;
+        for (let i = 0; i < 100; i++) table.row([String(i).padStart(4, "0") + "a\\n".repeat(400_000), " ".repeat(800_000) + "twenty characters " + i]);
+        gc();
+        console.log(process.memoryUsage().heapUsed - before);
+        table.finish();`], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(Number(run.stdout) < 20_000_000, `${run.stdout.trim()} bytes`);
+});
+
+test("a text of millions of characters is cut before it is cleaned", () => {
+    const replace = String.prototype.replace;
+    let longest = 0;
+    const table = createTable({ file: "a.x", limits: LIMITS });
+    table.header(["a"]);
+    String.prototype.replace = function (...args) {
+        longest = Math.max(longest, this.length);
+        return replace.apply(this, args);
+    };
+    try {
+        table.row(["a\n".repeat(4_000_000)]);
+        table.row([`${" ".repeat(2_000_000)}a`]);
+    } finally {
+        String.prototype.replace = replace;
+    }
+    const { data, notes } = table.finish();
+    assert.ok(longest <= 1024 * 1024, `${longest} characters`);
+    assert.equal(data[0][0], "a ".repeat(LIMITS.textLength).slice(0, LIMITS.textLength));
+    assert.equal(notes.find((n) => n.code === "TEXT_CUT")?.params.count, 2);
+});
+
+test("fileError: the message and the texts of details are cleaned and cut, and the advice stays", () => {
+    const part = `a\u202e\u001b]0;title\u0007${"x".repeat(60_000)}`;
+    const e = fileError("DAMAGED", "b.xlsx", `the part "${part}" is broken; save it again.`, { part, line: 3 });
+    assert.equal(e.details.part, `a]0;title${"x".repeat(247)}`);
+    assert.equal(e.details.line, 3);
+    assert.equal(e.message, `"b.xlsx": the part "${e.details.part}" is broken; save it again.`);
+    assert.equal(fileError("X", "f", "m".repeat(5_000)).message.length, 1_024);
+    // half of an astral character is no text
+    assert.equal(fileError("X", "f", "m", { name: `${"n".repeat(255)}\u{1f600}` }).details.name, "n".repeat(255));
+    // what stands in a replacement pattern stays as it is
+    assert.ok(fileError("X", "f", `"${"$&".repeat(200)}"`, { name: "$&".repeat(200) }).message.endsWith(`"${"$&".repeat(128)}"`));
+});
+
+test("createTable: thousands of different long texts are looked up in no Map or Set by their length", async () => {
+    const table = createTable({ file: "a.x", limits: LIMITS });
+    table.header(["t"]);
+    const texts = longTexts(4_000);
+    const { ofOneLength } = await longKeys(() => {
+        for (const text of texts) table.row([text]);
+        for (const text of texts) table.row([table.text(text)]);
+        table.finish();
+    });
+    assert.ok(ofOneLength <= 4, `${ofOneLength} keys of one length`);
 });

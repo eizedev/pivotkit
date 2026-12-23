@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { PivotkitError, encode } from "../src/index.js";
 import { toWallMs, wallClock } from "../src/time.js";
 import { random } from "./fixtures.js";
-import { cpuClock } from "../../../tests/cpu-time.js";
+import { costsAtMost, cpuClock } from "../../../tests/cpu-time.js";
 
 const utc = wallClock("UTC");
 
@@ -153,4 +153,12 @@ test("a case collision has a code: one column, a value of a row left out, a colu
     const columnar = encode({ columns: ["A", "a"], data: [[1], [2]] });
     assert.deepEqual([...columnar.column("a").values], [1]);
     assert.deepEqual(columnar.issues.map((i) => [i.code, i.params]), [["columnCaseLeftOut", { column: "A", spelling: "a" }]]);
+});
+
+test("thousands of long texts of one length are told apart without comparing each with all others", async () => {
+    const texts = Array.from({ length: 2_500 }, (_, i) => "a".repeat(20_000) + String(i).padStart(6, "0"));
+    const textsOf = (list) => encode({ columns: ["Text"], data: [[...list, list[7], "a".repeat(16_383), "a".repeat(32_766), "a"]] });
+    const { columns } = await costsAtMost(1_000, () => textsOf(texts), () => textsOf(texts.slice(0, 625)));
+    assert.equal(columns[0].dict.length, 2_503);
+    assert.deepEqual([...columns[0].codes.slice(-5)], [2_499, 7, 2_500, 2_501, 2_502]);
 });

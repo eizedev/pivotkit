@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cellRows, computePivot, encode } from "pivotkit-core";
 import { exportDrill, rowsText } from "../src/drill-export.js";
-import { dataExportOf, drillExportOn, pickColumns } from "../src/export-scope.js";
+import { dataExportOf, drillExportOn, offersUnchangedCsv, pickColumns } from "../src/export-scope.js";
 import { strFromU8, unzipSync } from "fflate";
 import { drillTable } from "../src/drill-table.js";
 import { LABELS } from "../src/labels.js";
@@ -82,6 +82,74 @@ test("drill-down downloads: CSV with the panel's headers and formats, an Excel w
     assert.ok(xlsx.file.blob.size > 0);
 });
 
+test("every copy and download of the drill-down keeps to the report's limits, the higher and the lower ones", async () => {
+    const text = "x".repeat(400);
+    const data = encode(Array.from({ length: 30 }, (_, i) => ({ Id: i, Note: text })));
+    const indices = Array.from({ length: 30 }, (_, i) => i);
+    const table = drillTable(data, indices, { locale: "en-US", labels: en.core });
+    const drill = { ...drillOf(1000), count: 30, indices, formats: {}, columns: table.columns, rows: table.rows };
+    for (const kind of ["drill-copy", "drill-json", "drill-csv", "drill-csv-unchanged", "drill-xlsx"]) {
+        const files = [];
+        const said = [];
+        const context = { drill, encoded: data, labels: en, onExport: (f) => (files.push(f), false), announce: (t, extra) => said.push({ t, extra }), root: null };
+        await exportDrill(kind, { ...context, limits: { exportText: 10_000 } });
+        assert.equal(files.length, 0, kind);
+        assert.match(said[0].t, /the cells hold more than 10,000 characters in all/, kind);
+        assert.deepEqual(said[0].extra, { tone: "error" });
+        await exportDrill(kind, { ...context, limits: { exportText: 20_000 } });
+        assert.equal(files.length, 1, kind);
+        await exportDrill(kind, context);
+        assert.equal(files.length, 2, kind);
+    }
+});
+
+test("\"CSV, unchanged\": every text as it is, a name and a mark of its own", async () => {
+    await loadExporters();
+    const read = async (file) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(await file.blob.arrayBuffer());
+    const files = [];
+    const context = { fileName: "sales", result: computePivot(encoded, { rows: ["Note"], values: [{ field: "Units", agg: "sum" }] }), encoded, exportData: true, locale: "en-US", labels: LABELS.en, limits: undefined, root: { current: null }, chartRef: { current: null }, announce: () => undefined, onExport: (f) => (files.push(f), false) };
+    for (const kind of ["csv", "csv-unchanged", "data-csv", "data-csv-unchanged"]) {
+        await runExport(kind, context);
+    }
+    const drill = { drill: drillOf(1000), encoded, labels: en, onExport: (f) => (files.push(f), false), announce: () => undefined, root: null };
+    await exportDrill("drill-csv", drill);
+    await exportDrill("drill-csv-unchanged", drill);
+    // the kind is the entry's group, so a host that keeps or uploads "csv" meets both files
+    assert.deepEqual(files.map((f) => [f.kind, f.formulaGuard, f.fileName]), [
+        ["csv", true, "sales.csv"],
+        ["csv", false, "sales-unchanged.csv"],
+        ["data-csv", true, "sales-data.csv"],
+        ["data-csv", false, "sales-data-unchanged.csv"],
+        ["drill-csv", true, "Central – Jul 2026.csv"],
+        ["drill-csv", false, "Central – Jul 2026-unchanged.csv"]
+    ]);
+    for (let i = 0; i < files.length; i += 2) {
+        const guarded = await read(files[i]);
+        assert.match(guarded, /[\n,]'=cmd\(\)/);
+        assert.equal(await read(files[i + 1]), guarded.replace("'=cmd()", "=cmd()"));
+    }
+    // the host's switch off: asked for another way than by the menus, each is the guarded
+    const on = files.splice(0);
+    // file. A value that is neither true nor false is a mistake of the host, and turns it off too
+    const guarded = on.filter((f) => f.formulaGuard);
+    for (const unchangedCsv of [false, "false", "off", 0, null, "", "true", {}]) {
+        for (const kind of ["csv-unchanged", "data-csv-unchanged"]) {
+            await runExport(kind, { ...context, unchangedCsv });
+        }
+        await exportDrill("drill-csv-unchanged", { ...drill, unchangedCsv });
+        assert.deepEqual(files.map((f) => [f.kind, f.formulaGuard, f.fileName]), guarded.map((f) => [f.kind, true, f.fileName]), String(unchangedCsv));
+        for (const [i, file] of files.entries()) {
+            assert.equal(await read(file), await read(guarded[i]));
+        }
+        files.length = 0;
+    }
+    assert.equal(offersUnchangedCsv(undefined) && offersUnchangedCsv(true), true);
+    // a file name that has the extension keeps it once, and only csv files carry formulaGuard
+    await runExport("csv-unchanged", { ...context, fileName: "sales.csv" });
+    await runExport("xlsx", context);
+    assert.deepEqual(files.map((f) => [f.fileName, "formulaGuard" in f]), [["sales-unchanged.csv", true], ["sales.xlsx", false]]);
+});
+
 test("drill-down exports with the host's exportData columns: only those, in that order, in every export (#259)", async () => {
     // as PivotReport resolves them against the data: the data's own names
     const columns = dataExportOf({ columns: ["Units", "region"] }, encoded.columns.map((c) => c.name)).columns;
@@ -142,6 +210,17 @@ test("Export → Copy table and Copy data as JSON go to the host's onExport firs
     assert.deepEqual(refused, [[en.toastCopyBlocked, { tone: "error" }]]);
 });
 
+test("an export over limits.exportText gives no file and says so in the report's language", async () => {
+    await loadExporters();
+    const said = [];
+    const context = { fileName: "x", result, locale: "de-DE", labels: LABELS.de, limits: { exportText: 10 }, root: { current: null }, chartRef: { current: null }, announce: (t, extra) => said.push([t, extra]), onExport: () => assert.fail("no file") };
+    for (const kind of ["csv", "xlsx", "copy-table", "copy-json"]) {
+        await runExport(kind, context);
+    }
+    const note = "Export fehlgeschlagen: Die Zellen haben zusammen mehr als 10 Zeichen. Den Bericht filtern oder ein Feld oder einen Wert mit langen Texten entfernen.";
+    assert.deepEqual(said, Array(4).fill([note, { tone: "error" }]));
+});
+
 test("a fileName that ends with the format's extension gets it once: sales.csv as CSV is sales.csv (#1420)", async () => {
     await loadExporters();
     const files = [];
@@ -168,6 +247,20 @@ test("Export → Source data: only with exportData; then every row through onExp
     const csv = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await files[0].blob.arrayBuffer());
     assert.equal(csv, "\uFEFFRegion,Month,Units,Note,Paid\r\nCentral,2026-07-01,1234.5,'=cmd(),true\r\nCentral,2026-07-01,2,plain,false\r\nNorth,2026-08-01,3,,true\r\n");
     assert.equal(JSON.parse(await files[1].blob.text()).length, 3);
+    // for Excel in the report's language, the view's own before the host's; the unchanged one stays the machine format
+    const read = async (kind, extra) => {
+        files.length = 0;
+        await runExport(kind, { ...base, exportData: { columns: ["Units", "Region"] }, ...extra });
+        return new TextDecoder().decode(await files[0].blob.arrayBuffer());
+    };
+    const comma = "Units;Region\r\n1234,5;Central\r\n2;Central\r\n3;North\r\n";
+    const point = "Units,Region\r\n1234.5,Central\r\n2,Central\r\n3,North\r\n";
+    assert.equal(await read("data-csv", { locale: "de-DE" }), comma);
+    assert.equal(await read("data-csv", { valueLocale: "de-DE" }), comma);
+    assert.equal(await read("data-csv", { locale: "de-DE", valueLocale: "en-US" }), point);
+    assert.equal(await read("data-csv-unchanged", { locale: "de-DE" }), point);
+    // no unchanged one offered: the only CSV is the one for Excel
+    assert.equal(await read("data-csv-unchanged", { locale: "de-DE", unchangedCsv: false }), comma);
     // the host's columns (#259): only those; none that matches, nothing at all
     files.length = 0;
     await runExport("data-csv", { ...base, exportData: { columns: ["units", "Region"] } });
@@ -355,6 +448,17 @@ test("the new export texts exist in English and German", () => {
     for (const labels of [en, de]) {
         for (const key of ["exportHtml", "exportSvg", "exportPrintGroup", "exportPrint", "toastPrintBlocked"]) {
             assert.equal(typeof labels[key], "string", `${labels.lang} ${key}`);
+        }
+        for (const key of ["exportCsv", "exportDataCsv", "drillCsv"]) {
+            assert.match(labels[`${key}ForExcel`], /Excel/);
+            assert.doesNotMatch(labels[key], /Excel/);
+            for (const name of [key, `${key}Unchanged`]) {
+                assert.equal(typeof labels[name], "string", `${labels.lang} ${name}`);
+                assert.equal(typeof labels.settingInfo[name], "string", `${labels.lang} settingInfo.${name}`);
+            }
+            // each says what the ' is, and only the unchanged one that Excel is no place for it
+            assert.match(labels.settingInfo[key], /'@anna/);
+            assert.match(labels.settingInfo[`${key}Unchanged`], /Excel/);
         }
         for (const key of ["exportHtml", "exportPrint"]) {
             assert.equal(typeof labels.settingInfo[key], "string", `${labels.lang} settingInfo.${key}`);

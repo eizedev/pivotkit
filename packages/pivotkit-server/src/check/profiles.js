@@ -14,8 +14,7 @@
  */
 
 import { fieldKey, levelInfo, resolvePolicy, withStats } from "../policy.js";
-import { heading, plain } from "./format.js";
-import { nameText } from "./sources.js";
+import { heading, nameText, plain } from "./format.js";
 
 /** @type {import("./index.js").Section} */
 export async function section(options, _registry, runtime) {

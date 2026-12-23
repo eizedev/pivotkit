@@ -157,7 +157,8 @@ person. The server takes no part in the sign-in. It only publishes its metadata.
     Invoke-RestMethod https://reports.example.com/api/v1/sources -Headers @{ Authorization = "Bearer $(pivotkit token)" }
     ```
 
-`pivotkit login` prints an address and a code. Open the address, enter the code, and sign in.
+`pivotkit login` prints the permissions it asks for, an address and a code. Check the permissions,
+open the address, enter the code, and sign in.
 It takes the client ID the server publishes. Where the server publishes none, give it with
 `--client-id`.
 `pivotkit token` then prints a fresh access token whenever you need one.

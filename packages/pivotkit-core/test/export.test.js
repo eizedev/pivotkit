@@ -5,7 +5,8 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { readSheet } from "read-excel-file/node";
 import { DEFAULT_THEME, computePivot, encode, toGrid } from "../src/index.js";
 import { toCsv, toCsvBytes, toJson, toTsv, toXlsx } from "../src/export.js";
-import { csvSeparator, neutralizeFormula } from "../src/csv.js";
+import { csvSeparator } from "../src/csv.js";
+import { neutralizeFormula } from "../src/csv-line.js";
 import { SALES } from "./fixtures.js";
 
 const data = encode(SALES);

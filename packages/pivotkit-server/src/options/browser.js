@@ -13,6 +13,8 @@
  * - levels: the access levels a live link may carry (link-access.js).
  * - viewer: the server's own page for a live link at /live/<source> (viewer.js), with the download
  *   links' sign-in client (output.downloads.signIn). Off by default.
+ * - unchangedCsv: the Export menu of the viewer page's report has the CSV without the formula guard too.
+ *   On by default.
  * - groupTitles: titles for groups of the groups claim, [{ group, title }]. create_link then takes a
  *   group link's group by its title too, within the maker's own groups (link-access.js). Off unless set.
  *
@@ -28,7 +30,7 @@ export const NAME = "browser";
 
 /** @type {Readonly<Partial<Record<import("./shared.js").Slot, Record<string, any>>>>} */
 export const KEYS = Object.freeze({
-    rest: { browser: { object: { origins: "strings", minutes: "integer", key: CREATABLE_SECRET_REF, levels: "strings", viewer: "boolean", groupTitles: { list: { object: { group: "string", title: "string" } } } } } }
+    rest: { browser: { object: { origins: "strings", minutes: "integer", key: CREATABLE_SECRET_REF, levels: "strings", viewer: "boolean", unchangedCsv: "boolean", groupTitles: { list: { object: { group: "string", title: "string" } } } } } }
 });
 
 /** The access levels a live link may carry: only me, every signed-in person, a group of the sign-in. */
@@ -46,11 +48,11 @@ export const GROUP_TITLES_MAX = 1000;
 /**
  * The browser path's settings of a server, with the defaults.
  * @param {import("../config.js").ServerOptions} options
- * @returns {{ origins: string[], minutes: number, key: { env?: string, file?: string } | null, levels: string[], viewer: boolean, groupTitles: Array<{ group: string, title: string }> }}
+ * @returns {{ origins: string[], minutes: number, key: { env?: string, file?: string } | null, levels: string[], viewer: boolean, unchangedCsv: boolean, groupTitles: Array<{ group: string, title: string }> }}
  */
 export function browserSettingsOf(options) {
     const b = /** @type {any} */ (options.rest)?.browser ?? {};
-    return { origins: [...(b.origins ?? [])], minutes: b.minutes ?? BROWSER_DEFAULTS.minutes, key: b.key ?? null, levels: [...(b.levels ?? BROWSER_DEFAULTS.levels)], viewer: b.viewer === true, groupTitles: [...(b.groupTitles ?? [])] };
+    return { origins: [...(b.origins ?? [])], minutes: b.minutes ?? BROWSER_DEFAULTS.minutes, key: b.key ?? null, levels: [...(b.levels ?? BROWSER_DEFAULTS.levels)], viewer: b.viewer === true, unchangedCsv: b.unchangedCsv === undefined || b.unchangedCsv === true, groupTitles: [...(b.groupTitles ?? [])] };
 }
 
 /**

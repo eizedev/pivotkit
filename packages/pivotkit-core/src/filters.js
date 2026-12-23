@@ -31,6 +31,7 @@
  */
 
 import { isNumberColumn, labelOf } from "./labels.js";
+import { textKey } from "./text-key.js";
 import { MATCH_CASES, MATCH_DEFAULTS, MATCH_WHITESPACE, foldText } from "./text-match.js";
 import { DERIVED } from "./derive.js";
 import { RELATIVE_ANCHORS, RELATIVE_DIRECTIONS, RELATIVE_MAX_COUNT, RELATIVE_UNITS, WEEK_START, rangeOf, startOf } from "./relative.js";
@@ -562,14 +563,11 @@ function withNotBlanks(match) {
 
 /** `in`: the listed items. */
 function matchItems(column, f) {
-    const index = new Map(column.dict.map((v, code) => [v, code]));
+    const items = new Set(f.items.map(textKey));
     const listed = new Uint8Array(column.dict.length + 1);
-    for (const item of f.items) {
-        const code = index.get(item);
-        if (code !== undefined) {
-            listed[code + 1] = 1;
-        }
-    }
+    column.dict.forEach((v, code) => {
+        listed[code + 1] = items.has(textKey(v)) ? 1 : 0;
+    });
     return listed;
 }
 

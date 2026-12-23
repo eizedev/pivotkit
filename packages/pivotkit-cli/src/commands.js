@@ -136,6 +136,7 @@ export const COMMANDS = Object.freeze({
             numbers: { type: "string", value: "how", choices: ["full", "shown"], formats: ["csv", "json"], text: "csv, json: numbers with full precision (full, the default) or rounded to the decimals the view shows (shown), as the services write them." },
             "flat-header": { type: "boolean", formats: ["csv"], text: 'csv: one header row instead of one per column field; each column says its labels joined with " / ".' },
             bom: { type: "string", value: "when", where: "local", choices: ["auto", "on", "off"], formats: ["csv"], text: "csv: a byte order mark first, so Excel reads UTF-8: auto (in a file of -o, not on stdout), on or off." },
+            "formula-guard": { type: "string", value: "when", where: "local", choices: ["on", "off"], formats: ["csv"], text: "csv: a ' before text a spreadsheet would run as a formula: on (the default), or off for a database or another program, which gets every text as it is. Do not open such a file in Excel." },
             lenient: { type: "boolean", where: "local", text: "Write the output also when the view has errors (as the report shows it); the exit code is still 1." },
             strict: { type: "boolean", text: "Warnings are findings too (exit 1)." }
         },

@@ -279,8 +279,10 @@ work when the OAuth issuer is loaded, the workers are up and the output director
 `/readyz` as a readiness probe.
 
 On `docker stop` (SIGTERM), the server takes no new connection. It lets running reports finish for up
-to 25 seconds (`http.graceMs`). Give the container more time than that: `--stop-timeout 30` or
-`stop_grace_period: 30s`.
+to 25 seconds (`http.graceMs`). Beside a file read that hangs, for example on a
+[network drive](network-drives.md#end), it needs a few seconds more to end. So give the container at
+least 30 seconds: `--stop-timeout 30` or `stop_grace_period: 30s`. With a longer `http.graceMs`, give it
+5 seconds more than that.
 
 The image needs no init process such as tini (`--init`): the server runs its work in worker threads, not
 child processes, so there is nothing to reap, and as PID 1 it handles SIGTERM and SIGINT itself.

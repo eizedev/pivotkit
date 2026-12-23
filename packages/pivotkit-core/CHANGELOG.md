@@ -6,8 +6,19 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-23
+
 ### Added
 
+- The note code `CELLS_LEFT_OUT`: cells of a workbook that lack content written for some versions of
+  Excel only. `ERROR_CELLS` also counts numbers in a date format that are no date.
+- The note code `FORMULAS_WITHOUT_VALUE`: how many formulas of a workbook have no saved result and are
+  empty.
+- `LIMITS.repeatedText` (512,000,000): the characters that cells of a workbook add to a table by naming
+  one text again. A host can change it like every limit.
+- `textKey(value)`: the key that finds a long text in a `Map` or `Set` as fast as a short one.
+- `createTable().text(value)` is for a reader whose cells name texts, as a workbook's do: the text is
+  cleaned once for all of them.
 - `computePivot` and `fieldItems` take `collationLocale`: the locale that orders text, beside
   `locale` for the numbers, dates and month names. Without it `locale` does both, as before. A text
   filter with `on: "label"` reads the label the table shows, in `locale`. A view's own
@@ -16,18 +27,23 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - `viewFileSchemaAt(folder)` in `pivotkit-core/internal` gives the address of the view file's schema in
   another folder. pivotkit-server and pivotkit-cli use it
   ([#1476](https://github.com/eizedev/pivotkit/issues/1476)).
+- `formulaGuard: false` for `toCsv`, `toCsvBytes`, `rowsToCsv`, `rowsToCsvBytes`, `dataToCsv`, `dataToCsvBytes`
+  and `dataToCsvParts` writes every text as it is, for a database or another program
+  ([reference](https://pivotkit.eize.dev/reference/core/)).
+- `spreadsheetLocale` for `dataToCsv`, `dataToCsvBytes` and `dataToCsvParts`: the separator and the decimal
+  mark of a locale, and a blank before a time, so that a spreadsheet in that language opens the file with
+  a double click. Without it the files stay as they are, with `,`, `.` and a `T` before a time ([reference](https://pivotkit.eize.dev/reference/core/)).
 - `toSeries()` gives `storedName` per series and `storedCategories`: the names a view stores.
   A number item in them is `1.5` whatever the language. Every other part, such as a date, a blank or
   `Sum of Units`, is the text shown and follows the language. For a front end of your own, `withShownNames` and `storedName` of
   `pivotkit-core/chart` turn stored names into shown ones and back, `numberItemText` writes a number item
   and `listSeparator` gives what stands between items in a list
   ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
-
 - A `custom` sort without `items` sorts in the field's own order, which `encode` gives month and day
   names, so `order: "desc"` reverses the calendar and a month the data gets later falls into place.
   The view version stays 2, but an earlier release takes such a sort for an error (`sortNoItems`): its
   report shows the months forwards, and its server, MCP tools and CLI refuse the view. Update those
-  first ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next)). `describeView` says it with the new word `sortOwn`
+  first ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)). `describeView` says it with the new word `sortOwn`
   ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 
 ### Changed
@@ -41,12 +57,14 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   text. `toXlsx` still writes such a heading as a number. A list of distinct numbers has `; ` between
   its items in such a locale: `1; 1,5; 2`, and so has a list of number ranges. A view still names such
   an item as `1.5` in every language: in a text filter with `on: "label"`, in `chart.hidden` and in
-  `chart.colors`. A `colorMap` may use either spelling ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+  `chart.colors`. A `colorMap` may use either spelling ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - **Breaking:** the note `SEPARATOR` of a loaded file has only the character in its `params`, as
   `separator`. The English word for it, `name`, is gone: a front end in another language could not use
-  it. The note's `message` says the same as before ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  it. The note's `message` says the same as before ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18),
   [#940](https://github.com/eizedev/pivotkit/issues/940),
   [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
+- The message for a file over a limit ends with "or raise this limit". It said "or a host can raise this
+  limit".
 - `describeView` with a `locale` writes the number of a sort's column, and a list of numbers, as that
   locale does ([#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 
@@ -57,6 +75,66 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   characters, a blank or a direction character hid it. A name of direction characters alone becomes
   "Pivot"
   ([#1558](https://github.com/eizedev/pivotkit/issues/1558)).
+- A CSV file of one column has a value that holds a comma, a semicolon, `|` or a tab in quotes, such as
+  `"1,5"` in German. Without a separator in the file, the import took that comma for one and made two columns.
+- A loaded file's number with a decimal comma and an exponent, such as `1,5e+21`, is a number. It was
+  text, and so was its column.
+- The last second of the year 9999, which programs write for "never expires", stays in that year when a
+  workbook is loaded. It was rounded up and read as `+010000-01`. `dateToIso` writes a year before 0 or
+  after 9999 in full.
+
+### Security
+
+- `itemHints`, a new option of `normalize`, `validate`, `describeView` and `computePivot`, lets a host switch
+  off the look-up of a field's items, per field and issue (`itemCase`, `sortNoItems`). A host that shows
+  the issues of these functions to people who may not see a field's values needs it: an issue tells
+  whether a value is in the data. pivotkit-report 0.12.0 uses it for its operations
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+- A long name that every column of a loaded file has is numbered at once: 1,000 such columns took two seconds.
+- A text that many cells of a workbook share is cleaned and cut once, not once per cell. A crafted
+  workbook of a few kilobytes could take minutes and use up the memory. Affected: every version up to
+  and including 0.15.1. Update pivotkit-core and pivotkit-xlsx together: pivotkit-xlsx needs this version.
+- A cut or trimmed text no longer keeps the whole text it comes from in memory.
+- Of a text of more than 1,048,576 characters, a loaded table cleans that many and cuts the rest.
+  Cleaning all of it could take more than a gigabyte of memory.
+- `fileError` cleans the message and the texts of `details` and cuts them: a name or value from a file
+  reached them with control and direction characters, and in any length.
+- `encode`, filters, sorts, the hints of `normalize`, collapsed groups and chart colours tell thousands
+  of texts of more than 16,383 characters apart without comparing each with all others. That took
+  seconds with a few thousand of them.
+- A text could still start a formula in a CSV when a spreadsheet split the file at another separator than
+  its own. Excel for Mac with German settings ran `=2+3` from the text `Meet;=2+3` in a file written with
+  `,`. `toCsv`, `toCsvBytes`, `rowsToCsv`, `rowsToCsvBytes`, `dataToCsv`, `dataToCsvBytes` and
+  `dataToCsvParts` now guard the text for `,`, `;`, `|` and a tab alike.
+  Plain arithmetic there that calls no function, such as `x;-A1`, stays as it is.
+  A program that splits at a blank is not covered. Affected: every version up to and including 0.15.1.
+  - An invisible Hangul filler (U+115F, U+1160, U+3164, U+FFA0) no longer hides a formula after it.
+  - Rows are no longer lost there: after a text such as `a,;`, Excel read the following lines into one
+    cell.
+  - What you see: a `'` can stand inside a text, as in `Meet;'=2+3`, and more texts are in quotes. A
+    program that reads the files gets the `'` too, unless `formulaGuard` is `false`
+    ([what is guarded](https://pivotkit.eize.dev/security/#exports)).
+  - **Breaking:** `toCsv`, `toCsvBytes`, `rowsToCsv` and `rowsToCsvBytes` throw `INVALID_ARGUMENT` for a
+    `separator` that is empty or no text, or holds a quote, a line break, `=`, `+`, `-`, `@` or the minus
+    sign `−`, also in full-width form: `""`, `" - "`, `"->"` and `"＠"` worked before. Use `,`, `;`, `|` or a tab
+    ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  - A number that holds the separator is in quotes.
+  - A first cell that starts with `sep=` gets a `'`: a spreadsheet read it as the file's separator. One that
+    starts with `ID` is in quotes when the file has no byte order mark: Excel took the file for SYLK.
+- The error for a file that is no valid JSON (`INVALID_JSON`) no longer quotes the start of the file. It
+  names the character and the place: `unexpected "N" at line 2 column 11`.
+- A new limit, `listText`, bounds the text of all `listUnique` values of a report: 25,000,000 characters,
+  subtotals, totals and repeated values included. A list repeats its texts in each of them, so a view
+  could turn a small table into a report that used up the memory. Affected: every version up to and
+  including 0.15.1. Over the limit `computePivot` throws `LIMIT_EXCEEDED` before it
+  joins a list. No list is cut. A host can set another value ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+- A new limit, `exportText`, bounds what `toCsv`, `toTsv`, `toJson`, `toXlsx` and the source rows' `rowsTo...`
+  write: 300,000,000 characters in their cells, after quoting or escaping. A long text is in memory
+  once, but in the file once per cell. Over the limit they throw `LIMIT_EXCEEDED` ([limits](https://pivotkit.eize.dev/concepts/limits/#limits)).
+  They take `limits`. `exportCounter` counts the same for a writer of your own.
+- `normalize` and `validate` bound the work for "did you mean" hints. A view with very many unknown names
+  took seconds with a table of many columns. After about 20 searches of 1,000 names an issue comes
+  without `params.suggestion`.
 
 ## [0.15.1] - 2026-12-14
 
@@ -998,7 +1076,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.1...pivotkit-core@0.16.0
 [0.15.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...pivotkit-core@0.15.1
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...pivotkit-core@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.13.0...pivotkit-core@0.14.0

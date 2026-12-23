@@ -121,7 +121,7 @@ const SAFE_VALUE = /^(?![\s\S]*(\/\*|\*\/))[#\w\s.,%()/*+-]*$/;
  * The CSS functions a token may call: colours, a shadow's lengths and other tokens. Any other, url(),
  * image-set() or src() among them, could load a resource where a report loads none.
  */
-const SAFE_FUNCTIONS = new Set(["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "light-dark", "calc", "min", "max", "clamp", "var"]);
+export const SAFE_FUNCTIONS = new Set(["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "light-dark", "calc", "min", "max", "clamp", "var"]);
 
 /**
  * Whether a value (its quoted strings left out) is plain and calls only SAFE_FUNCTIONS. A line break

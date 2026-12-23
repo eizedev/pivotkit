@@ -56,6 +56,7 @@ const RTL = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ckb"
  * @property {import("pivotkit-core").DescribeLabelsInput} [describeLabels]  html: the words of the filters and the summary (describeView); default those of the locale's language, and words given in part go over them
  * @property {import("./texts.js").ReportTextsInput} [texts]  the report's words around the table; a count (rowsCount, rowsFiltered) as one text or its plural forms
  * @property {boolean} [rowCount]  html: false leaves the data's row count out of {{rows}} and the details (default true)
+ * @property {import("pivotkit-core").ItemHints} [itemHints]  whether a field's items are looked up in the data for an issue of this code; default every field's (normalize()'s itemHints)
  * @property {Record<string, string>} [tokens]  --pk-* colours over the light ones (the chart and the report); html: a template's own CSS over them
  * @property {Record<string, string>} [darkTokens]  html: --pk-* colours over the dark ones, for a screen in dark mode (paper stays light); a template's own CSS over them
  * @property {string} [title]  the report's title; default the view file's name, the chart's title, "Report"
@@ -71,15 +72,16 @@ const RTL = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ckb"
  * @property {Record<string, string | [string, string]>} [colorMap]  svg and html: a fixed colour per series or slice name (hex, rgb(), hsl() or a CSS name), or a pair for light and dark as pivotkit-react takes it: the light one on paper and in an SVG, the dark one on a dark screen; the view's chart.colors win over it
  * @property {number} [tableCells]  html: cells of the table at most, default REPORT_LIMITS.tableCells
  * @property {boolean} [bom]  csv: start with a byte order mark, so Excel reads it as UTF-8 (default true)
+ * @property {boolean} [formulaGuard]  csv: a ' before text a spreadsheet would run as a formula (default true); false writes every text as it is, for a program that is no spreadsheet
  * @property {"full" | "shown"} [numbers]  csv and json: "full" (default) writes numbers with full precision, "shown" rounds each to the decimals the view shows
  * @property {boolean} [flatHeader]  csv: one header row instead of one per column field (default false)
  */
 
 /** @type {Readonly<Record<string, ReadonlyArray<unknown>>>} The options that take one of a few values. */
-const OPTION_VALUES = Object.freeze({ chart: [true, false, "auto"], chartEmbed: ["image", "inline"], bom: [true, false], strict: [true, false], trusted: [true, false], numbers: ["full", "shown"], flatHeader: [true, false], rowCount: [true, false] });
+const OPTION_VALUES = Object.freeze({ chart: [true, false, "auto"], chartEmbed: ["image", "inline"], bom: [true, false], formulaGuard: [true, false], strict: [true, false], trusted: [true, false], numbers: ["full", "shown"], flatHeader: [true, false], rowCount: [true, false] });
 
 /** The names of RenderOptions: any other is refused, so a misspelt option is not ignored. */
-const OPTION_KEYS = Object.freeze(["format", "locale", "timeZone", "now", "limits", "trusted", "strict", "labels", "describeLabels", "texts", "tokens", "darkTokens", "title", "description", "source", "template", "chart", "chartEmbed", "echarts", "size", "colorMap", "tableCells", "bom", "dataAsOf", "numbers", "flatHeader", "rowCount"]);
+const OPTION_KEYS = Object.freeze(["format", "locale", "timeZone", "now", "limits", "trusted", "strict", "labels", "describeLabels", "texts", "tokens", "darkTokens", "title", "description", "source", "template", "chart", "chartEmbed", "echarts", "size", "colorMap", "tableCells", "bom", "formulaGuard", "dataAsOf", "numbers", "flatHeader", "rowCount", "itemHints"]);
 
 /**
  * @typedef {object} RenderResult
@@ -202,6 +204,9 @@ function checkValues(options) {
     if (options.dataAsOf !== undefined && !isDataAsOf(options.dataAsOf)) {
         throw badOption("dataAsOf", 'dataAsOf is a time in UTC to the second: "2026-11-15T08:00:00Z"');
     }
+    if (options.itemHints !== undefined && typeof options.itemHints !== "function") {
+        throw badOption("itemHints", `itemHints is a function of a field's name and an issue's code, not ${kindOf(options.itemHints)}`);
+    }
     // the colours are an object: another type would give the default colours without a word (a token
     // in it that cannot be used is still left out on its own: tokens.js cleanTokens)
     for (const key of /** @type {const} */ (["tokens", "darkTokens"])) {
@@ -319,9 +324,10 @@ export async function render(view, data, options = {}) {
     }
     const data2 = encoded(data, options);
     const limits = options.trusted ? options.limits : outsideLimits(options.limits);
-    const normalized = normalize(read.view ?? {}, data2, { ...(limits ? { limits } : {}) });
+    const { itemHints } = options;
+    const normalized = normalize(read.view ?? {}, data2, { ...(limits ? { limits } : {}), itemHints });
     issues.push(...normalized.issues);
-    const pivotOptions = { locale: options.locale ?? "en-US", ...(options.limits ? { limits: options.limits } : {}), ...(options.now !== undefined ? { now: options.now } : {}) };
+    const pivotOptions = { locale: options.locale ?? "en-US", ...(options.limits ? { limits: options.limits } : {}), ...(options.now !== undefined ? { now: options.now } : {}), itemHints };
     const result = computePivot(data2, normalized.view, pivotOptions);
     for (const issue of result.issues) {
         if (!issues.some((i) => i.code === issue.code && i.path === issue.path)) {
@@ -363,22 +369,22 @@ export async function render(view, data, options = {}) {
     /** @type {Uint8Array} */
     let body;
     if (format === "json") {
-        body = new TextEncoder().encode(toJson(grid, { numbers: options.numbers }));
+        body = new TextEncoder().encode(toJson(grid, { numbers: options.numbers, limits: options.limits }));
     } else if (format === "csv") {
-        body = toCsvBytes(grid, { bom: options.bom !== false, numbers: options.numbers, flatHeader: options.flatHeader });
+        body = toCsvBytes(grid, { bom: options.bom !== false, formulaGuard: options.formulaGuard, numbers: options.numbers, flatHeader: options.flatHeader, limits: options.limits });
     } else if (format === "xlsx") {
         // a workbook is the table: a view that shows the chart says where the chart is
         if (normalized.view.display === "chart") {
             issues.push(reportIssue("chartNotInXlsx", REPORT_TEXTS_EN.chartNotInXlsx));
         }
-        body = toXlsx(grid, { sheetName: title, theme: conditionalColors(theme), ...(options.dataAsOf ? { dataAsOf: options.dataAsOf } : {}) });
+        body = toXlsx(grid, { sheetName: title, theme: conditionalColors(theme), ...(options.dataAsOf ? { dataAsOf: options.dataAsOf } : {}), limits: options.limits });
     } else if (format === "svg") {
         const chart = chartOf();
         chartCut(chart);
         body = new TextEncoder().encode(chart.svg);
     } else {
         const number = new Intl.NumberFormat(grid.locale);
-        const table = htmlTable(grid, { maxCells: options.tableCells ?? REPORT_LIMITS.tableCells, ...conditionalColors(theme) });
+        const table = htmlTable(grid, { maxCells: options.tableCells ?? REPORT_LIMITS.tableCells, ...conditionalColors(theme), limits: options.limits });
         let tableNote = "";
         if (table.cut) {
             summary.truncated = true;
@@ -397,7 +403,7 @@ export async function render(view, data, options = {}) {
             chartHtml = chartFigure({ svg: chart.svg, dark, note, alt: escapeHtml(`${texts.chart}: ${title}`), size, inline: options.chartEmbed === "inline" });
         }
         const filterWords = describeWords(options, grid.locale);
-        const described = describeView(normalized.view, data2, { labels: filterWords, locale: grid.locale, ...(limits ? { limits } : {}) });
+        const described = describeView(normalized.view, data2, { labels: filterWords, locale: grid.locale, ...(limits ? { limits } : {}), itemHints: () => false });
         const timeZone = options.timeZone ?? grid.timeZone ?? "UTC";
         // "6 of 8 rows" while a filter leaves rows out, as pivotkit-react's row count says; the data's
         // row count picks the form. With rowCount false neither {{rows}} nor the details say it.

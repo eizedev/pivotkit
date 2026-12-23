@@ -18,6 +18,8 @@ import { normalizeParams } from "../src/sources/params.js";
 import { compileTemplate, expandUrl } from "../src/sources/template.js";
 import { checkSource, paramFlags } from "../src/check-source.js";
 import { loadRunner } from "../src/sources/run.js";
+import { choose } from "../src/records.js";
+import { draftingOf, resolvePolicy } from "../src/policy.js";
 import { run } from "../src/runner.js";
 import { call, factsOf, restServer, tempDir, json, loopbackHttps, fakeLookup, literal, nobody, token } from "./helpers.js";
 import { until } from "../../../tests/until.js";
@@ -560,10 +562,10 @@ test("rows: with the caller's levels, hidden columns are left out of every row a
     builder.add({ name: "a", email: "HIDDENMARK-1", cpu: 1 });
     builder.add({ name: "b", Email: "HIDDENMARK-2", secret: "HIDDENMARK-3", cpu: 2, state: "up" });
     const objects = builder.finish();
-    assert.deepEqual(objects, { columns: ["name", "cpu", "state"], rows: [["a", 1, null], ["b", 2, "up"]], dropped: 3 });
+    assert.deepEqual(objects, { columns: ["name", "cpu", "state"], rows: [["a", 1, null], ["b", 2, "up"]], dropped: 3, missed: [] });
     assert.doesNotMatch(JSON.stringify(objects), /HIDDENMARK/);
     const lists = tableOf([["name", "secret", "cpu"], ["a", "HIDDENMARK", 1]], /** @type {any} */ (limits), { id: "t", log, levels });
-    assert.deepEqual(lists, { columns: ["name", "cpu"], rows: [["a", 1]], dropped: 1 });
+    assert.deepEqual(lists, { columns: ["name", "cpu"], rows: [["a", 1]], dropped: 1, missed: ["email"] });
     // the limits still count every column the answer has
     const narrow = tableBuilder(/** @type {any} */ ({ ...limits, columns: 2 }), { id: "t", log, levels });
     narrow.add({ name: "a", email: "x", cpu: 1 });
@@ -597,6 +599,90 @@ test("a streamed load builds its table without the caller's hidden columns", asy
     }
 });
 
+// a rule that no longer finds its column hides nothing: the log says so for JSON and CSV, also where
+// the caller has no identity and the worker reads the bytes itself
+test("a hide rule that matches no column of the answer is a warning in the log, once per change", async () => {
+    const http = { path: "/pay", query: {}, rows: "", asOf: undefined };
+    const source = { params: undefined, ttl: 0, policy: { default: "summary", fields: { Salary: "hide" } } };
+    const bodies = { json: (key) => json([{ Name: "Ann", [key]: 100 }]), csv: (key) => (_req, res) => (res.writeHead(200, { "content-type": "text/csv" }), res.end(`Name,${key}\nAnn,100\n`)) };
+    for (const format of /** @type {const} */ (["json", "csv"])) {
+        for (const caller of [LOCAL, ana("bot", OAUTH), nobody()]) {
+            const context = await contextOf(optionsOf({ ...http, format, ...(format === "csv" ? { rows: undefined } : {}) }, source));
+            const warned = () => context.lines.filter((l) => /policy rule/.test(l.msg));
+            const load = async (key) => {
+                routes.set("/v1/pay", bodies[format](key));
+                await describe(context, undefined, caller);
+                return warned().length;
+            };
+            try {
+                assert.deepEqual([await load("Salary"), await load("Pay"), await load("Pay"), await load("Salary"), await load("Pay")], [0, 1, 1, 1, 2], format);
+                assert.deepEqual([warned()[0].source, warned()[0].rule], ["vms", "sources.vms.policy.fields.Salary"]);
+            } finally {
+                await context.close();
+            }
+        }
+    }
+});
+
+test("a repeated name that lost its number keeps to the rule on either name, in every answer", async () => {
+    const http = { path: "/costs", query: {}, rows: "", asOf: undefined };
+    routes.set("/v1/costs", json([{ Id: "a", "Cost (2024)": "low", "cost (2024)": "secret-1" }, { Id: "b", "Cost (2024)": "high", "cost (2024)": "secret-2" }]));
+    const load = async (fields) => {
+        const context = await contextOf(optionsOf(http, { params: undefined, ttl: 60_000, policy: { default: "values", fields } }));
+        try {
+            // the second one is computed from what is kept
+            const answers = [await describe(context), await describe(context)];
+            const levels = answers.map(({ result }) => Object.fromEntries(result.fields.map((f) => [f.name, f.level])));
+            assert.deepEqual(levels[0], levels[1]);
+            return { levels: levels[0], text: JSON.stringify(answers) };
+        } finally {
+            await context.close();
+        }
+    };
+    assert.deepEqual((await load({})).levels, { Id: "values", "Cost (2024)": "values", "cost (2)": "values" });
+    const byBackend = await load({ "Cost (2024)": "summary" });
+    assert.deepEqual(byBackend.levels, { Id: "values", "Cost (2024)": "summary", "cost (2)": "summary" });
+    assert.doesNotMatch(byBackend.text, /secret-/);
+    assert.deepEqual((await load({ "cost (2)": "summary" })).levels, { Id: "values", "Cost (2024)": "values", "cost (2)": "summary" });
+    assert.deepEqual((await load({ "Cost (2024)": "summary", "cost (2)": "show" })).levels, { Id: "values", "Cost (2024)": "summary", "cost (2)": "summary" });
+
+    // the rows route and a draft's reading of the data decide by the same levels
+    const policy = resolvePolicy({ default: "show", fields: { "Cost (2024)": "summary" } });
+    const repeats = { "cost (2)": "cost (2024)" };
+    const head = { columns: ["Id", "Cost (2024)", "cost (2)"].map((name) => ({ name, type: /** @type {const} */ ("number") })), rows: 2, repeats };
+    assert.deepEqual(choose(head, policy, {}), { columns: [0], withheld: ["Cost (2024)", "cost (2)"] });
+    const field = { name: "cost (2)", type: "number", distinct: 2, blanks: 0, min: 7411, max: 8522 };
+    const drafted = draftingOf({ default: "show", fields: { "cost (2024)": "summary" } }, () => repeats)({ rows: 2, fields: [field] });
+    assert.equal("min" in drafted.fields[0], false);
+});
+
+test("a view that uses a repeated name is judged by the rule on either name, before any data is read", async () => {
+    const http = { path: "/costs", query: {}, rows: "", asOf: undefined };
+    routes.set("/v1/costs", json([{ Id: "a", "Cost (2024)": "low", "cost (2024)": "secret-1" }]));
+    const viewOn = (field) => ({ rows: ["Id"], filters: [{ field, items: ["secret-1"] }] });
+    /** What the listings name and what the view's own route answers, under the policy's rules. */
+    const seen = async (fields, field, settings = http) => {
+        const server = await restServer({ ...optionsOf(settings, { params: undefined, policy: { default: "hide", fields: { Id: "show", ...fields } }, views: { v: viewOn(field), plain: { rows: ["Id"] } } }), auth: undefined });
+        try {
+            const get = (path) => call(`${server.api}/sources${path}`);
+            const listed = (await get("")).data.sources[0].views.map((v) => v.name);
+            const { status, data } = await get("/vms/views/v");
+            return { listed, status, leaks: JSON.stringify(data).includes("secret-1") };
+        } finally {
+            await server.close();
+        }
+    };
+    const open = { listed: ["v", "plain"], status: 200, leaks: true };
+    const unknown = { listed: ["plain"], status: 400, leaks: false };
+    assert.deepEqual(await seen({ "cost (2)": "show", "Cost (2024)": "hide" }, "cost (2)"), unknown);
+    // known, but its values are not
+    assert.deepEqual(await seen({ "cost (2)": "show", "Cost (2024)": "summary" }, "cost (2)"), { listed: ["v", "plain"], status: 403, leaks: false });
+    // nothing is taken from a year, which no repeat is numbered up to, from another name or from CSV
+    assert.deepEqual(await seen({ "Cost (2023)": "show", "Cost (2024)": "hide" }, "Cost (2023)"), open);
+    assert.deepEqual(await seen({ "Cost (2)": "show", "Price (3)": "hide", Cost: "hide" }, "Cost (2)"), open);
+    assert.deepEqual(await seen({ "Cost (2)": "show", "Cost (2024)": "hide" }, "Cost (2)", { ...http, format: "csv", rows: undefined }), open);
+});
+
 test("rows: objects by their own keys or lists with a header row; names cleaned and made unique; a nested value as JSON text; nesting counted outside strings", () => {
     const limits = { rows: 100, columns: 10, importCells: 1000, textLength: 20 };
     const log = { debug() {} };
@@ -604,6 +690,16 @@ test("rows: objects by their own keys or lists with a header row; names cleaned 
     assert.deepEqual(objects.columns, ["Name", "name (2)", "x", "__proto__", "long"]);
     assert.deepEqual(objects.rows[0], ["a", "b", '{"deep":[1,2]}', "p", null]);
     assert.equal(objects.rows[1][4], "y".repeat(20));
+    // a number a name has itself is replaced: saved views and rules use these names
+    assert.deepEqual(tableOf([{ "Cost (2024)": 1, "cost (2024)": 2, "COST (2024)": 3 }], /** @type {any} */ (limits), { id: "t", log }).columns, ["Cost (2024)", "cost (2)", "COST (3)"]);
+    assert.deepEqual(tableOf([["Email", "Email (2)", "Email (2)"], [1, 2, 3]], /** @type {any} */ (limits), { id: "t", log }).columns, ["Email", "Email (2)", "Email (3)"]);
+    // a hide on the name the backend gives or on the one the column has here keeps it back
+    const under = (fields, level = "show") => tableOf([["Id", "Cost (2024)", "cost (2024)"], [1, 2, 3]], /** @type {any} */ (limits), { id: "t", log, levels: { default: level, fields } });
+    assert.deepEqual(under({ "cost (2024)": "hide" }).columns, ["Id"]);
+    assert.deepEqual(under({ "cost (2)": "hide" }).columns, ["Id", "Cost (2024)"]);
+    assert.deepEqual(under({ "cost (2)": "hide" }).missed, [], "the rule has its column");
+    assert.deepEqual(under({ "cost (2024)": "hide", "cost (2)": "show" }).columns, ["Id"], "the stricter one");
+    assert.deepEqual(under({ "cost (2)": "show" }, "hide").columns, ["cost (2)"], "a rule of its own opens it, as before");
     assert.deepEqual(tableOf([["a", "b"], [1, 2], [3]], /** @type {any} */ (limits), { id: "t", log }), { columns: ["a", "b"], rows: [[1, 2], [3, null]] });
     assert.throws(() => tableOf([{ a: 1 }, [1]], /** @type {any} */ (limits), { id: "t", log }), /SOURCE_UNAVAILABLE/);
     assert.throws(() => tableOf([Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`c${i}`, i]))], /** @type {any} */ (limits), { id: "t", log }), /limits\.columns/);

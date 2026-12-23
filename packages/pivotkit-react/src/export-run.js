@@ -10,8 +10,8 @@
  * first and may take it over by returning false. use-export.js calls it.
  */
 
-import { chartThemeFrom, toGrid } from "pivotkit-core";
-import { dataExportFor } from "./export-scope.js";
+import { PivotkitError, chartThemeFrom, toGrid } from "pivotkit-core";
+import { dataExportFor, offersUnchangedCsv } from "./export-scope.js";
 import { copyImage, copyText, dataUrlToBlob, fileNameWith, safeFileName, saveBlob } from "./files.js";
 import { dropPrintFrame, preparePrintFrame, printHtml, releasePrintFrame, takePrintFrame } from "./print-frame.js";
 import { lazy } from "./lazy.js";
@@ -43,6 +43,26 @@ function describeLabelsOf(lang) {
 }
 
 /** @typedef {import("./index.js").ExportFile} ExportFile */
+
+/** @type {string} */
+export const CSV_TYPE = "text/csv;charset=utf-8";
+
+/**
+ * What a CSV entry of the menus writes, by its kind: guarded against formulas, or every text as it is
+ * ("csv-unchanged"). The unchanged file says so in its name, as a spreadsheet should not open it. The
+ * host's onExport gets the same kind for both and tells them apart by formulaGuard. Where the host
+ * turns unchangedCsv off, the menus have no such entry, and whatever asks for one gets the guarded file.
+ * @template {"csv" | "data-csv" | "drill-csv"} K
+ * @param {K | `${K}-unchanged`} kind
+ * @param {string} base  the file's name
+ * @param {boolean} [unchangedCsv]  the host's switch
+ * @returns {{ kind: K, formulaGuard: boolean, fileName: string }}
+ */
+export function csvFile(kind, base, unchangedCsv) {
+    const formulaGuard = !kind.endsWith("-unchanged") || !offersUnchangedCsv(unchangedCsv);
+    const fileName = fileNameWith(base, "csv");
+    return { kind: /** @type {K} */ (kind.replace("-unchanged", "")), formulaGuard, fileName: formulaGuard ? fileName : fileName.replace(/\.csv$/i, "-unchanged.csv") };
+}
 
 /**
  * pivotkit-core/export, imported once (lazy.js). A menu that copies calls it when it opens: a copy
@@ -218,10 +238,11 @@ function reportTokens(root, report, chart, dark) {
 }
 
 /**
- * @typedef {{ fileName: string, result: import("pivotkit-core").PivotResult | null, encoded?: import("pivotkit-core").Encoded | null, exportData?: unknown, locale: string,
+ * @typedef {{ fileName: string, result: import("pivotkit-core").PivotResult | null, encoded?: import("pivotkit-core").Encoded | null, exportData?: unknown, drillDownExport?: boolean, unchangedCsv?: boolean, locale: string,
  *   labels: import("./labels.js").UiLabels, limits: object | undefined, root: React.RefObject<HTMLElement | null>,
  *   chartRef: React.RefObject<any>, announce: (text: string, extra?: { tone?: "error", action?: { label: string, run: () => void } }) => void,
- *   onExport?: (file: ExportFile) => unknown, title?: string | null, source?: string | null, loadECharts?: () => Promise<any>, colorMap?: unknown }} ExportContext
+ *   onExport?: (file: ExportFile) => unknown, valueLocale?: string | null, title?: string | null, source?: string | null, loadECharts?: () => Promise<any>, colorMap?: unknown }} ExportContext
+ *   `valueLocale`: the locale of the report's values: the view's own, else `locale`;
  *   `title`: the report's title in an HTML report (the loaded view's name); `source`: the data's name;
  *   `encoded`: the data shown (the host's or a loaded file's), which the source data exports, only
  *   with the host's `exportData` (read by export-scope.js: the menu hides it otherwise, and no other
@@ -240,11 +261,12 @@ const MIXED_TOKENS = Object.freeze(["--pk-heat-low", "--pk-heat-high", "--pk-sca
 
 /**
  * One export of the Export menu.
- * @param {"xlsx" | "csv" | "png" | "html" | "svg" | "print" | "copy-table" | "copy-json" | "copy-chart" | "data-csv" | "data-json"} kind
+ * @param {"xlsx" | "csv" | "csv-unchanged" | "png" | "html" | "svg" | "print" | "copy-table" | "copy-json" | "copy-chart" | "data-csv" | "data-csv-unchanged" | "data-json"} kind
  * @param {ExportContext} context
  */
 export async function runExport(kind, context) {
-    let { fileName, result, encoded, exportData, locale, labels, limits, root, chartRef, announce, onExport, loadECharts } = context;
+    let { labels } = context;
+    const { fileName, result, locale, limits, root, chartRef, announce, onExport, loadECharts } = context;
     // the menus' texts (the copies' notes) over the report's
     labels = menuLabels(labels);
     const base = safeFileName(fileName);
@@ -285,25 +307,8 @@ export async function runExport(kind, context) {
             }
             return;
         }
-        if (kind === "data-csv" || kind === "data-json") {
-            // every row as it is, also while no field is placed: what a view file is applied to
-            const data = encoded ?? result?.encoded;
-            if (!data) {
-                return;
-            }
-            const scope = dataExportFor(exportData, data);
-            if (!scope.source) {
-                return;
-            }
-            const m = exportModule.now() ?? (await loadExporters());
-            const csv = kind === "data-csv";
-            const file = `${base}-data.${csv ? "csv" : "json"}`;
-            const options = { ...(limits ? { limits } : {}), ...(scope.columns ? { columns: scope.columns } : {}) };
-            // the CSV in pieces of whole lines: the text is never held whole (#260)
-            const blob = csv ? new Blob(/** @type {BlobPart[]} */ (m.dataToCsvParts(data, options)), { type: "text/csv;charset=utf-8" }) : new Blob([m.dataToJson(data, options)], { type: "application/json" });
-            if (deliver(blob, { kind, fileName: file, doc, onExport })) {
-                announce(fill(labels.toastExported, { file }));
-            }
+        if (kind === "data-csv" || kind === "data-csv-unchanged" || kind === "data-json") {
+            await exportSource(kind, { ...context, labels }, base, doc);
             return;
         }
         if (!result) {
@@ -347,21 +352,60 @@ export async function runExport(kind, context) {
         const grid = toGrid(result, { locale, labels: labels.core, limits });
         if (kind === "copy-table" || kind === "copy-json") {
             const json = kind === "copy-json";
-            const done = await copyOut(json ? m.toJson(grid) : m.toTsv(grid), { kind, fileName: fileNameWith(base, json ? "json" : "tsv"), type: json ? "application/json" : "text/tab-separated-values", container: root.current, onExport });
+            const done = await copyOut(json ? m.toJson(grid, { limits }) : m.toTsv(grid, { limits }), { kind, fileName: fileNameWith(base, json ? "json" : "tsv"), type: json ? "application/json" : "text/tab-separated-values", container: root.current, onExport });
             if (done !== "kept") {
                 announce(done === "copied" ? (json ? labels.toastDataCopied : labels.toastTableCopied) : labels.toastCopyBlocked, done === "copied" ? undefined : { tone: "error" });
             }
             return;
         }
-        const file = fileNameWith(base, kind);
-        const bytes = kind === "xlsx" ? m.toXlsx(grid, { sheetName: base, theme: xlsxTheme(root.current) }) : m.toCsvBytes(grid, { bom: true });
-        if (deliver(new Blob([/** @type {BlobPart} */ (bytes)], { type: kind === "xlsx" ? XLSX_TYPE : "text/csv;charset=utf-8" }), { kind, fileName: file, doc, onExport })) {
-            announce(fill(labels.toastExported, { file }));
+        const csv = kind === "xlsx" ? null : csvFile(kind, base, context.unchangedCsv);
+        const file = csv ?? { kind: /** @type {const} */ ("xlsx"), fileName: fileNameWith(base, "xlsx") };
+        const bytes = csv ? m.toCsvBytes(grid, { bom: true, formulaGuard: csv.formulaGuard, limits }) : m.toXlsx(grid, { sheetName: base, theme: xlsxTheme(root.current), limits });
+        if (deliver(new Blob([/** @type {BlobPart} */ (bytes)], { type: csv ? CSV_TYPE : XLSX_TYPE }), { ...file, doc, onExport })) {
+            announce(fill(labels.toastExported, { file: file.fileName }));
         }
     } catch (e) {
-        announce(fill(labels.toastExportFailed, { message: messageOf(e) }), { tone: "error" });
+        announce(exportFailure(e, labels, locale), { tone: "error" });
     }
     }
+
+/**
+ * Export → Source data: every row as it is, also while no field is placed: what a view file is applied
+ * to. The CSV for Excel has the separator and the decimal mark of the report's language, as the table's
+ * has; the unchanged one is the machine format. Nothing while the host's exportData keeps it off.
+ * @param {"data-csv" | "data-csv-unchanged" | "data-json"} kind
+ * @param {Pick<ExportContext, "result" | "encoded" | "exportData" | "unchangedCsv" | "locale" | "valueLocale" | "limits" | "labels" | "announce" | "onExport">} context
+ * @param {string} base  the files' name
+ * @param {Document | undefined} doc
+ */
+async function exportSource(kind, { result, encoded, exportData, unchangedCsv, locale, valueLocale, limits, labels, announce, onExport }, base, doc) {
+    const data = encoded ?? result?.encoded;
+    const scope = data ? dataExportFor(exportData, data) : null;
+    if (!data || !scope?.source) {
+        return;
+    }
+    const m = exportModule.now() ?? (await loadExporters());
+    const options = { ...(limits ? { limits } : {}), ...(scope.columns ? { columns: scope.columns } : {}) };
+    const csv = kind === "data-json" ? null : csvFile(kind, `${base}-data`, unchangedCsv);
+    // the CSV in pieces of whole lines: the text is never held whole (#260)
+    const blob = csv ? new Blob(/** @type {BlobPart[]} */ (m.dataToCsvParts(data, { ...options, formulaGuard: csv.formulaGuard, ...(csv.formulaGuard ? { spreadsheetLocale: valueLocale ?? locale } : {}) })), { type: CSV_TYPE }) : new Blob([m.dataToJson(data, options)], { type: "application/json" });
+    const file = csv ?? { kind: /** @type {const} */ ("data-json"), fileName: `${base}-data.json` };
+    if (deliver(blob, { ...file, doc, onExport })) {
+        announce(fill(labels.toastExported, { file: file.fileName }));
+    }
+}
+
+/**
+ * The note for an export that failed: the limit of its characters in words, any other error's message.
+ * @param {unknown} error
+ * @param {import("./labels.js").UiLabels} labels
+ * @param {string} locale  for the number
+ */
+export function exportFailure(error, labels, locale) {
+    const details = error instanceof PivotkitError ? error.details : undefined;
+    const message = details?.limit === "exportText" ? fill(labels.exportTooLong, { max: Number(details.max).toLocaleString(locale) }) : messageOf(error);
+    return fill(labels.toastExportFailed, { message });
+}
 
 /**
  * The options of pivotkit-report's render() for the HTML report, the chart as SVG and the report to

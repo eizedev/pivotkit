@@ -1,0 +1,59 @@
+{
+    "about": "Texts for the formula guard of CSV files (pivotkit-core's csv-line.js), on their own so that another project can test with them. 'atStart': the whole cell. 'inside': the second cell of a file written with ',', which another program may split at ';', '|' or a tab. 'marked' lists what the cell holds with the guard; 'kept' stays exactly as it is, also in everyday data. 'lines': whole lines, as another program's cell goes on into the next cells. Without the guard every text stays as it is.",
+    "atStart": {
+        "marked": [
+            { "text": "=1+1", "written": "'=1+1", "why": "a formula" },
+            { "text": "=HYPERLINK(\"https://example.com\",\"x\")", "written": "'=HYPERLINK(\"https://example.com\",\"x\")", "why": "a function" },
+            { "text": "=cmd|' /C calc'!A0", "written": "'=cmd|' /C calc'!A0", "why": "DDE" },
+            { "text": "+cmd|' /C calc'!A0", "written": "'+cmd|' /C calc'!A0", "why": "DDE" },
+            { "text": "-2+3+cmd|' /C calc'!A0", "written": "'-2+3+cmd|' /C calc'!A0", "why": "DDE after a number" },
+            { "text": "@SUM(1,1)", "written": "'@SUM(1,1)", "why": "a function in the old way" },
+            { "text": "\uff1d1+1", "written": "'\uff1d1+1", "why": "a full-width =" },
+            { "text": "\u200b=1+1", "written": "'\u200b=1+1", "why": "an invisible character before =" },
+            { "text": "\u0001=1+1", "written": "'\u0001=1+1", "why": "a control character before =" },
+            { "text": "\u0600=1+1", "written": "'\u0600=1+1", "why": "a format character before =" },
+            { "text": "\u3164=1+1", "written": "'\u3164=1+1", "why": "an invisible Hangul filler before =" },
+            { "text": "  =1+1", "written": "'  =1+1", "why": "blanks before =" },
+            { "text": "\rAnna", "written": "'\rAnna", "why": "a carriage return first: a program may skip it" },
+            { "text": "\tAnna", "written": "'\tAnna", "why": "a tab first: a program may skip it" },
+            { "text": "@anna", "written": "'@anna", "why": "an everyday handle: Excel shows #NAME?" },
+            { "text": "- Milk", "written": "'- Milk", "why": "an everyday list line: Excel shows #NAME?" },
+            { "text": "-", "written": "'-", "why": "an everyday placeholder for nothing" },
+            { "text": "+49-30-1234", "written": "'+49-30-1234", "why": "an everyday phone number: Excel computes it" },
+            { "text": "+49 (0)30 1234", "written": "'+49 (0)30 1234", "why": "an everyday phone number" },
+            { "text": "-1.2M", "written": "'-1.2M", "why": "an everyday amount with a unit" },
+            { "text": "-A1", "written": "'-A1", "why": "an article number that is a cell's name" }
+        ],
+        "kept": ["-5", "-1,234.5", "-1.234,5", "-1\u2019234.5", "-5%", "-5,3 %", "-\u20ac1.50", "-1.5e-7", "-10 \u2013 0", "\u22121 234,50 kr", "+49 30 1234567", "+493012345", "Anna", "A-12", "a=b", "anna@example.com", "'quoted'", "(030) 1234", "C:\\Temp\\a.txt"]
+    },
+    "inside": {
+        "marked": [
+            { "text": "Meet;=2+3", "written": "Meet;'=2+3", "why": "a formula" },
+            { "text": "a; \u200b=1", "written": "a; \u200b'=1", "why": "invisible characters before =" },
+            { "text": "a;\uff1d1", "written": "a;'\uff1d1", "why": "a full-width =" },
+            { "text": "a\n=2+3", "written": "a\n'=2+3", "why": "a formula after a line break" },
+            { "text": "a\n,-F(1)", "written": "a\n,'-F(1)", "why": "a function after a line break and a separator" },
+            { "text": "x;+WEBSERVICE(A1)", "written": "x;'+WEBSERVICE(A1)", "why": "a function" },
+            { "text": "x;-F.2 (1)", "written": "x;'-F.2 (1)", "why": "a function with a blank before the bracket" },
+            { "text": "x;-SU\u200bM\u200b(A1)", "written": "x;'-SU\u200bM\u200b(A1)", "why": "a function with invisible characters in it" },
+            { "text": "x;-SUM\uff08A1)", "written": "x;'-SUM\uff08A1)", "why": "a full-width bracket" },
+            { "text": "x|@SUM(A1)", "written": "x|'@SUM(A1)", "why": "a function in the old way" },
+            { "text": "x;-1+cmd|'/C calc'!A0", "written": "x;'-1+cmd|'/C calc'!A0", "why": "DDE" },
+            { "text": "x;-cmd|y", "written": "x;'-cmd|y", "why": "DDE without another sign" },
+            { "text": "x;\u2212SUM(A1)", "written": "x;'\u2212SUM(A1)", "why": "a function after the minus sign \u2212, as a precaution" },
+            { "text": "x;+Sheet2!A1", "written": "x;'+Sheet2!A1", "why": "another sheet" },
+            { "text": "x;+[b.xlsx]S", "written": "x;'+[b.xlsx]S", "why": "another file" },
+            { "text": "x;+'file:///b.ods'#$S.A1", "written": "x;'+'file:///b.ods'#$S.A1", "why": "another file in LibreOffice" },
+            { "text": "a,;", "written": "a,;'", "why": "the closing quote would open a cell and take in the next lines" },
+            { "text": "Open points:\n- invoice (March)", "written": "Open points:\n'- invoice (March)", "why": "an everyday list line that reads like a function call" },
+            { "text": "Paid;- see #123", "written": "Paid;'- see #123", "why": "an everyday note with a #" }
+        ],
+        "kept": ["Anna, +49 30 1234567", "Anna; +49 30 1234567", "Anna; +49 (0)30 1234", "Bob; +1 (212) 555-0100", "Shopping:\n- Milk\n- Eggs", "Pros:\n+ fast\nCons:\n- loud", "Best regards\n-- \nAnna", "52.52; -13.40", "Adapter; +5 V / -5 V", "Pat; @pat", "Flat 3; -2nd floor", "a;-1,5+A1;z", "x;-A1", "Milk; eggs;", "Server=db1;Database=x;", "x = 5; y = 7", "a;\u22122"]
+    },
+    "lines": [
+        { "cells": ["1", "Flat 3; -2nd floor", "Great!"], "written": ["1", "Flat 3; '-2nd floor", "Great!"], "why": "an everyday text: to a program that splits at ';' the cell goes on to the '!'" },
+        { "cells": ["1", "Flat 3; -2nd floor", "Great"], "written": ["1", "Flat 3; -2nd floor", "Great"], "why": "the same text without such a sign after it" },
+        { "cells": ["1", "Milk; - Bread", "see #12"], "written": ["1", "Milk; '- Bread", "see #12"], "why": "an everyday list next to a note with a '#'" },
+        { "cells": ["1", "a\r=2"], "written": ["1", "a\r'=2"], "why": "a formula after a carriage return alone" }
+    ]
+}

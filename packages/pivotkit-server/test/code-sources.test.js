@@ -18,6 +18,7 @@ import { createComputer } from "../src/compute.js";
 import { packTable, packedBytes, unpackTable } from "../src/packed.js";
 import { PivotkitError, encode } from "pivotkit-core";
 import { call, factsOf, nobody, restServer, token, workspace } from "./helpers.js";
+import { longKeys, longTexts } from "../../../tests/long-keys.js";
 
 const LOCAL = callerOf("none", undefined);
 const VIEW = { rows: ["Region"], values: [{ field: "Sales", agg: "sum" }] };
@@ -1644,4 +1645,11 @@ test("the code source example of the docs is the one the types test compiles", (
     // the file's own lines: its header comment, and the close that ends the program
     const example = compiled.replace(/^(\/\/.*\n)+/, "").replace(/\nawait context\.close\(\);\n$/, "");
     assert.equal(example, shown);
+});
+
+test("packing a column finds long texts of one length fast", async () => {
+    const texts = longTexts(60);
+    const { keys, ofOneLength } = await longKeys(() => packTable({ columns: ["T"], data: [texts] }, 60, 0));
+    assert.ok(keys === 60 && ofOneLength <= 4, `${ofOneLength} of ${keys} keys of one length`);
+    assert.deepEqual(/** @type {any} */ (unpackTable(packTable({ columns: ["T"], data: [[...texts, texts[3]]] }, 61, 0))).data[0].at(-1), texts[3]);
 });

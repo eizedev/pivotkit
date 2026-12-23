@@ -1,67 +1,68 @@
 /*
- * Export of a grid (toGrid) as CSV. The grid's locale decides the separator (";" where "," is the
- * decimal comma, as Excel does), text is quoted when needed, and text a spreadsheet would run as a
- * formula gets a leading ' (CSV injection):
- *
- * - text starting with a tab or a carriage return;
- * - text whose first visible character (after spaces, line breaks, control characters and invisible
- *   format characters such as zero-width spaces, which some spreadsheets skip) is = or @;
- * - the same for a compatibility form of these characters, such as the full-width and small forms
- *   (＝ ＠ ＋ －, ﹦ ﹫ ﹢ ﹣) or a superscript ⁼: text that starts with a character outside ASCII is read in
- *   its compatibility form (NFKC), so "－５" is a number;
- * - text whose first visible character is + or -, unless the whole text is a number as a locale
- *   writes it ("-5%", "-1,234.5", "-1.234,5", "-1'234.5" and "-1’234.5" in de-CH, "-5,3 %", "-€1.50",
- *   "-1 234,50 €") or a number range like the bin label "-10 – 0": those are data, and a ' would change
- *   them (a spreadsheet would read text instead of a number), while an expression like "-2+3",
- *   "-$A$1" or "-1+cmd|..." is guarded. A number with the real minus sign U+2212 (sv-SE) starts with
- *   no formula character and is never prefixed.
+ * Export of a grid (toGrid) as CSV, TSV and JSON. The grid's locale decides the CSV's separator (";"
+ * where "," is the decimal comma, as Excel does). csv-line.js quotes the cells and guards text a
+ * spreadsheet would run as a formula.
  */
 
+import { guardedFirstLine, guardedLine, plainLine, tsvLine } from "./csv-line.js";
 import { expect } from "./errors.js";
+import { exportCounter } from "./export-counter.js";
 import { parseFormat } from "./format.js";
 import { isGrid } from "./grid.js";
 import { numberFormat } from "./intl.js";
 import { DEFAULT_LOCALE, MS_PER_DAY, localeDecimal, pad, optionsOf } from "./util.js";
 
-// a number as a locale writes it: a sign, a currency symbol before or after, digits with the group
-// separators of the locales (. , ' ’ and the spaces), a percent sign after an optional space
-const NUMBER = String.raw`[+\-\u2212]?\p{Sc}?\d[\d.,'\u2019\u00a0\u202f ]*(?:[\u00a0\u202f ]?(?:%|\p{Sc}))?`;
-const PLAIN_NUMBER = new RegExp(`^${NUMBER}$`, "u");
 // the characters that change the direction of text, left out of every exported text (CSV, TSV, XLSX)
 // as the import leaves them out (import-table.js): "invoice\u202Etxt.exe" would read as another name, and one before
-// "=" would hide a formula from neutralizeFormula
+// "=" would hide a formula from the guard
 export const BIDI_CONTROLS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
-// what a spreadsheet may skip before a formula: whitespace, C0 and C1 controls, and the invisible
-// format characters the import removes (soft hyphen, zero-width and word joiners, bidi controls, BOM)
-// eslint-disable-next-line no-control-regex
-const LEADING_INVISIBLE = /^[\s\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]+/;
-
-/** Text of a cell as an export writes it: bidi controls left out, a formula guarded. */
-export const exportText = (text) => neutralizeFormula(text.replace(BIDI_CONTROLS, ""));
-const NUMBER_RANGE = new RegExp(`^${NUMBER}\\s\u2013\\s${NUMBER}$`, "u");
+const withoutBidi = (text) => text.replace(BIDI_CONTROLS, "");
 
 /**
- * The CSV separator Excel expects for a locale: ";" where the decimal mark is ",".
- * @param {string} locale
+ * How a CSV writes its lines: guarded against formulas and without bidi controls (csv-line.js), or
+ * with `formulaGuard: false` every text as it is. Any other value is an error: a guard that is off by
+ * mistake is not noticed. One writer per file: its first call writes the first line.
+ * @param {{ formulaGuard?: boolean }} options
+ * @param {boolean} bom  whether the file starts with a byte order mark
+ * @returns {(cells: string[], separator: string) => string}
  */
-export function csvSeparator(locale) {
-    return localeDecimal(locale) === "," ? ";" : ",";
+export function lineWriter({ formulaGuard = true }, bom) {
+    expect(typeof formulaGuard === "boolean", "formulaGuard: true or false");
+    if (!formulaGuard) {
+        return plainLine;
+    }
+    let first = true;
+    return (cells, separator) => {
+        const texts = cells.map(withoutBidi);
+        const line = first ? guardedFirstLine(texts, separator, bom) : guardedLine(texts, separator);
+        first = false;
+        return line;
+    };
 }
 
 /**
- * Prefixes text a spreadsheet would run as a formula with a quote; see the rules above.
- * @param {string} text
+ * Counts the cells of each line against `limits.exportText`, a quote twice as a quoted cell holds it,
+ * and gives them back: before they become a line.
+ * @param {{ limits?: Partial<import("./limits.js").Limits> }} options
+ * @returns {(cells: string[]) => string[]}
  */
-export function neutralizeFormula(text) {
-    if (/^[\t\r]/.test(text)) {
-        return `'${text}`;
-    }
-    const visible = text.replace(LEADING_INVISIBLE, "");
-    // a compatibility form (＝ ＠ ＋ －, ﹦ ...) is read as its ASCII character, digits too
-    const start = visible.charCodeAt(0) > 0x7f ? visible.normalize("NFKC").replace(LEADING_INVISIBLE, "") : visible;
-    const formula = /^[=@]/.test(start) || (/^[+-]/.test(start) && !PLAIN_NUMBER.test(start) && !NUMBER_RANGE.test(start));
-    return formula ? `'${text}` : text;
+function lineCounter(options) {
+    const count = exportCounter(options);
+    return (cells) => {
+        for (const text of cells) {
+            count(text.includes('"') ? text.replace(/"/g, '""') : text);
+        }
+        return cells;
+    };
+}
+
+/**
+ * The CSV separator Excel expects for a locale: ";" where the decimal mark is ",".
+ * @param {string | null} locale
+ */
+export function csvSeparator(locale) {
+    return localeDecimal(locale) === "," ? ";" : ",";
 }
 
 /** A date value as ISO text: the day, and the time unless it is midnight; a year before 0 or after 9999 with its sign and six digits. */
@@ -192,78 +193,80 @@ export const isNumberCell = (cell) => cell.kind === "value" && typeof cell.value
  * stands on its own. `flatHeader` writes one header row instead of one per column field: the row
  * fields' names, then each column's labels joined with " / " (columnLabels).
  * @param {import("./grid.js").Grid} grid  from toGrid(); its locale decides the separator and decimal mark
- * @param {{ separator?: string, repeatLabels?: boolean, numbers?: "full" | "shown", flatHeader?: boolean }} [options]
+ * @param {{ separator?: string, repeatLabels?: boolean, numbers?: "full" | "shown", flatHeader?: boolean, formulaGuard?: boolean, limits?: Partial<import("./limits.js").Limits> }} [options]  `formulaGuard: false`: every text as it is, for a program that is no spreadsheet
  * @returns {string}
  */
 export function toCsv(grid, options) {
-    options = optionsOf(options, "toCsv");
-    expect(isGrid(grid), "toCsv(grid): grid must come from toGrid()");
-    numbersShown(options.numbers, "toCsv");
-    return csvText(grid, options);
+    return checkedCsv(grid, optionsOf(options, "toCsv"), false);
 }
 
-/** toCsv without the checks, for a grid this package built (the rows export). */
-export function csvText(grid, options) {
+function checkedCsv(grid, options, bom) {
+    expect(isGrid(grid), "toCsv(grid): grid must come from toGrid()");
+    numbersShown(options.numbers, "toCsv");
+    return csvText(grid, options, bom);
+}
+
+/** toCsv without the checks, for a grid this package built (the rows export). `bom`: the file has a byte order mark. */
+export function csvText(grid, options, bom) {
     const locale = grid.locale ?? DEFAULT_LOCALE;
     const separator = options.separator ?? csvSeparator(locale);
     const mark = localeDecimal(locale);
     const shown = options.numbers === "shown";
-    const quote = (text) => {
-        const safe = exportText(text);
-        return /["\r\n]/.test(safe) || safe.includes(separator) ? `"${safe.replace(/"/g, '""')}"` : safe;
-    };
+    // one of these between two cells would open a quoted cell or a formula in the next one
+    expect(typeof separator === "string" && /^[^"\r\n=+\-@\u2212]+$/.test(separator.normalize("NFKC")), "separator: a text without a quote, a line break, =, +, - or @");
+    const write = lineWriter(options, bom);
     const cells = filledCells(grid, options.repeatLabels !== false);
     const flat = options.flatHeader === true;
-    // with one value, its name over every column says nothing
-    const header = flat ? [[...lastHeaderTexts(grid, cells), ...columnLabels(grid, cells).map((labels) => (grid.valueNames.length === 1 && labels.length > 1 ? labels.slice(0, -1) : labels).join(" / "))].map(quote).join(separator)] : [];
+    const counted = lineCounter(options);
+    // with one value, its name over every column says nothing; each text is counted as it is joined: the
+    // grid holds a label once, however many columns repeat it
+    const header = flat ? [[...counted(lastHeaderTexts(grid, cells)), ...columnLabels(grid, cells).flatMap((labels) => counted([(grid.valueNames.length === 1 && labels.length > 1 ? labels.slice(0, -1) : labels).join(" / ")]))]] : [];
     const lines = cells.slice(flat ? grid.headerRows : 0).map((row) =>
-        row
-            .map((source) => {
-                if (!source) {
-                    return "";
-                }
-                if (isNumberCell(source)) {
-                    const showAs = source.valueIndex !== undefined && Boolean(grid.showAs?.[source.valueIndex]);
-                    return source.valueType === "date" ? quote(isoOf(source.value)) : numberText(source.value, source.format, mark, showAs, locale, shown);
-                }
-                return quote(source.text);
-            })
-            .join(separator)
+        row.map((source) => {
+            if (!source) {
+                return "";
+            }
+            if (isNumberCell(source)) {
+                const showAs = source.valueIndex !== undefined && Boolean(grid.showAs?.[source.valueIndex]);
+                return source.valueType === "date" ? isoOf(source.value) : numberText(source.value, source.format, mark, showAs, locale, shown);
+            }
+            return source.text;
+        })
     );
-    return [...header, ...lines].join("\r\n") + "\r\n";
+    return [...header.map((line) => write(line, separator)), ...lines.map((line) => write(counted(line), separator))].join("\r\n") + "\r\n";
 }
 
 /**
  * Display texts as tab-separated text for the clipboard: what a spreadsheet takes as columns when it
- * is pasted. Each cell is guarded like a CSV cell (bidi controls left out, a leading ' on text a
- * spreadsheet would run as a formula) and quoted when it holds a tab, a line break or a quote.
+ * is pasted. Text that starts a formula gets a ', and nothing inside a text changes.
  * @param {string[][]} rows
+ * @param {{ limits?: Partial<import("./limits.js").Limits> }} options
  * @returns {string}
  */
-export function tsvText(rows) {
-    const quote = (text) => {
-        const safe = exportText(String(text ?? ""));
-        return /["\t\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-    };
-    return rows.map((row) => row.map(quote).join("\t")).join("\r\n") + "\r\n";
+export function tsvText(rows, options) {
+    const counted = lineCounter(options);
+    return rows.map((row) => tsvLine(counted(row.map((text) => withoutBidi(String(text ?? "")))))).join("\r\n") + "\r\n";
 }
 
 /**
  * The grid as the table shows it, tab-separated for the clipboard: every cell's display text
  * ("1,234.5", "Jan 5, 2026", "35.7%"), headers and totals included, a row label repeated on every row
  * it spans. A spreadsheet in the same locale reads the numbers and dates back when it is pasted.
- * Text a spreadsheet would run as a formula gets a leading ' as in the CSV.
+ * A text that starts a formula gets a leading '. Unlike in the CSV, a formula further inside a text
+ * stays as it is.
  * @param {import("./grid.js").Grid | string[][]} table  from toGrid(), or rows of display texts
  *   (the first row the headers), such as the rows a drill-down panel shows
+ * @param {{ limits?: Partial<import("./limits.js").Limits> }} [options]
  * @returns {string}
  */
-export function toTsv(table) {
+export function toTsv(table, options) {
+    options = optionsOf(options, "toTsv");
     if (Array.isArray(table)) {
         expect(table.every(Array.isArray), "toTsv(rows): rows must be arrays of texts");
-        return tsvText(table);
+        return tsvText(table, options);
     }
     expect(isGrid(table), "toTsv(grid): grid must come from toGrid() or be an array of rows");
-    return tsvText(filledCells(table, true).map((row) => row.map((cell) => (cell ? cell.text : ""))));
+    return tsvText(filledCells(table, true).map((row) => row.map((cell) => (cell ? cell.text : ""))), options);
 }
 
 /**
@@ -348,7 +351,7 @@ function columnLabels(grid, cells) {
  * `columns`: numbers with full precision (15 significant digits), a "show values as" share as the
  * fraction (0.25 for 25%), dates as ISO dates of their wall clock, text as it is, a blank cell null.
  * @param {import("./grid.js").Grid} grid  from toGrid()
- * @param {{ space?: number, numbers?: "full" | "shown" }} [options]  `space`: indentation of the text, default 2 (0: one line); `numbers`: "shown" rounds each number to the decimals its format shows
+ * @param {{ space?: number, numbers?: "full" | "shown", limits?: Partial<import("./limits.js").Limits> }} [options]  `space`: indentation of the text, default 2 (0: one line); `numbers`: "shown" rounds each number to the decimals its format shows
  * @returns {string}
  */
 export function toJson(grid, options) {
@@ -358,14 +361,22 @@ export function toJson(grid, options) {
     const locale = grid.locale ?? DEFAULT_LOCALE;
     const cells = filledCells(grid, true);
     const k = grid.rowHeaderColumns;
-    const text = (cell) => (cell ? cell.text : "");
+    const count = exportCounter(options);
+    // a text as the file holds it, escaped
+    const counted = (value) => {
+        if (typeof value === "string") {
+            count(JSON.stringify(value));
+        }
+        return value;
+    };
+    const text = (cell) => counted(cell ? cell.text : "");
     const labels = columnLabels(grid, cells);
     const data = {
         rowHeaders: lastHeaderTexts(grid, cells),
-        columns: grid.dataColumns.map((column, i) => ({ labels: labels[i], value: column.valueIndex >= 0 ? (grid.valueNames[column.valueIndex] ?? null) : null, total: column.total })),
+        columns: grid.dataColumns.map((column, i) => ({ labels: labels[i].map(counted), value: column.valueIndex >= 0 ? counted(grid.valueNames[column.valueIndex] ?? null) : null, total: column.total })),
         rows: grid.bodyRows.map((row, i) => {
             const line = cells[grid.headerRows + i];
-            return { labels: line.slice(0, k).map(text), total: row.total, collapsed: row.collapsed, values: line.slice(k).map((cell) => jsonValue(cell, shown, locale)) };
+            return { labels: line.slice(0, k).map(text), total: row.total, collapsed: row.collapsed, values: line.slice(k).map((cell) => counted(jsonValue(cell, shown, locale))) };
         })
     };
     return JSON.stringify(data, null, options.space ?? 2);
@@ -374,10 +385,17 @@ export function toJson(grid, options) {
 /**
  * The CSV as UTF-8 bytes, with a byte order mark so Excel detects the encoding.
  * @param {import("./grid.js").Grid} grid
- * @param {{ separator?: string, repeatLabels?: boolean, bom?: boolean, numbers?: "full" | "shown", flatHeader?: boolean }} [options]
+ * @param {{ separator?: string, repeatLabels?: boolean, bom?: boolean, numbers?: "full" | "shown", flatHeader?: boolean, formulaGuard?: boolean, limits?: Partial<import("./limits.js").Limits> }} [options]
  * @returns {Uint8Array}
  */
 export function toCsvBytes(grid, options) {
     options = optionsOf(options, "toCsvBytes");
-    return new TextEncoder().encode((options.bom === false ? "" : "\uFEFF") + toCsv(grid, options));
+    return new TextEncoder().encode(csvWithMark(options, (bom) => checkedCsv(grid, options, bom)));
 }
+
+/**
+ * A CSV's text with a byte order mark in front, unless `bom` is false.
+ * @param {{ bom?: boolean }} options
+ * @param {(bom: boolean) => string} write
+ */
+export const csvWithMark = ({ bom }, write) => (bom === false ? write(false) : `\uFEFF${write(true)}`);

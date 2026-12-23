@@ -1,30 +1,26 @@
 // Builds dist/ of pivotkit-xlsx for pages without a bundler (the web component with an import map or
-// a script tag): dist/index.js is the plugin's descriptor; the reader, with read-excel-file, fflate and
-// the part of pivotkit-core/import it uses, is a chunk loaded on the first workbook. A bundler uses
+// a script tag): dist/index.js is the plugin's descriptor; the reader, with fflate and the part
+// of pivotkit-core/import it uses, is a chunk loaded on the first workbook. A bundler uses
 // src/ through the package's exports instead. Writes dist/THIRD_PARTY_LICENSES.txt.
 //
 //   node build.js          build
 //   node build.js --size   build, print the gzip size of the descriptor and the reader, fail above SIZE_BUDGET_KIB
 import * as esbuild from "esbuild";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { thirdPartyLicenses } from "../../scripts/third-party-licenses.js";
 import { isMain } from "../../scripts/is-main.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-/** saxen as installed for read-excel-file: its license covers the copy read-excel-file carries. */
-const SAXEN = dirname(createRequire(fileURLToPath(import.meta.resolve("read-excel-file/package.json"))).resolve("saxen/package.json"));
 
 /**
  * The most each part may be, gzip, in KiB, with a little room: the descriptor, and the reader with
- * read-excel-file, fflate's inflate, the XML checks (xml.js, xml-guard.js, sheet-filter.js,
- * entry-count.js) and the table of pivotkit-core/import, which reads number notations per column.
- * The reader measures 32.9 on a Mac with Node 26; CI's Node 24 measures about 0.2 more.
+ * fflate's inflate and the table of pivotkit-core/import, which reads number notations per column.
+ * CI measures the reader up to 0.3 above a Mac.
  */
-export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 33.7 };
+export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 21.0 };
 
 /** @type {import("esbuild").BuildOptions} */
 export const options = {
@@ -49,8 +45,7 @@ export async function build() {
     const result = await esbuild.build(options);
     await writeFile(
         join(here, "dist/THIRD_PARTY_LICENSES.txt"),
-        // read-excel-file carries its own copy of saxen (modules/saxen/parser.js)
-        await thirdPartyLicenses(result.metafile, here, "pivotkit-xlsx's dist/ bundles the following packages. Their license texts follow; pivotkit-core is part of pivotkit (MIT, see LICENSE).", [SAXEN])
+        await thirdPartyLicenses(result.metafile, here, "pivotkit-xlsx's dist/ bundles the following packages. Their license texts follow; pivotkit-core is part of pivotkit (MIT, see LICENSE).")
     );
     return result.metafile;
 }
