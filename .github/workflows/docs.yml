@@ -13,6 +13,7 @@ name: Docs site
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
   release:
@@ -34,6 +35,11 @@ concurrency:
 
 jobs:
   build:
+    # on a Dependabot pull request only once the label run-ci is added, as the job gate in ci.yml says
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

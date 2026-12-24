@@ -3,8 +3,10 @@ name: CI
 on:
   push:
     branches: ["main"]
-  # every base branch: a pull request stacked on another one is tested too
+  # every base branch: a pull request stacked on another one is tested too. labeled: for the labels
+  # run-ci (gate) and full-browser (changes)
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -18,7 +20,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A Dependabot pull request runs only in the run started by adding the label "run-ci", after a
+  # maintainer read the update. A later push by Dependabot needs the label again, so nothing runs
+  # that nobody read. How a maintainer adds the label is in AGENTS.md ("Merging");
+  # docs.yml, image.yml and release-pr.yml have the same condition
+  gate:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "CI runs for this event."
+
   test:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -105,6 +122,7 @@ jobs:
     # the tests of file modes, owners, FIFOs, symbolic links and a caught SIGTERM skip themselves or
     # check what Windows does instead
     name: ${{ matrix.name }}
+    needs: gate
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -137,6 +155,7 @@ jobs:
     # packages/), then one Playwright test in Chromium, Firefox and WebKit. The same Playwright image
     # as the browser jobs (tests/workflows.test.js checks every image of the workflows).
     name: angular
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -184,6 +203,7 @@ jobs:
     # both names, and a list of files that cannot be read counts as a change. tests/workflows.test.js
     # checks IGNORED against the browser jobs' code. And whether it carries the label full-browser, read
     # now, not from the event: a re-run sees a label added since
+    needs: gate
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -214,8 +234,8 @@ jobs:
 
   browser-pr:
     # a pull request's browser tests, after test passed, so a pull request that fails a cheaper check
-    # takes no browser runner: Chromium only, the whole matrix with the label full-browser (add it, then
-    # re-run the workflow or push)
+    # takes no browser runner: Chromium only, the whole matrix with the label full-browser
+    # (adding it starts this workflow again)
     name: browser
     needs: [test, changes]
     if: github.event_name == 'pull_request' && needs.changes.outputs.browser == 'true'
@@ -227,7 +247,8 @@ jobs:
     # the one browser check main's rules require: the browser jobs' names change with the matrix, and a
     # pull request that skips them would leave a check on them waiting. It passes when the browser tests
     # passed, or were not needed because only docs, Markdown or the Angular example changed. Anything
-    # else fails: a failed or cancelled browser run, or none because test or changes failed. always():
+    # else fails: a failed or cancelled browser run, or none because test or changes failed, or because
+    # a Dependabot pull request has not got the label run-ci (gate). always():
     # a job skipped because a job it needs failed counts as passed for a required check
     needs: [changes, browser-pr]
     if: always() && github.event_name == 'pull_request'
@@ -245,6 +266,6 @@ jobs:
           elif [ "$CHANGES" = success ] && [ "$BROWSER" = false ] && [ "$TESTS" = skipped ]; then
             echo "Only docs, Markdown or the Angular example changed: no browser tests needed"
           else
-            echo "::error::The browser tests did not pass: changes $CHANGES (browser tests needed: $BROWSER), browser tests $TESTS"
+            echo "::error::The browser tests did not pass: changes $CHANGES (browser tests needed: $BROWSER), browser tests $TESTS. A Dependabot pull request needs the label run-ci"
             exit 1
           fi
