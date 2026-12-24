@@ -74,7 +74,7 @@ package's tests and the node, cli and server tests on Windows and macOS; once th
 every spec in Chromium, unless the change touches only docs, Markdown or the Angular example. The
 check `browser-done` sums them up: it passes when they passed or were not needed. Main
 runs them in Firefox and WebKit too; when a pull request needs that before the merge, a maintainer
-adds the label `full-browser` and re-runs the workflow. Run more locally only to reproduce a
+adds the label `full-browser`, which starts CI again. Run more locally only to reproduce a
 CI job that failed:
 
 ```bash

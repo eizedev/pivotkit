@@ -18,6 +18,7 @@ name: Container image
 on:
   # every base branch: a pull request stacked on another one is tested too
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "docker/**"
       - ".dockerignore"
@@ -56,7 +57,12 @@ env:
 
 jobs:
   test:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    # on a Dependabot pull request only once the label run-ci is added, as the job gate in ci.yml says
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' && (
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci'))
     strategy:
       fail-fast: false
       matrix:

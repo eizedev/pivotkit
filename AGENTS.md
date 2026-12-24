@@ -157,6 +157,7 @@ Docs site: build and preview commands are in [CONTRIBUTING.md](CONTRIBUTING.md#d
 ## Docs and changelogs
 
 - Docs describe the current state. History goes into changelogs, commits and pull requests.
+- Docs are British English, in short sentences.
 - A maintainer's change adds an `[Unreleased]` entry to the `CHANGELOG.md` of each package it changes.
   From outside contributors an entry is welcome, not required. Format and what happens without one:
   [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
@@ -179,10 +180,13 @@ For agents and maintainers. See also [PRODUCT.md](PRODUCT.md#what-a-contribution
   It also asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
 - Whoever wrote a change does not review it. An independent review is done by a person or a
   separate AI session that did not write the change. A maintainer's AI-written change gets one
-  before the pull request; for outside contributors it is strongly recommended
+  before it is pushed; for outside contributors it is strongly recommended
   ([PRODUCT.md](PRODUCT.md#what-a-contribution-delivers)). Findings come back as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed packages.
-- A change to what a caller may see gets an adversarial privacy review until it finds nothing new.
+- Another review round is due when a finding of medium severity or worse was fixed since the last
+  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
+  go on, or, while none is available, the agent that leads the work.
+- A change to what a caller may see gets an adversarial privacy review.
   Limits that cannot be closed go into `docs/privacy.md`.
 
 ### Merging
@@ -194,6 +198,11 @@ and an independent review before the merge.
 - Releases and changes to rule files wait for a maintainer's own merge. Rule files are the
   `AGENTS.md` files, `PRODUCT.md`, `CONTRIBUTING.md`, `RELEASING.md`, the pull request template and
   the decision records.
+- CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
+  reading the update. Check that the head commit is the one you read, and add `run-ci` after any
+  other label: a later label starts a run without it. Each new commit on it, your own included,
+  needs the label again: remove it and add it. Until then `browser-done` fails, so no update is
+  merged before its checks ran on what was read.
 
 ### Issues
 

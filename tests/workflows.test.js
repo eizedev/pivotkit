@@ -253,7 +253,7 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     const ci = workflow("ci.yml");
     assert.ok("push" in ci.on && "pull_request" in ci.on, "ci.yml runs on push and pull_request");
     assert.ok(ci.on.push.branches?.includes("main"), "ci.yml does not run on a push to main, so main's browser jobs never run");
-    assert.equal(ci.on.pull_request?.paths ?? ci.on.pull_request?.["paths-ignore"] ?? ci.on.pull_request?.types, undefined, "ci.yml runs on every pull request, and a label event does not start it again");
+    assert.equal(ci.on.pull_request?.paths ?? ci.on.pull_request?.["paths-ignore"], undefined, "ci.yml runs on every pull request");
     assert.deepEqual(jobOf("ci.yml", "browser"), {
         if: "github.event_name == 'push'",
         uses: "./.github/workflows/browser.yml"
@@ -266,6 +266,7 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
         with: { full: "${{ needs.changes.outputs.full == 'true' }}" }
     });
     const changes = jobOf("ci.yml", "changes");
+    assert.equal(changes.needs, "gate");
     assert.equal(changes.if, "github.event_name == 'pull_request'");
     assert.deepEqual(changes.permissions, { contents: "read", "pull-requests": "read" });
     assert.equal(changes.steps.length, 1);
@@ -295,6 +296,29 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     // the same for its browser jobs (browser.yml, called by ci.yml, so its event is ci.yml's): a second
     // merge to main does not cancel the first merge's browser run (#1435)
     assert.deepEqual(workflow("browser.yml").concurrency, { group: "browser-${{ github.event_name == 'push' && github.sha || github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}" });
+});
+
+// A Dependabot pull request takes no runner before a maintainer read the update and added the label
+// run-ci. Only that label event starts the jobs, so a commit pushed later waits for the label again.
+// Any other label event of a pull request runs everything too: its skipped jobs would replace the
+// results of the run before. browser-done, a required check, fails while the jobs are skipped
+test("a Dependabot pull request runs CI only when the label run-ci is added", () => {
+    const condition = "github.event.pull_request.user.login != 'dependabot[bot]' || (github.event.action == 'labeled' && github.event.label.name == 'run-ci')";
+    const rule = `github.event_name != 'pull_request' || ${condition}`;
+    const files = workflowFiles().filter((file) => "pull_request" in (workflow(file).on ?? {}));
+    assert.deepEqual([...files].sort(), ["ci.yml", "docs.yml", "image.yml", "release-pr.yml"], "a workflow that runs on pull requests needs the condition, and a check here");
+    for (const file of files)
+        assert.deepEqual(workflow(file).on.pull_request.types, ["opened", "synchronize", "reopened", "labeled"], `${file}: GitHub's default events and the label`);
+    assert.equal(jobOf("ci.yml", "gate").if, rule);
+    assert.equal(jobOf("docs.yml", "build").if, rule);
+    assert.equal(jobOf("release-pr.yml", "release-pr").if, rule);
+    assert.equal(jobOf("image.yml", "test").if, `github.event_name == 'push' || github.event_name == 'pull_request' && ( ${condition})`);
+    const { jobs } = workflow("ci.yml");
+    const waits = (name) => name === "gate" || [jobs[name].needs ?? []].flat().some(waits);
+    // browser runs on a push only; browser-done has always(), and reads what the others ended with
+    assert.deepEqual(Object.keys(jobs).filter((name) => !waits(name)), ["browser"], "a job of ci.yml does not wait for gate");
+    const always = Object.keys(jobs).filter((name) => /always\(\)|cancelled\(\)|failure\(\)/.test(jobs[name].if ?? ""));
+    assert.deepEqual(always, ["browser-done"], "a job of ci.yml runs although gate was skipped");
 });
 
 // browser-done is the one browser check main's rules require (#1384): the browser jobs' names change
