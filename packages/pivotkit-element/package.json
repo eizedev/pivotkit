@@ -64,7 +64,7 @@
     "coverage": "node build.js && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" \"test/*.test.js\""
   },
   "devDependencies": {
-    "@dnd-kit/dom": "0.5.3",
+    "@dnd-kit/dom": "0.5.4",
     "echarts": "6.1.0",
     "pivotkit-core": "0.16.0",
     "pivotkit-react": "0.19.0",
