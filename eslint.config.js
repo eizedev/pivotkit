@@ -14,7 +14,7 @@ const NO_CLI_IN_SERVER = { regex: "^pivotkit-cli(/|$)", message: "shared code go
 const COMPAT_ENTRIES = { regex: "^pivotkit-cli/(files|rest)$", message: "pivotkit-cli/files and pivotkit-cli/rest stay for compatibility: import pivotkit-node/files or pivotkit-node/rest" };
 
 export default [
-    { ignores: ["**/node_modules/", "**/dist/", "**/coverage/", "packages/*/types/", "test-results/", "playwright-report/", "site/", "docs/playground/"] },
+    { ignores: ["**/node_modules/", "**/dist/", "**/coverage/", "packages/*/types/", "test-results/", "playwright-report/", "site/", "docs/playground/", "docs/assets/image-zoom.js"] },
     js.configs.recommended,
     {
         files: ["**/*.js", "**/*.jsx"],

@@ -19,6 +19,7 @@ docs/playground
 docs/schema
 docs/robots.txt
 docs/assets/site.css
+docs/assets/image-zoom.js
 overrides/partials/copyright.html
 docs/assets/social-preview.png
 docs/assets/examples
