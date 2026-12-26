@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- A click or a tap on a picture of the documentation under `/docs/` in the container image opens it
+  alone, with pinch zoom on a phone ([eizedev/brand#43](https://github.com/eizedev/brand/pull/43)).
+
 ## [0.13.0] - 2026-12-23
 
 ### Added

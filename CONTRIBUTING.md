@@ -107,6 +107,7 @@ Preview the site:
 ```bash
 npm run docs:demo
 curl -fsSo docs/assets/site.css https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/site.css
+curl -fsSo docs/assets/image-zoom.js https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/image-zoom.js
 curl -fsSo overrides/partials/copyright.html https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/partials/copyright.html
 uvx zensical@<version> serve
 ```

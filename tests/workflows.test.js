@@ -683,13 +683,14 @@ test("the image's docs stage pins the brand commit docs.yml builds the site with
     const pinned = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(dockerfile);
     assert.ok(pinned, "the Dockerfile's docs stage pins BRAND_COMMIT by its full commit");
     // Dependabot raises the docs.yml pin only: the message is the whole change it leaves to do
+    const files = ["requirements.txt", "site.css", "image-zoom.js", "partials/copyright.html"];
     const fetched = (file) => `https://raw.githubusercontent.com/eizedev/brand/${site[0]}/docs-site/${file}`;
     assert.equal(
         pinned[1],
         site[0],
-        `docs.yml builds the public site from eizedev/brand ${site[0]}, the image's docs stage from ${pinned[1]}. In docker/Dockerfile, set ARG BRAND_COMMIT=${site[0]} and the --checksum=sha256:... of its three ADD lines to the output of: curl -fsSL ${fetched("requirements.txt")} | sha256sum, curl -fsSL ${fetched("site.css")} | sha256sum, and: curl -fsSL ${fetched("partials/copyright.html")} | sha256sum`
+        `docs.yml builds the public site from eizedev/brand ${site[0]}, the image's docs stage from ${pinned[1]}. In docker/Dockerfile, set ARG BRAND_COMMIT=${site[0]} and the --checksum=sha256:... of its ADD lines to the output of: ${files.map((file) => `curl -fsSL ${fetched(file)} | sha256sum`).join(", ")}`
     );
-    for (const file of ["requirements.txt", "site.css", "partials/copyright.html"]) {
+    for (const file of files) {
         assert.match(dockerfile, new RegExp(`^ADD --checksum=sha256:[0-9a-f]{64} https://raw\\.githubusercontent\\.com/eizedev/brand/\\$\\{BRAND_COMMIT\\}/docs-site/${file.replace(".", "\\.")} `, "m"), `the docs stage fetches ${file} with its checksum`);
     }
 });

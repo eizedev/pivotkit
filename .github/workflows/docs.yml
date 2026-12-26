@@ -84,7 +84,7 @@ jobs:
       - name: Live demo
         run: npm run docs:demo
       # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in site/
-      - uses: eizedev/brand/docs-site@6410a274c7aea69fcb8488b18c33f1a9ca332813 # main
+      - uses: eizedev/brand/docs-site@9ed6cf52f6f822a7d12b2862dcde0902696b666f # main
       # the npm READMEs and the changelogs link into the site: a published README cannot change, and a
       # release removes sections a changelog links, so every one of their links must resolve
       - name: README and changelog links

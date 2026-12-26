@@ -28,7 +28,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # The documentation site, served at /docs/ (src/docs.js): the same pages as the public site, built
 # with the same Zensical, stylesheet and footer from eizedev/brand. Its requirements.txt locks Zensical
 # and every package it needs by hash; only wheels, as building a source package would fetch build tools
-# it does not lock. BRAND_COMMIT is the commit .github/workflows/docs.yml builds with, and the three
+# it does not lock. BRAND_COMMIT is the commit .github/workflows/docs.yml builds with, and the
 # files it fetches carry their SHA-256 of that commit; tests/workflows.test.js keeps them equal and says
 # what to change.
 # The site has no address of its own. Zensical takes only a full site_url, so the build gets the
@@ -39,12 +39,12 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # Python only lives in this stage. Built on the build machine's platform: the pages are the same on
 # every platform.
 FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
-ARG BRAND_COMMIT=6410a274c7aea69fcb8488b18c33f1a9ca332813
+ARG BRAND_COMMIT=9ed6cf52f6f822a7d12b2862dcde0902696b666f
 WORKDIR /src
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-ADD --checksum=sha256:06e9e71e698eaa8c8436f1f1e06bd3bc63f7be98fb135b9df9cc34b731dfd1ac https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+ADD --checksum=sha256:4f2be5b1a53433c74604e7f40349cd8207ad96a33d3b4a6f17b977e77f094677 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
 RUN python3 -m venv /tmp/zensical \
     && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check --require-hashes \
         --only-binary :all: --requirement /tmp/brand/requirements.txt
@@ -61,7 +61,8 @@ COPY overrides/ overrides/
 COPY docs/ docs/
 # the pages include the example manifest (pymdownx.snippets' base_path)
 COPY docker/kubernetes.example.yaml docker/
-ADD --checksum=sha256:31e9b7ef865d7459215f16cf972334564e68f38a6b58a9ed94fdf74da63ed0cd https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+ADD --checksum=sha256:d3f9927a94204248694a2c4f3812092a54e740b3f7164383236f8827f42533e5 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+ADD --checksum=sha256:5c503180a986dfebf804cb3463c9a0456cbed7c7331b223af209a173f8243fd0 https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/image-zoom.js docs/assets/image-zoom.js
 ADD --checksum=sha256:7d34872c7a91b2958d3e74c6194e0df8282f9a044215ceeae7f403871d27256c https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/partials/copyright.html overrides/partials/copyright.html
 RUN node scripts/docs-demo.js --image \
     && sed -i -e 's|^site_url = .*|site_url = "http://docs.invalid/docs/"|' -e '/^repo_url = /d' \
