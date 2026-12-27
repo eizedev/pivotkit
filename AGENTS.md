@@ -183,9 +183,8 @@ For agents and maintainers. See also [PRODUCT.md](PRODUCT.md#what-a-contribution
   before it is pushed; for outside contributors it is strongly recommended
   ([PRODUCT.md](PRODUCT.md#what-a-contribution-delivers)). Findings come back as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed packages.
-- Another review round is due when a finding of medium severity or worse was fixed since the last
-  one. After three such rounds on one change, its design is likely wrong: a maintainer decides how to
-  go on, or, while none is available, the agent that leads the work.
+- The fixes for a review's findings get one more review, of the fixes. A serious finding that is
+  still open after it is set aside, and a maintainer decides. Work that does not depend on it goes on.
 - A change to what a caller may see gets an adversarial privacy review.
   Limits that cannot be closed go into `docs/privacy.md`.
 
