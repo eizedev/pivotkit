@@ -75,7 +75,8 @@ and names the raise with its measurement in its Summary:
   `node scripts/growth.js --update --accept-growth`) by up to 2 % over its value on main.
   `DOCS_TOTAL_MARGIN` is a separate drift allowance the check applies on top of it.
 
-Any other raised baseline entry or budget, or a larger raise, waits for a maintainer's decision.
+Any other raised baseline entry or budget, or a larger raise, needs a maintainer's decision before the
+merge. The Summary names it, and the work goes on until then.
 
 One package, the UI and the browser tests. A package's `AGENTS.md` lists its size and benchmark commands:
 
@@ -182,9 +183,11 @@ For agents and maintainers. See also [PRODUCT.md](PRODUCT.md#what-a-contribution
   separate AI session that did not write the change. A maintainer's AI-written change gets one
   before it is pushed; for outside contributors it is strongly recommended
   ([PRODUCT.md](PRODUCT.md#what-a-contribution-delivers)). Findings come back as change requests.
-- A larger feature gets reviews as user, operator and developer, run with the packed packages.
-- The fixes for a review's findings get one more review, of the fixes. A serious finding that is
-  still open after it is set aside, and a maintainer decides. Work that does not depend on it goes on.
+- The changes of a release are reviewed together, once, on the finished branch
+  ([RELEASING.md](RELEASING.md#1-collect-the-changes)). That review also judges it as user, operator
+  and developer, with the packed packages.
+- The fixes for a review's findings get one more review, of the fixes. A part in which a serious
+  finding is still open after it stays out of the merge, and a maintainer decides. The rest goes on.
 - A change to what a caller may see gets an adversarial privacy review.
   Limits that cannot be closed go into `docs/privacy.md`.
 
@@ -222,10 +225,11 @@ and an independent review before the merge.
 - A changed MCP tool description or schema: the upgrading page says clients must reconnect.
 - A public interface change follows [docs/versioning.md](docs/versioning.md). Deprecate as [CONTRIBUTING.md](CONTRIBUTING.md#deprecate-something) says.
 - A product decision that changes PRODUCT.md updates it in the same pull request.
-- A far-reaching change to pivotkit-react is also checked in the PowerShell Universal pivot module
-  (a host integration in its own repository) before a maintainer merges it. The criteria and the check:
+- A release with far-reaching changes to pivotkit-react is also checked in the PowerShell Universal
+  pivot module (a host integration in its own repository), once, with all its changes together,
+  before it is uploaded. The criteria and the check:
   [A pivotkit change on PSU](https://github.com/eizedev/powershell-universal-components/blob/main/docs/development/pivotkit-changes.md).
-  A maintainer's pull request says in one line whether it needs the check, and why.
+  The release pull request says in one line whether it needed the check, and why.
   Outside contributors need not do this.
 
 ## Where details live

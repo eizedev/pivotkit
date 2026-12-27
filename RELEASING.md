@@ -12,15 +12,24 @@ dependencies by itself.
 
 ## Each release
 
-### 1. Walk through the docs
+### 1. Collect the changes
 
-The maintainer follows the getting-started pages with the packed packages, has the documentation
-reviewed against the release and takes the screenshots again.
+The list of changes is fixed before the work starts; what comes up later goes into the next release.
+The maintainers' changes are collected on a local branch `release/<version>`, one commit per change.
+The finished branch is reviewed as a whole, and the fixes once more. A contributor's pull request is
+merged by itself and does not wait for a release. An urgent fix takes the same way with one change.
+
+Before the upload, the maintainer follows the getting-started pages with the packed packages, has the
+documentation reviewed against the release and takes the screenshots again.
 
 ### 2. Prepare one pull request
 
-One release pull request moves each package's `[Unreleased]` changelog entries under the new
-version, sets the versions by [versioning](docs/versioning.md), and renames the upgrading page's
+The branch is uploaded once, as a draft, with the label `full-browser`, so that Firefox and WebKit run
+before the merge too. An earlier upload is only for what nothing but CI can test. The maintainer
+merges it with "Rebase and merge", so main keeps one commit per change. That merge decides on the
+release.
+
+Besides the changes, it moves each package's `[Unreleased]` changelog entries under the new version, sets the versions by [versioning](docs/versioning.md), and renames the upgrading page's
 "In the next release" section as decision records
 [0018](docs/decisions/0018-upgrading-page-for-the-newest-release.md),
 [0026](docs/decisions/0026-patch-releases-keep-the-minor-on-the-upgrading-page.md) and
@@ -30,7 +39,7 @@ it (`scripts/check-release-pr.js`, `tests/ci.test.js`).
 ### 3. Tag
 
 Right after the merge, the maintainer pushes one tag `<package>@<version>` per package of the
-round, one push per tag. Each tag starts the release workflow, which waits for the green CI run of
+round on the newest commit the pull request brought to main, one push per tag. Each tag starts the release workflow, which waits for the green CI run of
 that commit and for the packages it depends on.
 
 ### 4. Approve on npm
