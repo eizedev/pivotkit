@@ -26,7 +26,7 @@ the screenshots again and, for far-reaching changes to pivotkit-react, checks th
 
 The branch goes up as one draft pull request with the label `full-browser`, so that Firefox and
 WebKit run before the merge too. The maintainer merges it with "Rebase and merge", which keeps the
-commits. That merge decides on the release.
+commits. A fix after the upload is a commit of its own. That merge decides on the release.
 
 Besides the changes, it moves each package's `[Unreleased]` changelog entries under the new
 version, sets the versions by [versioning](docs/versioning.md), and renames the upgrading page's
