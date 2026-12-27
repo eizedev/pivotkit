@@ -313,6 +313,44 @@ test("a custom sort order: listed items first in their order, the rest by label,
     assert.deepEqual([none.view.sort, none.issues.map((i) => [i.path, i.code])], [[], [["sort[0].items", "notList"]]]);
 });
 
+test("a custom sort order holds in every group, on rows and on columns", (t) => {
+    const groups = 200;
+    const long = 1000;
+    const rows = Array.from({ length: groups }, (_, g) => ["a", "b", "c", null].map((Item) => ({ Group: `g${g}`, Item }))).flat();
+    const grouped = encode(rows);
+    const items = ["c", "a"];
+    const unlisted = Array.from({ length: long }, (_, i) => `not in the data ${i}`);
+    const ordersOf = (axis, order, list) => {
+        const r = computePivot(grouped, { [axis]: ["Group", "Item"], values: [{ agg: "count" }], sort: [{ field: "Item", by: "custom", order, items: list }] });
+        const root = axis === "rows" ? r.rowRoot : r.colRoot;
+        assert.equal(root.children.length, groups);
+        return new Set(root.children.map((group) => JSON.stringify(group.children.map((n) => n.key))));
+    };
+    const PlainMap = globalThis.Map;
+    let entries = 0;
+    globalThis.Map = class extends PlainMap {
+        constructor(from) {
+            super(from ?? []);
+            entries += this.size;
+        }
+    };
+    t.after(() => (globalThis.Map = PlainMap));
+    const counted = (run) => {
+        entries = 0;
+        const result = run();
+        return { result, entries };
+    };
+    for (const axis of ["rows", "cols"]) {
+        assert.deepEqual([...ordersOf(axis, "asc", items)], ['["c","a","b",null]'], axis);
+        assert.deepEqual([...ordersOf(axis, "desc", items)], ['["a","c","b",null]'], axis);
+        const short = counted(() => ordersOf(axis, "asc", items));
+        const withLong = counted(() => ordersOf(axis, "asc", [...items, ...unlisted]));
+        assert.deepEqual(withLong.result, short.result, axis);
+        const more = withLong.entries - short.entries;
+        assert.ok(more >= long && more < 5 * long, `${axis}: ${more} entries`);
+    }
+});
+
 test("a switch that is not true or false and a section that is not an object are reported, never dropped silently", () => {
     const bad = normalize({ totals: { grandTotalRow: "no" }, chart: { stacked: "yes", referenceLines: { trend: 1 } } }, data);
     assert.deepEqual(bad.issues.map((i) => [i.path, i.code]), [["totals.grandTotalRow", "notSwitch"], ["chart.stacked", "notSwitch"], ["chart.referenceLines.trend", "notSwitch"]]);

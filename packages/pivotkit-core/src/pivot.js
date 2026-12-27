@@ -218,6 +218,16 @@ function aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, 
  * so "desc" reverses it.
  */
 function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
+    // the place of each item in its custom order, by level
+    const placesAt = new Map();
+    const placesOf = (depth, items) => {
+        let places = placesAt.get(depth);
+        if (!places) {
+            places = new Map(items.map((item, i) => [textKey(item), i]));
+            placesAt.set(depth, places);
+        }
+        return places;
+    };
     const walk = (node) => {
         if (node.children.length === 0) {
             return;
@@ -240,8 +250,8 @@ function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
         };
         if (spec.by === "custom") {
             // listed items first in the list's order, the rest after them by label; blank last
-            const place = new Map((spec.items ?? own ?? []).map((item, i) => [textKey(item), i]));
-            const listed = new Map(node.children.map((c) => [c, place.get(textKey(c.key)) ?? Infinity]));
+            const places = placesOf(node.depth, spec.items ?? own ?? []);
+            const listed = new Map(node.children.map((c) => [c, places.get(textKey(c.key)) ?? Infinity]));
             node.children.sort((a, b) => {
                 const pa = listed.get(a);
                 const pb = listed.get(b);
