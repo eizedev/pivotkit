@@ -26,7 +26,8 @@ the screenshots again and, for far-reaching changes to pivotkit-react, checks th
 
 The branch goes up as one draft pull request with the label `full-browser`, so that Firefox and
 WebKit run before the merge too. The maintainer merges it with "Rebase and merge", which keeps the
-commits. A fix after the upload is a commit of its own. That merge decides on the release.
+commits. That merge decides on the release. A fix after the upload is a commit of its own. When the
+branch conflicts with `main`, the maintainer builds it anew on `main` and opens a new pull request.
 
 Besides the changes, it moves each package's `[Unreleased]` changelog entries under the new
 version, sets the versions by [versioning](docs/versioning.md), and renames the upgrading page's
@@ -39,8 +40,8 @@ it (`scripts/check-release-pr.js`, `tests/ci.test.js`).
 ### 3. Tag
 
 Right after the merge, the maintainer pushes one tag `<package>@<version>` per package of the
-round on the newest commit the pull request brought to main, one push per tag. Each tag starts the release workflow, which waits for the green CI run of
-that commit and for the packages it depends on.
+round on the newest commit the pull request brought to main, one push per tag. Each tag starts the
+release workflow, which waits for the green CI run of that commit and for the packages it depends on.
 
 ### 4. Approve on npm
 
