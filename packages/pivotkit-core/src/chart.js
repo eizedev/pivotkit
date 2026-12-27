@@ -8,7 +8,7 @@ import { colorLookup } from "./chart-colors.js";
 import { extremePoints, referenceLines } from "./chart-lines.js";
 import { lineLabelText } from "./chart-measure.js";
 import { autoChartType, toSeries } from "./chart-series.js";
-import { shownColorNames, withShownNames } from "./chart-names.js";
+import { hiddenTest, shownColorNames, withShownNames } from "./chart-names.js";
 import { legendSelected, percentShares, stacksToPercent } from "./chart-stack.js";
 import { DEFAULT_THEME, GRID_TOP, HEATMAP_GRID_BOTTOM } from "./defaults.js";
 import { expect } from "./errors.js";
@@ -187,6 +187,7 @@ export function toEChartsOption(result, options) {
     const { legend, room } = legendOf(chart.legend, SLICE_CHART_TYPES.includes(chart.type) || s.series.length > 1, titleRoom, textStyle);
     // the hidden entries are unselected, also in a legend that is not shown (chart.hidden)
     const selected = legendSelected(chart.hidden);
+    const isHidden = hiddenTest(chart.hidden);
     const legendPart = legend ? { legend: selected ? { ...legend, selected } : legend } : selected ? { legend: { show: false, selected } } : {};
     // what is written next to the marks: "percent" and "both" are a pie's; the other types write the value
     const labels = chart.valueLabels === "off" || chart.valueLabels === "value" || chart.valueLabels === "percent" || chart.valueLabels === "both" ? chart.valueLabels : "auto";
@@ -243,7 +244,6 @@ export function toEChartsOption(result, options) {
     if (chart.type === "treemap") {
         // one tile per category, its area its total (as a pie's slice), in its colour; no legend: each
         // tile is named on it. A tile hidden in Chart settings › Entries is left out
-        const hidden = Array.isArray(chart.hidden) ? chart.hidden : [];
         const palette = theme.colors ?? [];
         const data = s.categories
             .map((name, i) => ({ name, value: s.totals[vi] ? s.totals[vi][i] : null }))
@@ -252,7 +252,7 @@ export function toEChartsOption(result, options) {
                 const color = colorOf(d.name, i) ?? (palette.length ? palette[i % palette.length] : null);
                 return color ? { ...d, itemStyle: { color } } : d;
             })
-            .filter((d) => !hidden.includes(d.name));
+            .filter((d) => !isHidden(d.name));
         return {
             ...base,
             ...title,
@@ -348,8 +348,8 @@ export function toEChartsOption(result, options) {
     const showValues = labels !== "auto" && labels !== "off";
     const position = type === "line" ? "top" : stacked ? "inside" : chart.horizontal && !combo ? "right" : "top";
     const valueLabel = showValues ? { label: { show: true, position, color: theme.textColor, formatter: (p) => (typeof p.value === "number" ? (percent ? shareFormatter(p.value) : fmt(p.value)) : "") } } : {};
-    const marks = markLines(referenceLines(result, { chart, series: s, words: options.labels?.referenceLines, locale: options.locale }), s, { horizontal: Boolean(chart.horizontal), theme, colorOf, short: (v) => compact(v), hidden: Array.isArray(chart.hidden) ? chart.hidden : [] });
-    const points = markPoints(extremePoints(result, { chart, series: s, locale: options.locale }), s, { type, horizontal: Boolean(chart.horizontal), theme, colorOf, raised: showValues && !stacked, hidden: Array.isArray(chart.hidden) ? chart.hidden : [] });
+    const marks = markLines(referenceLines(result, { chart, series: s, words: options.labels?.referenceLines, locale: options.locale }), s, { horizontal: Boolean(chart.horizontal), theme, colorOf, short: (v) => compact(v), isHidden });
+    const points = markPoints(extremePoints(result, { chart, series: s, locale: options.locale }), s, { type, horizontal: Boolean(chart.horizontal), theme, colorOf, raised: showValues && !stacked, isHidden });
     // the value axis reaches every line: a target past the tallest bar is drawn, not cut off.
     // dataMin and dataMax are ECharts' own (ECharts 6, scaleRawExtentInfo: they widen the data's
     // extent before the nice ticks), little documented: tests/browser/chart/reference-lines.spec.js checks that a
@@ -416,15 +416,15 @@ const LABEL_GAP = 6;
  * `room`: the height (px) the labels of upright lines take above the plot.
  * @param {import("./chart-lines.js").ReferenceLine[]} lines
  * @param {ReturnType<typeof toSeries>} s
- * @param {{ horizontal: boolean, theme: ChartTheme, colorOf: (name: string, i: number) => string | null, short: (v: number) => string, hidden: string[] }} how
- *   colorOf: a series' fixed colour (chart.colors, colorMap); hidden: the series the legend hides
+ * @param {{ horizontal: boolean, theme: ChartTheme, colorOf: (name: string, i: number) => string | null, short: (v: number) => string, isHidden: (name: string) => boolean }} how
+ *   colorOf: a series' fixed colour (chart.colors, colorMap); isHidden: whether the legend hides a series
  *   (chart.hidden); ECharts hides a series' markLine with it
  */
-function markLines(lines, s, { horizontal, theme, colorOf, short, hidden }) {
+function markLines(lines, s, { horizontal, theme, colorOf, short, isHidden }) {
     /** @type {any[][]} */
     const bySeries = s.series.map(() => []);
     // the lines of no series go on the last series shown; with none shown, nowhere
-    const shown = s.series.map((x, i) => (hidden.includes(x.name) ? -1 : i)).filter((i) => i >= 0);
+    const shown = s.series.map((x, i) => (isHidden(x.name) ? -1 : i)).filter((i) => i >= 0);
     const holder = shown.length ? shown[shown.length - 1] : -1;
     const values = [];
     const value = horizontal ? "xAxis" : "yAxis";
@@ -491,11 +491,11 @@ export const POINT_GLYPHS = Object.freeze({ max: "\u25B2", min: "\u25BC" });
  * the labels inside the plot and apart.
  * @param {import("./chart-lines.js").ExtremePoint[]} points
  * @param {ReturnType<typeof toSeries>} s
- * @param {{ type: string, horizontal: boolean, theme: ChartTheme, colorOf: (name: string, i: number) => string | undefined, raised: boolean, hidden: string[] }} how
- *   hidden: the series the legend hides (chart.hidden): a stack's total sits on the top one shown
+ * @param {{ type: string, horizontal: boolean, theme: ChartTheme, colorOf: (name: string, i: number) => string | undefined, raised: boolean, isHidden: (name: string) => boolean }} how
+ *   isHidden: whether the legend hides a series (chart.hidden): a stack's total sits on the top one shown
  * @returns {(any[] | null)[]}
  */
-function markPoints(points, s, { type, horizontal, theme, colorOf, raised, hidden }) {
+function markPoints(points, s, { type, horizontal, theme, colorOf, raised, isHidden }) {
     /** @type {any[][]} */
     const bySeries = s.series.map(() => []);
     const fontSize = theme.textSize ?? DEFAULT_THEME.textSize;
@@ -503,7 +503,7 @@ function markPoints(points, s, { type, horizontal, theme, colorOf, raised, hidde
     for (const p of points) {
         const own = p.series !== null;
         // a stack's total goes on its top part: the last series with a value there
-        const holder = own ? /** @type {number} */ (p.series) : lastWith(s, p.index, hidden);
+        const holder = own ? /** @type {number} */ (p.series) : lastWith(s, p.index, isHidden);
         if (holder < 0) continue;
         const color = own ? (colorOf(s.series[holder].name, holder) ?? colors[holder % Math.max(1, colors.length)]) : (theme.referenceColor ?? theme.textColor);
         const below = type === "line" && p.kind === "min";
@@ -531,9 +531,9 @@ function markPoints(points, s, { type, horizontal, theme, colorOf, raised, hidde
 }
 
 /** The last series shown with a value at category `i`, -1 for none: the top of a stack there. */
-function lastWith(s, i, hidden) {
+function lastWith(s, i, isHidden) {
     for (let k = s.series.length - 1; k >= 0; k--) {
-        if (typeof s.series[k].data[i] === "number" && !hidden.includes(s.series[k].name)) return k;
+        if (typeof s.series[k].data[i] === "number" && !isHidden(s.series[k].name)) return k;
     }
     return -1;
 }

@@ -54,6 +54,16 @@ export function withShownNames(chart, series) {
 }
 
 /**
+ * Whether the chart hides an entry, asked by the name it shows.
+ * @param {unknown} hidden  chart.hidden with the shown names (withShownNames)
+ * @returns {(name: string) => boolean}
+ */
+export function hiddenTest(hidden) {
+    const names = new Set((Array.isArray(hidden) ? hidden : []).map(textKey));
+    return (name) => names.size > 0 && names.has(textKey(name));
+}
+
+/**
  * The name a view stores for an entry the chart shows, for a front end that writes a click on the
  * legend into the view.
  * @param {{ type?: string }} chart  what is drawn

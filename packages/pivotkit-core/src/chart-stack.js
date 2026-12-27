@@ -3,7 +3,7 @@
  * (`chart.hidden`), for toEChartsOption (chart.js). Only a drawn chart needs this module.
  */
 
-import { textKey } from "./text-key.js";
+import { hiddenTest } from "./chart-names.js";
 
 // whether a chart is drawn stacked to 100 %: chart-plan.js's, which the reference lines' rules share
 export { stacksToPercent } from "./chart-plan.js";
@@ -18,8 +18,8 @@ export { stacksToPercent } from "./chart-plan.js";
  * @returns {{ data: Array<Array<{ value: number, raw: number } | null>>, negative: boolean }}
  */
 export function percentShares(series, hidden = []) {
-    const out = new Set(hidden.map(textKey));
-    const shown = series.filter((s) => !out.has(textKey(s.name)));
+    const isHidden = hiddenTest(hidden);
+    const shown = series.filter((s) => !isHidden(s.name));
     const length = series.reduce((n, s) => Math.max(n, s.data.length), 0);
     const sizes = Array.from({ length }, (_, i) => shown.reduce((sum, s) => sum + Math.abs(s.data[i] ?? 0), 0));
     let negative = false;

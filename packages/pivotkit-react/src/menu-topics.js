@@ -815,13 +815,27 @@ function entryColor(name, i, { mine, drawnColors, drawn, labels, pick }) {
 function entriesTopic(chart, entries, { act, drawnColors, drawn, labels }) {
     const only = entries.length === 1;
     const own = chart.colors ?? [];
-    const isHidden = (/** @type {Entry} */ e) => [e.stored, e.name].some((n) => (chart.hidden ?? []).includes(n));
-    const hidden = entries.filter(isHidden).length;
+    const hiddenNames = new Set((chart.hidden ?? []).map(textKey));
     // a fixed colour per name (chart.colors, #54): the view's, else the colour the chart draws
-    const same = (/** @type {string} */ a, /** @type {string} */ b) => a.toLowerCase() === b.toLowerCase();
-    const isOf = (/** @type {{ name: string }} */ c, /** @type {Entry} */ e) => same(c.name, e.stored) || same(c.name, e.name);
-    const recolor = (/** @type {Entry} */ e, /** @type {string | null} */ color) => act.display({ colors: [...own.filter((c) => !isOf(c, e)), ...(color ? [{ name: e.stored, color }] : [])] });
-    const stale = own.filter((c) => !entries.some((e) => isOf(c, e)));
+    const colorKey = (/** @type {string} */ name) => textKey(name.toLowerCase());
+    /** @type {Map<string, number>} the first colour of each name */
+    const colorAt = new Map(own.map((/** @type {{ name: string }} */ c, /** @type {number} */ i) => [colorKey(c.name), i]).reverse());
+    // each entry with what the view says about it, by both its names
+    const rows = entries.map(({ name, stored }) => {
+        const names = stored === name ? [name] : [stored, name];
+        const colorKeys = own.length ? names.map(colorKey) : [];
+        return {
+            name,
+            stored,
+            colorKeys,
+            isHidden: hiddenNames.size > 0 && names.some((n) => hiddenNames.has(textKey(n))),
+            mine: own[Math.min(...colorKeys.map((key) => colorAt.get(key) ?? Infinity))]
+        };
+    });
+    const hidden = rows.filter((row) => row.isHidden).length;
+    const without = (/** @type {string[]} */ colorKeys) => own.filter((c) => !colorKeys.includes(colorKey(c.name)));
+    const shownKeys = new Set(rows.flatMap((row) => row.colorKeys));
+    const stale = own.filter((c) => !shownKeys.has(colorKey(c.name)));
     return {
         id: "series",
         title: labels.shownSeries,
@@ -834,23 +848,22 @@ function entriesTopic(chart, entries, { act, drawnColors, drawn, labels }) {
         // beside each its colour, and Default where the view fixes one
         groups: [
             {
-                choices: entries.map((entry, i) => {
-                    const { name, stored } = entry;
-                    const mine = own.find((c) => isOf(c, entry));
+                choices: rows.map(({ name, stored, colorKeys, isHidden, mine }, i) => {
+                    const recolor = (/** @type {string | null} */ color) => act.display({ colors: [...without(colorKeys), ...(color ? [{ name: stored, color }] : [])] });
                     return {
                         id: `series-${i}`,
                         text: name,
                         checkbox: true,
-                        checked: only || !isHidden(entry),
+                        checked: only || !isHidden,
                         ...(only ? { disabled: true, reason: labels.seriesOnly } : {}),
-                        run: () => act.display({ hidden: hiddenAfter(chart.hidden, name, isHidden(entry), stored) }),
-                        color: entryColor(name, i, { mine, drawnColors, drawn, labels, pick: (color) => recolor(entry, color) }),
-                        ...(mine ? { actions: [{ id: `series-${i}-default`, text: labels.colorDefault, label: `${labels.colorDefault}: ${name}`, icon: "reset", run: () => recolor(entry, null) }] } : {})
+                        run: () => act.display({ hidden: hiddenAfter(chart.hidden, name, isHidden, stored) }),
+                        color: entryColor(name, i, { mine, drawnColors, drawn, labels, pick: recolor }),
+                        ...(mine ? { actions: [{ id: `series-${i}-default`, text: labels.colorDefault, label: `${labels.colorDefault}: ${name}`, icon: "reset", run: () => recolor(null) }] } : {})
                     };
                 })
             },
             // a view's colour for a name the chart does not show: Remove
-            ...(stale.length ? [{ title: labels.colorsNotShown, choices: stale.map((c, i) => ({ id: `color-stale-${i}`, text: c.name, label: `${labels.colorRemove}: ${c.name}`, icon: "x", run: () => recolor({ name: c.name, stored: c.name }, null) })) }] : [])
+            ...(stale.length ? [{ title: labels.colorsNotShown, choices: stale.map((c, i) => ({ id: `color-stale-${i}`, text: c.name, label: `${labels.colorRemove}: ${c.name}`, icon: "x", run: () => act.display({ colors: without([colorKey(c.name)]) }) })) }] : [])
         ]
     };
 }

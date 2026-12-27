@@ -8,7 +8,7 @@
  */
 
 import { extremePoints, referenceLineChecks, referenceLines, withShownNames } from "pivotkit-core/chart";
-import { valueAddsUp } from "pivotkit-core";
+import { textKey, valueAddsUp } from "pivotkit-core";
 
 // whether a value adds up, so a stack of it has a total: the rule of the stack's reference lines too
 export { valueAddsUp };
@@ -109,13 +109,14 @@ export function pointsSummary(points, s, labels) {
 export function chartLines(result, { series, chart, labels, locale }) {
     const drawn = chart ? { chart } : {};
     const { hidden = [] } = withShownNames(/** @type {any} */ ({ ...result.view.chart, ...chart }), series);
+    const hiddenNames = new Set(hidden.map(textKey));
     const lines = referenceLines(result, { series, words: labels.core.referenceLines, locale, ...drawn });
     const points = extremePoints(result, { series, locale, ...drawn });
     return {
         lines,
         text: [linesSummary(lines, series.series.map((x) => x.name), labels), pointsSummary(points, series, labels)].filter(Boolean).join(" "),
         // the format of the first series the legend shows
-        checks: { ...referenceLineChecks(result, { series, ...drawn }), format: series.series.find((x) => !hidden.includes(x.name))?.format },
+        checks: { ...referenceLineChecks(result, { series, ...drawn }), format: series.series.find((x) => !hiddenNames.has(textKey(x.name)))?.format },
         hidden
     };
 }

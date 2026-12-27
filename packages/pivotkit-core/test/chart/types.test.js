@@ -116,6 +116,32 @@ test("treemap: one tile per category, its area its total, each tile in its colou
     );
 });
 
+test("hidden entries stay hidden among many, as tiles and as series with lines and points", (t) => {
+    const count = 500;
+    const names = Array.from({ length: count }, (_, i) => `item ${i}`);
+    const others = Array.from({ length: count }, (_, i) => `not in the data ${i}`);
+    const many = encode(names.flatMap((Name, i) => [{ Name, Value: i + 1, Kind: "a" }, { Name, Value: i + 2, Kind: "b" }]));
+    const draw = (place, chart) => toEChartsOption(computePivot(many, { rows: ["Kind"], cols: [], ...place, values: [{ field: "Value", agg: "sum" }], chart: { hidden: [...others, ...names.slice(2)], ...chart } }), { theme: THEME });
+    const includes = Array.prototype.includes;
+    let searched = 0;
+    Array.prototype.includes = function (...args) {
+        searched += this.length;
+        return includes.apply(this, args);
+    };
+    t.after(() => (Array.prototype.includes = includes));
+    const tiles = draw({ rows: ["Name"] }, { type: "treemap" });
+    const bars = draw({ cols: ["Name"] }, { type: "bar", stacked: true, referenceLines: { average: true, extremes: true } });
+    const percent = draw({ cols: ["Name"] }, { type: "bar", stacked: true, stackPercent: true });
+    Array.prototype.includes = includes;
+    assert.deepEqual(tiles.series[0].data.map((d) => d.name), names.slice(0, 2));
+    // the lines and points of a stack are on the last series shown
+    assert.deepEqual(bars.series.filter((s) => s.markLine).map((s) => s.name), [names[1]]);
+    assert.equal(bars.series.find((s) => s.markLine).markLine.data[0].yAxis, 4);
+    assert.deepEqual(bars.series.filter((s) => s.markPoint).map((s) => [s.name, s.markPoint.data.length]), [[names[1], 2]]);
+    assert.deepEqual(percent.series.slice(0, 2).map((s) => Math.round(s.data[0].value)), [33, 67]);
+    assert.ok(searched < 100 * count, `${searched} entries`);
+});
+
 test("decorateOption: a combo's axis names each fit in half the chart; a phone leaves them to the legend", () => {
     const option = toEChartsOption(pivot({ type: "combo" }), { theme: THEME });
     const phone = decorateOption(option, { getPropertyValue: () => "" }, { width: 358, height: 300 });

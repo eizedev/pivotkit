@@ -7,7 +7,7 @@
  */
 
 import { referenceLineRules } from "./chart-line-rules.js";
-import { withShownNames } from "./chart-names.js";
+import { hiddenTest, withShownNames } from "./chart-names.js";
 import { stacksToPercent } from "./chart-plan.js";
 import { autoChartType, toSeries } from "./chart-series.js";
 import { formatterFor } from "./format.js";
@@ -112,8 +112,8 @@ export function referenceLineChecks(result, { chart, series } = {}) {
         return { ...rules, notes: [stacksToPercent(drawn) ? "percentStack" : "noTotal"] };
     }
     const s = series ?? toSeries(result);
-    const hidden = hiddenOf(drawn, s);
-    const shown = s.series.filter((x) => !hidden.includes(x.name));
+    const isHidden = hiddenIn(drawn, s);
+    const shown = s.series.filter((x) => !isHidden(x.name));
     const negative = Boolean(drawn.stacked) && shown.some((x) => x.data.some((v) => typeof v === "number" && v < 0));
     const byIndex = rules.trend && !negative && !timesOf(view, result.encoded, s.categoryPaths);
     // one unit: one format, and not counts (count, countUnique) beside a field's values
@@ -124,12 +124,12 @@ export function referenceLineChecks(result, { chart, series } = {}) {
 }
 
 /**
- * The names of the entries the legend hides, as the chart shows them.
+ * Whether the legend hides an entry, asked by the name the chart shows.
  * @param {{ hidden?: unknown }} chart
  * @param {any} s  toSeries()'s
- * @returns {string[]}
+ * @returns {(name: string) => boolean}
  */
-const hiddenOf = (chart, s) => /** @type {string[]} */ (withShownNames(chart, s).hidden ?? []);
+const hiddenIn = (chart, s) => hiddenTest(withShownNames(chart, s).hidden);
 
 /** The mean of the plotted values, null without one. */
 function average(values) {
@@ -154,8 +154,8 @@ function drawnSeries(result, { chart, series, locale }) {
     const drawn = merged.type === "auto" ? { ...merged, type: autoChartType(view, result.encoded) } : merged;
     const s = series ?? toSeries(result);
     const rules = referenceLineChecks(result, { chart: drawn, series: s });
-    const hidden = hiddenOf(drawn, s);
-    const parts = s.series.map((x, i) => ({ ...x, index: i })).filter((x) => !hidden.includes(x.name));
+    const isHidden = hiddenIn(drawn, s);
+    const parts = s.series.map((x, i) => ({ ...x, index: i })).filter((x) => !isHidden(x.name));
     /** @param {number} i */
     const totalAt = (i) => {
         /** @type {number | null} */
