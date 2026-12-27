@@ -6,6 +6,18 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-27
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.16.1` (was `^0.16.0`), `pivotkit-xlsx` `^0.13.1` (was `^0.13.0`)
+  and `pivotkit-report` `^0.12.1` (was `^0.12.0`).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv).
+
 ## [0.7.0] - 2026-12-23
 
 ### Changed
@@ -100,7 +112,8 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
   which codes may work again.
 - `CliError` extends `CodedError` of `pivotkit-core/internal`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.1...HEAD
+[0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.0...pivotkit-node@0.7.1
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.6.2...pivotkit-node@0.7.0
 [0.6.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.6.1...pivotkit-node@0.6.2
 [0.6.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.6.0...pivotkit-node@0.6.1

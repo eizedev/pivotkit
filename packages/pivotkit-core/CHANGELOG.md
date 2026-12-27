@@ -6,6 +6,13 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-27
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv).
+
 ## [0.16.0] - 2026-12-23
 
 ### Added
@@ -1076,7 +1083,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.1...HEAD
+[0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.0...pivotkit-core@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.1...pivotkit-core@0.16.0
 [0.15.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...pivotkit-core@0.15.1
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.14.0...pivotkit-core@0.15.0

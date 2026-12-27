@@ -6,6 +6,18 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-27
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.16.1` (was `^0.16.0`), `pivotkit-xlsx` `^0.13.1` (was `^0.13.0`),
+  `pivotkit-report` `^0.12.1` (was `^0.12.0`) and `pivotkit-node` `^0.7.1` (was `^0.7.0`).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv).
+
 ## [0.12.0] - 2026-12-23
 
 ### Added
@@ -487,7 +499,8 @@ First release.
   usage error instead of HTML in a `.pdf`.
 - An option that does nothing in the chosen format (`--width` with `csv`) is a warning `ignoredOption`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.1...HEAD
+[0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.0...pivotkit-cli@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.2...pivotkit-cli@0.12.0
 [0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.1...pivotkit-cli@0.11.2
 [0.11.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.0...pivotkit-cli@0.11.1

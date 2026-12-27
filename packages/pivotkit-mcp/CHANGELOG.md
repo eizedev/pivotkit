@@ -6,6 +6,18 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-27
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.12.1` (was `^0.12.0`) and `pivotkit-server` `^0.13.1` (was
+  `^0.13.0`).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv).
+
 ## [0.13.0] - 2026-12-23
 
 ### Added
@@ -569,7 +581,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.1...HEAD
+[0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.0...pivotkit-mcp@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.12.0...pivotkit-mcp@0.13.0
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.11.2...pivotkit-mcp@0.12.0
 [0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.11.1...pivotkit-mcp@0.11.2

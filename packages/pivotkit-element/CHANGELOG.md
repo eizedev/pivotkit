@@ -6,6 +6,17 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-27
+
+### Changed
+
+- Bundles `pivotkit-core` 0.16.1, `pivotkit-react` 0.19.1 and `pivotkit-report` 0.12.1.
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv).
+
 ## [0.19.0] - 2026-12-23
 
 ### Added
@@ -1115,7 +1126,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.1...HEAD
+[0.19.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.0...pivotkit-element@0.19.1
 [0.19.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.1...pivotkit-element@0.19.0
 [0.18.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.0...pivotkit-element@0.18.1
 [0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.17.1...pivotkit-element@0.18.0

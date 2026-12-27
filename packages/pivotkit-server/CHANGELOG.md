@@ -6,10 +6,20 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-27
+
 ### Changed
 
 - A click or a tap on a picture of the documentation under `/docs/` in the container image opens it
   alone, with pinch zoom on a phone ([eizedev/brand#43](https://github.com/eizedev/brand/pull/43)).
+- Depends on `pivotkit-core` `^0.16.1` (was `^0.16.0`), `pivotkit-xlsx` `^0.13.1` (was `^0.13.0`),
+  `pivotkit-report` `^0.12.1` (was `^0.12.0`) and `pivotkit-node` `^0.7.1` (was `^0.7.0`). The
+  optional `pivotkit-element` is `^0.19.1` (was `^0.19.0`).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv).
 
 ## [0.13.0] - 2026-12-23
 
@@ -1683,7 +1693,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.1...HEAD
+[0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.0...pivotkit-server@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.12.0...pivotkit-server@0.13.0
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.2...pivotkit-server@0.12.0
 [0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.1...pivotkit-server@0.11.2

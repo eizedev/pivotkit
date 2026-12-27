@@ -121,6 +121,15 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### From 0.19.0 to 0.19.1 { #from-0-19-0 }
+
+**It fixes a vulnerability** ([security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv)).
+[Update](#update) every pivotkit package you use, and update them together. Nothing else needs a change.
+
+Every package moves one patch: pivotkit-react and pivotkit-element to 0.19.1, pivotkit-core to 0.16.1,
+pivotkit-server, pivotkit-mcp and pivotkit-xlsx to 0.13.1, pivotkit-cli and pivotkit-report to 0.12.1
+and pivotkit-node to 0.7.1.
+
 ### From 0.18 to 0.19 { #from-0-18 }
 
 Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
