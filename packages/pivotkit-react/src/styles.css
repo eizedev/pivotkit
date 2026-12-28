@@ -61,7 +61,7 @@
     --pk-stroke: 1.5px;
     --pk-stroke-thick: 2px;
     /* the report's least height until it is measured; the result's least height, wide and narrow,
-       which the report reads in px (use-big-result.js): it grows to keep it, or folds its zones */
+       which the report reads in px (use-fit-height.js): it grows to keep it, or folds its zones */
     --pk-min-h: 320px;
     --pk-result-least: 240px;
     --pk-result-least-narrow: 280px;
@@ -343,7 +343,7 @@
     flex-direction: column;
     box-sizing: border-box;
     /* until it is measured: then the report sets its own least height inline, what the toolbar, the
-       zones, the tips and the result's least height need (use-big-result.js); a lower host box lets
+       zones, the tips and the result's least height need (use-fit-height.js); a lower host box lets
        it grow, so the page scrolls */
     min-height: var(--pk-min-h);
     /* not clipped: the popovers' layer (.pk-layer) is in the root, and Safari clips a fixed popover
