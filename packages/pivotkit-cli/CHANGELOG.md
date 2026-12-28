@@ -40,6 +40,11 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
   ([#1532](https://github.com/eizedev/pivotkit/issues/1532),
   [#1584](https://github.com/eizedev/pivotkit/pull/1584), thanks @KirDE).
 
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp).
+
 ## [0.12.1] - 2026-12-27
 
 ### Changed

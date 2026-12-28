@@ -27,7 +27,10 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   of distinct values ends with its last whole value and "… (2,270 more)", any other text with "…". The new
   option `onCut` gets the number of cells and the address of the first. The label `listMore` holds the words
   ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
-- Pivots with very long texts, and with a custom sort order, compute faster.
+- Tables with very long texts compute faster, also without a custom sort order. `toGrid` worked through
+  such a text again for every group that has groups inside, and `computePivot` did so for every group
+  with a custom order. A workbook with 15,600 rows that repeat one text of 32,767 characters took about
+  7 s per table with eight row fields, and now takes less than 0.1 s.
 
 ### Fixed
 
@@ -52,6 +55,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   Invisible characters between control characters no longer leave an extra space in a displayed
   name ([#1069](https://github.com/eizedev/pivotkit/issues/1069),
   [#1642](https://github.com/eizedev/pivotkit/pull/1642), thanks @KirDE).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp).
 
 ## [0.16.1] - 2026-12-27
 

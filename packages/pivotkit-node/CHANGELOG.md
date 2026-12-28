@@ -13,6 +13,11 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 - Depends on `pivotkit-core` `^0.17.0` (was `^0.16.1`), `pivotkit-report` `^0.13.0` (was `^0.12.1`) and
   `pivotkit-xlsx` `^0.14.0` (was `^0.13.1`).
 
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp).
+
 ## [0.7.1] - 2026-12-27
 
 ### Changed

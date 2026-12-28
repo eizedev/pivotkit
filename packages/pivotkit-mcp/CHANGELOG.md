@@ -28,6 +28,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
   [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp).
+
 ## [0.13.1] - 2026-12-27
 
 ### Changed
