@@ -11,6 +11,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - The import preview says when all formulas of a sheet from XlsxWriter are saved as 0, and what to
   do. New text: `notes.FORMULAS_ALL_ZERO` in `labels.dataImport`
   ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+- `pivotkit-react/labels` exports read-only `HELP_TEXTS.en` and `HELP_TEXTS.de`. A host can check
+  its documentation against the help's controls, group headings and built-in questions by topic id
+  ([#1247](https://github.com/eizedev/pivotkit/issues/1247),
+  [#1596](https://github.com/eizedev/pivotkit/pull/1596), thanks @KirDE).
 
 ### Changed
 
@@ -26,6 +30,16 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - After an Excel export, also of the rows behind a value, the note says how many cells were cut to Excel's
   32,767 characters, and that a CSV file has the whole text. New text: `cellsCut`
   ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+- Export → HTML report and Print use the host's `--pk-space-*` lengths for margins, padding and
+  gaps ([#1447](https://github.com/eizedev/pivotkit/issues/1447),
+  [#1595](https://github.com/eizedev/pivotkit/pull/1595), thanks @KirDE).
+- The help search shows questions with the whole words searched first, then a matching phrase in
+  the keywords. “share” finds sharing a view first, “data bars” finds colouring cells first
+  ([#1654](https://github.com/eizedev/pivotkit/pull/1654), thanks @KirDE).
+- Scrolling a long table does less work. In a field's filter menu, the rules on totals of one
+  measure share these totals: ten such rules take 12 pivots instead of 21
+  ([#845](https://github.com/eizedev/pivotkit/issues/845),
+  [#1618](https://github.com/eizedev/pivotkit/pull/1618), thanks @KirDE).
 
 ### Fixed
 
@@ -35,7 +49,35 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   look as before ([#1547](https://github.com/eizedev/pivotkit/issues/1547)).
 - The texts of an empty report wrap on a phone instead of running past its right edge.
 - An export file name keeps the last whole character that fits within the 120-unit limit
-  ([#1625](https://github.com/eizedev/pivotkit/issues/1625)).
+  ([#1625](https://github.com/eizedev/pivotkit/issues/1625),
+  [#1630](https://github.com/eizedev/pivotkit/pull/1630), thanks @KirDE).
+- With `allowImport`, the preview's note on a number column past the first 60 offers the choice of
+  its decimal mark when the numbers fit both. The notes on the decimal mark and
+  on further columns are shorter
+  ([#952](https://github.com/eizedev/pivotkit/issues/952),
+  [#1605](https://github.com/eizedev/pivotkit/pull/1605), thanks @KirDE).
+- A host's help heading such as `FIELDS` joins the built-in Fields group even in a browser
+  with Turkish case rules ([#1660](https://github.com/eizedev/pivotkit/issues/1660),
+  [#1664](https://github.com/eizedev/pivotkit/pull/1664), thanks @KirDE).
+- A change to `--pk-result-least` updates the report's minimum height even in a tall box.
+  The report skips the layout measurement when a host renders it again with no layout change
+  ([#1636](https://github.com/eizedev/pivotkit/issues/1636), [#845](https://github.com/eizedev/pivotkit/issues/845),
+  [#1641](https://github.com/eizedev/pivotkit/pull/1641), thanks @KirDE).
+- On a Mac, iPhone or iPad, a server-rendered report now shows Command for Undo, Redo and
+  Paste after hydration. The shortcuts for screen readers update too
+  ([#1653](https://github.com/eizedev/pivotkit/pull/1653), thanks @KirDE).
+- A cycle or `BigInt` in `labels`, field details or a custom sort order no longer stops the report
+  from rendering. It uses its defaults instead
+  ([#848](https://github.com/eizedev/pivotkit/issues/848),
+  [#1651](https://github.com/eizedev/pivotkit/pull/1651), thanks @KirDE).
+- On a phone, a value's name below its icon has more room. In the Countries example, “Population”
+  no longer breaks inside the word at 360 px on Windows
+  ([#1601](https://github.com/eizedev/pivotkit/issues/1601),
+  [#1606](https://github.com/eizedev/pivotkit/pull/1606), thanks @KirDE).
+- Show me in the help goes on to the next step when a click opens the menu it waits for, also in
+  a host that renders with React 18's `ReactDOM.render`
+  ([#1192](https://github.com/eizedev/pivotkit/issues/1192),
+  [#1603](https://github.com/eizedev/pivotkit/pull/1603), thanks @KirDE).
 
 ## [0.19.1] - 2026-12-27
 

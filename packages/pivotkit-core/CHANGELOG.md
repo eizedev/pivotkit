@@ -24,9 +24,27 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Fixed
 
-- Only `first`, `last` and `listUnique` ask `computePivot` to rank a field's distinct values.
-  A count or sum over a field with many distinct values skips that work
-  ([#904](https://github.com/eizedev/pivotkit/issues/904)).
+- For a value, `computePivot` ranks a field's distinct values only with `first`, `last` or
+  `listUnique`. A count or sum over a field with many distinct values skips that work
+  ([#904](https://github.com/eizedev/pivotkit/issues/904),
+  [#1616](https://github.com/eizedev/pivotkit/pull/1616), thanks @KirDE).
+- A pivot stops grouping as soon as the root and distinct leaves would exceed `limits.groups`.
+  The reported count is the first one over the limit
+  ([#904](https://github.com/eizedev/pivotkit/issues/904),
+  [#1622](https://github.com/eizedev/pivotkit/pull/1622), thanks @KirDE).
+- A long view name, schema label or field name in an issue message keeps whole characters
+  at the length limit ([#904](https://github.com/eizedev/pivotkit/issues/904),
+  [#1620](https://github.com/eizedev/pivotkit/pull/1620), thanks @KirDE).
+- View issues shorten long input values in messages as well as in parameters. A very long
+  field name or format could fill the message
+  ([#904](https://github.com/eizedev/pivotkit/issues/904),
+  [#1624](https://github.com/eizedev/pivotkit/pull/1624), thanks @KirDE).
+- Reading a view file reports a changed type of a column with a line break in its name. A column
+  whose name only looks the same no longer causes a false report
+  ([#1638](https://github.com/eizedev/pivotkit/issues/1638)).
+  Invisible characters between control characters no longer leave an extra space in a displayed
+  name ([#1069](https://github.com/eizedev/pivotkit/issues/1069),
+  [#1642](https://github.com/eizedev/pivotkit/pull/1642), thanks @KirDE).
 
 ## [0.16.1] - 2026-12-27
 

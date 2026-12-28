@@ -14,7 +14,8 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - `render_view` as `xlsx` has the finding `cellsCut` when texts are longer than the 32,767 characters of an Excel
   cell, for a view whose fields are all `show` ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
 - The `call` log line names the setting in `limit` where known for `LIMIT_EXCEEDED` and `BUSY`,
-  including the caps on data sent in a call ([#1157](https://github.com/eizedev/pivotkit/issues/1157)).
+  including the caps on data sent in a call ([#1157](https://github.com/eizedev/pivotkit/issues/1157),
+  [#1604](https://github.com/eizedev/pivotkit/pull/1604), thanks @KirDE).
 
 ### Changed
 

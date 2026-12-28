@@ -310,7 +310,7 @@ These sizes are fixed:
 - Lengths in `em`, `%` or the window's units. They follow the text or the box, not the theme.
 - The widths at which the layout changes (640 px and 400 px of the report's main area): a container query cannot read a token.
 - The empty report's drawing, and the line and grip of the divider between the table and the chart.
-- The HTML report's own spacing, and the size of the chart it draws.
+- The HTML report's 12 mm page margin in print and the size of the chart it draws.
 - The chart's layout on its canvas: the legend's column of 160 px on the right, and the width of
   480 px below which the legend moves under the chart; the room of a legend above or below (at least
   24 or 32 px) and below the title (16 px); the width of a heatmap's slanted column names (120 px)

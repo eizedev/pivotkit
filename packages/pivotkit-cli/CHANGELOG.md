@@ -28,6 +28,13 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#806](https://github.com/eizedev/pivotkit/issues/806)).
 
+### Fixed
+
+- On Windows, `pivotkit login`, `token` and `logout` wait when another run is still deleting its
+  sign-in lock, instead of failing with `EPERM` at once
+  ([#1532](https://github.com/eizedev/pivotkit/issues/1532),
+  [#1584](https://github.com/eizedev/pivotkit/pull/1584), thanks @KirDE).
+
 ## [0.12.1] - 2026-12-27
 
 ### Changed

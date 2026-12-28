@@ -10,20 +10,18 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - The notes on a source say when all formulas of its sheet from XlsxWriter are saved as 0
   (`FORMULAS_ALL_ZERO`), for a source whose fields are all `show` ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+- `POST /views/render` as `xlsx` has the finding `cellsCut` when texts are longer than the 32,767 characters of an Excel
+  cell, for a view whose fields are all `show` ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
 
 ### Changed
 
 - The `limit` field on a `request` log line now covers `limits.*` and the caps on an inline result
-  ([#1157](https://github.com/eizedev/pivotkit/issues/1157)).
+  ([#1157](https://github.com/eizedev/pivotkit/issues/1157),
+  [#1604](https://github.com/eizedev/pivotkit/pull/1604), thanks @KirDE).
 - **Breaking:** `limit` on a `refused` log line is always the name of the limit, never a number:
   `rest.records.concurrency`, `rest.data.maxBytes`, or `body` for a body size that no setting changes.
   The number is in the new field `max`
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
-
-### Added
-
-- `POST /views/render` as `xlsx` has the finding `cellsCut` when texts are longer than the 32,767 characters of an Excel
-  cell, for a view whose fields are all `show` ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
 
 ## [0.13.1] - 2026-12-27
 
