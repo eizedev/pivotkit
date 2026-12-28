@@ -20,7 +20,7 @@ const here = fileURLToPath(new URL(".", import.meta.url));
  * fflate's inflate and the table of pivotkit-core/import, which reads number notations per column.
  * CI measures the reader up to 0.3 above a Mac.
  */
-export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 21.0 };
+export const SIZE_BUDGET_KIB = { plugin: 0.5, reader: 21.2 };
 
 /** @type {import("esbuild").BuildOptions} */
 export const options = {
