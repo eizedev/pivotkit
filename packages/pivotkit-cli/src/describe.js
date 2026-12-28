@@ -6,7 +6,6 @@
  */
 
 import { extname } from "node:path";
-import { fromViewFile } from "pivotkit-core";
 import { CliError, printable, shortName } from "pivotkit-node/files";
 import { readData, sheetLabel, withViewTypes } from "./data.js";
 import { explained } from "./explain.js";
@@ -15,7 +14,7 @@ import { hasLayoutFlags, quoteArg } from "./layout-view.js";
 import { operationEnv, runOperation } from "./operation.js";
 import { intOption } from "./options.js";
 import { suggestCommand } from "./suggest.js";
-import { isView, listedFields, viewFields } from "./view.js";
+import { isView, listedFields, sheetOf, viewFields } from "./view.js";
 
 /**
  * @param {string[]} positionals
@@ -94,16 +93,6 @@ function refuseMixedInputs(input, kind, dataAlone, values) {
 }
 
 /**
- * The sheet the view was made on (source.params.sheet), read from its view file; null for a view
- * file that cannot be read.
- * @param {string} view
- */
-function sheetOfView(view) {
-    const viewFile = fromViewFile(view);
-    return !viewFile.failed && typeof viewFile.source?.params?.sheet === "string" ? viewFile.source.params.sheet : null;
-}
-
-/**
  * A view described: its text on stdout (not with --json), its findings explained against the data.
  * @param {string} input
  * @param {string | null} text  the input as read to tell what it is
@@ -112,7 +101,7 @@ function sheetOfView(view) {
  */
 async function describeView(input, text, values, ctx) {
     const view = text ?? (input.trimStart().startsWith("{") ? input : textOf(await ctx.readInput(input, "the view", VIEW_BYTES, "json")));
-    const data = withViewTypes(await readData(values, ctx, sheetOfView(view)), viewFields(view));
+    const data = withViewTypes(await readData(values, ctx, sheetOf(view, ctx.limits)), viewFields(view));
     const fields = data ? null : listedFields({ view });
     if (!data && fields === null) {
         throw new CliError("usage", "MISSING_DATA", "describing a view needs its data (--data) or a view file that lists its fields (source.fields)");

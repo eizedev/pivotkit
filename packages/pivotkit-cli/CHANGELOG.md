@@ -14,6 +14,11 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
   [#662](https://github.com/eizedev/pivotkit/issues/662),
   [#1343](https://github.com/eizedev/pivotkit/pull/1343), thanks @KirDE).
+- **Breaking:** `render`, `validate` and `describe` stop with exit 2 when `--limit srcParamLength` or
+  `srcParams` drops the workbook sheet a view names. The message names the limit and `--sheet`.
+  `render` and `validate` read the first sheet before, `describe` the view's
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#806](https://github.com/eizedev/pivotkit/issues/806)).
 
 ## [0.12.1] - 2026-12-27
 

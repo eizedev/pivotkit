@@ -65,10 +65,11 @@ async function sheetInfo(file, limits) {
 /**
  * The data of --data as an import table, with the reader's notes as warnings. A workbook's sheet:
  * --sheet, else the one the view names (`viewSheet`), else the first visible one; a sheet the
- * workbook does not have is an error that lists the sheets there are.
+ * workbook does not have is an error that lists the sheets there are, and one that a limit drops from
+ * the view is an error too, never the first sheet in its place.
  * @param {Record<string, any>} values
  * @param {any} ctx
- * @param {string | null} [viewSheet]  source.params.sheet of the view
+ * @param {import("./view.js").ViewSheet | null} [viewSheet]  the sheet the view names
  * @returns {Promise<Data | null>}
  */
 export async function readData(values, ctx, viewSheet = null) {
@@ -115,11 +116,15 @@ const fileName = (path, format) => (path === "-" ? `stdin.${format}` : basename(
  * as not given), else for a workbook the one the view names.
  * @param {unknown} sheetOption  --sheet
  * @param {boolean} workbook
- * @param {string | null} viewSheet
+ * @param {import("./view.js").ViewSheet | null} viewSheet
  */
 function sheetPick(sheetOption, workbook, viewSheet) {
     const given = sheetOption ? String(sheetOption) : null;
-    const fromView = workbook && !given && viewSheet ? viewSheet : null;
+    const fromView = workbook && !given && viewSheet ? viewSheet.name : null;
+    if (fromView && viewSheet?.over) {
+        const { key, max } = viewSheet.over;
+        throw new CliError("limit", "LIMIT_EXCEEDED", `the limit ${key} (${max}) drops the sheet ${quoted(fromView)} that the view names (source.params.sheet): give --sheet to say which sheet to read, or raise the limit with --limit ${key}=<n>`);
+    }
     return { given, fromView, sheet: workbook ? (given ?? fromView) : given };
 }
 
@@ -127,7 +132,7 @@ function sheetPick(sheetOption, workbook, viewSheet) {
  * What the sheet choice says: the view's sheet read or not used, --sheet on a file that has no sheets.
  * @param {string} path
  * @param {boolean} workbook
- * @param {string | null} viewSheet
+ * @param {import("./view.js").ViewSheet | null} viewSheet
  * @param {{ given: string | null, fromView: string | null }} pick
  */
 function sheetNotes(path, workbook, viewSheet, { given, fromView }) {
@@ -136,7 +141,7 @@ function sheetNotes(path, workbook, viewSheet, { given, fromView }) {
     if (fromView) {
         notes.push({ severity: "info", code: "viewSheet", path: "source.params.sheet", message: printable(`${shortName(path)}: sheet ${quoted(fromView)}, the one the view names`) });
     } else if (viewSheet && !workbook) {
-        notes.push({ severity: "info", code: "viewSheet", path: "source.params.sheet", message: printable(`the view names the sheet ${quoted(viewSheet)}; ${shortName(path)} is no workbook, so it is not used`) });
+        notes.push({ severity: "info", code: "viewSheet", path: "source.params.sheet", message: printable(`the view names the sheet ${quoted(viewSheet.name)}; ${shortName(path)} is no workbook, so it is not used`) });
     }
     if (given && !workbook) {
         notes.push({ severity: "warning", code: "ignoredOption", path: "", message: printable(`--sheet does nothing: ${shortName(path)} is no workbook (only an XLSX file has sheets)`) });

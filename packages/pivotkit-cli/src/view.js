@@ -3,7 +3,7 @@
  * file names; --map applied to it; the fields its file lists; and whether a JSON text is a view at all.
  */
 
-import { VIEW_FILE_FORMAT, VIEW_FILE_VERSION, fromViewFile, renameFields, viewFileFields } from "pivotkit-core";
+import { LIMITS, VIEW_FILE_FORMAT, VIEW_FILE_VERSION, fromViewFile, renameFields, viewFileFields } from "pivotkit-core";
 import { readViewLink } from "pivotkit-core/link";
 import { CliError, printable } from "pivotkit-node/files";
 import { VIEW_BYTES, textOf } from "./inputs.js";
@@ -14,8 +14,14 @@ import { mapOf } from "./layout-view.js";
  * @property {unknown} view  its text, or the view of a link
  * @property {string} name
  * @property {string} source  where it came from: a file's path, "-", "argument", "link" or "layout"
- * @property {string | null} sheet  the workbook sheet it names
+ * @property {ViewSheet | null} sheet  the workbook sheet it names
  * @property {any[]} [findings]  what --map did
+ */
+
+/**
+ * @typedef {object} ViewSheet  the workbook sheet a view names (source.params.sheet)
+ * @property {string} name
+ * @property {{ key: string, max: number } | null} over  the limit that drops it, or null
  */
 
 /**
@@ -67,22 +73,41 @@ function viewOfLink(positionals, values, limits) {
     }
     const url = String(values.link);
     const hash = url.includes("#") ? url.slice(url.indexOf("#")) : url;
-    const read = readViewLink(hash, values.key ?? null, { limits, allowParams: ["sheet"] });
+    const readWith = (most) => readViewLink(hash, values.key ?? null, { limits: most, allowParams: ["sheet"] });
+    const read = readWith(limits);
     if (!read.view) {
         throw new CliError("usage", "BAD_LINK", `--link: not a pivotkit link (${read.failed})`);
     }
-    return { view: read.view, name: read.name, source: "link", sheet: read.src?.params?.sheet ?? null };
+    return { view: read.view, name: read.name, source: "link", sheet: sheetNamed((most) => readWith(most).src?.params, limits) };
 }
 
 /**
  * The sheet of a workbook a view file names (source.params.sheet, written by pivotkit-react for a
  * loaded workbook's sheet), or null.
  * @param {string} text
- * @param {object} [limits]  --limit's (srcParams and srcParamLength)
+ * @param {object} limits  --limit's
  */
-function sheetOf(text, limits) {
-    const sheet = fromViewFile(text, { limits }).source?.params?.sheet;
-    return typeof sheet === "string" && sheet ? sheet : null;
+export const sheetOf = (text, limits) => sheetNamed((most) => fromViewFile(text, { limits: most }).source?.params, limits);
+
+/**
+ * The sheet among a view's parameters, or null. A sheet that --limit drops (srcParams, srcParamLength)
+ * is given with that limit, so that a command can refuse to read another one in its place.
+ * @param {(limits: object) => Record<string, string> | undefined} paramsWith  the parameters as read under these limits
+ * @param {object} limits  --limit's
+ * @returns {ViewSheet | null}
+ */
+function sheetNamed(paramsWith, limits) {
+    const most = Number.MAX_SAFE_INTEGER;
+    const nameWith = (raised) => paramsWith({ ...limits, ...raised })?.sheet;
+    const name = nameWith({ srcParams: most, srcParamLength: most });
+    if (!name) {
+        return null;
+    }
+    if (nameWith({}) !== undefined) {
+        return { name, over: null };
+    }
+    const key = nameWith({ srcParamLength: most }) === undefined ? "srcParams" : "srcParamLength";
+    return { name, over: { key, max: { ...LIMITS, ...limits }[key] } };
 }
 
 /**

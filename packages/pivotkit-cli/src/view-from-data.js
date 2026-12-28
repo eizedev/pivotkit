@@ -24,7 +24,7 @@ const VIEW_FLAGS = Object.freeze(["suggest", "rows", "cols", "values", "group", 
  * @param {Record<string, any>} values
  * @param {any} ctx
  * @param {"render" | "describe"} command
- * @returns {Promise<{ data: import("./data.js").Data, built: any, findings: any[], picks: any[], lines: string[], name: string, description: string, read: { view: string, name: string, source: string, sheet: string | null } }>}
+ * @returns {Promise<{ data: import("./data.js").Data, built: any, findings: any[], picks: any[], lines: string[], name: string, description: string, read: { view: string, name: string, source: string, sheet: null } }>}
  */
 export async function viewFromData(positionals, values, ctx, command) {
     const flag = VIEW_FLAGS.find((f) => values[f] !== undefined);
@@ -40,7 +40,7 @@ export async function viewFromData(positionals, values, ctx, command) {
     const fields = data.table.columns.map((c, i) => ({ name: String(c), type: data.table.types[i] }));
     const lines = draft ? pickLines(built.view, `pivotkit ${command} ${quoteArg(shortName(input))} --suggest`, fields) : [];
     const file = { format: VIEW_FILE_FORMAT, formatVersion: VIEW_FILE_VERSION, name, ...(description ? { description } : {}), view: built.view };
-    return { data, built, findings: built.findings, picks: built.picks, lines, name, description, read: { view: JSON.stringify(file), name, source: "layout", sheet: data.sheet } };
+    return { data, built, findings: built.findings, picks: built.picks, lines, name, description, read: { view: JSON.stringify(file), name, source: "layout", sheet: null } };
 }
 
 /**

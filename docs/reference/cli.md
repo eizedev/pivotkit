@@ -611,18 +611,18 @@ steps with curl or PowerShell.
 ## The sheet of a workbook
 
 A view made in the report on a workbook's sheet names that sheet in its view file and link
-(`source.params.sheet`, [view file](view-file.md)). `render`, `validate` and `describe` of such a view
-read that sheet of `--data` when `--sheet` is not given. They say so in an `info` finding `viewSheet`
-(in `--json`, and on stderr with `--verbose`). `--sheet` reads another. A view without a sheet reads
-the first visible sheet. Data that is no workbook does not use the view's sheet, and an `info`
-finding `viewSheet` says so.
+(`source.params.sheet`, [view file](view-file.md)). `render`, `validate` and `describe` read that sheet
+of `--data`, and an `info` finding `viewSheet` says so. `--sheet` reads another. A view without a sheet
+reads the first visible one. Data that is no workbook does not use the view's sheet, which `viewSheet`
+says too.
 
-A sheet the workbook does not have, named by `--sheet` or by the view, is an error (exit 2, `io`,
-`NO_SHEET`) that names the sheets there are:
+In two cases the commands stop with exit 2 instead of reading another sheet:
 
-```text
-pivotkit: quarters.xlsx: the workbook has no sheet "Q4" (the view's source.params.sheet; give --sheet to read another); its sheets: "Q1", "Q2", "Q3"
-```
+- The workbook does not have the sheet that `--sheet` or the view names (`io`, `NO_SHEET`). The
+  message names the sheets there are.
+- A [limit](../concepts/limits.md) drops the sheet from the view (`limit`, `LIMIT_EXCEEDED`):
+  `srcParamLength` below the length of the sheet's name or of the word `sheet`, or `srcParams` below
+  the number of the view's parameters. The message names the limit. Give `--sheet`, or raise the limit.
 
 `describe` of a workbook lists its sheets after its summary line, the one read marked:
 `sheets: "Q1" (read), "Q2", "Q3"`. A hidden one says `(hidden)`, or `(read, hidden)` when it is read.

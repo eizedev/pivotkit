@@ -1,7 +1,8 @@
 // The sheet of a workbook a view was made on (issue #252): a view file or link that names its sheet
 // (source.params.sheet) is rendered and validated on that sheet when --sheet is not given; --sheet
 // overrides it; a sheet the workbook does not have, named by the view or by --sheet, is an error that
-// names the sheets there are; describe lists a workbook's sheets.
+// names the sheets there are; so is one that a limit drops from the view; describe lists a workbook's
+// sheets.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -84,6 +85,45 @@ test("validate and describe of a view use the view's sheet too", async () => {
     const described = await run(["describe", "q3.pivotkit.json", "--data", "quarters.xlsx"], { cwd: dir });
     assert.equal(described.code, 0, described.stderr);
     assert.match(described.stdout, /Product/);
+});
+
+test("a limit that drops the view's sheet stops render, validate and describe with one message; --sheet runs them", async () => {
+    const dir = books();
+    const many = viewOn("Mar", BY_REGION);
+    writeFileSync(join(dir, "many.pivotkit.json"), JSON.stringify({ ...many, source: { ...many.source, params: { a: "1", b: "2", sheet: "Mar" } } }));
+    writeFileSync(join(dir, "months.csv"), "Region,Units\nNorth,7\n");
+    const link = `#pivot=${encodeViewLink(viewOn("Mar", BY_REGION), { link: true })}`;
+    const text = JSON.stringify(viewOn("Mar", BY_REGION));
+    const commands = { render: ["-o", "out.csv"], validate: [], describe: [] };
+    const all = (args, names = Object.keys(commands)) => Promise.all(names.map((name) => run([name, ...args, ...commands[name]], { cwd: dir })));
+    const months = ["--data", "months.xlsx"];
+    for (const [key, max, view, names] of [
+        ["srcParamLength", 4, ["mar.pivotkit.json"]],
+        ["srcParamLength", 4, [text]],
+        ["srcParams", 2, ["many.pivotkit.json"]],
+        ["srcParamLength", 4, ["--link", link], ["render", "validate"]]
+    ]) {
+        const limit = ["--limit", `${key}=${max}`];
+        const stopped = await all([...view, ...months, ...limit], names);
+        for (const r of stopped) {
+            assert.deepEqual([r.code, r.stdout, r.stderr], [2, "", stopped[0].stderr]);
+        }
+        for (const part of [key, String(max), '"Mar"', "--sheet"]) {
+            assert.ok(stopped[0].stderr.includes(part), `${part}: ${stopped[0].stderr}`);
+        }
+        for (const r of await all([...view, ...months, ...limit, "--sheet", "Mar", "--json"], names)) {
+            assert.equal(r.code, 0, r.stdout + r.stderr);
+            assert.equal(JSON.parse(r.stdout).sheet, "Mar");
+        }
+    }
+    const error = JSON.parse((await run(["validate", "mar.pivotkit.json", ...months, "--limit", "srcParamLength=4", "--json"], { cwd: dir })).stdout).error;
+    assert.deepEqual([error.kind, error.code], ["limit", "LIMIT_EXCEEDED"]);
+    // the limit takes nothing away where no sheet of the view is read: other data, a view without one
+    for (const args of [["mar.pivotkit.json", "--data", "months.csv"], ["nosheet.pivotkit.json", ...months]]) {
+        for (const r of await all([...args, "--limit", "srcParamLength=4"])) {
+            assert.equal(r.code, 0, r.stderr);
+        }
+    }
 });
 
 test("a link names the sheet as the view file does", async () => {
