@@ -586,7 +586,7 @@ Returns a function that counts and returns each string passed to it. Once their 
 | `COLOR_SCALES` | The colour scales pivotkit-react's value menu offers, low to high, as a view's `conditional.colors`: `blueOrange`, `blueRed` and `redGreen`, each three `#rrggbb` colours. The theme's scale has none. |
 | `closest(name, candidates)` | [Find a similar name](#matching-text), or return `null`. |
 | `DEFAULT_LABELS` | The texts the engine writes (blank, totals, value names, aggregator names, "show as" names), to override per call with `labels`. |
-| `REPORT_LABELS`, `reportLabels(locale)` | [Choose the report’s texts](#report-text) by locale. |
+| `REPORT_LABELS`, `reportLabels(locale)` | [Choose the report’s texts](#report-text) by locale. `ENGLISH_REPORT_LABELS` has the English ones alone, for a smaller bundle. |
 | `DESCRIBE_LABELS`, `describeLabels(locale, own)` | [Localise view descriptions](core-views.md#describe-labels) and the HTML summary. |
 | `ROW_COUNT_TEXTS` | The row count in words, English and German, with one form per plural category: `rowsCount` ("8 rows") and `rowsFiltered` ("6 of 8 rows") for when filters leave rows out. pivotkit-react's line under the result and pivotkit-report's HTML report both use them. |
 | `pluralForm(forms, count, lang)`, `PLURAL_CATEGORIES` | [Choose a count’s plural form](#report-text). |

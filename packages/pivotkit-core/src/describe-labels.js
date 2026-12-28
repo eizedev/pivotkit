@@ -5,7 +5,8 @@
  */
 
 import { PivotkitError } from "./errors.js";
-import { GROUPING_NAMES, PLURAL_CATEGORIES, REPORT_LABELS } from "./labels.js";
+import { GROUPING_NAMES, PLURAL_CATEGORIES } from "./labels.js";
+import { REPORT_LABELS } from "./report-labels.js";
 import { RELATIVE_UNITS } from "./relative.js";
 import { isPlainObject } from "./util.js";
 

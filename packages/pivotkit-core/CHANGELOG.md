@@ -10,6 +10,9 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 - The note code `FORMULAS_ALL_ZERO`: how many formulas a workbook's sheet has when all are saved as 0 and the
   values may be missing ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+- `listOf(row, col, i)` of a pivot result: the values behind a cell with a list of distinct values
+  ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+- `ENGLISH_REPORT_LABELS`: the English texts of `REPORT_LABELS` alone, for a bundle without the German ones.
 
 ### Changed
 

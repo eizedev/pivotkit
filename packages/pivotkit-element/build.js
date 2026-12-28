@@ -165,6 +165,9 @@ const shadowStyles = {
  * - file-name.js (withoutOwnExtension): the menus and the HTML report name files for export.
  * - describe.js (describeView and the rest) and describe-labels.js (its English and German words):
  *   only pivotkit-report uses them.
+ * - report-labels.js (REPORT_LABELS, reportLabels): the German texts, which only a German report and the
+ *   HTML report need; the first load has the English ones (labels.js).
+ * - suggest.js (viewFromLayout and the rest): the page does not use it, and it reads the German texts.
  * - chart-theme.js (chartThemeFrom), chart-line-rules.js (referenceLineRules), defaults.js (COLOR_SCALES,
  *   DEFAULT_THEME) and view-file-write.js (toViewFile and the rest): only a drawn chart, the menus, an
  *   export and the HTML report read them.
@@ -180,6 +183,8 @@ const BARREL_OFF = Object.freeze({
     chart: 'export { toEChartsOption } from "./chart.js";\n',
     link: 'export { withLinkFragment } from "./link-fragment-write.js";\n',
     report: 'export { describeSource, describeView, DESCRIBE_LIMITS } from "./describe.js";\nexport { DESCRIBE_LABELS, describeLabels } from "./describe-labels.js";\n',
+    texts: 'export { REPORT_LABELS, reportLabels } from "./report-labels.js";\n',
+    suggest: 'export { suggestLayout, viewFromLayout, SUGGEST_LIMITS, LAYOUT_LIMITS } from "./suggest.js";\n',
     late: 'export { chartThemeFrom } from "./chart-theme.js";\n',
     lines: 'export { referenceLineRules } from "./chart-line-rules.js";\n',
     defaults: 'export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";\n',
@@ -314,7 +319,7 @@ async function licenses(metafile) {
  *   can make the first load larger.
  * `--size` fails above it.
  */
-export const SIZE_BUDGET_KIB = { initial: 174.4, chart: 265.0, export: 15.1, link: 7.5, menus: 67.7, texts: 9.8, unused: 6.5, import: 27.1, report: 32.7, template: 3.2, lang: 6.4, tips: 1.8, server: 8.5, help: 20.6, drag: 33.1 };
+export const SIZE_BUDGET_KIB = { initial: 174.4, chart: 265.0, export: 15.1, link: 7.5, menus: 67.8, texts: 9.8, unused: 6.5, import: 27.3, report: 33.5, template: 3.2, lang: 7.2, tips: 1.8, server: 8.5, help: 20.7, drag: 33.1 };
 
 /**
  * The load group of each chunk a page loads on demand, by its file name (esbuild's `[name]-[hash]`),

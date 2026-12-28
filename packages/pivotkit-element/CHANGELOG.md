@@ -15,6 +15,16 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - The Export menu is shorter: **CSV**, **Chart** and **All rows** open a level with their entries
   ([#1567](https://github.com/eizedev/pivotkit/issues/1567)).
+- The German names of totals and calculations load with a German report, no longer with every report.
+- After an Excel export, the note says how many cells were cut to Excel's 32,767 characters. A shortened
+  list says how many values are missing ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+
+### Fixed
+
+- An empty report with a `height` shows its first steps on a phone and a small tablet
+  ([#1547](https://github.com/eizedev/pivotkit/issues/1547)).
+
+See `pivotkit-react`'s changelog for the details and the new texts.
 
 ## [0.19.1] - 2026-12-27
 

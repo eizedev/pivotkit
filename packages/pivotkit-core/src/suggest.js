@@ -19,8 +19,10 @@
 
 import { dateUnitFor } from "./derive.js";
 import { PivotkitError, expect } from "./errors.js";
-import { groupingName, reportLabels } from "./labels.js";
+import { isIdentifierName } from "./identifier-name.js";
+import { groupingName } from "./labels.js";
 import { OUTSIDE_LIMITS } from "./limits.js";
+import { reportLabels } from "./report-labels.js";
 import { isPlainObject, optionsOf } from "./util.js";
 import { renameFields } from "./view-file.js";
 
@@ -62,42 +64,11 @@ import { renameFields } from "./view-file.js";
  *   result (or its fields): counts and spans where it has them
  */
 
-// the constants are marked pure, so a bundle that takes only isIdentifierName (the report's first load) leaves them out
 /** What suggestLayout takes for a category: at most this many values (rows), and on columns at most `cols`. */
 export const SUGGEST_LIMITS = /* @__PURE__ */ Object.freeze({ rows: 50, cols: 12 });
 
 /** How large a layout may be: entries per list (rows, values, groups, ...), characters per name. */
 export const LAYOUT_LIMITS = /* @__PURE__ */ Object.freeze({ entries: 64, name: 1024 });
-
-/** The last word of a field's name that makes a number field an identifier ("ID", "Order No", "asset_nr", "Serial #"). */
-const IDENTIFIER_WORDS = Object.freeze(["id", "nr", "no", "number", "key", "#"]);
-
-/**
- * Whether a field's name says it is an identifier: its last word is ID, Nr, No, Number, Key or "#",
- * in any case. Words are split at a space, "_", "-", ".", "/", ":", a change from a small letter to
- * a capital ("CustomerId", "CustomerID"), before the last capital of a run followed by a small letter
- * ("HTTPId" as "HTTP Id") and from a letter to a digit; a "#" is a word of its own
- * ("Serial#" as "Serial #"). Before the last word is read, a part in parentheses at the end ("ID
- * (Asset)") and digits at the end ("userID2") are left out. "Paid", "PAID" and "UUID" are one word,
- * not one ending in "id"; "Number of items" ends in "items". A number field named so is counted, not
- * summed: by the report's field list (pivotkit-react) and by viewFromLayout and suggestLayout.
- * @param {string} name
- */
-export function isIdentifierName(name) {
-    const words = String(name)
-        .replace(/(\s*\([^()]*\))+\s*$/, "")
-        .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-        .replace(/([A-Za-z])(\d)/g, "$1 $2")
-        .replace(/#/g, " # ")
-        .split(/[\s_.\-/:()]+/)
-        .filter(Boolean);
-    while (words.length > 1 && /^\d+$/.test(words[words.length - 1])) {
-        words.pop();
-    }
-    const last = words[words.length - 1];
-    return last !== undefined && IDENTIFIER_WORDS.includes(last.toLowerCase());
-}
 
 /** The words a view's name is made of, by language (the value names come from REPORT_LABELS). */
 const NAME_WORDS = /* @__PURE__ */ Object.freeze({ en: /* @__PURE__ */ Object.freeze({ by: "by", and: "and" }), de: /* @__PURE__ */ Object.freeze({ by: "nach", and: "und" }) });

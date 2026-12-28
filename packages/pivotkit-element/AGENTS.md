@@ -57,6 +57,7 @@ The first load holds only the first render and what a click outside a menu does 
 - So `barrelOff` drops re-exports used only on demand from pivotkit-core's `index.js` in the element's build.
 - `toEChartsOption`: the chart takes it from `pivotkit-core/chart`.
 - Copy link takes `withLinkFragment` from `pivotkit-core/link` alongside the encoder. Reading a fragment stays in the first load.
+- `report-labels.js` holds the German texts of the engine: they come with the groups "lang" and "report". `suggest.js` reads them, so it stays out too.
 - `describe.js`: only pivotkit-report uses it. Its imports of `pivotkit-core` get it back (`REPORT_CORE`).
 - A file only an export uses is a file of its own in pivotkit-core, such as `excel-format.js`.
 - `dist/import-worker.js` is a separate build of one file (`workerOptions`).
