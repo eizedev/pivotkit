@@ -336,6 +336,9 @@ test("a custom sort order: listed items first in their order, the rest by label,
     const n = normalize({ rows: ["Units"], sort: [{ field: "Units", by: "custom", items: [5, "3", "x", 5] }] }, data);
     assert.deepEqual(n.view.sort, [{ field: "Units", by: "custom", order: "asc", items: [5, 3] }]);
     assert.deepEqual(n.issues.map((i) => i.path), ["sort[0].items"]);
+    // more items than limits.items are cut, and said
+    const many = normalize({ rows: ["Region"], sort: [{ field: "Region", by: "custom", items: ["West", "North", "South"] }] }, data, { limits: { items: 2 } });
+    assert.deepEqual([many.view.sort[0].items, many.issues.map((i) => [i.path, i.code, i.params.max])], [["West", "North"], [["sort[0].items", "tooManyItems", 2]]]);
     // items that are no list drop the sort
     const none = normalize({ rows: ["Region"], sort: [{ field: "Region", by: "custom", items: "West" }] }, data);
     assert.deepEqual([none.view.sort, none.issues.map((i) => [i.path, i.code])], [[], [["sort[0].items", "notList"]]]);

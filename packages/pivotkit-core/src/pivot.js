@@ -222,24 +222,34 @@ function aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, 
  * so "desc" reverses it.
  */
 function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
-    // the place of each item in its custom order, by level
-    const placesAt = new Map();
-    const placesOf = (depth, items) => {
-        let places = placesAt.get(depth);
-        if (!places) {
-            places = new Map(items.map((item, i) => [textKey(item), i]));
-            placesAt.set(depth, places);
+    // what the groups of a level share, made once: its sort, its ranks, the place of each code in a custom order
+    const levels = new Map();
+    const levelOf = (depth) => {
+        let level = levels.get(depth);
+        if (!level) {
+            const own = columns[depth].order;
+            const spec = sortOf.get(fields[depth]) ?? (own ? { by: "custom", order: "asc" } : { by: "label", order: "asc" });
+            const places = spec.by === "custom" ? new Map((spec.items ?? own ?? []).map((item, i) => [textKey(item), i])) : null;
+            const placeOf = new Map();
+            const place = (n) => {
+                let at = placeOf.get(n.code);
+                if (at === undefined) {
+                    at = places.get(textKey(n.key)) ?? Infinity;
+                    placeOf.set(n.code, at);
+                }
+                return at;
+            };
+            level = { spec, r: ranks(columns[depth]), place };
+            levels.set(depth, level);
         }
-        return places;
+        return level;
     };
     const walk = (node) => {
         if (node.children.length === 0) {
             return;
         }
-        const own = columns[node.depth].order;
-        const spec = sortOf.get(fields[node.depth]) ?? (own ? { by: "custom", order: "asc" } : { by: "label", order: "asc" });
+        const { spec, r, place } = levelOf(node.depth);
         const dir = spec.order === "desc" ? -1 : 1;
-        const r = ranks(columns[node.depth]);
         const rank = (n) => (n.code < 0 ? Infinity : r[n.code]);
         const byLabel = (a, b) => {
             const ra = rank(a);
@@ -254,11 +264,9 @@ function sortAxis(tree, fields, columns, sortOf, valueOfNode, ranks) {
         };
         if (spec.by === "custom") {
             // listed items first in the list's order, the rest after them by label; blank last
-            const places = placesOf(node.depth, spec.items ?? own ?? []);
-            const listed = new Map(node.children.map((c) => [c, places.get(textKey(c.key)) ?? Infinity]));
             node.children.sort((a, b) => {
-                const pa = listed.get(a);
-                const pb = listed.get(b);
+                const pa = place(a);
+                const pb = place(b);
                 if (pa === Infinity && pb === Infinity) {
                     return byLabel(a, b);
                 }

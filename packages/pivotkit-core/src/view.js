@@ -735,7 +735,7 @@ function displaySection(raw, view, ctx) {
             }
             // a key an entry does not have is said (unknownKey), the entry still used
             ctx.keys(c, VIEW_KEYS.color, path);
-            return { id: name.toLowerCase(), value: { name, color } };
+            return { id: textKey(name.toLowerCase()), value: { name, color } };
         }),
         tooltipShare: flag("tooltipShare")
     };

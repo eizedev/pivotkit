@@ -39,3 +39,24 @@ export async function longKeys(work) {
     const counts = [...ends.values()].map((of) => of.size);
     return { keys: counts.reduce((a, b) => a + b, 0), ofOneLength: Math.max(0, ...counts) };
 }
+
+/**
+ * Runs `work` and counts how often it goes through a whole long text to make its key (textKey reads it
+ * character by character, from the first).
+ * @param {() => unknown} work
+ * @returns {number}
+ */
+export function keysMade(work) {
+    const { charCodeAt } = String.prototype;
+    let made = 0;
+    String.prototype.charCodeAt = function (at) {
+        if (at === 0 && this.length > HASHED) made++;
+        return charCodeAt.call(this, at);
+    };
+    try {
+        work();
+    } finally {
+        String.prototype.charCodeAt = charCodeAt;
+    }
+    return made;
+}

@@ -34,6 +34,10 @@ test("the view keeps a colour per name and whether the tooltip shows the share, 
     assert.deepEqual(norm({ chart: { colors: { North: "#fff" } } }).chart.colors, []);
     assert.deepEqual(norm({ chart: JSON.parse('{"colors":[{"name":"__proto__","color":"#abc"}]}') }).chart.colors, [{ name: "__proto__", color: "#abc" }]);
     assert.equal(norm({ chart: { colors: [{ name: "a", color: "#111" }, { name: "b", color: "#222" }, { name: "c", color: "#333" }] } }, { limits: { items: 2 } }).chart.colors.length, 2);
+    // a name has at most 10,000 characters
+    const longest = "x".repeat(10_000);
+    const cut = normalize({ chart: { colors: [{ name: longest, color: "#111" }, { name: `${longest}x`, color: "#222" }] } }, SALES);
+    assert.deepEqual([cut.view.chart.colors, cut.issues.map((i) => i.path)], [[{ name: longest, color: "#111" }], ["chart.colors[1]"]]);
 });
 
 test("a series takes its colour by name: from the view, else from the host's colorMap; others keep the palette", () => {

@@ -371,3 +371,17 @@ test("Entries: a number entry shows as the locale writes it and is stored as 1.5
     choices(entries)[1].color.pick("#445566");
     assert.deepEqual(patches, [{ hidden: ["1.5", "2.5"] }, { colors: [{ name: "1.5", color: "#112233" }, { name: "2.5", color: "#445566" }] }]);
 });
+
+test("Entries: colours stored as 1.5 and as 1,5 are one entry's: the first shows, a new one replaces both", () => {
+    const patches = [];
+    for (const [first, second] of [["1.5", "1,5"], ["1,5", "1.5"]]) {
+        const entries = byId(chartTopics({
+            view: norm({ rows: ["Region"], cols: ["Price"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "bar", colors: [{ name: first, color: "#112233" }, { name: second, color: "#445566" }, { name: "gone", color: "#778899" }] } }),
+            drawn: "grouped", labels, entries: [{ name: "1,5", stored: "1.5" }, { name: "2,5", stored: "2.5" }], act: { display: (p) => patches.push(p) }
+        }), "series");
+        assert.equal(choices(entries)[0].color.value, "#112233");
+        assert.deepEqual(entries.groups[1].choices.map((c) => c.text), ["gone"]);
+        choices(entries)[0].color.pick("#abcdef");
+        assert.deepEqual(patches.splice(0), [{ colors: [{ name: "gone", color: "#778899" }, { name: "1.5", color: "#abcdef" }] }]);
+    }
+});

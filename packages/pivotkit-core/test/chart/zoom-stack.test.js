@@ -40,6 +40,10 @@ test("the view keeps zoom, stackPercent and the hidden legend entries, checked a
     // more names than limits.items are cut
     const many = norm({ chart: { hidden: ["a", "b", "c"] } }, { limits: { items: 2 } });
     assert.deepEqual(many.chart.hidden, ["a", "b"]);
+    // a name has at most 10,000 characters
+    const longest = "x".repeat(10_000);
+    const cut = normalize({ chart: { hidden: [longest, `${longest}x`] } }, fields);
+    assert.deepEqual([cut.view.chart.hidden, cut.issues.map((i) => i.path)], [[longest], ["chart.hidden[1]"]]);
 });
 
 test("hidden legend entries: unselected in the legend, also while the legend is off; a pie's slices too", () => {

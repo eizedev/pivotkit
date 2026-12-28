@@ -5,6 +5,7 @@ import { computePivot, encode, normalize, toSeries } from "pivotkit-core";
 import { chartLines } from "../../src/chart-tooltip.js";
 import { chartTopics } from "../../src/menu-topics.js";
 import { MENU } from "../helpers.js";
+import { keysMade, longTexts } from "../../../../tests/long-keys.js";
 
 const COUNT = 400;
 const names = Array.from({ length: COUNT }, (_, i) => `Item ${i}`);
@@ -76,4 +77,24 @@ test("the lines of a chart take the format of the first series shown", (t) => {
     const drawn = counted(t, () => chartLines(result, { series, labels: MENU.en, locale: "en-US" }));
     assert.equal(drawn.result.checks.format, "number:1");
     assert.ok(drawn.steps < 20 * COUNT, `${drawn.steps} steps`);
+});
+
+test("Entries: the key of a name is made once per build, of a shown entry and of a stored colour", () => {
+    const long = longTexts(20);
+    const { view } = normalize({ rows: ["Kind"], values: [{ agg: "count" }], chart: { type: "bar" } }, encode([{ Kind: "a" }]));
+    const build = (chart) => keysMade(() => chartTopics({ view: { ...view, chart: { ...view.chart, ...chart } }, drawn: "bar", labels: MENU.en, entries: long.map((name) => ({ name, stored: name })), act: { display: () => {} } }));
+    // the colour the chart draws is looked up by name too
+    const plain = build({});
+    const colors = long.map((name) => ({ name, color: "#112233" }));
+    assert.equal(build({ colors }) - plain, 40);
+    assert.equal(build({ hidden: long }) - plain, 40);
+});
+
+test("the lines of a chart make the key of each name a fixed number of times", () => {
+    const long = longTexts(20);
+    const result = computePivot(encode(long.map((Name, i) => ({ Name, Value: i + 1, Kind: "a" }))), { rows: ["Kind"], cols: ["Name"], values: [{ field: "Value", agg: "sum" }], chart: { type: "bar" } });
+    result.view.chart.hidden = long.slice(1);
+    const series = toSeries(result);
+    const made = keysMade(() => assert.deepEqual(chartLines(result, { series, labels: MENU.en, locale: "en-US" }).hidden, long.slice(1)));
+    assert.ok(made <= 10 * long.length, `${made} keys made for ${long.length} names`);
 });

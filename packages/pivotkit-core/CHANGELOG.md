@@ -17,6 +17,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   of distinct values ends with its last whole value and "… (2,270 more)", any other text with "…". The new
   option `onCut` gets the number of cells and the address of the first. The label `listMore` holds the words
   ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+- Pivots with very long texts, and with a custom sort order, compute faster.
 
 ### Fixed
 

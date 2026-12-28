@@ -818,8 +818,10 @@ function entriesTopic(chart, entries, { act, drawnColors, drawn, labels }) {
     const hiddenNames = new Set((chart.hidden ?? []).map(textKey));
     // a fixed colour per name (chart.colors, #54): the view's, else the colour the chart draws
     const colorKey = (/** @type {string} */ name) => textKey(name.toLowerCase());
+    /** @type {string[]} */
+    const ownKeys = own.map((/** @type {{ name: string }} */ c) => colorKey(c.name));
     /** @type {Map<string, number>} the first colour of each name */
-    const colorAt = new Map(own.map((/** @type {{ name: string }} */ c, /** @type {number} */ i) => [colorKey(c.name), i]).reverse());
+    const colorAt = new Map(ownKeys.map((key, i) => /** @type {const} */ ([key, i])).reverse());
     // each entry with what the view says about it, by both its names
     const rows = entries.map(({ name, stored }) => {
         const names = stored === name ? [name] : [stored, name];
@@ -833,9 +835,9 @@ function entriesTopic(chart, entries, { act, drawnColors, drawn, labels }) {
         };
     });
     const hidden = rows.filter((row) => row.isHidden).length;
-    const without = (/** @type {string[]} */ colorKeys) => own.filter((c) => !colorKeys.includes(colorKey(c.name)));
+    const without = (/** @type {string[]} */ colorKeys) => own.filter((/** @type {unknown} */ _, /** @type {number} */ i) => !colorKeys.includes(ownKeys[i]));
     const shownKeys = new Set(rows.flatMap((row) => row.colorKeys));
-    const stale = own.filter((c) => !shownKeys.has(colorKey(c.name)));
+    const stale = own.filter((/** @type {unknown} */ _, /** @type {number} */ i) => !shownKeys.has(ownKeys[i]));
     return {
         id: "series",
         title: labels.shownSeries,
