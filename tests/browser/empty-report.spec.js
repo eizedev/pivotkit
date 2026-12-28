@@ -51,9 +51,13 @@ test("390 px: a saved view with a long name wraps in its button", async ({ page 
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto(`?empty&height=${HEIGHT}&lang=de`);
     const button = page.locator(".pk-empty-actions .pk-btn").first();
-    const line = (await button.boundingBox()).height;
-    await button.locator(".pk-btn-text").evaluate((el) => (el.textContent = "Mit „Offene Tickets je Standort, Team und Priorität im letzten Quartal“ beginnen"));
-    expect((await button.boundingBox()).height).toBeGreaterThan(line);
+    // the page's own name may fill two lines already, depending on the system's font
+    const heightWith = async (/** @type {string} */ text) => {
+        await button.locator(".pk-btn-text").evaluate((el, t) => (el.textContent = t), text);
+        return (await button.boundingBox()).height;
+    };
+    const line = await heightWith("Beginnen");
+    expect(await heightWith("Mit „Offene Tickets je Standort, Team und Priorität im letzten Quartal“ beginnen")).toBeGreaterThan(line);
     expect((await layout(page)).cut).toBe(0);
 });
 
