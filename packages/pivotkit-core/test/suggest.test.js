@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PivotkitError, dateUnitFor, describeSource, encode, groupingName, isIdentifierName, renameFields, suggestDateUnit, suggestLayout, validate, viewFileFields, viewFromLayout } from "../src/index.js";
 import { random } from "./fixtures.js";
+import { cpuClock } from "../../../tests/cpu-time.js";
 
 const day = (d) => new Date(Date.UTC(2025, 0, 1) + d * 86_400_000).toISOString().slice(0, 10);
 
@@ -269,6 +270,16 @@ test("isIdentifierName: the one rule pivotkit-react and the suggestions share", 
     for (const name of ["Paid", "PAID", "UUID", "Number of items", "Revenue", "Units", "HTTPStatus", "ABCIdea"]) {
         assert.equal(isIdentifierName(name), false, name);
     }
+});
+
+test("isIdentifierName reads a very long name in one pass", () => {
+    // a name that is read again from each of its characters takes many seconds here
+    const clock = cpuClock();
+    for (const name of ["A".repeat(200_000), `a${" ".repeat(200_000)}b`, `${"() ".repeat(70_000)}x`]) {
+        assert.equal(isIdentifierName(name), false);
+    }
+    assert.equal(isIdentifierName(`ID${" (a)".repeat(50_000)}`), true);
+    assert.ok(clock() < 2_000);
 });
 
 test("a suggestion on random data normalizes without findings, whatever the columns' order", () => {

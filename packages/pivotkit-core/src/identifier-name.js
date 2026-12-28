@@ -3,6 +3,34 @@
 /** The last word of a field's name that makes a number field an identifier ("ID", "Order No", "asset_nr", "Serial #"). */
 const IDENTIFIER_WORDS = Object.freeze(["id", "nr", "no", "number", "key", "#"]);
 
+const isSpace = (char) => /\s/.test(char);
+
+/**
+ * A name without the parts in parentheses at its end: "ID (Asset) (2)" as "ID". A loop from the end,
+ * so a long name takes no longer than its length.
+ * @param {string} name
+ */
+function withoutParentheses(name) {
+    let end = name.length;
+    for (;;) {
+        let i = end;
+        while (i > 0 && isSpace(name[i - 1])) {
+            i--;
+        }
+        if (name[i - 1] !== ")") {
+            return name.slice(0, end);
+        }
+        i -= 2;
+        while (i >= 0 && name[i] !== "(" && name[i] !== ")") {
+            i--;
+        }
+        if (name[i] !== "(") {
+            return name.slice(0, end);
+        }
+        end = i;
+    }
+}
+
 /**
  * Whether a field's name says it is an identifier: its last word is ID, Nr, No, Number, Key or "#",
  * in any case. Words are split at a space, "_", "-", ".", "/", ":", a change from a small letter to
@@ -15,9 +43,8 @@ const IDENTIFIER_WORDS = Object.freeze(["id", "nr", "no", "number", "key", "#"])
  * @param {string} name
  */
 export function isIdentifierName(name) {
-    const words = String(name)
-        .replace(/(\s*\([^()]*\))+\s*$/, "")
-        .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    const words = withoutParentheses(String(name))
+        .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
         .replace(/([A-Za-z])(\d)/g, "$1 $2")
         .replace(/#/g, " # ")
