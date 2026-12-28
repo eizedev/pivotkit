@@ -356,7 +356,7 @@ export const HELP_TOPICS = Object.freeze([
         group: "chart",
         question: { en: "How do I save the chart as a picture?", de: "Wie speichere ich das Diagramm als Bild?" },
         keywords: { en: "image picture png svg screenshot save chart", de: "bild grafik png svg bildschirmfoto speichern" },
-        steps: [CHART_FIRST, { en: "Open “{exportLabel}” and choose “{png}” or “{svg}”.", de: "Öffne „{exportLabel}“ und wähle „{png}“ oder „{svg}“." }],
+        steps: [CHART_FIRST, { en: "Open “{exportLabel}” and choose “{exportChart}”, then “{png}” or “{svg}”.", de: "Öffne „{exportLabel}“ und wähle „{exportChart}“, dann „{png}“ oder „{svg}“." }],
         docs: "use/charts.md#save-the-chart-as-a-picture"
     },
     {
@@ -423,7 +423,7 @@ export const HELP_TOPICS = Object.freeze([
         keywords: { en: "csv html web page text download", de: "csv html webseite text herunterladen" },
         steps: [
             { en: "Open “{exportLabel}” and choose “{csv}” or “{html}”.", de: "Öffne „{exportLabel}“ und wähle „{csv}“ oder „{html}“." },
-            { en: "For a database or another program, choose “{csvUnchanged}”: its texts have no ' in front.", de: "Für eine Datenbank oder ein anderes Programm wähle „{csvUnchanged}“: Seine Texte haben kein ' davor.", needs: "unchangedCsv" }
+            { en: "“{csv}” opens two entries: “{csvForExcel}”, and “{csvUnchanged}” for a database or another program, whose texts have no ' in front.", de: "„{csv}“ öffnet zwei Einträge: „{csvForExcel}“ und, für eine Datenbank oder ein anderes Programm, „{csvUnchanged}“, dessen Texte kein ' davor haben.", needs: "unchangedCsv" }
         ],
         docs: "use/export.md#csv-for-excel-or-unchanged"
     },
@@ -571,9 +571,11 @@ export function helpNames(labels, field, value = "…", mod = labels.ctrlKey) {
         exportLabel: labels.exportLabel,
         xlsx: labels.exportXlsx,
         // alone where the host leaves the unchanged CSV out (help-panel.jsx)
-        csv: labels.exportCsvForExcel,
+        csv: labels.exportCsv,
+        csvForExcel: labels.exportCsvForExcel,
         csvUnchanged: labels.exportCsvUnchanged,
         html: labels.exportHtml,
+        exportChart: labels.exportChart,
         png: labels.exportPng,
         svg: labels.exportSvg,
         print: labels.exportPrint,

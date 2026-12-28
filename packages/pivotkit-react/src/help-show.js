@@ -253,7 +253,7 @@ const PLANS = Object.freeze({
     legend: (state) => settingsPlan(state, "chart", { key: "topic-legend" }),
     "chart-title": (state) => settingsPlan(state, "chart", { key: "topic-title" }),
     "reference-line": (state) => settingsPlan(state, "chart", { key: "topic-lines" }),
-    "chart-image": ({ display }) => ({ steps: [...(display === "table" ? [{ key: "show-chart", say: CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), ...toolbarMenu("export"), { key: "export-png", say: CARD.choose }] }),
+    "chart-image": ({ display }) => ({ steps: [...(display === "table" ? [{ key: "show-chart", say: CARD.chartFirst, prep: /** @type {const} */ (true) }] : []), ...toolbarMenu("export"), { key: "topic-chart", say: CARD.choose }, { key: "export-png", say: CARD.choose }] }),
     // the switch that changes something in this layout, Rows' first; none greyed out: why there is none
     subtotals: (state) => totalPlan(state, state.view.rows.length < 2 && state.view.cols.length >= 2 ? ["colSubtotals"] : ["rowSubtotals", "colSubtotals"], "noSubtotals"),
     "grand-totals": (state) => totalPlan(state, ["grandTotalRow", "grandTotalColumn"], "noAxis"),
@@ -266,7 +266,8 @@ const PLANS = Object.freeze({
     "drill-down": ({ view, display }) => (view.values.length ? { steps: [...(display === "chart" ? [{ key: "show-table", say: CARD.tableFirst, prep: /** @type {const} */ (true) }] : []), { select: `${testId("pivot-table")} td[tabindex="0"]`, say: 0 }] } : { none: "noValue" }),
     // the menu open: the entry by its own words, not the answer's "Open Export and choose …"
     export: () => ({ steps: [...toolbarMenu("export"), { key: "export-xlsx", say: CARD.choose }] }),
-    "export-csv": () => ({ steps: [...toolbarMenu("export"), { key: "export-csv", say: CARD.choose }] }),
+    // the two CSVs have a level of their own; the one CSV of a host without the unchanged one has none
+    "export-csv": ({ features }) => ({ steps: [...toolbarMenu("export"), ...(features.unchangedCsv ? [{ key: "topic-csv", say: CARD.choose }] : []), { key: "export-csv", say: CARD.choose }] }),
     print: () => ({ steps: [...toolbarMenu("export"), { key: "export-print", say: CARD.choose }] }),
     share,
     "load-data": ({ features }) => ({ steps: [...inMoreOr(features.dataInMore, "data", "more-data"), { key: "load-file", say: CARD.choose }] }),

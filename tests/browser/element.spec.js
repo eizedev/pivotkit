@@ -218,12 +218,13 @@ test.describe("two elements on one page", () => {
         const sales = page.locator("#sales");
         await sales.getByTestId("export").click();
         await expect(sales.getByTestId("export-xlsx")).toBeVisible();
-        await expect(sales.getByTestId("export-data-csv")).toHaveCount(0);
+        await expect(sales.getByTestId("topic-data")).toHaveCount(0);
         await page.keyboard.press("Escape");
         // the boolean attribute, as a page writes it
         await page.evaluate(() => document.getElementById("sales").setAttribute("export-data", ""));
         expect(await sales.evaluate((el) => el.exportData)).toBe(true);
         await sales.getByTestId("export").click();
+        await sales.getByTestId("topic-data").click();
         const [download] = await Promise.all([page.waitForEvent("download"), sales.getByTestId("export-data-csv").click()]);
         expect(download.suggestedFilename()).toBe("pivot-data.csv");
         const event = (await events(page, "pivot-export")).at(-1);
@@ -236,19 +237,24 @@ test.describe("two elements on one page", () => {
         expect(text.trimEnd().split("\r\n")).toHaveLength(2001);
         // unchanged-csv="false": the entry for other programs goes
         await sales.getByTestId("export").click();
+        await sales.getByTestId("topic-data").click();
         await expect(sales.getByTestId("export-data-csv-unchanged")).toBeVisible();
+        // back to the first level, then the menu closes
+        await page.keyboard.press("Escape");
         await page.keyboard.press("Escape");
         await page.evaluate(() => document.getElementById("sales").setAttribute("unchanged-csv", "false"));
         expect(await sales.evaluate((el) => el.unchangedCsv)).toBe(false);
         await sales.getByTestId("export").click();
+        await sales.getByTestId("topic-data").click();
         await expect(sales.getByTestId("export-data-csv")).toBeVisible();
         await expect(sales.getByTestId("export-data-csv-unchanged")).toHaveCount(0);
+        await page.keyboard.press("Escape");
         await page.keyboard.press("Escape");
         // the property off again: the group goes
         await page.evaluate(() => (document.getElementById("sales").exportData = false));
         await sales.getByTestId("export").click();
         await expect(sales.getByTestId("export-xlsx")).toBeVisible();
-        await expect(sales.getByTestId("export-data-csv")).toHaveCount(0);
+        await expect(sales.getByTestId("topic-data")).toHaveCount(0);
     });
 
     test("drill-down-export: without export-data the drill-down has no Export menu; set, its copy goes through pivot-export", async ({ page }) => {
@@ -314,6 +320,7 @@ test.describe("two elements on one page", () => {
         let downloads = 0;
         page.on("download", () => downloads++);
         await sales.getByTestId("export").click();
+        await sales.getByTestId("topic-csv").click();
         await sales.getByTestId("export-csv").click();
         await expect.poll(() => page.evaluate(() => window.__kept.length)).toBe(1);
         const kept = await page.evaluate(() => window.__kept[0]);
@@ -654,7 +661,7 @@ test.describe("keyboard and focus inside the shadow root", () => {
         await page.keyboard.press("Enter");
         await expect(page.locator("#sales").getByTestId("export-xlsx")).toBeFocused();
         await page.keyboard.press("ArrowDown");
-        await expect(page.locator("#sales").getByTestId("export-csv")).toBeFocused();
+        await expect(page.locator("#sales").getByTestId("topic-csv")).toBeFocused();
         await page.keyboard.press("Escape");
         await expect(page.locator("#sales .pk-popover")).toHaveCount(0);
         await expect(exportButton).toBeFocused();
@@ -725,12 +732,14 @@ plain("a strict Content-Security-Policy: styles, chart and export work without '
     await expect.poll(() => chart.textContent()).not.toBe(before);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
     await el.getByTestId("export").click();
+    await el.getByTestId("topic-chart").click();
     await expect(el.getByTestId("export-png")).toBeEnabled();
     const [png] = await Promise.all([page.waitForEvent("download"), el.getByTestId("export-png").click()]);
     expect((await readFile(await png.path())).subarray(1, 4).toString()).toBe("PNG");
     // the chart as SVG and the HTML report from their chunk; printing from a frame the page's policy
     // allows: no inline style, the stylesheet adopted, the chart inline
     await el.getByTestId("export").click();
+    await el.getByTestId("topic-chart").click();
     const [svg] = await Promise.all([page.waitForEvent("download"), el.getByTestId("export-svg").click()]);
     expect((await readFile(await svg.path(), "utf8")).startsWith("<svg ")).toBe(true);
     await el.getByTestId("export").click();

@@ -757,27 +757,23 @@ test.describe("menus in levels", () => {
     test("the image export needs the chart: disabled, with the reason, which the arrow keys reach (#1117)", async ({ page }) => {
         await page.goto("?data=tickets");
         await page.getByTestId("export").click();
-        const png = page.getByTestId("export-png");
-        await expect(png).toBeDisabled();
-        await expect(png).toContainText(TEXTS.exportPngNeedsChart);
-        // outside a menu too, a disabled option keeps its focus, so a keyboard and a screen reader
-        // reach why it is off; it does nothing
+        const chart = page.getByTestId("topic-chart");
+        await expect(chart).toBeDisabled();
+        // its name and the reason, not what it would hold
+        await expect(chart).toHaveText(TEXTS.exportChart + TEXTS.exportPngNeedsChart);
+        await expect(chart).toHaveAccessibleName(TEXTS.exportChart);
+        // a disabled row keeps its focus, so a keyboard and a screen reader reach why it is off
         await expect(page.getByTestId("export-xlsx")).toBeFocused();
-        // over the two CSV entries and the HTML report
-        for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
-        await expect(png).toBeFocused();
-        await expect(png).toHaveAttribute("aria-disabled", "true");
-        await expect(png).toHaveAccessibleDescription(TEXTS.exportPngNeedsChart);
-        // the export menu is a dialog: Tab stops on it too, back from the "i" before it
-        await page.keyboard.press("Shift+Tab");
-        await expect(page.getByTestId("setting-info-exportHtml")).toBeFocused();
-        await page.keyboard.press("Tab");
-        await expect(png).toBeFocused();
-        // it does nothing: the menu stays open and the focus on it
-        await page.keyboard.press("Enter");
-        await page.keyboard.press("Space");
-        await expect(png).toBeVisible();
-        await expect(png).toBeFocused();
+        // over CSV and the HTML report
+        for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+        await expect(chart).toBeFocused();
+        await expect(chart).toHaveAttribute("aria-disabled", "true");
+        await expect(chart).toHaveAccessibleDescription(TEXTS.exportPngNeedsChart);
+        // it does nothing: no level opens and the focus stays on it
+        for (const key of ["Enter", "Space", "ArrowRight"]) await page.keyboard.press(key);
+        await chart.click({ force: true });
+        await expect(chart).toBeVisible();
+        await expect(chart).toBeFocused();
     });
 
     test("while the chart loads, its image entries are off and say so (#1117)", async ({ page }) => {
@@ -791,10 +787,13 @@ test.describe("menus in levels", () => {
         await toolbar(page, "chart-settings");
         await page.getByTestId("chart-bar").click();
         await toolbar(page, "export");
+        await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("loadingChart"));
+        await page.getByTestId("topic-chart").click();
         const png = page.getByTestId("export-png");
         await expect(png).toBeDisabled();
-        await expect(png).toHaveAccessibleDescription(textOf("loadingChart"));
-        await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("loadingChart"));
+        await expect(png).toContainText(textOf("loadingChart"));
+        // drawn anew from the view: it waits for nothing
+        await expect(page.getByTestId("export-svg")).toBeEnabled();
         release();
         await expect(png).toBeEnabled();
     });
@@ -812,18 +811,21 @@ test.describe("menus in levels", () => {
             const failed = page.locator(".pk-chart-note[role=alert]");
             await expect(failed).toContainText(textOf("chartFailed"));
             await toolbar(page, "export");
+            await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("chartFailed"));
+            await page.getByTestId("topic-chart").click();
             const png = page.getByTestId("export-png");
             await expect(png).toBeDisabled();
-            await expect(png).toHaveAccessibleDescription(textOf("chartFailed"));
-            await expect(page.getByTestId("export-copy-chart")).toHaveAccessibleDescription(textOf("chartFailed"));
+            await expect(png).toContainText(textOf("chartFailed"));
             // Try again loads the chart: its images are on again
+            await page.keyboard.press("Escape");
             await page.keyboard.press("Escape");
             blocked = false;
             await failed.getByRole("button", { name: textOf("tryAgain") }).click();
             await expect(failed).toHaveCount(0);
             await toolbar(page, "export");
-            await expect(png).toBeEnabled();
             await expect(page.getByTestId("export-copy-chart")).toBeEnabled();
+            await page.getByTestId("topic-chart").click();
+            await expect(png).toBeEnabled();
         });
     });
 
@@ -878,8 +880,10 @@ test.describe("menus in levels", () => {
         await page.keyboard.press("Escape");
         await expect(page.locator(".pk-popover")).toHaveCount(0);
         await page.getByTestId("export").click();
+        await expect(page.getByTestId("setting-info-exportXlsx")).toBeVisible();
+        await page.getByTestId("topic-csv").click();
         await expect(page.getByTestId("setting-info-exportCsv")).toBeVisible();
-        await expect(page.getByTestId("export-csv")).toHaveText(TEXTS.exportCsvForExcel + TEXTS.csvForExcel);
+        await expect(page.getByTestId("export-csv").locator(".pk-option-text")).toHaveText(TEXTS.exportCsvForExcel + TEXTS.csvForExcel);
     });
 });
 

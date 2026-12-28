@@ -35,7 +35,7 @@ function nameList(names) {
 }
 
 /** What to take instead of an exported pivot result. */
-const PIVOT_RESULT_ADVICE = Object.freeze(["in the report, take Export → Source data → All rows as CSV, unchanged, and give that file to --data", "or give --data the file the report was made from, if you have it"]);
+const PIVOT_RESULT_ADVICE = Object.freeze(["in the report, take Export → All rows → All rows as CSV, unchanged, and give that file to --data", "or give --data the file the report was made from, if you have it"]);
 
 /** At most this many fields of a missing field's type are named as the one it may have been renamed to. */
 const RENAME_CANDIDATES = 3;

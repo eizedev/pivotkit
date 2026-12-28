@@ -64,6 +64,7 @@ test("a field in Columns and one in Filters take a name too; the CSV names them"
     await page.keyboard.press("Escape");
     await expect(page.locator(".pk-table thead th.pk-corner", { hasText: "Sold through" })).toBeVisible();
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = await readFile(await download.path(), "utf8");
     expect(text).toContain("Sold through");

@@ -67,7 +67,10 @@ or German, as any key left out does.
 leaves the unchanged CSV out. With both, the entries are `exportCsvForExcel` and `exportCsvUnchanged`,
 and likewise for the other two. The second line of an entry is `csvForExcel` or `csvForPrograms`. The
 texts behind the **i** are in `settingInfo`, under the plain key and the one with `Unchanged`;
-`settingInfo.csvOther` points to the unchanged entry.
+`settingInfo.csvOther` points to the unchanged entry, `{name}`.
+
+The Export menu's rows that open a level are `exportCsv`, `exportChart` and `exportAllRows`. What
+the first two hold stands beside them: `exportCsvKinds` and `exportChartKinds`.
 
 The help's button is `helpButton`. Its built-in questions and answers are in English and German
 only. A host's own questions ([`helpTopics`](help.md)) can use one text for every language.

@@ -239,7 +239,7 @@ test.describe("keyboard and focus", () => {
         await expect(panel).toBeHidden();
     });
 
-    test("a menu closes with Tab, a popover when the focus leaves it, both with Escape from outside", async ({ page, browserName }) => {
+    test("a menu closes with Tab, a popover when the focus leaves it, both with Escape from outside", async ({ page }) => {
         await page.goto("?data=sales");
         // a field's menu in the field list is a menu: Tab leaves it
         await page.getByTestId("field-menu-Region").click();
@@ -247,15 +247,11 @@ test.describe("keyboard and focus", () => {
         await page.keyboard.press("Tab");
         await expect(page.locator(".pk-popover")).toHaveCount(0);
         await expect(page.getByTestId("field-menu-Region")).toBeFocused();
-        // Export is a dialog (Tab reaches the "i" of each format): Escape closes it
+        // Export: Escape closes an explanation first, then the menu
         await page.getByTestId("export").click();
         await expect(page.getByTestId("export-xlsx")).toBeFocused();
-        if (browserName === "webkit") {
-            // Safari's Tab skips buttons unless the user turns that on: the "i" is focused directly
-            await page.getByTestId("setting-info-exportXlsx").focus();
-        } else {
-            await page.keyboard.press("Tab");
-        }
+        // Tab leaves the menu, as every menu in levels: the "i" is focused directly
+        await page.getByTestId("setting-info-exportXlsx").focus();
         await expect(page.getByTestId("setting-info-exportXlsx")).toBeFocused();
         // the first Escape closes the explanation the focus opened, the next the dialog
         await page.keyboard.press("Escape");
@@ -331,11 +327,11 @@ test.describe("names, roles and sizes", () => {
         await expect(resetOn).toHaveAccessibleName(TEXTS.reset);
         await expect(resetOn).toHaveAccessibleDescription(TEXTS.resetHint);
         await page.keyboard.press("Escape");
-        // Export, an option outside a menu: PNG needs the chart
+        // Export, a row that opens a level: the images need the chart
         await toolbar(page, "export");
-        const png = page.getByTestId("export-png");
-        await expect(png).toHaveAccessibleName(TEXTS.exportPng);
-        await expect(png).toHaveAccessibleDescription(TEXTS.exportPngNeedsChart);
+        const chart = page.getByTestId("topic-chart");
+        await expect(chart).toHaveAccessibleName(TEXTS.exportChart);
+        await expect(chart).toHaveAccessibleDescription(TEXTS.exportPngNeedsChart);
         await page.keyboard.press("Escape");
         // Chart type: what Automatic draws now; a type the one value is not enough for, and why
         await toolbar(page, "chart-settings");

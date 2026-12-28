@@ -1130,6 +1130,7 @@ test("the playground with a loaded file: its name under Data, no start view or s
     await page.keyboard.press("Escape");
     // the exports are named after the loaded file, without its extension
     await toolbar(page, "export");
+    await page.getByTestId("topic-data").click();
     const [data] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-csv").click()]);
     expect(data.suggestedFilename()).toBe("quarter-data.csv");
     // and so is the view file (#1389)
@@ -1143,6 +1144,7 @@ test("the playground with a loaded file: its name under Data, no start view or s
     await expect(page.getByTestId("pg-preset")).toBeVisible();
     await expect(page.getByTestId("pg-size")).toBeVisible();
     await toolbar(page, "export");
+    await page.getByTestId("topic-data").click();
     const [again] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-csv").click()]);
     expect(again.suggestedFilename()).toBe("pivotkit-tickets-data.csv");
 });

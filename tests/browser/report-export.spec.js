@@ -1,4 +1,4 @@
-// Export → HTML report, Chart image (.svg) and Print or save as PDF: the files a person downloads, the
+// Export → HTML report, Chart as SVG (.svg) and Print or save as PDF: the files a person downloads, the
 // report opened on its own (its policy loads and runs nothing), and the print frame the browser's
 // dialog prints, with print() stubbed (a headless browser has no dialog).
 import { readFile } from "node:fs/promises";
@@ -94,15 +94,16 @@ test.describe("Export menu: HTML report, SVG and print", () => {
         await report.close();
     });
 
-    test("Chart image (.svg): off while the table is shown, with the reason; with the chart an SVG that draws", async ({ page, context }) => {
+    test("Chart as SVG (.svg): off while the table is shown, with the reason; with the chart an SVG that draws", async ({ page, context }) => {
         await page.goto("?data=tickets");
         await toolbar(page, "export");
-        await expect(page.getByTestId("export-svg")).toBeDisabled();
-        await expect(page.getByTestId("export-svg")).toContainText("Switch to Chart first.");
+        await expect(page.getByTestId("topic-chart")).toBeDisabled();
+        await expect(page.getByTestId("topic-chart")).toContainText("Switch to Chart first.");
         await page.keyboard.press("Escape");
         await page.getByTestId("show-chart").click();
         await expect(page.locator('[data-testid="pivot-chart"] canvas')).toBeVisible();
         await toolbar(page, "export");
+        await page.getByTestId("topic-chart").click();
         const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-svg").click()]);
         expect(download.suggestedFilename()).toBe("pivotkit-tickets.svg");
         const svg = await readFile(await download.path(), "utf8");

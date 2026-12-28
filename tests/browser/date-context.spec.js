@@ -55,6 +55,7 @@ test("cyclic chip IDs stay stable and downloaded headers omit display-only year 
     await expect(page.locator(".pk-chip-menu")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = await readFile(await download.path(), "utf8");
     expect(text).not.toContain("combined");
@@ -67,6 +68,7 @@ test("the export writes the plain items, as the command line does, while the tab
     await page.goto(`?data=weather&empty#pivot-playground=${hash}`);
     await expect(page.getByTestId("pivot-table")).toContainText("Jan 2025");
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = await readFile(await download.path(), "utf8");
     expect(text).not.toContain("2025");
@@ -83,6 +85,7 @@ test("one year by weekday: plain items, the year in the title #109", async ({ pa
     await expect(table).not.toContainText("Mon 2025");
     // the file has the plain name and items, as the command line writes them
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = await readFile(await download.path(), "utf8");
     expect(text).not.toContain("only");
@@ -164,6 +167,7 @@ test("single cyclic month shows observed non-Gregorian endpoints; the export kee
     }, locale);
     await expect(page.getByTestId("pivot-table")).toContainText(`${first} – ${last}`);
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = await readFile(await download.path(), "utf8");
     // the file holds pivotkit-core's item, as the command line and the server write it: the key's
@@ -184,6 +188,7 @@ test("combined cyclic months display Gregorian grouping keys in other calendars;
     await expect(page.getByTestId("pivot-table")).toContainText("Jan");
     await expect(page.getByTestId("pivot-table")).toContainText("Aug");
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = await readFile(await download.path(), "utf8");
     // pivotkit-core's items and the field's plain name, as the command line and the server write them:

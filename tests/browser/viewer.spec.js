@@ -517,7 +517,10 @@ test("the Export menu has the CSV for Excel and the unchanged one; rest.browser.
             const report = page.locator("pivot-report");
             await expect(report.getByTestId("pivot-table")).toContainText("North");
             await toolbar(report, "export");
-            await expect(report.getByTestId("export-csv")).toContainText(count ? "Table as CSV for Excel (.csv)" : "Table as CSV (.csv)");
+            // one CSV needs no level of its own
+            await expect(report.getByTestId("topic-csv")).toHaveCount(count);
+            if (count) await report.getByTestId("topic-csv").click();
+            await expect(report.getByTestId("export-csv")).toContainText(count ? "CSV for Excel (.csv)" : "CSV (.csv)");
             await expect(report.getByTestId("export-csv-unchanged")).toHaveCount(count);
         } finally {
             await viewer.close();

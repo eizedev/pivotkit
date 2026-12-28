@@ -235,6 +235,7 @@ test.describe("filter, table and chart", () => {
         // the canvas has a text alternative
         await expect(page.getByTestId("chart-summary")).toContainText(textOf("chartSummary", { type: TEXTS.chartTypes.pie, values: fill(TEXTS.core.valueName, { agg: TEXTS.core.aggregators.count, field: "Ticket" }), categories: "Team" }));
         await page.getByTestId("export").click();
+        await page.getByTestId("topic-chart").click();
         const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-png").click()]);
         expect(download.suggestedFilename()).toBe("pivotkit-tickets.png");
         const png = await readFile(await download.path());
@@ -255,6 +256,7 @@ test.describe("filter, table and chart", () => {
         expect(sheet).toContain("<v>4000</v>");
 
         await page.getByTestId("export").click();
+        await page.getByTestId("topic-csv").click();
         const [csv] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
         const text = (await readFile(await csv.path(), "utf8")).replace(/^\uFEFF/, "");
         const lines = text.trim().split(/\r?\n/);

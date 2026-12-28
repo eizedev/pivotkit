@@ -13,7 +13,7 @@ at the bottom, a note above the result, an empty table.
 A button or menu entry that would do nothing is greyed out. Where the reason is not obvious, a short
 line under it says why, only while it is greyed out. In every menu and list of entries, such as a
 chip's menu, Table settings, Start over, More, Export and the chart types, the arrow keys still stop
-on a greyed-out entry, so a screen reader hears the reason. In Export, **Tab** stops on it too.
+on a greyed-out entry, so a screen reader hears the reason.
 
 | Entry | Available when |
 | --- | --- |
@@ -23,8 +23,8 @@ on a greyed-out entry, so a screen reader hears the reason. In Export, **Tab** s
 | **Start over** itself | one of its two entries is available. Otherwise it is greyed out with "The report is empty already." |
 | Export, every entry but **Source data** | a field is placed ("Add a field first.") |
 | Export, **Source data** | the data has rows |
-| Export, **Chart image (.png)**, **Copy chart image** | the chart is shown and drawn. The reasons are listed below the table. |
-| Export, **Chart image (.svg)** | the chart is shown ("Switch to Chart first."). It is drawn anew from the view, so it does not wait for the chart on the screen. |
+| Export, **Chart as image (.png)**, **Copy chart image** | the chart is shown and drawn. The reasons are listed below the table. |
+| Export, **Chart** and in it **Chart as SVG (.svg)** | the chart is shown ("Switch to Chart first."). It is drawn anew from the view, so it does not wait for the chart on the screen. |
 | More, **Show dismissed tips again** | you dismissed a tip |
 | Table settings, **Expand all**, **Collapse all**<br>Chart settings, Layout, **Show each …**, **Show … only** | it changes something. Otherwise the line under it says why not: "Nothing is collapsed.", "Needs two or more fields in Rows." or "Every group is collapsed already." |
 | Table settings, **Grand total row**, **Grand total column**, **Row subtotals**, **Column subtotals** | it changes something in this layout, and the layout has a field in Values. Otherwise the line under it says what it needs, and the greyed-out switch has no tick. |
@@ -34,7 +34,7 @@ on a greyed-out entry, so a screen reader hears the reason. In Export, **Tab** s
 | Open view file, **Load** | the box holds text. A file you choose loads at once. |
 | The chart title's **Apply** | the title differs from the current one |
 
-**Chart image (.png)** and **Copy chart image** say why they are greyed out:
+**Chart as image (.png)** and **Copy chart image** say why they are greyed out:
 
 - "Switch to Chart first." while the table is shown.
 - "Loading chart…" while the chart loads.

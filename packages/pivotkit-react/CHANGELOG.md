@@ -12,6 +12,18 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   do. New text: `notes.FORMULAS_ALL_ZERO` in `labels.dataImport`
   ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
 
+### Changed
+
+- The Export menu is shorter: **CSV**, **Chart** and, under Source data, **All rows** open a level with
+  their entries, by the same keys as the other menus in levels: Tab closes it, and an **i** is for the
+  pointer and read out by a screen reader. Print stands under Download. The chart
+  as PNG and as SVG each have an **i** that explains them. The test ids of the entries stay; the rows
+  that open a level are `topic-csv`, `topic-chart` and `topic-data`. New texts: `exportChart`,
+  `exportAllRows`, `exportCsvKinds` and `exportChartKinds`, and in `settingInfo` `exportPng` and
+  `exportSvg`. `exportCsv`, `exportCsvForExcel`, `exportCsvUnchanged`, `exportPng` and `exportSvg` have
+  new wording, and `settingInfo.csvOther` names the entry it points to with `{name}`. `exportPrintGroup` is no longer shown
+  ([#1567](https://github.com/eizedev/pivotkit/issues/1567)).
+
 ### Fixed
 
 - An export file name keeps the last whole character that fits within the 120-unit limit

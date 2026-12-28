@@ -249,7 +249,7 @@ function Answer({ topic, labels, t, lang, report, close }) {
     const state = report.state();
     const plan = showPlan(topic.id, state);
     // a field's menu in the field list names the field, not its grouping ("Date", not "Date by month")
-    const names = { ...helpNames(labels, plan.field ? sourceOf(state.view, plan.field) : "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod), ...(state.features.unchangedCsv ? {} : { csv: labels.exportCsv }) };
+    const names = helpNames(labels, plan.field ? sourceOf(state.view, plan.field) : "…", plan.measure ? refLabel(state.view, plan.measure, labels) : "…", report.mod);
     const href = docsHref(topic, report.docsUrl, __PIVOTKIT_DOCS__);
     // why there is nothing to show, or what Show me leaves out (a link the report does not offer)
     const said = plan.none ?? plan.note;

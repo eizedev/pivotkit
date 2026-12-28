@@ -16,12 +16,28 @@ import { dataExportFor, drillExportOn } from "./export-scope.js";
 import { drillOf } from "./drill-table.js";
 import { Icon } from "./icons.jsx";
 import { fill, plural } from "./labels.js";
-import { LayerContext, MenuButton } from "./popover.jsx";
-import { CsvOptions, ExportOption } from "./toolbar-panels.jsx";
-import { Section } from "./section.jsx";
+import { LayerContext, MenuButton, Option } from "./popover.jsx";
+import { csvEntries } from "./export-topics.js";
+import { Section, SettingInfo } from "./section.jsx";
 import { prepareExporters } from "./export-run.js";
 
 /** @typedef {import("./drill-table.js").Drill} Drill */
+
+/**
+ * The entries of a group of the panel's Export menu: each an option and, when it needs explaining, its "i".
+ * @param {{ icon: string, entries: Array<{ kind: string, text: string, note?: string, info?: string, infoMore?: string }>, run: (kind: string) => () => void }} props
+ *   `note`: the second line; `infoMore`: a sentence after the "i"'s text
+ */
+function ExportOptions({ icon, entries, run }) {
+    return entries.map(({ kind, text, note, info, infoMore }) => (
+        <div key={kind} className="pk-setting-row">
+            <Option icon={icon} onSelect={run(kind)} hint={note} testId={kind}>
+                {text}
+            </Option>
+            {info ? <SettingInfo id={info} name={text} more={infoMore} /> : null}
+        </div>
+    ));
+}
 
 /**
  * @param {{ drill: import("./drill-table.js").DrillSource | null, onClose: () => void, labels: import("./labels.js").UiLabels, locale: string,
@@ -102,14 +118,12 @@ export function DrillPanel({ drill: source, onClose, labels, locale, exportConte
                                                 {fill(labels.drillExportNote, { shown: drill.rows.length.toLocaleString(locale), count: n })}
                                             </p>
                                         ) : null}
-                                        {/* the same sections as the toolbar's Export menu, folded or open with them */}
+                                        {/* the same groups as the toolbar's Export menu, all on one level */}
                                         <Section title={labels.exportDownload}>
-                                            <CsvOptions labels={labels} name="drillCsv" kind="drill-csv" run={run(close)} unchangedCsv={exportContext.unchangedCsv} testId="drill-csv" />
-                                            <ExportOption icon="file" text={labels.drillXlsx} onSelect={run(close)("drill-xlsx")} testId="drill-xlsx" />
+                                            <ExportOptions icon="file" run={run(close)} entries={[...csvEntries(labels, "drill-csv", exportContext.unchangedCsv), { kind: "drill-xlsx", text: labels.drillXlsx }]} />
                                         </Section>
                                         <Section title={labels.exportCopy}>
-                                            <ExportOption icon="copy" text={labels.drillCopy} info="drillCopy" onSelect={run(close)("drill-copy")} testId="drill-copy" />
-                                            <ExportOption icon="copy" text={labels.drillJson} info="drillJson" onSelect={run(close)("drill-json")} testId="drill-json" />
+                                            <ExportOptions icon="copy" run={run(close)} entries={[{ kind: "drill-copy", text: labels.drillCopy, info: "drillCopy" }, { kind: "drill-json", text: labels.drillJson, info: "drillJson" }]} />
                                         </Section>
                                     </>
                                 )}

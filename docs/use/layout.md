@@ -174,7 +174,7 @@ A click on the heading opens the zones again.
   shows the explanation. A tap opens it.
     - It is the same **i** everywhere: at totals, Show as, the export formats, the chart's Labels and
       Group labels. So every menu row stays one line.
-    - Next to an item of Table settings the **i** is for the pointer. A screen reader reads the
+    - Next to an item of Table settings or Export the **i** is for the pointer. A screen reader reads the
       explanation with the item.
     - **More**, **Help**, **Show explanations** hides them all.
 
@@ -236,8 +236,8 @@ their first level stays short:
     levels of their own. See [views](views.md#the-views-menu). In **Chart settings**, below the chart
     types, Value labels, Legend, Title, Axis, Tooltip, Entries and Layout are rows that open levels. See
     [charts](charts.md#display-settings). In **More**, **Help**, **Start over**, **Data** and **Views**
-    are rows that open a level. The Export menus and **Start over** in the toolbar are flat lists. No
-    menu folds.
+    are rows that open a level. In **Export**, **CSV**, **Chart** and **All rows** are. The drill-down's
+    Export menu and **Start over** in the toolbar are flat lists. No menu folds.
 
     Every menu draws its groups alike. Each group stands under its title in bold, with a line between one
     group and the next:

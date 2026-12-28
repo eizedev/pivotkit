@@ -17,24 +17,24 @@ copy hold the numbers as the table shows them. The CSV keeps all decimals, excep
 "show as" values, which it writes as the table shows them. Where the application offers it,
 **Source data** downloads all the rows behind the report instead of the table.
 
-![The Export menu: Excel workbook, Table as CSV for Excel, Table as CSV unchanged, HTML report and the chart images under Download; Print or save as PDF under Print; Copy table, Copy data as JSON and Copy chart image under Copy; All rows as CSV for Excel, as CSV unchanged and as JSON under Source data](../assets/screenshots/export-menu-light.png#only-light){ loading="lazy" width="1440" height="1080" }
-![The Export menu: Excel workbook, Table as CSV for Excel, Table as CSV unchanged, HTML report and the chart images under Download; Print or save as PDF under Print; Copy table, Copy data as JSON and Copy chart image under Copy; All rows as CSV for Excel, as CSV unchanged and as JSON under Source data](../assets/screenshots/export-menu-dark.png#only-dark){ loading="lazy" width="1440" height="1080" }
+![The Export menu: Excel workbook, CSV, HTML report, Chart and Print or save as PDF under Download; Copy table, Copy data as JSON and Copy chart image under Copy; All rows under Source data. CSV, Chart and All rows open a level of their own](../assets/screenshots/export-menu-light.png#only-light){ loading="lazy" width="1440" height="1080" }
+![The Export menu: Excel workbook, CSV, HTML report, Chart and Print or save as PDF under Download; Copy table, Copy data as JSON and Copy chart image under Copy; All rows under Source data. CSV, Chart and All rows open a level of their own](../assets/screenshots/export-menu-dark.png#only-dark){ loading="lazy" width="1440" height="1080" }
 
 | Entry | Gives | Best for |
 | --- | --- | --- |
-| **Excel workbook (.xlsx)** | The table only, no chart: every number with all its decimals, the number formats, the merged headers, the bold totals and the highlighting. | Calculating on in Excel. |
-| **Table as CSV for Excel (.csv)** | The table as text: percentages and "show as" calculations as the table shows them, other numbers with all their decimals. Some texts get a `'` [against formulas](#csv-for-excel-or-unchanged). | Excel, LibreOffice, Google Sheets. |
-| **Table as CSV, unchanged (.csv)** | The same table, every text as it is. | A database, a CRM, other programs. |
+| **Excel workbook (.xlsx)** | The table only, no chart: every number with all its decimals, the number formats, the merged headers, the bold totals and the highlighting. A cell holds at most [32,767 characters](../concepts/limits.md#limits). | Calculating on in Excel. |
+| **CSV (.csv)**, **CSV for Excel (.csv)** | The table as text: percentages and "show as" calculations as the table shows them, other numbers with all their decimals. Some texts get a `'` [against formulas](#csv-for-excel-or-unchanged). | Excel, LibreOffice, Google Sheets. |
+| **CSV (.csv)**, **CSV, unchanged (.csv)** | The same table, every text as it is. | A database, a CRM, other programs. |
 | **HTML report (.html)** | A page with the table as it is shown, the chart when the chart is shown, and the filters. Opens in any browser, prints well. | Sending a report to read or to print. |
-| **Chart image (.png)** | The chart as drawn. Greyed out while the chart is not shown or not drawn yet, with the [reason](behaviour.md#greyed-out-buttons-and-entries) under it. | A slide or a message. |
-| **Chart image (.svg)** | The chart as a vector image, drawn anew from the view: sharp at any size. Greyed out only while the table is shown. | A document or a print layout. |
+| **Chart**, **Chart as image (.png)** | The chart as drawn. Greyed out while the chart is not shown or not drawn yet, with the [reason](behaviour.md#greyed-out-buttons-and-entries) under it. | A slide or a message. |
+| **Chart**, **Chart as SVG (.svg)** | The chart as a vector image, drawn anew from the view: sharp at any size. Greyed out only while the table is shown. | A document or a print layout. |
 | **Print or save as PDF…** | The HTML report in the browser's print dialog: print it, or pick "Save as PDF" there. | Paper, or a PDF. |
 | **Copy table** | The table as it is shown, tab-separated. | Pasting into Excel, Numbers or Google Sheets. |
 | **Copy data as JSON** | The table's data for a program. | A developer. |
-| **Copy chart image** | The chart as drawn, as a picture on the clipboard. Greyed out like **Chart image (.png)**. Where the page does not allow copying, the note offers **Download PNG**. | Pasting into a slide, a message or a document. |
-| **All rows as CSV for Excel (.csv)** | All the original rows behind the report, before grouping, filters and totals, with every field. A spreadsheet in the report's language opens it with a double click. Some texts get a `'` [against formulas](#csv-for-excel-or-unchanged). | Your own analysis in a spreadsheet. |
-| **All rows as CSV, unchanged (.csv)** | The same rows, every text as it is, always with `,` between values, `.` as the decimal mark and dates as `2026-07-03T08:15:00`. | Another program. Or a colleague who builds the report again with a script: give them this file and the view from **Views**, **Download view**. The [command line](../reference/cli.md) needs these two things. |
-| **All rows as JSON (.json)** | The same rows for a program: numbers as numbers, text as text, a blank as `null`. | A developer. |
+| **Copy chart image** | The chart as drawn, as a picture on the clipboard. Greyed out like **Chart as image (.png)**. Where the page does not allow copying, the note offers **Download PNG**. | Pasting into a slide, a message or a document. |
+| **All rows**, **All rows as CSV for Excel (.csv)** | All the original rows behind the report, before grouping, filters and totals, with every field. A spreadsheet in the report's language opens it with a double click. Some texts get a `'` [against formulas](#csv-for-excel-or-unchanged). | Your own analysis in a spreadsheet. |
+| **All rows**, **All rows as CSV, unchanged (.csv)** | The same rows, every text as it is, always with `,` between values, `.` as the decimal mark and dates as `2026-07-03T08:15:00`. | Another program. Or a colleague who builds the report again with a script: give them this file and the view from **Views**, **Download view**. The [command line](../reference/cli.md) needs these two things. |
+| **All rows**, **All rows as JSON (.json)** | The same rows for a program: numbers as numbers, text as text, a blank as `null`. | A developer. |
 
 While you have placed no field, there is no table to export. The table's entries are greyed out
 with "Add a field first." under them, and nothing is downloaded or copied. The source data is there
@@ -43,13 +43,15 @@ all the same.
 While the data have no rows, the source data entries are off too. They say "The data has no rows
 yet." A field does not turn them on. Loading data with rows does.
 
-- The menu has three titled groups: **Download**, **Print** and **Copy**.
-- A fourth group, **Source data**, comes last where the application turns it on. The playground
-  does. It may hold only some of the fields.
+- The menu has two titled groups, **Download** and **Copy**. **Source data** comes last where the
+  application turns it on. The playground does. It may hold only some of the fields.
+- **CSV**, **Chart** and **All rows** open a level with their entries. **Back** or Escape returns to
+  the menu. The keys are those of every [menu in levels](keyboard.md#keys).
+- While only the table is shown, **Chart** is greyed out with "Switch to Chart first." under it.
 - The drill-down's Export menu has **Download** and **Copy** with the rows behind a number. It has no
   HTML report, SVG or print.
-- An **i** says what an entry holds. It stands next to Excel, the CSV entries, HTML report, Print, Copy
-  table, Copy data as JSON and the source data entries. A CSV entry has a second line that says what it is for. Its text opens above the menu, also at
+- An **i** says what an entry holds. In the report's Export menu it stands next to every entry but Copy
+  chart image and the rows that open a level. A CSV entry has a second line that says what it is for. Its text opens above the menu, also at
   the window's edge.
 
 ## The table or the rows behind it?
@@ -69,7 +71,7 @@ and the print do, below the table. To pass on filtered numbers in Excel or CSV, 
 
 | You want | Take |
 | --- | --- |
-| The table for a colleague, a slide, a mail | Excel workbook, Table as CSV for Excel or HTML report |
+| The table for a colleague, a slide, a mail | Excel workbook, CSV for Excel or HTML report |
 | The rows to analyse yourself, in Excel | All rows as CSV for Excel |
 | The rows for a database or another tool | All rows as CSV, unchanged |
 | The report built again by a script or the command line | All rows as CSV, unchanged, and the view from **Views**, **Download view**. Then `pivotkit render <view> --data <rows>`. See [command line](../reference/cli.md#try-it). |
@@ -243,8 +245,8 @@ The copies get the `'` at the start of a text, as you paste them into a spreadsh
 needs none: it writes text as text. The HTML report and the SVG write every text as text, never as
 markup.
 
-The application can leave the unchanged entries out. Then each menu has one CSV entry, such as **Table
-as CSV (.csv)**. It is the one for Excel, with the `'`.
+The application can leave the unchanged entries out. Then **CSV (.csv)** downloads at
+once, and **All rows** has one CSV entry. It is the one for Excel, with the `'`.
 
 ## When copying is not allowed
 

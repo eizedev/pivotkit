@@ -64,6 +64,7 @@ test.describe("chart display", () => {
         await expect(page.getByTestId("pivot-chart")).toHaveAttribute("aria-label", "Chart: Revenue by region");
         // the image has what the screen shows: it is exported from the drawn chart
         await toolbar(page, "export");
+        await page.getByTestId("topic-chart").click();
         const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-png").click()]);
         expect((await readFile(await download.path())).subarray(1, 4).toString()).toBe("PNG");
     });

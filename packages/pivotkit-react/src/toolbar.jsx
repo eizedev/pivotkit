@@ -545,7 +545,7 @@ export function Toolbar(props) {
             {end.slice(0, at)}
             {wrap ? null : nameAt("name-line")}
             {end.slice(at)}
-            {/* a dialog, not a menu: Tab reaches the "i" of each format; it loads with the menus */}
+            {/* a dialog that holds a menu in levels, as More; it loads with the menus */}
             <MenuButton label={labels.exportLabel} icon="download" text={labels.exportLabel} role="dialog" align="end" testId="export">
                 {(close) => <MenuPanel name="ExportPanel" loadingText={labels.loadingMenu} props={{ labels, onExport, chartState, display: props.display ?? view.display, empty, dataExport: props.dataExport, prepare: props.prepareExport, close }} />}
             </MenuButton>

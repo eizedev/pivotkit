@@ -6,6 +6,16 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The import preview says when all formulas of a sheet from XlsxWriter are saved as 0, and what to do
+  ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+
+### Changed
+
+- The Export menu is shorter: **CSV**, **Chart** and **All rows** open a level with their entries
+  ([#1567](https://github.com/eizedev/pivotkit/issues/1567)).
+
 ## [0.19.1] - 2026-12-27
 
 ### Changed

@@ -199,6 +199,7 @@ test.describe("a heatmap's colours in a form ECharts cannot mix (#386)", () => {
                 return getInstanceByDom(el).getOption().visualMap[0].inRange.color;
             });
             await page.locator("#heat-chart").getByTestId("export").click();
+            await page.getByTestId("topic-chart").click();
             const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-svg").click()]);
             const svg = await readFile(await download.path(), "utf8");
             const fills = [...svg.matchAll(/<path d="M[^"]*" fill="([^"]+)"/g)].map((m) => m[1].toLowerCase());

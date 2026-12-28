@@ -73,7 +73,7 @@ test("a step names each control by the label it shows, in the report's language:
     assert.deepEqual([en.filter, en.topItems, en.sortByValue, en.showAs, en.grandTotal, en.group, en.xlsx, en.optionsFor, en.addToFilters, en.loadData], ["Filter", "Top items", "Sort by value", "Show as", "% of grand total", "Group", "Excel workbook (.xlsx)", "Options for Date", "Add to Filters", "Load data…"]);
     // sorting by a value: the entries of a field's menu, by the value's name (H1 of the review)
     assert.deepEqual([en.sortLargest, en.sortSmallest, en.undoKeys], ["Largest Sum of Units first", "Smallest Sum of Units first", "⌘Z"]);
-    assert.deepEqual([en.tableSettings, en.rowSubtotals, en.collapseAll, en.swap, en.chartSettings, en.valueLabels, en.referenceLines, en.average, en.png, en.aggregation, en.sum, en.format, en.conditional, en.rename, en.addRuleTotal, en.bins, en.csv, en.print, en.startOver, en.reset, en.fullScreen], ["Table settings", "Row subtotals", "Collapse all", "Swap rows and columns", "Chart settings", "Value labels", "Reference lines", "Average", "Chart image (.png)", "Summarize by", "Sum", "Number format", "Highlight", "Name", "Filter by total", "Number ranges", "Table as CSV for Excel (.csv)", "Print or save as PDF…", "Start over", "Reset", "Full screen"]);
+    assert.deepEqual([en.tableSettings, en.rowSubtotals, en.collapseAll, en.swap, en.chartSettings, en.valueLabels, en.referenceLines, en.average, en.png, en.aggregation, en.sum, en.format, en.conditional, en.rename, en.addRuleTotal, en.bins, en.csv, en.csvForExcel, en.csvUnchanged, en.exportChart, en.print, en.startOver, en.reset, en.fullScreen], ["Table settings", "Row subtotals", "Collapse all", "Swap rows and columns", "Chart settings", "Value labels", "Reference lines", "Average", "Chart as image (.png)", "Summarize by", "Sum", "Number format", "Highlight", "Name", "Filter by total", "Number ranges", "CSV (.csv)", "CSV for Excel (.csv)", "CSV, unchanged (.csv)", "Chart", "Print or save as PDF…", "Start over", "Reset", "Full screen"]);
     const de = helpNames(MENU.de, "Datum", "Summe von Menge");
     assert.deepEqual([de.filter, de.topItems, de.optionsFor, de.addToFilters, de.sortLargest, de.undoKeys], ["Filter", "Oberste Einträge", "Optionen für Datum", "Zum Bereich Filter hinzufügen", "Größte Summe von Menge zuerst", "Strg+Z"]);
     assert.equal(helpText(HELP_TOPICS.find((t) => t.id === "percent").steps[2].en, en), "Choose “Show as”, then “% of grand total”.");
@@ -165,7 +165,10 @@ test("a field the question needs that is in the data, not in Rows or Columns: th
 test("Show me of the toolbar and the result: the button its menu opens from, the other tab first, what is in More now", () => {
     const view = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }] };
     assert.deepEqual(short(showPlan("export", state(view))), [['[data-testid="export"]', "origin"], ["export-xlsx"]]);
-    assert.deepEqual(["export-csv", "print"].map((id) => short(showPlan(id, state(view))).at(-1)), [["export-csv"], ["export-print"]]);
+    assert.deepEqual(short(showPlan("print", state(view))).at(-1), ["export-print"]);
+    // the two CSVs are in a level of their own; the one CSV of a host without the unchanged one is not
+    assert.deepEqual(short(showPlan("export-csv", state(view))), [['[data-testid="export"]', "origin"], ["topic-csv"], ["export-csv"]]);
+    assert.deepEqual(short(showPlan("export-csv", state(view, { features: { ...FEATURES, unchangedCsv: false } }))), [['[data-testid="export"]', "origin"], ["export-csv"]]);
     // the table shown: the tab Chart first; a chart: its settings at the chart's type, Both's own button
     assert.deepEqual(short(showPlan("chart", state(view))), [["show-chart", "prep"], ['[data-testid="view-settings"]', "origin"], ["chart-types"]]);
     assert.deepEqual(short(showPlan("chart", state(view, { display: "chart" }))), [['[data-testid="view-settings"]', "origin"], ["chart-types"]]);
@@ -176,7 +179,7 @@ test("Show me of the toolbar and the result: the button its menu opens from, the
     assert.deepEqual(short(showPlan("chart-type", chart)).at(-1), ['[data-testid="chart-line"]']);
     assert.deepEqual(short(showPlan("legend", state(view))), [["show-chart", "prep"], ['[data-testid="view-settings"]', "origin"], ["topic-legend"]]);
     assert.deepEqual(short(showPlan("legend", state(view, { display: "both" }))), [['[data-testid="chart-settings"]', "origin"], ["topic-legend"]]);
-    assert.deepEqual(short(showPlan("chart-image", state(view))), [["show-chart", "prep"], ['[data-testid="export"]', "origin"], ["export-png"]]);
+    assert.deepEqual(short(showPlan("chart-image", state(view))), [["show-chart", "prep"], ['[data-testid="export"]', "origin"], ["topic-chart"], ["export-png"]]);
     // the table's settings: the one switch that changes something in this layout
     const rows2 = { rows: ["Region", "Product"], values: [{ field: "Units", agg: "sum" }] };
     assert.deepEqual(short(showPlan("subtotals", state(rows2))).at(-1), ["total-rowSubtotals"]);

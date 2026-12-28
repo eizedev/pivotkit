@@ -130,6 +130,7 @@ test.describe("display names and descriptions from an OpenAPI document (web comp
         await a.getByRole("button", { name: "Remove Country" }).click();
         expect((await view).rows).toEqual(["Region"]);
         await a.getByTestId("export").click();
+        await a.getByTestId("topic-csv").click();
         const [csv] = await Promise.all([page.waitForEvent("download"), a.getByTestId("export-csv").click()]);
         const text = (await readFile(await csv.path(), "utf8")).replace(/^\uFEFF/, "");
         expect(text.split(/\r?\n/).slice(0, 3).join("\n")).toContain("Sales region");

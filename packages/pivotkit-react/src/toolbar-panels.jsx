@@ -14,11 +14,12 @@ import { ClearInput } from "./clear-input.jsx";
 import { useFormName } from "./dom.js";
 import { parseTarget } from "./menu-ops.js";
 import { numberText } from "./numbers.js";
-import { dataExportFor, offersUnchangedCsv } from "./export-scope.js";
+import { dataExportFor } from "./export-scope.js";
+import { exportTopics } from "./export-topics.js";
 import { Icon } from "./icons.jsx";
 import { fill, hostFailure } from "./labels.js";
 import { Option } from "./popover.jsx";
-import { Section, SettingInfo } from "./section.jsx";
+import { Section } from "./section.jsx";
 import { HelpContext, guided } from "./help.js";
 import { paramsText } from "./share.js";
 import { shareActions } from "./share-actions.js";
@@ -786,97 +787,29 @@ export function ViewsPanel({ templates, labels, onLoad, actions, close, share })
 }
 
 /**
- * One entry of an export menu: the option and, when it needs explaining, its "i".
- * @param {{ icon: string, text: string, hint?: string, info?: string, more?: string, onSelect: () => void, testId: string, disabled?: boolean, reason?: string, onIntent?: () => void }} props
- *   `hint`: its second line; `more`: a sentence after its "i"; `onIntent`: when the pointer comes to the entry, presses on it or the focus does (an entry with
- *   its "i")
- */
-export function ExportOption({ icon, text, hint, info, more, onSelect, testId, disabled, reason, onIntent }) {
-    // an entry that does nothing now prepares nothing either
-    const intent = disabled ? undefined : onIntent;
-    const option = (
-        <Option icon={icon} onSelect={onSelect} hint={hint} disabled={disabled} reason={reason} testId={testId}>
-            {text}
-        </Option>
-    );
-    return info ? (
-        <div className="pk-setting-row" onPointerEnter={intent} onPointerDown={intent} onFocus={intent}>
-            {option}
-            <SettingInfo id={/** @type {any} */ (info)} name={text} more={more} />
-        </div>
-    ) : (
-        option
-    );
-}
-
-/**
- * The CSV entries of an export menu: the one for Excel, whose texts are guarded against formulas, and
- * the unchanged one for other programs, unless the host switches it off (unchangedCsv).
- * @param {{ labels: import("./labels.js").UiLabels, name: "exportCsv" | "exportDataCsv" | "drillCsv", kind: "csv" | "data-csv" | "drill-csv", run: (kind: string) => () => void,
- *   testId: string, unchangedCsv?: boolean, off?: { disabled?: boolean, reason?: string } }} props
- *   `name`: the text of the one entry; beside the unchanged one it says "for Excel" (`<name>ForExcel`, `<name>Unchanged`)
- */
-export function CsvOptions({ labels, name, kind, run, testId, unchangedCsv, off }) {
-    const both = offersUnchangedCsv(unchangedCsv);
-    return (
-        <>
-            <ExportOption icon="file" text={labels[both ? `${name}ForExcel` : name]} hint={labels.csvForExcel} info={name} more={both ? labels.settingInfo.csvOther : undefined} onSelect={run(kind)} {...off} testId={testId} />
-            {both ? <ExportOption icon="file" text={labels[`${name}Unchanged`]} hint={labels.csvForPrograms} info={`${name}Unchanged`} onSelect={run(`${kind}-unchanged`)} {...off} testId={`${testId}-unchanged`} /> : null}
-        </>
-    );
-}
-
-/**
- * The Export menu: the table as a file (Excel, CSV), the chart as an image (PNG, SVG), an HTML report,
- * printing (or saving as PDF from the print dialog), the table on the clipboard (as shown, or its data
- * as JSON), and last, when the host turns it on (exportData), the source data: every row as it is,
- * CSV or JSON, apart from the table's exports so the two are not taken for each other. The export module loads when the menu opens, so a copy happens right in
+ * The Export menu in levels (topics in export-topics.js): downloads, copies and, when the host turns it
+ * on (exportData), the source data, apart from the table's exports so the two are not taken for each
+ * other. The export module loads when the menu opens, so a copy happens right in
  * the click; so does a print (the print frame is made ready when the menu opens, the report's modules
- * load when Print is pointed at or focused: use-export.js). An empty report (no field placed) has no table to export: those entries are off, and say
- * so; the source data is there all the same, while the data have rows (#585). The chart's images are off while the table is shown.
+ * load when Print is pointed at or focused: use-export.js).
  * `dataExport`: the host's exportData with the data shown, read by export-scope.js (#259), and its
  * unchangedCsv.
  * @param {{ labels: import("./labels.js").UiLabels, onExport: (kind: string) => void, chartState: "ready" | "loading" | "failed" | null, display: string, empty?: boolean,
  *   dataExport?: { exportData: unknown, unchangedCsv?: boolean, encoded: import("pivotkit-core").Encoded | null }, prepare: (what: "menu" | "print") => (() => void) | undefined, close: () => void }} props
  */
 export function ExportPanel({ labels, onExport, chartState, display, empty = false, dataExport, prepare, close }) {
-    const source = dataExport ? dataExportFor(dataExport.exportData, dataExport.encoded).source : false;
     useEffect(() => prepare("menu"), [prepare]);
-    const run = (kind) => () => {
-        close();
-        onExport(kind);
-    };
-    // nothing to export yet: off, with the reason
-    const off = empty ? { disabled: true, reason: labels.exportNeedsField } : {};
-    // no rows: the source data are off too; a field placed would not turn them on (#585)
-    const noRows = (dataExport?.encoded?.length ?? 0) === 0 ? { disabled: true, reason: labels.exportNeedsRows } : {};
-    const chartReady = chartState === "ready";
-    // why an image entry is off: no table yet, the table shown, the chart still loading or failed to
-    // load; none when no chart is mounted (the result shows its error instead)
-    const imageOff = empty ? off.reason : display === "table" ? labels.exportPngNeedsChart : chartState === "loading" ? labels.loadingChart : chartState === "failed" ? labels.chartFailed : undefined;
-    return (
-        <>
-            <Section title={labels.exportDownload}>
-                <ExportOption icon="file" text={labels.exportXlsx} info="exportXlsx" onSelect={run("xlsx")} {...off} testId="export-xlsx" />
-                <CsvOptions labels={labels} name="exportCsv" kind="csv" run={run} off={off} unchangedCsv={dataExport?.unchangedCsv} testId="export-csv" />
-                <ExportOption icon="file" text={labels.exportHtml} info="exportHtml" onSelect={run("html")} {...off} testId="export-html" />
-                <ExportOption icon="image" text={labels.exportPng} disabled={empty || !chartReady} reason={imageOff} onSelect={run("png")} testId="export-png" />
-                <ExportOption icon="image" text={labels.exportSvg} disabled={empty || display === "table"} reason={imageOff} onSelect={run("svg")} testId="export-svg" />
-            </Section>
-            <Section title={labels.exportPrintGroup}>
-                <ExportOption icon="print" text={labels.exportPrint} info="exportPrint" onSelect={run("print")} {...off} testId="export-print" onIntent={() => prepare("print")} />
-            </Section>
-            <Section title={labels.exportCopy}>
-                <ExportOption icon="copy" text={labels.copyTable} info="copyTable" onSelect={run("copy-table")} {...off} testId="export-copy-table" />
-                <ExportOption icon="copy" text={labels.copyDataJson} info="copyDataJson" onSelect={run("copy-json")} {...off} testId="export-copy-json" />
-                <ExportOption icon="image" text={labels.copyChart} disabled={empty || !chartReady} reason={imageOff} onSelect={run("copy-chart")} testId="export-copy-chart" />
-            </Section>
-            {source ? (
-                <Section title={labels.exportDataGroup}>
-                    <CsvOptions labels={labels} name="exportDataCsv" kind="data-csv" run={run} off={noRows} unchangedCsv={dataExport?.unchangedCsv} testId="export-data-csv" />
-                    <ExportOption icon="file" text={labels.exportDataJson} info="exportDataJson" onSelect={run("data-json")} {...noRows} testId="export-data-json" />
-                </Section>
-            ) : null}
-        </>
-    );
+    const topics = exportTopics({
+        labels,
+        chartState,
+        display,
+        empty,
+        source: dataExport ? dataExportFor(dataExport.exportData, dataExport.encoded).source : false,
+        // no rows: the source data are off; a field placed would not turn them on (#585)
+        noRows: (dataExport?.encoded?.length ?? 0) === 0,
+        unchangedCsv: dataExport?.unchangedCsv,
+        run: onExport,
+        onPrintIntent: () => prepare("print")
+    });
+    return <LevelMenu name={labels.exportLabel} labels={labels} topics={topics} close={close} onPick={runChoice(close)} panel={() => null} />;
 }

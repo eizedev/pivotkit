@@ -329,6 +329,7 @@ test.describe("software end of life", () => {
         // a category without LTS cycles: an empty cell, not a zero
         expect(sheet.find((r) => r[0] === "Device")[2]).toBeNull();
         await page.getByTestId("export").click();
+        await page.getByTestId("topic-csv").click();
         const [csv] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
         const text = (await readFile(await csv.path(), "utf8")).replace(/^\uFEFF/, "");
         expect(text.split(/\r?\n/).find((l) => l.startsWith("Device,"))).toMatch(/^Device,[\d.]+,,[\d.]+$/);
@@ -485,6 +486,7 @@ test("export of real data: the XLSX holds the numbers, the German CSV the same n
     const line = sheet.find((r) => r[0] === "Cairo");
     expect(line[1]).toBeCloseTo(cairo, 9);
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-csv").click();
     const [csv] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
     const text = (await readFile(await csv.path(), "utf8")).replace(/^\uFEFF/, "");
     const cells = text.split(/\r?\n/).find((l) => l.startsWith("Cairo;")).split(";");
@@ -706,6 +708,7 @@ test.describe("what the real data showed (#21 to #26)", () => {
         // 2020 against 2019 (2019, the first year, has nothing before it)
         const shown = (await row(page, "High income"))[2];
         await page.getByTestId("export").click();
+        await page.getByTestId("topic-csv").click();
         const [csv] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-csv").click()]);
         const text = (await readFile(await csv.path(), "utf8")).replace(/^\uFEFF/, "");
         const cell = text.split(/\r?\n/).find((l) => l.startsWith("High income;")).split(";")[2];

@@ -270,7 +270,7 @@ test("an empty report has nothing to export: every entry is off and says why", a
     await page.goto("?data=tickets&start=empty");
     await expect(page.getByTestId("empty-state")).toBeVisible();
     await toolbar(page, "export");
-    for (const id of ["export-xlsx", "export-csv", "export-html", "export-png", "export-svg", "export-print", "export-copy-table", "export-copy-json"]) {
+    for (const id of ["export-xlsx", "topic-csv", "export-html", "topic-chart", "export-print", "export-copy-table", "export-copy-json", "export-copy-chart"]) {
         await expect(page.getByTestId(id)).toBeDisabled();
         await expect(page.getByTestId(id)).toContainText("Add a field first.");
     }
@@ -326,8 +326,8 @@ test("web component: a shared view saves only for a user who may publish; New an
     await (await startOver(report, "new-report")).click();
     await expect(report.getByTestId("empty-state")).toBeVisible();
     await report.getByTestId("export").click();
-    await expect(report.getByTestId("export-csv")).toBeDisabled();
-    await report.getByTestId("export-csv").click({ force: true });
+    await expect(report.getByTestId("export-xlsx")).toBeDisabled();
+    await report.getByTestId("export-xlsx").click({ force: true });
     await report.getByTestId("export-copy-json").click({ force: true });
     expect(await page.evaluate(() => window.__exports)).toEqual([]);
 });

@@ -307,23 +307,24 @@ A menu keeps the mouse wheel to itself. The menu stops a wheel turn that nothing
 scroll further, so the table or the page behind never scrolls. `overscroll-behavior: contain` does
 the same for touch. A menu is at most as high as the window, and scrolls inside.
 
-No menu folds. The Export menus are flat lists in titled groups (`role="group"` with its title).
+No menu folds. The drill-down's Export menu is a flat list in titled groups (`role="group"` with its
+title). The toolbar's is a menu in levels: CSV, Chart and All rows are rows that open one.
 Chart settings has its types first, then a row per Display topic that opens a level, like the
 field menus.
 
 An "i" next to a setting explains it on hover, focus or tap. Settings with an "i": the totals, Show
-as, Excel and CSV in the export menu, and Labels and Group labels of the chart.
+as, the files and copies in the Export menus, and Labels and Group labels of the chart.
 
 - Shown on hover, the description stays while the pointer moves from the "i" onto it, also slowly:
   up to one and a half seconds on the way. So its "Learn more" link can be reached.
 - It is the same button as a field's "i". Its name is "About <setting>".
-- A menu row stays one line. Next to an item of a menu in levels (the totals), the "i" is for the
+- A menu row stays one line. Next to an item of a menu in levels (the totals, the Export menu), the "i" is for the
   pointer. The item carries its text as its description, so the arrow keys stay on the items.
 - More, "Show explanations" (or `settingInfo`) hides them all.
-- The export menu is a dialog, so Tab reaches each format's "i".
+- The drill-down's Export menu is a dialog, so Tab reaches each format's "i".
 
 The report disables an entry that would change nothing. It uses `aria-disabled`, so the arrow keys
-still reach it in a menu, and the arrow keys and Tab in a dialog such as the export menu. While the
+still reach it in a menu, and the arrow keys and Tab in a dialog such as the drill-down's Export menu. While the
 entry is disabled, a short line under it says why:
 
 - The grand total row needs a field in Rows.

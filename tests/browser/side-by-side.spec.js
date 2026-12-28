@@ -69,6 +69,7 @@ test("the export of a picture works while both are shown", async ({ page }) => {
     await open(page, { ...VIEW, display: "both" });
     await expect(page.getByTestId("side-by-side").getByTestId("pivot-chart").locator("canvas").first()).toBeVisible();
     await page.getByTestId("export").click();
+    await page.getByTestId("topic-chart").click();
     await expect(page.getByTestId("export-png")).not.toHaveAttribute("aria-disabled", "true");
     await expect(page.getByTestId("export-png")).toBeEnabled();
 });

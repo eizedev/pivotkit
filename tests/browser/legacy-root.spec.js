@@ -37,6 +37,7 @@ test("under a legacy root: a field dragged into Columns, a filter and its undo, 
     await expect.poll(regions).toContain("West");
 
     await toolbar(report, "export");
+    await report.getByTestId("topic-csv").click();
     await report.getByTestId("export-csv").click();
     await expect.poll(() => page.evaluate(() => window.__exports.map((e) => e.kind))).toEqual(["csv"]);
 

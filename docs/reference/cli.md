@@ -54,9 +54,9 @@ data and its start views as the report downloads them, so the HTML report shows 
 [playground](../demo.md) shows.
 
 Your own report: in the report, **Views**, **Download view** gives the view file. **Export**,
-**Source data**, **All rows as CSV, unchanged** gives the data it was made on, where the application
+**All rows**, **All rows as CSV, unchanged** gives the data it was made on, where the application
 turns it on (the playground does). `pivotkit render <name>.pivotkit.json --data <name>-data-unchanged.csv -o
-report.html` makes the report again. The table's own CSVs (**Export**, **Table as CSV …**) are the result,
+report.html` makes the report again. The table's own CSVs (**Export**, **CSV**) are the result,
 not the data, so a view does not apply to them.
 
 ## Commands
@@ -190,7 +190,7 @@ error dataMismatch: pivotkit-weather.csv does not have the fields the view uses
   the data has: Month, Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec, Grand Total
   missing: "City" (string); the data has string fields the view does not use: "Month", "Jan": one of them renamed? --map "City=<its new name>"
   it looks like an exported pivot result ("Grand Total", "Average of Mean °C"), not the rows the report was made from:
-  in the report, take Export → Source data → All rows as CSV, unchanged, and give that file to --data
+  in the report, take Export → All rows → All rows as CSV, unchanged, and give that file to --data
   or give --data the file the report was made from, if you have it
   and 2 more errors from the missing fields (--json lists them)
 error groupingNoSource at derived[0]: unknown source field

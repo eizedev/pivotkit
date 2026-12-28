@@ -22,8 +22,8 @@ test("exportData off (the default): no Source data; the drill-down shows its row
     await page.goto("pages/host.html");
     await expect(page.locator(".pk-root")).toBeVisible();
     await toolbar(page, "export");
-    await expect(page.getByTestId("export-csv")).toBeVisible();
-    await expect(page.getByTestId("export-data-csv")).toHaveCount(0);
+    await expect(page.getByTestId("topic-csv")).toBeVisible();
+    await expect(page.getByTestId("topic-data")).toHaveCount(0);
     await page.keyboard.press("Escape");
     const panel = await openDrill(page);
     // the rows on screen, every column, but no Export menu
@@ -37,8 +37,8 @@ test("drillDownExport with exportData off: the drill-down's copy and download ho
     await page.goto("pages/host.html?drillexport");
     await expect(page.locator(".pk-root")).toBeVisible();
     await toolbar(page, "export");
-    await expect(page.getByTestId("export-csv")).toBeVisible();
-    await expect(page.getByTestId("export-data-csv")).toHaveCount(0);
+    await expect(page.getByTestId("topic-csv")).toBeVisible();
+    await expect(page.getByTestId("topic-data")).toHaveCount(0);
     await page.keyboard.press("Escape");
     const panel = await openDrill(page);
     const count = await panel.locator(".pk-drill-table tbody tr").count();
@@ -68,8 +68,8 @@ test("exportData with columns that name nothing of the data: off, the drill-down
     await page.goto("pages/host.html?exportcolumns=Nope");
     await expect(page.locator(".pk-root")).toBeVisible();
     await toolbar(page, "export");
-    await expect(page.getByTestId("export-csv")).toBeVisible();
-    await expect(page.getByTestId("export-data-csv")).toHaveCount(0);
+    await expect(page.getByTestId("topic-csv")).toBeVisible();
+    await expect(page.getByTestId("topic-data")).toHaveCount(0);
     await page.keyboard.press("Escape");
     const panel = await openDrill(page);
     await expect(panel.getByTestId("drill-export")).toHaveCount(0);
@@ -84,8 +84,8 @@ test("exportData with columns that are no list: off, the drill-down's Export men
     await page.goto("pages/host.html?exportcolumnstext=Region");
     await expect(page.locator(".pk-root")).toBeVisible();
     await toolbar(page, "export");
-    await expect(page.getByTestId("export-csv")).toBeVisible();
-    await expect(page.getByTestId("export-data-csv")).toHaveCount(0);
+    await expect(page.getByTestId("topic-csv")).toBeVisible();
+    await expect(page.getByTestId("topic-data")).toHaveCount(0);
     await page.keyboard.press("Escape");
     const panel = await openDrill(page);
     await expect(panel.getByTestId("drill-export")).toHaveCount(0);
@@ -100,11 +100,13 @@ test("exportData with columns: Source data and the drill-down's exports hold tho
     await page.goto("pages/host.html?exportcolumns=Revenue,region,Nope");
     await expect(page.locator(".pk-root")).toBeVisible();
     await toolbar(page, "export");
+    await page.getByTestId("topic-data").click();
     const [csv] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-csv").click()]);
     const lines = await csvLines(csv);
     expect(lines[0]).toBe("Revenue,Region");
     expect(lines).toHaveLength(2001);
     await toolbar(page, "export");
+    await page.getByTestId("topic-data").click();
     const [json] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data-json").click()]);
     const rows = JSON.parse(await readFile(await json.path(), "utf8"));
     expect(rows).toHaveLength(2000);
@@ -126,10 +128,24 @@ test("exportData with columns: Source data and the drill-down's exports hold tho
     expect(warnings).toEqual(['pivotkit: exportData.columns names no column of the data: "Nope"']);
 });
 
-// the three menus with a CSV, and how each is opened
+// the three places with a CSV, and how each is opened (the table's one CSV, `both` false, has no level)
 const CSV_ENTRIES = [
-    { id: "export-csv", name: "Table as CSV", open: (page) => toolbar(page, "export") },
-    { id: "export-data-csv", name: "All rows as CSV", open: (page) => toolbar(page, "export") },
+    {
+        id: "export-csv",
+        name: "CSV",
+        open: async (page, both = true) => {
+            await toolbar(page, "export");
+            if (both) await page.getByTestId("topic-csv").click();
+        }
+    },
+    {
+        id: "export-data-csv",
+        name: "All rows as CSV",
+        open: async (page) => {
+            await toolbar(page, "export");
+            await page.getByTestId("topic-data").click();
+        }
+    },
     { id: "drill-csv", name: "Download CSV", open: async (page) => (await openDrill(page)).getByTestId("drill-export").click() }
 ];
 
@@ -152,7 +168,9 @@ for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) 
                 expect(heard).toContain(line);
                 expect(await entry.getAttribute("aria-label")).toBeNull();
             }
+            // from a level back to the first one, then the menu closes
             await page.keyboard.press("Escape");
+            if (id !== "drill-csv") await page.keyboard.press("Escape");
         }
     });
 }
@@ -162,8 +180,10 @@ test("CSV for Excel guards a name, CSV unchanged writes it as it is, in a file o
     await expect(page.locator(".pk-root")).toBeVisible();
     const download = async (id) => (await Promise.all([page.waitForEvent("download"), page.getByTestId(id).click()]))[0];
     await toolbar(page, "export");
+    await page.getByTestId("topic-csv").click();
     const guarded = await download("export-csv");
     await toolbar(page, "export");
+    await page.getByTestId("topic-csv").click();
     const unchanged = await download("export-csv-unchanged");
     expect([guarded, unchanged].map((d) => d.suggestedFilename())).toEqual(["pivot.csv", "pivot-unchanged.csv"]);
     const [a, b] = [await csvLines(guarded), await csvLines(unchanged)];
@@ -183,7 +203,8 @@ test("unchangedCsv with a value that is no boolean: the unchanged entries are of
     page.on("console", (message) => said.push(message.text()));
     await page.goto("pages/host.html?exportdata&unchangedcsv=false");
     await toolbar(page, "export");
-    await expect(page.getByTestId("export-csv")).toContainText("Table as CSV (.csv)");
+    await expect(page.getByTestId("export-csv")).toContainText("CSV (.csv)");
+    await page.getByTestId("topic-data").click();
     await expect(page.getByTestId("export-data-csv")).toBeVisible();
     await expect(page.getByText("CSV, unchanged")).toHaveCount(0);
     expect(said).toContain('pivotkit: unchangedCsv "false" is neither true nor false; the unchanged CSV is off');
@@ -194,17 +215,19 @@ test("unchangedCsv false: only the CSV for Excel, whose text does not name the o
     await expect(page.locator(".pk-root")).toBeVisible();
     await toolbar(page, "export");
     await page.getByTestId("setting-info-exportCsv").click();
-    await expect(page.getByRole("dialog", { name: "About Table as CSV (.csv)" })).toContainText("@anna becomes '@anna");
+    await expect(page.getByRole("dialog", { name: "About CSV (.csv)" })).toContainText("@anna becomes '@anna");
     await expect(page.getByText("CSV, unchanged")).toHaveCount(0);
     // the text over the menu closes first
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     for (const { id, name, open } of CSV_ENTRIES) {
-        await open(page);
+        await open(page, false);
+        await expect(page.getByTestId("topic-csv")).toHaveCount(0);
         await expect(page.getByTestId(id)).toBeVisible();
         // with no other to tell it from, it has its plain name; what the ' is for stays under it
-        await expect(page.getByTestId(id)).toHaveText(`${name}${id === "drill-csv" ? "" : " (.csv)"}Against formulas: a ' before some texts`);
+        await expect(page.getByTestId(id).locator(".pk-option-text")).toHaveText(`${name}${id === "drill-csv" ? "" : " (.csv)"}Against formulas: a ' before some texts`);
         await expect(page.getByTestId(`${id}-unchanged`)).toHaveCount(0);
         await page.keyboard.press("Escape");
+        if (id === "export-data-csv") await page.keyboard.press("Escape");
     }
 });

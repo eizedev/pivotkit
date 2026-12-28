@@ -328,7 +328,7 @@ test("an exported pivot result is no data to suggest from: said with what to tak
     writeFileSync(join(dir, "table.csv"), "Date by month of year,Jan,Feb,Grand Total\nCity,Average of Mean °C,,\nBerlin,1,2,1.5\nMünchen,0,1,0.5\n");
     const r = await run(["describe", "table.csv", "--suggest"], { cwd: dir });
     assert.match(r.stderr, /an exported pivot result \("Grand Total", "Average of Mean °C"\)/);
-    assert.match(r.stderr, /Export → Source data → All rows as CSV/);
+    assert.match(r.stderr, /Export → All rows → All rows as CSV/);
 });
 
 test("render <data> --suggest: the draft as a report in one step", async () => {

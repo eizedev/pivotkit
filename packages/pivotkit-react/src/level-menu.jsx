@@ -24,6 +24,9 @@ import { SettingInfo } from "./section.jsx";
 import { ChoiceItem, MENU_ITEM, MenuItem, MenuList, useMoreBelow } from "./levels.jsx";
 import { rowName, searchEntries, searchHits } from "./menu-topics.js";
 
+/** @typedef {import("./levels.jsx").MenuChoice} MenuChoice */
+/** @typedef {import("./levels.jsx").MenuTopic} MenuTopic */
+
 /**
  * The outer menu around a "nested" section's level: its name, the level's title and its Back. Null
  * everywhere else.
@@ -47,10 +50,12 @@ function Scroller({ className, testId, children }) {
 
 /**
  * A section's row on the first level shows its title, the current setting and a chevron. The
- * dot marks a change, read as "changed" unless the section says so in its own words.
- * @param {{ section: import("./menu-topics.js").Topic, labels: any, onOpen: () => void }} props
+ * dot marks a change, read as "changed" unless the section says so in its own words. A section that
+ * opens nothing now (`disabled`) is greyed out, with the reason under its title instead.
+ * @param {{ section: MenuTopic, labels: any, onOpen: () => void }} props
  */
 function SectionRow({ section, labels, onOpen }) {
+    const state = section.disabled ? null : section.state;
     return (
         <MenuItem
             id={`topic-${section.id}`}
@@ -59,22 +64,24 @@ function SectionRow({ section, labels, onOpen }) {
             text={section.title}
             plain={section.title}
             icon={section.icon}
-            label={section.spoken ?? rowName(section.title, section.state, section.changed, labels.sectionChanged)}
+            label={section.spoken ?? rowName(section.title, state, section.changed, labels.sectionChanged)}
             haspopup={section.kind === "panel" ? "dialog" : "menu"}
             className="pk-topic-row"
+            disabled={section.disabled}
+            reason={section.reason}
             onSelect={onOpen}
         >
-            {section.state ? (
+            {state ? (
                 <span className="pk-topic-state" data-testid={`topic-state-${section.id}`}>
                     {section.changed ? (
                         <span className="pk-section-mark" aria-hidden="true">
                             {"● "}
                         </span>
                     ) : null}
-                    <span className="pk-badge-cut">{section.state}</span>
+                    <span className="pk-badge-cut">{state}</span>
                 </span>
             ) : null}
-            <Icon name="chevronRight" size={16} className="pk-topic-chevron" />
+            {section.disabled ? null : <Icon name="chevronRight" size={16} className="pk-topic-chevron" />}
         </MenuItem>
     );
 }
@@ -107,9 +114,10 @@ function SectionNote({ section }) {
 /**
  * A section on the first level: a row that opens its level, or its choices right there (side by side
  * with its title before them, or one below the other; `titled`: a group under its title, with a rule
- * between it and what comes before, as every menu's groups).
+ * between it and what comes before, as every menu's groups). A choice that opens a "menu" section is
+ * drawn as that section's row, among the group's other choices.
  */
-function MenuSection({ section, labels, onPick, onOpen }) {
+function MenuSection({ section, sections, labels, onPick, onOpen }) {
     const { guide } = useContext(HelpContext);
     if (section.hidden) {
         return null;
@@ -118,7 +126,7 @@ function MenuSection({ section, labels, onPick, onOpen }) {
         return (
             <>
                 {section.rule ? <div role="separator" className="pk-level-sep pk-group-rule" /> : null}
-                <SectionRow section={section} labels={labels} onOpen={onOpen} />
+                <SectionRow section={section} labels={labels} onOpen={() => onOpen(section.id)} />
             </>
         );
     }
@@ -153,7 +161,10 @@ function MenuSection({ section, labels, onPick, onOpen }) {
             </div>
         );
     }
-    const items = choices.map((c) => <ChoiceItem key={c.id} choice={c} onPick={onPick} />);
+    const items = choices.map((c) => {
+        const opens = c.open ? sections.find((s) => s.id === c.open && s.kind === "menu") : undefined;
+        return opens ? <SectionRow key={c.id} section={opens} labels={labels} onOpen={() => onOpen(opens.id)} /> : <ChoiceItem key={c.id} choice={c} onPick={onPick} />;
+    });
     return section.titled ? (
         <Group menu title={section.title} testId={`topic-${section.id}`} titleTestId={`topic-title-${section.id}`} after={<SectionNote section={section} />}>
             {items}
@@ -240,7 +251,7 @@ function FirstLevel({ menu, box, query, setQuery, pick, open }) {
                 ) : (
                     <MenuList label={name} close={close} testId="level-first" lang={labels.lang}>
                         {shown.map((t) => (
-                            <MenuSection key={t.id} section={t} labels={labels} onPick={pick} onOpen={() => open(t.id)} />
+                            <MenuSection key={t.id} section={t} sections={topics} labels={labels} onPick={pick} onOpen={(id) => open(id)} />
                         ))}
                         {foot ? (
                             <>
@@ -257,10 +268,10 @@ function FirstLevel({ menu, box, query, setQuery, pick, open }) {
 
 /**
  * A menu in levels.
- * @param {{ name: string, labels: any, topics: import("./menu-topics.js").Topic[], close: () => void,
- *   onPick: (choice: import("./menu-topics.js").Choice) => void, panel: (id: string, back: (focus?: string) => void, hint?: string) => React.ReactNode,
+ * @param {{ name: string, labels: any, topics: MenuTopic[], close: () => void,
+ *   onPick: (choice: MenuChoice) => void, panel: (id: string, back: (focus?: string) => void, hint?: string) => React.ReactNode,
  *   head?: React.ReactNode, foot?: React.ReactNode, search?: boolean, focusAgain?: unknown,
- *   filter?: (query: string) => import("./menu-topics.js").Topic[], searchText?: string, start?: string | null }} props
+ *   filter?: (query: string) => MenuTopic[], searchText?: string, start?: string | null }} props
  *   `onPick`: applies a choice (the menu then goes back to its first level, unless the choice closes
  *   it); `panel`: the form of a "panel" section, with `back` (one level back, the focus where the level
  *   was opened from, or `focus`); `foot`: items after the topics (Remove field); `focusAgain`: when it
@@ -402,8 +413,8 @@ function LevelHead({ labels, titleId, title, onBack, backName, info }) {
 
 /**
  * A section's level: its head, then its choices (a "menu") or its form (a "panel", `body`).
- * @param {{ section: import("./menu-topics.js").Topic, title: string, labels: any, titleId: string, back: (focus?: string) => void, backName: string,
- *   close: () => void, pick: (choice: import("./menu-topics.js").Choice) => void, body: () => React.ReactNode }} props
+ * @param {{ section: MenuTopic, title: string, labels: any, titleId: string, back: (focus?: string) => void, backName: string,
+ *   close: () => void, pick: (choice: MenuChoice) => void, body: () => React.ReactNode }} props
  */
 function SectionLevel({ section, title, labels, titleId, back, backName, close, pick, body }) {
     return (
