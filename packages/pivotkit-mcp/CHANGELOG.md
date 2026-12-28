@@ -9,7 +9,8 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 ### Added
 
 - The `call` log line names the setting in `limit` where known for `LIMIT_EXCEEDED` and `BUSY`,
-  including the caps on data sent in a call ([#1157](https://github.com/eizedev/pivotkit/issues/1157)).
+  including the caps on data sent in a call ([#1157](https://github.com/eizedev/pivotkit/issues/1157),
+  [#1604](https://github.com/eizedev/pivotkit/pull/1604), thanks @KirDE).
 
 ## [0.13.1] - 2026-12-27
 

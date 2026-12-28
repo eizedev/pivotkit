@@ -6,6 +6,43 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- A page loads slightly less at first: writing a link, naming an export file and the actions of
+  the tips load when they are needed ([#928](https://github.com/eizedev/pivotkit/issues/928),
+  [#1599](https://github.com/eizedev/pivotkit/pull/1599), thanks @KirDE).
+- Export → HTML report and Print use the page's `--pk-space-*` lengths for margins, padding and
+  gaps ([#1447](https://github.com/eizedev/pivotkit/issues/1447),
+  [#1595](https://github.com/eizedev/pivotkit/pull/1595), thanks @KirDE).
+- The help search shows questions with the whole words searched first. See pivotkit-react's
+  changelog ([#1654](https://github.com/eizedev/pivotkit/pull/1654), thanks @KirDE).
+
+### Fixed
+
+- With `allow-import`, the preview's note on a number column past the first 60 offers the choice
+  of its decimal mark when the numbers fit both
+  ([#952](https://github.com/eizedev/pivotkit/issues/952),
+  [#1605](https://github.com/eizedev/pivotkit/pull/1605), thanks @KirDE).
+- A change to `--pk-result-least` updates the report's minimum height even in a tall box
+  ([#1636](https://github.com/eizedev/pivotkit/issues/1636),
+  [#1641](https://github.com/eizedev/pivotkit/pull/1641), thanks @KirDE).
+- A cycle or `BigInt` in `labels` or `fieldDefaults` no longer stops the report from rendering.
+  It uses its defaults instead
+  ([#848](https://github.com/eizedev/pivotkit/issues/848),
+  [#1651](https://github.com/eizedev/pivotkit/pull/1651), thanks @KirDE).
+- On a phone, a value's name below its icon has more room
+  ([#1601](https://github.com/eizedev/pivotkit/issues/1601),
+  [#1606](https://github.com/eizedev/pivotkit/pull/1606), thanks @KirDE).
+- An export file name keeps the last whole character that fits within the 120-unit limit
+  ([#1625](https://github.com/eizedev/pivotkit/issues/1625),
+  [#1630](https://github.com/eizedev/pivotkit/pull/1630), thanks @KirDE).
+- A host's help heading such as `FIELDS` joins the built-in Fields group even in a browser
+  with Turkish case rules ([#1660](https://github.com/eizedev/pivotkit/issues/1660),
+  [#1664](https://github.com/eizedev/pivotkit/pull/1664), thanks @KirDE).
+- Loading a view file reports a changed type of a column with a line break in its name. See
+  pivotkit-core's changelog ([#1638](https://github.com/eizedev/pivotkit/issues/1638),
+  [#1642](https://github.com/eizedev/pivotkit/pull/1642), thanks @KirDE).
+
 ## [0.19.1] - 2026-12-27
 
 ### Changed

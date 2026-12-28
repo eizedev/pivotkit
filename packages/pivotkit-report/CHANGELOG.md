@@ -6,6 +6,13 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report and print use the host's `--pk-space-*` lengths for margins, padding and gaps.
+  Without them the spacing stays as it was
+  ([#1447](https://github.com/eizedev/pivotkit/issues/1447),
+  [#1595](https://github.com/eizedev/pivotkit/pull/1595), thanks @KirDE).
+
 ## [0.12.1] - 2026-12-27
 
 ### Changed
