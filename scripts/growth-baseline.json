@@ -33,7 +33,7 @@
             "packages/pivotkit-core/src/view-file.js Function 'fromViewFile'": [29],
             "packages/pivotkit-element/src/props.js Function 'fromAttribute'": [36],
             "packages/pivotkit-mcp/src/http.js Async function 'route'": [27],
-            "packages/pivotkit-react/src/PivotReport.jsx Function 'Report'": [31],
+            "packages/pivotkit-react/src/PivotReport.jsx Function 'Report'": [30],
             "packages/pivotkit-react/src/chart-tooltip.js Function 'tooltipContent'": [51],
             "packages/pivotkit-react/src/export-run.js Async function 'runExport'": [49],
             "packages/pivotkit-react/src/fields.jsx Function 'FieldPanel'": [29],

@@ -353,7 +353,7 @@ function Report(props) {
     const pivot = usePivotResult({ encoded, view, locale, limits, labels, size, empty, sourceError: data.source.error });
     const { shown } = pivot;
     const fields = useFields({ view, encoded, labels, info: host.info, fieldDefaults: props.fieldDefaults, orderOf: host.orderOf, locale, context: pivot.context });
-    const fold = useZoneFold({ zones: props.zones, short, empty });
+    const fold = useZoneFold({ zones: props.zones, short, size, grow: host.grow, empty });
     const activity = useActivity();
     const steps = useSteps({ history, labels, limits, locale, announce, moveData: imp.moveData, newStep: data.newStep, onChange: activity.countChange, onAdded: fold.keepOpen, dataSteps: data.steps });
     const { commit } = steps;
@@ -393,7 +393,7 @@ function Report(props) {
             className={`pk-root${className ? ` ${className}` : ""}`}
             data-pk-theme={themeName}
             data-pk-size={size}
-            data-pk-layout={fold.folded ? "compact" : undefined}
+            {...fold.marks}
             data-pk-enlarged={big.enlarged ? "" : undefined}
             data-pk-fields={dismissed.railed ? "collapsed" : undefined}
             data-pk-fit={host.grow ? undefined : "contain"}

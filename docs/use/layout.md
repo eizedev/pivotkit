@@ -156,9 +156,11 @@ A click on the heading opens the zones again.
     - Your click holds until the page is loaded again, also after **Start over** or **New, empty
       report**.
     - A report with no field placed starts with its zones open, so **+ Add** is there to start with.
-      They stay open as you add fields. On a phone, fold them again with the heading once the report is
-      built, so the result has the room. A saved view or a template loaded into an empty report folds
+      They stay open as you add fields. A saved view or a template loaded into an empty report folds
       them as any loaded view does.
+    - On a phone or a small tablet, in a report whose height the application sets, each zone without
+      a field is one line while you build the report from an empty one, so you see the first steps.
+      Once the report is built, fold the zones with the heading, so the result has the room.
 
     The report's box can be lower than its toolbar, its zones, its tips and the least height of the
     result need. In that case:

@@ -29,6 +29,11 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Fixed
 
+- An empty report with a `height` shows its first steps on a phone and a small tablet. Below 1024 px
+  of the report's width, with the zones in one column, each zone without a field takes one line, and
+  the picture and the tip above the steps stay away. Wider reports and reports without a `height`
+  look as before ([#1547](https://github.com/eizedev/pivotkit/issues/1547)).
+- The texts of an empty report wrap on a phone instead of running past its right edge.
 - An export file name keeps the last whole character that fits within the 120-unit limit
   ([#1625](https://github.com/eizedev/pivotkit/issues/1625)).
 

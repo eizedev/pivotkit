@@ -3781,6 +3781,8 @@
     gap: var(--pk-space-7);
     margin: auto;
     padding: var(--pk-space-12);
+    /* its texts wrap in a narrow result instead of widening it past its edge */
+    min-width: 0;
     max-width: 36em;
     text-align: center;
     animation: pk-rise calc(var(--pk-duration) * 1.6) var(--pk-ease);
@@ -3864,6 +3866,16 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--pk-space-4);
+}
+
+/* a saved view's name can be longer than a narrow result is wide: its button wraps */
+.pk-empty-actions .pk-btn {
+    height: auto;
+    min-height: 2.35em;
+    max-width: 100%;
+    padding-block: 0.2em;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 /* drill-down */
@@ -4559,6 +4571,31 @@
 .pk-root[data-pk-fit="contain"],
 .pk-root[data-pk-fit="contain"] .pk-result {
     min-height: 0;
+}
+
+/* such a report below the wide class, built from an empty one (use-zone-fold.js), its shelves one
+   below the other: a shelf without a field is one line, and the picture and the tip that repeats the
+   steps step aside, so the first steps have the room (#1547) */
+@container pk-main (width < 640px) {
+    .pk-root[data-pk-building] {
+        & .pk-zone:has(.pk-zone-hint) {
+            padding-block: var(--pk-space-1);
+        }
+
+        & .pk-zone:has(.pk-zone-hint) .pk-zone-head {
+            min-height: 0;
+        }
+
+        & :is(.pk-chips:has(> .pk-zone-hint), .pk-empty-art, .pk-tips:has(> [data-tip="menus"]:only-child)) {
+            display: none;
+        }
+
+        & .pk-empty {
+            gap: var(--pk-space-5);
+            margin-top: 0;
+            padding: var(--pk-space-6);
+        }
+    }
 }
 
 .pk-root[data-pk-size="narrow"] .pk-drill {

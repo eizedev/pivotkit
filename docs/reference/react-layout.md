@@ -138,6 +138,10 @@ Each zone is a shelf: its title, its "i" and "+ Add" on the left, its chips flow
   menu the class `pk-add-type-<type>`. Both are internal, for tests and styles of this package, not
   an interface.
 - A report with no field placed starts with its zones open, whatever its height. `zones` still wins.
+- With a `height`, below 1024 px of the report's width and with the shelves in one column, a shelf
+  without a field is one line: its title and "+ Add", without its hint. The first steps then have the
+  room. Their picture and the tip `menus` stay away too. A shelf with a field shows its chips. The
+  shelves without one stay one line while the user goes on building that report.
 
 In the compact layout, the zones start folded, so the table keeps its room. At most one tip shows.
 [`zones`](react.md#prop-zones) sets the start state instead.
