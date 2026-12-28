@@ -6,6 +6,8 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
 ### Added
 
 - The notes of `describe_source` say when all formulas of a sheet from XlsxWriter are saved as 0
@@ -19,9 +21,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ### Changed
 
+- Depends on `pivotkit-report` `^0.13.0` (was `^0.12.1`) and `pivotkit-server` `^0.14.0` (was
+  `^0.13.1`).
 - **Breaking:** on the `refused` log line for a body that is too large, `limit` is the word `body`, not
   the number of bytes. The number is in the new field `max`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
 ## [0.13.1] - 2026-12-27
 
@@ -48,7 +53,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - **Breaking:** a number item in what `render_view` returns, except in `xlsx`, has the locale's decimal mark:
   `1234,5` for `de-DE`, not `1234.5`. A list of distinct numbers has `; ` between its items there
   ([pivotkit-core's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
-  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+  [upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
   about the size of the chart. A print template that sets its chart colours only in a plain `:root`
   rule shows the default dark colours there: set yours in its rule for a dark screen too
@@ -61,7 +66,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   reads very slowly can be cut off too, and a browser download paused for over a minute breaks off. A
   [one-time link](https://pivotkit.eize.dev/reference/delivery/#once) then counts as used. The time the
   server needs for an answer does not count. `http.answerIdleMs` sets another time, `0` none
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
 
 ### Fixed
 
@@ -73,14 +78,14 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   `FILE_NOT_AVAILABLE`, also on a drive that is only slow. When it stops during a read, other sources may
   answer `BUSY` for up to `compute.timeMs`, once for each file on it. Over stdio, the server ends once its client is
   gone and its running calls are done, also beside such a drive ([network drives](https://pivotkit.eize.dev/reference/network-drives/),
-  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  [upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - **Breaking:** where a source's file, a print template, a view or a token file cannot be looked up at the
   start, the server deletes no report until its next start, since the file may lie in `output.dir`. When
-  that directory is full, new reports are refused ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  that directory is full, new reports are refused ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - At most 100 `itemUnknown` findings are listed, as of every other code; `tooManyIssues` counts the rest.
 - The CSV reports, also those that come back inline: a file of one column has a value that holds a comma,
   a semicolon, `|` or a tab in quotes, such as `"1,5"`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 
 ### Security
 
@@ -598,7 +603,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.1...pivotkit-mcp@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.0...pivotkit-mcp@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.12.0...pivotkit-mcp@0.13.0
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.11.2...pivotkit-mcp@0.12.0

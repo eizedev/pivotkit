@@ -6,6 +6,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-28
+
 ### Added
 
 - `render` of a workbook adds the warning `cellsCut` when texts are longer than the 32,767 characters of an
@@ -13,6 +15,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.17.0` (was `^0.16.1`).
 - The HTML report and print use the host's `--pk-space-*` lengths for margins, padding and gaps.
   Without them the spacing stays as it was
   ([#1447](https://github.com/eizedev/pivotkit/issues/1447),
@@ -42,7 +45,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - **Breaking:** a number item in the headings and the chart of every format but `xlsx` has the locale's decimal mark:
   `1234,5` for `de-DE`, not `1234.5`. A list of distinct numbers has `; ` between its items there
   ([pivotkit-core's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
-  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+  [upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - The HTML report's chart is dark on a dark screen, like the table next to it. The file holds the
   chart twice, in the light and in the dark colours, so it is larger by about the size of the chart.
   The dark chart takes `darkTokens`, a print template's own dark colours and the dark colour of a
@@ -70,7 +73,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - The details below the table are printed as large as the table (`--pk-print-size`, 10 pt, or
   `--pk-print-small`, 7 pt, for more than 16 columns), not larger ([#1492](https://github.com/eizedev/pivotkit/issues/1492)).
 - The format `csv`: a file of one column has a value that holds a comma, a semicolon, `|` or a tab in
-  quotes, such as `"1,5"` ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  quotes, such as `"1,5"` ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 
 ### Security
 
@@ -80,7 +83,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
   up the items of every field, as before. With `pivotkit-server/policy` it is
   `(field, code) => exposesItems(policy, field, code)`, `policy` with the data's statistics (`withStats`).
   A front end that calls `render` itself passes the new option `itemHints`. pivotkit-server and
-  pivotkit-mcp set it from 0.13.0 on ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  pivotkit-mcp set it from 0.13.0 on ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - The format `csv` could start a formula in a spreadsheet that splits at
   another separator than the file's. Text gets a `'` there now, after a comma, a semicolon, `|` or a
   tab. The fix is in pivotkit-core
@@ -496,7 +499,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.13.0...HEAD
+[0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.1...pivotkit-report@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.0...pivotkit-report@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.2...pivotkit-report@0.12.0
 [0.11.2]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.1...pivotkit-report@0.11.2

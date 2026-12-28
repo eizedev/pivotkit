@@ -6,6 +6,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-28
+
 ### Added
 
 - The note code `FORMULAS_ALL_ZERO`: how many formulas a workbook's sheet has when all are saved as 0 and the
@@ -90,7 +92,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   names, so `order: "desc"` reverses the calendar and a month the data gets later falls into place.
   The view version stays 2, but an earlier release takes such a sort for an error (`sortNoItems`): its
   report shows the months forwards, and its server, MCP tools and CLI refuse the view. Update those
-  first ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)). `describeView` says it with the new word `sortOwn`
+  first ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)). `describeView` says it with the new word `sortOwn`
   ([#1410](https://github.com/eizedev/pivotkit/issues/1410)).
 
 ### Changed
@@ -104,10 +106,10 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   text. `toXlsx` still writes such a heading as a number. A list of distinct numbers has `; ` between
   its items in such a locale: `1; 1,5; 2`, and so has a list of number ranges. A view still names such
   an item as `1.5` in every language: in a text filter with `on: "label"`, in `chart.hidden` and in
-  `chart.colors`. A `colorMap` may use either spelling ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+  `chart.colors`. A `colorMap` may use either spelling ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - **Breaking:** the note `SEPARATOR` of a loaded file has only the character in its `params`, as
   `separator`. The English word for it, `name`, is gone: a front end in another language could not use
-  it. The note's `message` says the same as before ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18),
+  it. The note's `message` says the same as before ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141),
   [#940](https://github.com/eizedev/pivotkit/issues/940),
   [#945](https://github.com/eizedev/pivotkit/pull/945), thanks @harshita-jangra).
 - The message for a file over a limit ends with "or raise this limit". It said "or a host can raise this
@@ -136,7 +138,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   off the look-up of a field's items, per field and issue (`itemCase`, `sortNoItems`). A host that shows
   the issues of these functions to people who may not see a field's values needs it: an issue tells
   whether a value is in the data. pivotkit-report 0.12.0 uses it for its operations
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - A long name that every column of a loaded file has is numbered at once: 1,000 such columns took two seconds.
 - A text that many cells of a workbook share is cleaned and cut once, not once per cell. A crafted
   workbook of a few kilobytes could take minutes and use up the memory. Affected: every version up to
@@ -164,7 +166,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
   - **Breaking:** `toCsv`, `toCsvBytes`, `rowsToCsv` and `rowsToCsvBytes` throw `INVALID_ARGUMENT` for a
     `separator` that is empty or no text, or holds a quote, a line break, `=`, `+`, `-`, `@` or the minus
     sign `−`, also in full-width form: `""`, `" - "`, `"->"` and `"＠"` worked before. Use `,`, `;`, `|` or a tab
-    ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+    ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
   - A number that holds the separator is in quotes.
   - A first cell that starts with `sep=` gets a `'`: a spreadsheet read it as the file's separator. One that
     starts with `ID` is in quotes when the file has no byte order mark: Excel took the file for SYLK.
@@ -1123,7 +1125,8 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.17.0...HEAD
+[0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.1...pivotkit-core@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.0...pivotkit-core@0.16.1
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.1...pivotkit-core@0.16.0
 [0.15.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.15.0...pivotkit-core@0.15.1

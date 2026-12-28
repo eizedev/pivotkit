@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
 ### Added
 
 - The notes on a source say when all formulas of its sheet from XlsxWriter are saved as 0
@@ -15,13 +17,17 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.17.0` (was `^0.16.1`), `pivotkit-node` `^0.8.0` (was `^0.7.1`),
+  `pivotkit-report` `^0.13.0` (was `^0.12.1`) and `pivotkit-xlsx` `^0.14.0` (was `^0.13.1`). The
+  optional `pivotkit-element` is `^0.20.0` (was `^0.19.1`).
 - The `limit` field on a `request` log line now covers `limits.*` and the caps on an inline result
   ([#1157](https://github.com/eizedev/pivotkit/issues/1157),
   [#1604](https://github.com/eizedev/pivotkit/pull/1604), thanks @KirDE).
 - **Breaking:** `limit` on a `refused` log line is always the name of the limit, never a number:
   `rest.records.concurrency`, `rest.data.maxBytes`, or `body` for a body size that no setting changes.
   The number is in the new field `max`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
 ## [0.13.1] - 2026-12-27
 
@@ -61,11 +67,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - Depends on `pivotkit-core` `^0.16.0` (was `^0.15.1`), `pivotkit-node` `^0.7.0` (was `^0.6.2`),
   `pivotkit-report` `^0.12.0` (was `^0.11.2`) and `pivotkit-xlsx` `^0.13.0` (was `^0.12.1`).
 - Takes `pivotkit-element` `^0.19.0` as an optional peer dependency (was `^0.18.1`). Update both in one
-  command ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  command ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - **Breaking:** a number item in the reports, except in `xlsx`, and on the viewer page has the locale's decimal mark:
   `1234,5` for `de-DE`, not `1234.5`. A list of distinct numbers has `; ` between its items there
   ([pivotkit-core's changelog](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-core/CHANGELOG.md),
-  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
+  [upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141), [#1481](https://github.com/eizedev/pivotkit/issues/1481)).
 - The HTML report's chart is dark on a dark screen, like the table next to it; the file is larger by
   about the size of the chart. A print template that sets its chart colours only in a plain `:root`
   rule shows the default dark colours there: set yours in its rule for a dark screen too
@@ -85,7 +91,7 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   `check-config` shows it. A rows request keeps a longer `rest.records.idleMs`, but
   `rest.records.writeMs` still ends its answer. Hosts of `serveFetch` get the limit too:
   `limits.idleMs` sets it, `onIdle` reports it
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141), [#1520](https://github.com/eizedev/pivotkit/issues/1520)).
 
 ### Fixed
 
@@ -111,14 +117,14 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   stopped server and a failed start end beside such a drive, too. Named views, print templates, token
   files, folders in `files.allowDirs` and `output.dir` on it can still stop the other sources
   ([network drives](https://pivotkit.eize.dev/reference/network-drives/),
-  [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  [upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - **Breaking:** where a source's file, a print template, a view or a token file cannot be looked up at the
   start, the server deletes no report until its next start, since the file may lie in `output.dir`. When
   that directory is full, new reports are refused. The log and `check-config` say that nothing is deleted
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - The CSV reports, also those that come back inline: a file of one column has a value that holds a comma,
   a semicolon, `|` or a tab in quotes, such as `"1,5"`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 
 ### Security
 
@@ -1710,7 +1716,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.1...pivotkit-server@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.0...pivotkit-server@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.12.0...pivotkit-server@0.13.0
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.11.2...pivotkit-server@0.12.0

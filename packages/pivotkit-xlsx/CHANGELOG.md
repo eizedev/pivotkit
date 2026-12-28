@@ -6,11 +6,17 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
 ### Added
 
 - The note `FORMULAS_ALL_ZERO`: a sheet of an XlsxWriter workbook whose formulas are all saved as 0, the value
   it writes for a result it does not know. The table keeps the 0
   ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.17.0` (was `^0.16.1`).
 
 ## [0.13.1] - 2026-12-27
 
@@ -40,7 +46,7 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
   gives the same table, in less time and memory, and the reader is 20.5 KiB instead of 33.0 KiB (gzip).
 - **Breaking:** more workbooks that break the file format are refused as `DAMAGED`, instead of read with a
   value missing or wrong. The entries below say which. Open such a workbook in Excel and save it, or correct
-  the program that writes it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-18)).
+  the program that writes it ([upgrading](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141)).
 - A workbook with tags that do not fit, such as one that is not closed, is refused as `DAMAGED`. So is a
   cell that breaks the format, such as one with two values, and the message names it where it can. Some of
   these workbooks were read with a value missing or a wrong one.
@@ -280,7 +286,8 @@ First release.
   worker is started and a strict Content-Security-Policy works. `dist/` holds a bundle for pages
   without a bundler, with `THIRD_PARTY_LICENSES.txt`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.13.1...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.13.1...pivotkit-xlsx@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.13.0...pivotkit-xlsx@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.1...pivotkit-xlsx@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-xlsx@0.12.0...pivotkit-xlsx@0.12.1
