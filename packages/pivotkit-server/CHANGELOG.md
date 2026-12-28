@@ -20,6 +20,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   The number is in the new field `max`
   ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
+### Added
+
+- `POST /views/render` as `xlsx` has the finding `cellsCut` when texts are longer than the 32,767 characters of an Excel
+  cell, for a view whose fields are all `show` ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+
 ## [0.13.1] - 2026-12-27
 
 ### Changed

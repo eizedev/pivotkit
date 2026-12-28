@@ -11,6 +11,13 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - The note code `FORMULAS_ALL_ZERO`: how many formulas a workbook's sheet has when all are saved as 0 and the
   values may be missing ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
 
+### Changed
+
+- `toXlsx` and `rowsToXlsx` no longer cut a text silently at the 32,767 characters of an Excel cell. A list
+  of distinct values ends with its last whole value and "… (2,270 more)", any other text with "…". The new
+  option `onCut` gets the number of cells and the address of the first. The label `listMore` holds the words
+  ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+
 ### Fixed
 
 - Only `first`, `last` and `listUnique` ask `computePivot` to rank a field's distinct values.

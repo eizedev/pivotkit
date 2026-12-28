@@ -289,7 +289,7 @@ caller is the same: repeated requests can tell
 
 | Level | `GET /sources/{id}` | Findings | Results |
 | --- | --- | --- | --- |
-| `show` | values up to `items`, `complete`, smallest and largest | `itemCase`; `itemUnknown` and `sortNoItems` where the list is complete; `noRowsKept`, `filterEmpty`, `tableCut`, `chartCut` when every field of the view is `show` | inline where `rest.inline` and `inline` allow |
+| `show` | values up to `items`, `complete`, smallest and largest | `itemCase`; `itemUnknown` and `sortNoItems` where the list is complete; `noRowsKept`, `filterEmpty`, `tableCut`, `chartCut`, `cellsCut` when every field of the view is `show` | inline where `rest.inline` and `inline` allow |
 | `values` | every value, sorted, `complete: true` (`auto: true` from the automatic rule) | `itemCase`, `itemUnknown`, `sortNoItems` | file only, `withheld` |
 | `summary` | name, type, counts | none about items | file only, `withheld` |
 | `hide` | not listed | none | dropped |
@@ -514,7 +514,8 @@ Its headers, besides [those of every answer](#headers):
 | `Content-Disposition` | `attachment; filename="..."; filename*=UTF-8''...` (the name without path or control characters, at most 80 characters) |
 | `Content-Security-Policy` | a sandboxing [policy](../security.md#server-pages): an HTML or SVG report runs nothing when a browser opens it |
 
-A view with errors answers 422 `VIEW_HAS_ERRORS` with its `findings`.
+A view with errors answers 422 `VIEW_HAS_ERRORS` with its `findings`. Warnings, such as `cellsCut` for a
+text cut to Excel's limit, come only with `POST /views/render`.
 
 [Getting started](../getting-started/rest.md#policy) downloads a report this way with curl,
 PowerShell and the [command line](cli.md#with-a-server), which checks the view first.

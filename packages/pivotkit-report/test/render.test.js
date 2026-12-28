@@ -398,6 +398,17 @@ test("an Excel workbook of a view that shows the chart holds the table and says 
     }
 });
 
+test("an Excel workbook with a cut text says how many cells and where the whole text is (#1563)", async () => {
+    const orders = Array.from({ length: 5_000 }, (_, i) => ({ Region: i < 2_500 ? "North" : "South", Order: `ORD-${i + 100_000}` }));
+    const view = { rows: ["Region"], values: [{ field: "Order", agg: "listUnique" }] };
+    const found = async (v, format) => (await render(v, orders, { format, ...FIXED })).issues.map((i) => [i.code, i.severity, i.message]);
+    assert.deepEqual(await found(view, "xlsx"), [["cellsCut", "warning", "1 cell was cut to 32,767 characters, Excel's limit (first: B4). The whole text is in csv."]]);
+    assert.deepEqual(await found({ values: [view.values[0], view.values[0]] }, "xlsx"), [["cellsCut", "warning", "2 cells were cut to 32,767 characters, Excel's limit (first: B2). The whole text is in csv."]]);
+    for (const format of ["csv", "json", "html"]) {
+        assert.deepEqual(await found(view, format), [], format);
+    }
+});
+
 test("a chart over REPORT_LIMITS.categories categories draws the first ones and says so", async () => {
     const rows = Array.from({ length: 70 }, (_, i) => ({ Item: `I${String(i).padStart(2, "0")}`, Units: i }));
     const r = await render({ rows: ["Item"], values: [{ field: "Units", agg: "sum" }], chart: { type: "bar", axisLabels: "all" } }, rows, { format: "svg", echarts, ...FIXED });

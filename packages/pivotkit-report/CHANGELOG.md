@@ -6,6 +6,12 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+
+### Added
+
+- `render` of a workbook adds the warning `cellsCut` when texts are longer than the 32,767 characters of an
+  Excel cell. `csv` has them whole ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
+
 ## [0.12.1] - 2026-12-27
 
 ### Changed

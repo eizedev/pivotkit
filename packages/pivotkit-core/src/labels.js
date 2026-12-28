@@ -26,6 +26,7 @@ const DATE_TIME = { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" };
  * @property {{ average: string, trend: string, target: string }} [referenceLines]  the names of a
  *   chart's reference lines
  * @property {string} [otherSlices]  the slice of a pie that holds its smallest ones, "Other ({count})"
+ * @property {string} [listMore]  the end of a list of distinct values too long for a cell of an Excel sheet, "… ({count} more)"
  * @property {Record<string, string>} [fields]  display names of fields by field name (matched
  *   case-insensitively): the corner headers, value names and exports show them; views keep the names
  */
@@ -74,7 +75,8 @@ export const DEFAULT_LABELS = Object.freeze({
         rankDescending: "Rank (largest first)"
     }),
     referenceLines: Object.freeze({ average: "Average", trend: "Trend", target: "Target" }),
-    otherSlices: "Other ({count})"
+    otherSlices: "Other ({count})",
+    listMore: "… ({count} more)"
 });
 
 /**
@@ -147,7 +149,8 @@ export const REPORT_LABELS = Object.freeze({
             rankDescending: "Rang (größter zuerst)"
         },
         referenceLines: { average: "Durchschnitt", trend: "Trend", target: "Ziel" },
-        otherSlices: "Andere ({count})"
+        otherSlices: "Andere ({count})",
+        listMore: "… ({count} weitere)"
     })
 });
 

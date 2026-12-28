@@ -156,7 +156,7 @@ empty until you correct the item. A complete list allows `itemUnknown` for a mis
 the closest match, and `sortNoItems` when a `custom` sort lacks `items` and the field has no order.
 With `show`, `complete: true` means every item is listed. With `counts: false`, `complete` is absent.
 
-Reports can flag `filterEmpty`, `noRowsKept`, `tableCut` or `chartCut` only if all fields are `show`.
+Reports can flag `filterEmpty`, `noRowsKept`, `tableCut`, `chartCut` or `cellsCut` only if all fields are `show`.
 With `values`, these findings could reveal which combinations of listed values occur.
 
 A column without a header defaults to `hide` because its values may belong elsewhere.

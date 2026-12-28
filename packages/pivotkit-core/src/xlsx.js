@@ -12,7 +12,7 @@
  * only document property written.
  *
  * Excel's limits: a sheet holds 1,048,576 rows and 16,384 columns (a larger grid throws a
- * PivotkitError), a cell 32,767 characters (longer text is cut). Dates before 1900-01-01 or after
+ * PivotkitError), a cell 32,767 characters (longer text is cut, `onCut` says so). Dates before 1900-01-01 or after
  * 9999-12-31 have no serial in Excel and are written as text.
  */
 
@@ -23,13 +23,14 @@ import { exportCounter } from "./export-counter.js";
 import { checkLimit, expect } from "./errors.js";
 import { excelNumberFormat } from "./excel-format.js";
 import { isGrid } from "./grid.js";
+import { EXCEL_MAX_TEXT } from "./limits.js";
+import { DEFAULT_LABELS, fill } from "./labels.js";
 import { MS_PER_DAY, hexDigits, optionsOf } from "./util.js";
 
 // Excel's serial day 0 is 1899-12-30; 25569 is 1970-01-01
 const EXCEL_EPOCH_OFFSET = 25569;
 export const EXCEL_MAX_ROWS = 1_048_576;
 export const EXCEL_MAX_COLUMNS = 16_384;
-export const EXCEL_MAX_TEXT = 32_767;
 const FIRST_SERIAL_DAY = Date.UTC(1900, 0, 1);
 // Excel counts the non-existent 1900-02-29 (a Lotus 1-2-3 compatibility bug), so serials from
 // 1900-03-01 on are one day higher than the plain day count from 1899-12-31
@@ -158,14 +159,60 @@ function sqref(cells) {
  */
 const entryTime = () => new Date(1980, 0, 1);
 
+/** A text of at most `max` characters: a longer one ends with "…", never with half a surrogate pair before it. */
+const cutText = (text, max) => (text.length > max ? `${storable(text.slice(0, Math.max(0, max - 1)))}…` : text);
+
+/**
+ * A list of distinct values cut to what a cell holds: the first whole values that fit, then how many more
+ * there are. A first value too long on its own is cut.
+ * @param {NonNullable<import("./grid.js").GridCell["list"]>} list
+ * @param {string} locale
+ */
+function cutList({ values, separator, more = DEFAULT_LABELS.listMore }, locale) {
+    const number = new Intl.NumberFormat(locale);
+    const end = (kept) => (kept < values.length ? separator + fill(more, { count: number.format(values.length - kept) }) : "");
+    let text = values[0];
+    let kept = 1;
+    while (kept < values.length && `${text}${separator}${values[kept]}${end(kept + 1)}`.length <= EXCEL_MAX_TEXT) {
+        text += separator + values[kept++];
+    }
+    return cutText(text, EXCEL_MAX_TEXT - end(kept).length) + end(kept);
+}
+
+/**
+ * The text of a cell, cut to what it holds. Counts a cut one in `cut`, with the first one's address.
+ * @param {{ cells: number, first: string, max: number }} cut
+ * @param {string} ref  "B2"
+ * @param {string} text
+ * @param {string} locale
+ * @param {import("./grid.js").GridCell["list"]} [list]  its values, when it is a list
+ */
+function cellText(cut, ref, text, locale, list) {
+    if (text.length <= EXCEL_MAX_TEXT) {
+        return text;
+    }
+    // what the export leaves out does not count; the start of a very long text usually tells
+    let whole = storable(text.slice(0, 2 * EXCEL_MAX_TEXT));
+    if (whole.length <= EXCEL_MAX_TEXT) {
+        whole = storable(text);
+    }
+    if (whole.length <= EXCEL_MAX_TEXT) {
+        return whole;
+    }
+    cut.cells++;
+    cut.first ||= ref;
+    return list ? cutList(list, locale) : cutText(whole, EXCEL_MAX_TEXT);
+}
+
 /**
  * The grid as an .xlsx workbook, the same bytes for the same grid and options.
  * @param {import("./grid.js").Grid} grid  from toGrid()
- * @param {{ sheetName?: string, theme?: { colorScale?: string[], dataBar?: string }, dataAsOf?: string, limits?: Partial<import("./limits.js").Limits> }} [options]
+ * @param {{ sheetName?: string, theme?: { colorScale?: string[], dataBar?: string }, dataAsOf?: string, onCut?: (cut: { cells: number, first: string, max: number }) => void, limits?: Partial<import("./limits.js").Limits> }} [options]
  *   theme: colours (#rgb or #rrggbb) for conditional formats whose view names none; colorScale two or
  *   three, low to high (pivotkit-react passes the report's resolved --pk-scale-* tokens); dataAsOf:
  *   when the data is from, ISO 8601 in UTC to the second ("2026-11-15T08:00:00Z"), written as the
- *   custom document property DataAsOf
+ *   custom document property DataAsOf; onCut: called once when cells were cut to the `max` characters
+ *   Excel holds, with their number and the address of the first ("B2")
  * @returns {Uint8Array}
  */
 export function toXlsx(grid, options) {
@@ -200,10 +247,8 @@ export function toXlsx(grid, options) {
         return xfIndex.get(key);
     };
     const count = exportCounter(options);
-    const textCell = (ref, text, bold, top) => {
-        const t = text.length > EXCEL_MAX_TEXT ? text.slice(0, EXCEL_MAX_TEXT) : text;
-        return count(`<c r="${ref}" t="inlineStr" s="${styleOf("General", bold, top)}"><is><t xml:space="preserve">${xmlEscape(t)}</t></is></c>`);
-    };
+    const cut = { cells: 0, first: "", max: EXCEL_MAX_TEXT };
+    const textCell = (ref, text, bold, top, list) => count(`<c r="${ref}" t="inlineStr" s="${styleOf("General", bold, top)}"><is><t xml:space="preserve">${xmlEscape(cellText(cut, ref, text, locale, list))}</t></is></c>`);
     const numberCell = (ref, v, code, bold, top) => count(`<c r="${ref}" s="${styleOf(code, bold, top)}"><v>${v}</v></c>`);
 
     const widths = new Array(grid.columnCount).fill(6);
@@ -243,10 +288,14 @@ export function toXlsx(grid, options) {
                 // keeps the bold total style on empty cells of a total row
                 return bold ? `<c r="${ref}" s="${styleOf("General", true)}"/>` : "";
             }
-            return textCell(ref, cell.text, bold, top);
+            return textCell(ref, cell.text, bold, top, cell.list);
         });
         return `<row r="${r + 1}">${cells.join("")}</row>`;
     });
+
+    if (cut.cells) {
+        options.onCut?.(cut);
+    }
 
     let priority = 1;
     const cfXml = [...conditional.entries()].map(([vi, { cells, min, max }]) => {

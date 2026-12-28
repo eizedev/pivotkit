@@ -760,10 +760,10 @@ const FIELD_FINDINGS = Object.freeze({
 
 /**
  * Findings about the whole view's result that would tell whether rows exist (a filter that keeps
- * nothing, a cut table or chart): only for a view whose fields are all "show". "values" does not
+ * nothing, a cut table or chart) or how long its texts are (a cut cell): only for a view whose fields are all "show". "values" does not
  * unlock them: an empty combination of two listed values would tell whether that combination exists.
  */
-const VIEW_FINDINGS = new Set(["filterEmpty", "noRowsKept", "chartCut", "tableCut"]);
+const VIEW_FINDINGS = new Set(["filterEmpty", "noRowsKept", "chartCut", "tableCut", "cellsCut"]);
 
 /**
  * Whether a caller may learn about the items of a field by a finding of this code (itemCase,

@@ -234,6 +234,20 @@ test("formula injection: a cell that would run as a formula is written safe in c
     }
 });
 
+test("a workbook whose text was cut to Excel's limit says so in the answer's findings (#1563)", async () => {
+    const dir = workspace();
+    const context = await contextOf({ output: { dir: join(dir, "out") } });
+    const data = { columns: ["Order"], rows: Array.from({ length: 400 }, (_, i) => [`${"ORD-".repeat(25)}${i}`]), rowCount: 400 };
+    const view = { values: [{ field: "Order", agg: "listUnique" }] };
+    try {
+        const codes = async (format) => (await present(context, "render_view", { source: "inline:", data, view, format }, LOCAL)).result.findings.map((f) => f.code);
+        assert.deepEqual(await codes("xlsx"), ["cellsCut"]);
+        assert.deepEqual(await codes("csv"), []);
+    } finally {
+        await context.close();
+    }
+});
+
 test("config: data only in the server's policy and its profiles; rest.data.maxBytes up to 64 MiB", () => {
     assert.throws(() => validateOptions({ sources: { s: { file: "a.csv", policy: { data: true } } } }), /sources\.s\.policy\.data: whether a caller may send data is set in policy\.data or a profile/);
     assert.throws(() => validateOptions({ files: { policy: { data: true } } }), /files\.policy\.data/);

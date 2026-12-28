@@ -162,12 +162,12 @@ export function rowsToCsvBytes(data, indices, options) {
  * strings (never a formula).
  * @param {import("./encode.js").Encoded} data
  * @param {ArrayLike<number>} indices
- * @param {RowsOptions & { sheetName?: string }} [options]  `sheetName` default "Pivot", made valid for Excel
+ * @param {RowsOptions & { sheetName?: string, onCut?: (cut: { cells: number, first: string, max: number }) => void }} [options]  `sheetName` default "Pivot", made valid for Excel; `onCut` as toXlsx's
  * @returns {Uint8Array}
  */
 export function rowsToXlsx(data, indices, options) {
     options = optionsOf(options, "rowsToXlsx");
-    return toXlsx(rowsGrid(data, indices, options, "rowsToXlsx"), { sheetName: options.sheetName, limits: options.limits });
+    return toXlsx(rowsGrid(data, indices, options, "rowsToXlsx"), { sheetName: options.sheetName, onCut: options.onCut, limits: options.limits });
 }
 
 // ---------------------------------------------------------------------------------------------------

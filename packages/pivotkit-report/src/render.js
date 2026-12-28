@@ -38,7 +38,7 @@ export const REPORT_LIMITS = Object.freeze({ template: TEMPLATE_LIMIT, chartWidt
 export const CHART_SIZE = Object.freeze({ width: 800, height: 480 });
 
 /** Issues of a report itself (warnings), besides a view's (VIEW_ISSUES). */
-export const REPORT_ISSUE_CODES = Object.freeze(["chartUnavailable", "chartNotInXlsx", "tableCut", "chartCut", "viewFile"]);
+export const REPORT_ISSUE_CODES = Object.freeze(["chartUnavailable", "chartNotInXlsx", "cellsCut", "tableCut", "chartCut", "viewFile"]);
 
 /** Languages written from right to left. */
 const RTL = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ckb"]);
@@ -377,7 +377,7 @@ export async function render(view, data, options = {}) {
         if (normalized.view.display === "chart") {
             issues.push(reportIssue("chartNotInXlsx", REPORT_TEXTS_EN.chartNotInXlsx));
         }
-        body = toXlsx(grid, { sheetName: title, theme: conditionalColors(theme), ...(options.dataAsOf ? { dataAsOf: options.dataAsOf } : {}), limits: options.limits });
+        body = toXlsx(grid, { sheetName: title, theme: conditionalColors(theme), ...(options.dataAsOf ? { dataAsOf: options.dataAsOf } : {}), limits: options.limits, onCut: (cut) => issues.push(cellsCut(cut)) });
     } else if (format === "svg") {
         const chart = chartOf();
         chartCut(chart);
@@ -435,6 +435,11 @@ export async function render(view, data, options = {}) {
     }
     const out = { ...base, body, issues, ok, summary, view: normalized.view, grid };
     return kind.text ? { ...out, text: new TextDecoder().decode(body) } : out;
+}
+
+/** The issue of a workbook whose cells were cut to Excel's limit. */
+function cellsCut({ cells, first, max }) {
+    return reportIssue("cellsCut", `${cells.toLocaleString("en")} ${cells === 1 ? "cell was" : "cells were"} cut to ${max.toLocaleString("en")} characters, Excel's limit (first: ${first}). The whole text is in csv.`, { value: String(cells), max });
 }
 
 /** The English texts, for the issues (a program reads them, not the report's reader). */

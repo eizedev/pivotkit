@@ -214,7 +214,7 @@ test("a field whose name is cut in a finding keeps its own level", async () => {
 });
 
 /** Findings that tell something of the data's values: only as the policy allows (FIELD_FINDINGS, VIEW_FINDINGS in src/policy.js). */
-const RESTRICTED = ["itemCase", "itemUnknown", "sortNoItems", "filterEmpty", "noRowsKept", "chartCut", "tableCut"];
+const RESTRICTED = ["itemCase", "itemUnknown", "sortNoItems", "filterEmpty", "noRowsKept", "chartCut", "tableCut", "cellsCut"];
 /**
  * Findings every caller gets. A view code the JSON Schema refuses depends on the view alone and is
  * open without a listing here. The codes listed when this test came in are open as they were then;

@@ -477,8 +477,9 @@ pivotkit render sales.pivotkit.json --source sales -o sales.xlsx
       with a warning `notValidated`. The server's errors stop the file, but its warnings are not
       known, so `--strict` writes nothing.
 - **Findings and exit codes** follow the [usual rules](#exit-codes) for the server's findings about
-  the data. One exception is `render --numbers shown`. The server sends no `shownZeros` warning with
-  the file, so rounding a non-zero value to 0 gives exit 1 with `--strict` only on local data.
+  the data. Two warnings about the file come only on local data, where they give exit 1 with `--strict`:
+  `shownZeros` (`--numbers shown` rounds a non-zero value to 0) and `cellsCut` (a text is longer than
+  an Excel cell holds). The server sends neither with the file.
 
 ### Sign in { #sign-in }
 

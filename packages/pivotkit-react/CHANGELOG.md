@@ -23,6 +23,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `exportSvg`. `exportCsv`, `exportCsvForExcel`, `exportCsvUnchanged`, `exportPng` and `exportSvg` have
   new wording, and `settingInfo.csvOther` names the entry it points to with `{name}`. `exportPrintGroup` is no longer shown
   ([#1567](https://github.com/eizedev/pivotkit/issues/1567)).
+- After an Excel export, also of the rows behind a value, the note says how many cells were cut to Excel's
+  32,767 characters, and that a CSV file has the whole text. New text: `cellsCut`
+  ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
 
 ### Fixed
 

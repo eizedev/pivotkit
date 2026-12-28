@@ -8,6 +8,11 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ### Added
 
+- The notes of `describe_source` say when all formulas of a sheet from XlsxWriter are saved as 0
+  (`FORMULAS_ALL_ZERO`), for a source whose fields are all `show`
+  ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+- `render_view` as `xlsx` has the finding `cellsCut` when texts are longer than the 32,767 characters of an Excel
+  cell, for a view whose fields are all `show` ([#1563](https://github.com/eizedev/pivotkit/issues/1563)).
 - The `call` log line names the setting in `limit` where known for `LIMIT_EXCEEDED` and `BUSY`,
   including the caps on data sent in a call ([#1157](https://github.com/eizedev/pivotkit/issues/1157)).
 

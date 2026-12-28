@@ -508,3 +508,33 @@ test("exportData against the data's columns: off, every column, or the host's co
     assert.deepEqual(pickColumns(names, ["revenue", "Nope", "REGION", "Revenue"]), [2, 0]);
     assert.deepEqual(pickColumns(names, []), []);
 });
+
+test("an Excel export that cut a text says how many cells, and that a CSV file has the whole text (#1563)", async () => {
+    const orders = Array.from({ length: 5_000 }, (_, i) => ({ Order: `ORD-${i + 100_000}`, Note: i < 2 ? "x".repeat(40_000) : null }));
+    const cutData = encode(orders);
+    const report = computePivot(cutData, { values: [{ field: "Order", agg: "listUnique" }] });
+    const doc = { createElement: () => ({ click() {}, remove() {}, getContext: () => null }), body: { appendChild() {} } };
+    const root = /** @type {any} */ ({ current: null });
+    const saved = globalThis.document;
+    globalThis.document = /** @type {any} */ (doc);
+    try {
+        const said = async (kind, labels, locale) => {
+            const texts = [];
+            const context = { fileName: "orders", result: report, labels, locale, limits: undefined, root, chartRef: root, announce: (text) => texts.push(text) };
+            await runExport(kind, /** @type {any} */ (context));
+            return texts;
+        };
+        assert.deepEqual(await said("xlsx", LABELS.en, "en-US"), ["Exported orders.xlsx. 1 cell was cut to 32,767 characters, Excel's limit. A CSV file has the whole text."]);
+        assert.deepEqual(await said("xlsx", LABELS.de, "de-DE"), ["orders.xlsx exportiert. 1 Zelle wurde auf 32.767 Zeichen gekürzt, die Grenze von Excel. Eine CSV-Datei enthält den ganzen Text."]);
+        assert.deepEqual(await said("csv-unchanged", LABELS.en, "en-US"), ["Exported orders-unchanged.csv"]);
+        // the rows behind a value
+        const indices = cellRows(report, { row: [] }).slice(0, 3);
+        const table = drillTable(cutData, indices, { locale: "en-US", labels: en.core });
+        const drill = { name: "All", count: 3, locale: "en-US", indices, formats: {}, columns: table.columns, rows: table.rows };
+        const texts = [];
+        await exportDrill("drill-xlsx", { drill, encoded: cutData, labels: en, announce: (text) => texts.push(text), root: null });
+        assert.deepEqual(texts, ["Exported All.xlsx (3 rows). 2 cells were cut to 32,767 characters, Excel's limit. A CSV file has the whole text."]);
+    } finally {
+        globalThis.document = saved;
+    }
+});

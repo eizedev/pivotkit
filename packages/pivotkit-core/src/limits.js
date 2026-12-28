@@ -12,6 +12,9 @@
 
 import { PivotkitError } from "./errors.js";
 
+/** The characters a cell of an Excel sheet holds. */
+export const EXCEL_MAX_TEXT = 32_767;
+
 export const LIMITS = Object.freeze({
     // view
     json: 5_000_000, // characters of the serialized view
@@ -41,7 +44,7 @@ export const LIMITS = Object.freeze({
     fileBytes: 104_857_600, // bytes of a file, before it is read (100 MiB)
     columns: 1_000, // columns of a loaded table
     importCells: 10_000_000, // rows x columns of a loaded table, counted while its rows are read
-    textLength: 32_767, // characters of one value of a loaded table (Excel's cell limit); longer text is cut
+    textLength: EXCEL_MAX_TEXT, // characters of one value of a loaded table; longer text is cut
     archiveEntries: 10_000, // parts of an archive format (an .xlsx is a ZIP), from its directory, before any is unpacked
     unpackedBytes: 524_288_000, // bytes all parts of an archive unpack to, from its directory, before any is unpacked (500 MiB)
     repeatedText: 512_000_000 // characters that cells add to a table by naming a text the file holds once (a workbook's shared strings)

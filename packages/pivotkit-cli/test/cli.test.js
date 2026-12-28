@@ -467,6 +467,22 @@ test("render: a chart view as xlsx warns that the workbook holds the table; --st
     assert.doesNotMatch(table.stderr, /chartNotInXlsx/);
 });
 
+test("render: a text Excel cannot hold warns that it was cut; --strict exits 1 and writes nothing; csv has it whole (#1563)", async () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, "orders.csv"), `Order\n${Array.from({ length: 5_000 }, (_, i) => `ORD-${i + 100_000}`).join("\n")}\n`);
+    const layout = ["render", "orders.csv", "--values", "listUnique:Order"];
+    const r = await run([...layout, "-o", "list.xlsx"], { cwd: dir });
+    assert.equal(r.code, 0, r.stderr);
+    assert.match(r.stderr, /warning cellsCut: 1 cell was cut to 32,767 characters, Excel's limit \(first: B2\)\. The whole text is in csv\./);
+    const strict = await run([...layout, "-o", "strict.xlsx", "--strict"], { cwd: dir });
+    assert.equal(strict.code, 1, strict.stderr);
+    assert.match(strict.stderr, /cellsCut/);
+    assert.ok(!existsSync(join(dir, "strict.xlsx")));
+    const csv = await run([...layout, "-o", "list.csv", "--strict"], { cwd: dir });
+    assert.equal(csv.code, 0, csv.stderr);
+    assert.equal(readFileSync(join(dir, "list.csv"), "utf8").match(/ORD-\d{6}/g)?.length, 5_000);
+});
+
 test("render --numbers shown warns about the values it writes as 0 that are not 0 (#662)", async () => {
     const dir = tempDir();
     writeFileSync(join(dir, "t.csv"), "Region,Sales\nNorth,0.001\nEast,0.002\nSouth,2.5\n");

@@ -583,6 +583,8 @@ export const en = {
     chartFoldSome: "Some groups collapsed",
     // what sharing and the exports said (share-actions.js, export-run.js)
     toastExported: "Exported {file}",
+    // after the note of an Excel file; {max}: the characters a cell of Excel holds
+    cellsCut: { one: "{count} cell was cut to {max} characters, Excel's limit. A CSV file has the whole text.", other: "{count} cells were cut to {max} characters, Excel's limit. A CSV file has the whole text." },
     exportTooLong: "the cells hold more than {max} characters in all. Filter the report, or take off a field or value with long texts.",
     toastLinkCopied: "Link copied",
     // a report with a server: the parameters the copied link keeps in its address

@@ -12,7 +12,7 @@ import { checkLimit, expect } from "./errors.js";
 import { formatterFor, parseFormat } from "./format.js";
 import { DEFAULT_LABELS, fieldLabel, fill, withFieldLabels } from "./labels.js";
 import { axisLines } from "./layout.js";
-import { resolveLimits } from "./limits.js";
+import { EXCEL_MAX_TEXT, resolveLimits } from "./limits.js";
 import { isPivotResult } from "./pivot.js";
 import { SHOW_AS } from "./show-as.js";
 import { decimalsOf, hexToRgb, isPlainObject, optionsOf, resolveLocale } from "./util.js";
@@ -27,6 +27,8 @@ import { decimalsOf, hexToRgb, isPlainObject, optionsOf, resolveLocale } from ".
  * @property {number} [colSpan]
  * @property {"number" | "text" | "date"} [valueType]
  * @property {string} [format]  format name of a value cell
+ * @property {import("./aggregators.js").ValueList & { more?: string }} [list]  on a list of distinct values longer than a
+ *   cell of an Excel sheet holds: its values, for toXlsx to shorten it, and the label `listMore`
  * @property {string} [field]  corner cells: the field whose name they show
  * @property {any[]} [rowPath]
  * @property {any[]} [colPath]
@@ -262,6 +264,7 @@ export function isGrid(grid) {
  * @property {string[]} formats
  * @property {Array<(v: unknown) => string>} formatters
  * @property {string[]} names
+ * @property {string} [more]  the end of a list shortened for Excel
  */
 
 /** @typedef {GridCell & { mergeKey?: string }} LabelCell  a cell while merges are worked out */
@@ -375,6 +378,10 @@ function bodyRows(g, rowLines) {
                 valueIndex: vi,
                 hasRows
             };
+            const list = typeof v === "string" && v.length > EXCEL_MAX_TEXT && result.listOf(node, col.node, vi);
+            if (list) {
+                row[k + j].list = { ...list, more: g.more };
+            }
         });
         return row;
     });
@@ -463,7 +470,8 @@ export function toGrid(result, options) {
         width,
         formats,
         formatters: formats.map((f) => formatterFor(f, locale)),
-        names: valueNames(view.values, labels)
+        names: valueNames(view.values, labels),
+        more: labels.listMore
     };
     const header = headerRows(g);
     const body = bodyRows(g, rowLines);

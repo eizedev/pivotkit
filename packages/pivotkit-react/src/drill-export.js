@@ -11,7 +11,7 @@ import { decodeRow } from "./drill.js";
 import { pickColumns } from "./export-scope.js";
 import { fileNameWith, safeFileName } from "./files.js";
 import { fill, plural } from "./labels.js";
-import { CSV_TYPE, XLSX_TYPE, copyOut, csvFile, deliver, exportFailure, exportersNow, loadExporters } from "./export-run.js";
+import { CSV_TYPE, XLSX_TYPE, copyOut, csvFile, cutNote, deliver, exportFailure, exportersNow, loadExporters } from "./export-run.js";
 
 /**
  * A row's values of the given columns only, in their order (no prototype: a field named "__proto__"
@@ -96,10 +96,11 @@ export async function exportDrill(kind, { drill, encoded, labels, columns, uncha
         const options = { limits, locale, formats: drill.formats, columns: shown.map((c) => c.name), labels: { fields, true: labels.core.true, false: labels.core.false } };
         const csv = kind === "drill-xlsx" ? null : csvFile(kind, base, unchangedCsv);
         const file = csv ?? { kind: /** @type {const} */ ("drill-xlsx"), fileName: fileNameWith(base, "xlsx") };
-        const bytes = csv ? m.rowsToCsvBytes(encoded, drill.indices, { ...options, formulaGuard: csv.formulaGuard }) : m.rowsToXlsx(encoded, drill.indices, { ...options, sheetName: drill.name });
+        const cut = cutNote({ labels, locale });
+        const bytes = csv ? m.rowsToCsvBytes(encoded, drill.indices, { ...options, formulaGuard: csv.formulaGuard }) : m.rowsToXlsx(encoded, drill.indices, { ...options, sheetName: drill.name, onCut: cut.onCut });
         const blob = new Blob([/** @type {BlobPart} */ (bytes)], { type: csv ? CSV_TYPE : XLSX_TYPE });
         if (deliver(blob, { ...file, doc: root?.ownerDocument, onExport, rows: part })) {
-            announce(fill(labels.drillExported, { file: file.fileName, rows }));
+            announce(cut.after(fill(labels.drillExported, { file: file.fileName, rows })));
         }
     } catch (e) {
         announce(exportFailure(e, labels, locale), { tone: "error" });

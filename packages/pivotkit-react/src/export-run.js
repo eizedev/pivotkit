@@ -16,7 +16,7 @@ import { copyImage, copyText, dataUrlToBlob, fileNameWith, safeFileName, saveBlo
 import { dropPrintFrame, preparePrintFrame, printHtml, releasePrintFrame, takePrintFrame } from "./print-frame.js";
 import { lazy } from "./lazy.js";
 import { themeTokens } from "./theme-tokens.js";
-import { fill, messageOf } from "./labels.js";
+import { fill, messageOf, plural } from "./labels.js";
 import { menuLabels } from "./menu-labels.js";
 
 export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -123,6 +123,21 @@ export function prepareExport(what, root, loadECharts) {
     }
     preparePrintFrame(container);
     return () => releasePrintFrame(container);
+}
+
+/**
+ * What the cells of a workbook lost: collects toXlsx's onCut, and adds it to the note of the export.
+ * @param {{ labels: import("./labels.js").UiLabels, locale: string }} context
+ */
+export function cutNote({ labels, locale }) {
+    let said = "";
+    return {
+        onCut: (/** @type {{ cells: number, max: number }} */ { cells, max }) => {
+            said = `. ${fill(plural(labels.cellsCut, cells, { lang: labels.lang, locale }), { max: max.toLocaleString(locale) })}`;
+        },
+        /** @param {string} note  "Exported pivot.xlsx" */
+        after: (note) => note + said
+    };
 }
 
 /**
@@ -360,9 +375,10 @@ export async function runExport(kind, context) {
         }
         const csv = kind === "xlsx" ? null : csvFile(kind, base, context.unchangedCsv);
         const file = csv ?? { kind: /** @type {const} */ ("xlsx"), fileName: fileNameWith(base, "xlsx") };
-        const bytes = csv ? m.toCsvBytes(grid, { bom: true, formulaGuard: csv.formulaGuard, limits }) : m.toXlsx(grid, { sheetName: base, theme: xlsxTheme(root.current), limits });
+        const cut = cutNote({ labels, locale });
+        const bytes = csv ? m.toCsvBytes(grid, { bom: true, formulaGuard: csv.formulaGuard, limits }) : m.toXlsx(grid, { sheetName: base, theme: xlsxTheme(root.current), limits, onCut: cut.onCut });
         if (deliver(new Blob([/** @type {BlobPart} */ (bytes)], { type: csv ? CSV_TYPE : XLSX_TYPE }), { ...file, doc, onExport })) {
-            announce(fill(labels.toastExported, { file: file.fileName }));
+            announce(cut.after(fill(labels.toastExported, { file: file.fileName })));
         }
     } catch (e) {
         announce(exportFailure(e, labels, locale), { tone: "error" });

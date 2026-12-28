@@ -9,10 +9,13 @@
 
 /** @typedef {"number" | "text" | "date"} ResultType */
 
+/** @typedef {{ values: string[], separator: string }} ValueList  a list of distinct values, not joined */
+
 /**
  * @typedef {object} Kernel
  * @property {(cell: number, row: number) => void} add
  * @property {(cell: number) => number | string | null} get
+ * @property {(cell: number) => ValueList} [listOf]  the values `get` joins
  */
 
 /**
@@ -224,6 +227,7 @@ export const AGGREGATORS = Object.freeze({
         create: (column, cells, ranks, labelOf, separator, grow) => {
             const u = uniqueSets(column, cells);
             const lengths = new Int32Array(column.dict.length).fill(-1);
+            const valuesOf = (cell) => (u.sets[cell] ? [...u.sets[cell]].sort((a, b) => ranks[a] - ranks[b]).map(labelOf) : null);
             return {
                 add: (cell, row) => {
                     const size = u.add(cell, row);
@@ -235,13 +239,8 @@ export const AGGREGATORS = Object.freeze({
                         grow(lengths[code] + (size > 1 ? separator.length : 0));
                     }
                 },
-                get: (cell) => {
-                    const s = u.sets[cell];
-                    if (!s) {
-                        return null;
-                    }
-                    return [...s].sort((a, b) => ranks[a] - ranks[b]).map(labelOf).join(separator);
-                }
+                get: (cell) => valuesOf(cell)?.join(separator) ?? null,
+                listOf: (cell) => ({ values: valuesOf(cell) ?? [], separator })
             };
         }
     },

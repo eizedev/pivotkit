@@ -130,6 +130,9 @@ The report's own issues are warnings, except `viewFile`:
   check `ok`, or pass `chart: true`.
 - `chartNotInXlsx`: a view that shows the chart, rendered as `xlsx`. The workbook holds the table.
   The chart is in `html` or `svg`.
+- `cellsCut`: cells of an `xlsx` hold more than Excel's 32,767 characters and
+  [were cut](../concepts/limits.md#limits). `params.value` is their number, the
+  message names the first (`B2`). `csv` has the whole text.
 - `tableCut`
 - `chartCut`: the chart holds the first `REPORT_LIMITS.categories` categories, 50.
 - `viewFile`, an error: the input is no view.

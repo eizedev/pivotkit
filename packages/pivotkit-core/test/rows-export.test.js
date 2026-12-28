@@ -60,6 +60,14 @@ test("rowsToXlsx: typed cells, the panel's number formats, a frozen bold header,
     assert.equal(sheet[3][3], null);
 });
 
+test("rowsToXlsx tells of the texts it cut, the CSV has them whole (#1563)", () => {
+    const long = encode([{ Note: "x".repeat(40_000) }, { Note: "short" }, { Note: "y".repeat(33_000) }]);
+    const cuts = [];
+    rowsToXlsx(long, all, { onCut: (cut) => cuts.push(cut) });
+    assert.deepEqual(cuts, [{ cells: 2, first: "A2", max: 32_767 }]);
+    assert.ok(rowsToCsv(long, all).includes("x".repeat(40_000)));
+});
+
 test("rows exports check their input and count rows x columns against limits.cells", () => {
     assert.throws(() => rowsToCsv(SALES, [0]), { code: "INVALID_ARGUMENT" });
     assert.throws(() => rowsToCsv(data, null), { code: "INVALID_ARGUMENT" });

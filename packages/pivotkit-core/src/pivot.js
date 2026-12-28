@@ -65,6 +65,8 @@ import { issueOf, normalize } from "./view.js";
  * @property {Int32Array} colLeafOf
  * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => number | string | null} value  raw aggregate
  * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => number | string | null} display  after show-as
+ * @property {(row: PivotNode, col: PivotNode, valueIndex: number) => import("./aggregators.js").ValueList | undefined} listOf  the
+ *   values that a list of distinct values joins; undefined for any other aggregator
  * @property {(row: PivotNode, col: PivotNode) => boolean} hasRows  whether any source row is behind a cell
  * @property {(axis: "rows" | "cols", node: PivotNode, labels?: Partial<import("./labels.js").Labels>, stored?: boolean) => string} label  a node's label; `stored`: as a view names it, a number item as "1.5" whatever the language, any other as shown
  */
@@ -177,7 +179,7 @@ function indexCells(rows, rowTree, colTree, maxCells) {
 /**
  * Aggregates every measure over the cells; the value of a cell is read once, on demand. `has` tells
  * whether any row is behind a cell.
- * @returns {{ value: (rowNode: PivotNode, colNode: PivotNode, measure: number) => number | string | null, has: (rowNode: PivotNode, colNode: PivotNode) => boolean }}
+ * @returns {{ value: (rowNode: PivotNode, colNode: PivotNode, measure: number) => number | string | null, listOf: (rowNode: PivotNode, colNode: PivotNode, measure: number) => import("./aggregators.js").ValueList | undefined, has: (rowNode: PivotNode, colNode: PivotNode) => boolean }}
  */
 function aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, colTree, limits) {
     const nCol = colTree.nodes.length;
@@ -209,7 +211,8 @@ function aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, 
         }
         return v;
     };
-    return { value, has };
+    const listOf = (rowNode, colNode, m) => kernels[m].listOf?.(cellIndex.get(rowNode.id * nCol + colNode.id));
+    return { value, listOf, has };
 }
 
 /**
@@ -417,7 +420,7 @@ export function computePivot(data, viewInput, options) {
     const rowTree = { ...buildTree(rowColumns, rows, { max: limits.groups, used: 0 }), depth: rowColumns.length };
     const colTree = { ...buildTree(colColumns, rows, { max: limits.groups, used: rowTree.nodes.length }), depth: colColumns.length };
 
-    const { value: measureValue, has: hasRows } = aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, colTree, limits);
+    const { value: measureValue, listOf, has: hasRows } = aggregateCells(data, view, measures, columnOf, locales, rows, rowTree, colTree, limits);
 
     const sortOf = new Map(view.sort.map((s) => [s.field, s]));
     // a row field sorted by a value in one column (its items, outermost first): that column's node,
@@ -467,15 +470,19 @@ export function computePivot(data, viewInput, options) {
         colLeafOf: colTree.leafOf,
         value,
         display,
+        listOf: (rowNode, colNode, vi) => listOf(rowNode, colNode, valueMeasure[vi]),
         hasRows,
-        label: (axis, node, labels = DEFAULT_LABELS, stored) => {
-            if (!node.parent) {
-                return labels.grandTotal ?? DEFAULT_LABELS.grandTotal;
-            }
-            const column = (axis === "cols" ? colColumns : rowColumns)[node.depth - 1];
-            return labelOf(column, node.key, stored && isNumberColumn(column) ? DEFAULT_LOCALE : locale, labels);
-        }
+        label: (axis, node, labels = DEFAULT_LABELS, stored) => nodeLabel(axis === "cols" ? colColumns : rowColumns, node, locale, labels, stored)
     };
+}
+
+/** A node's label (PivotResult's `label`), from the columns of its axis. */
+function nodeLabel(columns, node, locale, labels, stored) {
+    if (!node.parent) {
+        return labels.grandTotal ?? DEFAULT_LABELS.grandTotal;
+    }
+    const column = columns[node.depth - 1];
+    return labelOf(column, node.key, stored && isNumberColumn(column) ? DEFAULT_LOCALE : locale, labels);
 }
 
 /**

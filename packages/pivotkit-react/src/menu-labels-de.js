@@ -497,6 +497,7 @@ export const de = {
     chartFoldOnly: "Nur {field}",
     chartFoldSome: "Einige Gruppen zugeklappt",
     toastExported: "{file} exportiert",
+    cellsCut: { one: "{count} Zelle wurde auf {max} Zeichen gekürzt, die Grenze von Excel. Eine CSV-Datei enthält den ganzen Text.", other: "{count} Zellen wurden auf {max} Zeichen gekürzt, die Grenze von Excel. Eine CSV-Datei enthält den ganzen Text." },
     exportTooLong: "Die Zellen haben zusammen mehr als {max} Zeichen. Den Bericht filtern oder ein Feld oder einen Wert mit langen Texten entfernen.",
     toastLinkCopied: "Link kopiert",
     toastLinkCopiedWith: "Link kopiert, mit {params}",

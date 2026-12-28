@@ -231,6 +231,7 @@ The `PivotResult` has, among others:
 | `value(row, col, i)` | The raw aggregate of value `i` at a row and column node. |
 | `display(row, col, i)` | The same after "show values as". |
 | `hasRows(row, col)` | Whether any source row is behind a cell (a blank cell of a combination without data has none). |
+| `listOf(row, col, i)` | `values` and `separator` of a cell with a list of distinct values. `undefined` for any other aggregator. |
 | `label(axis, node, labels?)` | A node's label as the table shows it. |
 
 For each filter, `kept` counts the source rows left after applying it to the previous result. Item
@@ -302,6 +303,8 @@ A `GridCell` has these members:
   colour scales and data bars).
 - On value cells, `hasRows`. `false` means no source row is behind the cell, so there is nothing to
   drill into.
+- `list` on a list of distinct values longer than an Excel cell holds: its `values`, `separator` and `more`,
+  the label `listMore` ("… ({count} more)"). `toXlsx` shortens the list with them.
 
 With one value, its name is a single header cell over all of its columns, as in Excel.
 
@@ -449,6 +452,8 @@ The same grid and options give the same bytes. Each ZIP entry has the earliest p
   where the view gives no colours. It defaults to `DEFAULT_THEME`. React passes the report's colours.
 - `dataAsOf` writes the date of the data to the custom property `DataAsOf`. Omit it to leave the property
   out. An invalid date throws `INVALID_ARGUMENT`. Use `limits` to set the size limits.
+- `onCut({ cells, first, max })` is called once when cells hold more text than Excel's `max`, 32,767 characters:
+  how many it [cut](../concepts/limits.md#limits) and the address of the first (`B2`).
 
 #### `isDataAsOf(value)`
 
@@ -519,7 +524,7 @@ Returns the drill-down CSV as a UTF-8 `Uint8Array`. Set `bom: false` to omit the
 
 Returns a workbook (`Uint8Array`) with a bold, frozen header, typed numbers and dates in the panel's
 formats and inline strings. Use `columns`, `locale`, `formats`, `labels` and `limits` as for `rowsToCsv`,
-and `sheetName` as for `toXlsx`. Without a format, a number displays up to six decimal places.
+and `sheetName` and `onCut` as for `toXlsx`. Without a format, a number displays up to six decimal places.
 
 #### `dataToCsv(data, options?)`
 
