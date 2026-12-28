@@ -145,6 +145,9 @@ export function createSheet(file, part, limits, formats, sink) {
     let hasFormula = false;
     /** formulas a program saved without their result, in the columns a table may have */
     let unsaved = 0;
+    /** formulas, and those saved with exactly the 0 that XlsxWriter writes for a result it does not know */
+    let formulas = 0;
+    let zeros = 0;
     /** cells that lack what only some versions of Excel read (mc:AlternateContent), or are in it */
     let cellsLeftOut = 0;
     let lacksValue = false;
@@ -177,6 +180,10 @@ export function createSheet(file, part, limits, formats, sink) {
     };
     const endCell = () => {
         if (lacksValue) cellsLeftOut++;
+        if (hasFormula) {
+            formulas++;
+            if (cell.type === undefined && cell.value === "0") zeros++;
+        }
         if (cell.type === "e") {
             errors++;
             return;
@@ -250,7 +257,7 @@ export function createSheet(file, part, limits, formats, sink) {
         /** What the sheet held, once it is read. */
         result() {
             if (!hasData) throw fileError("NO_TABLE", file, "the sheet holds no cells.");
-            return { lastRow: at.lastRow, lastValueRow, errors, leftOut: cellsLeftOut, unsaved };
+            return { lastRow: at.lastRow, lastValueRow, errors, leftOut: cellsLeftOut, unsaved, allZero: zeros === formulas ? zeros : 0 };
         }
     };
 }

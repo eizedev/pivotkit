@@ -8,6 +8,10 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ### Changed
 
+- `render`, `validate` and `describe` warn when all formulas of a sheet from XlsxWriter are saved as
+  0 (`FORMULAS_ALL_ZERO`), so with `--strict` they exit 1 for it. Open the workbook in Excel and save it
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next),
+  [#1562](https://github.com/eizedev/pivotkit/issues/1562)).
 - **Breaking:** On local CSV and JSON exports, `render --strict --numbers shown` now exits with 1
   when a non-zero value rounds to 0. The new warning `shownZeros` counts these values. Use
   JSON with `--numbers full` to keep 15 significant digits. Runs with a server are unchanged

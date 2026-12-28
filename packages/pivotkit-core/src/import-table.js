@@ -55,7 +55,8 @@ const NOTE_TEXTS = {
     USED_RANGE: (p) => `The sheet's used range reaches row ${shown(p.usedRow)}; values end at row ${shown(p.lastRow)}, the empty rows below were skipped.`,
     ERROR_CELLS: (p) => `${shown(p.count)} cell(s) hold an Excel error (such as #N/A) or an impossible date and are empty.`,
     CELLS_LEFT_OUT: (p) => `${shown(p.count)} cell(s) lack content written for some versions of Excel only.`,
-    FORMULAS_WITHOUT_VALUE: (p) => `Formulas without a saved result are empty: ${shown(p.count)}. Open the file in Excel, save it, then import it again.`
+    FORMULAS_WITHOUT_VALUE: (p) => `Formulas without a saved result are empty: ${shown(p.count)}. Open the file in Excel, save it, then import it again.`,
+    FORMULAS_ALL_ZERO: (p) => `${p.count === 1 ? "The only formula has 0 saved as its result. The value may be missing." : `All ${shown(p.count)} formulas have 0 saved as their result. The values may be missing.`} Open the file in Excel, save it, then import it again.`
 };
 
 /**

@@ -105,7 +105,7 @@ export function makeXlsx(spec) {
         flush(true);
     });
     const sheetsXml = spec.sheets.map((s, k) => `<sheet name="${escapeXml(s.name)}" sheetId="${k + 1}"${s.hidden ? ' state="hidden"' : ""} r:id="rId${k + 1}"/>`).join("");
-    add("xl/workbook.xml", `${XML}${spec.doctype ?? ""}<workbook ${NS}><workbookPr/><bookViews><workbookView/></bookViews><sheets>${sheetsXml}</sheets></workbook>`);
+    add("xl/workbook.xml", `${XML}${spec.doctype ?? ""}<workbook ${NS}><workbookPr/><bookViews><workbookView/></bookViews><sheets>${sheetsXml}</sheets>${spec.calcPr ?? ""}</workbook>`);
     const n = spec.sheets.length;
     const rels = spec.sheets.map((_, k) => `<Relationship Id="rId${k + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${k + 1}.xml"/>`).join("");
     add("xl/_rels/workbook.xml.rels", `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}<Relationship Id="rId${n + 1}" Type="${REL}/styles" Target="styles.xml"/><Relationship Id="rId${n + 2}" Type="${REL}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`);
@@ -203,6 +203,9 @@ if (isMain(import.meta.url)) {
     writeFileSync(out, bytes);
     console.log(`${out}: ${bytes.length.toLocaleString("en-US")} bytes`);
 }
+
+/** `calcPr` as XlsxWriter writes it: beside formulas saved with a placeholder 0 unless the script gave a result. */
+export const XLSXWRITER_CALC = '<calcPr calcId="124519" fullCalcOnLoad="1"/>';
 
 /**
  * The workbooks of the tests of a view made on another sheet than the first (issue #252), shared by

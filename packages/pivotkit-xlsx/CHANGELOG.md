@@ -6,6 +6,12 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- The note `FORMULAS_ALL_ZERO`: a sheet of an XlsxWriter workbook whose formulas are all saved as 0, the value
+  it writes for a result it does not know. The table keeps the 0
+  ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+
 ## [0.13.1] - 2026-12-27
 
 ### Changed

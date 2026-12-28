@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- The notes on a source say when all formulas of its sheet from XlsxWriter are saved as 0
+  (`FORMULAS_ALL_ZERO`), for a source whose fields are all `show` ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+
 ### Changed
 
 - The `limit` field on a `request` log line now covers `limits.*` and the caps on an inline result

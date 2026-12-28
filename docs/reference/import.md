@@ -282,6 +282,7 @@ file had it. A field that is given must be right. This holds for `hints` too: `d
 | `ERROR_CELLS` | Cells with an Excel error (`#N/A`), or with a number in a date format that is no date: a negative one with a time, such as a duration below zero, or one after the year 9999. They are empty. | `count` |
 | `CELLS_LEFT_OUT` | A workbook's cells that are left out, or lack a part of their text, because it is in markup for some versions of Excel only (`mc:AlternateContent`) | `count` |
 | `FORMULAS_WITHOUT_VALUE` | Formulas of a workbook that a program saved without their result, in any row and in the columns a table may have (`limits.columns`). They are empty, and a row with nothing else is left out: [what to do](../use/load-data.md#empty-column). | `count` |
+| `FORMULAS_ALL_ZERO` | Every formula of a sheet is saved as 0, and the workbook has the mark of [XlsxWriter](https://xlsxwriter.readthedocs.io/working_with_formulas.html), which saves 0 for a result it does not know: `fullCalcOnLoad` and `calcId="124519"` in `calcPr`. pivotkit-server gives the note only for a source whose fields are all `show`. The table keeps the 0: [what to do](../use/load-data.md#empty-column). | `count` |
 
 `message` is the English text (`noteMessage(code, params)`). A UI shows its own text per code.
 `params` can quote the file, such as a sheet name, a JSON key or a separator. They are cleaned and at

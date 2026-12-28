@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { call, factsOf, restServer, workspace } from "./helpers.js";
+import { XLSXWRITER_CALC, makeXlsx } from "../../pivotkit-xlsx/test/make-xlsx.js";
 import { MAIN, makeXlsxWithSheet } from "../../pivotkit-xlsx/test/workbooks.js";
 import { checkConfig } from "pivotkit-server";
 
@@ -122,6 +123,21 @@ test("the notes on a workbook's cells with an error, left out or without a formu
     try {
         const { data } = await call(`${server.api}/sources/describe`, { body: { source: "people" } });
         assert.deepEqual(data.notes.map((n) => n.code).filter((code) => /CELLS|FORMULAS/.test(code)).sort(), ["CELLS_LEFT_OUT", "ERROR_CELLS", "FORMULAS_WITHOUT_VALUE"], JSON.stringify(data.notes));
+    } finally {
+        await server.close();
+    }
+});
+
+test("the note that all formulas of a workbook are saved as 0 comes only where every field is show: it tells values", async () => {
+    const book = makeXlsx({ calcPr: XLSXWRITER_CALC, sheets: [{ name: "People", rows: [["Excel", "Team", "Total"], ["x", "a", { formula: "1+1", value: 0 }], ["y", "b", { formula: "1+2", value: 0 }]] }] });
+    const file = "data/people.xlsx";
+    const policies = { shown: { default: "show" }, hidden: { default: "show", fields: { Total: "hide" } }, summary: { default: "show", fields: { Total: "summary" } } };
+    const server = await restServer({ sources: Object.fromEntries(Object.entries(policies).map(([id, policy]) => [id, { file, policy }])), baseDir: workspace({ "people.xlsx": book }) });
+    try {
+        const noteOf = async (source) => (await call(`${server.api}/sources/describe`, { body: { source } })).data.notes.find((n) => n.code === "FORMULAS_ALL_ZERO")?.message;
+        assert.match((await noteOf("shown")) ?? "", /All 2 formulas/);
+        assert.equal(await noteOf("hidden"), undefined);
+        assert.equal(await noteOf("summary"), undefined);
     } finally {
         await server.close();
     }

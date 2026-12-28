@@ -176,6 +176,8 @@ test("a note in the report's language: counts in their plural form and the local
     assert.equal(noteText({ code: "ROWS_EMPTY", params: { count: 1 } }, en, where), "1 empty row was left out.");
     assert.equal(noteText({ code: "ROWS_EMPTY", params: { count: 12345 } }, en, where), "12,345 empty rows were left out.");
     assert.equal(noteText({ code: "FORMULAS_WITHOUT_VALUE", params: { count: 1222 } }, de, { lang: "de", locale: "de-DE" }), "Formeln ohne gespeichertes Ergebnis bleiben leer: 1.222. Datei in Excel öffnen und speichern, dann neu importieren.");
+    assert.equal(noteText({ code: "FORMULAS_ALL_ZERO", params: { count: 1222 } }, de, { lang: "de", locale: "de-DE" }), "Bei allen 1.222 Formeln ist 0 als Ergebnis gespeichert. Vielleicht fehlen die Werte. Datei in Excel öffnen und speichern, dann neu importieren.");
+    assert.equal(noteText({ code: "FORMULAS_ALL_ZERO", params: { count: 1 } }, de, { lang: "de", locale: "de-DE" }), "Bei der einzigen Formel ist 0 als Ergebnis gespeichert. Vielleicht fehlt der Wert. Datei in Excel öffnen und speichern, dann neu importieren.");
     assert.equal(noteText({ code: "ROWS_EMPTY", params: { count: 12345 } }, de, { lang: "de", locale: "de-DE" }), "12.345 leere Zeilen wurden weggelassen.");
     assert.equal(noteText({ code: "COLUMN_RENAMED", params: { position: 3, from: "", to: "Column 3" } }, en, where), "Column 3 has no name; it is named “Column 3”.");
     assert.equal(noteText({ code: "COLUMN_RENAMED", params: { position: 2, from: "Status", to: "Status (2)" } }, de, where), "Die Spalte „Status“ heißt jetzt „Status (2)“.");

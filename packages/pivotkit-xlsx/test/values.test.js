@@ -9,7 +9,7 @@ import { computePivot, encode, toGrid } from "pivotkit-core";
 import { toXlsx } from "pivotkit-core/export";
 import { read, sheets } from "pivotkit-xlsx/reader";
 import { isDateFormat } from "../src/date-format.js";
-import { makeXlsx } from "./make-xlsx.js";
+import { XLSXWRITER_CALC, makeXlsx } from "./make-xlsx.js";
 import { MAIN, col, fileOf, makeXlsxWithSheet, rebuild, rejects } from "./workbooks.js";
 
 const text = (address, value) => `<c r="${address}" t="inlineStr"><is><t>${value}</t></is></c>`;
@@ -204,6 +204,30 @@ test("formulas saved without a result are empty and counted; one whose result is
     ]) {
         assert.equal(count(await read(book([kept((a) => `<c r="${a}" ${rest}`)]))), counted, rest);
     }
+});
+
+test("formulas that all have the placeholder 0 of XlsxWriter are counted; a 0 that may be a result is not", async () => {
+    const notes = (t) => t.notes.filter((n) => n.code.startsWith("FORMULAS_")).map((n) => [n.code, n.params.count]);
+    const totals = (calcPr, ...values) => read(fileOf(makeXlsx({ calcPr, sheets: [{ name: "Sheet1", rows: [["Item", "Units", "Total"], ...values.map((value, i) => [`A${i}`, i, { formula: `B${i + 2}*2`, value }])] }] })));
+    const table = await totals(XLSXWRITER_CALC, 0, 0, 0);
+    assert.deepEqual([col(table, "Total"), notes(table)], [[0, 0, 0], [["FORMULAS_ALL_ZERO", 3]]]);
+    assert.equal(table.notes.at(-1).message, "All 3 formulas have 0 saved as their result. The values may be missing. Open the file in Excel, save it, then import it again.");
+    assert.equal((await totals(XLSXWRITER_CALC, 0)).notes.at(-1).message, "The only formula has 0 saved as its result. The value may be missing. Open the file in Excel, save it, then import it again.");
+    for (const [what, calcPr, values, expected] of [
+        ["results given", XLSXWRITER_CALC, [2, 4, 6], []],
+        ["some results 0", XLSXWRITER_CALC, [2, 0, 0], []],
+        ["true zeros of ImportExcel", '<calcPr fullCalcOnLoad="1" />', [0, 0, 0], []],
+        ["true zeros of Excel", '<calcPr calcId="191029"/>', [0, 0, 0], []],
+        ["true zeros of Excel 2007, which has the same engine", '<calcPr calcId="124519"/>', [0, 0, 0], []],
+        ["no calcPr", "", [0, 0, 0], []],
+        ["openpyxl, which saves no result", XLSXWRITER_CALC, [undefined, undefined], [["FORMULAS_WITHOUT_VALUE", 2]]],
+        ["some without a result", XLSXWRITER_CALC, [0, undefined], [["FORMULAS_WITHOUT_VALUE", 1]]],
+        ["no formula", XLSXWRITER_CALC, [], []]
+    ]) assert.deepEqual(notes(await totals(calcPr, ...values)), expected, what);
+    // a placeholder in a date format, which is 1899-12-30 or no date, is one too; a formula with an error has a result
+    const mixed = (rest) => read(fileOf(rebuild(makeXlsx({ calcPr: XLSXWRITER_CALC, sheets: [{ name: "S", rows: [["n"]] }], level: 0 }), { "xl/worksheets/sheet1.xml": strToU8(`<worksheet xmlns="${MAIN}"><sheetData><row r="1">${text("A1", "n")}${text("B1", "m")}</row><row r="2"><c r="A2"><f>1</f><v>0</v></c><c r="B2" ${rest}</c></row></sheetData></worksheet>`) })));
+    assert.deepEqual(notes(await mixed('s="1"><f>1</f><v>0</v>')), [["FORMULAS_ALL_ZERO", 2]]);
+    assert.deepEqual(notes(await mixed('t="e"><f>1/0</f><v>#DIV/0!</v>')), []);
 });
 
 test("formulas without a result count wherever their row is, also where no other cell has a value", async () => {

@@ -107,7 +107,8 @@ export const en = {
         USED_RANGE: "The sheet's used range reaches row {usedRow}; the values end at row {lastRow}, the empty rows below were skipped.",
         ERROR_CELLS: "Cells with an Excel error (such as #N/A) or an impossible date are empty: {count}.",
         CELLS_LEFT_OUT: "Cells that lack content for some versions of Excel only: {count}.",
-        FORMULAS_WITHOUT_VALUE: "Formulas without a saved result are empty: {count}. Open the file in Excel, save it, then import it again."
+        FORMULAS_WITHOUT_VALUE: "Formulas without a saved result are empty: {count}. Open the file in Excel, save it, then import it again.",
+        FORMULAS_ALL_ZERO: { one: "The only formula has 0 saved as its result. The value may be missing. Open the file in Excel, save it, then import it again.", other: "All {count} formulas have 0 saved as their result. The values may be missing. Open the file in Excel, save it, then import it again." }
     },
     dateOrders: { dmy: "day/month/year", mdy: "month/day/year" }
 };
@@ -197,7 +198,8 @@ export const de = {
         USED_RANGE: "Der benutzte Bereich des Blatts reicht bis Zeile {usedRow}; die Werte enden in Zeile {lastRow}, die leeren Zeilen darunter wurden übersprungen.",
         ERROR_CELLS: "Zellen mit einem Excel-Fehler (etwa #NV) oder einem unmöglichen Datum bleiben leer: {count}.",
         CELLS_LEFT_OUT: "Zellen, denen Inhalt nur für manche Excel-Versionen fehlt: {count}.",
-        FORMULAS_WITHOUT_VALUE: "Formeln ohne gespeichertes Ergebnis bleiben leer: {count}. Datei in Excel öffnen und speichern, dann neu importieren."
+        FORMULAS_WITHOUT_VALUE: "Formeln ohne gespeichertes Ergebnis bleiben leer: {count}. Datei in Excel öffnen und speichern, dann neu importieren.",
+        FORMULAS_ALL_ZERO: { one: "Bei der einzigen Formel ist 0 als Ergebnis gespeichert. Vielleicht fehlt der Wert. Datei in Excel öffnen und speichern, dann neu importieren.", other: "Bei allen {count} Formeln ist 0 als Ergebnis gespeichert. Vielleicht fehlen die Werte. Datei in Excel öffnen und speichern, dann neu importieren." }
     },
     dateOrders: { dmy: "Tag/Monat/Jahr", mdy: "Monat/Tag/Jahr" }
 };

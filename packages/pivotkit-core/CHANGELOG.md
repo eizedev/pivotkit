@@ -6,6 +6,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- The note code `FORMULAS_ALL_ZERO`: how many formulas a workbook's sheet has when all are saved as 0 and the
+  values may be missing ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+
 ### Fixed
 
 - Only `first`, `last` and `listUnique` ask `computePivot` to rank a field's distinct values.

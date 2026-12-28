@@ -19,6 +19,13 @@ const MAX_PART = 4 * 1024 * 1024;
 /** The most sheets a workbook may list, far more than people make: a front end offers them all. */
 const MAX_SHEETS = 10_000;
 
+/**
+ * The calculation engine XlsxWriter names, with `fullCalcOnLoad`: Excel is to calculate the formulas,
+ * which it saves with a placeholder 0. openpyxl writes the same pair, but saves no results at all.
+ * ImportExcel sets the flag too, beside results that are right, but names no engine. Excel writes the engine it calculated with and no flag.
+ */
+const PLACEHOLDER_CALC_ID = "124519";
+
 /** "worksheets/sheet1.xml" relative to xl/ (or "/xl/..." absolute) -> "xl/worksheets/sheet1.xml" */
 export function partPath(target) {
     const out = [];
@@ -73,12 +80,13 @@ function createRelationships() {
     return { root: { Relationships: { holds: { Relationship } } }, worksheets, shared };
 }
 
-/** The sheets as listed, and whether dates count from 1904. */
+/** The sheets as listed, whether dates count from 1904, and whether a formula's 0 may be a placeholder. */
 function createSheetList(file) {
     const refuse = (what) => damaged(file, WORKBOOK, what);
     const leftOut = refuseLeftOut(refuse, ["sheet", "workbookPr"]);
     const sheets = [];
     let date1904;
+    let placeholders = false;
     const sheet = {
         open(attr) {
             if (sheets.length === MAX_SHEETS) {
@@ -92,7 +100,17 @@ function createSheetList(file) {
             date1904 ??= /^\s*(?:1|true)\s*$/.test(attr("date1904") ?? "");
         }
     };
-    return { root: { workbook: { leftOut, holds: { workbookPr, sheets: { leftOut, holds: { sheet } } } } }, sheets, date1904: () => date1904 ?? false };
+    const calcPr = {
+        open(attr) {
+            placeholders = attr("calcId") === PLACEHOLDER_CALC_ID && /^(?:1|true)$/.test(attr("fullCalcOnLoad") ?? "");
+        }
+    };
+    return {
+        root: { workbook: { leftOut, holds: { workbookPr, sheets: { leftOut, holds: { sheet } }, calcPr } } },
+        sheets,
+        date1904: () => date1904 ?? false,
+        placeholders: () => placeholders
+    };
 }
 
 /**
@@ -135,5 +153,5 @@ export async function openWorkbook(bytes, file, limits, between) {
         .map(({ written, id, visible }, index) => ({ name: unique(cleanText(written).slice(0, limits.name)), written, index, visible, path: paths.get(id) }));
     if (sheets.length === 0) throw fileError("NO_TABLE", file, "the workbook has no worksheet.");
     const parts = { ...shared, sharedStrings: nameOf(shared.sharedStrings), styles: nameOf(shared.styles) };
-    return { ...workbook, sheets, shared: parts, date1904: listed.date1904() };
+    return { ...workbook, sheets, shared: parts, date1904: listed.date1904(), placeholders: listed.placeholders() };
 }

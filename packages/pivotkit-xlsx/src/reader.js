@@ -144,7 +144,7 @@ export async function read(file, options) {
     const workbook = await openWorkbook(bytes, name, o.limits, between);
     const sheet = pickSheet(workbook.sheets, o.sheet, name);
     const table = createTable({ file: name, limits: o.limits, locale: o.locale, hints: { decimal: localeDecimal(o.locale), serialDates: true } });
-    const { rows, width, lastRow, lastValueRow, errors, leftOut, unsaved } = await readRows(workbook, sheet, o.limits, table.text, (done, total) => o.onProgress?.({ phase: "unpack", done, total }));
+    const { rows, width, lastRow, lastValueRow, errors, leftOut, unsaved, allZero } = await readRows(workbook, sheet, o.limits, table.text, (done, total) => o.onProgress?.({ phase: "unpack", done, total }));
 
     table.note("SHEET", { sheet: sheet.name, count: workbook.sheets.length, visible: workbook.sheets.filter((s) => s.visible).length });
     if (lastRow - lastValueRow >= USED_RANGE_ROWS) table.note("USED_RANGE", { usedRow: lastRow, lastRow: lastValueRow });
@@ -161,6 +161,7 @@ export async function read(file, options) {
     if (errors > 0) table.note("ERROR_CELLS", { count: errors });
     if (leftOut > 0) table.note("CELLS_LEFT_OUT", { count: leftOut });
     if (unsaved > 0) table.note("FORMULAS_WITHOUT_VALUE", { count: unsaved });
+    if (allZero > 0 && workbook.placeholders) table.note("FORMULAS_ALL_ZERO", { count: allZero });
     await between();
     o.onProgress?.({ phase: "parse", done: total, total });
     return table.finish(o.types);

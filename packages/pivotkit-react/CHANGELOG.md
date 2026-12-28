@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- The import preview says when all formulas of a sheet from XlsxWriter are saved as 0, and what to
+  do. New text: `notes.FORMULAS_ALL_ZERO` in `labels.dataImport`
+  ([#1562](https://github.com/eizedev/pivotkit/issues/1562)).
+
 ### Fixed
 
 - An export file name keeps the last whole character that fits within the 120-unit limit

@@ -98,7 +98,8 @@ save none. Then a note says "Formulas without a saved result are empty", with th
 
 Other programs save 0 for a formula they cannot calculate, such as the Python library
 [XlsxWriter](https://xlsxwriter.readthedocs.io/working_with_formulas.html). Excel calculates it when it
-opens the file. The report shows the saved 0, without a note.
+opens the file. The report shows the saved 0. When all formulas of a sheet from XlsxWriter are saved as
+0, a note says so. There is no note when only some are 0, or for another program: these can be results.
 
 In both cases:
 
