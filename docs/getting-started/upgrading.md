@@ -129,6 +129,7 @@ These changes are on `main` and come with the next release.
 | --- | --- | --- |
 | `pivotkit render --strict --numbers shown` exits 1 if a non-zero value rounds to 0 (`shownZeros`) | a script renders CSV or JSON from local data with these flags | use JSON with [`--numbers full`](../reference/cli.md#options) to keep 15 significant digits, or omit `--strict` to write the rounded values with a warning |
 | `pivotkit render` and `validate` stop with exit 2 when `--limit` drops the sheet a view names. They read the workbook's first sheet before, without a message. `describe` stops too; it read the view's sheet ([#806](https://github.com/eizedev/pivotkit/issues/806)) | a script runs them on a workbook with a low `--limit srcParamLength` or `srcParams` | give [`--sheet`](../reference/cli.md#the-sheet-of-a-workbook), or raise the limit |
+| On the server's `refused` log lines, `limit` is always the name of the limit, such as `rest.records.concurrency`. Its number is in the new field `max` | a log parser, dashboard or alert reads the number from `limit` | read the number from [`max`](../reference/operations.md#lines), and `limit` as a text |
 
 ### From 0.19.0 to 0.19.1 { #from-0-19-0 }
 

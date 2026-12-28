@@ -380,6 +380,8 @@ test("REST: a larger body only for a signed-in caller that may send data; a larg
         assert.ok(tooLarge instanceof Error || tooLarge.status === 413, String(tooLarge.status ?? tooLarge));
         // whichever the client saw, the server refused it as too large
         assert.ok(server.log.some((l) => l.event === "refused" && l.status === 413), JSON.stringify(server.log.slice(-3)));
+        // the setting for the caller that may send data and for more than anyone may send; no setting for anyone else
+        assert.deepEqual(server.log.filter((l) => l.event === "refused").map((l) => [l.limit, l.max]), [["body", BODY_BYTES], ["rest.data.maxBytes", 4 * 1_048_576], ["rest.data.maxBytes", 4 * 1_048_576]]);
     } finally {
         await server.close();
     }

@@ -64,11 +64,11 @@ test("over HTTP a call's id is its request's: X-Request-Id, the call line and th
         const line = server.log.find((l) => l.event === "call");
         assert.deepEqual([line.requestId, line.traceId, line.level, line.severity, line.status, line.outcome, line.ok, line.code, line.service], [id, "4bf92f3577b34da6a3ce929d0e0e4736", "warn", 4, 404, "error", false, "SOURCE_NOT_FOUND", "pivotkit-mcp"]);
         assert.equal(line.address, "127.0.0.1");
-        // a body over the cap: refused with its reason, limit and size, and the answer names its id
+        // a body over the cap: refused with its reason, limit, max and size, and the answer names its id
         const large = await fetch(server.url, { method: "POST", headers: { ...headers, "content-length": String(3_000_000) }, body: "x".repeat(3_000_000) }).catch(() => null);
         const refused = server.log.find((l) => l.event === "refused" && l.reason === "body_too_large");
         assert.ok(refused, JSON.stringify(server.log));
-        assert.deepEqual([refused.limit, refused.size, refused.level], [2_097_152, 3_000_000, "warn"]);
+        assert.deepEqual([refused.limit, refused.max, refused.size, refused.level], ["body", 2_097_152, 3_000_000, "warn"]);
         if (large) {
             assert.equal(large.headers.get("x-request-id"), refused.requestId);
         }
@@ -119,7 +119,7 @@ test("a body over the cap without a declared length: the standalone HTTP server 
         assert.equal(/** @type {any} */ (answer).statusCode, 413);
         const refused = server.log.find((l) => l.event === "refused" && l.reason === "body_too_large");
         assert.ok(refused, JSON.stringify(server.log));
-        assert.deepEqual([refused.limit, refused.size, /** @type {any} */ (answer).headers["x-request-id"]], [2_097_152, undefined, refused.requestId]);
+        assert.deepEqual([refused.limit, refused.max, refused.size, /** @type {any} */ (answer).headers["x-request-id"]], ["body", 2_097_152, undefined, refused.requestId]);
     } finally {
         await server.close();
     }

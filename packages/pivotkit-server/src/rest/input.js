@@ -6,7 +6,7 @@
 import { OperationError, checkInput } from "pivotkit-report/operations";
 import { BODY_BYTES } from "../listen.js";
 import { presentedInput } from "../present.js";
-import { bodyTooLargeText, restBodyBytesFor } from "../limits.js";
+import { bodyTooLargeText, restBodyLimitFor } from "../limits.js";
 import { INLINE_ID, checkTableSize, dataRefusal, maySendData, restDataOffered } from "../sources/inline.js";
 import { checkParamsOffered } from "../sources/input.js";
 import { BodyError, readBytes, readJson } from "./body.js";
@@ -29,7 +29,7 @@ export async function readInput(context, { route, params }, request, caller) {
     let upload = null;
     if (route.method === "POST") {
         const type = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-        const cap = route.takesSource ? restBodyBytesFor(options, caller) : BODY_BYTES;
+        const cap = route.takesSource ? restBodyLimitFor(options, caller).max : BODY_BYTES;
         const detail = bodyTooLargeText(options, cap);
         if (type === "multipart/form-data" && route.takesSource) {
             if (!maySendData(options, caller, "rest")) {

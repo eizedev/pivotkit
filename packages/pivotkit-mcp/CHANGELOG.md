@@ -11,6 +11,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 - The `call` log line names the setting in `limit` where known for `LIMIT_EXCEEDED` and `BUSY`,
   including the caps on data sent in a call ([#1157](https://github.com/eizedev/pivotkit/issues/1157)).
 
+### Changed
+
+- **Breaking:** on the `refused` log line for a body that is too large, `limit` is the word `body`, not
+  the number of bytes. The number is in the new field `max`
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
+
 ## [0.13.1] - 2026-12-27
 
 ### Changed

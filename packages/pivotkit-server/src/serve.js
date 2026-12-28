@@ -24,7 +24,7 @@ import { createDocsHandler, docsState, readDocsSite } from "./docs.js";
 import { bytesText } from "./text.js";
 import { problemsFor } from "./rest/problem.js";
 import { brandingAnswer, docsOf } from "./branding.js";
-import { noteAnswered, refusalReason, startFields } from "./log.js";
+import { fixedBodyLimit, noteAnswered, refusalReason, startFields } from "./log.js";
 import { createRouteHandler } from "./route-handler.js";
 import { logNotes, openAddressRefusal, prepareHttpServe } from "./state.js";
 
@@ -224,7 +224,7 @@ function healthRoute(context, hosts, hostProblem) {
  * @param {import("./config.js").ServerOptions} options
  * @param {{ env: Record<string, string | undefined>, stderr: { write(t: string): unknown }, loopback: boolean, viewerFiles?: { ownDir?: string, elementDir?: string | null }, docsDir?: string }} runtime
  *   docsDir: where the documentation's pages are, in place of the image's (tests)
- * @returns {Promise<import("./listen.js").FetchHandler & { context: any, enable: string[], docs: ReturnType<typeof docsState>, downloads: ReturnType<typeof createDownloadHandler>, pages: Array<{ handles(path: string): boolean }>, listening(url: string): void, close(): Promise<void> }>}
+ * @returns {Promise<import("./listen.js").FetchHandler & { context: import("./context.js").ServerContext, enable: string[], docs: ReturnType<typeof docsState>, downloads: ReturnType<typeof createDownloadHandler>, pages: Array<{ handles(path: string): boolean }>, listening(url: string): void, close(): Promise<void> }>}
  */
 export async function createServerHandler(options, runtime) {
     const asked = options.http?.enable;
@@ -235,6 +235,7 @@ export async function createServerHandler(options, runtime) {
     const enable = asked ?? ["rest", ...(mcpModule ? ["mcp"] : [])];
     /** @type {any} */
     const own = { showPaths: false, stderr: runtime.stderr, tokenEnv: TOKEN_ENV, env: runtime.env, service: { name: "pivotkit-server", version: VERSION } };
+    /** @type {import("./context.js").ServerContext} */
     const context = mcpModule ? await mcpModule.createMcpContext(options, own) : await createContext(options, own);
     // what is made so far, closed again when a later step fails (their timers would run on)
     /** @type {ReturnType<typeof createDownloadHandler> | null} */
@@ -286,7 +287,7 @@ export async function createServerHandler(options, runtime) {
                     }
                     const declared = Number(request.headers.get("content-length") ?? 0);
                     if (declared > BODY_BYTES) {
-                        context.log.refused({ status: 413, reason: refusalReason("BODY_TOO_LARGE"), limit: BODY_BYTES, size: declared });
+                        context.log.refused({ status: 413, reason: refusalReason("BODY_TOO_LARGE"), ...fixedBodyLimit(BODY_BYTES), size: declared });
                         return problem("BODY_TOO_LARGE", BODY_TOO_LARGE_TEXT);
                     }
                     return null;

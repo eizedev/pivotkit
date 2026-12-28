@@ -286,6 +286,26 @@ export async function logUnanswered(log, scope, response, fields = {}) {
     return response;
 }
 
+/** @typedef {ReturnType<typeof createLog>} Log */
+
+/**
+ * A `refused` line's fields. `limit` names the limit, the setting where one applies, and `max` is its
+ * number: a log store with typed fields keeps one type per field.
+ * @typedef {Record<string, any> & { limit?: string, max?: number }} RefusedEntry
+ */
+
+/**
+ * The most bytes of a body as a `refused` line names it.
+ * @typedef {{ limit: string, max: number }} BodyLimit
+ */
+
+/**
+ * A body limit that no setting changes.
+ * @param {number} max  bytes
+ * @returns {BodyLimit}
+ */
+export const fixedBodyLimit = (max) => ({ limit: "body", max });
+
 /** The events whose level and outcome follow their status (or `ok`). */
 const OUTCOME_EVENTS = new Set(["call", "request", "download", "records", "viewer", "refused"]);
 
@@ -383,7 +403,7 @@ export function createLog(settings, stream, { service = "pivotkit-server", versi
         /** The rows of a source handed out (records.js): written once its answer ended, whole or cut. Counts only, never a value. */
         records: outcomeLine("records", (_entry, ok) => (ok ? "rows sent" : "rows cut off")),
         /** An HTTP request refused before it reached a tool (Host, Origin, token, size, limits): its `reason`. */
-        refused: outcomeLine("refused", (entry) => `request refused${typeof entry.reason === "string" ? `: ${entry.reason}` : ""}`),
+        refused: /** @type {(entry: RefusedEntry, how?: { level?: "debug" | "info" }) => void} */ (outcomeLine("refused", (entry) => `request refused${typeof entry.reason === "string" ? `: ${entry.reason}` : ""}`)),
         /** The server is serving: written at every level but off. */
         started: (extra = {}) => write("info", "started", { event: "info", message: "started", ...extra }, true),
         /** The server has stopped, after running requests finished or the grace time ended: written at every level but off. */

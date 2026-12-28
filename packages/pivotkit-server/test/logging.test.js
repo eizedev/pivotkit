@@ -245,7 +245,7 @@ test("X-Request-Id on every answer, the same id as its log lines; traceparent an
         assert.equal(byId(noToken).find((l) => l.event === "refused").reason, "no_token");
         assert.equal(byId(badToken).find((l) => l.event === "refused").reason, "bad_token");
         const large = byId(tooLarge).find((l) => l.event === "refused");
-        assert.deepEqual([large.reason, large.limit, large.size > 2_200_000], ["body_too_large", 2_097_152, true]);
+        assert.deepEqual([large.reason, large.limit, large.max, large.size > 2_200_000], ["body_too_large", "body", 2_097_152, true]);
         assert.equal(tooLarge.data.requestId, tooLarge.headers.get("x-request-id"), "the problem names the header's id");
         assert.ok(lines.filter((l) => l.event === "refused").every((l) => typeof l.requestId === "string" && typeof l.reason === "string"));
         for (const line of lines) {

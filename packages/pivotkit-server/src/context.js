@@ -77,7 +77,7 @@ export const VERSION = createRequire(import.meta.url)("../package.json").version
  * @property {any} registry  the sources (registry.js)
  * @property {any} computer  the compute pool (compute.js)
  * @property {{ dir: string, baseUrl: string | null, maxFiles: number, maxMb: number, maxAgeDays: number, draftMaxAgeDays: number, cleanUp: boolean, unknownFiles: boolean, showPath: boolean } | null} output  cleanUp: the oldest reports may be deleted to make room (not where the operator's own files lie, or may lie: unknownFiles)
- * @property {any} log  the log (log.js)
+ * @property {import("./log.js").Log} log
  * @property {import("./sources/input.js").Offers} offers  the extra inputs each surface offers (fixed at start)
  * @property {import("./branding.js").Branding} branding  the operator's name, documentation links, icon and page (fixed at start)
  * @property {string} authMode

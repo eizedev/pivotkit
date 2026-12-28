@@ -29,7 +29,7 @@ import { resourceMetadataUrlOf } from "../auth.js";
 import { everyIssuerScoped } from "../issuer.js";
 import { allowedHosts } from "../checks.js";
 import { isLoopback, peekSignIn } from "../listen.js";
-import { LARGE_BODIES, bodyTooLargeText, createLargeBodies, createLimits, restBodyBytesAt, restBodyCeilingOf } from "../limits.js";
+import { LARGE_BODIES, bodyTooLargeText, createLargeBodies, createLimits, restBodyLimitAt, restBodyCeilingOf } from "../limits.js";
 import { problemsFor, withRequestIdMember } from "./problem.js";
 import { brandingOfContext } from "../branding.js";
 import { createRouteHandler } from "../route-handler.js";
@@ -74,7 +74,7 @@ export async function createRestHandler(context, runtime = {}) {
         trustProxy: options.http?.trustProxy ?? false,
         // the 404 of a route nobody serves: it names the service's and the document's full address
         noRoute: noRouteDetail(options),
-        // the largest body anyone may send: a larger declared size is refused before the token is checked
+        // the limit of the largest body anyone may send: a larger declared size is refused before the token is checked
         ceiling: restBodyCeilingOf(options),
         // the large bodies read at once, over all callers (limits.js)
         largeBodies: createLargeBodies(LARGE_BODIES),
@@ -108,7 +108,7 @@ export async function createRestHandler(context, runtime = {}) {
         release,
         unreadable: {
             path: REST_BASE,
-            limitOf: (path, info) => restBodyBytesAt(options, peekSignIn(info)?.caller, new URL(path, "http://localhost").pathname),
+            limitOf: (path, info) => restBodyLimitAt(options, peekSignIn(info)?.caller, new URL(path, "http://localhost").pathname),
             answer: (status, cap, id) => problem(status === 413 ? "BODY_TOO_LARGE" : "INVALID_INPUT", status === 413 ? bodyTooLargeText(options, cap) : "the request cannot be read", { headers: { connection: "close" }, extra: { requestId: id } })
         }
     });

@@ -280,6 +280,10 @@ test("a body over the cap is refused before it is read, also when it is sent in 
         assert.equal(declared.data.code, "BODY_TOO_LARGE");
         const chunked = await raw(`${server.api}/views/validate`, { method: "POST", headers: { "content-type": "application/json", "transfer-encoding": "chunked" }, body: big });
         assert.equal(chunked.status, 413);
+        // a path outside the REST service
+        const elsewhere = await raw(`${server.url}/nothing`, { method: "POST", headers: { "content-length": String(Buffer.byteLength(big)) }, body: big });
+        assert.equal(elsewhere.status, 413);
+        assert.deepEqual(server.log.filter((l) => l.event === "refused").map((l) => [l.path, l.limit, l.max]), [["/api/v1", "body", 2_097_152], ["/api/v1", "body", 2_097_152], [undefined, "body", 2_097_152]]);
         // the server still answers
         assert.equal((await call(`${server.api}/sources`)).status, 200);
     } finally {

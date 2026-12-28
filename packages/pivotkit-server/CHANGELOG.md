@@ -10,6 +10,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - The `limit` field on a `request` log line now covers `limits.*` and the caps on an inline result
   ([#1157](https://github.com/eizedev/pivotkit/issues/1157)).
+- **Breaking:** `limit` on a `refused` log line is always the name of the limit, never a number:
+  `rest.records.concurrency`, `rest.data.maxBytes`, or `body` for a body size that no setting changes.
+  The number is in the new field `max`
+  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#next), [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
 ## [0.13.1] - 2026-12-27
 

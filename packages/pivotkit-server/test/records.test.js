@@ -489,6 +489,8 @@ test("503 BUSY with Retry-After for a second request of the same person", async 
         const again = await rows(server, await person({ sub: "ana" }), { source: "sales" });
         assert.equal(again.status, 503, again.text);
         assert.ok(Number(again.headers.get("retry-after")) >= 1);
+        const refused = server.log.find((l) => l.event === "refused" && l.reason === "busy");
+        assert.deepEqual([refused.limit, refused.max], ["rest.records.concurrency", 4]);
         assert.equal((await rows(server, await person({ sub: "ben" }), { source: "sales" })).status, 200, "another person has a slot");
         slow.open();
         assert.equal((await first).status, 200);

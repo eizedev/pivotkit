@@ -20,10 +20,10 @@ import { OPENAPI_PATH } from "../config.js";
 import { clientAddress, hostRefusal } from "../checks.js";
 import { BODY_BYTES, SIGNED_IN, takeSignIn } from "../listen.js";
 import { present, saveLogFields } from "../present.js";
-import { bodyTooLargeText, isRestPost, limitKeyOf, restBodyBytesAt } from "../limits.js";
+import { bodyTooLargeText, isRestPost, limitKeyOf, restBodyLimitAt } from "../limits.js";
 import { limitOf } from "../result-limits.js";
 import { inlineLogFields } from "../sources/inline.js";
-import { callerFields, refusalReason } from "../log.js";
+import { callerFields, fixedBodyLimit, refusalReason } from "../log.js";
 import { requestId } from "../request-id.js";
 import { BodyError } from "./body.js";
 import { checkOperationInput, readInput, withDescribeHint } from "./input.js";
@@ -36,7 +36,7 @@ import { viewOf } from "../views.js";
 /**
  * What the stages share: made once per handler (handler.js createRestHandler).
  * @typedef {object} RestService
- * @property {any} context  createContext's
+ * @property {import("../context.js").ServerContext} context
  * @property {Record<string, any>} rest  options.rest
  * @property {import("./problem.js").Problem} problem  bound to the operator's docs
  * @property {(error: unknown, more?: any) => Response} problemOf
@@ -45,7 +45,7 @@ import { viewOf } from "../views.js";
  * @property {Set<string>} origins  rest.cors.origins
  * @property {boolean} trustProxy
  * @property {string} noRoute  the 404's detail (config.js noRouteDetail)
- * @property {number} ceiling  the largest body anyone may send
+ * @property {import("../log.js").BodyLimit} ceiling  the limit of the largest body anyone may send
  * @property {{ take(holder: string): (() => void) | null, held(): number }} largeBodies
  * @property {ReturnType<typeof import("../limits.js").createLimits>} limits
  * @property {ReturnType<typeof import("./sign-in.js").createRestSignIn>} signIn
@@ -121,12 +121,12 @@ export async function precheck(service, request, info) {
     // this caller may send (rest.data.maxBytes only for one that may send data), once it is known
     const length = request.headers.get("content-length");
     const declared = Number(length ?? 0);
-    const tooLarge = (cap) => {
-        context.log.refused({ status: 413, path: REST_BASE, reason: refusalReason("BODY_TOO_LARGE"), limit: cap, size: declared });
-        return withCors(problem("BODY_TOO_LARGE", bodyTooLargeText(options, cap)), origin);
+    const tooLarge = (/** @type {import("../log.js").BodyLimit} */ bodyLimit) => {
+        context.log.refused({ status: 413, path: REST_BASE, reason: refusalReason("BODY_TOO_LARGE"), ...bodyLimit, size: declared });
+        return withCors(problem("BODY_TOO_LARGE", bodyTooLargeText(options, bodyLimit.max)), origin);
     };
     const address = clientAddress(request, info.address ?? "", service.trustProxy);
-    if (declared > ceiling) {
+    if (declared > ceiling.max) {
         if (isRestPost(request)) {
             // refused whoever calls; a caller whose token holds is kept as signed in all the same,
             // since listen.js drains a refused body against the cap of the caller the precheck
@@ -141,20 +141,20 @@ export async function precheck(service, request, info) {
         return tooLarge(ceiling);
     }
     if (!isRestPost(request)) {
-        return declared > BODY_BYTES ? tooLarge(BODY_BYTES) : null;
+        return declared > BODY_BYTES ? tooLarge(fixedBodyLimit(BODY_BYTES)) : null;
     }
     const who = await signIn.authenticate(request, address);
     if ("refused" in who) {
         return withCors(signIn.refuse(who, REST_BASE), origin);
     }
     info[SIGNED_IN] = who;
-    const cap = restBodyBytesAt(options, who.caller, new URL(request.url).pathname);
-    if (declared > cap) {
-        return tooLarge(cap);
+    const bodyLimit = restBodyLimitAt(options, who.caller, new URL(request.url).pathname);
+    if (declared > bodyLimit.max) {
+        return tooLarge(bodyLimit);
     }
     // a body that may be larger than everyone's (declared so, or of no declared size) holds one of
     // the few places for large bodies while it is read and its request runs
-    if (cap > BODY_BYTES && (length === null || declared > BODY_BYTES)) {
+    if (bodyLimit.max > BODY_BYTES && (length === null || declared > BODY_BYTES)) {
         const give = largeBodies.take(limitKeyOf(who.caller));
         if (!give) {
             context.log.refused({ status: 503, path: REST_BASE, reason: refusalReason("BUSY") });

@@ -26,6 +26,7 @@ import { allowedHosts, hostRefusal, hostRefusedLine } from "./checks.js";
 import { isLoopback } from "./listen.js";
 import { outputDir } from "./output.js";
 import { newRequestId, requestId } from "./request-id.js";
+import { fixedBodyLimit } from "./log.js";
 import { createRouteHandler } from "./route-handler.js";
 import { brandingOfContext } from "./branding.js";
 import { TOKEN_SYNTAX, cookieJar, keySource, mac, signToken, subjectDigest } from "./downloads/tokens.js";
@@ -62,7 +63,7 @@ const states = new WeakMap();
  * which reads the key and gives a function that mints a link for a stored file's nonce (null, with a
  * warning on the log, when the key cannot be read: then the report gets no link, decided before the
  * file is written).
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @returns {{ bind: "signIn" | "once" | "none", expiresMinutes: number, signer(): Promise<((how: { n: string, bound: "none" | "once" | "signIn", subject?: string | null, issuer?: string | null }) => { url: string, expiresAt: string } | null) | null> } | null}
  */
 export function linksOf(context) {
@@ -98,7 +99,7 @@ export function linksOf(context) {
  * of [issuer, subject] under a subkey of output.downloads.key of its own ("upload binding"), so it is
  * the same for one person across reports and never a value a link's token holds; null without the
  * route's state (no HTTP) or a readable key.
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {string} issuer
  * @param {string} subject
  * @returns {Promise<string | null>}
@@ -111,7 +112,7 @@ export async function subjectBindingOf(context, issuer, subject) {
 /**
  * What the operator should know when the links are on: a random key (links die on restart), a key
  * that cannot be read, an http:// public address, or no address to put in links.
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {any} settings  output.downloads' (options/downloads.js settingsOf)
  * @param {() => Promise<any>} keys
  * @param {boolean} loopback  the server listens on loopback only
@@ -145,7 +146,7 @@ function warnAtStart(context, settings, keys, loopback) {
 /**
  * Builds the route of a context's links (once per context: a second call returns the first handler,
  * so the REST service and the MCP endpoint on one port share it).
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {{ env?: Record<string, string | undefined>, loopback?: boolean, sweepEveryMs?: number }} [runtime]  sweepEveryMs: how often expired one-time markers are swept (tests)
  * @returns {{ handles(path: string): boolean, precheck(request: Request, info?: Record<string | symbol, any>): Promise<Response | null>, fetch(request: Request, info?: Record<string | symbol, any>): Promise<Response>, problem(status: 400 | 413, path: string, info?: Record<string | symbol, any>): Response, listening(url: string): void, close(): void }}
  */
@@ -246,7 +247,7 @@ export function createDownloadHandler(context, runtime = {}) {
             return answer(request, "FORBIDDEN_HOST");
         }
         if (Number(request.headers.get("content-length") ?? 0) > DOWNLOAD_BODY_BYTES) {
-            context.log.refused({ status: 413, path: DOWNLOADS_PATH, reason: "body_too_large", limit: DOWNLOAD_BODY_BYTES, size: Number(request.headers.get("content-length")) });
+            context.log.refused({ status: 413, path: DOWNLOADS_PATH, reason: "body_too_large", ...fixedBodyLimit(DOWNLOAD_BODY_BYTES), size: Number(request.headers.get("content-length")) });
             return answer(request, "BODY_TOO_LARGE");
         }
         return null;
@@ -267,7 +268,7 @@ export function createDownloadHandler(context, runtime = {}) {
             // a body that cannot be read gets a short problem: its code and the request id, no page
             unreadable: {
                 path: DOWNLOADS_PATH,
-                limitOf: () => DOWNLOAD_BODY_BYTES,
+                limitOf: () => fixedBodyLimit(DOWNLOAD_BODY_BYTES),
                 answer: (status, _limit, id) => new Response(JSON.stringify({ code: status === 413 ? "BODY_TOO_LARGE" : "INVALID_INPUT", requestId: id }), { status, headers: { ...BASE_HEADERS, "content-type": "application/problem+json", connection: "close" } })
             }
         }),

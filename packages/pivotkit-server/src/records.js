@@ -168,7 +168,7 @@ const count = (n) => n.toLocaleString("en-US");
 
 /**
  * The rows route of one REST handler: its places, and the route's work.
- * @param {any} context  createContext's
+ * @param {import("./context.js").ServerContext} context  createContext's
  */
 export function createRecords(context) {
     const options = context.options;
@@ -213,7 +213,7 @@ export function createRecords(context) {
         const person = /** @type {string} */ (identityKey(caller));
         const release = await placeFor(person, how.signal);
         if (!release) {
-            context.log.refused({ status: 503, path: REST_BASE, reason: refusalReason("BUSY"), limit: bounds.concurrency, ...callerFields(caller) });
+            context.log.refused({ status: 503, path: REST_BASE, reason: refusalReason("BUSY"), limit: "rest.records.concurrency", max: bounds.concurrency, ...callerFields(caller) });
             return problem("BUSY", "", { reason: "records", headers: { "retry-after": BUSY_RETRY }, extra: { requestId: requestId(), retryable: true } });
         }
         /** @type {import("./compute.js").RecordsWriter | null} */
@@ -289,7 +289,7 @@ export function createRecords(context) {
  * to send. A view that needs a hidden field is not found (findNamedView answers as for a name that
  * is not there). One that needs a field at values or summary is NOT_ALLOWED: its detail and
  * `notShown` name only those fields, which the caller may know of.
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {string} id
  * @param {string} name
  * @param {import("./policy.js").Policy} policy

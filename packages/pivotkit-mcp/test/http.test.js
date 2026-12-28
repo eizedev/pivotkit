@@ -73,7 +73,7 @@ test("a body over 2 MiB is refused with 413 before it is parsed", async () => {
         // refused on its declared size, before a byte of the body is read: only that check names a size
         const refused = server.log.find((l) => l.event === "refused" && l.reason === "body_too_large");
         assert.ok(refused, JSON.stringify(server.log));
-        assert.deepEqual([refused.limit, refused.size, res.headers["x-request-id"]], [2_097_152, Buffer.byteLength(body), refused.requestId]);
+        assert.deepEqual([refused.limit, refused.max, refused.size, res.headers["x-request-id"]], ["body", 2_097_152, Buffer.byteLength(body), refused.requestId]);
     } finally {
         await server.close();
     }

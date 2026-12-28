@@ -102,7 +102,7 @@ Lines of calls, requests, downloads and refusals add:
 | `operation`, `route` | `request`, `download` | The REST operation and its route (`POST /sources/describe`) |
 | `tool` | `call` | The MCP tool |
 | `client` | `call`, `request`, `download`, `records` | The static token's name or the OAuth client id |
-| `subject` | `call`, `request`, `download`, `records` | The person, only with [`audit.subject`](#audit-subject) |
+| `subject` | `call`, `request`, `download`, `records`, `refused` | The person, only with [`audit.subject`](#audit-subject) |
 | `source` | `call`, `request`, `download`, `records` | A configured id, `inline:`, `file:` (any file by path) or `unknown` (anything else a caller typed). At most 64 characters |
 | `status` | `call`, `request`, `download`, `records`, `refused` | The HTTP status. On a `call` line, the status REST answers the same error with |
 | `outcome` | `call`, `request`, `download`, `records`, `viewer`, `refused` | `ok` or `error`. The field `ok`, where a line has it, is the same fact |
@@ -111,39 +111,40 @@ Lines of calls, requests, downloads and refusals add:
 | `saved` | `call`, `request` | `false` for a `render_view` with `save: false`, which writes no file ([inline only](mcp.md#inline-only)) |
 | `rows`, `columns` | `call`, `request`, `records` | For [data sent in the request](rest.md#data) as JSON, or the rows an answer of the rows route holds: how many rows and columns, never a value or a name |
 | `format`, `bytes` | `request`, `download` | A file sent as data in the request, or the report the file route handed out: its format and size in bytes |
-| `via`, `bound` | `download` | A [download link](delivery.md)'s line: `via: "link"` and its binding (`none`, `once` or `signIn`) |
+| `via`, `bound` | `download` | A [download link](delivery.md)'s line: `via: "link"` and its binding (`none`, `once` or `signIn`). |
 | `reason` | `refused` | Why the request was refused. The values are listed [below the table](#reasons) |
-| `limit` | `request`, `call` | For `LIMIT_EXCEEDED` and `BUSY`, the setting the request or call ran into, where known. The values are listed [below the table](#limits) |
-| `limit`, `size` | `refused` | Not the same values as on `request` lines. For `body_too_large`: the bytes allowed and the declared size. For `rate_limited` after sign-in, `limit` is `rate` (the caller's own bucket), `clientRate` (the bucket of one OAuth client's people together, eight times as large), `concurrency` (the caller's own requests at once) or `clientShare` (the requests of one OAuth client's people together, eight times `concurrency`). A `download` line with `code` `RATE_LIMITED` is a sign-in callback over 20 a minute from one address. Behind a proxy, that needs `http.trustProxy`, or everyone shares the proxy's address. Limits count per person. The line names the person as `subject` only with `audit.subject` |
+| `limit` | `request`, `call`, `refused` | The name of the limit the request or call ran into, where known: a setting or a fixed word, never a number. The values are listed [below the table](#limits) |
+| `max`, `size` | `refused` | `max`: the number behind `limit`, where it has one: the bytes or the places allowed. `size`: for `body_too_large`, the size the request declared, if it did |
 | `path` | `refused` | The route family that refused it (`/api/v1`, `/openapi.json`, `/mcp`, `/downloads`, `/live`, `/docs`), never the path the request asked for |
 | `error`, `refusal`, `detail` | `refused` | For a request the MCP protocol layer refused: its error's class, the SDK's fixed name for the refusal (such as `name-header-mismatch`) and, only at `debug`, its message, which can quote the request's body |
 | `host`, `origin` | `refused` | For `reason` `host` or `origin`: the Host or Origin the request sent (at most 100 characters) |
 | `hint` | `refused` | For `reason` `host`: how to allow the name (`http.allowHosts`, `--allow-host` or `http.publicUrl`) |
 | `parserError` | `refused` | For a request the HTTP parser refused (answered 400, 408 or 431 with an `X-Request-Id`): the parser's code, such as `HPE_INVALID_HEADER_TOKEN`. A `CONNECT` (a tunnel, which the server never opens) is answered 400 with a `bad_request` line without it |
 
-| <a id="limits"></a>`limit` on a `request` or `call` line | What ran over the limit |
+| <a id="limits"></a>`limit` | What ran over the limit |
 | --- | --- |
 | `limits.*`, such as `limits.fileBytes`, `limits.rows` or `limits.groups` | Loading the data or making the report. Where the policy keeps sizes back, the answer gives no numbers. An `info` line with the same `requestId` has `exceeded` (such as `groups`) and, where known, `value` and `max` |
 | `mcp.data.rows`, `mcp.data.cells`, `mcp.data.bytes` | [Data sent in an MCP call](mcp.md#data) |
 | `policy.inline.cells`, `policy.inline.bytes` | A result that must come back [inline](mcp.md#inline-only) |
-| `rest.records.maxRows`, `sources.<id>.records.maxRows`, `rest.records.maxCells` | The rows or cells on the [rows route](records.md#records-limits) |
+| `rest.records.maxRows`, `sources.<id>.records.maxRows`, `rest.records.maxCells`, `rest.records.concurrency` | The rows, the cells or, on `refused` lines with `busy`, the places on the [rows route](records.md#records-limits) |
 | `compute.memoryMb`, `compute.queueMs` | A worker's memory or the wait for a free worker |
 | `source` | An HTTP source's own `http.maxBytes` or `http.maxPages` |
 | `pattern` | The time to check a value against a parameter's pattern |
-| No `limit` | No known setting, as for the number of columns an Excel sheet can hold |
+| `body`, `rest.data.maxBytes` | On `refused` lines, a body: `rest.data.maxBytes` where that setting decided (a caller that may [send data](rest.md#data), or a body over the most anyone can send), else `body`, which no setting changes: 2 MiB, or 1 KiB for the download links, the viewer page and the documentation |
+| `rate`, `clientRate`, `concurrency`, `clientShare` | On `refused` lines with `rate_limited`, after sign-in and without `max`. `rate`: the caller's own bucket. `clientRate`: the bucket of one OAuth client's people together, eight times as large. `concurrency`: the caller's own requests at once. `clientShare`: the requests of one OAuth client's people together, eight times `concurrency`. Limits count per person. The line names the person as `subject` only with `audit.subject` |
+| No `limit` | No known setting, as for the number of columns an Excel sheet can hold. On `download` lines with `code` `RATE_LIMITED`: a sign-in callback over 20 a minute from one address. On `refused` lines: too many refused tokens from one address (`rate_limited`). Behind a proxy, both need `http.trustProxy`, or everyone shares the proxy's address. Also on `refused` lines: two [large bodies](rest.md#data) read already (`busy`) |
 
 <a id="reasons"></a>The values of `reason`:
 
-- `no_token`, `bad_token`, `rate_limited`, `body_too_large`, `host`, `origin`, `insufficient_scope`
+- `no_token`, `bad_token`, `rate_limited`, `body_too_large`, `host`, `origin`, `insufficient_scope`,
+  `token_in_address`, `busy`
 - `not_allowed`: the person's groups
 - `not_ready`: the issuer is not loaded yet
-- `busy`
 - `bad_request`: a body or a request the HTTP parser cannot read, a method the server never takes
   such as `TRACE`, a body that is not JSON, or an `mcp-protocol-version` the MCP endpoint does not
   support. A method such as `TRACE` gets 400 and a line at `warn` by design.
 - `unsupported_media_type` and `not_acceptable`: the MCP endpoint's `Content-Type` and `Accept`
   checks
-- `token_in_address`
 - `internal`: a 5xx without a line of its own
 - At `debug` only:
     - `method_not_allowed`: a method a route does not take, such as a GET of the MCP endpoint, which
@@ -159,9 +160,8 @@ client may try again. A refused request is `warn` or `error`, except the two rou
 (`method_not_allowed`, `not_found`), which are `debug`.
 
 Every error answer (4xx and 5xx) has one line under the `requestId` of its `X-Request-Id`: its own
-`call`, `request` or `download` line, or a `refused` line. A 404 or 405 has its line only at
-`log.level` `debug`. A request that fails unexpectedly after it logged a line below 500 gets an
-`internal` `refused` line at `error` besides it.
+`call`, `request` or `download` line, or a `refused` line. A request that fails unexpectedly after
+it logged a line below 500 gets an `internal` `refused` line at `error` besides it.
 
 A log line names the route family. The path, query and body a request sent are never logged. A host
 or origin refusal names the refused Host or Origin value, cut to 100 characters.
@@ -171,9 +171,9 @@ ready (`warn`, with what is missing) and one when it is ready again (`info`).
 
 A body larger than the cap is answered 413 at once. One that keeps coming after four times the cap
 (at least 64 KiB) has its connection cut. A client that sends with no `Content-Length`, such as a
-proxy forwarding an HTTP/2 body, still gets the 413 with its `X-Request-Id` first. A proxy may report
-a stream error to its own client instead. The `refused` line with `body_too_large` and `size` (the
-declared size, when there is one) is written either way. Look it up by time and `peerAddress`.
+proxy forwarding an HTTP/2 body, still gets the 413 with its `X-Request-Id` first. A proxy may
+report a stream error to its own client instead. The `refused` line with `body_too_large` is
+written either way. Look it up by time and `peerAddress`.
 
 A warning about a backend adds these fields. A backend is an [HTTP source](sources.md), its
 sign-in, or the [upload store](delivery.md#upload).
@@ -209,8 +209,9 @@ time=2026-11-15T11:12:45.066Z level=warn event=request msg="describe_source fail
 ## The person on a line { #audit-subject }
 
 `audit.subject` names the person of an OAuth token (its `auth.subjectClaim`) or of an external
-issuer's token (its `sub`) on `call`, `request`, `download` and `records` lines. A refused request
-never names one. A static token's caller is named by the token's `client` already.
+issuer's token (its `sub`) on `call`, `request`, `download` and `records` lines, and on `refused`
+lines of a request refused after sign-in, such as `rate_limited`. A request refused before sign-in
+names no one. A static token's caller is named by the token's `client` already.
 
 | `audit.subject` | `subject` on the line |
 | --- | --- |
@@ -223,9 +224,8 @@ log goes, and keep it no longer than you need it.
 
 Keep `audit.key` as a secret: a file only the server's user reads.
 `pivotkit-server key new --for audit --file <path>` makes one. The key is read at start, and only
-with OAuth or an external issuer, since a static token's caller is named by its token. A key that
-cannot be read, or one shorter than 16 characters, stops the start. A rotated key takes effect at
-the next restart and changes every person's value, so lines from before and after no longer match.
+with OAuth or an external issuer. One that cannot be read or is shorter than 16 characters stops the
+start. A rotated key changes every person's value from the next restart, so older lines no longer match.
 
 To find a person's lines, compute their value with the key, for example in Node:
 
@@ -301,7 +301,7 @@ docker logs <container> 2>&1 | jq -cR 'fromjson? | objects | select(.requestId =
 
 | Code | The reader sees | The cause, and where the log shows it | What to change |
 | --- | --- | --- | --- |
-| `BUSY` with a `refused` line `reason: busy` and `limit` | "The report server is busy" | All places of the rows route were taken (`limit`: the number of places, `rest.records.concurrency`, 1 by default) for `rest.records.waitMs`, the same person had a request running, or 32 waited already | [`rest.records.concurrency`](records.md#records-limits) and `compute.workers` together, or `waitMs` for short peaks |
+| `BUSY` with a `refused` line `reason: busy` and `limit` | "The report server is busy" | All places of the rows route were taken (`limit`: `rest.records.concurrency`, `max`: the number of places, 1 by default) for `rest.records.waitMs`, the same person had a request running, or 32 waited already | [`rest.records.concurrency`](records.md#records-limits) and `compute.workers` together, or `waitMs` for short peaks |
 | `BUSY` with a `refused` line `reason: busy` without `limit` | Not from a live report | Two [large bodies](rest.md#data) were read already. Only callers that send data have them; the rows and token routes take none | Nothing for live reports. For the callers that send data, fewer at once |
 | `BUSY`, only a `request` line with `limit: compute.queueMs` | "The report server is busy" | No compute worker was free. Rows, reports and MCP calls share them | [`compute.workers`](#sizing), with the memory it needs, or `compute.queueMs` |
 | `BUSY`, only a `request` line with `limit: pattern` | "The report server is busy" | A parameter's `pattern` could not check the value in time (150 ms per request): the host's CPU was busy | The host's load, or a simpler pattern ([parameters](sources.md)) |

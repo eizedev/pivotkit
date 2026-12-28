@@ -16,6 +16,7 @@
 import { identityKey } from "./auth.js";
 import { REST_BASE } from "pivotkit-node/rest";
 import { BODY_BYTES, peekSignIn } from "./listen.js";
+import { fixedBodyLimit } from "./log.js";
 import { REST_ROUTES } from "./rest/routes.js";
 import { maySendData, restDataBytesOf, restDataOffered } from "./sources/inline.js";
 import { bytesText } from "./text.js";
@@ -40,22 +41,25 @@ export const isRestPost = (request) => request.method === "POST" && new URL(requ
  */
 export const isDataPath = (pathname) => DATA_PATHS.has(routePath(pathname));
 
+/** The body limit of a caller that may send data, by its setting. */
+const dataBodyLimit = (options) => ({ limit: "rest.data.maxBytes", max: restDataBytesOf(options) });
+
 /**
- * The most bytes of a REST request's body for a caller: rest.data.maxBytes for one that may send data
+ * The limit of a REST request's body for a caller: rest.data.maxBytes for one that may send data
  * (sources/inline.js), else BODY_BYTES.
  * @param {import("./config.js").ServerOptions} options
  * @param {import("./registry.js").Caller | null | undefined} caller  null: not signed in
  */
-export const restBodyBytesFor = (options, caller) => (caller && maySendData(options, caller, "rest") ? restDataBytesOf(options) : BODY_BYTES);
+export const restBodyLimitFor = (options, caller) => (caller && maySendData(options, caller, "rest") ? dataBodyLimit(options) : fixedBodyLimit(BODY_BYTES));
 
 /**
- * The most bytes of a body to a path of the REST service for a caller: restBodyBytesFor on a route
+ * The limit of a body to a path of the REST service for a caller: restBodyLimitFor on a route
  * that takes a source, BODY_BYTES on any other.
  * @param {import("./config.js").ServerOptions} options
  * @param {import("./registry.js").Caller | null | undefined} caller
  * @param {string} pathname
  */
-export const restBodyBytesAt = (options, caller, pathname) => (isDataPath(pathname) ? restBodyBytesFor(options, caller) : BODY_BYTES);
+export const restBodyLimitAt = (options, caller, pathname) => (isDataPath(pathname) ? restBodyLimitFor(options, caller) : fixedBodyLimit(BODY_BYTES));
 
 /**
  * What a body over a cap is told: the cap that applied and how a caller may send more.
@@ -172,15 +176,15 @@ export function createPlaces(size, maxWaiting = 0) {
 export const createLargeBodies = (size = LARGE_BODIES) => createPlaces(size);
 
 /**
- * The most bytes any REST request's body may have, whoever calls: what a body's declared size is
+ * The largest limit of any REST request's body, whoever calls: what a body's declared size is
  * checked against before the caller is signed in.
  * @param {import("./config.js").ServerOptions} options
  */
-export const restBodyCeilingOf = (options) => (restDataOffered(options) ? Math.max(BODY_BYTES, restDataBytesOf(options)) : BODY_BYTES);
+export const restBodyCeilingOf = (options) => (restDataOffered(options) ? dataBodyLimit(options) : fixedBodyLimit(BODY_BYTES));
 
 /**
  * The most bytes of a request's body, decided per request after the precheck signed the caller in
- * (serveFetch's bodyBytes; listen.js peekSignIn reads the sign-in): restBodyBytesAt a POST to a
+ * (serveFetch's bodyBytes; listen.js peekSignIn reads the sign-in): restBodyLimitAt a POST to a
  * REST route that takes a source by a caller the precheck signed in, BODY_BYTES for everything else
  * (the MCP endpoint's too). listen.js's bodyCapOf gives a caller the precheck did not sign in BODY_BYTES whatever this says.
  * @param {import("./config.js").ServerOptions} options
@@ -191,7 +195,7 @@ export function bodyBytesOf(options) {
         return () => BODY_BYTES;
     }
     return (request, info) => {
-        return request.method === "POST" ? restBodyBytesAt(options, peekSignIn(info)?.caller, new URL(request.url).pathname) : BODY_BYTES;
+        return request.method === "POST" ? restBodyLimitAt(options, peekSignIn(info)?.caller, new URL(request.url).pathname).max : BODY_BYTES;
     };
 }
 

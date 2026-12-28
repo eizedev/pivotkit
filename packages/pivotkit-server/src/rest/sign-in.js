@@ -16,7 +16,7 @@ import { refusalReason } from "../log.js";
 
 /**
  * The REST service's sign-in.
- * @param {any} context  createContext's
+ * @param {import("../context.js").ServerContext} context
  * @param {{ core: any, browser: ReturnType<typeof import("../browser.js").createBrowserPath>, mode: "none" | "token" | "oauth", audience: string[], resource: URL, requiredScopes: string[], metadataUrl: string | null, limits: ReturnType<typeof import("../limits.js").createLimits>, slug: string, problem: import("./problem.js").Problem }} how
  *   core: context.auth's; browser: the browser path's sign-in of the rows route (browser.js); mode: auth.mode; metadataUrl: the Protected Resource Metadata's address under OAuth; slug: the realm of a static token's challenge (branding)
  */

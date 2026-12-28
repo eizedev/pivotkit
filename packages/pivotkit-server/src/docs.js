@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_NAME } from "./branding.js";
 import { allowedHosts, hostRefusal, hostRefusedLine } from "./checks.js";
 import { problemsFor } from "./rest/problem.js";
+import { fixedBodyLimit } from "./log.js";
 import { createRouteHandler } from "./route-handler.js";
 import { policyOf } from "./docs-policy.js";
 import { FILE_HEADERS, holdsEtag } from "./static-files.js";
@@ -123,7 +124,7 @@ function nameOf(rest) {
 /**
  * The route family of the docs (serve.js's pages): a folder by its index.html, a folder without its
  * slash by a redirect, and anything else 404.
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {DocsSite} site
  */
 export function createDocsHandler(context, site) {
@@ -139,7 +140,7 @@ export function createDocsHandler(context, site) {
             return problem("FORBIDDEN_HOST", refused);
         }
         if (Number(request.headers.get("content-length") ?? 0) > DOCS_BODY_BYTES) {
-            context.log.refused({ status: 413, path: DOCS_PATH, reason: "body_too_large", limit: DOCS_BODY_BYTES, size: Number(request.headers.get("content-length")) });
+            context.log.refused({ status: 413, path: DOCS_PATH, reason: "body_too_large", ...fixedBodyLimit(DOCS_BODY_BYTES), size: Number(request.headers.get("content-length")) });
             return problem("BODY_TOO_LARGE", "the documentation takes no body");
         }
         return null;
@@ -209,7 +210,7 @@ export function createDocsHandler(context, site) {
         familyOf: () => ({ path: DOCS_PATH }),
         unreadable: {
             path: DOCS_PATH,
-            limitOf: () => DOCS_BODY_BYTES,
+            limitOf: () => fixedBodyLimit(DOCS_BODY_BYTES),
             answer: (status) => problem(status === 413 ? "BODY_TOO_LARGE" : "INVALID_INPUT", status === 413 ? "the documentation takes no body" : "the request cannot be read")
         }
     });

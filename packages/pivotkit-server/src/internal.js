@@ -19,7 +19,7 @@ export { runCommand } from "./command.js";
 export { endProcess } from "./exit.js";
 export { pageColorsCss } from "./brand-colors.js";
 export { hashOf } from "./style-hash.js";
-export { CALLER_LOG_FIELDS, flushed, LOG_DEFAULTS, LOG_LEVELS, LOG_FORMATS, REFUSED_REASONS, SEVERITY, SOURCE_LOG_TEXT, logSettingsOf, logUnanswered, noteAnswered, noteProtocolRefusal, refusalReason, startErrorLine, startFields } from "./log.js";
+export { CALLER_LOG_FIELDS, fixedBodyLimit, flushed, LOG_DEFAULTS, LOG_LEVELS, LOG_FORMATS, REFUSED_REASONS, SEVERITY, SOURCE_LOG_TEXT, logSettingsOf, logUnanswered, noteAnswered, noteProtocolRefusal, refusalReason, startErrorLine, startFields } from "./log.js";
 export { newRequestId, isRequestId, REQUEST_ID, requestScope, withRequestScope, withRequestIdHeader, traceIdOf, upstreamRequestIdOf } from "./request-id.js";
 export { hostProblem, serverTextOf } from "./rest/problem.js";
 export { INLINE_ID, MCP_DATA_CAP, REST_DATA_BYTES, inlineLogFields } from "./sources/inline.js";

@@ -394,6 +394,7 @@ test("a body over 1 KiB and a foreign Host are refused before anything else; the
         // no declared length: the body is cut at 1 KiB while it is read
         const chunked = await raw(`${server.url}/downloads/${token}`, { method: "POST", headers: { "transfer-encoding": "chunked" }, body: "x".repeat(4096) });
         assert.equal(chunked.status, 413);
+        assert.deepEqual(server.log.filter((l) => l.event === "refused" && l.status === 413).map((l) => [l.path, l.limit, l.max, l.size]), [["/downloads", "body", 1024, 2048], ["/downloads", "body", 1024, undefined]]);
         const host = await raw(`${server.url}/downloads/${token}`, { headers: { host: "evil.example.com" } });
         assert.equal(host.status, 403);
         assert.doesNotMatch(logText(server), new RegExp(token));

@@ -24,7 +24,7 @@ import { requestScopeFor, withRequestIdHeader, withRequestScope } from "./reques
 /**
  * The handler of a route family. Its log is the context's; with the context's http.trustProxy the
  * forwarded client is the request's address.
- * @param {{ log: any, options: Record<string, any> }} context
+ * @param {{ log: import("./log.js").Log, options: Record<string, any> }} context
  * @param {object} family
  * @param {Check} family.check  the checks before the body is read: a Response to send, or null to go on
  * @param {Answer} family.answer  the route
@@ -33,8 +33,8 @@ import { requestScopeFor, withRequestIdHeader, withRequestScope } from "./reques
  * @param {(info: RequestInfo) => void} [family.release]  gives back what the precheck held, after the route ran or its body could not be read
  * @param {object} [family.unreadable]  the answer to a body that cannot be read (too large, or the client left)
  * @param {string} family.unreadable.path  the path its refused line names: problem has no request to ask familyOf with
- * @param {(path: string, info: RequestInfo) => number} family.unreadable.limitOf  the body cap a 413 names
- * @param {(status: 400 | 413, limit: number, id: string) => Response} family.unreadable.answer
+ * @param {(path: string, info: RequestInfo) => import("./log.js").BodyLimit} family.unreadable.limitOf  the body limit a 413 names
+ * @param {(status: 400 | 413, max: number, id: string) => Response} family.unreadable.answer
  */
 export function createRouteHandler(context, { check, answer, familyOf = () => ({}), finish = (response) => response, release = () => {}, unreadable }) {
     const log = context.log;
@@ -85,9 +85,9 @@ export function createRouteHandler(context, { check, answer, familyOf = () => ({
             const scope = requestScopeFor(null, info, { trustProxy });
             // the body was not read: what the precheck held is free again
             release(info);
-            const limit = unreadable.limitOf(path, info);
-            withRequestScope(scope, () => log.refused({ status, path: unreadable.path, reason: refusalReason(status === 413 ? "BODY_TOO_LARGE" : "INVALID_INPUT"), ...(status === 413 ? { limit } : {}) }));
-            return withRequestIdHeader(unreadable.answer(status, limit, scope.id), scope.id);
+            const bodyLimit = unreadable.limitOf(path, info);
+            withRequestScope(scope, () => log.refused({ status, path: unreadable.path, reason: refusalReason(status === 413 ? "BODY_TOO_LARGE" : "INVALID_INPUT"), ...(status === 413 ? bodyLimit : {}) }));
+            return withRequestIdHeader(unreadable.answer(status, bodyLimit.max, scope.id), scope.id);
         }
     };
 }

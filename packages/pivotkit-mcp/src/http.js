@@ -19,7 +19,7 @@
 
 import { createMcpHandler, hostHeaderValidationResponse, originValidationResponse } from "@modelcontextprotocol/server";
 import { BODY_BYTES, ConfigError, DEFAULT_PORT, callerOf, serveFetch } from "pivotkit-server";
-import { DOWNLOAD_BODY_BYTES, firstIssuerOf, publicOriginOf, SIGNED_IN, allowedHosts, brandingAnswer, brandingOfContext, pageRedirect, hostProblem, hostRefusal, hostRefusedLine, clientAddress, connectionLimitsOf, createDownloadHandler, createLimits, createRouteHandler, idleText, isLoopback, limitKeyOf, logNotes, noteProtocolRefusal, openAddressRefusal, prepareHttpServe, refusalReason, refusedText, startFields, takeSignIn } from "pivotkit-server/internal";
+import { DOWNLOAD_BODY_BYTES, firstIssuerOf, publicOriginOf, SIGNED_IN, allowedHosts, brandingAnswer, brandingOfContext, pageRedirect, hostProblem, hostRefusal, hostRefusedLine, clientAddress, connectionLimitsOf, createDownloadHandler, createLimits, createRouteHandler, fixedBodyLimit, idleText, isLoopback, limitKeyOf, logNotes, noteProtocolRefusal, openAddressRefusal, prepareHttpServe, refusalReason, refusedText, startFields, takeSignIn } from "pivotkit-server/internal";
 import { MCP_TOKEN_ENV, createMcpContext } from "./context.js";
 import { createAuth, refusedClientOf } from "./auth.js";
 import { pageCsp, quickStartPage } from "./page.js";
@@ -114,7 +114,7 @@ function protocolRefusal(log, error) {
 
 /**
  * The fetch handler of a context.
- * @param {any} context  createMcpContext's
+ * @param {Awaited<ReturnType<typeof createMcpContext>>} context
  * @param {{ env?: Record<string, string | undefined>, loopback?: boolean, notFound?: () => Response }} [runtime]  notFound: the answer to a path nobody serves (pivotkit-server's, which names its REST service); else a plain "not found"
  * @returns {Promise<{ fetch(request: Request, info?: Record<string | symbol, any>): Promise<Response>, precheck(request: Request, info?: Record<string | symbol, any>): Promise<Response | null>, problem(status: 400 | 413, path: string, info?: Record<string | symbol, any>): Response, close(): Promise<void>, auth: any, downloads: any }>}
  */
@@ -273,7 +273,7 @@ export async function createHttpHandler(context, runtime = {}) {
             answer,
             familyOf: (request) => (new URL(request.url).pathname === ENDPOINT ? { path: ENDPOINT } : {}),
             // a body that cannot be read is answered as JSON-RPC
-            unreadable: { path: ENDPOINT, limitOf: () => BODY_BYTES, answer: (status) => bodyProblem(status) }
+            unreadable: { path: ENDPOINT, limitOf: () => fixedBodyLimit(BODY_BYTES), answer: (status) => bodyProblem(status) }
         }),
         async close() {
             downloads.close();
@@ -298,7 +298,7 @@ export async function createHttpHandler(context, runtime = {}) {
         }
         const declared = Number(request.headers.get("content-length") ?? 0);
         if (declared > BODY_BYTES) {
-            context.log.refused({ status: 413, path: ENDPOINT, reason: refusalReason("BODY_TOO_LARGE"), limit: BODY_BYTES, size: declared });
+            context.log.refused({ status: 413, path: ENDPOINT, reason: refusalReason("BODY_TOO_LARGE"), ...fixedBodyLimit(BODY_BYTES), size: declared });
             return withSafeHeaders(Response.json({ jsonrpc: "2.0", error: { code: -32600, message: "request body too large" }, id: null }, { status: 413 }));
         }
         if (new URL(request.url).pathname === ENDPOINT && request.method === "POST") {

@@ -84,6 +84,8 @@ test("open under token auth, as /icon.png; the Host check and the body limit of 
         assert.equal(server.log.find((line) => line.event === "refused" && line.path === "/docs")?.status, 403, "the refusal is on the log");
         const big = await raw(`${server.url}/docs/`, { method: "POST", headers: { "content-length": "4096" }, body: "x".repeat(4096) });
         assert.equal(big.status, 413);
+        const refused = server.log.find((line) => line.event === "refused" && line.status === 413);
+        assert.deepEqual([refused.path, refused.limit, refused.max, refused.size], ["/docs", "body", 1024, 4096]);
     } finally {
         await server.close();
     }

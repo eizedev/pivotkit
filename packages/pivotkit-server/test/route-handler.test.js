@@ -23,7 +23,7 @@ test("precheck, fetch and the unreadable-body answer of one request name one id,
         answer: async () => new Response("no", { status: 404 }),
         familyOf: () => ({ path: "/things", notFound: "info" }),
         release: () => released++,
-        unreadable: { path: "/things", limitOf: () => 10, answer: (status, limit, id) => Response.json({ status, limit, id }, { status }) }
+        unreadable: { path: "/things", limitOf: () => ({ limit: "things.maxBytes", max: 10 }), answer: (status, max, id) => Response.json({ status, max, id }, { status }) }
     });
     const info = { address: "192.0.2.1" };
     assert.equal(await routes.precheck(request("/things/a"), info), null);
@@ -35,8 +35,8 @@ test("precheck, fetch and the unreadable-body answer of one request name one id,
     assert.equal(released, 1);
     const unreadable = routes.problem(413, "/things/a", info);
     assert.equal(unreadable.headers.get("x-request-id"), id);
-    assert.deepEqual(await unreadable.json(), { status: 413, limit: 10, id });
-    assert.deepEqual(lines[1], { status: 413, path: "/things", reason: "body_too_large", limit: 10, id, level: "info" });
+    assert.deepEqual(await unreadable.json(), { status: 413, max: 10, id });
+    assert.deepEqual(lines[1], { status: 413, path: "/things", reason: "body_too_large", limit: "things.maxBytes", max: 10, id, level: "info" });
     assert.equal(released, 2);
 });
 

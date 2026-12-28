@@ -37,6 +37,7 @@ import { isLoopback } from "./listen.js";
 import { browserSettingsOf } from "./options/browser.js";
 import { settingsOf } from "./options/downloads.js";
 import { newRequestId, requestId } from "./request-id.js";
+import { fixedBodyLimit } from "./log.js";
 import { createRouteHandler } from "./route-handler.js";
 import { problemsFor } from "./rest/problem.js";
 import { linkParamsOf } from "./link-params.js";
@@ -106,7 +107,7 @@ function linkInputOf(options, to) {
 
 /**
  * What the page needs of its context: its settings, the files, the sign-in route and its steps.
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {{ env?: Record<string, string | undefined>, loopback?: boolean, files?: Parameters<typeof viewerAssets>[0] }} runtime
  */
 async function viewerSetup(context, runtime) {
@@ -159,7 +160,7 @@ async function viewerSetup(context, runtime) {
  * a bearer's, for the person the ID token names. A page's data where they cannot be read.
  * @param {{ verifyToken(token: string): Promise<{ caller: any } | { refused: Response, reason: string }> }} rest
  * @param {{ claims: Record<string, any>, accessToken?: string }} verified  the sign-in's
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @returns {Promise<{ caller: any } | { data: Record<string, unknown>, line: Record<string, unknown> }>}
  */
 async function rightsOf(rest, verified, context) {
@@ -229,7 +230,7 @@ async function tokenFor(rest, problemOf, input, caller) {
 
 /**
  * The viewer page of a context.
- * @param {any} context
+ * @param {import("./context.js").ServerContext} context
  * @param {{ verifyToken(token: string): Promise<{ caller: any } | { refused: Response, reason: string }>, enter(caller: any): { leave: () => void } | { refused: Response }, exchange(input: Record<string, any>, caller: any, how: { entry: Record<string, unknown> }): Promise<Response> }} rest  the REST service's sign-in, its limits and the exchange route (rest/handler.js)
  * @param {{ env?: Record<string, string | undefined>, loopback?: boolean, files?: Parameters<typeof viewerAssets>[0] }} [runtime]  files: other directories of the page's files (tests)
  */
@@ -318,7 +319,7 @@ export async function createViewerHandler(context, rest, runtime = {}) {
             return answerPage(brand, request, "FORBIDDEN_HOST");
         }
         if (Number(request.headers.get("content-length") ?? 0) > VIEWER_BODY_BYTES) {
-            context.log.refused({ status: 413, path: VIEWER_PATH, reason: "body_too_large", limit: VIEWER_BODY_BYTES, size: Number(request.headers.get("content-length")) });
+            context.log.refused({ status: 413, path: VIEWER_PATH, reason: "body_too_large", ...fixedBodyLimit(VIEWER_BODY_BYTES), size: Number(request.headers.get("content-length")) });
             return answerPage(brand, request, "BODY_TOO_LARGE");
         }
         return null;
@@ -337,7 +338,7 @@ export async function createViewerHandler(context, rest, runtime = {}) {
         familyOf: () => VIEWER_FAMILY,
         unreadable: {
             path: VIEWER_PATH,
-            limitOf: () => VIEWER_BODY_BYTES,
+            limitOf: () => fixedBodyLimit(VIEWER_BODY_BYTES),
             answer: (status, _limit, id) => new Response(JSON.stringify({ code: status === 413 ? "BODY_TOO_LARGE" : "INVALID_INPUT", requestId: id }), { status, headers: { "content-type": "application/problem+json", "cache-control": "no-store", connection: "close" } })
         }
     });

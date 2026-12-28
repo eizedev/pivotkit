@@ -284,6 +284,11 @@ test("viewer: stored titles and branding are escaped in every page; the sign-in 
         assert.equal(long.headers.get("set-cookie"), null);
         assert.match(await long.text(), /Link too long/);
         assert.ok(server.log.some((l) => l.event === "viewer" && l.status === 414));
+        // the page takes no body
+        const large = await fetch(`${server.url}/live/sales`, { method: "POST", body: "x".repeat(2048) });
+        assert.equal(large.status, 413);
+        const refused = server.log.find((l) => l.event === "refused" && l.status === 413);
+        assert.deepEqual([refused.path, refused.limit, refused.max, refused.size], ["/live", "body", 1024, 2048]);
         // files: the page's own and the element's built ones, nothing else
         for (const [path, status] of [["/live/_/viewer.js", 200], ["/live/_/viewer.css", 200], ["/live/_/element/index.js", 200], ["/live/_/element/chunks/a.js", 200], ["/live/_/element/secret.txt", 404], ["/live/_/element/../own/viewer.js", 404], ["/live/_/element/%2e%2e/own/viewer.js", 404]]) {
             const r = await fetch(`${server.url}${path}`);
