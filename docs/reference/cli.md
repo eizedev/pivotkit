@@ -69,7 +69,7 @@ not the data, so a view does not apply to them.
 | `pivotkit describe <view \| data>` | What a view shows and filters, or a data file's fields (the data may be given with `--data` instead: `describe --data - --data-format csv`). |
 | `pivotkit describe <data> --suggest [-o <file>]` | A [draft view](cli-layout.md#suggest){ #suggest } of the data as a view file: on stdout, or into `-o`. |
 | `pivotkit render <view> --url <address> --source <id> [-o <file>]` | The same on a server's source. `validate` and `describe` work there too ([With a server](#with-a-server)). |
-| `pivotkit sources [id] --url <address>` | A server's sources, or one source's fields, types and counts. |
+| `pivotkit sources [id] --url <address>` | A server's sources, or one source's fields, types and counts, its named views and link parameters. |
 | `pivotkit login --url <address> [--client-id <id>]` | Signs in to a server's sign-in provider with a code in the browser and keeps the refresh token ([Sign in](#sign-in)). |
 | `pivotkit token [--url <address>]` | Prints a fresh access token of a server you signed in to. |
 | `pivotkit logout [--url <address>]` | Removes the kept sign-in of a server. |
@@ -265,7 +265,7 @@ One object on stdout, for scripts and for the PowerShell Universal module:
   `linkParams`. Where known, `rows` and `dataAsOf` give the [row count and data date](rest.md#source-list).
   The text output omits these two fields.
 - `sources <id>`: `kind: "source"`, `source` and `description` (`rows`, `fields`, `text`,
-  `hiddenFields`).
+  `hiddenFields` and, as in the list, `views` and `linkParams`).
 - `render`: `summary` and `output` (`{ file, format, mediaType, bytes }`, or `null` when nothing was
   written). With `--save-view` also `savedView` (`{ file, bytes }`). With `--suggest`, `draft: true`
   and `picks`. `describe --suggest`: `draft: true`, `picks` (each `{ part, code, field, agg, by,
@@ -292,7 +292,7 @@ export PIVOTKIT_URL=https://reports.example.com/api/v1
 export PIVOTKIT_TOKEN=...                 # or --token-file token.txt
 # the container's own token (server in 5 minutes): export PIVOTKIT_TOKEN="$(docker exec pivotkit pivotkit-server token show admin)"
 pivotkit sources                          # the sources this token reaches
-pivotkit sources sales                    # their fields, types and counts
+pivotkit sources sales                    # its fields, types and counts, views and link parameters
 pivotkit sources vms --param customer=acme   # a source with parameters: a value for each it needs
 pivotkit validate sales.pivotkit.json --source sales --strict
 pivotkit describe --source sales --suggest -o draft.pivotkit.json
@@ -316,10 +316,13 @@ pivotkit render sales.pivotkit.json --source sales -o sales.xlsx
     - `describe --suggest`: `POST /views/suggest`
     - `render`: `POST /views/validate`, then `POST /views/render/file`. `render --suggest` calls
       `POST /views/suggest` first.
-    - `sources`: `GET /sources` and `GET /sources/{id}`, and with `--param`, `POST /sources/describe`.
+    - `sources`: `GET /sources`. With an id, `GET /sources/{id}` or, with `--param`,
+      `POST /sources/describe`, and then `GET /sources` for the link parameters.
     - `describe` with a server takes a view. For a source's fields, run `pivotkit sources <id>`.
-- `pivotkit sources` lists each source's [named views](named-views.md#views) by name and title. Under
-  `link params` it lists the names in `linkParams` that a link can carry, without their values.
+- `pivotkit sources` and `pivotkit sources <id>` list a source's [named views](named-views.md#views) by
+  name and title. Under `link params` they list the names in `linkParams` that a link can carry,
+  without their values. A token that may describe a source but not list the sources
+  (`auth.toolScopes`) gets the fields and views, with a warning `linkParamsNotListed`.
   To use a view, pass its file, JSON text or stdin. The command line cannot open it by name.
 - **Parameters**: a source with parameters needs a value for each required one in every call. Such a
   source is an HTTP source with `{customer}` in its address, or a code source that declares

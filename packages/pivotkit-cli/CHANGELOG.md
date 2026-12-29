@@ -11,6 +11,9 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 - `pivotkit sources` lists each source's named views by name and title and the parameter names a
   link can carry. `--json` already includes both ([#725](https://github.com/eizedev/pivotkit/issues/725),
   [#1771](https://github.com/eizedev/pivotkit/pull/1771), thanks @KirDE).
+- `pivotkit sources <id>` lists the source's named views and link parameters too, also in `--json`.
+  A token that may not list the sources gets a warning instead of the link parameters
+  ([#1852](https://github.com/eizedev/pivotkit/issues/1852)).
 
 ### Changed
 

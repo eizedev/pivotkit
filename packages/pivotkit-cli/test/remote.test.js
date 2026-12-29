@@ -149,6 +149,57 @@ test("200: sources skips missing names and cleans the names it prints", async ()
     }
 });
 
+test("200: sources <id> ends with the source's named views and link parameter names, also in --json (#1852)", async () => {
+    const described = { rows: 4, fields: [{ name: "Region", type: "string", text: "Region: string" }], text: "4 rows, 1 fields", notes: [] };
+    const views = [{ name: "monthly", title: "Monthly\nsales" }];
+    const sources = [{ id: "hr", views: [{ name: "other" }], linkParams: ["other"] }, { id: "sales", views, linkParams: ["customer"] }, { id: "plain" }];
+    const server = await fakeServer((req, res, body) => {
+        if (req.url.endsWith("/sources")) return json(res, { sources });
+        const own = sources.find((s) => s.id === (body ? JSON.parse(body).source : req.url.split("/").pop()))?.views;
+        return json(res, own ? { ...described, views: own } : described);
+    });
+    try {
+        const r = await remote(server, ["sources", "sales"]);
+        assert.equal(r.code, 0, r.stderr);
+        assert.equal(r.stdout, "4 rows, 1 fields\n  Region: string\n  view: monthly - Monthly sales\n  link params: customer\n");
+        const withParam = await remote(server, ["sources", "sales", "--param", "customer=acme"]);
+        assert.equal(withParam.stdout, r.stdout);
+        const j = jsonOf(await remote(server, ["sources", "sales", "--json"]));
+        assert.deepEqual([j.description.views, j.description.linkParams], [views, ["customer"]]);
+        const plain = await remote(server, ["sources", "plain"]);
+        assert.equal(plain.stdout, "4 rows, 1 fields\n  Region: string\n");
+        const plainJson = jsonOf(await remote(server, ["sources", "plain", "--json"]));
+        assert.ok(!("views" in plainJson.description) && !("linkParams" in plainJson.description));
+    } finally {
+        await server.close();
+    }
+});
+
+test("sources <id> still describes the source when the server refuses the list, with a warning (#1852)", async () => {
+    const server = await fakeServer((req, res) => (req.url.endsWith("/sources") ? problem(res, req, 403, "INSUFFICIENT_SCOPE", { detail: "list_sources needs the scopes pivotkit:list" }) : json(res, { rows: 4, fields: [{ name: "Region", type: "string", text: "Region: string" }], text: "4 rows, 1 field", views: [{ name: "monthly" }], notes: [] })));
+    try {
+        const r = await remote(server, ["sources", "sales"]);
+        assert.equal(r.code, 0, r.stderr);
+        assert.equal(r.stdout, "4 rows, 1 field\n  Region: string\n  view: monthly\n");
+        assert.match(r.stderr, /warning linkParamsNotListed: .*list_sources needs the scopes pivotkit:list/);
+        const j = jsonOf(await remote(server, ["sources", "sales", "--json"]));
+        assert.deepEqual([j.ok, j.description.rows, j.findings.map((f) => f.code)], [true, 4, ["linkParamsNotListed"]]);
+    } finally {
+        await server.close();
+    }
+});
+
+test("sources <id> fails when the list fails for another reason than a missing scope (#1852)", async () => {
+    const server = await fakeServer((req, res) => (req.url.endsWith("/sources") ? problem(res, req, 500, "INTERNAL", { detail: "no list" }) : json(res, { rows: 4, fields: [], text: "4 rows", notes: [] })));
+    try {
+        const r = await remote(server, ["sources", "sales"]);
+        assert.notEqual(r.code, 0);
+        assert.match(r.stderr, /INTERNAL/);
+    } finally {
+        await server.close();
+    }
+});
+
 test("200: sources <id> describes a source's fields by GET /sources/{id}; a token that reaches no source is told so", async () => {
     const server = await fakeServer((req, res) => (req.url.endsWith("/sources/sales") ? json(res, { rows: 4, fields: [{ name: "Region", type: "string", text: "Region: string, summary, 3 distinct, 0 blank" }], hiddenFields: 1, text: "4 rows, 1 field (1 more hidden by the operator)", examples: [], notes: [] }) : json(res, { sources: [] })));
     try {
@@ -165,7 +216,8 @@ test("200: sources <id> describes a source's fields by GET /sources/{id}; a toke
         const bad = await remote(server, ["sources", "../admin"]);
         assert.equal(bad.code, 2);
         assert.match(bad.stderr, /the id is no source id/);
-        assert.equal(server.requests.length, 3);
+        const list = `${PATH_MARK}/sources`;
+        assert.deepEqual(server.requests.map((req) => req.url), [`${list}/sales`, list, `${list}/sales`, list, list]);
     } finally {
         await server.close();
     }
@@ -253,8 +305,9 @@ test("params: sources names what a source needs; --param goes with the source as
 
         const described = await remote(server, ["sources", "vms", "--param", "customer=acme", "--param", "state=running"]);
         assert.equal(described.code, 0, described.stderr);
-        const asked = server.requests.at(-1);
+        const [asked, listed] = server.requests.slice(-2);
         assert.equal(`${asked.method} ${asked.url}`, `POST ${PATH_MARK}/sources/describe`);
+        assert.equal(`${listed.method} ${listed.url}`, `GET ${PATH_MARK}/sources`);
         assert.deepEqual(JSON.parse(asked.body), { source: "vms", params: { customer: "acme", state: "running" } });
 
         const view = join(workdir(), "v.json");

@@ -6,8 +6,8 @@
  *
  * Routes: validate POST /views/validate, describe <view> POST /views/describe, describe --suggest
  * POST /views/suggest, render POST /views/validate and then POST /views/render/file (render --suggest:
- * POST /views/suggest, then the file), sources GET /sources and GET /sources/{id} (with --param
- * POST /sources/describe, since the GET takes no params). --param's values go with the source as
+ * POST /views/suggest, then the file), sources GET /sources, sources <id> GET /sources/{id} (with
+ * --param POST /sources/describe, since the GET takes no params) and then GET /sources. --param's values go with the source as
  * `params`, as typed: the server reads a number or true/false from a text where the parameter is one.
  */
 
@@ -281,27 +281,39 @@ async function sourcesRemote(positionals, values, ctx, client) {
         if (values.sourceParams) {
             throw new CliError("usage", "BAD_VALUE", "--param goes with a source: pivotkit sources <id> --param name=value");
         }
-        const { data } = await jsonOf(client.json("GET", "sources"));
-        const list = deepClean(Array.isArray(data.sources) ? data.sources : [], client.strip).filter((s) => s && typeof s.id === "string");
-        if (!values.json) {
-            // a loop, not Math.max(...list): a list of hundreds of thousands would overflow the stack
-            let width = 0;
-            for (const s of list) width = Math.min(30, Math.max(width, s.id.length));
-            for (const s of list) {
-                // the params every call needs (--param), by name
-                const needs = Array.isArray(s.params) ? s.params.filter((p) => p?.required === true && typeof p.name === "string").map((p) => client.clean(p.name)) : [];
-                const line = `${client.clean(s.id).padEnd(width)}  ${client.clean(s.title ?? "")}${s.description ? ` - ${client.clean(s.description)}` : ""}${needs.length ? ` (needs: ${needs.join(", ")})` : ""}`;
-                ctx.io.stdout.write(`${line.trimEnd()}\n`);
-                writeSourceDetails(s, client, ctx.io.stdout);
-            }
-        }
-        const note = list.length ? null : "this token reaches no source of the server (the operator gives each token its sources)";
-        return { findings: [], extra: { kind: "sources", sources: list }, note };
+        return listSources(values, ctx, client);
     }
     sourceId(id, "the id");
+    return describeSourceRemote(id, values, ctx, client);
+}
+
+/** `sources` without an id: the sources the token reaches, a line each with its views and link params. */
+async function listSources(values, ctx, client) {
+    const { data } = await jsonOf(client.json("GET", "sources"));
+    const list = deepClean(Array.isArray(data.sources) ? data.sources : [], client.strip).filter((s) => s && typeof s.id === "string");
+    if (!values.json) {
+        // a loop, not Math.max(...list): a list of hundreds of thousands would overflow the stack
+        let width = 0;
+        for (const s of list) width = Math.min(30, Math.max(width, s.id.length));
+        for (const s of list) {
+            // the params every call needs (--param), by name
+            const needs = Array.isArray(s.params) ? s.params.filter((p) => p?.required === true && typeof p.name === "string").map((p) => client.clean(p.name)) : [];
+            const line = `${client.clean(s.id).padEnd(width)}  ${client.clean(s.title ?? "")}${s.description ? ` - ${client.clean(s.description)}` : ""}${needs.length ? ` (needs: ${needs.join(", ")})` : ""}`;
+            ctx.io.stdout.write(`${line.trimEnd()}\n`);
+            writeSourceDetails(s, client, ctx.io.stdout);
+        }
+    }
+    const note = list.length ? null : "this token reaches no source of the server (the operator gives each token its sources)";
+    return { findings: [], extra: { kind: "sources", sources: list }, note };
+}
+
+/** `sources <id>`: the source's fields, then its views and link params. */
+async function describeSourceRemote(id, values, ctx, client) {
     // GET /sources/{id} takes no params: with --param the POST route of describe_source
     const { data } = await jsonOf(values.sourceParams ? client.json("POST", "sources/describe", { source: id, params: values.sourceParams }) : client.json("GET", `sources/${encodeURIComponent(id)}`));
-    const description = deepClean({ rows: data.rows ?? null, fields: Array.isArray(data.fields) ? data.fields : [], text: data.text ?? "", ...(typeof data.hiddenFields === "number" ? { hiddenFields: data.hiddenFields } : {}) }, client.strip);
+    const description = deepClean({ rows: data.rows ?? null, fields: Array.isArray(data.fields) ? data.fields : [], text: data.text ?? "", ...(Array.isArray(data.views) ? { views: data.views } : {}), ...(typeof data.hiddenFields === "number" ? { hiddenFields: data.hiddenFields } : {}) }, client.strip);
+    const findings = client.cleanFindings(data.notes);
+    Object.assign(description, await listedLinkParams(id, client, findings));
     if (!values.json) {
         ctx.io.stdout.write(`${client.clean(description.text)}\n`);
         for (const f of description.fields) {
@@ -309,11 +321,28 @@ async function sourcesRemote(positionals, values, ctx, client) {
                 ctx.io.stdout.write(`  ${client.clean(f.text)}\n`);
             }
         }
+        writeSourceDetails(description, client, ctx.io.stdout);
     }
-    return { findings: client.cleanFindings(data.notes), extra: { kind: "source", source: id, description } };
+    return { findings, extra: { kind: "source", source: id, description } };
 }
 
-/** The views and link parameters GET /sources lists, under their source. */
+/**
+ * The link params of a source: only the list has them. A token may describe a source without
+ * listing them (auth.toolScopes): then a warning.
+ */
+async function listedLinkParams(id, client, findings) {
+    try {
+        const { data } = await jsonOf(client.json("GET", "sources"));
+        const entry = (Array.isArray(data.sources) ? data.sources : []).find((s) => s?.id === id);
+        return deepClean(Array.isArray(entry?.linkParams) ? { linkParams: entry.linkParams } : {}, client.strip);
+    } catch (e) {
+        if (!(e instanceof RemoteError && e.code === "INSUFFICIENT_SCOPE")) throw e;
+        findings.push({ severity: "warning", code: "linkParamsNotListed", path: "", message: `the source's link params are not known: ${e.message}` });
+        return {};
+    }
+}
+
+/** A source's views and link parameters, under it. */
 function writeSourceDetails(source, client, stdout) {
     if (Array.isArray(source.views)) {
         for (const view of source.views) {
