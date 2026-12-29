@@ -252,12 +252,13 @@ test("the browser jobs cover every engine and every shard on React 18 and 19", a
 });
 
 // The browser matrix (browser.yml) is most of CI's runner time (#820, #1380). ci.yml calls it: on a push
-// to main the whole matrix, at once, so the green ci.yml run that release.yml and image.yml need holds
+// to main the whole matrix, without waiting for the test job, unless only ignored paths changed since the
+// last green run, so the green ci.yml run that release.yml and image.yml need stands for
 // every browser test; on a pull request after the test job, Chromium only unless the label full-browser
 // asks for all, and not when the pull request changes only paths the browser jobs never read
 const BROWSER_IGNORED = "^(docs/|examples/angular/)|\\.md$";
 
-test("the browser tests: main runs all at once; a pull request runs Chromium after the unit tests, unless it changes only docs, Markdown or the Angular example", () => {
+test("the browser tests: main runs every engine at once, a pull request Chromium after the unit tests; neither for only docs, Markdown or the Angular example", () => {
     const browser = workflow("browser.yml");
     assert.deepEqual(Object.keys(browser.on), ["workflow_call"], "only ci.yml starts the browser tests, so a pull request's run waits for its test job");
     assert.equal(browser.on.workflow_call.inputs.full.default, true, "a call without inputs runs every engine");
@@ -269,9 +270,10 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     assert.ok(ci.on.push.branches?.includes("main"), "ci.yml does not run on a push to main, so main's browser jobs never run");
     assert.equal(ci.on.pull_request?.paths ?? ci.on.pull_request?.["paths-ignore"], undefined, "ci.yml runs on every pull request");
     assert.deepEqual(jobOf("ci.yml", "browser"), {
-        if: "github.event_name == 'push'",
+        needs: "changes",
+        if: "github.event_name == 'push' && needs.changes.outputs.browser != 'false'",
         uses: "./.github/workflows/browser.yml"
-    }, "main runs the whole matrix and waits for nothing");
+    }, "main runs the whole matrix and waits only for the changes job");
     assert.deepEqual(jobOf("ci.yml", "browser-pr"), {
         name: "browser",
         needs: ["test", "changes"],
@@ -281,11 +283,12 @@ test("the browser tests: main runs all at once; a pull request runs Chromium aft
     });
     const changes = jobOf("ci.yml", "changes");
     assert.equal(changes.needs, "gate");
-    assert.equal(changes.if, "github.event_name == 'pull_request'");
-    assert.deepEqual(changes.permissions, { contents: "read", "pull-requests": "read" });
+    assert.equal(changes.if, undefined, "a push to main asks it too");
+    assert.deepEqual(changes.permissions, { actions: "read", contents: "read", "pull-requests": "read" });
     assert.equal(changes.steps.length, 1);
     assert.equal(changes.steps[0].env.IGNORED, BROWSER_IGNORED);
-    assert.deepEqual(Object.keys(changes.outputs).sort(), ["browser", "full"]);
+    const { id } = changes.steps[0];
+    assert.deepEqual(changes.outputs, { browser: `\${{ steps.${id}.outputs.browser }}`, full: `\${{ steps.${id}.outputs.full }}` });
     const run = changes.steps[0].run;
     assert.match(run, /previous_filename/, "a renamed file counts with its old name too");
     assert.match(run, /pulls\/\$PR"? --jq '\.labels\[\]\.name'/, "the label is read when the job runs, so a re-run sees it");
@@ -329,8 +332,8 @@ test("a Dependabot pull request runs CI only when the label run-ci is added", ()
     assert.equal(jobOf("image.yml", "test").if, `github.event_name == 'push' || github.event_name == 'pull_request' && ( ${condition})`);
     const { jobs } = workflow("ci.yml");
     const waits = (name) => name === "gate" || [jobs[name].needs ?? []].flat().some(waits);
-    // browser runs on a push only; browser-done has always(), and reads what the others ended with
-    assert.deepEqual(Object.keys(jobs).filter((name) => !waits(name)), ["browser"], "a job of ci.yml does not wait for gate");
+    // browser-done has always(), and reads what the others ended with
+    assert.deepEqual(Object.keys(jobs).filter((name) => !waits(name)), [], "a job of ci.yml does not wait for gate");
     const always = Object.keys(jobs).filter((name) => /always\(\)|cancelled\(\)|failure\(\)/.test(jobs[name].if ?? ""));
     assert.deepEqual(always, ["browser-done"], "a job of ci.yml runs although gate was skipped");
 });
@@ -342,7 +345,7 @@ test("a Dependabot pull request runs CI only when the label run-ci is added", ()
 test("browser-done passes only when the browser tests passed or were not needed", () => {
     const job = jobOf("ci.yml", "browser-done");
     assert.deepEqual(job.needs, ["changes", "browser-pr"]);
-    assert.equal(job.if, "always() && github.event_name == 'pull_request'", "a push runs neither changes nor browser-pr: browser-done would turn main red");
+    assert.equal(job.if, "always() && github.event_name == 'pull_request'", "a push does not run browser-pr: browser-done would turn main red");
     assert.equal(job.name, undefined, "the check's name is the job's: main's rules name it");
     assert.equal(job.steps.length, 1);
     const [step] = job.steps;
@@ -368,6 +371,53 @@ test("the changes job skips the browser tests only for docs, Markdown and the An
         assert.ok(ignored.test(path), `${path} skips the browser tests`);
     for (const path of ["packages/pivotkit-react/src/PivotReport.jsx", "examples/playground/src/main.jsx", "package.json", "tests/browser/report.spec.js", ".github/workflows/browser.yml", "scripts/docs.js"])
         assert.ok(!ignored.test(path), `${path} runs the browser tests`);
+});
+
+// gh has jq built in; the stand-in below needs the program. CI's Linux runners have it, so it never skips there
+const noJq = !process.env.CI && spawnSync("jq", ["--version"]).status !== 0 && "jq is not installed";
+
+// The changes job's step on a push to main, run with a gh that answers from the case. It compares with
+// the newest green push run, since the commit before may be untested
+test("a push to main skips the browser tests only when nothing else changed since the last green run", { skip: noJq }, () => {
+    const [step] = jobOf("ci.yml", "changes").steps;
+    const dir = tempDir("changes-job-");
+    // gh api <path> ... --jq <filter>: the case's answer through the real jq, or a failure
+    writeFileSync(join(dir, "gh"), `#!/bin/sh
+printf '%s\\n' "$2" >> "$CALLS"
+case "$2" in
+  */actions/workflows/ci.yml/runs*) answer=$RUNS ;;
+  */compare/green...head) answer=$COMPARE ;;
+  *) exit 1 ;;
+esac
+[ -n "$answer" ] || exit 1
+printf '%s' "$answer" | jq -r "$4"
+`, { mode: 0o755 });
+    let count = 0;
+    const decide = (runs, compare) => {
+        const output = join(dir, `output-${++count}`);
+        const calls = join(dir, `calls-${count}`);
+        const env = { PATH: `${dir}:${process.env.PATH}`, PR: "", IGNORED: step.env.IGNORED, GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "head", GITHUB_OUTPUT: output, CALLS: calls,
+            RUNS: runs ? JSON.stringify(runs) : "", COMPARE: compare ? JSON.stringify(compare) : "" };
+        const done = spawnSync("bash", ["-e", "-c", step.run], { encoding: "utf8", env });
+        assert.equal(done.status, 0, done.stderr);
+        return { written: readFileSync(output, "utf8"), calls: readFileSync(calls, "utf8") };
+    };
+    const green = { workflow_runs: [{ head_sha: "green" }] };
+    const since = (...files) => ({ status: "ahead", files });
+    const text = decide(green, since({ filename: "CODE_OF_CONDUCT.md" }, { filename: "docs/index.md" }));
+    assert.equal(text.written, "browser=false\nfull=false\n", "only text since the last green run");
+    assert.match(text.calls, /runs\?branch=main&event=push&status=success&per_page=1/, "the newest green push run on main");
+    for (const [why, runs, compare] of [
+        ["code came in since, with an earlier push", green, since({ filename: "README.md" }, { filename: "packages/pivotkit-core/src/util.js" })],
+        ["a file moved out of the code", green, since({ filename: "docs/a.md", previous_filename: "packages/a.js" })],
+        ["the list may be cut", green, since(...Array.from({ length: 300 }, (_, i) => ({ filename: `docs/${i}.md` })))],
+        ["main was rewritten", green, { status: "diverged", files: [{ filename: "README.md" }] }],
+        ["the green commit runs again", green, { status: "identical", files: [] }],
+        ["no green run yet", { workflow_runs: [] }, since({ filename: "README.md" })],
+        ["the runs cannot be read", null, since({ filename: "README.md" })],
+        ["the comparison cannot be read", green, null],
+    ])
+        assert.equal(decide(runs, compare).written, "browser=true\nfull=false\n", why);
 });
 
 // what the browser jobs build, serve and test names no ignored path: a string such as "docs/x.md",

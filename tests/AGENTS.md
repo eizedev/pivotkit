@@ -60,8 +60,8 @@ npm run bench:browser                                     # benchmark, 100k to 1
 ## Browser tests
 
 - They run in Chromium, Firefox and WebKit, on React 18 and 19. CI runs one job per engine, shard, and React version, from the jobs `chromium` and `others` in `.github/workflows/browser.yml`.
-- Every push to main runs all of them. A pull request runs them after the unit tests pass, in Chromium only; the label `full-browser` adds Firefox and WebKit: adding it starts CI again.
-- A pull request that changes only `docs/`, Markdown, or the Angular example skips them (`ci.yml`'s changes job).
+- A push to main runs all of them, with the exception below. A pull request runs them after the unit tests pass, in Chromium only; the label `full-browser` adds Firefox and WebKit: adding it starts CI again.
+- A pull request that changes only `docs/`, Markdown, or the Angular example skips them (`ci.yml`'s changes job). A push to main skips them when only such files changed since the last green run on main.
   So a browser test, the playground, and the test pages read no docs page and no Markdown file. `tests/workflows.test.js` looks for such paths in their code.
 - `ci.yml`'s `browser-done` job is the one browser check main requires: it passes when they passed or were skipped that way.
 - A test fails on any console error or warning (`tests/browser/fixtures.js`).

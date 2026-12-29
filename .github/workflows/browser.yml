@@ -3,8 +3,9 @@ name: Browser tests
 # The browser matrix: the playground, the host pages and the web component's pages in Chromium,
 # Firefox and WebKit, on React 18 and 19. Its 32 jobs are most of CI's runner time (#820, #1380), so
 # ci.yml calls it in two ways:
-# - a push to main runs the whole matrix, without waiting for anything else in that run: release.yml
-#   and image.yml need that green run for the tagged commit, and a release should not wait longer;
+# - a push to main runs the whole matrix, without waiting for the tests in that run: release.yml and
+#   image.yml need that green run for the tagged commit, and a release should not wait longer. It
+#   skips the matrix when only ignored files (below) changed since the last green run on main;
 # - a pull request runs it after ci.yml's test job passed, and only in Chromium (8 jobs), unless it
 #   carries the label full-browser. It skips the browser tests when it changes only docs, Markdown or
 #   the Angular example (ci.yml's changes job). ci.yml's browser-done job is the one browser check
@@ -114,8 +115,8 @@ jobs:
           retention-days: 14
 
   others:
-    # Firefox and WebKit, with the same container and steps (YAML anchors): on main always, on a pull
-    # request only with the label full-browser, since most failures show in every engine
+    # Firefox and WebKit, with the same container and steps (YAML anchors): on main with Chromium, on a
+    # pull request only with the label full-browser, since most failures show in every engine
     if: inputs.full
     name: browser (${{ matrix.target.browser }} ${{ matrix.target.shard }}/${{ matrix.target.of }}, React ${{ matrix.react }})
     runs-on: ubuntu-latest
