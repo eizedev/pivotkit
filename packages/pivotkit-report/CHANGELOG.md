@@ -8,8 +8,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ### Added
 
-- With `env.countShownZeros`, `render_view` returns the number of values rounded to zero in CSV
-  and JSON with `numbers: "shown"` ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
+- With `env.countShownZeros`, `render_view` returns the number of values rounded to zero as
+  `shownZeros`, for CSV and JSON with `numbers: "shown"` ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
   [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
 - `render_view` returns the number of cut Excel cells alongside the file as `cellsCut`
   ([#1685](https://github.com/eizedev/pivotkit/issues/1685),

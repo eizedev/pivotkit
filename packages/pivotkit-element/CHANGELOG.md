@@ -6,17 +6,109 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- New help question “How do I find a field?” (`find-field`). **Show me** points to the search of the
+  field list. The answer about charts says when the chart appears
+  ([#1174](https://github.com/eizedev/pivotkit/issues/1174),
+  [#1741](https://github.com/eizedev/pivotkit/pull/1741), thanks @KirDE).
+- New help questions “How do I move a field to another zone?” (`move-field`) and “How do I remove a
+  field?” (`remove-field`). **Show me** points to the command in the field's menu without running it
+  ([#1174](https://github.com/eizedev/pivotkit/issues/1174),
+  [#1765](https://github.com/eizedev/pivotkit/pull/1765), thanks @KirDE).
+
 ### Changed
 
-- Type the first few letters of an entry to reach it in **Start over**, field menus and chart point
-  menus. Matching follows the report's language. Repeat the first letter to cycle through matches ([#843](https://github.com/eizedev/pivotkit/issues/843),
+- When a number can use either decimal mark, the import note says where to change it if the
+  choice is under the column name. New text: `dataImport.markInHeader`
+  ([#1693](https://github.com/eizedev/pivotkit/issues/1693),
+  [#1701](https://github.com/eizedev/pivotkit/pull/1701), thanks @KirDE).
+- Type the first few letters of an entry to reach it in **Start over** and chart point menus, as in
+  field menus. Matching follows the report's language. In field menus too, repeating the first
+  letter now cycles through the matches ([#843](https://github.com/eizedev/pivotkit/issues/843),
   [#1742](https://github.com/eizedev/pivotkit/pull/1742), thanks @KirDE).
+- German menus, notes and help give instructions in one form, the infinitive: “„CSV“ wählen” instead of
+  “Wähle „CSV“” ([#849](https://github.com/eizedev/pivotkit/issues/849),
+  [#1610](https://github.com/eizedev/pivotkit/pull/1610), thanks @KirDE).
 
 ### Fixed
 
-- After a drop, focus follows a chip to its new zone. Dropping it on the field list moves focus
-  as its **×** does ([#1402](https://github.com/eizedev/pivotkit/issues/1402),
+- Parameter titles in the note about a copied link leave out the direction characters U+206A to U+206F
+  ([#1692](https://github.com/eizedev/pivotkit/issues/1692),
+  [#1711](https://github.com/eizedev/pivotkit/pull/1711), thanks @KirDE).
+- A cycle or BigInt in `limits` or `importLimits` no longer blanks the report. The report ignores
+  the override it cannot read. A console warning names the prop once, also for `labels` and
+  `fieldDefaults` ([#848](https://github.com/eizedev/pivotkit/issues/848),
+  [#1734](https://github.com/eizedev/pivotkit/pull/1734), thanks @KirDE).
+- In a medium report the field list leaves enough room for “Responsibilities” beside its zone
+  mark at 16 px in Arial ([#1724](https://github.com/eizedev/pivotkit/issues/1724),
+  [#1733](https://github.com/eizedev/pivotkit/pull/1733), thanks @KirDE).
+- A description shown on hover or focus in the field list, a zone or a chip stays above the
+  page's fixed bars in browsers with the Popover API
+  ([#223](https://github.com/eizedev/pivotkit/issues/223),
+  [#1775](https://github.com/eizedev/pivotkit/pull/1775), thanks @KirDE).
+- When the report gets narrower or wider, the Table and Chart tabs check the room for their
+  icons again as the padding changes ([#1687](https://github.com/eizedev/pivotkit/issues/1687),
+  [#1700](https://github.com/eizedev/pivotkit/pull/1700), thanks @KirDE).
+- Leaving the page while drag and drop loads no longer warns that the file failed to load.
+  A failed load on the current page still gives a warning
+  ([#1760](https://github.com/eizedev/pivotkit/issues/1760),
+  [#1787](https://github.com/eizedev/pivotkit/pull/1787), thanks @KirDE).
+- Dropping a chip on the field list now focuses the neighbouring chip's menu button or the empty
+  zone, just like removing it with **×**. Focus follows a chip moved to another zone even when the
+  page sets `view` later ([#1402](https://github.com/eizedev/pivotkit/issues/1402),
   [#1715](https://github.com/eizedev/pivotkit/pull/1715), thanks @KirDE).
+- After a field is removed, focus moves to the next chip, the previous one or the empty zone even
+  when the page sets `view` later. Focus you moved elsewhere in the meantime stays there
+  ([#1552](https://github.com/eizedev/pivotkit/issues/1552),
+  [#1597](https://github.com/eizedev/pivotkit/pull/1597), thanks @KirDE).
+- Download names leave out the direction characters U+206A to U+206F
+  ([#1600](https://github.com/eizedev/pivotkit/pull/1600), thanks @KirDE).
+- In Filter, the count outside a quick date range no longer includes dates left out only by a saved
+  blank rule ([#1716](https://github.com/eizedev/pivotkit/issues/1716),
+  [#1722](https://github.com/eizedev/pivotkit/pull/1722), thanks @KirDE).
+- **Add to Filters** keeps an untouched selection and any name rules beyond the one in the dialog
+  ([#1838](https://github.com/eizedev/pivotkit/issues/1838),
+  [#1839](https://github.com/eizedev/pivotkit/issues/1839),
+  [#1842](https://github.com/eizedev/pivotkit/pull/1842), thanks @KirDE).
+- On a pie or donut, a slice filters the category you clicked even when the chart skips empty or
+  non-positive totals or groups small slices. **Other** keeps its tooltip and has no filter menu
+  ([#1773](https://github.com/eizedev/pivotkit/issues/1773),
+  [#1784](https://github.com/eizedev/pivotkit/pull/1784), thanks @KirDE).
+- The chart menu leaves out **Only** and **Without** for a field with more items than the host allows.
+  A click with no menu entries no longer stops tooltips from showing
+  ([#1834](https://github.com/eizedev/pivotkit/issues/1834),
+  [#1835](https://github.com/eizedev/pivotkit/issues/1835),
+  [#1837](https://github.com/eizedev/pivotkit/pull/1837), thanks @KirDE).
+- Labels of high and low points take the widths and gaps of the bars on screen into account,
+  including those set in `chartOptions` ([#954](https://github.com/eizedev/pivotkit/issues/954),
+  [#1735](https://github.com/eizedev/pivotkit/pull/1735), thanks @KirDE).
+- A chart measures the labels of its reference lines and high and low points in the chart font.
+  More labels fit in a narrow chart ([#955](https://github.com/eizedev/pivotkit/issues/955),
+  [#1748](https://github.com/eizedev/pivotkit/pull/1748), thanks @KirDE).
+- On narrow touch screens the Table and Chart tabs use less padding so that their buttons fit
+  beside them in a padded host, including a 360 px phone in English or German
+  ([#1084](https://github.com/eizedev/pivotkit/issues/1084),
+  [#1662](https://github.com/eizedev/pivotkit/pull/1662), thanks @KirDE).
+- A status note stays on screen while a button in it has the keyboard focus, also when the pointer
+  passes over it, or while the pointer moves over it. After **Undo** or **×** the next note goes by
+  itself: a pointer that only rests where it appears does not hold it
+  ([#1340](https://github.com/eizedev/pivotkit/pull/1340), thanks @KirDE).
+- A date filter's quick choices explain when the date they count from is before 1 AD and the
+  field cannot show it. The field no longer reports an input error. New text: `anchorDayHidden`
+  ([#358](https://github.com/eizedev/pivotkit/issues/358),
+  [#1592](https://github.com/eizedev/pivotkit/pull/1592), thanks @KirDE).
+- When a chip menu finishes loading after it opens, the first option gets the focus. The field
+  description no longer opens over the choices ([#1776](https://github.com/eizedev/pivotkit/issues/1776),
+  [#1781](https://github.com/eizedev/pivotkit/pull/1781), thanks @KirDE).
+- Fixes from pivotkit-core: rolling date ranges at the edge of the calendar
+  ([#1795](https://github.com/eizedev/pivotkit/issues/1795)), the axis of a chart stacked to 100%
+  ([#1816](https://github.com/eizedev/pivotkit/issues/1816)), compact numbers and dates in Excel files
+  ([#1826](https://github.com/eizedev/pivotkit/issues/1826)), negative file sizes in some languages
+  ([#1757](https://github.com/eizedev/pivotkit/issues/1757)) and long texts that end in an emoji
+  ([#904](https://github.com/eizedev/pivotkit/issues/904)). Canceling an import works sooner
+  ([#1561](https://github.com/eizedev/pivotkit/issues/1561)), and very large tables with merged cells no longer stop
+  ([#1680](https://github.com/eizedev/pivotkit/issues/1680)). See pivotkit-core's changelog. Thanks @KirDE and @9jaDevo.
 
 ## [0.20.0] - 2026-12-28
 

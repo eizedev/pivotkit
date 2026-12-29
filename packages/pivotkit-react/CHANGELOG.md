@@ -8,24 +8,28 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Added
 
-- Help can show where to search the field list. The chart answer explains when the chart appears
+- New help question “How do I find a field?” (`find-field`). **Show me** points to the search of the
+  field list. The answer about charts says when the chart appears
   ([#1174](https://github.com/eizedev/pivotkit/issues/1174),
   [#1741](https://github.com/eizedev/pivotkit/pull/1741), thanks @KirDE).
-- Help shows how to move a field to another zone or remove it. Both guides stop at the command
-  in the field's menu ([#1174](https://github.com/eizedev/pivotkit/issues/1174),
+- New help questions “How do I move a field to another zone?” (`move-field`) and “How do I remove a
+  field?” (`remove-field`). **Show me** points to the command in the field's menu without running it
+  ([#1174](https://github.com/eizedev/pivotkit/issues/1174),
   [#1765](https://github.com/eizedev/pivotkit/pull/1765), thanks @KirDE).
 
 ### Changed
 
 - When a number can use either decimal mark, the import note says where to change it if the
-  choice is under the column name (`dataImport.markInHeader`)
+  choice is under the column name. New text: `dataImport.markInHeader`
   ([#1693](https://github.com/eizedev/pivotkit/issues/1693),
   [#1701](https://github.com/eizedev/pivotkit/pull/1701), thanks @KirDE).
-- Type the first few letters of an entry to reach it in **Start over**, field menus and chart point
-  menus. Matching follows the report's language. Repeat the first letter to cycle through matches ([#843](https://github.com/eizedev/pivotkit/issues/843),
+- Type the first few letters of an entry to reach it in **Start over** and chart point menus, as in
+  field menus. Matching follows the report's language. In field menus too, repeating the first
+  letter now cycles through the matches ([#843](https://github.com/eizedev/pivotkit/issues/843),
   [#1742](https://github.com/eizedev/pivotkit/pull/1742), thanks @KirDE).
 - German menus, notes and help give instructions in one form, the infinitive: “„CSV“ wählen” instead of
-  “Wähle „CSV“” ([#849](https://github.com/eizedev/pivotkit/issues/849), thanks @KirDE).
+  “Wähle „CSV“” ([#849](https://github.com/eizedev/pivotkit/issues/849),
+  [#1610](https://github.com/eizedev/pivotkit/pull/1610), thanks @KirDE).
 
 ### Fixed
 
@@ -57,6 +61,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   zone, just like removing it with **×**. Focus follows a chip moved to another zone even when the
   application returns the view later ([#1402](https://github.com/eizedev/pivotkit/issues/1402),
   [#1715](https://github.com/eizedev/pivotkit/pull/1715), thanks @KirDE).
+- After a field is removed, focus moves to the next chip, the previous one or the empty zone even
+  when the application returns the view later. Focus you moved elsewhere in the meantime stays there
+  ([#1552](https://github.com/eizedev/pivotkit/issues/1552),
+  [#1597](https://github.com/eizedev/pivotkit/pull/1597), thanks @KirDE).
+- Download names leave out the direction characters U+206A to U+206F
+  ([#1600](https://github.com/eizedev/pivotkit/pull/1600), thanks @KirDE).
 - In Filter, the count outside a quick date range no longer includes dates left out only by a saved
   blank rule ([#1716](https://github.com/eizedev/pivotkit/issues/1716),
   [#1722](https://github.com/eizedev/pivotkit/pull/1722), thanks @KirDE).

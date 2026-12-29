@@ -8,12 +8,16 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Added
 
-- `readFile` takes `decimal` to pick the decimal mark of number columns by name or position, as `retype` does
+- `readFile` takes `decimal` to pick the decimal mark of number columns by name or position, as `retype` does.
+  A reader plugin has to pass it to `createTable`, or the choice has no effect for its format
   ([#953](https://github.com/eizedev/pivotkit/issues/953),
   [#1708](https://github.com/eizedev/pivotkit/pull/1708), thanks @KirDE).
 - `decorateOption` can take a text model in `metrics` to fit labels on reference lines and high and
   low points ([#955](https://github.com/eizedev/pivotkit/issues/955),
   [#1748](https://github.com/eizedev/pivotkit/pull/1748), thanks @KirDE).
+- `decorateOption` can place the labels of high and low points from the drawn bars with `barModel`
+  ([#954](https://github.com/eizedev/pivotkit/issues/954),
+  [#1735](https://github.com/eizedev/pivotkit/pull/1735), thanks @KirDE).
 
 ### Changed
 
@@ -45,9 +49,6 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - Reports can count values rounded to zero with the export's own rounding rules without
   serializing the grid again ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
   [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
-- `decorateOption` can place the labels of high and low points from the drawn bars with `barModel`
-  ([#954](https://github.com/eizedev/pivotkit/issues/954),
-  [#1735](https://github.com/eizedev/pivotkit/pull/1735), thanks @KirDE).
 - Guarded CSV, TSV and XLSX leave out the direction characters U+206A to U+206F, as imports do.
   JSON and CSV with `formulaGuard: false` keep them
   ([#1600](https://github.com/eizedev/pivotkit/pull/1600), thanks @KirDE).

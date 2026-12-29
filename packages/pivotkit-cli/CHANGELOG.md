@@ -18,7 +18,8 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
   JSON exports use less time and memory ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
   [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
 - **Breaking:** `render --url` warns when the server reports a cell cut to Excel's limit (`cellsCut`).
-  With `--strict` it exits 1 and writes no file
+  With `--strict` it exits 1 and writes no file. An older server does not report it, so update both.
+  See [In the next release](https://pivotkit.eize.dev/getting-started/upgrading/#next)
   ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
   [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
 
