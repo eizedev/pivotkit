@@ -44,8 +44,8 @@ concurrency:
 # help.spec.js's walk, in every engine), so each engine's shards take
 # other shares of the test list: PWTEST_SHARD_WEIGHTS in the test step, in thousandths (#672). The
 # original weights use the list reporter's time per test in Playwright's --list order, taking the
-# larger time from two runs and both React versions. WebKit shards 3 to 5 use the times of six main
-# runs (#1164). The walk through help takes longer per test than most specs, so check the weights
+# larger time from two runs and both React versions. The WebKit weights were measured again the same
+# way after its part with the walk through help reached the limit (#1846). The walk through help takes longer per test than most specs, so check the weights
 # again after larger test changes. Playwright's own variable is undocumented. tests/workflows.test.js
 # checks that the installed Playwright still reads it.
 # Playwright's own image carries the browsers and their system libraries, so nothing is installed
@@ -94,7 +94,7 @@ jobs:
         # temporary directory behind fails (scripts/test-run.js)
         env:
           PIVOTKIT_REACT: ${{ matrix.react }}
-          PWTEST_SHARD_WEIGHTS: ${{ fromJSON('{"chromium":"278:92:351:279","firefox":"282:87:326:305","webkit":"178:135:22:83:130:176:132:143"}')[matrix.target.browser] }}
+          PWTEST_SHARD_WEIGHTS: ${{ fromJSON('{"chromium":"278:92:351:279","firefox":"282:87:326:305","webkit":"205:125:21:58:164:174:117:136"}')[matrix.target.browser] }}
         run: node scripts/test-run.js npx playwright test --project=${{ matrix.target.browser }} --shard=${{ matrix.target.shard }}/${{ matrix.target.of }}
       - name: Playground build
         # the static files the tests opened, to try the playground without building it
