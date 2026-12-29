@@ -223,8 +223,9 @@ export const weatherLongName = (query = "") => `?data=weather&empty${query}#pivo
  * Sets the report's font to Arial, or Liberation Sans on Linux, which has Arial's widths: a test that
  * measures text in pixels (a chip that must wrap or fit at a width) measures the same on every machine.
  * @param {import("@playwright/test").Page} page
+ * @param {string} [font]  another font list whose widths are the same on every machine
  */
-export const pinFont = (page) => page.addStyleTag({ content: '.pk-root { --pk-font: Arial, "Liberation Sans", sans-serif; }' });
+export const pinFont = (page, font = 'Arial, "Liberation Sans", sans-serif') => page.addStyleTag({ content: `.pk-root { --pk-font: ${font}; }` });
 
 /**
  * Waits two frames of the page. The toolbar decides again which buttons stand in "More" as the report

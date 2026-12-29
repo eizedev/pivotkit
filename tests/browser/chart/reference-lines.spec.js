@@ -1,7 +1,7 @@
 // A chart's reference lines (#48): an average and a trend per series, a target, drawn on bars, lines and
 // areas (ECharts' markLine), named in the tooltip and the text alternative, set in Display -> Reference
 // lines. And the high and low points (#574, ECharts' markPoint), set in the same level. Real pointer input; the positions come from the chart's own layout (convertToPixel).
-import { TEXTS, expect, test, textOf } from "../fixtures.js";
+import { TEXTS, expect, pinFont, test, textOf } from "../fixtures.js";
 import { barMiddle, chartHeight, chartOf, hover, mountReport, pointOf, tooltipOf } from "./report.js";
 
 const ref = TEXTS.core.referenceLines;
@@ -352,6 +352,8 @@ test.describe("reference lines", () => {
     for (const width of [1440, 470, 390, 350]) {
         test(`at ${width} px no label covers another, with lines close together and far apart`, async ({ page }) => {
             await page.setViewportSize({ width, height: 900 });
+            // the widths below fit this font. A wider one makes the plot lower, and a narrow chart leaves out labels far from their lines (#913)
+            await pinFont(page, '"Times New Roman", "Liberation Serif", serif');
             // A's average 25 and a target of 26, B's average 5 and both trends: five labels, two close
             for (const chart of [{ type: "line" }, { type: "bar" }, { type: "bar", stacked: true }]) {
                 const chartEl = await mount(page, { ...chart, referenceLines: { average: true, trend: true, target: 26 } });
