@@ -6,6 +6,12 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- `pivotkit-node/rest` names the direct download's warning header (`FILE_WARNINGS`)
+  ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
+  [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
+
 ## [0.8.0] - 2026-12-28
 
 ### Changed

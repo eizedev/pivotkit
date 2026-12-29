@@ -6,10 +6,17 @@ All notable changes to `pivotkit-xlsx` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- `decimal` picks the decimal mark of text in a number column by name or position. Excel numbers stay as they are
+  ([#953](https://github.com/eizedev/pivotkit/issues/953),
+  [#1708](https://github.com/eizedev/pivotkit/pull/1708), thanks @KirDE).
+
 ### Fixed
 
 - Cancel works between columns while the workbook reader finds the types and converts the values
-  ([#1561](https://github.com/eizedev/pivotkit/issues/1561)).
+  ([#1561](https://github.com/eizedev/pivotkit/issues/1561),
+  [#1593](https://github.com/eizedev/pivotkit/pull/1593), thanks @KirDE).
 
 ## [0.14.0] - 2026-12-28
 

@@ -6,6 +6,22 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+### Added
+
+- `pivotkit sources` lists each source's named views by name and title and the parameter names a
+  link can carry. `--json` already includes both ([#725](https://github.com/eizedev/pivotkit/issues/725),
+  [#1771](https://github.com/eizedev/pivotkit/pull/1771), thanks @KirDE).
+
+### Changed
+
+- `render --numbers shown` counts values rounded to zero directly in the grid, so large CSV and
+  JSON exports use less time and memory ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
+  [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
+- **Breaking:** `render --url` warns when the server reports a cell cut to Excel's limit (`cellsCut`).
+  With `--strict` it exits 1 and writes no file
+  ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
+  [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
+
 ## [0.13.0] - 2026-12-28
 
 ### Changed

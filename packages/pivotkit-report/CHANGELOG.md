@@ -6,11 +6,32 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- With `env.countShownZeros`, `render_view` returns the number of values rounded to zero in CSV
+  and JSON with `numbers: "shown"` ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
+  [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
+- `render_view` returns the number of cut Excel cells alongside the file as `cellsCut`
+  ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
+  [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
+
 ### Fixed
 
+- Counting values rounded to zero in an inline CSV no longer needs room for a second export
+  as JSON ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
+  [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
+- HTML reports name the time zone of the generated time in the details and in `{{generated}}`.
+  The date has the style of **Data as of**, so a German report shows "13. Nov. 2026, 11:00 MEZ"
+  instead of "13.11.2026, 11:00"
+  ([#1772](https://github.com/eizedev/pivotkit/pull/1772), thanks @KirDE).
+- In a chart with grouped bars, labels of high and low points use the drawn bar positions, as on
+  screen ([#954](https://github.com/eizedev/pivotkit/issues/954),
+  [#1735](https://github.com/eizedev/pivotkit/pull/1735), thanks @KirDE).
 - SVG charts use the text widths from ECharts to fit the labels of reference lines and high and
-  low points when the renderer provides `Model` ([#955](https://github.com/eizedev/pivotkit/issues/955)).
-- HTML and SVG leave out the direction characters U+206A to U+206F, as pivotkit-core's exports do.
+  low points when the renderer provides `Model` ([#955](https://github.com/eizedev/pivotkit/issues/955),
+  [#1748](https://github.com/eizedev/pivotkit/pull/1748), thanks @KirDE).
+- HTML and SVG leave out the direction characters U+206A to U+206F, as pivotkit-core's exports do
+  ([#1600](https://github.com/eizedev/pivotkit/pull/1600), thanks @KirDE).
 
 ## [0.13.0] - 2026-12-28
 
