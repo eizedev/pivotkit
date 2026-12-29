@@ -6,6 +6,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-29
+
 ### Added
 
 - With `env.countShownZeros`, `render_view` returns the number of values rounded to zero as
@@ -17,6 +19,10 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - `render_view` returns the number of cut Excel cells alongside the file as `cellsCut`
   ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
   [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.18.0` (was `^0.17.0`).
 
 ### Fixed
 
@@ -538,7 +544,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.13.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.13.0...pivotkit-report@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.1...pivotkit-report@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.0...pivotkit-report@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.11.2...pivotkit-report@0.12.0

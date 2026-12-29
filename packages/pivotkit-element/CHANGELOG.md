@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-29
+
 ### Added
 
 - New help question “How do I find a field?” (`find-field`). **Show me** points to the search of the
@@ -56,20 +58,20 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   the title
   ([#1161](https://github.com/eizedev/pivotkit/issues/1161),
   [#1750](https://github.com/eizedev/pivotkit/pull/1750), thanks @KirDE).
-- The same on a phone in a report opened with a view: with the zones unfolded they scroll, the
-  Table and Chart tabs stay in reach, and **Show table** folds the zones again
-  ([#1851](https://github.com/eizedev/pivotkit/issues/1851)).
 - The help's links about value labels, the legend, the title and reference lines of a chart open the
   page Chart settings directly ([#1849](https://github.com/eizedev/pivotkit/issues/1849)).
 - A description shown on hover or focus in the field list, a zone or a chip stays above the
   page's fixed bars in browsers with the Popover API
   ([#223](https://github.com/eizedev/pivotkit/issues/223),
   [#1775](https://github.com/eizedev/pivotkit/pull/1775), thanks @KirDE).
-- On a phone, when a report built from an empty one has too little room for the table, **Show table**
-  folds the zones. The zones scroll above the button as you add fields. In Chart the tabs stay in reach
+- On a phone, when open zones leave too little room for the table or the chart, they scroll and
+  **Show table** or **Show chart** folds them. A tip waits until there is room. The Table and Chart
+  tabs stay in reach. This holds for a report built from an empty one and for one opened with a view.
+  New texts: `showTable`, `showChart`
   ([#1682](https://github.com/eizedev/pivotkit/issues/1682),
   [#1709](https://github.com/eizedev/pivotkit/issues/1709),
-  [#1714](https://github.com/eizedev/pivotkit/pull/1714), thanks @KirDE).
+  [#1714](https://github.com/eizedev/pivotkit/pull/1714), thanks @KirDE,
+  [#1851](https://github.com/eizedev/pivotkit/issues/1851)).
 - When the report gets narrower or wider, the Table and Chart tabs check the room for their
   icons again as the padding changes ([#1687](https://github.com/eizedev/pivotkit/issues/1687),
   [#1700](https://github.com/eizedev/pivotkit/pull/1700), thanks @KirDE).
@@ -1326,7 +1328,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.20.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.21.0...HEAD
+[0.21.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.20.0...pivotkit-element@0.21.0
 [0.20.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.1...pivotkit-element@0.20.0
 [0.19.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.0...pivotkit-element@0.19.1
 [0.19.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.18.1...pivotkit-element@0.19.0

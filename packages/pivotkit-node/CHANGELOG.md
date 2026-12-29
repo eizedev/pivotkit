@@ -6,11 +6,18 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Added
 
 - `pivotkit-node/rest` names the direct download's warning header (`FILE_WARNINGS`)
   ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
   [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.18.0` (was `^0.17.0`), `pivotkit-xlsx` `^0.15.0` (was `^0.14.0`)
+  and `pivotkit-report` `^0.14.0` (was `^0.13.0`).
 
 ## [0.8.0] - 2026-12-28
 
@@ -130,7 +137,8 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
   which codes may work again.
 - `CliError` extends `CodedError` of `pivotkit-core/internal`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.8.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.9.0...HEAD
+[0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.8.0...pivotkit-node@0.9.0
 [0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.1...pivotkit-node@0.8.0
 [0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.0...pivotkit-node@0.7.1
 [0.7.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.6.2...pivotkit-node@0.7.0

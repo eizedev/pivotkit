@@ -6,8 +6,12 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-29
+
 ### Changed
 
+- Depends on `pivotkit-report` `^0.14.0` (was `^0.13.0`) and `pivotkit-server` `^0.15.0` (was
+  `^0.14.0`).
 - The descriptions of `render_view`, `create_link` and `draft_schedule` name the conflicts each tool
   can report. Reconnect the client to refresh them
   ([#1423](https://github.com/eizedev/pivotkit/issues/1423),
@@ -32,7 +36,7 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
   `^0.13.1`).
 - **Breaking:** on the `refused` log line for a body that is too large, `limit` is the word `body`, not
   the number of bytes. The number is in the new field `max`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
   [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
 ### Security
@@ -615,7 +619,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.14.0...pivotkit-mcp@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.1...pivotkit-mcp@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.0...pivotkit-mcp@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.12.0...pivotkit-mcp@0.13.0

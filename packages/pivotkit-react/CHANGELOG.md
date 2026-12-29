@@ -6,6 +6,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-29
+
 ### Added
 
 - New help question “How do I find a field?” (`find-field`). **Show me** points to the search of the
@@ -19,6 +21,8 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.18.0` (was `^0.17.0`) and `pivotkit-report` `^0.14.0` (was
+  `^0.13.0`).
 - When a number can use either decimal mark, the import note says where to change it if the
   choice is under the column name. New text: `dataImport.markInHeader`
   ([#1693](https://github.com/eizedev/pivotkit/issues/1693),
@@ -59,14 +63,14 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - In a medium report the field list leaves enough room for “Responsibilities” beside its zone
   mark at 16 px in Arial ([#1724](https://github.com/eizedev/pivotkit/issues/1724),
   [#1733](https://github.com/eizedev/pivotkit/pull/1733), thanks @KirDE).
-- On a phone, when a report built from an empty one has too little room for the table, **Show table**
-  folds the zones. The zones scroll above the button as you add fields. In Chart the tabs stay in reach
+- On a phone, when open zones leave too little room for the table or the chart, they scroll and
+  **Show table** or **Show chart** folds them. A tip waits until there is room. The Table and Chart
+  tabs stay in reach. This holds for a report built from an empty one and for one opened with a view.
+  New texts: `showTable`, `showChart`
   ([#1682](https://github.com/eizedev/pivotkit/issues/1682),
   [#1709](https://github.com/eizedev/pivotkit/issues/1709),
-  [#1714](https://github.com/eizedev/pivotkit/pull/1714), thanks @KirDE).
-- The same on a phone in a report opened with a view: with the zones unfolded they scroll, the
-  Table and Chart tabs stay in reach, and **Show table** folds the zones again
-  ([#1851](https://github.com/eizedev/pivotkit/issues/1851)).
+  [#1714](https://github.com/eizedev/pivotkit/pull/1714), thanks @KirDE,
+  [#1851](https://github.com/eizedev/pivotkit/issues/1851)).
 - The help's links about value labels, the legend, the title and reference lines of a chart open the
   page Chart settings directly ([#1849](https://github.com/eizedev/pivotkit/issues/1849)).
 - A description shown on hover or focus in the field list, a zone or a chip stays above the
@@ -2479,7 +2483,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.20.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.21.0...HEAD
+[0.21.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.20.0...pivotkit-react@0.21.0
 [0.20.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.19.1...pivotkit-react@0.20.0
 [0.19.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.19.0...pivotkit-react@0.19.1
 [0.19.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.18.1...pivotkit-react@0.19.0

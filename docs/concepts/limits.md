@@ -36,6 +36,8 @@ everything dense (rows x columns) **before** it allocates it, and stops with an 
 `LIMITS` holds the defaults. Every function that takes `options.limits` merges your values over
 them, and so does the `limits` prop or property of the UI. A file people load in the UI has limits
 of its own, `importLimits`, merged key by key over `limits` ([below](#limits-of-a-loaded-file)).
+The UI ignores a prop it cannot write as JSON, such as one with a BigInt: then the defaults hold, and a
+console warning names the prop.
 
 There are two kinds of limits:
 

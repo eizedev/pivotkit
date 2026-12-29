@@ -121,37 +121,25 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
-### In the next release { #next }
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| `pivotkit render --url --strict` exits 1 when the [server reports a cut Excel cell](../reference/rest.md#downloads) (`cellsCut`) | a script downloads workbooks with very long texts or lists | render CSV for the whole text, or omit `--strict` to write the workbook with a warning |
-| The descriptions of `render_view`, `create_link` and `draft_schedule` list the conflicts each tool can report | you use an MCP client | reconnect it to refresh the tool descriptions |
-| New texts: `anchorDayHidden` for the date a quick range counts from, and `dataImport.markInHeader` for the decimal mark in the import | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
-
-### From 0.19 to 0.20 { #from-0-19 }
+### From 0.20 to 0.21 { #from-0-20 }
 
 Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
-pivotkit-element from 0.19 to 0.20, pivotkit-core from 0.16 to 0.17, pivotkit-server, pivotkit-mcp and
-pivotkit-xlsx from 0.13 to 0.14, pivotkit-cli and pivotkit-report from 0.12 to 0.13 and pivotkit-node
-from 0.7 to 0.8. [Update](#update) the packages you use together.
+pivotkit-element from 0.20 to 0.21, pivotkit-core from 0.17 to 0.18, pivotkit-server, pivotkit-mcp and
+pivotkit-xlsx from 0.14 to 0.15, pivotkit-cli and pivotkit-report from 0.13 to 0.14 and pivotkit-node
+from 0.8 to 0.9. [Update](#update) the packages you use together.
 
 The table lists the changes that need an action. The packages'
 [changelogs](https://github.com/eizedev/pivotkit/tree/main/packages) mark the breaks **Breaking** and list the other changes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
-| `pivotkit render --strict --numbers shown` exits 1 if a non-zero value rounds to 0 (`shownZeros`) | a script renders CSV or JSON from local data with these flags | use JSON with [`--numbers full`](../reference/cli.md#options) to keep 15 significant digits, or omit `--strict` to write the rounded values with a warning |
-| `pivotkit render` and `validate` stop with exit 2 when `--limit` drops the sheet a view names. They read the workbook's first sheet before, without a message. `describe` stops too; it read the view's sheet ([#806](https://github.com/eizedev/pivotkit/issues/806)) | a script runs them on a workbook with a low `--limit srcParamLength` or `srcParams` | give [`--sheet`](../reference/cli.md#the-sheet-of-a-workbook), or raise the limit |
-| On the server's `refused` log lines, `limit` is always the name of the limit, such as `rest.records.concurrency`. Its number is in the new field `max` | a log parser, dashboard or alert reads the number from `limit` | read the number from [`max`](../reference/operations.md#lines), and `limit` as a text |
-| A sheet of a workbook written by XlsxWriter whose formulas are all saved as 0 gives the new warning `FORMULAS_ALL_ZERO`. `pivotkit render`, `validate` and `describe` with `--strict` exit 1 for it. A saved view made on another sheet with such formulas does not load that sheet by itself ([#1562](https://github.com/eizedev/pivotkit/issues/1562)) | you load workbooks that a Python script wrote with XlsxWriter, also through pandas | [save the results](../use/load-data.md#empty-column): open the workbook in Excel and save it, or give each formula's result in the script |
-| In the Export menu, the CSV files, the chart's images and all rows are one level deeper, under **CSV**, **Chart** and **All rows** ([#1567](https://github.com/eizedev/pivotkit/issues/1567)) | your tests click `export-csv`, `export-png`, `export-svg` or an `export-data-…` entry | click `topic-csv`, `topic-chart` or `topic-data` first. With `unchangedCsv` off, `export-csv` stays on the first level |
-| New texts for the menu: `exportChart`, `exportAllRows`, `exportCsvKinds`, `exportChartKinds`, `settingInfo.exportPng` and `settingInfo.exportSvg`; for a shortened cell: `cellsCut` and `core.listMore`; for the import: `dataImport.notes.FORMULAS_ALL_ZERO`. `settingInfo.csvOther` takes `{name}` | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#csv-texts), and put `{name}` into your `csvOther` |
-| `pivotkit render --strict` as `xlsx` exits 1 if a text is longer than the 32,767 characters of an Excel cell (`cellsCut`) | a script renders workbooks with very long texts or lists from local data with `--strict` | render `csv`, which has the whole text, or omit `--strict` to write the workbook with a warning |
+| `pivotkit render --url --strict` exits 1 when the [server reports a cut Excel cell](../reference/rest.md#downloads) (`cellsCut`) | a script downloads workbooks with very long texts or lists, and the policy sets every field of the view to `show` (else the server does not report the cut) | render CSV for the whole text, or omit `--strict` to write the workbook with a warning |
+| The descriptions of `render_view`, `create_link` and `draft_schedule` list the conflicts each tool can report | you use an MCP client | reconnect it to refresh the tool descriptions |
+| New texts: `showTable` and `showChart` for the button on a phone, `anchorDayHidden` for the date a quick range counts from, and `dataImport.markInHeader` for the decimal mark in the import | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
 
 ## Older releases { #older }
 
-The changes of 0.19 and earlier, with pivotkit-server and pivotkit-mcp 0.13, are in each package's changelog:
+The changes of 0.20 and earlier, with pivotkit-server and pivotkit-mcp 0.14, are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -159,6 +147,7 @@ The changes of 0.19 and earlier, with pivotkit-server and pivotkit-mcp 0.13, are
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.20](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
 [0.19](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141),
 [0.18](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L134),
 [0.17](https://github.com/eizedev/pivotkit/blob/ebc83c50efad58c33a2f4f8aa7a0601fc22d4491/docs/getting-started/upgrading.md?plain=1#L134),

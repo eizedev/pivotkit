@@ -6,6 +6,8 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-29
+
 ### Added
 
 - `pivotkit sources` lists each source's named views by name and title and the parameter names a
@@ -17,12 +19,15 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.18.0` (was `^0.17.0`), `pivotkit-xlsx` `^0.15.0` (was `^0.14.0`),
+  `pivotkit-report` `^0.14.0` (was `^0.13.0`) and `pivotkit-node` `^0.9.0` (was `^0.8.0`).
 - `render --numbers shown` counts values rounded to zero directly in the grid, so large CSV and
   JSON exports use less time and memory ([#1691](https://github.com/eizedev/pivotkit/issues/1691),
   [#1702](https://github.com/eizedev/pivotkit/pull/1702), thanks @KirDE).
 - **Breaking:** `render --url` warns when the server reports a cell cut to Excel's limit (`cellsCut`).
-  With `--strict` it exits 1 and writes no file. An older server does not report it, so update both.
-  See [In the next release](https://pivotkit.eize.dev/getting-started/upgrading/#next)
+  With `--strict` it exits 1 and writes no file. The server reports it only when every field of the
+  view is at `show`. An older server does not report it, so update both.
+  See [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-20)
   ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
   [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
 
@@ -34,23 +39,23 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
   `pivotkit-report` `^0.13.0` (was `^0.12.1`) and `pivotkit-xlsx` `^0.14.0` (was `^0.13.1`).
 - **Breaking:** `render`, `validate` and `describe` warn when all formulas of a sheet from XlsxWriter are
   saved as 0 (`FORMULAS_ALL_ZERO`), so with `--strict` they exit 1 for it. Open the workbook in Excel and
-  save it ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  save it ([upgrading](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
   [#1562](https://github.com/eizedev/pivotkit/issues/1562)).
 - **Breaking:** On local data, `render --strict` as `xlsx` now exits with 1 when a text is longer than the
   32,767 characters of an Excel cell. The new warning `cellsCut` counts the cells and names the first.
   `csv` has the whole text
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
   [#1563](https://github.com/eizedev/pivotkit/issues/1563)).
 - **Breaking:** On local CSV and JSON exports, `render --strict --numbers shown` now exits with 1
   when a non-zero value rounds to 0. The new warning `shownZeros` counts these values. Use
   JSON with `--numbers full` to keep 15 significant digits. Runs with a server are unchanged
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
   [#662](https://github.com/eizedev/pivotkit/issues/662),
   [#1343](https://github.com/eizedev/pivotkit/pull/1343), thanks @KirDE).
 - **Breaking:** `render`, `validate` and `describe` stop with exit 2 when `--limit srcParamLength` or
   `srcParams` drops the workbook sheet a view names. The message names the limit and `--sheet`.
   `render` and `validate` read the first sheet before, `describe` the view's
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
   [#806](https://github.com/eizedev/pivotkit/issues/806)).
 
 ### Fixed
@@ -558,7 +563,8 @@ First release.
   usage error instead of HTML in a `.pdf`.
 - An option that does nothing in the chosen format (`--width` with `csv`) is a warning `ignoredOption`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.13.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.14.0...HEAD
+[0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.13.0...pivotkit-cli@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.1...pivotkit-cli@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.0...pivotkit-cli@0.12.1
 [0.12.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.11.2...pivotkit-cli@0.12.0

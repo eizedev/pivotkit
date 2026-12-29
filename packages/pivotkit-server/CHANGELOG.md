@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-29
+
 ### Added
 
 - `POST /views/render/file` reports the number of cells cut to Excel's limit and the first such cell
@@ -15,6 +17,9 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
+- Depends on `pivotkit-core` `^0.18.0` (was `^0.17.0`), `pivotkit-xlsx` `^0.15.0` (was `^0.14.0`),
+  `pivotkit-report` `^0.14.0` (was `^0.13.0`), `pivotkit-element` `^0.21.0` (was `^0.20.0`) and
+  `pivotkit-node` `^0.9.0` (was `^0.8.0`).
 - Each OpenAPI 409 response names the conflicts of its own operation
   ([#1423](https://github.com/eizedev/pivotkit/issues/1423),
   [#1743](https://github.com/eizedev/pivotkit/pull/1743), thanks @KirDE).
@@ -45,7 +50,7 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - **Breaking:** `limit` on a `refused` log line is always the name of the limit, never a number:
   `rest.records.concurrency`, `rest.data.maxBytes`, or `body` for a body size that no setting changes.
   The number is in the new field `max`
-  ([upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-19),
+  ([upgrading](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
   [#1158](https://github.com/eizedev/pivotkit/issues/1158)).
 
 ### Security
@@ -1740,7 +1745,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.14.0...pivotkit-server@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.1...pivotkit-server@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.0...pivotkit-server@0.13.1
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.12.0...pivotkit-server@0.13.0
