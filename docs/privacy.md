@@ -485,8 +485,8 @@ part.
 
 An MCP client sends what the model sees (descriptions, findings, inline results) to the model's
 provider. What the policy shows a model is what that provider receives. That includes the titles
-and descriptions of [named views](reference/sources.md#views). A view that uses a field hidden from
-the caller is not listed ([what a caller learns of a view](reference/sources.md#views)).
+and descriptions of [named views](reference/named-views.md#views). A view that uses a field hidden from
+the caller is not listed ([what a caller learns of a view](reference/named-views.md#views)).
 [What reaches an AI model](model-data.md) shows it per level and per client. See also
 [Security: the MCP server](security.md#mcp).
 

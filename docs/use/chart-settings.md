@@ -184,8 +184,8 @@ labels of a pie. A line under Automatic, Every n-th, All on horizontal bars, Tre
 
 **High and low points** marks the highest and lowest value of each series: a dot, ▲ or ▼ and the value.
 
-![A line for each year of monthly temperatures, each year's highest and lowest month marked with a dot and a label with ▲ or ▼ and its value](../assets/screenshots/chart-points-light.png#only-light){ loading="lazy" width="1440" height="900" }
-![A line for each year of monthly temperatures, each year's highest and lowest month marked with a dot and a label with ▲ or ▼ and its value](../assets/screenshots/chart-points-dark.png#only-dark){ loading="lazy" width="1440" height="900" }
+![A line for each year of monthly temperatures, each year's highest and lowest month marked with a dot, most with a label: ▲ or ▼ and the value](../assets/screenshots/chart-points-light.png#only-light){ loading="lazy" width="1440" height="900" }
+![A line for each year of monthly temperatures, each year's highest and lowest month marked with a dot, most with a label: ▲ or ▼ and the value](../assets/screenshots/chart-points-dark.png#only-dark){ loading="lazy" width="1440" height="900" }
 
 - The dot has the series' colour. Its label, in the muted text colour (`--pk-muted`), starts with
   ▲ for the highest value or ▼ for the lowest, then the value as the table writes it.

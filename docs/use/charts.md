@@ -10,7 +10,9 @@ the table back.
 
 - The items of Rows are the categories along the axis.
 - Each item of Columns and each value is a series.
-- Pick the type in **Chart settings** next to the tabs.
+- Pick the type in **Chart settings** next to the tabs. [Chart settings](chart-settings.md) also has
+  the value labels, the legend, the title, reference lines and
+  [high and low points](chart-settings.md#high-and-low-points){ #high-and-low-points }.
 - With the table shown, the same button reads **Table settings**. It holds the totals, **Expand all**
   and **Collapse all**.
 
@@ -109,10 +111,6 @@ type you pick stays.
 | More than 8 series, or lines with the dates on Columns | **Swap rows and columns**. It also sits in the heading row of the zones. |
 | More than 50 categories | The chart draws at most 50, with a note that always shows. |
 
-## Display settings
-
-In [Chart settings](chart-settings.md#display-settings), choose value labels, a legend, a title and more.
-
 ## Many slices without a legend { #many-slices }
 
 With the legend **Off**, the labels are the only names of the slices. When they have no room, the
@@ -170,11 +168,6 @@ bars and areas of sums and counts, the values that add up. An area is stacked by
 - A hidden series does not count. The other parts share the stack.
 - A stack with parts below zero does not fill the axis: its parts above and below zero share the
   100 %, and the axis runs from -100 %. A stack that adds up to nothing gets no bar.
-
-## Reference lines
-
-[Compare the values with their average, a trend over time or a target](chart-settings.md#reference-lines).
-[Mark high and low points](chart-settings.md#high-and-low-points){ #high-and-low-points } to see the highest and lowest value of each series.
 
 ## Read the chart
 

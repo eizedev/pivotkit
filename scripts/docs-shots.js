@@ -505,8 +505,8 @@ export const SHOTS = [
         // Shared views (the presets and the views of the OpenAPI document) and My views with one saved
         name: "views-menu",
         query: "data=endoflife",
-        // tall enough for the whole menu, Share this view included
-        size: TALL,
+        // tall enough for the whole menu, the note below Share this view included
+        size: { ...TALL, height: 1120 },
         open: async (page) => {
             await toolbar(page, "views");
             await page.getByTestId("save-as").click();

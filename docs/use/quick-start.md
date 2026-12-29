@@ -20,8 +20,8 @@ report.
 An empty report lists every field of the data on the left. In the middle it shows three first steps,
 and up to three saved views you can start from instead.
 
-![An empty report: the field list on the left, the four empty zones, and "Build your report in three steps" with three saved views to start from](../assets/screenshots/quick-empty-light.png#only-light){ loading="lazy" width="1440" height="900" }
-![An empty report: the field list on the left, the four empty zones, and "Build your report in three steps" with three saved views to start from](../assets/screenshots/quick-empty-dark.png#only-dark){ loading="lazy" width="1440" height="900" }
+![An empty report: the field list on the left, the four empty zones, and "Build your report in three steps" with saved views to start from below](../assets/screenshots/quick-empty-light.png#only-light){ loading="lazy" width="1440" height="900" }
+![An empty report: the field list on the left, the four empty zones, and "Build your report in three steps" with saved views to start from below](../assets/screenshots/quick-empty-dark.png#only-dark){ loading="lazy" width="1440" height="900" }
 
 ## 2. Put a field into Rows
 

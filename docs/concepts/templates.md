@@ -13,8 +13,8 @@ report's **Views** menu lists them in two groups:
 - **My views** are the user's own. The user saves them with **Save current view**. Your application
   or the browser keeps them.
 
-![The Views menu with Shared views, My views with a saved view, Save and Save as, and the note where views are kept](../assets/screenshots/views-menu-light.png#only-light){ loading="lazy" width="1440" height="1080" }
-![The Views menu with Shared views, My views with a saved view, Save and Save as, and the note where views are kept](../assets/screenshots/views-menu-dark.png#only-dark){ loading="lazy" width="1440" height="1080" }
+![The Views menu with Shared views, My views with a saved view, Save and Save as, and the note where views are kept](../assets/screenshots/views-menu-light.png#only-light){ loading="lazy" width="1440" height="1120" }
+![The Views menu with Shared views, My views with a saved view, Save and Save as, and the note where views are kept](../assets/screenshots/views-menu-dark.png#only-dark){ loading="lazy" width="1440" height="1120" }
 
 Each entry loads its view with one click.
 

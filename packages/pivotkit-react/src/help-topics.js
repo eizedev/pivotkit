@@ -349,7 +349,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I show the numbers on the chart?", de: "Wie zeige ich die Zahlen im Diagramm?" },
         keywords: { en: "value labels numbers data labels on bars", de: "wertbeschriftung zahlen beschriftung balken" },
         steps: [CHART_FIRST, CHART_SETTINGS, { en: "Open “{valueLabels}” and choose “{valueLabelValue}”.", de: "„{valueLabels}“ öffnen und „{valueLabelValue}“ wählen." }],
-        docs: "use/charts.md#display-settings"
+        docs: "use/chart-settings.md#display-settings"
     },
     {
         id: "legend",
@@ -357,7 +357,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I show or hide the legend?", de: "Wie blende ich die Legende ein oder aus?" },
         keywords: { en: "legend series names key", de: "legende reihen namen" },
         steps: [CHART_FIRST, CHART_SETTINGS, { en: "Open “{legend}” and choose where it goes, or “{legendOff}”.", de: "„{legend}“ öffnen und eine Position oder „{legendOff}“ wählen." }],
-        docs: "use/charts.md#display-settings"
+        docs: "use/chart-settings.md#display-settings"
     },
     {
         id: "chart-title",
@@ -369,7 +369,7 @@ export const HELP_TOPICS = Object.freeze([
             CHART_SETTINGS,
             { en: "Open “{chartTitle}” and type a title. “{chartAxis}” there sets how the labels along the axis show.", de: "„{chartTitle}“ öffnen und einen Titel eintippen. „{chartAxis}“ legt dort fest, wie die Beschriftungen an der Achse erscheinen." }
         ],
-        docs: "use/charts.md#display-settings"
+        docs: "use/chart-settings.md#display-settings"
     },
     {
         id: "reference-line",
@@ -377,7 +377,7 @@ export const HELP_TOPICS = Object.freeze([
         question: { en: "How do I add a reference line, such as the average?", de: "Wie füge ich eine Bezugslinie hinzu, etwa den Durchschnitt?" },
         keywords: { en: "reference line average trend target goal mean", de: "bezugslinie durchschnitt trend ziel mittelwert" },
         steps: [CHART_FIRST, CHART_SETTINGS, { en: "Open “{referenceLines}” and tick “{average}” or “{trend}”.", de: "„{referenceLines}“ öffnen und den Haken bei „{average}“ oder „{trend}“ setzen." }],
-        docs: "use/charts.md#reference-lines"
+        docs: "use/chart-settings.md#reference-lines"
     },
     {
         id: "chart-image",

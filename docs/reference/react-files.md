@@ -11,11 +11,15 @@ The [props table](react.md#props) gives the type and default of each prop on `<P
 
 ### `source` { #prop-source }
 
+Type: `{ id, name? }`.
+
 The data the report shows. Its `id` and `name` go into the [view files](view-file.md) and links the
 report shares. Before the report loads a view made for another `id`, it asks. See
 [Sharing](../concepts/sharing.md#the-source-of-a-view-for-developers).
 
 ### `schemaUrl` { #prop-schemaurl }
+
+Type: `string` or `null`.
 
 The `$schema` of the [view files](view-file.md) the report writes:
 
@@ -27,6 +31,8 @@ Loading a view never depends on it.
 
 ### `onSourceSwitch` { #prop-onsourceswitch }
 
+Type: `({ source, view, name }) => void`.
+
 The user chose to switch to the data a loaded view was made for. Show that data, with `view` as
 its start view. `view` is as the file has it, not normalized. Switching starts the report on that
 data anew, so Undo begins there.
@@ -37,6 +43,8 @@ report as its start view, which normalizes it. Never run or render anything from
 ## Loading files
 
 ### `allowImport` { #prop-allowimport }
+
+Type: `boolean`; default: `false`.
 
 People may load a file of theirs into the report. The browser reads it, and nothing is uploaded.
 The report offers:
@@ -113,6 +121,8 @@ The report keeps the file in the page's memory only, never in `localStorage` or
 
 ### `importLimits` { #prop-importlimits }
 
+Type: `Partial<Limits>`; default: [`limits`](react.md#prop-limits).
+
 The [limits](../concepts/limits.md#limits) for a file loaded with
 [`allowImport`](#prop-allowimport). The report reads and shows the file with them. They merge key by
 key over [`limits`](react.md#prop-limits):
@@ -140,6 +150,8 @@ keys a file should have differently. The report compares `importLimits` by value
 
 ### `plugins` { #prop-plugins }
 
+Type: `ReaderPlugin[]` (contract v1 of `pivotkit-core/import`).
+
 Reader plugins add formats beyond CSV, TSV, text and JSON. They follow contract v1 of
 `pivotkit-core/import`. `plugins={[xlsxReader]}` with
 [pivotkit-xlsx](plugins.md#pivotkit-xlsx) reads Excel workbooks.
@@ -152,6 +164,8 @@ Reader plugins add formats beyond CSV, TSV, text and JSON. They follow contract 
   take it.
 
 ### `onDataLoad` { #prop-ondataload }
+
+Type: `({ cause, source, file, sheet, rows, columns, notes }) => unknown`.
 
 The report calls it when the data shown changed. It gets what the data is now:
 
@@ -170,6 +184,8 @@ already happened. The report throws the error again a moment later, outside the 
 sees it. Names and notes come from the file: show them as text, never as HTML.
 
 ### `importWorker` { #prop-importworker }
+
+Type: `() => Worker`.
 
 Starts a module worker for the built-in readers. The worker reads a large CSV or JSON file off the
 page, so the report stays responsive. A plugin's file is read on the page. The worker is the
@@ -197,6 +213,8 @@ so progress and **Cancel** still work. pivotkit-element starts its own worker.
 ## Exports and copies
 
 ### `onExport` { #prop-onexport }
+
+Type: `({ kind, fileName, blob, text, rows, formulaGuard }) => unknown`.
 
 The report calls it with every exported file before the download, and with every copy of the
 report's data before it goes on the clipboard. Returning `false` skips the download or the copy. The
@@ -226,6 +244,8 @@ Data without rows turn Source data off too. Its entries say "The data has no row
 report does not call `onExport` for them.
 
 ### `exportData` { #prop-exportdata }
+
+Type: `boolean | { columns?: string[] }`. Default `false`.
 
 Adds the group **Source data** last in the Export menu: all rows as CSV for Excel, as unchanged CSV
 and as JSON. The files hold:
@@ -263,6 +283,8 @@ To keep the rows in, set `drillDown={false}`.
 - An `exportData` of another shape (a text, an array) is off, as `false`.
 
 ### `drillDownExport` { #prop-drilldownexport }
+
+Type: `boolean`. Default `false`.
 
 Gives the drill-down panel its **Export** menu while `exportData` is off: Copy, Copy as JSON,
 the CSV files and Download Excel. The copies and files hold every column and the rows the panel

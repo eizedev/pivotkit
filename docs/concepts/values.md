@@ -80,6 +80,12 @@ The last six walk along `axis` within each parent group. `axis` is `"rows"` or `
 an average or a median, because a running "total" of averages means nothing. The header names the
 calculation: "% of grand total of Revenue".
 
+An item without a value is a gap:
+
+- A difference counts a missing previous item as zero. A percent difference stays blank there.
+- A running total carries over the gap: the item without a value shows the total so far.
+- The item with the gap has no difference and no rank.
+
 ## Formats
 
 A view is JSON and cannot carry functions. So a value names its format:

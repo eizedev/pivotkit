@@ -56,6 +56,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   the title
   ([#1161](https://github.com/eizedev/pivotkit/issues/1161),
   [#1750](https://github.com/eizedev/pivotkit/pull/1750), thanks @KirDE).
+- The same on a phone in a report opened with a view: with the zones unfolded they scroll, the
+  Table and Chart tabs stay in reach, and **Show table** folds the zones again
+  ([#1851](https://github.com/eizedev/pivotkit/issues/1851)).
+- The help's links about value labels, the legend, the title and reference lines of a chart open the
+  page Chart settings directly ([#1849](https://github.com/eizedev/pivotkit/issues/1849)).
 - A description shown on hover or focus in the field list, a zone or a chip stays above the
   page's fixed bars in browsers with the Popover API
   ([#223](https://github.com/eizedev/pivotkit/issues/223),

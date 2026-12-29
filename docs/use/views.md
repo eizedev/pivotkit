@@ -90,8 +90,8 @@ Each saved view loads with one click.
     - The keys are those of the other menus: the arrow keys move through the list, Enter loads a view or
       opens a level, Tab closes the menu. See [keyboard](keyboard.md#keys).
 
-![The Views menu: This view, Shared views, My views with a saved view and the note where it is kept, Share this view with its entries](../assets/screenshots/views-menu-light.png#only-light){ loading="lazy" width="1440" height="1080" }
-![The Views menu: This view, Shared views, My views with a saved view and the note where it is kept, Share this view with its entries](../assets/screenshots/views-menu-dark.png#only-dark){ loading="lazy" width="1440" height="1080" }
+![The Views menu: This view, Shared views, My views with a saved view and the note where it is kept, Share this view with its entries](../assets/screenshots/views-menu-light.png#only-light){ loading="lazy" width="1440" height="1120" }
+![The Views menu: This view, Shared views, My views with a saved view and the note where it is kept, Share this view with its entries](../assets/screenshots/views-menu-dark.png#only-dark){ loading="lazy" width="1440" height="1120" }
 
 | Group | What |
 | --- | --- |
