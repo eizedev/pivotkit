@@ -62,7 +62,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   when the page sets `view` later. Focus you moved elsewhere in the meantime stays there
   ([#1552](https://github.com/eizedev/pivotkit/issues/1552),
   [#1597](https://github.com/eizedev/pivotkit/pull/1597), thanks @KirDE).
-- Download names leave out the direction characters U+206A to U+206F
+- Download names and exported files leave out the direction characters U+206A to U+206F. JSON and
+  CSV without the formula guard keep them
   ([#1600](https://github.com/eizedev/pivotkit/pull/1600), thanks @KirDE).
 - In Filter, the count outside a quick date range no longer includes dates left out only by a saved
   blank rule ([#1716](https://github.com/eizedev/pivotkit/issues/1716),
@@ -101,14 +102,23 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - When a chip menu finishes loading after it opens, the first option gets the focus. The field
   description no longer opens over the choices ([#1776](https://github.com/eizedev/pivotkit/issues/1776),
   [#1781](https://github.com/eizedev/pivotkit/pull/1781), thanks @KirDE).
+- **Export → HTML report** names the time zone of the generated time and writes the date in the style of
+  **Data as of** ([#1772](https://github.com/eizedev/pivotkit/pull/1772), thanks @KirDE).
 - Fixes from pivotkit-core: rolling date ranges at the edge of the calendar
-  ([#1795](https://github.com/eizedev/pivotkit/issues/1795)), the axis of a chart stacked to 100%
-  ([#1816](https://github.com/eizedev/pivotkit/issues/1816)), compact numbers and dates in Excel files
-  ([#1826](https://github.com/eizedev/pivotkit/issues/1826)), negative file sizes in some languages
-  ([#1757](https://github.com/eizedev/pivotkit/issues/1757)) and long texts that end in an emoji
-  ([#904](https://github.com/eizedev/pivotkit/issues/904)). Canceling an import works sooner
-  ([#1561](https://github.com/eizedev/pivotkit/issues/1561)), and very large tables with merged cells no longer stop
-  ([#1680](https://github.com/eizedev/pivotkit/issues/1680)). See pivotkit-core's changelog. Thanks @KirDE and @9jaDevo.
+  ([#1795](https://github.com/eizedev/pivotkit/issues/1795),
+  [#1799](https://github.com/eizedev/pivotkit/pull/1799)), the axis of a chart stacked to 100%
+  ([#1816](https://github.com/eizedev/pivotkit/issues/1816),
+  [#1818](https://github.com/eizedev/pivotkit/pull/1818)), compact numbers and dates in Excel files
+  ([#1826](https://github.com/eizedev/pivotkit/issues/1826),
+  [#1829](https://github.com/eizedev/pivotkit/pull/1829)), negative file sizes in some languages
+  ([#1757](https://github.com/eizedev/pivotkit/issues/1757),
+  [#1761](https://github.com/eizedev/pivotkit/pull/1761)) and long texts that end in an emoji
+  ([#904](https://github.com/eizedev/pivotkit/issues/904),
+  [#1726](https://github.com/eizedev/pivotkit/pull/1726)). Canceling an import works sooner
+  ([#1561](https://github.com/eizedev/pivotkit/issues/1561),
+  [#1593](https://github.com/eizedev/pivotkit/pull/1593)), and very large tables with merged cells no longer stop
+  ([#1680](https://github.com/eizedev/pivotkit/issues/1680),
+  [#1681](https://github.com/eizedev/pivotkit/pull/1681)). See pivotkit-core's changelog. Thanks @KirDE and @9jaDevo.
 
 ## [0.20.0] - 2026-12-28
 
