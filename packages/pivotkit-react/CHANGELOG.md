@@ -64,6 +64,9 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   ([#1682](https://github.com/eizedev/pivotkit/issues/1682),
   [#1709](https://github.com/eizedev/pivotkit/issues/1709),
   [#1714](https://github.com/eizedev/pivotkit/pull/1714), thanks @KirDE).
+- The same on a phone in a report opened with a view: with the zones unfolded they scroll, the
+  Table and Chart tabs stay in reach, and **Show table** folds the zones again
+  ([#1851](https://github.com/eizedev/pivotkit/issues/1851)).
 - A description shown on hover or focus in the field list, a zone or a chip stays above the
   page's fixed bars in browsers with the Popover API
   ([#223](https://github.com/eizedev/pivotkit/issues/223),

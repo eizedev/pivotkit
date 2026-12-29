@@ -86,6 +86,7 @@ export const en = {
     table: "Table",
     showTable: "Show table",
     chart: "Chart",
+    showChart: "Show chart",
     // the table and the chart side by side (#51): the tab, and the divider between them
     both: "Both",
     // the Undo step of switching to both, and Enlarge and Full screen while both are shown

@@ -305,8 +305,8 @@ The start state of the zones: open, or folded to the heading row "Fields in the 
 - `"open"` keeps the zones open even in a box too low for them. In a box of the host's height the
   result then gets less than its least height of 240 px, and the table scrolls in what is left.
   Measured with three fields placed: a desktop card of 600 px leaves the table 206 px (three rows),
-  152 px while a tip shows. On a phone the same card leaves it almost nothing. Without `zones`, that
-  desktop card folds the zones and leaves 347 px (six rows).
+  152 px while a tip shows. On a phone the zones scroll in the same card, and **Show table** folds
+  them. Without `zones`, that desktop card folds the zones and leaves 347 px (six rows).
 - Use `"open"` where the report has room: a desktop box of about 700 px or more, or no fixed
   height, so the report grows.
 - A new value from the host sets the start state again.
@@ -451,6 +451,7 @@ result, the most important first.
 - The others are **tips**. The report shows one at a time, the most important first. The next one
   waits until the user follows or dismisses the one shown. Each tip has an x that dismisses it. Tab
   reaches the x, and the focus then goes to the next tip.
+  On a phone with the zones open, a tip waits until the result has room for it.
 
 More has "Show tips", "Show explanations" and "Show dismissed tips again". A screen reader hears
 new tips through a polite live region.

@@ -68,7 +68,7 @@ export function useFitHeight(root, main, grow, checkLow) {
             // The span tracks the CSS minimum even in a taller result. A render can replace any of
             // these nodes, or change the fold without a resize. Compare them without reading layout.
             const parts = [el, m, ...m.children, m.querySelector(".pk-least")];
-            if (el.dataset.pkBuilding !== undefined) parts.push(m.querySelector("thead"), m.querySelector("[data-tip=cells]"));
+            if (el.dataset.pkBuilding !== undefined) parts.push(m.querySelector("thead"), m.querySelector("[data-kind=tip]"));
             const next = [...parts, el.dataset.pkSize, el.dataset.pkLayout, el.dataset.pkEnlarged];
             if (w.seen.length === next.length && w.seen.every((v, i) => v === next[i])) {
                 return;
@@ -87,21 +87,27 @@ export function useFitHeight(root, main, grow, checkLow) {
 }
 
 /**
- * A phone needs room for a header and one row. Give the table the tip's place first, then
- * offer to fold the zones. Count the room the button and tip take now so a resize can bring
- * them back in reverse order.
+ * A phone needs room for a header and one row, or for a chart at the result's least height with
+ * half of that left for the open zones. Give the result a tip's place first (a notice stays), then
+ * offer to fold the zones. Count the room the button and tip take now so a resize can bring them back in
+ * reverse order.
  * @param {HTMLElement} main
  * @param {HTMLElement} result
+ * @param {number} least  the result's least height
  */
-function fitTable(main, result) {
-    const button = /** @type {HTMLElement | null} */ (main.querySelector(".pk-show-table"));
+function fitResult(main, result, least) {
+    const button = /** @type {HTMLElement | null} */ (main.querySelector(".pk-show-result"));
     const head = result.querySelector("thead");
-    const tip = /** @type {HTMLElement | null} */ (main.querySelector("[data-tip=cells]:only-child"));
+    const tip = /** @type {HTMLElement | null} */ (main.querySelector("[data-kind=tip]:only-child"));
     let spare = Infinity;
-    if (button && head) {
+    if (button) {
         const back = button.offsetHeight ? button.offsetHeight + parseFloat(getComputedStyle(main).rowGap) : 0;
         const room = result.clientHeight + back + (tip?.parentElement?.clientHeight ?? 0);
-        spare = room - head.offsetHeight - (result.querySelector("tr[data-r]")?.clientHeight ?? 0);
+        if (head) {
+            spare = room - head.offsetHeight - (result.querySelector("tr[data-r]")?.clientHeight ?? 0);
+        } else if (result.querySelector(".pk-chart")) {
+            spare = room + (main.querySelector(".pk-zones")?.clientHeight ?? 0) - 1.5 * least;
+        }
     }
     main.toggleAttribute("data-pk-cramped", spare < 0);
     main.toggleAttribute("data-pk-defer", tip !== null && spare < tip.offsetHeight);
@@ -120,9 +126,9 @@ function measureFit(el, m, f, grow) {
     if (!el || !m || !result) {
         return false;
     }
-    fitTable(m, result);
     // Read the CSS value rather than the span's offsetHeight: a fraction of a pixel rounds up.
     const least = parseFloat(getComputedStyle(result).getPropertyValue("--pk-result-least")) || 0;
+    fitResult(m, result, least);
     // the content of the column with the result at its least height; the rest of the root around it
     const needMain = m.scrollHeight - result.offsetHeight + Math.ceil(least);
     const need = el.offsetHeight - m.clientHeight + needMain;

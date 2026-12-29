@@ -1,6 +1,7 @@
 // The empty report in a height of the host's (#1547): where its zones stand one below the other, each
 // is one line, so the first step is in view without scrolling, and the first result after it. Wide
-// reports, and those that grow, keep the zones' hints, the picture and the tip.
+// reports, and those that grow, keep the zones' hints, the picture and the tip. On a phone, a report
+// opened with a view behaves the same once its zones are open (#1851).
 import { de } from "../../packages/pivotkit-react/src/labels-de.js";
 import { TEXTS, chips, drag, expect, test, untilStable } from "./fixtures.js";
 
@@ -128,6 +129,59 @@ test.describe("a touch screen", () => {
         await expect(page.getByRole("button", { name: de.showTable })).toBeVisible();
     });
 
+    for (const [lang, texts] of /** @type {const} */ ([["de", de], ["en", TEXTS]])) {
+        test(`390 px, ${lang}: a report opened with a view keeps its tabs in reach with the zones unfolded (#1851)`, async ({ page }) => {
+            await page.setViewportSize({ width: 390, height: 1100 });
+            await page.goto(`?data=sales&height=790&lang=${lang}`);
+            const summary = page.getByTestId("layout-summary");
+            await expect(summary).toHaveAttribute("aria-expanded", "false");
+            await summary.tap();
+            await expect(summary).toHaveAttribute("aria-expanded", "true");
+            await expect(page.getByTestId("show-chart")).toBeInViewport({ ratio: 1 });
+            await page.getByTestId("show-chart").tap();
+            // the zones scroll first; a lower report offers to fold them
+            const chart = page.getByTestId("pivot-chart");
+            const showChart = page.getByRole("button", { name: texts.showChart });
+            const plot = () => untilStable(() => chart.locator("canvas, svg").first().evaluate((el) => Math.round(el.getBoundingClientRect().height)));
+            await expect(chart).toBeInViewport({ ratio: 1 });
+            await expect(showChart).toBeHidden();
+            expect(await plot()).toBeGreaterThan(170);
+            await page.locator(".pk-root").evaluate((root) => (root.style.height = "640px"));
+            await expect(showChart).toBeInViewport({ ratio: 1 });
+            await expect(chart).toBeHidden();
+            await showChart.tap();
+            await expect(summary).toBeFocused();
+            await expect(summary).toHaveAttribute("aria-expanded", "false");
+            await expect(showChart).toBeHidden();
+            await expect(chart).toBeInViewport({ ratio: 1 });
+            expect(await plot()).toBeGreaterThan(250);
+            await summary.tap();
+            await page.locator(".pk-root").evaluate((root) => (root.style.height = "790px"));
+            await page.getByTestId("show-table").tap();
+            const show = page.getByRole("button", { name: texts.showTable });
+            await expect(show).toBeInViewport({ ratio: 1 });
+            await show.tap();
+            await expect(summary).toHaveAttribute("aria-expanded", "false");
+            await expect(page.getByTestId("pivot-table").locator("tbody td").first()).toBeInViewport({ ratio: 1 });
+        });
+    }
+
+    test("390 px: a tip waits for room instead of taking the chart's while the zones are open (#1851)", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 1100 });
+        await page.goto("?data=sales&height=790&lang=en");
+        await page.getByTestId("layout-summary").tap();
+        for (const tab of ["show-chart", "show-table", "show-chart", "show-table", "show-chart"]) await page.getByTestId(tab).tap();
+        const tip = page.getByTestId("tip-saveTemplate");
+        const chart = page.getByTestId("pivot-chart");
+        await expect(tip).toBeAttached();
+        await expect(tip).toBeHidden();
+        await expect(chart).toBeInViewport({ ratio: 1 });
+        // with the zones folded there is room for both
+        await page.getByTestId("layout-summary").tap();
+        await expect(tip).toBeInViewport({ ratio: 1 });
+        await expect(chart).toBeInViewport({ ratio: 1 });
+    });
+
     test("many fields scroll above Show table while the zones stay open", async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 1100 });
         await page.goto(`?data=sales&empty&height=${HEIGHT}&lang=en`);
@@ -146,7 +200,7 @@ test.describe("a touch screen", () => {
         // The tab taking focus must stay in the report while the fold button is away.
         await page.getByTestId("show-chart").tap();
         await expect(show).toBeHidden();
-        await expect(page.getByTestId("pivot-chart")).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole("button", { name: TEXTS.showChart })).toBeInViewport({ ratio: 1 });
         await expect(page.getByTestId("show-table")).toBeInViewport({ ratio: 1 });
         await page.getByTestId("show-table").tap();
         await expect(show).toBeInViewport({ ratio: 1 });

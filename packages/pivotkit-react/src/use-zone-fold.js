@@ -17,11 +17,11 @@ export const zonesStart = (zones) => (zones === "folded" ? true : zones === "ope
  * @param {{ zones: unknown, short: boolean, size: string, grow: boolean, empty: boolean }} options  zones: the
  *   host's prop; short, size: the report is low, its width class (use-report-size.js); grow: it may grow
  *   past its height; empty: no field is placed
- * @returns {{ folded: boolean, marks: Record<string, string | undefined>, setFolded: (folded: boolean) => void, keepOpen: () => void, showTable: (() => void) | null }}
+ * @returns {{ folded: boolean, marks: Record<string, string | undefined>, setFolded: (folded: boolean) => void, keepOpen: () => void, showResult: (() => void) | null }}
  *   folded: what the layout shows; marks: the root's attributes for styles.css, data-pk-layout (folded) and
- *   data-pk-building (a report below the wide class that stays in its height, with nothing placed or
- *   built by the user from there); keepOpen: the user placed a field, the zones open only for the empty
- *   view stay
+ *   data-pk-building (a report below the wide class that stays in its height, with nothing placed, built
+ *   by the user from there, or its zones opened by the user or the host); keepOpen: the user placed a
+ *   field, the zones open only for the empty view stay
  */
 export function useZoneFold({ zones, short, size, grow, empty }) {
     const [choice, setFolded] = useState(/** @type {boolean | null} */ (zonesStart(zones)));
@@ -47,7 +47,10 @@ export function useZoneFold({ zones, short, size, grow, empty }) {
             }
         }
     }, [empty, short, tight, choice]);
-    const marks = { "data-pk-layout": folded ? "compact" : undefined, "data-pk-building": tight && (empty || built) ? "" : undefined };
-    const showTable = tight && built && !folded && size === "narrow" ? () => setFolded(true) : null;
-    return { folded, marks, setFolded, keepOpen, showTable };
+    // zones someone opened can need more than the height has. Not `!folded`: the shelves scroll with
+    // the mark and then need less, so a report just loaded would never be measured as low and fold
+    const building = tight && (empty || built || choice === false);
+    const marks = { "data-pk-layout": folded ? "compact" : undefined, "data-pk-building": building ? "" : undefined };
+    const showResult = building && !folded && size === "narrow" ? () => setFolded(true) : null;
+    return { folded, marks, setFolded, keepOpen, showResult };
 }

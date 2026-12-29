@@ -58,6 +58,7 @@ export const de = {
     table: "Tabelle",
     showTable: "Tabelle anzeigen",
     chart: "Diagramm",
+    showChart: "Diagramm anzeigen",
     both: "Beides",
     bothShown: "Tabelle und Diagramm",
     enlargeBoth: "Tabelle und Diagramm vergrößern",

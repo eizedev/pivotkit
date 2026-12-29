@@ -141,7 +141,8 @@ Each zone is a shelf: its title, its "i" and "+ Add" on the left, its chips flow
 - With a `height`, below 1024 px of the report's width and with the shelves in one column, a shelf
   without a field is one line: its title and "+ Add", without its hint. The first steps then have the
   room. Their picture and the tip `menus` stay away too. A shelf with a field shows its chips. The
-  shelves without one stay one line while the user goes on building that report.
+  shelves without one stay one line while the user goes on building that report, and in any report
+  whose zones the user or `zones="open"` opened. If the zones need more than the height has, they scroll.
 
 In the compact layout, the zones start folded, so the table keeps its room. At most one tip shows.
 [`zones`](react.md#prop-zones) sets the start state instead.

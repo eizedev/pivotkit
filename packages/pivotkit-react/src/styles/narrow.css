@@ -58,9 +58,9 @@
     min-height: 0;
 }
 
-/* such a report below the wide class, built from an empty one (use-zone-fold.js), its shelves one
-   below the other: a shelf without a field is one line, and the picture and the tip that repeats the
-   steps step aside, so the first steps have the room (#1547) */
+/* such a report below the wide class, built from an empty one or with its shelves opened by hand
+   (use-zone-fold.js), the shelves one below the other: a shelf without a field is one line, and the
+   picture and the tip that repeats the steps step aside, so the first steps have the room (#1547) */
 @container pk-main (width < 640px) {
     .pk-root[data-pk-building] {
         & .pk-zone:has(.pk-zone-hint) {
@@ -76,13 +76,18 @@
             display: none;
         }
 
-        /* Keep the tabs in the report as fields pile up, also after a switch to Chart. */
+        /* Keep the tabs in the report as fields pile up, also after a switch to Chart (#1851). */
         & .pk-zones {
             overflow: auto;
         }
 
-        & .pk-result:has(.pk-chart) {
+        & .pk-main:not([data-pk-cramped]) .pk-result:has(.pk-chart) {
             flex-basis: var(--pk-result-least);
+        }
+
+        /* A phone folds the shelves with Show chart before the chart gets lower than that (below). */
+        &[data-pk-size="narrow"] .pk-main:not([data-pk-cramped]) .pk-result:has(.pk-chart) {
+            flex-shrink: 0;
         }
 
         & .pk-empty {
@@ -93,9 +98,10 @@
     }
 }
 
-/* When there is no room for one row, let the shelves scroll above Show table (#1682).
+/* When there is no room for one row or a readable chart, let the shelves scroll above Show table
+   or Show chart (#1682, #1851).
    Keep the table and the tip measurable so a resize can bring both back (use-fit-height.js). */
-.pk-show-table {
+.pk-show-result {
     display: none;
 }
 
@@ -115,7 +121,7 @@
         visibility: hidden;
     }
 
-    & .pk-show-table {
+    & .pk-show-result {
         display: flex;
         flex: none;
         justify-content: center;
