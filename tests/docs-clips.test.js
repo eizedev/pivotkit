@@ -12,6 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 import sharp from "sharp";
 import { filesUnder, root } from "./source-files.js";
 
@@ -43,6 +44,21 @@ function clips() {
 
 test("the docs show at least one clip, so the checks below check something", () => {
     assert.ok(clips().length > 0);
+});
+
+test("the first press on play loads a clip anew, which an iPhone needs; a later one goes on where it was", () => {
+    const script = "assets/play-clips.js";
+    assert.match(readFileSync(join(root, "zensical.toml"), "utf8"), new RegExp(`^extra_javascript = .*"${script}"`, "m"), "every page loads the script");
+    let onPlay;
+    const addEventListener = (type, listener, capture) => {
+        if (type === "play" && capture === true) onPlay = listener;
+    };
+    runInNewContext(readFileSync(join(docs, script), "utf8"), { document: { addEventListener } });
+    const done = [];
+    const clip = { preload: "none", load: () => done.push(`load ${clip.preload}`), play: () => (done.push("play"), Promise.reject(new Error("paused"))) };
+    onPlay({ target: clip });
+    onPlay({ target: clip });
+    assert.deepEqual(done, ["load auto", "play"]);
 });
 
 for (const { page, figure, name } of clips()) {
