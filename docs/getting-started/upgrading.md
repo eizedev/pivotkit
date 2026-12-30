@@ -72,8 +72,8 @@ says. A page loads the new version when it is reloaded.
 
 ### The container image { #update-image }
 
-Each release of pivotkit-server builds the image. It holds pivotkit-mcp and pivotkit-cli of
-the same commit, so a release of pivotkit-cli or pivotkit-mcp alone reaches the image with the next
+Each release of pivotkit-server builds the image. It holds the other packages of
+the same commit, so a release without pivotkit-server reaches the image with the next
 pivotkit-server release. Its [tags](../reference/container.md): `<version>` never moves, `<major>.<minor>`
 follows that minor version's highest patch, and `latest` follows the highest release, which can be a new
 minor version. Use the exact version or its digest in production, and
@@ -124,7 +124,10 @@ claude plugin update pivotkit-mcp@pivotkit
 ### pivotkit-react and pivotkit-element: from 0.21.0 to 0.21.1 { #from-0-21-0 }
 
 The release fixes a vulnerability, named in the packages' changelogs: [update](#update) every pivotkit
-package you use. The table lists the changes that need an action.
+package you use. Container images up to pivotkit-server 0.15.0 do not have the fix. Every later release of
+pivotkit-server has it.
+
+The table lists the changes that need an action.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
