@@ -121,6 +121,23 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### pivotkit-react and pivotkit-element: from 0.21.0 to 0.21.1 { #from-0-21-0 }
+
+The release fixes a vulnerability, named in the packages' changelogs: [update](#update) every pivotkit
+package you use. The table lists the changes that need an action.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| pivotkit-react 0.21.1 needs pivotkit-core 0.18.1: a click on a pie slice and the filter menu read what core now supplies | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.18.1 together with pivotkit-react 0.21.1 |
+| New texts for a filter whose list is cut at the item limit: `partialList`, `searchListed`, `listedCount`, `scopeAll`, `unlistedOut` and `picksFull` | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
+
+### pivotkit-core: from 0.18.0 to 0.18.1 { #from-core-0-18-0 }
+
+This patch fixes the vulnerability. Packages without a new version accept pivotkit-core 0.18.1:
+
+- In a project, run `npm update pivotkit-core`.
+- For a global installation, run its `npm install --global` command again.
+
 ### From 0.20 to 0.21 { #from-0-20 }
 
 Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and

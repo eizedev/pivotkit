@@ -48,7 +48,7 @@
     "prepack": "npm run types && node ../../scripts/finish-pack.js"
   },
   "dependencies": {
-    "pivotkit-core": "^0.18.0",
+    "pivotkit-core": "^0.18.1",
     "pivotkit-report": "^0.14.0",
     "pivotkit-xlsx": "^0.15.0"
   },

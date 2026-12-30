@@ -6,10 +6,19 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-30
+
 ### Added
 
 - `toEChartsOption` gives pie and donut slices a `rowIndex` into `toSeries(result).categoryPaths`
   ([#1850](https://github.com/eizedev/pivotkit/issues/1850)).
+- `fieldItems` returns `blanks`, the number of rows without a value, also when its list is cut before
+  that item ([#1840](https://github.com/eizedev/pivotkit/issues/1840)).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-hw4h-5vvh-pppc).
 
 ## [0.18.0] - 2026-12-29
 

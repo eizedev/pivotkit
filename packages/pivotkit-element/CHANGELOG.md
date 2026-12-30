@@ -6,6 +6,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-30
+
 ### Fixed
 
 - Unticking or ticking a value in a list that is cut at the item limit keeps what the filter says of
@@ -39,6 +41,11 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   room. A tip waits until there is room for it
   ([#1853](https://github.com/eizedev/pivotkit/issues/1853),
   [#1861](https://github.com/eizedev/pivotkit/pull/1861), thanks @KirDE).
+
+### Security
+
+- This release fixes a vulnerability. Update every pivotkit package you use. Details:
+  [security advisory](https://github.com/eizedev/pivotkit/security/advisories/GHSA-hw4h-5vvh-pppc).
 
 ## [0.21.0] - 2026-12-29
 

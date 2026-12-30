@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- Takes `pivotkit-element` `^0.21.1` as an optional peer dependency (was `^0.21.0`), the version
+  that bundles pivotkit-react 0.21.1.
+
 ## [0.15.0] - 2026-12-29
 
 ### Added
