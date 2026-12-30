@@ -361,6 +361,9 @@ export const en = {
     onlyThis: "Only",
     partialList: "The list is incomplete. Untick a listed value to leave it out.",
     searchListed: "Search listed values only",
+    // beside a list cut at the limit: what the picks leave out beyond it; a tick that did not fit
+    unlistedOut: "Some values that are not listed are left out too.",
+    picksFull: "Nothing was changed: a selection can name at most {max} values. Use a rule instead.",
     listedCount: "{count} listed",
     scopeAll: "all {field} items",
     valuesShown: "{shown} of {total} values; search to find more",

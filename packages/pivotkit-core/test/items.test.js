@@ -24,6 +24,9 @@ test("a list that fits the limit exactly, including its blank, is complete", () 
     assert.equal(list.field, "Region");
     assert.deepEqual(list.items.map((item) => item.value), ["North", "South", "West", null]);
     assert.equal(list.truncated, false);
+    assert.equal(list.blanks, 1);
+    const cut = fieldItems(data, "Region", { limits: { items: 3 } });
+    assert.deepEqual([cut.truncated, cut.items.some((item) => item.value === null), cut.blanks], [true, false, 1]);
 });
 
 test("a derived field of the view lists its groups, and its values filter the pivot", () => {

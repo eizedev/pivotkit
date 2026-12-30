@@ -310,6 +310,8 @@ export const de = {
     onlyThis: "Nur",
     partialList: "Die Liste ist unvollständig. Aufgelistete Werte zum Ausschließen abwählen.",
     searchListed: "Nur aufgelistete Werte suchen",
+    unlistedOut: "Auch einige nicht aufgelistete Werte sind ausgeschlossen.",
+    picksFull: "Nichts geändert: Eine Auswahl kann höchstens {max} Werte nennen. Stattdessen eine Regel verwenden.",
     listedCount: "{count} aufgelistet",
     scopeAll: "alle Einträge von {field}",
     valuesShown: "{shown} von {total} Werten; suchen, um weitere zu finden",

@@ -72,6 +72,52 @@ test("a pick beyond the end of the list can still be cleared", async ({ page }) 
     await expect(menu.getByTestId("filter-clear-picks")).toBeDisabled();
 });
 
+/** Reports with C, beyond the end of the list, left out. */
+const WITHOUT_C = [{ field: "Place", type: "in", items: ["C"], not: true, blanks: "include" }];
+
+test("unticking a value keeps an exclusion beyond the end of the list, and the menu names it (#1840)", async ({ page }) => {
+    const scope = await report(page, 2, WITHOUT_C);
+    await chipMenu(page, "Place", "filter");
+    const menu = page.locator(".pk-chip-menu");
+    await expect(menu.getByTestId("picks-note")).toHaveText(TEXTS.unlistedOut);
+    await menu.getByRole("checkbox", { name: /^A/ }).uncheck();
+    await expect.poll(() => tableRows(scope)).toEqual([["B", "4"], [TEXTS.core.grandTotal, "4"]]);
+    // the filter holds two values now: a third is refused, and the box stays ticked
+    await menu.getByRole("checkbox", { name: /^B/ }).click();
+    await expect(menu.getByTestId("picks-note")).toHaveText(textOf("picksFull", { max: 2 }));
+    await expect(menu.getByRole("checkbox", { name: /^B/ })).toBeChecked();
+    await expect.poll(() => tableRows(scope)).toEqual([["B", "4"], [TEXTS.core.grandTotal, "4"]]);
+    await menu.getByRole("checkbox", { name: /^A/ }).check();
+    await expect(menu.getByTestId("picks-note")).toHaveText(TEXTS.unlistedOut);
+    await menu.getByTestId("select-all").click();
+    await expect.poll(() => tableRows(scope)).toEqual([["A", "2"], ["B", "4"], ["C", "8"], [TEXTS.core.grandTotal, "14"]]);
+    await expect(menu.getByTestId("picks-note")).toHaveText("");
+});
+
+test("Add to Filters keeps an exclusion beyond the end of the list too (#1840)", async ({ page }) => {
+    const scope = await report(page, 2, WITHOUT_C);
+    await scope.getByTestId("field-menu-Place").click();
+    await page.getByTestId("field-filter-Place").click();
+    const menu = page.locator(".pk-filter-popover");
+    await expect(menu.getByTestId("picks-note")).toHaveText(TEXTS.unlistedOut);
+    await menu.getByRole("checkbox", { name: /^A/ }).uncheck();
+    await menu.getByRole("checkbox", { name: /^B/ }).click();
+    await expect(menu.getByTestId("picks-note")).toHaveText(textOf("picksFull", { max: 2 }));
+    await menu.getByTestId("filter-apply").click();
+    await expect.poll(() => tableRows(scope)).toEqual([[TEXTS.core.grandTotal, "4"]]);
+});
+
+test("ticks keep a saved list of values a list of values to keep (#1840)", async ({ page }) => {
+    const data = [...rows, { Place: "D", Sales: 16 }];
+    const scope = await report(page, 2, [{ field: "Place", type: "in", items: ["C"], not: false, blanks: "exclude" }], data);
+    await chipMenu(page, "Place", "filter");
+    const menu = page.locator(".pk-chip-menu");
+    await menu.getByRole("checkbox", { name: /^A/ }).check();
+    await expect.poll(() => tableRows(scope)).toEqual([["A", "2"], ["C", "8"], [TEXTS.core.grandTotal, "10"]]);
+    await menu.getByRole("checkbox", { name: /^A/ }).uncheck();
+    await expect.poll(() => tableRows(scope)).toEqual([["C", "8"], [TEXTS.core.grandTotal, "8"]]);
+});
+
 test("Only still keeps one value when the field fits the limit exactly", async ({ page }) => {
     const scope = await report(page, 3);
     await chipMenu(page, "Place", "filter");
@@ -116,4 +162,11 @@ test("the scope of a total omits the count on another axis whose list is incompl
     await menu.getByTestId("rule-add-total").click();
     await menu.getByTestId("rule-info").click();
     await expect(menu.getByTestId("rule-info-text")).toContainText(textOf("scopeAll", { field: "Place" }));
+});
+
+test("the menu names blank items left out beyond the end of the list (#1840)", async ({ page }) => {
+    const data = [...rows, { Place: null, Sales: 16 }];
+    await report(page, 2, [{ field: "Place", type: "in", items: [], not: true, blanks: "exclude" }], data);
+    await chipMenu(page, "Place", "filter");
+    await expect(page.locator(".pk-chip-menu").getByTestId("picks-note")).toHaveText(TEXTS.unlistedOut);
 });

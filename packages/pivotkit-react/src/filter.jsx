@@ -16,7 +16,7 @@ import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { Popover } from "./popover.jsx";
 import { filtersOf, isFiltered, itemKey, ruleOp, selectedItems } from "./view-ops.js";
-import { RULE_OPS, conditionKind, isNumberField, searchItems, setItemFilter, setLabelFilter, storedNumberText, textOn } from "./menu-ops.js";
+import { RULE_OPS, conditionKind, dropsUnlisted, isNumberField, searchItems, setLabelFilter, setListedItems, storedNumberText, takePicks, textOn } from "./menu-ops.js";
 
 /** Values shown at once. Search covers only the list returned by fieldItems. */
 export const FILTER_LIST_MAX = 300;
@@ -27,17 +27,31 @@ export const keyOf = itemKey;
 /**
  * The values of a field to pick from: a search, Select all and Select none (of what the search
  * shows), and, in a part that scrolls (`children` after them), each value with its row count and
- * "Only". `selected` holds the keys (keyOf) of the values picked; `onChange` gets the next set. The
- * filter popover keeps it as a draft until Apply, the Filter level of a chip menu applies it at once
- * and says so in `note`, beside Select all and Select none.
+ * "Only". `view` holds the field's picks; `onChange` gets it with the next ones. The filter popover
+ * keeps it as a draft until Apply, the Filter level of a chip menu applies it at once and says so in
+ * `note`, beside Select all and Select none. A list cut at the limit says when the picks leave out
+ * values it does not show, or when a tick did not fit because they are full.
  * With `tail`, the items a rule leaves out (`isOut`) are taken out of the list and handed to `render`
  * with the row function, for a folded group at the end of the list (the Filter level; `searching`
  * says whether a search is on, which shows them); the group's markup is the caller's.
- * @param {{ truncated: boolean, items: Array<{ value: unknown, label: string, count: number, kept?: boolean }>, selected: Set<string>, onChange: (next: Set<string>) => void,
+ * @param {{ info: { truncated: boolean, blanks: number, items: Array<{ value: unknown, label: string, count: number, kept?: boolean }> }, view: any, field: string, onChange: (view: any) => void,
  *   labels: any, locale: string, autoFocus?: boolean, note?: string, tail?: { isOut: (item: any) => boolean, render: (out: any[], row: (item: any) => React.ReactNode, searching: boolean) => React.ReactNode }, children?: React.ReactNode }} props
  */
-export function ValueList({ items, truncated, selected, onChange, labels, locale, autoFocus = false, note, tail, children }) {
+export function ValueList({ info, view, field, onChange, labels, locale, autoFocus = false, note, tail, children }) {
+    const { items, truncated } = info;
+    const max = useContext(LimitsContext)?.items ?? LIMITS.items;
     const [query, setQuery] = useState("");
+    const selected = useMemo(() => new Set(selectedItems(view, field, items.map((i) => i.value)).map(keyOf)), [view, field, items]);
+    const unlistedOut = useMemo(() => dropsUnlisted(view, field, info), [view, field, info]);
+    // the view whose picks had no room for a tick: said until it changes
+    const [full, setFull] = useState(/** @type {any} */ (null));
+    const change = (next, everything = false) => {
+        const changed = setListedItems(view, field, next, info, { everything, max });
+        setFull(changed ? null : view);
+        if (changed) {
+            onChange(changed);
+        }
+    };
     // one name for the list's checkboxes, as a form's list of choices has
     const name = useFormName();
     const search = truncated ? labels.searchListed : labels.searchValues;
@@ -54,7 +68,8 @@ export function ValueList({ items, truncated, selected, onChange, labels, locale
                 next.delete(keyOf(i.value));
             }
         }
-        onChange(next);
+        // without a search, Select all means every value of the field, listed or not
+        change(next, on && matching === items);
     };
     const toggle = (v) => {
         const next = new Set(selected);
@@ -64,7 +79,7 @@ export function ValueList({ items, truncated, selected, onChange, labels, locale
         } else {
             next.add(k);
         }
-        onChange(next);
+        change(next);
     };
     const row = (i, muted) => {
         const k = keyOf(i.value);
@@ -76,7 +91,7 @@ export function ValueList({ items, truncated, selected, onChange, labels, locale
                     <span className="pk-count">{i.count.toLocaleString(locale)}</span>
                 </label>
                 {!truncated ? (
-                    <button type="button" className="pk-link pk-only" onClick={() => onChange(new Set([k]))} aria-label={`${labels.onlyThis}: ${i.label}`}>
+                    <button type="button" className="pk-link pk-only" onClick={() => change(new Set([k]))} aria-label={`${labels.onlyThis}: ${i.label}`}>
                         {labels.onlyThis}
                     </button>
                 ) : null}
@@ -103,6 +118,11 @@ export function ValueList({ items, truncated, selected, onChange, labels, locale
                     </span>
                 ) : null}
             </div>
+            {truncated ? (
+                <div role="status" data-testid="picks-note">
+                    {full === view ? <p className="pk-hint">{fill(labels.picksFull, { max: max.toLocaleString(locale) })}</p> : unlistedOut ? <p className="pk-hint">{labels.unlistedOut}</p> : null}
+                </div>
+            ) : null}
             {/* the middle scrolls when the window is low; what is above and below it stays in view */}
             <div className="pk-filter-body">
                 <ul className="pk-values" role="list">
@@ -130,9 +150,9 @@ export function FilterBody({ view: current, base, field, encoded, locale, labels
     const formName = useFormName();
     const limits = useContext(LimitsContext);
     const info = useMemo(() => itemsOf(encoded, field, { view, locale, labels: labels.core, limits }), [encoded, field, view, locale, labels, limits]);
-    const all = useMemo(() => (info ? info.items.map((i) => i.value) : []), [info]);
-    const [initial] = useState(() => new Set(selectedItems(view, field, all).map(keyOf)));
-    const [selected, setSelected] = useState(initial);
+    // a draft of the view for its picks alone; the one it opened on means that nothing was ticked
+    const [opened] = useState(view);
+    const [draft, setDraft] = useState(opened);
     const [label, setLabel] = useState(() => filtersOf(view, field, ["text"])[0] ?? null);
     const initialOp = label ? ruleOp(label) : "";
     const [op, setOp] = useState(initialOp);
@@ -143,9 +163,8 @@ export function FilterBody({ view: current, base, field, encoded, locale, labels
         return null;
     }
     const name = fieldLabel(field, labels.core);
-    // ValueList sends a new Set on an edit. The original pick may name values outside the list.
     const applied = () => {
-        const next = selected === initial ? view : setItemFilter(view, field, all.filter((v) => selected.has(keyOf(v))), all);
+        const next = draft === opened ? view : takePicks(view, field, draft);
         if (op === initialOp && text === shownText) {
             return next;
         }
@@ -172,10 +191,10 @@ export function FilterBody({ view: current, base, field, encoded, locale, labels
             <div className="pk-popover-head">
                 {titled ? <h3>{fill(labels.filterTitle, { field: name })}</h3> : null}
                 <span className="pk-muted" data-testid="filter-selected">
-                    {info.truncated ? labels.partialList : fill(keepsAll ? labels.selectedAll : labels.selected, { count: selected.size.toLocaleString(locale) })}
+                    {info.truncated ? labels.partialList : fill(keepsAll ? labels.selectedAll : labels.selected, { count: selectedItems(draft, field, info.items.map((i) => i.value)).length.toLocaleString(locale) })}
                 </span>
             </div>
-            <ValueList items={info.items} truncated={info.truncated} selected={selected} onChange={setSelected} labels={labels} locale={locale} autoFocus>
+            <ValueList info={info} view={draft} field={field} onChange={setDraft} labels={labels} locale={locale} autoFocus>
             {kind ? (
             <fieldset className="pk-condition">
                 <legend>{kind === "number" ? labels.conditionNumber : labels.condition}</legend>

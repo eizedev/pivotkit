@@ -372,7 +372,6 @@ export function FilterLevel({ view, field, encoded, types, labels, locale, commi
         }
     };
     const summary = { shown, truncated: info.truncated, total: all.length, noun, unpicked, byQuick, byRules, byTotals, itemRules: ruleCount, totalRules: totalRules.length, rows: totals.rows, rowsAll: encoded.length, span, yearsText, empty, quickWords, rules: rules.length, canReset: canClear || anyRule };
-    const outOf = (i) => i.kept === false;
     const quickSection = fk.quick && span && column && counts ? { id: "quick", title: labels.quickTitle, body: <QuickChoices ctx={ctx} quick={quick} anchor={anchor} setAnchorLocal={setAnchorLocal} span={span} column={column} counts={counts} moreOpen={moreOpen} setMoreOpen={setMoreOpen} /> } : fk.cyclic && years.length > 1 && years.length <= 12 ? { id: "years", title: labels.yearsCombined, body: <YearsCombined ctx={ctx} years={years} on={yearsOn} /> } : null;
     return (
         <div ref={box} className="pk-filter pk-filter-level">
@@ -391,14 +390,15 @@ export function FilterLevel({ view, field, encoded, types, labels, locale, commi
                 action={<SectionAction text={labels.clear} label={labels.clearPicks} disabled={!canClear} onClick={() => act(setItemFilter(view, field, all, all), "section-picks")} testId="filter-clear-picks" />}
             >
                 <ValueList
-                    items={info.items} truncated={info.truncated}
-                    selected={selected}
-                    onChange={(next) => commit(setItemFilter(view, field, all.filter((v) => next.has(keyOf(v))), all), note)}
+                    info={info}
+                    view={view}
+                    field={field}
+                    onChange={(next) => commit(next, note)}
                     labels={labels}
                     locale={locale}
                     autoFocus={!anyRule && !fk.quick && hint !== "conditions"}
                     note={labels.appliesAtOnce}
-                    tail={anyRule ? { isOut: outOf, render: (out, row, searching) => <LeftOut truncated={info.truncated} out={out} row={row} searching={searching} labels={labels} locale={locale} /> } : undefined}
+                    tail={anyRule ? { isOut: (i) => i.kept === false, render: (out, row, searching) => <LeftOut truncated={info.truncated} out={out} row={row} searching={searching} labels={labels} locale={locale} /> } : undefined}
                 />
             </FoldSection>
             <FoldSection

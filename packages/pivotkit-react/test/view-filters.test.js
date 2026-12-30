@@ -3,11 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computePivot, normalize } from "pivotkit-core";
 import {
-    addField, filterZoneFields, isFiltered, selectedItems, ruleOp, opOf, hiddenNot, pickFilter, emptyPick, numericResult,
+    addField, filterZoneFields, itemKey, isFiltered, selectedItems, ruleOp, opOf, hiddenNot, pickFilter, emptyPick, numericResult,
     sameRef
 } from "../src/view-ops.js";
 import {
-    RULE_OPS, searchItems, filterState, measureChoices, removeRules, setItemFilter, setLabelFilter, setTopFilter,
+    RULE_OPS, searchItems, filterState, measureChoices, removeRules, dropsUnlisted, setItemFilter, setLabelFilter, setListedItems, setTopFilter,
     setValueFilter, withMeasure
 } from "../src/menu-ops.js";
 import { refLabel, valueConditionText } from "../src/names.js";
@@ -28,6 +28,55 @@ test("item filters exclude what is not selected; selectedItems reads them back",
     // a field in the Filters zone stays there when its filter is cleared
     const zone = setItemFilter(inc, "Region", all, all);
     assert.deepEqual(filterZoneFields(zone), ["Region"]);
+});
+
+/** A list cut after two values, and what the picks of Region become when `ticked` is ticked in it. */
+const cut = { truncated: true, items: ["North", null].map((value) => ({ value })) };
+const tick = (view, ticked, options = {}) => setListedItems(view, "Region", new Set(ticked.map(itemKey)), cut, { everything: false, max: 3, ...options });
+const pickView = (pick) => norm({ rows: ["Region"], filters: [{ field: "Region", type: "in", ...pick }] });
+
+test("a tick in a list cut at the limit changes only its value (#1840)", () => {
+    const out = pickView({ items: ["West"], not: true, blanks: "include" });
+    const both = tick(out, [null]);
+    assert.deepEqual(both.filters, [{ field: "Region", type: "in", items: ["West", "North"], not: true, blanks: "include" }]);
+    assert.deepEqual(tick(both, ["North", null]).filters, out.filters, "and back");
+    assert.equal(tick(out, ["North"]).filters[0].blanks, "exclude");
+    assert.deepEqual(tick(norm({ rows: ["Region"] }), [null]).filters, pickView({ items: ["North"], not: true, blanks: "include" }).filters);
+    assert.deepEqual(tick(pickView({ items: ["North"], not: true, blanks: "include" }), ["North", null]).filters, [], "nothing left out is no filter");
+    // Select all lets every value in, listed or not
+    assert.deepEqual(tick(out, ["North", null], { everything: true }).filters, []);
+});
+
+test("a list of values to keep stays one after a tick in a cut list (#1840)", () => {
+    const keep = pickView({ items: ["West"], not: false, blanks: "exclude" });
+    assert.deepEqual(tick(keep, ["North"]).filters, [{ field: "Region", type: "in", items: ["West", "North"], not: false, blanks: "exclude" }]);
+    assert.deepEqual(tick(tick(keep, ["North"]), []).filters, keep.filters);
+    const blanks = pickView({ items: [], not: false, blanks: "only" });
+    assert.deepEqual(tick(blanks, ["North", null]).filters, [{ field: "Region", type: "in", items: ["North"], not: false, blanks: "include" }]);
+    // two picks of one field: a value passes both or none
+    const two = { ...keep, filters: [...keep.filters, ...pickView({ items: ["North"], not: true, blanks: "include" }).filters] };
+    assert.deepEqual(selectedItems(tick(two, ["North"]), "Region", ["North", "South", "West"]), ["North", "West"]);
+});
+
+test("a tick that does not fit a full pick changes nothing; one that takes a value off does (#1840)", () => {
+    const full = pickView({ items: ["West", "South"], not: true, blanks: "include" });
+    assert.equal(tick(full, [null], { max: 2 }), null);
+    assert.equal(tick(full, ["North"], { max: 2 }).filters[0].blanks, "exclude", "a blank takes no room");
+    const listed = pickView({ items: ["West", "North"], not: true, blanks: "include" });
+    assert.deepEqual(tick(listed, ["North", null], { max: 2 }).filters[0].items, ["West"]);
+});
+
+test("dropsUnlisted: whether the picks leave out values a cut list does not show (#1840)", () => {
+    const drops = (pick, list = cut) => dropsUnlisted(pickView(pick), "Region", list);
+    assert.equal(drops({ items: ["West"], not: true, blanks: "include" }), true);
+    assert.equal(drops({ items: ["North"], not: true, blanks: "include" }), false);
+    assert.equal(drops({ items: ["North"], not: false, blanks: "exclude" }), true);
+    assert.equal(drops({ items: [], not: false, blanks: "only" }), true);
+    assert.equal(drops({ items: ["West"], not: true, blanks: "include" }, { ...cut, truncated: false }), false);
+    // blank items come last, so a cut list does not show them: named only where the field has some
+    const noBlank = { ...cut, items: cut.items.filter((i) => i.value !== null) };
+    assert.equal(drops({ items: [], not: true, blanks: "exclude" }, { ...noBlank, blanks: 3 }), true);
+    assert.equal(drops({ items: [], not: true, blanks: "exclude" }, { ...noBlank, blanks: 0 }), false);
 });
 
 test("a new condition after × goes before the next name rule (#1850)", () => {

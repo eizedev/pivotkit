@@ -102,8 +102,9 @@ Each item's `kept` says whether the field's own rules on items keep it:
 - Without such a rule, `kept` is `true`.
 - The field's picks and the conditions on totals do not count.
 
-Returns `{ field, type, items: { value, label, count, kept }[], truncated }`, or `null` for an
-unknown field. Options: `view`, `locale`, `collationLocale`, `labels`, `limits` and `now`. `now` is
+Returns `{ field, type, items: { value, label, count, kept }[], truncated, blanks }`, or `null` for
+an unknown field. `blanks` counts the rows without a value, also when the list is cut before that
+item. Options: `view`, `locale`, `collationLocale`, `labels`, `limits` and `now`. `now` is
 today for a relative range, and `collationLocale` the order of text, both as in `computePivot`.
 
 ### `suggestDateUnit(data, field)`

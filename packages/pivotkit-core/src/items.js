@@ -28,7 +28,7 @@ import { normalize } from "./view.js";
  * The values of a field in the order the table sorts them by label (blank last), A to Z also where
  * the table shows a calendar order (Column.order, #1297), each with its row count over all rows of
  * the data. At most `limits.items` values are listed (`truncated` says when there are more), the
- * number a filter can name.
+ * number a filter can name. `blanks` counts the rows without a value, also when that item is not listed.
  * @param {import("./encode.js").Encoded} data  from encode()
  * @param {string} field  a column of the data or a derived field of `options.view`
  * @param {object} [options]
@@ -39,7 +39,7 @@ import { normalize } from "./view.js";
  * @param {Partial<import("./labels.js").Labels>} [options.labels]  texts for blank, true and false
  * @param {Partial<import("./limits.js").Limits>} [options.limits]
  * @param {Date | number | string} [options.now]  today for a relative date range, as computePivot()'s
- * @returns {{ field: string, type: import("./encode.js").ColumnType, items: FieldItem[], truncated: boolean } | null}
+ * @returns {{ field: string, type: import("./encode.js").ColumnType, items: FieldItem[], truncated: boolean, blanks: number } | null}
  *   null for an unknown field
  */
 export function fieldItems(data, field, options) {
@@ -81,5 +81,5 @@ export function fieldItems(data, field, options) {
         const value = code === -1 ? null : column.dict[code];
         return { value, label: labelOf(column, value, locale, labels), count: counts[code + 1], kept: keeps(code) };
     });
-    return { field: column.name, type: column.type, items, truncated: codes.length > limits.items };
+    return { field: column.name, type: column.type, items, truncated: codes.length > limits.items, blanks: counts[0] };
 }
