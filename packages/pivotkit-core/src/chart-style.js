@@ -94,9 +94,13 @@ function inkOn(fill, inks, readColor) {
     return read ? labelColorOn(read, inks) : inks[0];
 }
 
+/** Characters of a name a tile shows at most when the whole name does not fit. */
+const TILE_NAME_CHARS = 500;
+
 /**
- * A tile's name within `width` px: whole or the longest prefix with an ellipsis. Grow the prefix
- * one character at a time so a long name on a narrow tile takes few measures.
+ * A tile's name within `width` px: whole or the longest prefix with an ellipsis, of at most
+ * TILE_NAME_CHARS characters. Grow the prefix one character at a time so a long name on a narrow
+ * tile takes few measures.
  * @param {string} text
  * @param {number} width
  * @param {(text: string) => number} measure
@@ -105,7 +109,9 @@ function fitText(text, width, measure) {
     if (measure(text) <= width) return text;
     let prefix = "";
     let cut = null;
+    let chars = 0;
     for (const ch of text) {
+        if (++chars > TILE_NAME_CHARS) break;
         prefix += ch;
         const next = prefix.trimEnd() + ELLIPSIS;
         if (measure(next) > width) break;

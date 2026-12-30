@@ -207,6 +207,16 @@ test("treemap: a narrow tile keeps the whole value when even the first letter wi
     assert.equal(east.label.show, false);
 });
 
+test("treemap: a name cut to its tile shows at most 500 characters", () => {
+    const r = computePivot(encode([{ Region: "i".repeat(3000), Revenue: 1 }]), { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" } });
+    const style = lightWith();
+    // every character is 1 px wide, so the tile itself has room for 999 and the ellipsis
+    const metrics = () => ({ getTextRect: (/** @type {string} */ text) => ({ width: text.length }) });
+    const tileOf = Object.assign(() => ({ width: 1016, height: 60 }), { metrics });
+    const [s] = decorateOption(toEChartsOption(r, { theme: chartThemeFrom(style) }), style, { tileOf }).series;
+    assert.equal(s.data[0].label.formatter().split("\n")[0], `{name|${"i".repeat(500)}\u2026}`);
+});
+
 test("drawnTiles: a treemap's tiles by item and name, its root left out; nothing for another chart", () => {
     const data = { count: () => 2, getName: (/** @type {number} */ i) => ["", "A"][i], getItemLayout: () => ({ width: 300, height: 200 }) };
     const chart = (/** @type {string} */ subType) => ({ getModel: () => ({ getSeriesByIndex: () => ({ subType, getData: () => data }) }) });
