@@ -761,7 +761,7 @@ test("the presign request gets what is left of timeMs after waiting for a slot, 
         }
         return fetch(url, init);
     };
-    const { context, log } = await contextOf(presignOptions({ timeMs: 3000 }));
+    const { context, log } = await contextOf(presignOptions({ timeMs: 5000 }));
     try {
         const called = Date.now();
         const three = [1, 2, 3].map((n) => failureOf(withRequestId(`Budget_Id0${n}`, () => deliver(context, FILE, { ...MCP_HOW, sourceClosed: false }))));
@@ -772,10 +772,11 @@ test("the presign request gets what is left of timeMs after waiting for a slot, 
         // the third presign request was ended, by its caller's time limit
         await thirdEnded;
         // When the third upload's clock started, counted from the calls: its limit plus the time until it
-        // asked, less timeMs. On a busy machine it starts up to some 350 ms after the first upload's.
-        // A limit that does not take off the wait for a slot puts the start at the end of that wait.
-        const started = asks[2].limit + (asks[2].at - called) - 3000;
-        assert.ok(started < 1000, `the third presign got ${asks[2].limit} ms after ${asks[2].at - called} ms, not what was left`); // wall time: the slot wait against a late start
+        // asked, less timeMs. A slow Windows runner measured 1,071 ms.
+        // A limit that does not take off the wait for a slot puts the start at the end of that wait,
+        // at 2,000 ms or later.
+        const started = asks[2].limit + (asks[2].at - called) - 5000;
+        assert.ok(started < 1500, `the third presign got ${asks[2].limit} ms after ${asks[2].at - called} ms, not what was left`); // wall time: the slot wait against a late start
     } finally {
         uploadMeans.fetch = fetch;
         await context.close();
