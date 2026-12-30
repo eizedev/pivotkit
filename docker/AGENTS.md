@@ -34,7 +34,8 @@ kubeconform -strict docker/kubernetes.example.yaml # after a change of the manif
 - `pivotkit.secrets.example.json` and `compose.secrets.example.yml` use tokens of your own as secret files.
   CI's operator run uses them.
 - The Compose and Kubernetes examples name pivotkit-server's version in full. `tests/ci.test.js` checks it.
-- `kubernetes.example.yaml` is shown in `docs/getting-started/kubernetes.md` through `--8<--` snippets.
+- `kubernetes.example.yaml` is shown in `docs/getting-started/kubernetes.md` and
+  `kubernetes-data.md` through `--8<--` snippets.
 - `.github/workflows/image.yml` builds, tests and publishes it; `.github/actions/scan-image` scans it.
   Platforms and publishing: [RELEASING.md](../RELEASING.md#the-container-image); tags and the scan:
   [the container page](../docs/reference/container.md).

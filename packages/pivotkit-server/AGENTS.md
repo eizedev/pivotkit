@@ -152,7 +152,8 @@ npm run bench:records -w pivotkit-server   # memory and CPU of the rows route, f
 ## Untrusted documents
 
 - `source-from-openapi` reads an operator's OpenAPI document as hostile input.
-- The server never imports `openapi-source.js`. Only the runner's command does.
+- The server never imports `openapi-source.js` or the modules in `openapi-source/`. Only the runner's
+  command does.
 - Its `TODO` values are refused at start (`todoPaths` in `options/base.js`).
 - Read a print template only through `readTemplateFile` in `print-template.js`.
 - `templateOf` in `registry.js` picks it: the source's, else `output.template`, else the built-in.

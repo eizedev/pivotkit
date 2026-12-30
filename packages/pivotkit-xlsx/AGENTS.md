@@ -2,7 +2,7 @@
 
 The reader plugin for Excel workbooks. A workbook is hostile input.
 The root [AGENTS.md](../../AGENTS.md) and pivotkit-core's reader rules apply too.
-What is refused and what a workbook may cost: [Untrusted workbooks](../../docs/security.md#untrusted-workbooks).
+What is refused and what a workbook may cost: [Untrusted workbooks](../../docs/file-security.md#untrusted-workbooks).
 
 ## Commands
 
