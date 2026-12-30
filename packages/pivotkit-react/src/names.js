@@ -536,8 +536,8 @@ export function compareText(f, labels, locale, { date, labelOf }) {
 
 /**
  * A rule on a field's items in short, as its chip and its menu say it: "last 5 years (2022–2026)",
- * "from 2022", "contains “an”".
- * @param {{ type: string, op?: string, value?: any, value2?: any, unit?: string, count?: number, not?: boolean }} f  a `relative`, `compare` or `text` filter
+ * "from 2022", "contains “an”", "is (blank)".
+ * @param {{ type: string, op?: string, value?: any, value2?: any, unit?: string, count?: number, not?: boolean }} f  a `relative`, `compare`, `text` or `blank` filter
  * @param {import("./labels.js").UiLabels} labels
  * @param {string} locale
  * @param {{ timeZone: string, date: boolean, number?: boolean, labelOf?: (value: number) => string | undefined, span?: { min: number, max: number } | null, weekStart?: number }} kind
@@ -549,6 +549,9 @@ export function itemRuleText(f, labels, locale, { timeZone, date, number, labelO
     }
     if (f.type === "compare") {
         return compareText(/** @type {any} */ (f), labels, locale, { date, labelOf });
+    }
+    if (f.type === "blank") {
+        return `${f.not ? labels.labelOps.notEquals : labels.labelOps.equals} ${labels.core.blank}`;
     }
     const op = ruleOp(f);
     return withNot(f, `${Object.hasOwn(labels.labelOps, op) ? labels.labelOps[op] : op} ${fill(labels.quote, { text: number ? numberItemText(f.value, locale) : f.value })}`, labels);

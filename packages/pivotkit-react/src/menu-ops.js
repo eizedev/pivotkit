@@ -419,9 +419,6 @@ export function ruleKind(encoded, view, field) {
  * @param {{ labels: any, locale: string, timeZone: string, date: boolean, number?: boolean, labelOf?: (v: number) => string | undefined, span?: { min: number, max: number } | null }} options
  */
 export function ruleText(view, f, { labels, locale, timeZone, date, number, labelOf, span }) {
-    if (f.type === "blank") {
-        return `${f.not ? labels.labelOps.notEquals : labels.labelOps.equals} ${labels.core.blank}`;
-    }
     return f.type === "value" ? valueConditionText(view, f, labels, locale) : itemRuleText(f, labels, locale, { timeZone, date, number, labelOf, span, weekStart: view.formatting?.weekStart });
 }
 
@@ -798,10 +795,10 @@ export function filterState(view, field, state, labels, locale, encoded) {
     } else if (state?.picked) {
         parts.push(labels.stateFiltered);
     }
-    // the chip's rules on the items (with a text rule), else the text rules said here
+    // the chip's rules on the items, else the rules on names and blanks said here
     parts.push(...(state?.rules ?? []));
     for (const f of view.filters.filter(ofField)) {
-        if (f.type === "value" || (f.type === "text" && !state?.rules)) {
+        if (f.type === "value" || (["text", "blank"].includes(f.type) && !state?.rules)) {
             parts.push(ruleText(view, f, { labels, locale, timeZone: "UTC", date: false, number: Boolean(encoded && isNumberField(encoded, field)) }));
         }
     }

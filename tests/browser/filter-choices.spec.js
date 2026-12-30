@@ -75,6 +75,26 @@ test.describe("a rule on the name and the blank items (nobel, Country: 7 laureat
         });
     }
 
+    test("the chip and the field menu name a saved rule on blank items, until it is removed (#1901)", async ({ page }) => {
+        const filters = [{ field: "Country", type: "blank", not: true }];
+        await openView(page, "nobel", { version: 2, rows: ["Country"], values: [{ agg: "count" }], filters });
+        const words = `${TEXTS.labelOps.notEquals} ${TEXTS.core.blank}`;
+        const chip = page.getByTestId("chip-menu-Country");
+        await expect(badge(page, "rows", "Country")).toHaveText(words);
+        await expect(badge(page, "rows", "Country").locator("svg")).toBeVisible();
+        expect(await chip.getAttribute("aria-label")).toContain(words);
+        await chipMenu(page, "Country", "filter");
+        const menu = page.locator(".pk-chip-menu");
+        await menu.getByTestId("level-back").click();
+        await expect(menu.getByTestId("topic-state-filter")).toHaveText(`● ${words}`);
+        await menu.getByTestId("topic-filter").click();
+        await menu.getByTestId("rule-remove").click();
+        await menu.getByTestId("level-back").click();
+        await expect(menu.getByTestId("topic-state-filter")).toHaveText(TEXTS.filterAll);
+        await expect(badge(page, "rows", "Country")).toHaveCount(0);
+        await expect(chip).not.toHaveAccessibleName(/blank/);
+    });
+
     test("does not begin with, does not end with; Also keep items without a value adds the blank item, for every rule, and goes again", async ({ page }) => {
         await openView(page, "nobel", { rows: ["Country"], values: [{ agg: "count" }] });
         await chipMenu(page, "Country", "filter");

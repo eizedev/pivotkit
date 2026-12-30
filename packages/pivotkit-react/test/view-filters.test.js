@@ -79,6 +79,12 @@ test("dropsUnlisted: whether the picks leave out values a cut list does not show
     assert.equal(drops({ items: [], not: true, blanks: "exclude" }, { ...noBlank, blanks: 0 }), false);
 });
 
+test("a rule on blank items is named in the field menu (#1901)", () => {
+    const view = (not) => norm({ rows: ["Region"], filters: [{ field: "Region", type: "blank", not }] });
+    assert.equal(filterState(view(false), "Region", null, MENU.en, "en-US"), "is (blank)");
+    assert.equal(filterState(view(true), "Region", null, MENU.en, "en-US"), "is not (blank)");
+});
+
 test("a new condition after × goes before the next name rule (#1850)", () => {
     const filters = ["o", "th"].map((value) => ({ field: "Region", type: "text", op: "contains", value }));
     const saved = norm({ rows: ["Region"], filters });

@@ -12,6 +12,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
   the values beyond it. Before, a left-out value could come back and change the totals. The menu says
   when such values are left out, and when a selection is full
   ([#1840](https://github.com/eizedev/pivotkit/issues/1840)).
+- The field's chip and the first level of its menu name a saved rule on blank items, such as “is not
+  (blank)” ([#1901](https://github.com/eizedev/pivotkit/issues/1901)).
 - When a field has more values than the filter can list, both menus say so. They hide **Only**,
   disable **Select none** and say that search covers only listed values. The chip keeps its filter icon
   and says **Filtered** without a count
