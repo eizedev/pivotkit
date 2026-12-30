@@ -12,8 +12,10 @@ Sources: [#1054](https://github.com/eizedev/pivotkit/issues/1054),
 and of the details below for 0.13.0 (2026-12-01)
 
 This record amends [0021](0021-the-browser-path.md) for the look of the viewer page. 0021 stays
-binding for everything else, its Content-Security-Policy included. 0021 is accepted, so it is not
-edited here and does not link this record.
+binding for everything else, its Content-Security-Policy included.
+
+Amended by [0028](0028-the-download-and-mcp-pages-allow-a-data-favicon.md)
+for the favicon on the download and MCP pages.
 
 ## Context and Problem Statement
 

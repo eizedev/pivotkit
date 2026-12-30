@@ -11,9 +11,10 @@ Sources: [#1022](https://github.com/eizedev/pivotkit/issues/1022),
 [#1031](https://github.com/eizedev/pivotkit/pull/1031)
 
 This record supplements [0021](0021-the-browser-path.md) for the viewer page. 0021 stays binding
-for everything else, including that the page keeps no session. 0021 is accepted and not edited, so
-it does not link here, as [0010](0010-signed-tokens-without-audience.md) does not link the record
-that amends it.
+for everything else, including that the page keeps no session.
+
+Amended by [0025](0025-the-viewer-tab-keeps-the-view-until-another-link-opens.md)
+for what the viewer tab keeps.
 
 ## Context and Problem Statement
 

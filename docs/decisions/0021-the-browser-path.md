@@ -11,6 +11,9 @@ Sources: [#621](https://github.com/eizedev/pivotkit/issues/621),
 [the decision on #621](https://github.com/eizedev/pivotkit/issues/621#issuecomment-7231514614),
 the decision on the viewer page's sign-in in [#997](https://github.com/eizedev/pivotkit/pull/997) (2026-11-28)
 
+Amended by [0027](0027-the-operators-colours-and-support-line-on-the-servers-pages.md)
+for the look of the viewer page.
+
 ## Context and Problem Statement
 
 [0020](0020-browser-tokens-for-live-rows.md) decides that the browser reads a report's rows with a

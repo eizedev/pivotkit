@@ -14,13 +14,6 @@ Sources: [#1049](https://github.com/eizedev/pivotkit/issues/1049),
 This record amends [0023](0023-the-viewer-page-asks-before-it-signs-in-again.md) for what the tab
 keeps, and for one of its consequences. 0023 stays binding for everything else.
 
-[0001](0001-record-decisions.md) asks a record and the one that amends it to link each other. It also
-says an accepted record is not edited. 0023 is accepted, so it is not edited here and does not link
-this record. The records so far do both: [0012](0012-versioning-policy.md) links the record that
-amends it, while [0003](0003-no-database-or-file-store.md),
-[0010](0010-signed-tokens-without-audience.md), [0015](0015-live-rows-for-a-host-page.md) and
-[0021](0021-the-browser-path.md) do not.
-
 ## Context and Problem Statement
 
 0023 keeps the view shown in the tab's `sessionStorage`, through the element's `persist-view`, until

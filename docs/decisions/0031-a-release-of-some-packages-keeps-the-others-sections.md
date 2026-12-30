@@ -11,9 +11,7 @@ Sources: [#1522](https://github.com/eizedev/pivotkit/pull/1522), the maintainer'
 and pivotkit-mcp 0.12.0 round (2026-12-19)
 
 This record amends [0018](0018-upgrading-page-for-the-newest-release.md) for releases in which not
-all packages move. 0018 stays binding for everything else. 0018 is accepted, so it is not edited
-here and does not link this record, as [0026](0026-patch-releases-keep-the-minor-on-the-upgrading-page.md)
-does for patch releases.
+all packages move. 0018 stays binding for everything else.
 
 ## Context and Problem Statement
 

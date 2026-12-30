@@ -10,6 +10,8 @@ date: 2026-11-16
 Sources: [#540](https://github.com/eizedev/pivotkit/pull/540),
 [#485](https://github.com/eizedev/pivotkit/issues/485)
 
+Amended by [0020](0020-browser-tokens-for-live-rows.md) for the rows route.
+
 ## Context and Problem Statement
 
 [0009](0009-server-signed-tokens.md) lets the server sign short-lived tokens. A JWT can name its

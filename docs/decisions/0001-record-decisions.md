@@ -31,7 +31,7 @@ Chosen option: decision records in `docs/decisions/`, in the minimal template of
 - One decision per file, numbered, about one page.
 - Each record links its issue or pull request. Work and task state stay in issues.
 - An accepted record is not edited. A change is a new record that supersedes or amends the old one.
-  Both link each other.
+  Both link each other. The only later change is a line that links the record that amends it.
 - Reversible choices with little impact get no record.
 - Decisions that span pivotkit and its host integrations live here too. The PowerShell Universal
   repository links to them.

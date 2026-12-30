@@ -10,6 +10,8 @@ date: 2026-11-19
 Sources: [#615](https://github.com/eizedev/pivotkit/issues/615),
 [eizedev/powershell-universal-components#144](https://github.com/eizedev/powershell-universal-components/issues/144)
 
+Amended by [0020](0020-browser-tokens-for-live-rows.md) for the rows route.
+
 ## Context and Problem Statement
 
 A host application is a program that shows pivotkit reports on its own pages, such as PowerShell

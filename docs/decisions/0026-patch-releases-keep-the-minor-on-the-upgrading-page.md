@@ -10,8 +10,7 @@ date: 2026-11-30
 Source: [#1090](https://github.com/eizedev/pivotkit/pull/1090)
 
 This record amends [0018](0018-upgrading-page-for-the-newest-release.md) for patch releases. 0018
-stays binding for everything else. 0018 is accepted, so it is not edited here and does not link
-this record.
+stays binding for everything else.
 
 ## Context and Problem Statement
 

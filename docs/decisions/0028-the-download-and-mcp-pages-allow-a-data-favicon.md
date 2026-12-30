@@ -12,8 +12,7 @@ Sources: [#811](https://github.com/eizedev/pivotkit/issues/811),
 
 This record amends [0027](0027-the-operators-colours-and-support-line-on-the-servers-pages.md),
 which says that no page's Content-Security-Policy is loosened. 0027 stays binding for everything
-else. 0027 is accepted, so it is not edited here and does not link this record, as
-[0025](0025-the-viewer-tab-keeps-the-view-until-another-link-opens.md) explains for amending records.
+else.
 
 ## Context and Problem Statement
 
