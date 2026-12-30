@@ -29,12 +29,12 @@ export default [
     },
     {
         // tests, benchmarks and tooling run in Node
-        ignores: ["packages/*/src/**", "packages/pivotkit-server/viewer/**", "examples/*/src/**", "examples/element/**"],
+        ignores: ["packages/*/src/**", "packages/pivotkit-server/viewer/**", "docs/assets/**", "examples/*/src/**", "examples/element/**"],
         languageOptions: { globals: { ...globals.node } }
     },
     {
-        // the viewer page's script runs in the browser (pivotkit-server's viewer.js serves it)
-        files: ["packages/pivotkit-server/viewer/**/*.js"],
+        // the scripts of the viewer page (pivotkit-server's viewer.js serves it) and of the docs site run in the browser
+        files: ["packages/pivotkit-server/viewer/**/*.js", "docs/assets/*.js"],
         languageOptions: { globals: { ...globals.browser } }
     },
     {
