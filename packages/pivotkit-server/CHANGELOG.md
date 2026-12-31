@@ -6,6 +6,8 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-31
+
 ### Added
 
 - Views take `conditional.midpoint`, the value at the middle of a colour scale of three colours. The
@@ -13,10 +15,13 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Changed
 
-- Takes `pivotkit-element` `^0.21.1` as an optional peer dependency (was `^0.21.0`), the version
-  that bundles pivotkit-react 0.21.1.
+- Depends on `pivotkit-core` `^0.19.0` (was `^0.18.0`), `pivotkit-xlsx` `^0.16.0` (was `^0.15.0`),
+  `pivotkit-report` `^0.15.0` (was `^0.14.0`), `pivotkit-element` `^0.22.0` (was `^0.21.0`) and
+  `pivotkit-node` `^0.10.0` (was `^0.9.0`).
 - Reports have the new default colours of `pivotkit-report`, and the viewer page's report those of
   `pivotkit-element` ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- The viewer page and the download pages have the colours of the report, so the dark ones are a neutral grey.
+  `branding.colors` win as before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - With `branding.colors`, the tints the report mixes from the accent are as strong as in the new defaults.
   `check-config` measures on them, so an accent close to 4.5:1 can get a warning it did not get before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
@@ -1768,7 +1773,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.15.0...pivotkit-server@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.14.0...pivotkit-server@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.1...pivotkit-server@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.0...pivotkit-server@0.13.1

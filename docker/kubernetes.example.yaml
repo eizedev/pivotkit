@@ -3,7 +3,7 @@
 # (the token and keys the server makes at its first start, and the reports) on a volume of its own,
 # an Ingress, and NetworkPolicies. docs/getting-started/kubernetes.md explains the parts,
 # docs/getting-started/kubernetes-data.md the data's volume and the CronJob. Before applying it, replace:
-#   - <version> with a release of pivotkit-server (e.g. 0.15.0), or a digest;
+#   - <version> with a release of pivotkit-server (e.g. 0.16.0), or a digest;
 #   - reports.example.com with the host name clients use;
 #   - the CronJob's SOURCE_URL with where your data comes from, and the addresses of that host and
 #     of your cluster DNS in the NetworkPolicies;

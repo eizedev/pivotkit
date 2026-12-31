@@ -6,6 +6,13 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.19.0` (was `^0.18.0`), `pivotkit-xlsx` `^0.16.0` (was `^0.15.0`)
+  and `pivotkit-report` `^0.15.0` (was `^0.14.0`).
+
 ## [0.9.0] - 2026-12-29
 
 ### Added
@@ -137,7 +144,8 @@ All notable changes to `pivotkit-node` are documented in this file. The format i
   which codes may work again.
 - `CliError` extends `CodedError` of `pivotkit-core/internal`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.9.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.10.0...HEAD
+[0.10.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.9.0...pivotkit-node@0.10.0
 [0.9.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.8.0...pivotkit-node@0.9.0
 [0.8.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.1...pivotkit-node@0.8.0
 [0.7.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-node@0.7.0...pivotkit-node@0.7.1

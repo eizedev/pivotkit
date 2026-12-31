@@ -6,10 +6,13 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-31
+
 ### Added
 
 - Colour scale: **Neutral middle** sets the value that gets the middle colour: automatic, 0 or an own
   value, which is typed in percent for a percentage. The same distance is equally strong on both sides ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  An own value goes back to automatic when the aggregation or **Show as** changes, since its unit does.
 - New texts in `labels`: `scaleMiddle` and the others that start with it ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ### Changed
@@ -27,13 +30,15 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - A chart has twelve series colours: `--pk-chart-9` to `--pk-chart-12` are new. A host with only eight of
   its own sees these from the ninth series on ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - The built-in colour scales have new colours, in light and dark tones of their own. A view that stores
-  the former ones is drawn in the new ones. Other colours stay as they are ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
-- Excel: a colour scale has the light tones of the report on white, so black numbers read on them.
-  Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  the former ones is drawn in the new ones. Other colours stay as they are on the page ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Excel: a colour scale, also one of your own, has the light tones of the report on white, so black
+  numbers read on them. Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ### Fixed
 
-- Treemap: a line break in a name is a space on its tile. It took the value's place before ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
+- The hint in an empty search field and the focus ring on a message have enough contrast, also in the dark theme.
+- Treemap: a line break in a name is a space on its tile. It took the value's place
+  before ([#1910](https://github.com/eizedev/pivotkit/pull/1910), thanks @9jaDevo).
 - Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
   as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
@@ -1400,7 +1405,9 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.21.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.22.0...HEAD
+[0.22.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.21.1...pivotkit-element@0.22.0
+[0.21.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.21.0...pivotkit-element@0.21.1
 [0.21.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.20.0...pivotkit-element@0.21.0
 [0.20.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.1...pivotkit-element@0.20.0
 [0.19.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.19.0...pivotkit-element@0.19.1

@@ -123,12 +123,19 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ### From 0.21 to 0.22 { #from-0-21 }
 
+Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
+pivotkit-element from 0.21 to 0.22, pivotkit-core from 0.18 to 0.19, pivotkit-server, pivotkit-mcp and
+pivotkit-xlsx from 0.15 to 0.16, pivotkit-cli and pivotkit-report from 0.14 to 0.15 and pivotkit-node
+from 0.9 to 0.10. [Update](#update) the packages you use together.
+
 The default colours are new: the chart's series, the heatmap, data bars, errors, warnings, the
 built-in colour scales, and the interface with its surfaces, greys, accent and zones. A treemap's tile
 keeps its series colour, with light or dark text on it.
-Colours you set yourself stay as they are. The new ones follow [one standard](../reference/theming.md#colour-jobs).
+Colours you set yourself stay as they are, with one exception: Excel gets a colour scale of your own in
+the light tones the screen shows, so numbers read on it. The new colours follow [one standard](../reference/theming.md#colour-jobs).
 
-The table lists the changes that need an action.
+The table lists the changes that need an action. The packages'
+[changelogs](https://github.com/eizedev/pivotkit/tree/main/packages) list the other changes.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
@@ -138,7 +145,8 @@ The table lists the changes that need an action.
 | A chart has twelve series colours instead of eight: `--pk-chart-9` to `--pk-chart-12` are new | you set your own eight, and a chart has more than eight series: from the ninth on it shows pivotkit's | set the four too. `--pk-chart-9: var(--pk-chart-1)` and so on repeat yours |
 | `--pk-chart-tile-text` and `--pk-chart-tile-contrast` have no default | you set one of them, or your code reads them from the report | remove them to get the new tiles, each in its own colour. In your code read `null` as "not set" |
 | A view that stores the former colours of a built-in scale is drawn in the new ones | you want the former scale | change one of its colours by a step, such as `#2a78d6` to `#2a78d7`: it is then a scale of your own |
-| Excel draws a colour scale in light tones, and the middle one halfway instead of at the median | you compare workbooks with earlier ones | expect other colours, not other numbers |
+| Excel draws a colour scale in light tones, one of your own too, and the middle one halfway instead of at the median | you compare workbooks with earlier ones | expect other colours, not other numbers |
+| `check-config` of pivotkit-server measures `branding.colors` on stronger tints | you run a server with an accent close to 4.5:1 | run `check-config`. It can warn about colours that passed before; the server starts all the same. Take a darker accent for light, a lighter one for dark |
 | New texts that start with `scaleMiddle`, and `scaleMidpoint`, the message when a middle value is ignored | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
 
 #### Keep the former colours { #former-colours }
@@ -146,7 +154,8 @@ The table lists the changes that need an action.
 Put this into the page's stylesheet, after pivotkit's:
 
 ```css
-.pk-root {
+.pk-root,
+pivot-report {
     --pk-chart-1: #2a78d6;
     --pk-chart-2: #eb6834;
     --pk-chart-3: #1baf7a;
@@ -184,7 +193,8 @@ Put this into the page's stylesheet, after pivotkit's:
     --pk-zone-columns: #a85a00;
     --pk-chart-tile-text: #ffffff;
 }
-.pk-root[data-pk-theme="dark"] {
+.pk-root[data-pk-theme="dark"],
+pivot-report[data-pk-theme="dark"] {
     --pk-chart-1: #3987e5;
     --pk-chart-2: #d95926;
     --pk-chart-3: #199e70;
@@ -193,6 +203,10 @@ Put this into the page's stylesheet, after pivotkit's:
     --pk-chart-6: #008300;
     --pk-chart-7: #9085e9;
     --pk-chart-8: #e66767;
+    --pk-chart-9: var(--pk-chart-1);
+    --pk-chart-10: var(--pk-chart-2);
+    --pk-chart-11: var(--pk-chart-3);
+    --pk-chart-12: var(--pk-chart-4);
     --pk-heat-low: #1d2735;
     --pk-heat-high: #3987e5;
     --pk-danger: #ff8b80;
@@ -225,47 +239,28 @@ Put this into the page's stylesheet, after pivotkit's:
 ```
 
 For reports made without the UI, pass the same names as `tokens` and `darkTokens`
-([report](../reference/report.md)).
+([report](../reference/report.md)). The command line, REST and MCP take no tokens. Their HTML reports keep
+the former colours with a [print template](../reference/print-template.md#template-design). It needs other
+selectors, after its `{{style}}`:
 
-### pivotkit-react and pivotkit-element: from 0.21.0 to 0.21.1 { #from-0-21-0 }
+```html
+<style>
+:root { /* the light values from above */ }
+@media screen and (prefers-color-scheme: dark) {
+    :root:not([data-pk-theme="light"]) { /* the dark values from above */ }
+}
+/* only for a template that is always dark: <html data-pk-theme="dark"> */
+@media screen {
+    :root[data-pk-theme="dark"] { /* the dark values from above */ }
+}
+</style>
+```
 
-The release fixes a vulnerability, named in the packages' changelogs: [update](#update) every pivotkit
-package you use. Container images up to pivotkit-server 0.15.0 do not have the fix. Every later release of
-pivotkit-server has it.
-
-The table lists the changes that need an action.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| pivotkit-react 0.21.1 needs pivotkit-core 0.18.1: a click on a pie slice and the filter menu read what core now supplies | your page has no bundler and maps `pivotkit-core` with an import map | map pivotkit-core 0.18.1 together with pivotkit-react 0.21.1 |
-| New texts for a filter whose list is cut at the item limit: `partialList`, `searchListed`, `listedCount`, `scopeAll`, `unlistedOut` and `picksFull` | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
-
-### pivotkit-core: from 0.18.0 to 0.18.1 { #from-core-0-18-0 }
-
-This patch fixes the vulnerability. Packages without a new version accept pivotkit-core 0.18.1:
-
-- In a project, run `npm update pivotkit-core`.
-- For a global installation, run its `npm install --global` command again.
-
-### From 0.20 to 0.21 { #from-0-20 }
-
-Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and
-pivotkit-element from 0.20 to 0.21, pivotkit-core from 0.17 to 0.18, pivotkit-server, pivotkit-mcp and
-pivotkit-xlsx from 0.14 to 0.15, pivotkit-cli and pivotkit-report from 0.13 to 0.14 and pivotkit-node
-from 0.8 to 0.9. [Update](#update) the packages you use together.
-
-The table lists the changes that need an action. The packages'
-[changelogs](https://github.com/eizedev/pivotkit/tree/main/packages) mark the breaks **Breaking** and list the other changes.
-
-| Change | Applies to you when | Action |
-| --- | --- | --- |
-| `pivotkit render --url --strict` exits 1 when the [server reports a cut Excel cell](../reference/rest.md#downloads) (`cellsCut`) | a script downloads workbooks with very long texts or lists, and the policy sets every field of the view to `show` (else the server does not report the cut) | render CSV for the whole text, or omit `--strict` to write the workbook with a warning |
-| The descriptions of `render_view`, `create_link` and `draft_schedule` list the conflicts each tool can report | you use an MCP client | reconnect it to refresh the tool descriptions |
-| New texts: `showTable` and `showChart` for the button on a phone, `anchorDayHidden` for the date a quick range counts from, and `dataImport.markInHeader` for the decimal mark in the import | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
+Their Excel and SVG files have the new colours, apart from colours of your own in a view.
 
 ## Older releases { #older }
 
-The changes of 0.20 and earlier, with pivotkit-server and pivotkit-mcp 0.14, are in each package's changelog:
+The changes of 0.21 and earlier, with pivotkit-server and pivotkit-mcp 0.15, are in each package's changelog:
 [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md),
 [pivotkit-server](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-server/CHANGELOG.md),
 [pivotkit-mcp](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-mcp/CHANGELOG.md),
@@ -273,6 +268,7 @@ The changes of 0.20 and earlier, with pivotkit-server and pivotkit-mcp 0.14, are
 the [other packages](https://github.com/eizedev/pivotkit/tree/main/packages). Read the entries marked
 **Breaking** and the sections "Upgrading from" of every minor version from yours to the new one.
 Earlier versions of this page have the details:
+[0.21](https://github.com/eizedev/pivotkit/blob/262284c197b8a93a3fa5cdb7aebd85cacb8f5a04/docs/getting-started/upgrading.md?plain=1#L124),
 [0.20](https://github.com/eizedev/pivotkit/blob/d6427d9c614c728217f836c7f4e22ffa0246e1f8/docs/getting-started/upgrading.md?plain=1#L132),
 [0.19](https://github.com/eizedev/pivotkit/blob/8826c179fbbf6be759aedd8762506db167f720d0/docs/getting-started/upgrading.md?plain=1#L141),
 [0.18](https://github.com/eizedev/pivotkit/blob/485c3c023389deeb9af9724ff915c2126561e486/docs/getting-started/upgrading.md?plain=1#L134),

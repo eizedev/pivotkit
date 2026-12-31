@@ -6,6 +6,15 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-31
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.19.0` (was `^0.18.0`), `pivotkit-xlsx` `^0.16.0` (was `^0.15.0`),
+  `pivotkit-report` `^0.15.0` (was `^0.14.0`) and `pivotkit-node` `^0.10.0` (was `^0.9.0`).
+- Reports have the new default colours of `pivotkit-report`, and views take `conditional.midpoint`. The
+  example views use the new colours, and the Corporate template names twelve series colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ## [0.14.0] - 2026-12-29
 
 ### Added
@@ -27,7 +36,7 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 - **Breaking:** `render --url` warns when the server reports a cell cut to Excel's limit (`cellsCut`).
   With `--strict` it exits 1 and writes no file. The server reports it only when every field of the
   view is at `show`. An older server does not report it, so update both.
-  See [upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-20)
+  See [upgrading](https://github.com/eizedev/pivotkit/blob/262284c197b8a93a3fa5cdb7aebd85cacb8f5a04/docs/getting-started/upgrading.md?plain=1#L144)
   ([#1685](https://github.com/eizedev/pivotkit/issues/1685),
   [#1710](https://github.com/eizedev/pivotkit/pull/1710), thanks @KirDE).
 
@@ -563,7 +572,8 @@ First release.
   usage error instead of HTML in a `.pdf`.
 - An option that does nothing in the chosen format (`--width` with `csv`) is a warning `ignoredOption`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.14.0...pivotkit-cli@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.13.0...pivotkit-cli@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.1...pivotkit-cli@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.0...pivotkit-cli@0.12.1
