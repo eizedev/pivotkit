@@ -383,7 +383,7 @@ export async function render(view, data, options = {}) {
         body = new TextEncoder().encode(chart.svg);
     } else {
         const number = new Intl.NumberFormat(grid.locale);
-        const table = htmlTable(grid, { maxCells: options.tableCells ?? REPORT_LIMITS.tableCells, ...conditionalColors(theme), limits: options.limits });
+        const table = htmlTable(grid, { maxCells: options.tableCells ?? REPORT_LIMITS.tableCells, colorScale: conditionalColors(theme).colorScale, limits: options.limits });
         let tableNote = "";
         if (table.cut) {
             summary.truncated = true;

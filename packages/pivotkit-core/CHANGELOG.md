@@ -18,6 +18,8 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 - `DEFAULT_THEME` has new blues: the colour scale runs from `#e6eff8` to `#1771be`, the data bars are
   `#1771be`. `CHART_COLORS` is 12, so `chartThemeFrom` also reads `--pk-chart-9` to `--pk-chart-12` ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `chartThemeFrom` reads `dataBar` from `--pk-heat-high`, the colour of an amount, instead of
+  `--pk-chart-1` ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).

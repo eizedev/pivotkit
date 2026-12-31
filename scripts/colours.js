@@ -4,16 +4,21 @@
 //   packages/pivotkit-report/src/tokens.js          LIGHT_TOKENS and DARK_TOKENS
 //   packages/pivotkit-core/src/defaults.js          DEFAULT_THEME, light
 //   packages/pivotkit-core/src/scales.js            SCALES, the built-in colour scales
+//   packages/pivotkit-server/viewer/viewer.css      the viewer page's own colours
+//   packages/pivotkit-server/src/downloads/pages.js the download pages' PAGE_STYLE
+//   packages/pivotkit-server/src/brand-colors.js    BACKGROUND, what an operator's accent is measured on
+//   packages/pivotkit-mcp/src/page.js               the quick-start page's STYLE
 // Only the values change; the lines and their comments stay as they are. tests/colours.test.js checks
 // that the committed files are what this script writes.
 //
 //   node scripts/colours.js
 import { readFileSync, writeFileSync } from "node:fs";
-import { COLOURS } from "./colour-values.js";
+import { COLOURS, DRAWN } from "./colour-values.js";
 import { isMain } from "./is-main.js";
 
 /** The --pk-* tokens of the shared colours, with their values. */
 export const COLOUR_TOKENS = Object.freeze({
+    ...Object.fromEntries(Object.entries(COLOURS.interface).map(([name, colour]) => [`--pk-${name}`, colour])),
     "--pk-heat-low": COLOURS.amountLow,
     "--pk-heat-high": COLOURS.amountHigh,
     "--pk-danger": COLOURS.danger,
@@ -21,8 +26,9 @@ export const COLOUR_TOKENS = Object.freeze({
     ...Object.fromEntries(COLOURS.series.map((colour, i) => [`--pk-chart-${i + 1}`, colour]))
 });
 
-/** The tokens a printed report has too: it shows no error and no warning text. */
-const REPORT_COLOUR_TOKENS = Object.keys(COLOUR_TOKENS).filter((name) => !["--pk-danger", "--pk-warn"].includes(name));
+/** The tokens a printed report does without: it has no controls and shows no error and no warning. */
+const UI_ONLY = /^--pk-(danger|warn|surface-3|accent|focus|zone|drop|note|input-border|rule|guide|scrim|shadow-)\b/;
+const REPORT_COLOUR_TOKENS = Object.keys(COLOUR_TOKENS).filter((name) => !UI_ONLY.test(name));
 
 /**
  * `text` with what `pattern` matches after `from` replaced. Fails when it is not there, so a renamed or
@@ -56,11 +62,23 @@ function withTokens(text, names, blocks, end, line) {
     return text;
 }
 
-/** The lines of pivotkit-core's SCALES: a scale each, its tones as frozen lists. */
+/** The lines of pivotkit-core's SCALES: a scale each, its light, dark and former tones. */
 const scaleLines = () =>
     Object.entries(COLOURS.scales)
-        .map(([name, tones]) => `    ${name}: Object.freeze({ ${Object.entries(tones).map(([key, list]) => `${key}: ${JSON.stringify(list).replaceAll(",", ", ")}`).join(", ")} })`)
+        .map(([name, tones]) => `    ${name}: scale(${Object.values(tones).map((list) => JSON.stringify(list).replaceAll(",", ", ")).join(", ")})`)
         .join(",\n");
+
+/**
+ * A page's CSS variables `names` in its light and its dark :root rule.
+ * @param {string} text
+ * @param {string[]} names
+ */
+function withPage(text, names) {
+    const dark = text.search(/@media \(prefers-color-scheme: ?dark\)/);
+    if (dark < 0) throw new Error("no dark rule in a page's style");
+    const write = (/** @type {string} */ part, /** @type {"light" | "dark"} */ theme) => names.reduce((css, name) => replaceIn(css, ":root", "}", new RegExp(`(--${name}: ?)(#[0-9a-f]{3,6})`), COLOURS.page[name][theme]), part);
+    return write(text.slice(0, dark), "light") + write(text.slice(dark), "dark");
+}
 
 /** Each file that holds a copy, and its text with the shared colours in it. */
 const COPIES = Object.freeze({
@@ -71,9 +89,16 @@ const COPIES = Object.freeze({
     "packages/pivotkit-core/src/defaults.js": (text) => {
         const theme = ["DEFAULT_THEME = ", "\n});"];
         const scale = replaceIn(text, theme[0], theme[1], /(colorScale: Object\.freeze\(\[")([^\]]*)(?="\])/, `${COLOURS.amountLow.light}", "${COLOURS.amountHigh.light}`);
-        return replaceIn(scale, theme[0], theme[1], /(dataBar: ")([^"]*)/, COLOURS.series[0].light);
+        const bar = replaceIn(scale, theme[0], theme[1], /(dataBar: ")([^"]*)/, COLOURS.amountHigh.light);
+        const light = replaceIn(bar, theme[0], theme[1], /(tileText: ")([^"]*)/, DRAWN.tileText);
+        return replaceIn(light, theme[0], theme[1], /(tileTextDark: ")([^"]*)/, DRAWN.tileTextDark);
     },
-    "packages/pivotkit-core/src/scales.js": (text) => replaceIn(text, "const SCALES = ", "\n});", /(Object\.freeze\(\{)([^]*)/, `\n${scaleLines()}`)
+    "packages/pivotkit-core/src/scales.js": (text) => replaceIn(text, "const SCALES = ", "\n});", /(Object\.freeze\(\{)([^]*)/, `\n${scaleLines()}`),
+    "packages/pivotkit-server/viewer/viewer.css": (text) => withPage(text, ["fg", "bg", "muted", "line", "accent", "on-accent"]),
+    "packages/pivotkit-server/src/downloads/pages.js": (text) => withPage(text, ["fg", "bg", "muted", "accent", "on-accent"]),
+    "packages/pivotkit-server/src/brand-colors.js": (text) =>
+        ["light", "dark"].reduce((all, theme) => replaceIn(all, "const BACKGROUND = ", "});", new RegExp(`(${theme}: ")([^"]*)`), COLOURS.page.bg[theme]), text),
+    "packages/pivotkit-mcp/src/page.js": (text) => withPage(text, ["bg", "fg", "muted", "box", "line"])
 });
 
 /** The files that hold a copy, each with its committed text, the text this script writes and how it writes. */

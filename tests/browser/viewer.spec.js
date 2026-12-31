@@ -449,7 +449,7 @@ test("the pages, light and dark, wide and at 390 px: contrast 4.5:1 for every te
                         await open();
                         const where = `${name}, ${colorScheme}, ${width} px`;
                         const drawn = await measure(page);
-                        expect(drawn.body, where).toBe(colorScheme === "dark" ? "rgb(13, 17, 23)" : "rgb(255, 255, 255)");
+                        expect(drawn.body, where).toBe(colorScheme === "dark" ? "rgb(31, 31, 31)" : "rgb(255, 255, 255)");
                         for (const t of drawn.texts) {
                             expect(t.ratio, `${where}: "${t.text}"`).toBeGreaterThanOrEqual(4.5);
                         }

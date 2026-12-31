@@ -91,8 +91,14 @@ test("the chart's axis line takes the template's --pk-chart-axis; the table's li
 });
 
 test("data bars and colour scales of the table take the template's colours", async () => {
-    const bars = await render(BAR_CELLS, SALES, { format: "html", template: withCss("<style>:root{--pk-chart-1:#c0392b}</style>"), ...FIXED });
-    assert.match(bars.text, /--pk-bar-color:#c0392b/);
+    // a bar has the page's --pk-heat-high, which the template sets after the report's own
+    const template = withCss("<style>:root{--pk-heat-high:#c0392b}</style>");
+    const bars = await render(BAR_CELLS, SALES, { format: "html", template, ...FIXED });
+    assert.match(bars.text, /var\(--pk-bar-color,var\(--pk-heat-high\)\)/);
+    assert.doesNotMatch(bars.text, /--pk-bar-color:/);
+    assert.ok(bars.text.lastIndexOf("--pk-heat-high:#c0392b") > bars.text.lastIndexOf(`--pk-heat-high:${LIGHT_TOKENS["--pk-heat-high"]}`));
+    const book = await render(BAR_CELLS, SALES, { format: "xlsx", template, ...FIXED });
+    assert.ok(book.body.length > 0);
     const scale = await render({ rows: ["Region"], values: [{ field: "Units", agg: "sum", conditional: { type: "colorScale" } }] }, SALES, { format: "html", template: withCss("<style>:root{--pk-scale-low:#ffffff;--pk-scale-high:#000000}</style>"), ...FIXED });
     const colours = [...scale.text.matchAll(/--pk-cell-bg:(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
     // grey from white to black: every channel the same
@@ -143,7 +149,7 @@ test("a quoted string is a font's names only: in any other token, the host's or 
     assert.ok(fills(host.text).has(LIGHT_TOKENS["--pk-chart-1"]));
     assert.ok(!host.text.includes("x'y") && !host.text.includes("x&#39;y"));
     const own = await report(withCss(`<style>:root{--pk-muted:"a'b"} .pk-report{font-family:"Brand Sans", serif}</style>`));
-    assert.match(own.text, /<text [^>]*fill="#5a6270"[^>]*font-family="Brand Sans, serif"/);
+    assert.match(own.text, /<text [^>]*fill="#616161"[^>]*font-family="Brand Sans, serif"/);
 });
 
 test("var() is resolved where the page resolves it: a :root property before {{style}}, a font from var(), :root before .pk-report", async () => {

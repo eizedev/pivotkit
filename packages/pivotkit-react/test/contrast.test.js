@@ -44,7 +44,11 @@ const TEXT = [
     // a subtotal's label and value, and a subtotal column's header (muted, as every header)
     ["--pk-text", "--pk-total"], ["--pk-muted", "--pk-total"], ["--pk-muted", "--pk-total-strong"],
     // Show me's card: its step count in the frame's colour, its text; the zone after the origin in a sheet's head
-    ["--pk-guide-card-border", "--pk-guide-card-bg"], ["--pk-guide-card-text", "--pk-guide-card-bg"], ["--pk-muted", "--pk-surface-raised"]
+    ["--pk-guide-card-border", "--pk-guide-card-bg"], ["--pk-guide-card-text", "--pk-guide-card-bg"], ["--pk-muted", "--pk-surface-raised"],
+    // a zone a field is dragged over: its title and its chips' names; "+ Add" takes the text's colour there
+    ["--pk-muted", "--pk-drop"],
+    // the main button of a dialog, and a link or a chosen entry on a subtotal and a total
+    ["--pk-accent", "--pk-surface-2"], ["--pk-accent", "--pk-total"], ["--pk-accent", "--pk-total-strong"]
 ];
 const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["--pk-drop-border", "--pk-surface-2"], ["--pk-drop-border", "--pk-surface"], ["--pk-type-number", "--pk-surface"], ["--pk-type-string", "--pk-surface"], ["--pk-type-date", "--pk-surface"], ["--pk-type-boolean", "--pk-surface"],
     // the edge of a menu's text fields and selects
@@ -60,7 +64,11 @@ const UI = [["--pk-focus", "--pk-surface"], ["--pk-focus", "--pk-surface-2"], ["
     // the origin's ring around a bottom sheet's head and beside a zone
     ["--pk-guide-origin", "--pk-surface-raised"], ["--pk-guide-origin", "--pk-surface-3"],
     // the focus ring inside the guide's ring of a marked entry in a menu
-    ["--pk-focus", "--pk-surface-raised"], ["--pk-focus", "--pk-surface-3"]];
+    ["--pk-focus", "--pk-surface-raised"], ["--pk-focus", "--pk-surface-3"],
+    // the focus ring on a chosen entry, a note and a total; a field's edge on a band pointed at
+    ["--pk-focus", "--pk-accent-soft"], ["--pk-focus", "--pk-note"], ["--pk-focus", "--pk-total"], ["--pk-focus", "--pk-total-strong"], ["--pk-input-border", "--pk-surface-3"],
+    // a zone a field is dragged over: its frame, its focus ring and its title's icon
+    ["--pk-accent", "--pk-drop"], ["--pk-focus", "--pk-drop"], ["--pk-zone-rows", "--pk-drop"], ["--pk-zone-columns", "--pk-drop"], ["--pk-zone-values", "--pk-drop"], ["--pk-zone-filters", "--pk-drop"]];
 
 /** The origin's ring as styles.css mixes it: --pk-guide-origin-mix of --pk-guide-ring in --pk-surface, per theme. */
 const mixOf = (selector) => Number(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{[^}]*--pk-guide-origin-mix:\\s*(\\d+)%`).exec(css)?.[1]) / 100;
@@ -122,6 +130,44 @@ for (const [name, theme] of [["light", light], ["dark", dark]]) {
     });
 }
 
+// the accent is below 4.5:1 on --pk-drop, so no text of its colour stands there
+test("\"+ Add\" takes the text's colour while a field is dragged over its zone", () => {
+    assert.match(css, /:is\(\.pk-over, \.pk-flash\) \.pk-zone-add \{\s*color: inherit;/);
+    for (const [name, theme] of [["light", light], ["dark", dark]]) assert.ok(contrast(theme["--pk-text"], theme["--pk-drop"]) >= 4.5, name);
+});
+
+test("a toast's action and its focus ring read on the toast and on an error; an error's action is underlined", () => {
+    /** The declaration `property` of the rule `selector`. */
+    const of = (selector, property) => new RegExp(`(?:^|\\n)${selector.replaceAll(".", "\\.")} \\{[^}]*?[\\s;]${property}: ([^;]+);`).exec(css)?.[1] ?? "";
+    // the ring has the colour of the control's text, with nothing of it faded
+    assert.deepEqual([of(".pk-toast :focus-visible", "outline-color"), of(".pk-toast :focus-visible", "opacity")], ["currentColor", "1"]);
+    const token = (value) => /^var\((--pk-[\w-]+)\)$/.exec(value)?.[1] ?? assert.fail(`no token: "${value}"`);
+    const [text, ground, error] = [token(of(".pk-toast", "color")), token(of(".pk-toast", "background")), token(of(".pk-toast.pk-error", "background"))];
+    assert.equal(of(".pk-toast.pk-error", "color"), "", "an error has the toast's text colour");
+    assert.deepEqual([of(".pk-error .pk-toast-action", "color"), of(".pk-error .pk-toast-action", "text-decoration")], ["inherit", "underline"]);
+    const [, accent, share, surface] = /^color-mix\(in srgb, var\((--pk-[\w-]+)\) (\d+)%, var\((--pk-[\w-]+)\)\)$/.exec(of(".pk-toast-action", "color")) ?? assert.fail("the action's colour");
+    for (const [name, theme] of [["light", light], ["dark", dark]]) {
+        const mixed = hexOf(rgbOf(theme[accent]).map((v, i) => (v * Number(share)) / 100 + rgbOf(theme[surface])[i] * (1 - Number(share) / 100)));
+        for (const [what, colour, on] of [["the action", mixed, ground], ["the x", theme[text], ground], ["an error's action and x", theme[text], error]]) {
+            const ratio = contrast(colour, theme[on]);
+            assert.ok(ratio >= 4.5, `${name}: ${what}, text and ring: ${ratio.toFixed(2)}`);
+        }
+    }
+});
+
+test("the hint in an empty text field has the secondary text's colour, which reads on the field", () => {
+    const rules = [...css.matchAll(/([^{}]*)::placeholder \{([^}]*)\}/g)];
+    assert.equal(rules.length, 1, "one rule for every field");
+    assert.match(rules[0][1], /\.pk-root $/);
+    assert.match(rules[0][2], /color: var\(--pk-muted\);\s*opacity: 1;/);
+    for (const [name, theme] of [["light", light], ["dark", dark]]) {
+        for (const ground of ["--pk-surface", "--pk-surface-2", "--pk-surface-raised"]) {
+            const ratio = contrast(theme["--pk-muted"], theme[ground]);
+            assert.ok(ratio >= 4.5, `${name}: the hint on ${ground}: ${ratio.toFixed(2)}`);
+        }
+    }
+});
+
 /** The share (0 to 1) of `token` that the rule `selector` mixes into its background. */
 function tintOf(selector, token) {
     const start = css.indexOf(`${selector} {`);
@@ -177,6 +223,9 @@ test("the colour scales of the Highlight menu keep a cell's text 4.5:1 on every 
     // the light rule first, then the dark one, which draws a scale's dark tones; the shares are pivotkit-core's
     const shares = [...css.matchAll(/\.pk-td\.pk-has-scale \{[^}]*background: color-mix\(in srgb, (?:var\(--pk-cell-bg\)|var\(--pk-cell-dark, var\(--pk-cell-bg\)\)) (\d+)%, var\(--pk-surface\)\)/g)].map((m) => Number(m[1]));
     assert.deepEqual(shares, [SCALE_MIX.light, SCALE_MIX.dark], "the cells' mix rules");
+    // the menu's swatches show the same: there the surface lies over the colour, with the rest of the share
+    const over = [...css.matchAll(/\.pk-scale-swatch \{[^}]*box-shadow: inset 0 0 0 100vmax color-mix\(in srgb, var\(--pk-surface\) (\d+)%, transparent\)/g)].map((m) => 100 - Number(m[1]));
+    assert.deepEqual(over, [SCALE_MIX.light, SCALE_MIX.dark], "the swatches' mix rules");
     const keys = Object.keys(COLOR_SCALES);
     assert.deepEqual(keys, ["blueOrange", "blueRed", "redGreen"]);
     for (const key of keys) {

@@ -8,16 +8,22 @@
 
 import { hexToRgb } from "./util.js";
 
+/** @typedef {readonly string[]} Tones  low to high */
+
+/** A scale that nobody who is handed it can change. */
+const scale = (/** @type {string[]} */ light, /** @type {string[]} */ dark, /** @type {string[]} */ former) =>
+    Object.freeze({ light: /** @type {Tones} */ (Object.freeze(light)), dark: /** @type {Tones} */ (Object.freeze(dark)), former: /** @type {Tones} */ (Object.freeze(former)) });
+
 /**
- * Each scale's tones, low to high: `light`, `dark` and `former`, those of `light` in earlier versions.
+ * Each scale's tones: `light`, `dark` and `former`, those of `light` in earlier versions.
  * Blue to orange first: the pair that people with red-green colour blindness tell apart. A cell mixes
  * its tone into the surface (SCALE_MIX in defaults.js), so the text keeps 4.5:1 on every
  * step (pivotkit-react's contrast test). The lines are written by scripts/colours.js from scripts/colour-values.js.
  */
 export const SCALES = Object.freeze({
-    blueOrange: Object.freeze({ light: ["#1771be", "#e4e6e9", "#d97d00"], dark: ["#4c93d6", "#3a3d42", "#f09a3e"], former: ["#2a78d6", "#f2f2f2", "#eb6834"] }),
-    blueRed: Object.freeze({ light: ["#1771be", "#e4e6e9", "#c8372d"], dark: ["#4c93d6", "#3a3d42", "#e8605a"], former: ["#2a78d6", "#f2f2f2", "#e34948"] }),
-    redGreen: Object.freeze({ light: ["#c62828", "#e4e6e9", "#157554"], dark: ["#e53935", "#3a3d42", "#31bf6a"], former: ["#e34948", "#f2d16b", "#1baf7a"] })
+    blueOrange: scale(["#1771be", "#e4e6e9", "#d97d00"], ["#4c93d6", "#3a3d42", "#f09a3e"], ["#2a78d6", "#f2f2f2", "#eb6834"]),
+    blueRed: scale(["#1771be", "#e4e6e9", "#c8372d"], ["#4c93d6", "#3a3d42", "#e8605a"], ["#2a78d6", "#f2f2f2", "#e34948"]),
+    redGreen: scale(["#c62828", "#e4e6e9", "#157554"], ["#e53935", "#3a3d42", "#31bf6a"], ["#e34948", "#f2d16b", "#1baf7a"])
 });
 
 /**
@@ -26,8 +32,10 @@ export const SCALES = Object.freeze({
  */
 export function builtInScale(colors) {
     const key = colors.join().toLowerCase();
-    const found = Object.entries(SCALES).find(([, { light, former }]) => key === light.join() || key === former.join());
-    return found ? { name: /** @type {keyof typeof SCALES} */ (found[0]), ...found[1] } : null;
+    for (const [name, { light, dark, former }] of Object.entries(SCALES)) {
+        if (key === light.join() || key === former.join()) return { name: /** @type {keyof typeof SCALES} */ (name), light, dark };
+    }
+    return null;
 }
 
 /**

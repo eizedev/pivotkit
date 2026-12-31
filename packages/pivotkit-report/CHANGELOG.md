@@ -11,6 +11,10 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - New default colours for the chart's series, the heatmap and data bars, in `LIGHT_TOKENS` and
   `DARK_TOKENS`, and four more series: `--pk-chart-9` to `--pk-chart-12`. A host with only eight of its
   own sees these from the ninth series on. A host's own tokens win as before. [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- New default surfaces, texts and lines in `LIGHT_TOKENS` and `DARK_TOKENS`. The dark theme is a neutral
+  grey instead of a bluish one ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Data bars without a colour of their own take the colour of an amount, `--pk-heat-high`, instead of
+  `--pk-chart-1`, in HTML and Excel. A host that set `--pk-chart-1` for them sets `--pk-heat-high` too ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
@@ -21,6 +25,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ### Fixed
 
+- HTML: data bars without a colour of their own have the dark theme's colour on a dark screen. Before, they
+  had the light one there ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Treemap: a line break in a name is a space on its tile. It took the value's place before ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
 - Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
   as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).

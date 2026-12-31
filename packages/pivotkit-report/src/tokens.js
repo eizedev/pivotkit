@@ -9,15 +9,15 @@
 /** The light theme: print, and a screen in light mode. */
 export const LIGHT_TOKENS = Object.freeze({
     "--pk-surface": "#ffffff",
-    "--pk-surface-2": "#f6f7f9",
+    "--pk-surface-2": "#f5f6f8",
     "--pk-surface-raised": "#ffffff",
-    "--pk-text": "#1a1d23",
-    "--pk-muted": "#5a6270",
-    "--pk-border": "#dde1e7",
-    "--pk-border-strong": "#c3c9d2",
-    "--pk-grid": "#edf0f3",
-    "--pk-total": "#eef1f5",
-    "--pk-total-strong": "#e9edf3",
+    "--pk-text": "#212121",
+    "--pk-muted": "#616161",
+    "--pk-border": "#e0e0e0",
+    "--pk-border-strong": "#c4c4c4",
+    "--pk-grid": "#eeeeee",
+    "--pk-total": "#f5f6f8",
+    "--pk-total-strong": "#eaecef",
     "--pk-shadow": "0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08)",
     "--pk-heat-low": "#e6eff8",
     "--pk-heat-high": "#1771be",
@@ -41,16 +41,16 @@ export const LIGHT_TOKENS = Object.freeze({
 
 /** The dark theme, for a report read on a screen in dark mode (never printed: print is light). */
 export const DARK_TOKENS = Object.freeze({
-    "--pk-surface": "#16181d",
-    "--pk-surface-2": "#1c1f25",
-    "--pk-surface-raised": "#22262d",
-    "--pk-text": "#e8eaef",
-    "--pk-muted": "#a3aab7",
-    "--pk-border": "#2f343e",
-    "--pk-border-strong": "#454c58",
-    "--pk-grid": "#23272e",
-    "--pk-total": "#21252d",
-    "--pk-total-strong": "#252a33",
+    "--pk-surface": "#1f1f1f",
+    "--pk-surface-2": "#262626",
+    "--pk-surface-raised": "#262626",
+    "--pk-text": "#e2e2e2",
+    "--pk-muted": "#aeaeae",
+    "--pk-border": "#3a3a3a",
+    "--pk-border-strong": "#535353",
+    "--pk-grid": "#2e2e2e",
+    "--pk-total": "#262626",
+    "--pk-total-strong": "#303030",
     "--pk-shadow": "0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)",
     "--pk-heat-low": "#24303c",
     "--pk-heat-high": "#4c93d6",
@@ -223,14 +223,14 @@ const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 /**
  * The colours of a colour scale and of data bars whose view names none, from the report's resolved
  * light values (reportTokens, a template's over them): the scale --pk-scale-low, --pk-scale-mid where
- * set and --pk-scale-high (by default the heat tokens), the bars --pk-chart-1. A value that is no
+ * set and --pk-scale-high (by default the heat tokens), the bars --pk-heat-high. A value that is no
  * plain hex colour keeps pivotkit-core's default.
  * @param {Record<string, string>} theme
  * @returns {{ colorScale?: string[], dataBar?: string }}
  */
 export function conditionalColors(theme) {
     const hex = (/** @type {string} */ name) => (Object.hasOwn(theme, name) && HEX_COLOR.test(theme[name]) ? theme[name] : null);
-    const [low, mid, high, bar] = ["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-chart-1"].map(hex);
+    const [low, mid, high, bar] = ["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-heat-high"].map(hex);
     return {
         ...(low && high ? { colorScale: mid ? [low, mid, high] : [low, high] } : {}),
         ...(bar ? { dataBar: bar } : {})

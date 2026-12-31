@@ -399,13 +399,13 @@ test.describe("the view file check of the documentation site", () => {
         await page.route("**/site.html", (route) => route.fulfill({ contentType: "text/html", body: '<!DOCTYPE html><body data-md-color-scheme="slate"><iframe src="validator.html"></iframe></body>' }));
         await page.goto("site.html");
         const frame = page.frameLocator("iframe");
-        await expect.poll(() => background(frame)).toBe("rgb(22, 24, 29)");
+        await expect.poll(() => background(frame)).toBe("rgb(31, 31, 31)");
         await page.evaluate(() => document.body.setAttribute("data-md-color-scheme", "default"));
         await expect.poll(() => background(frame)).toBe("rgb(255, 255, 255)");
         // on its own: the system's
         await page.emulateMedia({ colorScheme: "dark" });
         await page.goto("validator.html");
-        await expect.poll(() => background(page)).toBe("rgb(22, 24, 29)");
+        await expect.poll(() => background(page)).toBe("rgb(31, 31, 31)");
         await page.emulateMedia({ colorScheme: "light" });
         await expect.poll(() => background(page)).toBe("rgb(255, 255, 255)");
     });

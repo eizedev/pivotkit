@@ -29,12 +29,12 @@ const totalClass = (total) => (total === 2 ? " pk-grand" : total === 1 ? " pk-su
 
 /**
  * @param {import("pivotkit-core").Grid} grid
- * @param {{ maxCells: number, caption?: string, colorScale?: string[], dataBar?: string, limits?: Partial<import("pivotkit-core").Limits> }} options
- *   colorScale, dataBar: the colours of a scale or a bar whose view names none (the host's tokens,
- *   tokens.js conditionalColors; else pivotkit-core's DEFAULT_THEME)
+ * @param {{ maxCells: number, caption?: string, colorScale?: string[], limits?: Partial<import("pivotkit-core").Limits> }} options
+ *   colorScale: the colours of a scale whose view names none (the host's tokens, tokens.js
+ *   conditionalColors; else pivotkit-core's DEFAULT_THEME). Such a bar takes the page's token (report-css.js)
  * @returns {HtmlTable}
  */
-export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_THEME.colorScale], dataBar = DEFAULT_THEME.dataBar, limits }) {
+export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_THEME.colorScale], limits }) {
     const count = exportCounter({ limits });
     const width = Math.max(1, grid.columnCount);
     const bodyCount = grid.rows.length - grid.headerRows;
@@ -57,9 +57,9 @@ export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_TH
             return "";
         }
         if (style.bar !== undefined) {
-            const color = style.color && HEX.test(style.color) ? style.color : dataBar;
+            const color = style.color && HEX.test(style.color) ? `;--pk-bar-color:${style.color}` : "";
             const bar = Math.round(Math.max(0, Math.min(1, style.bar)) * 1000) / 10;
-            return ` pk-has-bar ${classOf(`--pk-bar:${bar}%;--pk-bar-color:${HEX.test(color) ? color : DEFAULT_THEME.dataBar}`)}`;
+            return ` pk-has-bar ${classOf(`--pk-bar:${bar}%${color}`)}`;
         }
         if (style.scale !== undefined) {
             const t = Math.max(0, Math.min(1, style.scale));

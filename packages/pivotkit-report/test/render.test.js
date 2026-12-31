@@ -136,10 +136,16 @@ test("conditional colours without the view's own: the host's tokens in the HTML 
     const heat = { "--pk-heat-low": "#fff5e6", "--pk-heat-high": "#b34700", "--pk-chart-1": "#6b2fa0" };
     assert.deepEqual(ends((await render(view, SALES, { format: "html", ...FIXED, tokens: heat })).text), ["#fff5e6", "#b34700"]);
     assert.deepEqual(ends((await render(view, SALES, { format: "html", ...FIXED, tokens: { ...heat, "--pk-scale-low": "#0000ff" } })).text), ["#0000ff", "#b34700"]);
-    assert.match((await render(view, SALES, { format: "html", ...FIXED, tokens: heat })).text, /--pk-bar-color:#6b2fa0/);
+    // a bar takes the amount's colour from the page's tokens, so a dark screen gets the dark one; the
+    // first series colour is the chart's alone
+    const bars = (await render(view, SALES, { format: "html", ...FIXED, tokens: heat, darkTokens: { "--pk-heat-high": "#ffb070" } })).text;
+    assert.match(bars, /color-mix\(in srgb,var\(--pk-bar-color,var\(--pk-heat-high\)\)/);
+    assert.doesNotMatch(bars, /--pk-bar-color:/);
+    assert.match(bars, /:root\{[^}]*--pk-heat-high:#b34700/);
+    assert.match(bars, /@media screen[^{]*\{:root[^{]*\{[^}]*--pk-heat-high:#ffb070/);
     const book = await workbook({ tokens: heat });
     assert.equal(book.scale, '<cfvo type="min"/><cfvo type="max"/><color rgb="FFFFFAF3"/><color rgb="FFDBA785"/>');
-    assert.equal(book.bar, "6B2FA0");
+    assert.equal(book.bar, "B34700");
     // a token that is no plain colour keeps the default
     assert.deepEqual(ends((await render(view, SALES, { format: "html", ...FIXED, tokens: { "--pk-heat-low": "oklch(0.9 0.02 250)" } })).text), [LIGHT_TOKENS["--pk-heat-low"], LIGHT_TOKENS["--pk-heat-high"]]);
 });

@@ -23,13 +23,19 @@ different from them, and nothing said what a colour was for. How are the default
 
 Chosen option: the shared standard, so that a report and what stands beside it look alike.
 
-- A colour is chosen by its job: telling things apart, an amount, two directions, or a status. Then the
-  standard's value for that job is taken, in the light and in the dark theme.
+- A colour is chosen by its job: telling things apart, an amount, two directions, a status, or a part of
+  the interface such as a surface, a text, a line or the accent. Then the standard's value for that job is
+  taken, in the light and in the dark theme.
 - An own value is allowed only where no shared value can do the job. It needs a written reason.
   Measuring a little better in one theme is none.
-- A value that is better for every product changes the standard, not only pivotkit.
+- A value that is better for every product changes the standard, not only pivotkit. Three came
+  this way: the accent `#176bc4`, and the orange and green for text and symbols, `#9a5700` and
+  `#0b785c`.
+- Where the standard has no value for a job, pivotkit has its own and names it as such.
+- A value that is not aligned yet is a difference without a reason. The theming page says so there.
 - The values and the reasons are in `scripts/colour-values.js`. The
-  [theming page](../reference/theming.md#colour-jobs) has the jobs and every difference.
+  [theming page](../reference/theming.md#colour-jobs) has the jobs, every difference and the colours of
+  pivotkit's own.
 
 The PowerShell Universal components use the same standard. For people who work on both, further reading is their
 [decision 0016](https://github.com/eizedev/powershell-universal-components/blob/main/docs/decisions/0016-a-colour-has-one-job.md),

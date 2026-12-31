@@ -396,7 +396,7 @@ map of tokens. It reads the chart's theme:
 It also reads a workbook's colours, as CSS writes them. Make them `#rrggbb` for `toXlsx`.
 
 - `colorScale` from `--pk-scale-low`, `--pk-scale-mid` when set, and `--pk-scale-high`.
-- `dataBar` from `--pk-chart-1`.
+- `dataBar` from `--pk-heat-high`.
 
 A token that is missing or not readable keeps `DEFAULT_THEME`'s value. `CHART_COLORS` is 12.
 

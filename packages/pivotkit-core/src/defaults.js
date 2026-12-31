@@ -4,7 +4,7 @@
  * are pivotkit-react's light theme (pivotkit-report's test/tokens.test.js keeps them in step with
  * styles.css): the colour scale its --pk-heat-low and --pk-heat-high, light for low and strong for
  * high, so it says "more", not "good" or "bad" (Excel's red, yellow, green reads the wrong way round
- * for a temperature or a cost); the data bars its --pk-chart-1; the sizes its --pk-chart-title-size,
+ * for a temperature or a cost); the data bars its --pk-heat-high; the sizes its --pk-chart-title-size,
  * --pk-chart-text-size, --pk-radius-chart, --pk-radius-card and --pk-chart-tile-padding at the least
  * font size, 14 px. A treemap's text and contrast stand in where a host sets only one of
  * --pk-chart-tile-text and --pk-chart-tile-contrast.
@@ -23,7 +23,7 @@ export const DEFAULT_THEME = Object.freeze({
     normalWeight: 400,
     /** light text on a treemap's tiles, and the text of all tiles where a host sets the contrast alone */
     tileText: "#ffffff",
-    /** dark text on a treemap's tiles */
+    /** dark text on a treemap's tiles: darker than --pk-text, which is below 4.5:1 on some series colours */
     tileTextDark: "#1a1d23",
     /** contrast (WCAG 2) a host's text on a treemap's tiles keeps: a tile too light for it is darkened that far */
     tileContrast: 4.6,
@@ -72,7 +72,7 @@ export function pxOf(text) {
 }
 
 /** The built-in colour scales by name, as a view's `conditional.colors`: their light tones, low to high. */
-export const COLOR_SCALES = Object.freeze(/** @type {Record<keyof typeof SCALES, readonly string[]>} */ (Object.fromEntries(Object.entries(SCALES).map(([name, scale]) => [name, Object.freeze([...scale.light])]))));
+export const COLOR_SCALES = Object.freeze(/** @type {Record<keyof typeof SCALES, readonly string[]>} */ (Object.fromEntries(Object.entries(SCALES).map(([name, scale]) => [name, scale.light]))));
 
 /** How much of a scale's colour a cell takes over the surface, in %: on a light one and on a dark screen, where the text is light and needs a darker cell. */
 export const SCALE_MIX = Object.freeze({ light: 48, dark: 30 });

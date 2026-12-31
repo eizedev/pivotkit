@@ -189,12 +189,12 @@ export function hexColor(text, ctx, supports = isColor) {
 }
 
 /** The tokens of a workbook's colours: its colour scale (--pk-scale-mid only when a host sets it) and data bars. */
-export const XLSX_TOKENS = Object.freeze(["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-chart-1"]);
+export const XLSX_TOKENS = Object.freeze(["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-heat-high"]);
 
 /**
  * The colours of the theme the workbook gets for a conditional format whose view names none, as the
  * report resolves its tokens (pivotkit-core's chartThemeFrom): the colour scale (--pk-scale-low, the
- * host's --pk-scale-mid, -high) and the data bars (--pk-chart-1). Each one missing or not a colour
+ * host's --pk-scale-mid, -high) and the data bars (--pk-heat-high). Each one missing or not a colour
  * stays pivotkit-core's default; a middle colour that is none is left out.
  * @param {{ getPropertyValue(name: string): string }} style  the report's light tokens
  * @param {(text: string) => string | null} toHex

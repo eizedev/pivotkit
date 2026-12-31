@@ -125,12 +125,12 @@ test("chartThemeFrom: the title's size in px, else DEFAULT_THEME's; toEChartsOpt
     assert.equal(toEChartsOption(result).title.textStyle.fontSize, DEFAULT_THEME.titleSize);
 });
 
-test("chartThemeFrom: a workbook's colour scale (a middle colour when set) and data bars from the scale tokens and --pk-chart-1", () => {
+test("chartThemeFrom: a workbook's colour scale (a middle colour when set) and data bars from the scale tokens and --pk-heat-high", () => {
     const theme = (tokens) => {
         const t = chartThemeFrom({ getPropertyValue: (n) => tokens[n] ?? "" });
         return { colorScale: t.colorScale, dataBar: t.dataBar };
     };
-    assert.deepEqual(theme({ "--pk-scale-low": "#eeeeee", "--pk-scale-high": "#222222", "--pk-chart-1": "#123456" }), { colorScale: ["#eeeeee", "#222222"], dataBar: "#123456" });
+    assert.deepEqual(theme({ "--pk-scale-low": "#eeeeee", "--pk-scale-high": "#222222", "--pk-heat-high": "#123456", "--pk-chart-1": "#654321" }), { colorScale: ["#eeeeee", "#222222"], dataBar: "#123456" });
     assert.deepEqual(theme({ "--pk-scale-low": "#eeeeee", "--pk-scale-mid": "#888888", "--pk-scale-high": "#222222" }), { colorScale: ["#eeeeee", "#888888", "#222222"], dataBar: undefined });
     assert.deepEqual(theme({ "--pk-scale-low": "#eeeeee" }), { colorScale: undefined, dataBar: undefined }, "low without high keeps the default");
 });

@@ -19,6 +19,12 @@ test("a view's colours lead to the built-in scale: today's, the former ones, in 
     assert.equal(builtInScale([]), null);
 });
 
+test("a built-in scale is its name and its light and dark tones, and nobody can change them for the others", () => {
+    const scale = builtInScale(COLOR_SCALES.blueRed);
+    assert.deepEqual(Object.keys(scale), ["name", "light", "dark"]);
+    for (const tones of [scale.light, scale.dark, COLOR_SCALES.blueRed]) assert.throws(() => tones.push("#000000"), TypeError);
+});
+
 test("a cell has the scale's light tone and its dark one; a view's own colours have no dark tone", () => {
     const { light, dark } = builtInScale(COLOR_SCALES.blueOrange);
     for (const colors of [COLOR_SCALES.blueOrange, ["#2a78d6", "#f2f2f2", "#eb6834"]]) {

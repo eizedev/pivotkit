@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEFAULT_THEME } from "pivotkit-core";
+import { CHART_COLORS, DEFAULT_THEME } from "pivotkit-core";
+import { contrastOf } from "pivotkit-core/internal";
 import { DARK_TOKENS, LIGHT_TOKENS, SHAPE_TOKENS, SIZE_TOKENS, WEIGHT_TOKENS, render } from "pivotkit-report";
 import { cleanTokens } from "../src/tokens.js";
 import { SALES } from "./fixtures.js";
@@ -62,7 +63,13 @@ test("DEFAULT_THEME's chart sizes are the light tokens' at the least font size, 
     assert.equal(DEFAULT_THEME.textSize, px("--pk-chart-tile-size", light), "a tile's text at the chart's text size");
     // a treemap's text has no default token: a token would give every tile one ink
     assert.ok(!("--pk-chart-tile-text" in light) && !("--pk-chart-tile-contrast" in light));
-    assert.equal(DEFAULT_THEME.tileTextDark, light["--pk-text"]);
+    // the dark text of a tile is darker than --pk-text: with that, it would be below 4.5:1 on some series colours
+    for (const tokens of [LIGHT_TOKENS, DARK_TOKENS]) {
+        for (let i = 1; i <= CHART_COLORS; i++) {
+            const tile = tokens[`--pk-chart-${i}`];
+            assert.ok(Math.max(contrastOf(tile, DEFAULT_THEME.tileText), contrastOf(tile, DEFAULT_THEME.tileTextDark)) >= 4.5, tile);
+        }
+    }
     assert.equal(String(DEFAULT_THEME.strongWeight), light["--pk-weight-strong"]);
     assert.equal(String(DEFAULT_THEME.normalWeight), light["--pk-weight-normal"]);
 });
@@ -105,10 +112,10 @@ test("the report's stylesheet takes its font weights from the tokens, and a host
 });
 
 // pivotkit-core's DEFAULT_THEME is the light theme's colours, for a workbook or a report without tokens (#212)
-test("DEFAULT_THEME's colour scale and bar colour are the light heat tokens and --pk-chart-1", () => {
+test("DEFAULT_THEME's colour scale and bar colour are the light heat tokens", () => {
     const light = tokensOf(":where(.pk-root)");
     assert.deepEqual(DEFAULT_THEME.colorScale, [light["--pk-heat-low"], light["--pk-heat-high"]]);
-    assert.equal(DEFAULT_THEME.dataBar, light["--pk-chart-1"]);
+    assert.equal(DEFAULT_THEME.dataBar, light["--pk-heat-high"]);
 });
 
 test("a host's tokens go into the report only as --pk-* names with plain values", async () => {

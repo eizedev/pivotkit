@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { checkConfig, validateOptions } from "pivotkit-server";
-import { BACKGROUNDS, colorWarnings, colorsOf, pageColorsCss, reportColorsCss } from "../src/brand-colors.js";
+import { BACKGROUND, colorWarnings, colorsOf, pageColorsCss, reportColorsCss } from "../src/brand-colors.js";
 import { pageOf } from "../src/downloads/pages.js";
 import { factsOf, restServer, workspace } from "./helpers.js";
 
@@ -82,7 +82,7 @@ test("the colours' CSS: the pages' accent per preferred scheme, the report's tok
     // the mixed tokens are hex (the chart reads --pk-accent-soft as a colour), and the report's own blue
     // mixed this way gives its own defaults within a few steps (pivotkit-react's styles/tokens.css)
     const styles = readFileSync(new URL("../../pivotkit-react/src/styles/tokens.css", import.meta.url), "utf8");
-    const blue = reportColorsCss({ light: { accent: "#2b5fd9", accentText: "#ffffff" } });
+    const blue = reportColorsCss({ light: { accent: "#176bc4", accentText: "#ffffff" } });
     for (const token of ["--pk-accent-soft", "--pk-drop", "--pk-note"]) {
         const made = new RegExp(`${token}:(#[0-9a-f]{6})`).exec(blue)?.[1];
         const own = new RegExp(`${token}: (#[0-9a-f]{6});`).exec(styles)?.[1];
@@ -92,16 +92,16 @@ test("the colours' CSS: the pages' accent per preferred scheme, the report's tok
     }
 });
 
-test("the backgrounds the contrast is measured on are the pages' and the report's", async () => {
+test("the background the contrast is measured on is the pages' and the report's", async () => {
     const viewer = readFileSync(new URL("../viewer/viewer.css", import.meta.url), "utf8");
     const styles = readFileSync(new URL("../../pivotkit-react/src/styles/tokens.css", import.meta.url), "utf8");
     const [viewerLight, viewerDark] = [...viewer.matchAll(/^ +--bg: (#[0-9a-f]{6});$/gm)].map((m) => m[1]);
     const [reportLight, reportDark] = [...styles.matchAll(/^ {4}--pk-surface: (#[0-9a-f]{6});$/gm)].map((m) => m[1]);
-    assert.deepEqual([...BACKGROUNDS.light].sort(), [...new Set([viewerLight, reportLight])].sort());
-    assert.deepEqual([...BACKGROUNDS.dark].sort(), [...new Set([viewerDark, reportDark])].sort());
-    // the download and MCP pages use the viewer page's backgrounds
+    assert.deepEqual([viewerLight, reportLight], [BACKGROUND.light, BACKGROUND.light]);
+    assert.deepEqual([viewerDark, reportDark], [BACKGROUND.dark, BACKGROUND.dark]);
+    // the download pages too
     const download = /<style>([^<]*)<\/style>/.exec(await pageOf({ name: "x", icon: null }, "h", "").text())?.[1] ?? "";
-    assert.match(download, /--bg:#fff[;}]/);
+    assert.match(download, new RegExp(`--bg:${viewerLight}`));
     assert.match(download, new RegExp(`--bg:${viewerDark}`));
 });
 
@@ -110,15 +110,15 @@ test("contrast below 4.5:1 is a warning in check-config and the start log; the s
     const warnings = colorWarnings(colorsOf({ branding: { colors: ORANGE } }));
     assert.deepEqual(warnings, [
         "branding.colors.light: accentText #ffffff on accent #f5a623 is 2:1, below 4.5:1; the buttons' text is hard to read",
-        "branding.colors.light: accent #f5a623 on the report's tint #fef6e9 is 1.8:1, below 4.5:1; links and the report's accent text are hard to read"
+        "branding.colors.light: accent #f5a623 on the report's tint #fef4e5 is 1.8:1, below 4.5:1; links and the report's accent text are hard to read"
     ]);
     // the report's tint mixed from the accent is a background of accent text too: a blue that reads on
     // white (4.7:1) is below 4.5:1 there
-    assert.deepEqual(colorWarnings({ light: { accent: "#1f7aa8", accentText: "#ffffff" } }), ["branding.colors.light: accent #1f7aa8 on the report's tint #e9f2f6 is 4.1:1, below 4.5:1; links and the report's accent text are hard to read"]);
+    assert.deepEqual(colorWarnings({ light: { accent: "#1f7aa8", accentText: "#ffffff" } }), ["branding.colors.light: accent #1f7aa8 on the report's tint #e4eff5 is 4:1, below 4.5:1; links and the report's accent text are hard to read"]);
     // the report's own colours pass
-    assert.deepEqual(colorWarnings({ light: { accent: "#2b5fd9", accentText: "#ffffff" }, dark: { accent: "#84a3ff", accentText: "#0d1426" } }), []);
-    // dark: measured on the lighter of the page's and the report's backgrounds
-    assert.match(colorWarnings({ dark: { accent: "#3a8fe0", accentText: "#0d1117" } }).join("\n"), /accent #3a8fe0 on the report's tint #1c2b3c is 4\.2:1/);
+    assert.deepEqual(colorWarnings({ light: { accent: "#176bc4", accentText: "#ffffff" }, dark: { accent: "#90caf9", accentText: "#0b1a2b" } }), []);
+    // dark: measured on the report's tint, the lighter one
+    assert.match(colorWarnings({ dark: { accent: "#3a8fe0", accentText: "#0d1117" } }).join("\n"), /accent #3a8fe0 on the report's tint #222c36 is 4\.1:1/);
 
     const dir = workspace();
     const options = { sources: SOURCES, branding: { colors: ORANGE, support: { name: "IT Service Desk", url: "https://intranet.example/help" } }, baseDir: dir };
@@ -129,7 +129,7 @@ test("contrast below 4.5:1 is a warning in check-config and the start log; the s
     // the support shows on the viewer page only, which is off here (viewer.test.js has it on)
     assert.match(facts, /support: IT Service Desk, https:\/\/intranet\.example\/help \(shown nowhere: rest\.browser\.viewer is off\)/);
     assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accentText #ffffff on accent #f5a623 is 2:1/);
-    assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accent #f5a623 on the report's tint #fef6e9/);
+    assert.match(facts, /WARNING \(Branding\): branding\.colors\.light: accent #f5a623 on the report's tint #fef4e5/);
     const server = await restServer(options);
     try {
         assert.deepEqual(

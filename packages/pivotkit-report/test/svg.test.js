@@ -103,7 +103,7 @@ test("reference lines (#48): an SVG and the HTML report draw them with their lab
     // regions have no order of their own: no trend
     assert.ok(!texts.includes("Trend"));
     // the target in the light --pk-chart-reference (--pk-muted), a host's own colour when it gives one
-    assert.ok(r.text.includes('stroke="#5a6270"'), "the reference colour");
+    assert.ok(r.text.includes('stroke="#616161"'), "the reference colour");
     const own = await render(view, SALES, { format: "svg", echarts, tokens: { "--pk-chart-reference": "#b42318" }, ...FIXED });
     assert.ok(own.text.includes('stroke="#b42318"'));
     // the HTML report's chart, its SVG written inline
@@ -137,14 +137,14 @@ test("reference lines (#48): the SVG puts each label at its line, after a sample
     const lineY = (stroke) => Number(new RegExp(`<path d="M[\\d.]+ ([\\d.]+)L[\\d.]+ \\1"[^>]*stroke="${stroke}"`).exec(r.text)?.[1]);
     const labelY = (words) => Number(new RegExp(`translate\\([\\d.]+ ([\\d.]+)\\)"[^>]*>\\s*${words}<`).exec(r.text)?.[1]);
     const average = { line: lineY(LIGHT_TOKENS["--pk-chart-1"]), label: labelY("Average 8") };
-    const target = { line: lineY("#5a6270"), label: labelY("Target 8.5") };
+    const target = { line: lineY("#616161"), label: labelY("Target 8.5") };
     assert.ok(Number.isFinite(average.line) && Number.isFinite(target.line), r.text.slice(0, 200));
     assert.ok(Math.abs(target.label - target.line) < 1, JSON.stringify(target));
     // the average is close below the target: its label a line of text lower than the target's, near its own line
     assert.ok(average.label - target.label >= 18 && Math.abs(average.label - average.line) < 6, JSON.stringify({ average, target }));
     // the samples: the average's dash in its series' colour, the target's in the reference colour
     assert.match(r.text, new RegExp(`fill="${LIGHT_TOKENS["--pk-chart-1"]}"[^>]*>– –<`));
-    assert.match(r.text, /fill="#5a6270"[^>]*>——</);
+    assert.match(r.text, /fill="#616161"[^>]*>——</);
 });
 
 test("high and low points (#574): the SVG and the HTML report draw a dot and a label at each, the glyph in the text colour (#913)", async () => {
@@ -155,8 +155,8 @@ test("high and low points (#574): the SVG and the HTML report draw a dot and a l
     assert.ok(texts.includes("▲") && texts.includes("12"), texts.join(" | "));
     assert.ok(texts.includes("▼") && texts.includes("4"), texts.join(" | "));
     // the glyph and the value in the text colour (light --pk-muted), not the series' (#913)
-    assert.match(r.text, /fill="#5a6270"[^>]*>▲</);
-    assert.match(r.text, /fill="#5a6270"[^>]*> 12</);
+    assert.match(r.text, /fill="#616161"[^>]*>▲</);
+    assert.match(r.text, /fill="#616161"[^>]*> 12</);
     // the label is placed after a second draw, as on the screen: it stays above the plot's top edge
     const html = await render({ ...view, display: "chart" }, SALES, { format: "html", chart: true, chartEmbed: "inline", echarts, ...FIXED });
     assert.ok(svgTexts(html.text).map((t) => t.trim()).includes("▲"));
@@ -172,7 +172,7 @@ test("a donut of many slices without a legend: the SVG and the HTML report merge
     const texts = svgTexts(narrow.text).map((t) => t.trim());
     assert.ok(texts.some((t) => /^Other \(\d+\)$/.test(t)), texts.join(" | "));
     // the slice in --pk-chart-other (the light --pk-muted)
-    assert.ok(narrow.text.includes('fill="#5a6270"'), "the other slice's colour");
+    assert.ok(narrow.text.includes('fill="#616161"'), "the other slice's colour");
     // German words in a German report
     const de = await render({ ...view, formatting: { locale: "de-DE" } }, rows, { format: "svg", echarts, size: { width: 358, height: 319 }, ...FIXED });
     assert.ok(svgTexts(de.text).some((t) => /^Andere \(\d+\)$/.test(t.trim())), svgTexts(de.text).join(" | "));

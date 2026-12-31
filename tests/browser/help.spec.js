@@ -26,8 +26,8 @@ const PHONE = { width: 390, height: 844 };
 /** The ring's colour in each theme (styles.css: --pk-guide-ring). */
 const RING = { light: "rgb(181, 74, 0)", dark: "rgb(255, 166, 92)" };
 /** The origin's quieter ring (--pk-guide-origin) and the focus ring (--pk-focus) in each theme. */
-const ORIGIN = { light: "rgb(196, 110, 51)", dark: "rgb(162, 109, 67)" };
-const FOCUS = { light: "rgb(43, 95, 217)", dark: "rgb(132, 163, 255)" };
+const ORIGIN = { light: "rgb(196, 110, 51)", dark: "rgb(165, 112, 68)" };
+const FOCUS = { light: "rgb(23, 107, 196)", dark: "rgb(144, 202, 249)" };
 /** A colour as rgb(): browsers give a color-mix() token as color(srgb r g b), each from 0 to 1. */
 const rgbOf = (colour) => {
     const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(colour);

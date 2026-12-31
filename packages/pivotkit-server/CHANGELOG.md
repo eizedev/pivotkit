@@ -15,6 +15,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 - Takes `pivotkit-element` `^0.21.1` as an optional peer dependency (was `^0.21.0`), the version
   that bundles pivotkit-react 0.21.1.
+- Reports have the new default colours of `pivotkit-report`, and the viewer page's report those of
+  `pivotkit-element` ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- With `branding.colors`, the tints the report mixes from the accent are as strong as in the new defaults.
+  `check-config` measures on them, so an accent close to 4.5:1 can get a warning it did not get before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ## [0.15.0] - 2026-12-29
 

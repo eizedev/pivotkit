@@ -163,8 +163,8 @@ does not check a selector list the browser would refuse as a whole, so write val
 Colours in any form a browser reads reach the chart's marks as they are. The heatmap mixes its scale
 itself. So `--pk-heat-low` and `--pk-heat-high` need a form ECharts reads: `#rrggbb`, `rgb(r, g, b)`
 or `hsl(h, s%, l%)` with commas. Another form, such as `oklch()`, keeps the default scale. A colour
-scale or data bars in the table take `--pk-scale-low`, `--pk-scale-mid`, `--pk-scale-high` and
-`--pk-chart-1` when they resolve to `#rgb` or `#rrggbb`.
+scale in the table takes `--pk-scale-low`, `--pk-scale-mid` and `--pk-scale-high` when they resolve to
+`#rgb` or `#rrggbb`. Data bars take `--pk-heat-high` in any form the browser reads.
 
 ## Dark mode { #dark-mode }
 

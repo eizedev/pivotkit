@@ -20,6 +20,10 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- New default colours for the interface: surfaces, greys, accent, focus ring and zones, in light and dark.
+  The dark theme is a neutral grey instead of a bluish one. A host's own tokens win as before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Data bars without a colour of their own take the colour of an amount, `--pk-heat-high`, instead of
+  `--pk-chart-1`, also in Excel. A host that set `--pk-chart-1` for them sets `--pk-heat-high` too ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - A chart has twelve series colours: `--pk-chart-9` to `--pk-chart-12` are new. A host with only eight of
   its own sees these from the ninth series on ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - The built-in colour scales have new colours, in light and dark tones of their own. A view that stores

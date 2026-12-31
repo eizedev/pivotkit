@@ -277,8 +277,8 @@ test.describe("Excel export: a colour scale in the theme's colours", () => {
         // a host that sets the scale's own tokens, a middle colour too, gets those
         await page.addStyleTag({ content: ".pk-root { --pk-scale-low: rgb(0, 0, 255); --pk-scale-mid: white; --pk-scale-high: #c00; }" });
         expect(await exportedScale(page)).toEqual(["#0000ff", "#ffffff", "#cc0000"].map(onPaper));
-        // data bars in the theme's colour: the report's --pk-chart-1
-        await page.addStyleTag({ content: ".pk-root { --pk-chart-1: #6b2fa0; }" });
+        // data bars in the theme's colour: the report's --pk-heat-high, not the chart's first colour
+        await page.addStyleTag({ content: ".pk-root { --pk-heat-high: #6b2fa0; --pk-chart-1: #123456; }" });
         await chipMenu(page, sumOfRevenue);
         await page.locator(".pk-chip-menu").getByTestId("cond-dataBar").click();
         await expect(page.locator(".pk-td.pk-has-bar").first()).toBeVisible();

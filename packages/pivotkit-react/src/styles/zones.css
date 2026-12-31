@@ -186,6 +186,11 @@
     transition: background var(--pk-duration);
 }
 
+/* on --pk-drop the accent has too little contrast for text */
+:is(.pk-over, .pk-flash) .pk-zone-add {
+    color: inherit;
+}
+
 .pk-zone-add:hover,
 .pk-zone-add[aria-expanded="true"] {
     background: var(--pk-add-hover);
