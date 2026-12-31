@@ -5,7 +5,7 @@
 import { ELLIPSIS } from "../../../packages/pivotkit-core/src/chart-measure.js";
 import { TEXT_MIN } from "../../fill-contrast.js";
 import { installContrast } from "../contrast.js";
-import { expect, pinFont, test } from "../fixtures.js";
+import { expect, pinFont, reviewShot, test } from "../fixtures.js";
 import { chartOf, inChart, inPage, mountReport, ROWS, tooltipOf, VIEW } from "./report.js";
 
 /** Every text ECharts drew, sorted: its words, fill, outline colour and outline width. */
@@ -100,6 +100,21 @@ test("treemap at 390 px: at least 20 of the 24 tiles keep their names (#955)", a
     }).map((t) => t.name);
     expect(names.length).toBeGreaterThanOrEqual(20);
     expect(names).toEqual(expect.arrayContaining(["Bangladesh", "Honduras", "Romania", "Denmark"]));
+});
+
+test("treemap: a name with a line break leaves its value on the second line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("pages/host.html");
+    await pinFont(page);
+    const name = "East\n9,999,999";
+    const rows = [{ Region: name, Revenue: 5 }, { Region: "West", Revenue: 3 }];
+    await mountReport(page, { id: "fill-report", rows, view: { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], display: "chart", chart: { type: "treemap" } }, height: 480 });
+    const tiles = await drawnTiles(await chartOf(page, "fill-report", "treemap"));
+    const east = tiles.find((tile) => tile.name === name);
+    expect(east?.words.map((word) => word.text)).toEqual(["East 9,999,999", "5"]);
+    const west = tiles.find((tile) => tile.name === "West");
+    expect(west?.words.map((word) => word.text)).toEqual(["West", "3"]);
+    await reviewShot(page, "treemap-name-line-break.png");
 });
 
 for (const theme of ["light", "dark"]) {

@@ -6,6 +6,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Fixed
+
+- A treemap writes a name containing line breaks on one line, leaving the next line for its value
+  ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
+
 ## [0.18.1] - 2026-12-30
 
 ### Added

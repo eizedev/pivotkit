@@ -195,6 +195,24 @@ test("treemap with the tiles of a first draw (tileOf): each label at its tile's 
     assert.equal(byName.East.label, undefined);
 });
 
+test("treemap: a line break in a name never takes the value's line", () => {
+    for (const br of ["\n", "\r\n", "\r"]) {
+        const name = `East${br}9,999,999`;
+        const r = computePivot(encode([{ Region: name, Revenue: 5 }, { Region: "West", Revenue: 3 }]), { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" }, formatting: { locale: "en-US" } });
+        const style = lightWith();
+        const raw = toEChartsOption(r, { theme: chartThemeFrom(style) });
+        const [bare] = decorateOption(raw, style).series;
+        assert.equal(bare.data[0].name, name);
+        assert.equal(bare.label.formatter(bare.data[0]), "{name|East 9,999,999}\n{value|5}");
+        for (const height of [60, 70, 120]) {
+            const [s] = decorateOption(raw, style, { tileOf: () => ({ width: 300, height }) }).series;
+            assert.equal(s.data[0].name, name);
+            assert.equal(s.data[0].value, 5);
+            assert.equal(s.data[0].label.formatter(), "{name|East 9,999,999}\n{value|5}");
+        }
+    }
+});
+
 test("treemap: a narrow tile keeps the whole value when even the first letter with an ellipsis is too wide", () => {
     const rows = encode([{ Region: "West", Revenue: 12 }, { Region: "East", Revenue: 123 }]);
     const r = computePivot(rows, { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" } });

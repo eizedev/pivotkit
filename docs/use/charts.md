@@ -83,6 +83,7 @@ report: the report itself, field list included, is at least 1,024 pixels wide.
 ![A treemap of 20 countries by population, each tile named with its value](../assets/screenshots/chart-treemap-dark.png#only-dark){ loading="lazy" width="1440" height="900" }
 
 - Each tile shows its name in bold and its value below it, at its top left, in one text colour.
+  A line break in the name is shown as a space on the tile.
 - A tile too light for that text is drawn darker, just enough for it to read.
 - A name wider than its tile ends in "…". If even the first letter and "…" are too wide, the tile
   shows just the value when it fits. Values are never shortened. Point at or tap a tile to see its
