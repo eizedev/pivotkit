@@ -39,7 +39,7 @@ export {
  *   `code` of VIEW_ISSUE_CODES, its `severity` and the `params` its text needs
  * @typedef {{ field: string | null, agg: string }} ValueRef  a measure by field and aggregator
  * @typedef {{ type: string, axis: "rows" | "cols" }} ShowAs
- * @typedef {{ type: "colorScale", colors: string[] } | { type: "dataBar", color: string | null }} Conditional
+ * @typedef {{ type: "colorScale", colors: string[], midpoint?: number } | { type: "dataBar", color: string | null }} Conditional
  * @typedef {{ field: string | null, agg: string, format: string | null, label: string | null,
  *   showAs: ShowAs | null, conditional: Conditional | null }} ValueSpec
  * @typedef {{ field: string, type: string, items?: any[], op?: string, value?: any, value2?: any,

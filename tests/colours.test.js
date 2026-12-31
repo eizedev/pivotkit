@@ -8,16 +8,17 @@ import { COLOUR_TOKENS, colourCopies } from "../scripts/colours.js";
 
 test("every copy of the shared colours is what scripts/colours.js writes", () => {
     const copies = colourCopies();
-    assert.equal(copies.length, 3);
+    assert.equal(copies.length, 4);
     for (const { file, committed, written } of copies) {
         assert.ok(written === committed, `${file} differs from scripts/colour-values.js: node scripts/colours.js`);
     }
 });
 
 test("a changed value in a copy is noticed, in the light and in the dark theme", () => {
-    const { amountLow: low, amountHigh: high } = COLOURS;
+    const { amountLow: low, amountHigh: high, scales } = COLOURS;
+    const held = (file) => (file.endsWith("scales.js") ? Object.values(scales.redGreen).flat() : [low.light, high.light, ...(file.endsWith("defaults.js") ? [] : [low.dark, high.dark])]);
     for (const { file, committed, write } of colourCopies()) {
-        for (const colour of file.endsWith("defaults.js") ? [low.light, high.light] : [low.light, high.light, low.dark, high.dark]) {
+        for (const colour of held(file)) {
             const changed = committed.replaceAll(colour, "#123456");
             assert.notEqual(changed, committed, `${file} holds ${colour}`);
             assert.equal(write(changed), committed, `${file}: ${colour} is written back`);

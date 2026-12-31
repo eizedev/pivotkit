@@ -10,13 +10,8 @@
  * and the spacing on screen and on paper (SHAPE_TOKENS).
  */
 
+import { SCALE_MIX } from "pivotkit-core/export";
 import { BASE_TOKENS, DARK_TOKENS, cleanTokens, declarations, unsetInDark } from "./tokens.js";
-
-/**
- * How much of a colour scale's colour a cell takes over the surface, in % (as pivotkit-react's table):
- * on a light surface, and on a dark screen, where the text is light and needs a darker cell.
- */
-export const SCALE_MIX = Object.freeze({ light: 48, dark: 30 });
 
 /** How much of a data bar's colour is drawn over its cell, in %. */
 export const BAR_MIX = 32;

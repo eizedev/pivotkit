@@ -14,8 +14,9 @@ import { DEFAULT_LABELS, fieldLabel, fill, withFieldLabels } from "./labels.js";
 import { axisLines } from "./layout.js";
 import { EXCEL_MAX_TEXT, resolveLimits } from "./limits.js";
 import { isPivotResult } from "./pivot.js";
+import { builtInScale, scaleColor, scalePlace } from "./scales.js";
 import { SHOW_AS } from "./show-as.js";
-import { decimalsOf, hexToRgb, isPlainObject, optionsOf, resolveLocale } from "./util.js";
+import { decimalsOf, isPlainObject, optionsOf, resolveLocale } from "./util.js";
 
 /**
  * @typedef {object} GridCell
@@ -36,7 +37,8 @@ import { decimalsOf, hexToRgb, isPlainObject, optionsOf, resolveLocale } from ".
  * @property {boolean} [hasRows]  value cells: whether any source row is behind the cell (a blank
  *   cell of a combination without data has none; nothing to drill into)
  * @property {{ axis: "rows" | "cols", path: any[], collapsed: boolean }} [toggle]
- * @property {{ scale?: number, bar?: number, color: string | null }} [style]  conditional formatting
+ * @property {{ scale?: number, bar?: number, color: string | null, dark?: string }} [style]  conditional formatting;
+ *   `dark`: a built-in colour scale's colour on a dark screen
  */
 
 /** Aggregators whose results have decimals even on whole numbers: shown with two. */
@@ -215,16 +217,6 @@ function mergeRegion(matrix, top, left, bottom, right, merges) {
     }
 }
 
-/** The colour at position t (0..1) of a scale of two or three colours. */
-export function scaleColor(colors, t) {
-    const stops = colors.map(hexToRgb);
-    const segment = stops.length === 3 ? (t <= 0.5 ? 0 : 1) : 0;
-    const local = stops.length === 3 ? (t <= 0.5 ? t * 2 : (t - 0.5) * 2) : t;
-    const a = stops[segment];
-    const b = stops[segment + 1];
-    return "#" + a.map((x, i) => Math.round(x + (b[i] - x) * local).toString(16).padStart(2, "0")).join("");
-}
-
 /**
  * @typedef {object} Grid
  * @property {Array<Array<GridCell | null>>} rows  header rows first; null is covered by a merge
@@ -387,7 +379,7 @@ function bodyRows(g, rowLines) {
     });
 }
 
-/** Conditional formatting over the value cells that are not totals: a style per cell. */
+/** Conditional formatting over the value cells that are not totals: a style per cell with a finite number. */
 function applyConditional(g, body) {
     g.view.values.forEach((spec, vi) => {
         if (!spec.conditional) {
@@ -397,7 +389,7 @@ function applyConditional(g, body) {
         for (const row of body) {
             for (let c = g.k; c < g.width; c++) {
                 const cell = row[c];
-                if (cell && cell.valueIndex === vi && cell.total === 0 && typeof cell.value === "number") {
+                if (cell && cell.valueIndex === vi && cell.total === 0 && Number.isFinite(cell.value)) {
                     cells.push(cell);
                 }
             }
@@ -411,16 +403,21 @@ function applyConditional(g, body) {
             min = Math.min(min, cell.value);
             max = Math.max(max, cell.value);
         }
+        const scale = spec.conditional.type === "colorScale" ? spec.conditional : null;
+        const builtIn = scale && builtInScale(scale.colors);
+        const middle = scale?.midpoint ?? min / 2 + max / 2;
         for (const cell of cells) {
-            if (spec.conditional.type === "colorScale") {
-                const t = max === min ? 0.5 : (cell.value - min) / (max - min);
-                const colors = spec.conditional.colors;
-                cell.style = { scale: t, color: colors.length >= 2 ? scaleColor(colors, t) : null };
+            if (scale) {
+                const t = scalePlace(cell.value, min, max, middle);
+                const colors = builtIn?.light ?? scale.colors;
+                cell.style = { scale: t, color: colors.length ? scaleColor(colors, t) : null };
+                if (builtIn) cell.style.dark = scaleColor(builtIn.dark, t);
             } else {
-                // bars start at zero, so a bar's length compares values as Excel's data bars do
+                // bars start at zero, so a bar's length compares values as Excel's data bars do;
+                // in halves, as scalePlace counts (|| 1: all values 0, or so small that their half is 0)
                 const lo = Math.min(0, min);
                 const hi = Math.max(0, max);
-                cell.style = { bar: hi === lo ? 0 : (cell.value - lo) / (hi - lo), color: spec.conditional.color };
+                cell.style = { bar: (cell.value / 2 - lo / 2) / (hi / 2 - lo / 2 || 1), color: spec.conditional.color };
             }
         }
     });

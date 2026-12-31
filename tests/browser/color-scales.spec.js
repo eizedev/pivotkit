@@ -1,6 +1,7 @@
 // Highlight › Colour scale › Colours (#95): the theme's blue scale first, then blue to orange, blue to
 // red, red to green, each with its colours as a strip. A pick colours the cells with the scale and
 // writes the view's own colours; the theme's colours take them away again.
+import { encodeViewLink } from "pivotkit-core/link";
 import { chipMenu, expect, test, TEXTS, valueName, DE as de } from "./fixtures.js";
 
 /** The background colours of the table's smallest and largest value, once their fade has ended. */
@@ -64,6 +65,35 @@ for (const [lang, locale, t] of [
         // the theme's colours again: as before
         await menu.getByTestId("topic-scaleColors").click();
         await menu.locator('[data-pk-item="scale-theme"]').click();
+        await expect.poll(() => ends(page, locale)).toEqual(before);
+    });
+}
+
+for (const [lang, locale, t] of [
+    ["en", "en-US", TEXTS],
+    ["de", "de-DE", de]
+]) {
+    test(`${lang}: the neutral middle of a scale is set by keyboard, in percent for a share, and undone`, async ({ page }) => {
+        const colors = ["#1771be", "#e4e6e9", "#d97d00"];
+        const share = { field: "Revenue", agg: "sum", label: "Share", showAs: { type: "percentOfGrandTotal", axis: "rows" }, conditional: { type: "colorScale", colors } };
+        await page.goto(`?data=sales&empty&lang=${lang}#pivot-playground=${encodeViewLink({ rows: ["Region"], values: [share] })}`);
+        const before = await ends(page, locale);
+        await chipMenu(page, "Share");
+        const menu = page.locator(".pk-chip-menu");
+        await expect(menu.getByTestId("topic-scaleMiddle")).toContainText(t.scaleMiddleAuto);
+        await menu.getByTestId("topic-scaleMiddle").click();
+        await menu.locator('[data-pk-item="middle-own"]').click();
+        const field = menu.getByTestId("scale-middle");
+        await expect(field).toBeFocused();
+        await page.keyboard.type(lang === "de" ? "2,5" : "2.5");
+        await page.keyboard.press("Enter");
+        await expect(menu.locator('[data-pk-item="middle-own"]')).toContainText(lang === "de" ? "2,5" : "2.5%");
+        // every region has more than 2.5 % of the total: one direction, the lowest no longer blue
+        await expect.poll(async () => (await ends(page, locale))[0]).not.toBe(before[0]);
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await page.getByTestId("undo").click();
         await expect.poll(() => ends(page, locale)).toEqual(before);
     });
 }

@@ -96,6 +96,8 @@ export function updateValue(view, index, patch, options = {}) {
             value.format = hostFormat && unitOf(typeof wanted.agg === "string" ? wanted.agg : "sum") === unitOf(patch.agg) ? hostFormat : null;
         }
     }
+    // a middle is in the value's unit: 250 of a sum would be 25,000 % of a share. 0 is the same in each
+    if (value.conditional?.midpoint && (value.agg !== before.agg || JSON.stringify(value.showAs ?? null) !== JSON.stringify(before.showAs ?? null))) delete value.conditional.midpoint;
     next.values[index] = value;
     return next;
 }

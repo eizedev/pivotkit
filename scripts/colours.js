@@ -3,6 +3,7 @@
 //   packages/pivotkit-react/src/styles/tokens.css   the light and the dark tokens
 //   packages/pivotkit-report/src/tokens.js          LIGHT_TOKENS and DARK_TOKENS
 //   packages/pivotkit-core/src/defaults.js          DEFAULT_THEME, light
+//   packages/pivotkit-core/src/scales.js            SCALES, the built-in colour scales
 // Only the values change; the lines and their comments stay as they are. tests/colours.test.js checks
 // that the committed files are what this script writes.
 //
@@ -55,6 +56,12 @@ function withTokens(text, names, blocks, end, line) {
     return text;
 }
 
+/** The lines of pivotkit-core's SCALES: a scale each, its tones as frozen lists. */
+const scaleLines = () =>
+    Object.entries(COLOURS.scales)
+        .map(([name, tones]) => `    ${name}: Object.freeze({ ${Object.entries(tones).map(([key, list]) => `${key}: ${JSON.stringify(list).replaceAll(",", ", ")}`).join(", ")} })`)
+        .join(",\n");
+
 /** Each file that holds a copy, and its text with the shared colours in it. */
 const COPIES = Object.freeze({
     "packages/pivotkit-react/src/styles/tokens.css": (text) =>
@@ -65,7 +72,8 @@ const COPIES = Object.freeze({
         const theme = ["DEFAULT_THEME = ", "\n});"];
         const scale = replaceIn(text, theme[0], theme[1], /(colorScale: Object\.freeze\(\[")([^\]]*)(?="\])/, `${COLOURS.amountLow.light}", "${COLOURS.amountHigh.light}`);
         return replaceIn(scale, theme[0], theme[1], /(dataBar: ")([^"]*)/, COLOURS.series[0].light);
-    }
+    },
+    "packages/pivotkit-core/src/scales.js": (text) => replaceIn(text, "const SCALES = ", "\n});", /(Object\.freeze\(\{)([^]*)/, `\n${scaleLines()}`)
 });
 
 /** The files that hold a copy, each with its committed text, the text this script writes and how it writes. */

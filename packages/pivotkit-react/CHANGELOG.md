@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Colour scale: **Neutral middle** sets the value that gets the middle colour: automatic, 0 or an own
+  value, which is typed in percent for a percentage. The same distance is equally strong on both sides ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- New texts in `labels`: `scaleMiddle` and the others that start with it ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ### Changed
 
 - New default colours for the chart's series, the heatmap, data bars, errors and warnings, in light and
@@ -14,10 +20,16 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- The built-in colour scales have new colours, in light and dark tones of their own. A view that stores
+  the former ones is drawn in the new ones. Other colours stay as they are ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Excel: a colour scale has the light tones of the report on white, so black numbers read on them.
+  Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ### Fixed
 
 - Treemap: a line break in a name is a space on its tile. It took the value's place before ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
+- Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
+  as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ## [0.21.1] - 2026-12-30
 

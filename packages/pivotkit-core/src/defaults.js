@@ -10,6 +10,8 @@
  * --pk-chart-tile-text and --pk-chart-tile-contrast.
  */
 
+import { SCALES } from "./scales.js";
+
 export const DEFAULT_THEME = Object.freeze({
     /** colour scale when a view names none: low, high (two or three colours, low to high) */
     colorScale: Object.freeze(["#e6eff8", "#1771be"]),
@@ -48,18 +50,6 @@ export const DEFAULT_THEME = Object.freeze({
 export const EXTREME_INKS = Object.freeze(/** @type {const} */ (["#000000", "#ffffff"]));
 
 /**
- * The colour scales a report builder picks in the value menu (Highlight › Colour scale), low to high,
- * as a view's `conditional.colors`. The theme's own scale (light to dark in its accent) has no colours.
- * Blue to orange first: the pair that people with red-green colour blindness tell apart. A cell mixes
- * its colour into the surface, so the text keeps 4.5:1 on every step (pivotkit-react's contrast test).
- */
-export const COLOR_SCALES = Object.freeze({
-    blueOrange: Object.freeze(["#2a78d6", "#f2f2f2", "#eb6834"]),
-    blueRed: Object.freeze(["#2a78d6", "#f2f2f2", "#e34948"]),
-    redGreen: Object.freeze(["#e34948", "#f2d16b", "#1baf7a"])
-});
-
-/**
  * The margins (px) of a chart's grid that pivotkit-core sets: above the plot (before the title's and
  * the legend's room), and below a heatmap's cells for its colour scale. Internal: toEChartsOption and
  * the label layout (chart-measure.js) share them. Plain numbers, so a bundler writes them in place and
@@ -80,3 +70,12 @@ export function pxOf(text) {
     const m = /^(\d*\.?\d+)(px)?$/.exec(String(text ?? "").trim());
     return m ? Number(m[1]) : null;
 }
+
+/** The built-in colour scales by name, as a view's `conditional.colors`: their light tones, low to high. */
+export const COLOR_SCALES = Object.freeze(/** @type {Record<keyof typeof SCALES, readonly string[]>} */ (Object.fromEntries(Object.entries(SCALES).map(([name, scale]) => [name, Object.freeze([...scale.light])]))));
+
+/** How much of a scale's colour a cell takes over the surface, in %: on a light one and on a dark screen, where the text is light and needs a darker cell. */
+export const SCALE_MIX = Object.freeze({ light: 48, dark: 30 });
+
+/** What a workbook's cells have behind a scale's colour. */
+export const PAPER = "#ffffff";

@@ -95,8 +95,8 @@ test("the length check finds px lengths set from code and passes ratios, counts,
 // pivotkit-report's tokens.js is its token block, a kept copy of pivotkit-react's stylesheet's;
 // pivotkit-core has no tokens: its DEFAULT_THEME (defaults.js) is what a host without a stylesheet
 // gets, kept in step with the tokens by pivotkit-report's tokens.test.js, and its chartThemeFrom
-// reads the tokens
-const KEPT = new Set(["pivotkit-report/src/tokens.js", "pivotkit-core/src/defaults.js"]);
+// reads the tokens; its built-in colour scales (scales.js) are values a view stores
+const KEPT = new Set(["pivotkit-report/src/tokens.js", "pivotkit-core/src/defaults.js", "pivotkit-core/src/scales.js"]);
 
 test("the code check finds colours, weights, radii, font sizes and font families written as literals", () => {
     const bad = [

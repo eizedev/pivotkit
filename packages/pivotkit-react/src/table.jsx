@@ -38,7 +38,7 @@ function conditionalStyle(cell) {
         return undefined;
     }
     if (s.scale !== undefined && s.color) {
-        return { "--pk-cell-bg": s.color };
+        return { "--pk-cell-bg": s.color, "--pk-cell-dark": s.dark };
     }
     if (s.scale !== undefined) {
         // a scale without colours of its own: the theme's low and high colours (--pk-scale-*), through

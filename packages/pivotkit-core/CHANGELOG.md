@@ -6,6 +6,14 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Added
+
+- `conditional.midpoint` of a colour scale with three colours: the value that gets the middle one. Without
+  it, that is halfway between the smallest and the largest value. A midpoint that is no number, or without
+  three colours, is reported as `scaleMidpoint` and ignored ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `builtInScale(colors)` names the built-in scale of a view's colours, with its light and dark ones.
+  `SCALE_MIX` in `pivotkit-core/export` is the share of a scale's colour in a cell ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ### Changed
 
 - `DEFAULT_THEME` has new blues: the colour scale runs from `#e6eff8` to `#1771be`, the data bars are
@@ -13,10 +21,16 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `COLOR_SCALES` has new colours. A grid cell of a built-in scale has the light tone in `style.color` and
+  the dark one in `style.dark`. A view that stores the former colours gets the new tones ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Excel: a colour scale has the light tones of the report on white, so black numbers read on them.
+  Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ### Fixed
 
 - Treemap: a line break in a name is a space on its tile. It took the value's place before ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
+- Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
+  as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ### Fixed
 

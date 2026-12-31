@@ -138,7 +138,7 @@ test("conditional colours without the view's own: the host's tokens in the HTML 
     assert.deepEqual(ends((await render(view, SALES, { format: "html", ...FIXED, tokens: { ...heat, "--pk-scale-low": "#0000ff" } })).text), ["#0000ff", "#b34700"]);
     assert.match((await render(view, SALES, { format: "html", ...FIXED, tokens: heat })).text, /--pk-bar-color:#6b2fa0/);
     const book = await workbook({ tokens: heat });
-    assert.equal(book.scale, '<cfvo type="min"/><cfvo type="max"/><color rgb="FFFFF5E6"/><color rgb="FFB34700"/>');
+    assert.equal(book.scale, '<cfvo type="min"/><cfvo type="max"/><color rgb="FFFFFAF3"/><color rgb="FFDBA785"/>');
     assert.equal(book.bar, "6B2FA0");
     // a token that is no plain colour keeps the default
     assert.deepEqual(ends((await render(view, SALES, { format: "html", ...FIXED, tokens: { "--pk-heat-low": "oklch(0.9 0.02 250)" } })).text), [LIGHT_TOKENS["--pk-heat-low"], LIGHT_TOKENS["--pk-heat-high"]]);

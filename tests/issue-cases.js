@@ -43,6 +43,7 @@ export const ISSUE_CASES = Object.freeze({
     unknownConditional: { values: [{ field: "Units", agg: "sum", conditional: { type: "icons" } }] },
     conditionalNotNumber: { values: [{ field: "Region", agg: "listUnique", conditional: { type: "dataBar" } }] },
     colorScaleColors: { values: [{ field: "Units", agg: "sum", conditional: { type: "colorScale", colors: ["red", "#fff"] } }] },
+    scaleMidpoint: { values: [{ field: "Units", agg: "sum", conditional: { type: "colorScale", colors: ["#fff", "#000"], midpoint: 0 } }] },
     dataBarColor: { values: [{ field: "Units", agg: "sum", conditional: { type: "dataBar", color: "blue" } }] },
     unknownFilterType: { version: 2, filters: [{ field: "Region", type: "like" }] },
     filterFieldType: { version: 2, filters: [{ field: "Region", type: "compare", op: ">", value: 1 }] },

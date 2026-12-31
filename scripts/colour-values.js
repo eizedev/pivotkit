@@ -29,5 +29,16 @@ export const COLOURS = Object.freeze({
      * Text of a warning. Own values: the shared status-warning is for fills and lines, and as text it
      * has too little contrast. These are its orange, dark enough for text, and type-2 of the dark theme.
      */
-    warningText: { light: "#9a5700", dark: "#ffbc82" }
+    warningText: { light: "#9a5700", dark: "#ffbc82" },
+    /**
+     * The built-in colour scales, low to high, by the name pivotkit-react's menu and labels use:
+     * blueorange and bluered of the modules' charts (Components/themes.js there). `former` is `light` of
+     * earlier versions: a view that stores it is drawn in today's tones.
+     */
+    scales: {
+        blueOrange: { light: ["#1771be", "#e4e6e9", "#d97d00"], dark: ["#4c93d6", "#3a3d42", "#f09a3e"], former: ["#2a78d6", "#f2f2f2", "#eb6834"] },
+        blueRed: { light: ["#1771be", "#e4e6e9", "#c8372d"], dark: ["#4c93d6", "#3a3d42", "#e8605a"], former: ["#2a78d6", "#f2f2f2", "#e34948"] },
+        // own values, the modules have no such scale: the red and green of their status colours
+        redGreen: { light: ["#c8372d", "#e4e6e9", "#00a781"], dark: ["#e53935", "#3a3d42", "#31bf6a"], former: ["#e34948", "#f2d16b", "#1baf7a"] }
+    }
 });

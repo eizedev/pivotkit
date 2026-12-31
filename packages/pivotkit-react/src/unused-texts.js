@@ -111,6 +111,7 @@ export const en = {
         unknownConditional: "the colour format “{value}” is unknown - the value is shown without colours",
         conditionalNotNumber: "colours need a number value - the value is shown without colours",
         colorScaleColors: "the colour scale needs two or three colours - the default colours are used",
+        scaleMidpoint: "the neutral middle needs a number and a scale of three colours - it is set automatically",
         dataBarColor: "the bar colour is not a colour - the default colour is used",
         unknownFilterType: "the filter type “{value}” is unknown - this filter is left out",
         filterNoItems: "the filter lists no items - it is left out",

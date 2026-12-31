@@ -127,5 +127,7 @@ treats empty text as blank). Reading it back preserves text such as `"123"`.
   It returns `true` for `"2026-11-15T08:00:00Z"` and `false` for 30 February or an hour above 23.
 - `scaleColor(colors, t)`{ #scalecolorcolors-t } returns the colour string at `t` (0 to 1) on a scale of two
   or three hex colours, as in a cell's `style.color`.
+- `SCALE_MIX`{ #scale-mix } is the share of that colour in a cell, in percent: `light` 48 and `dark` 30. The rest is
+  the surface. A workbook has the light share over white.
 - `exportCounter({ limits })`{ #exportcounter-limits } returns a function that counts and returns each string passed to it.
   Once their total exceeds `limits.exportText`, it throws `LIMIT_EXCEEDED` like the built-in writers.

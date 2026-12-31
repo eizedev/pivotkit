@@ -149,10 +149,11 @@ export const hexOf = (/** @type {number[]} */ rgb) => `#${rgb.map((v) => Math.ro
 
 /**
  * The colour a treemap's tile is drawn in where the host sets one text colour for all tiles, so that
- * the text in `ink` reads `floor`:1 on it (#984): the tile's own colour where the ink reaches it, else that colour mixed, a hundredth at a time, with black
- * (a light ink) or white (a dark ink), only as far as the ink needs. Where no mix reaches `floor` (a
- * grey ink and a high floor), black or white. A floor of 1 or less, and a colour or ink it cannot read
- * (not hex or rgb()), keep the tile's colour; alpha is not read, so both count as opaque.
+ * the text in `ink` reads `floor`:1 on it (#984): the tile's own colour where the ink reaches it, else
+ * that colour mixed, a hundredth at a time, with black (a light ink) or white (a dark ink), only as far
+ * as the ink needs. Where no mix reaches `floor` (a grey ink and a high floor), black or white. A floor
+ * of 1 or less, and a colour or ink it cannot read (not hex or rgb()), keep the tile's colour; alpha is
+ * not read, so both count as opaque.
  * @param {string} tile
  * @param {string} ink
  * @param {number} floor

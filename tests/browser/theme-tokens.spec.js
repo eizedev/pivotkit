@@ -248,7 +248,8 @@ test.describe("exports from a dark report carry the host's light colours (#217)"
 
         await toolbar(page, "export");
         const [xlsx] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-xlsx").click()]);
-        expect(await workbookColours(xlsx)).toEqual(["#fff5e6", "#ffcc00", "#b34700"]);
+        // the light tones of the host's scale: Excel draws its numbers black on them
+        expect(await workbookColours(xlsx)).toEqual(["#fffaf3", "#ffe785", "#dba785"]);
 
         await toolbar(page, "export");
         const [report] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-html").click()]);
@@ -298,7 +299,8 @@ test.describe("exports from a dark report carry the host's light colours (#217)"
 
         await tickets.getByTestId("export").click();
         const [xlsx] = await Promise.all([page.waitForEvent("download"), tickets.getByTestId("export-xlsx").click()]);
-        expect(await workbookColours(xlsx)).toEqual(["#fff5e6", "#ffcc00", "#b34700"]);
+        // the light tones of the host's scale: Excel draws its numbers black on them
+        expect(await workbookColours(xlsx)).toEqual(["#fffaf3", "#ffe785", "#dba785"]);
 
         await tickets.getByTestId("export").click();
         const [report] = await Promise.all([page.waitForEvent("download"), tickets.getByTestId("export-html").click()]);

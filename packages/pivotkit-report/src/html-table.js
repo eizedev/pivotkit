@@ -69,7 +69,7 @@ export function htmlTable(grid, { maxCells, caption, colorScale = [...DEFAULT_TH
             // place between the page's tokens, for a dark screen (report-css.js mixes it there once:
             // a light colour would turn into a bright grey under the light text)
             if (own) {
-                return ` pk-has-scale ${classOf(`--pk-cell-bg:${color}`)}`;
+                return ` pk-has-scale ${classOf(`--pk-cell-bg:${color}${style.dark && HEX.test(style.dark) ? `;--pk-cell-dark:${style.dark}` : ""}`)}`;
             }
             const half = t < 0.5 ? "lo" : "hi";
             return ` pk-has-scale pk-scale-${half} ${classOf(`--pk-cell-bg:${color};--pk-p:${Math.round((t < 0.5 ? t * 2 : (t - 0.5) * 2) * 100)}%`)}`;

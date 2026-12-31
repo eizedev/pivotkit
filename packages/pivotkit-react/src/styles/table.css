@@ -396,7 +396,8 @@
 }
 
 .pk-root[data-pk-theme="dark"] .pk-td.pk-has-scale {
-    background: color-mix(in srgb, var(--pk-cell-bg) 30%, var(--pk-surface));
+    /* a built-in scale has tones of its own for dark */
+    background: color-mix(in srgb, var(--pk-cell-dark, var(--pk-cell-bg)) 30%, var(--pk-surface));
 }
 
 .pk-td.pk-has-bar {

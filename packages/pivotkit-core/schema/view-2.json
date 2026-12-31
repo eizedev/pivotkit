@@ -1024,6 +1024,36 @@
                           "maxItems": 3
                         }
                       ]
+                    },
+                    "midpoint": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "if": {
+                    "required": [
+                      "midpoint"
+                    ],
+                    "properties": {
+                      "midpoint": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "colors"
+                    ],
+                    "properties": {
+                      "colors": {
+                        "minItems": 3
+                      }
                     }
                   }
                 },

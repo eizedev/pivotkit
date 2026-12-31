@@ -95,6 +95,7 @@ export const de = {
         unknownConditional: "die Farbformatierung „{value}“ ist unbekannt - der Wert wird ohne Farben gezeigt",
         conditionalNotNumber: "Farben brauchen einen Zahlenwert - der Wert wird ohne Farben gezeigt",
         colorScaleColors: "die Farbskala braucht zwei oder drei Farben - die Standardfarben werden verwendet",
+        scaleMidpoint: "die neutrale Mitte braucht eine Zahl und eine Skala mit drei Farben - sie wird automatisch gesetzt",
         dataBarColor: "die Balkenfarbe ist keine Farbe - die Standardfarbe wird verwendet",
         unknownFilterType: "die Filterart „{value}“ ist unbekannt - dieser Filter wird weggelassen",
         filterNoItems: "der Filter nennt keine Einträge - er wird weggelassen",

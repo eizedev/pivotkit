@@ -15,6 +15,12 @@ import { PivotkitError } from "./errors.js";
 /** The characters a cell of an Excel sheet holds. */
 export const EXCEL_MAX_TEXT = 32_767;
 
+/** The largest number a user can type in Excel. */
+const EXCEL_MAX_NUMBER = 9.99999999999999e307;
+
+/** The number, or the nearest one a user can type in Excel. */
+export const excelNumber = (/** @type {number} */ n) => Math.max(-EXCEL_MAX_NUMBER, Math.min(EXCEL_MAX_NUMBER, n));
+
 export const LIMITS = Object.freeze({
     // view
     json: 5_000_000, // characters of the serialized view
