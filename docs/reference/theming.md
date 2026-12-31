@@ -96,7 +96,7 @@ size through the element.
 | `--pk-small`<br>`--pk-target`<br>`--pk-target-touch` | Secondary text, never below 14 px; the smallest hit area of a control; that of every button, tab, chip and menu row on a touch screen (`pointer: coarse`) | `max(14px, 0.93em)`<br>`24px`<br>`44px` | as light |
 | `--pk-shadow-sm`<br>`--pk-scrim`<br>`--pk-scrim-light` | Chip shadow; behind sheets and the drawer; behind the drill-down | see `styles.css` | see `styles.css` |
 | `--pk-total`<br>`--pk-total-strong` | Subtotal and grand total rows and columns | `#eef1f5`<br>`#e9edf3` | `#21252d`<br>`#252a33` |
-| `--pk-danger`<br>`--pk-danger-soft`<br>`--pk-warn`<br>`--pk-focus` | Remove and errors; the card of a filter that shows nothing; a warning in a line of text (the days of a range without data); the focus ring | `#c62828`<br>`#fdecea`<br>`#9a5700`<br>`#2b5fd9` | `#ef9a9a`<br>`#3a1f1d`<br>`#ffbc82`<br>`#84a3ff` |
+| `--pk-danger`<br>`--pk-danger-soft`<br>`--pk-warn`<br>`--pk-focus` | Remove and errors; the card of a filter that shows nothing; a warning in a line of text (the days of a range without data); the focus ring | `#c62828`<br>`#fdecea`<br>`#9a5700`<br>`#2b5fd9` | `#ef9a9a`<br>`#3a1f1d`<br>`#fb8c00`<br>`#84a3ff` |
 | `--pk-radius`<br>`--pk-radius-sm` | Corners of panels, zones and popovers; of buttons, chips, fields and a field's name in the table's header | `8px`<br>`7px` | as light |
 | `--pk-radius-xs`<br>`--pk-radius-mark`<br>`--pk-radius-icon` | Smaller corners, in step with `--pk-radius-sm` (set that one and these follow): links, a list's options, a column's sort button and keys; small parts inside a chip, a cell or a list (a field's grip, a badge, a filter's value, the fold button of a group in the table); a field's type icon | `calc(var(--pk-radius-sm) * 4 / 7)` (4 px)<br>`calc(var(--pk-radius-sm) * 5 / 7)` (5 px)<br>`calc(var(--pk-radius-sm) * 6 / 7)` (6 px) | as light |
 | `--pk-radius-card`<br>`--pk-radius-chart` | The chart's tooltip and the HTML report's chart card; the chart's bars and pie slices (a heatmap's cells three quarters of it) | `8px`<br>`var(--pk-radius-xs)` (4 px) | as light |
@@ -137,7 +137,7 @@ size through the element.
 | `--pk-control-icon` | A chip's grip, menu arrow and ×. They keep 3:1 on every zone's fill with the default `--pk-muted`, as do a filter's chip and the type icons: a host that lightens `--pk-muted` or this token must check that | `var(--pk-muted)` | as light |
 | `--pk-sort-arrow`<br>`--pk-sort-arrow-rest` | The sort colour: the bold mark of the sorted header and of its chip, for every kind of sort ([below](#sort-arrows)). The grey up-down mark of every other header that sorts; on hover and focus it takes `--pk-text`. Each keeps 3:1 on the header and on every zone's fill | `var(--pk-accent)`<br>`var(--pk-muted)` | as light |
 | `--pk-field-hover` | A field's background in the field list on hover | `var(--pk-surface)` | as light |
-| `--pk-chart-1` ... `--pk-chart-8` | Chart series colours, in this order; read by ECharts | `#1771be`<br>`#d97d00`<br>`#00a781`<br>`#b83186`<br>`#933428`<br>`#492599`<br>`#b280d0`<br>`#817443` | `#71b7ff`<br>`#ffbc82`<br>`#2dac88`<br>`#f881c4`<br>`#da6134`<br>`#8a74e5`<br>`#e4c7f7`<br>`#c2a300` |
+| `--pk-chart-1` ... `--pk-chart-12` | Chart series colours, in this order; read by ECharts. From the thirteenth series on they repeat | `#1771be`<br>`#d97d00`<br>`#00a781`<br>`#b83186`<br>`#933428`<br>`#492599`<br>`#b280d0`<br>`#817443`<br>`#245f4b`<br>`#688ca0`<br>`#74347a`<br>`#979653` | `#71b7ff`<br>`#ffbc82`<br>`#2dac88`<br>`#f881c4`<br>`#da6134`<br>`#8a74e5`<br>`#e4c7f7`<br>`#c2a300`<br>`#49e9b8`<br>`#688ca0`<br>`#bf7bc5`<br>`#8a8a57` |
 | `--pk-chart-axis` | The chart's axis line, apart from the table's lines. Not set, it is `--pk-border` | not set | not set |
 | `--pk-chart-reference` | The chart's reference lines of no series: a target, the lines of a stack's total. A series' own lines take its colour | `var(--pk-muted)` | `var(--pk-muted)` |
 | `--pk-chart-other` | The slice "Other (n)" that holds a pie's smallest slices when their labels have no room | `var(--pk-muted)` | `#6b7280` |
@@ -145,17 +145,32 @@ size through the element.
 | `--pk-heat-low`<br>`--pk-heat-high` | Heatmap scale, and a colour scale in the table whose view names no colours (through `--pk-scale-low` and `--pk-scale-high`) | `#e6eff8`<br>`#1771be` | `#24303c`<br>`#4c93d6` |
 | `--pk-layer-z` | The z-index of the layer of menus, sheets and popups, only in a browser without the Popover API ([below](#popovers-above-the-page)) | `50` | as light |
 
-The defaults for series, heatmap, errors and warnings are the colours of the
-[PowerShell Universal modules](https://github.com/eizedev/powershell-universal-components). A report
-and their charts look alike on one page.
+### What each colour is for { #colour-jobs }
 
-Both themes meet WCAG contrast:
+A colour that carries meaning has one job. The defaults follow one standard: first the job, then the
+standard's value for it ([why](../decisions/0032-default-colours-follow-a-shared-standard.md)).
 
-- 4.5:1 for text
-- 3:1 for interface colours such as borders, the focus ring and the dashed edge of a zone
+| Job | Tokens | When you set your own |
+| --- | --- | --- |
+| Telling series and slices apart | `--pk-chart-1` to `--pk-chart-12` | Set all twelve, or the ones you leave out keep the defaults. Neighbours should differ in lightness too. Eight are easy to tell apart, so the last four are a reserve |
+| An amount, from little to much | `--pk-heat-low`, `--pk-heat-high`, and through them `--pk-scale-low`, `--pk-scale-high` | Take a pale and a strong tone of one colour. In a table the strong one is mixed into the surface, so numbers stay readable |
+| Two directions, such as below and above a plan | the scales blue to orange and blue to red in the [value menu](../use/values.md#highlight); `--pk-scale-mid` for a scale of your theme | Keep the middle neutral: it says "neither". The scales run from `#1771be` over `#e4e6e9` to `#d97d00` or `#c8372d`, in the dark theme from `#4c93d6` over `#3a3d42` to `#f09a3e` or `#e8605a` |
+| A status | `--pk-danger` and `--pk-warn`, both for text | Keep 4.5:1. A status always has a text or a symbol beside it, never the colour alone |
 
-A test of pivotkit-react, `test/contrast.test.js`, checks every pair of the defaults. When you change
-colours, keep those ratios.
+The colours of the interface have none of these jobs: surfaces, text, lines, the accent and the
+zones. They are pivotkit's own, and a host replaces them with its design.
+
+Both themes meet WCAG contrast: 4.5:1 for text, and 3:1 for interface colours such as borders, the
+focus ring and the dashed edge of a zone. A test of pivotkit-react, `test/contrast.test.js`, checks
+every pair of the defaults. When you change colours, keep those ratios.
+
+#### Where pivotkit differs { #colour-differences }
+
+| Where | What differs | Why |
+| --- | --- | --- |
+| Warning text, light theme | `#9a5700` instead of the standard's `#d97d00` | As text on white, `#d97d00` has 3.05:1. Text needs 4.5:1 |
+| The scale red to green | The standard has scales only for an amount and for two directions. pivotkit also offers one from bad to good, between the standard's colours for bad (`#c62828`, dark `#e53935`) and good (`#157554`, dark `#31bf6a`) | People know it from spreadsheets, and saved views use it. It is never the default. It is hard to read with a red-green colour deficiency, and the menu says so |
+| Data bars, dark theme | They show an amount but have the first series colour, `#71b7ff`, not the amount's `#4c93d6`. In the light theme both are the same | One token, `--pk-chart-1`, sets the bars and the first series, and hosts' designs build on it |
 
 ### Sort arrows { #sort-arrows }
 
@@ -334,7 +349,7 @@ The chart reads these tokens in the current theme:
 
 | Part of the chart | Token |
 | --- | --- |
-| The series, in this order | `--pk-chart-1` to `--pk-chart-8` |
+| The series, in this order | `--pk-chart-1` to `--pk-chart-12` |
 | The heatmap | `--pk-heat-low`/`--pk-heat-high` |
 | The title's size and weight | `--pk-chart-title-size`, `--pk-weight-strong` |
 | Its other text: the axes, the legend, the labels on bars, slices and cells, the heatmap's scale | `--pk-chart-text-size` |

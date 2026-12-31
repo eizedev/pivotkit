@@ -17,7 +17,7 @@ import { hexToRgb } from "./util.js";
 export const SCALES = Object.freeze({
     blueOrange: Object.freeze({ light: ["#1771be", "#e4e6e9", "#d97d00"], dark: ["#4c93d6", "#3a3d42", "#f09a3e"], former: ["#2a78d6", "#f2f2f2", "#eb6834"] }),
     blueRed: Object.freeze({ light: ["#1771be", "#e4e6e9", "#c8372d"], dark: ["#4c93d6", "#3a3d42", "#e8605a"], former: ["#2a78d6", "#f2f2f2", "#e34948"] }),
-    redGreen: Object.freeze({ light: ["#c8372d", "#e4e6e9", "#00a781"], dark: ["#e53935", "#3a3d42", "#31bf6a"], former: ["#e34948", "#f2d16b", "#1baf7a"] })
+    redGreen: Object.freeze({ light: ["#c62828", "#e4e6e9", "#157554"], dark: ["#e53935", "#3a3d42", "#31bf6a"], former: ["#e34948", "#f2d16b", "#1baf7a"] })
 });
 
 /**

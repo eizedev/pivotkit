@@ -266,6 +266,10 @@
     --pk-chart-6: #492599;
     --pk-chart-7: #b280d0;
     --pk-chart-8: #817443;
+    --pk-chart-9: #245f4b;
+    --pk-chart-10: #688ca0;
+    --pk-chart-11: #74347a;
+    --pk-chart-12: #979653;
     /* the chart's reference lines of no series: a target, a stack's total (a series' own take its colour) */
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
@@ -296,7 +300,7 @@
     --pk-total-strong: #252a33;
     --pk-danger: #ef9a9a;
     --pk-danger-soft: #3a1f1d;
-    --pk-warn: #ffbc82;
+    --pk-warn: #fb8c00;
     --pk-focus: #84a3ff;
     --pk-guide-ring: #ffa65c;
     /* 3.3:1 on --pk-surface-3 */
@@ -322,6 +326,10 @@
     --pk-chart-6: #8a74e5;
     --pk-chart-7: #e4c7f7;
     --pk-chart-8: #c2a300;
+    --pk-chart-9: #49e9b8;
+    --pk-chart-10: #688ca0;
+    --pk-chart-11: #bf7bc5;
+    --pk-chart-12: #8a8a57;
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
     --pk-chart-other: #6b7280;

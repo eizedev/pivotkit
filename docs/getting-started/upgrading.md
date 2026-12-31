@@ -125,13 +125,14 @@ claude plugin update pivotkit-mcp@pivotkit
 
 The default colours are new: the chart's series, the heatmap, data bars, errors, warnings and the
 built-in colour scales. A treemap's tile keeps its series colour, with light or dark text on it.
-Colours you set yourself stay as they are.
+Colours you set yourself stay as they are. The new ones follow [one standard](../reference/theming.md#colour-jobs).
 
 The table lists the changes that need an action.
 
 | Change | Applies to you when | Action |
 | --- | --- | --- |
 | New default colours in the UI and in HTML, SVG and Excel | you want to keep the former ones | set the [former values](#former-colours) |
+| A chart has twelve series colours instead of eight: `--pk-chart-9` to `--pk-chart-12` are new | you set your own eight, and a chart has more than eight series: from the ninth on it shows pivotkit's | set the four too. `--pk-chart-9: var(--pk-chart-1)` and so on repeat yours |
 | `--pk-chart-tile-text` and `--pk-chart-tile-contrast` have no default | you set one of them, or your code reads them from the report | remove them to get the new tiles, each in its own colour. In your code read `null` as "not set" |
 | A view that stores the former colours of a built-in scale is drawn in the new ones | you want the former scale | change one of its colours by a step, such as `#2a78d6` to `#2a78d7`: it is then a scale of your own |
 | Excel draws a colour scale in light tones, and the middle one halfway instead of at the median | you compare workbooks with earlier ones | expect other colours, not other numbers |
@@ -151,6 +152,10 @@ Put this into the page's stylesheet, after pivotkit's:
     --pk-chart-6: #008300;
     --pk-chart-7: #6250d6;
     --pk-chart-8: #e34948;
+    --pk-chart-9: var(--pk-chart-1);
+    --pk-chart-10: var(--pk-chart-2);
+    --pk-chart-11: var(--pk-chart-3);
+    --pk-chart-12: var(--pk-chart-4);
     --pk-heat-low: #eaf1fb;
     --pk-heat-high: #2a78d6;
     --pk-danger: #b42318;

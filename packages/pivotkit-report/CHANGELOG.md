@@ -9,8 +9,8 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 ### Changed
 
 - New default colours for the chart's series, the heatmap and data bars, in `LIGHT_TOKENS` and
-  `DARK_TOKENS`. They are the colours of the PowerShell Universal modules. A host's own tokens win as
-  before. [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  `DARK_TOKENS`, and four more series: `--pk-chart-9` to `--pk-chart-12`. A host with only eight of its
+  own sees these from the ninth series on. A host's own tokens win as before. [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).

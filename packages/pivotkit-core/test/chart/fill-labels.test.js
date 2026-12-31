@@ -11,10 +11,10 @@ import { cpuClock } from "../../../../tests/cpu-time.js";
 import { MONTH, MONTHLY, REVENUE } from "./fixtures.js";
 
 /** Eight regions, one tile each: every colour of the palette. */
-const REGIONS = encode(["Central", "West", "North", "South", "East", "Alps", "Coast", "Islands"].map((Region, i) => ({ Region, Revenue: 4000 - i * 380 })));
+const REGIONS = encode(["Central", "West", "North", "South", "East", "Alps", "Coast", "Islands", "Lakes", "Plains", "Valley", "Delta"].map((Region, i) => ({ Region, Revenue: i < 8 ? 4000 - i * 380 : 2000 - i * 100 })));
 /** A host's palette with a light grey and a near black next to the theme's colours. */
 const HOST = { Central: "#d9d9d9", West: "#1f1f1f", North: "#9ecbff" };
-const PALETTE = (/** @type {Readonly<Record<string, string>>} */ tokens) => Array.from({ length: 8 }, (_, i) => tokens[`--pk-chart-${i + 1}`]);
+const PALETTE = (/** @type {Readonly<Record<string, string>>} */ tokens) => Array.from({ length: 12 }, (_, i) => tokens[`--pk-chart-${i + 1}`]);
 
 /** The option a report draws in a theme: the core's option and the report's marks, from the tokens. */
 const drawn = (/** @type {any} */ r, /** @type {any} */ style, /** @type {object} */ options = {}, width = 800) => decorateOption(toEChartsOption(r, { theme: chartThemeFrom(style), ...options }), style, { width, height: 480 });

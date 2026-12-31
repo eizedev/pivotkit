@@ -74,7 +74,7 @@ Minimal follows the theme of the site you read this in, its chart too:
     | `--pk-border`, `--pk-border-strong`, `--pk-grid` | The table's lines, the chart's axis and grid |
     | `--pk-chart-axis` (not set) | The chart's axis line apart from the table's lines; `--pk-border` when not set |
     | `--pk-total`, `--pk-total-strong` | Subtotal and grand total rows |
-    | `--pk-chart-1` ... `--pk-chart-8` | The chart's series, and data bars (`--pk-chart-1`) |
+    | `--pk-chart-1` ... `--pk-chart-12` | The chart's series, and data bars (`--pk-chart-1`) |
     | `--pk-chart-reference` (not set) | A target line and the lines of a stack's total; `--pk-muted` when not set |
     | `--pk-chart-other` (not set) | A pie's slice "Other (n)"; `--pk-muted` when not set |
     | `--pk-chart-tile-text` (not set) | One text colour for all tiles of a treemap; a tile too light for it is drawn darker. Not set, the text is light or dark by its tile ([theming](theming.md#chart-colours)) |

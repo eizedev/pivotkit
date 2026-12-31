@@ -80,5 +80,5 @@ export function swapAxes(view) {
     return next;
 }
 
-/** Number of categorical chart colours (--pk-chart-1 ... --pk-chart-8). */
-export const CHART_COLORS = 8;
+/** Number of categorical chart colours (--pk-chart-1 ... --pk-chart-12). */
+export const CHART_COLORS = 12;

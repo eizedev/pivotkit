@@ -31,6 +31,10 @@ export const LIGHT_TOKENS = Object.freeze({
     "--pk-chart-6": "#492599",
     "--pk-chart-7": "#b280d0",
     "--pk-chart-8": "#817443",
+    "--pk-chart-9": "#245f4b",
+    "--pk-chart-10": "#688ca0",
+    "--pk-chart-11": "#74347a",
+    "--pk-chart-12": "#979653",
     "--pk-chart-reference": "var(--pk-muted)",
     "--pk-chart-other": "var(--pk-muted)"
 });
@@ -60,6 +64,10 @@ export const DARK_TOKENS = Object.freeze({
     "--pk-chart-6": "#8a74e5",
     "--pk-chart-7": "#e4c7f7",
     "--pk-chart-8": "#c2a300",
+    "--pk-chart-9": "#49e9b8",
+    "--pk-chart-10": "#688ca0",
+    "--pk-chart-11": "#bf7bc5",
+    "--pk-chart-12": "#8a8a57",
     "--pk-chart-reference": "var(--pk-muted)",
     "--pk-chart-other": "#6b7280"
 });

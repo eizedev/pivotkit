@@ -22,7 +22,7 @@ export const DATASETS = {
                     rows: ["Created (Year and month)"],
                     cols: ["Priority"],
                     derived: [{ name: "Created (Year and month)", field: "Created", by: "yearMonth" }],
-                    values: [{ field: "Lead hours", agg: "median", format: "duration:h", conditional: { type: "colorScale", colors: ["#00a781", "#e4e6e9", "#c8372d"] } }],
+                    values: [{ field: "Lead hours", agg: "median", format: "duration:h", conditional: { type: "colorScale", colors: ["#157554", "#e4e6e9", "#c62828"] } }],
                     filters: [{ field: "Status", type: "in", items: ["Resolved", "Closed"], blanks: "exclude" }]
                 }
             },

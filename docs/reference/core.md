@@ -385,7 +385,7 @@ what it was.
 `chartThemeFrom` reads from any object with `getPropertyValue`, such as a report's computed style or a
 map of tokens. It reads the chart's theme:
 
-- `colors` from `--pk-chart-1` to `--pk-chart-8`.
+- `colors` from `--pk-chart-1` to `--pk-chart-12`.
 - The text, axis and grid colours, the heatmap's ends and the font. The axis takes `--pk-chart-axis`,
   else `--pk-border`. The grid takes `--pk-grid`, else `--pk-border`.
 - `strongWeight` from `--pk-weight-strong` when it is a number from 1 to 1000.
@@ -398,7 +398,7 @@ It also reads a workbook's colours, as CSS writes them. Make them `#rrggbb` for 
 - `colorScale` from `--pk-scale-low`, `--pk-scale-mid` when set, and `--pk-scale-high`.
 - `dataBar` from `--pk-chart-1`.
 
-A token that is missing or not readable keeps `DEFAULT_THEME`'s value. `CHART_COLORS` is 8.
+A token that is missing or not readable keeps `DEFAULT_THEME`'s value. `CHART_COLORS` is 12.
 
 ### The chart's marks: `pivotkit-core/chart` { #chart-marks }
 
