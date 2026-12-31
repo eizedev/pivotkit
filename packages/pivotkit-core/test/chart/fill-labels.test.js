@@ -91,9 +91,9 @@ test("treemap, both themes (#984): every label white, in one look; a tile white 
             assert.ok(ratio >= 4.6 && ratio < 4.75, `${color} as ${fills[i]}: ${ratio.toFixed(2)}, darkened just enough`);
         }
     });
-    // #008300 and #6250d6 read white as they are; #eda100 (yellow) does not
-    assert.deepEqual([fills[5], fills[6]], ["#008300", "#6250d6"]);
-    assert.notEqual(fills[3], "#eda100");
+    // the dark violet reads white as it is; the orange does not
+    assert.equal(fills[5], palette[5]);
+    assert.notEqual(fills[1], palette[1]);
     // a "}" in a name would end the name's text in ECharts' markup: it stands between two runs of it
     assert.equal(s.label.formatter({ name: "A}B", value: 1 }), "{name|A}}{name|B}\n{value|1}");
 });

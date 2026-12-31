@@ -122,6 +122,33 @@ for (const [name, theme] of [["light", light], ["dark", dark]]) {
     });
 }
 
+/** The share (0 to 1) of `token` that the rule `selector` mixes into its background. */
+function tintOf(selector, token) {
+    const start = css.indexOf(`${selector} {`);
+    const share = new RegExp(`background: color-mix\\(in srgb, var\\(${token}\\) (\\d+)%`).exec(css.slice(start, css.indexOf("}", start)))?.[1];
+    assert.ok(start !== -1 && share, `${selector} has no tint of ${token}`);
+    return Number(share) / 100;
+}
+
+// red and orange on a ground tinted in themselves: a tint too strong takes the contrast away
+for (const [name, theme] of [["light", light], ["dark", dark]]) {
+    const tinted = (token, share, ground) => hexOf(rgbOf(theme[token]).map((v, i) => v * share + rgbOf(ground)[i] * (1 - share)));
+    test(`${name} theme: a chip's x while hovered and a warning's label on their own tint`, () => {
+        const remove = tintOf(".pk-chip-x:hover", "--pk-danger");
+        for (const ground of ["--pk-surface", "--pk-surface-2"].map((t) => theme[t])) {
+            const ratio = contrast(theme["--pk-danger"], tinted("--pk-danger", remove, ground));
+            assert.ok(ratio >= 4.5, `the x on ${ground}: ${ratio.toFixed(2)}`);
+        }
+        // the x is an icon: 3:1 on the fill of a chip
+        for (const zone of ZONES) {
+            const ratio = contrast(theme["--pk-danger"], tinted("--pk-danger", remove, fillOf(theme, zone)));
+            assert.ok(ratio >= 3, `the x on the fill of ${zone}: ${ratio.toFixed(2)}`);
+        }
+        const ratio = contrast(theme["--pk-warn"], tinted("--pk-warn", tintOf(".pk-server-warn", "--pk-warn"), theme["--pk-surface"]));
+        assert.ok(ratio >= 4.5, `a warning's label: ${ratio.toFixed(2)}`);
+    });
+}
+
 // the rule that tells a menu's groups apart is drawn in a colour of 3:1 on the menu's surface (#128,
 // #205); the chart's Display settings are groups and levels too (#106), so they have no rule of their own
 for (const selector of [".pk-section:not(:first-child)"]) {

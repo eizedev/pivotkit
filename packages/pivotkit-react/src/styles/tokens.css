@@ -183,8 +183,8 @@
     /* the stacking of the menus' layer where the browser has no Popover API (no top layer): a host
        with fixed parts above it (a navigation at z-index 1200) raises it */
     --pk-layer-z: 50;
-    --pk-heat-low: #eaf1fb;
-    --pk-heat-high: #2a78d6;
+    --pk-heat-low: #e6eff8;
+    --pk-heat-high: #1771be;
     /* colour scales a view leaves to the theme: low and high, the heatmap's colours in both themes
        (light for low, strong for high: "more", not "good" or "bad"); a host may add --pk-scale-mid.
        The Excel export writes them as the light theme resolves them (export-run.js) */
@@ -213,9 +213,9 @@
     --pk-drop: #dfe8fd;
     --pk-total: #eef1f5;
     --pk-total-strong: #e9edf3;
-    --pk-danger: #b42318;
+    --pk-danger: #c62828;
     --pk-danger-soft: #fdecea;
-    --pk-warn: #8a5a00;
+    --pk-warn: #9a5700;
     --pk-focus: #2b5fd9;
     --pk-guide-ring: #b54a00;
     /* how much of the guide's ring the origin's takes, the rest the surface: 3.2:1 on --pk-surface-3,
@@ -258,14 +258,14 @@
     /* a field of the field list under the pointer: its background */
     --pk-field-hover: var(--pk-surface);
     /* chart palette, shared with ECharts */
-    --pk-chart-1: #2a78d6;
-    --pk-chart-2: #eb6834;
-    --pk-chart-3: #1baf7a;
-    --pk-chart-4: #eda100;
-    --pk-chart-5: #e87ba4;
-    --pk-chart-6: #008300;
-    --pk-chart-7: #6250d6;
-    --pk-chart-8: #e34948;
+    --pk-chart-1: #1771be;
+    --pk-chart-2: #d97d00;
+    --pk-chart-3: #00a781;
+    --pk-chart-4: #b83186;
+    --pk-chart-5: #933428;
+    --pk-chart-6: #492599;
+    --pk-chart-7: #b280d0;
+    --pk-chart-8: #817443;
     /* the chart's reference lines of no series: a target, a stack's total (a series' own take its colour) */
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
@@ -296,9 +296,9 @@
     --pk-drop: #263a6b;
     --pk-total: #21252d;
     --pk-total-strong: #252a33;
-    --pk-danger: #ff8b80;
+    --pk-danger: #ef9a9a;
     --pk-danger-soft: #3a1f1d;
-    --pk-warn: #f3c56b;
+    --pk-warn: #ffbc82;
     --pk-focus: #84a3ff;
     --pk-guide-ring: #ffa65c;
     /* 3.3:1 on --pk-surface-3 */
@@ -314,16 +314,16 @@
     --pk-zone-rows: #8db4ff;
     --pk-zone-columns: #f2b559;
     --pk-zone-values: #5fd6ac;
-    --pk-heat-low: #1d2735;
-    --pk-heat-high: #3987e5;
-    --pk-chart-1: #3987e5;
-    --pk-chart-2: #d95926;
-    --pk-chart-3: #199e70;
-    --pk-chart-4: #c98500;
-    --pk-chart-5: #d55181;
-    --pk-chart-6: #008300;
-    --pk-chart-7: #9085e9;
-    --pk-chart-8: #e66767;
+    --pk-heat-low: #24303c;
+    --pk-heat-high: #4c93d6;
+    --pk-chart-1: #71b7ff;
+    --pk-chart-2: #ffbc82;
+    --pk-chart-3: #2dac88;
+    --pk-chart-4: #f881c4;
+    --pk-chart-5: #da6134;
+    --pk-chart-6: #8a74e5;
+    --pk-chart-7: #e4c7f7;
+    --pk-chart-8: #c2a300;
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
     --pk-chart-other: #6b7280;

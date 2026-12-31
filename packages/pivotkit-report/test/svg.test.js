@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { drawnTiles } from "pivotkit-core/chart";
-import { render } from "pivotkit-report";
+import { LIGHT_TOKENS, render } from "pivotkit-report";
 import { FIXED, SALES, echarts, startTags, svgTexts } from "./fixtures.js";
 
 const tags = (svg, name) => startTags(svg).filter((t) => t.name === name).length;
@@ -17,7 +17,7 @@ test("bars: one bar per region and product, the categories and the legend as tex
     // a background in the light surface colour, so the image reads on any page
     assert.match(r.text, /<rect width="640" height="360" x="0" y="0" fill="#ffffff"/);
     // the theme's first two series colours: --pk-chart-1 and --pk-chart-2
-    assert.ok(r.text.includes('fill="#2a78d6"') && r.text.includes('fill="#eb6834"'));
+    assert.ok(r.text.includes(`fill="${LIGHT_TOKENS["--pk-chart-1"]}"`) && r.text.includes(`fill="${LIGHT_TOKENS["--pk-chart-2"]}"`));
     assert.ok(!/\sstyle=/.test(r.text), "presentation attributes, no style attribute");
 });
 
@@ -136,14 +136,14 @@ test("reference lines (#48): the SVG puts each label at its line, after a sample
     const r = await render(view, SALES, { format: "svg", echarts, ...FIXED });
     const lineY = (stroke) => Number(new RegExp(`<path d="M[\\d.]+ ([\\d.]+)L[\\d.]+ \\1"[^>]*stroke="${stroke}"`).exec(r.text)?.[1]);
     const labelY = (words) => Number(new RegExp(`translate\\([\\d.]+ ([\\d.]+)\\)"[^>]*>\\s*${words}<`).exec(r.text)?.[1]);
-    const average = { line: lineY("#2a78d6"), label: labelY("Average 8") };
+    const average = { line: lineY(LIGHT_TOKENS["--pk-chart-1"]), label: labelY("Average 8") };
     const target = { line: lineY("#5a6270"), label: labelY("Target 8.5") };
     assert.ok(Number.isFinite(average.line) && Number.isFinite(target.line), r.text.slice(0, 200));
     assert.ok(Math.abs(target.label - target.line) < 1, JSON.stringify(target));
     // the average is close below the target: its label a line of text lower than the target's, near its own line
     assert.ok(average.label - target.label >= 18 && Math.abs(average.label - average.line) < 6, JSON.stringify({ average, target }));
     // the samples: the average's dash in its series' colour, the target's in the reference colour
-    assert.match(r.text, /fill="#2a78d6"[^>]*>– –</);
+    assert.match(r.text, new RegExp(`fill="${LIGHT_TOKENS["--pk-chart-1"]}"[^>]*>– –<`));
     assert.match(r.text, /fill="#5a6270"[^>]*>——</);
 });
 

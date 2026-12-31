@@ -6,6 +6,12 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- New default colours for the chart's series, the heatmap, data bars, errors and warnings, in light and
+  dark. They are the colours of the PowerShell Universal modules. A host's own tokens win as before.
+  [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ## [0.21.1] - 2026-12-30
 
 ### Changed

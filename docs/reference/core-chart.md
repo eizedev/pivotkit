@@ -21,7 +21,7 @@ and `tooltipShare`.
 ## Default theme
 
 `DEFAULT_THEME` uses pivotkit-react’s light colours for conditional formats. Its `colorScale` runs from
-`#eaf1fb` for low values to `#2a78d6` for high values. Its `dataBar` is `#2a78d6`.
+`#e6eff8` for low values to `#1771be` for high values. Its `dataBar` is `#1771be`.
 
 The chart title uses `strongWeight` (600) and `titleSize` (16 px). Other text uses `textSize` (14 px).
 Marks use `markRadius` (4 px) for their corners, tooltips use `cardRadius` (8 px), and the theme also

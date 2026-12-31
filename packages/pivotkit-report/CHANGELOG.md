@@ -6,6 +6,12 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- New default colours for the chart's series, the heatmap and data bars, in `LIGHT_TOKENS` and
+  `DARK_TOKENS`. They are the colours of the PowerShell Universal modules. A host's own tokens win as
+  before. [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ## [0.14.0] - 2026-12-29
 
 ### Added

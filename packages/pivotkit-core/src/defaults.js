@@ -11,9 +11,9 @@
 
 export const DEFAULT_THEME = Object.freeze({
     /** colour scale when a view names none: low, high (two or three colours, low to high) */
-    colorScale: Object.freeze(["#eaf1fb", "#2a78d6"]),
+    colorScale: Object.freeze(["#e6eff8", "#1771be"]),
     /** data bar colour when a view names none */
-    dataBar: "#2a78d6",
+    dataBar: "#1771be",
     /** font weight of a chart's title and group labels, and of a treemap tile's name */
     strongWeight: 600,
     /** font weight of plain text in a chart: a treemap tile's value */

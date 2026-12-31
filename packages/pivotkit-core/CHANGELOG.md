@@ -6,6 +6,11 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+### Changed
+
+- `DEFAULT_THEME` has new blues: the colour scale runs from `#e6eff8` to `#1771be`, the data bars are
+  `#1771be`. They are the colours of the PowerShell Universal modules ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ### Fixed
 
 - A treemap writes a name containing line breaks on one line, leaving the next line for its value

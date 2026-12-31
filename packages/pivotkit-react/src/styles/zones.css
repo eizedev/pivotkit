@@ -433,7 +433,7 @@
 }
 
 .pk-chip-x:hover {
-    background: color-mix(in srgb, var(--pk-danger) 14%, transparent);
+    background: color-mix(in srgb, var(--pk-danger) 8%, transparent);
     color: var(--pk-danger);
 }
 
