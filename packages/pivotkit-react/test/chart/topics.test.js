@@ -124,7 +124,7 @@ test("Tooltip has the share as a switch; Series has a colour beside each series,
     assert.equal(series.changed, true);
 });
 
-test("Entries of a treemap: the dot shows the tile as drawn, darker for a pale colour; the field keeps the colour set (#1009)", () => {
+test("Entries of a treemap: the dot shows the tile as drawn, darker for a pale colour under a host's text colour; the field keeps the colour set (#1009)", () => {
     const view = norm({ rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap", colors: [{ name: "South", color: "#ffd700" }] } });
     const drawnColors = new Map([["North", "#2974d0"], ["South", "#877200"]]);
     const entries = (drawn) => byId(chartTopics({ view, drawn, labels, entries: entriesOf(["North", "South"]), act: { display: () => {} }, drawnColors }), "series").groups[0].choices;

@@ -24,7 +24,7 @@ export function legendEntries(drawn, series) {
 /**
  * The colour each series, slice or treemap tile is drawn with, by name, from the chart's ECharts
  * option: its own colour where it has one (a fixed one, chart.colors or the host's colorMap; a tile's
- * as pivotkit-core darkened it for its text), else the palette's of its place, as ECharts gives it.
+ * as pivotkit-core darkened it for a host's one text colour), else the palette's of its place, as ECharts gives it.
  * @param {any} instance  the chart's ECharts instance
  * @returns {Map<string, string>} by the name's textKey
  */

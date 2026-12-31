@@ -67,8 +67,8 @@ function chartNotes(drawn, pie, legend, chart, labels) {
 
 /**
  * The colour beside an entry of Chart settings › Entries: the view's colour for its name, else the
- * one the chart draws. A treemap draws a pale colour darker for its text (pivotkit-core's tileFill):
- * the dot shows the tile, the field keeps the colour set.
+ * one the chart draws. With a host's one text colour, a treemap draws a pale colour darker
+ * (pivotkit-core's tileFill): the dot shows the tile, the field keeps the colour set.
  * @param {string} name
  * @param {number} i  its place in the list
  * @param {{ mine: { color: string } | undefined, drawnColors: Map<string, string>, drawn: string, labels: any, pick: (color: string) => void }} how

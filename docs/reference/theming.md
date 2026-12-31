@@ -141,7 +141,7 @@ size through the element.
 | `--pk-chart-axis` | The chart's axis line, apart from the table's lines. Not set, it is `--pk-border` | not set | not set |
 | `--pk-chart-reference` | The chart's reference lines of no series: a target, the lines of a stack's total. A series' own lines take its colour | `var(--pk-muted)` | `var(--pk-muted)` |
 | `--pk-chart-other` | The slice "Other (n)" that holds a pie's smallest slices when their labels have no room | `var(--pk-muted)` | `#6b7280` |
-| `--pk-chart-tile-text`<br>`--pk-chart-tile-contrast` | The text on a treemap's tiles; the contrast it keeps on each tile. A tile too light for the text is drawn darker (lighter for a dark text) just that far; `0` keeps every tile's colour ([below](#chart-colours)) | `#ffffff`<br>`4.6` | as light |
+| `--pk-chart-tile-text`<br>`--pk-chart-tile-contrast` | One text colour for all tiles of a treemap; the contrast it keeps, 4.6 when only the text is set. Not set, each tile keeps its colour and its text is light or dark ([below](#chart-colours)) | not set | not set |
 | `--pk-heat-low`<br>`--pk-heat-high` | Heatmap scale, and a colour scale in the table whose view names no colours (through `--pk-scale-low` and `--pk-scale-high`) | `#e6eff8`<br>`#1771be` | `#24303c`<br>`#4c93d6` |
 | `--pk-layer-z` | The z-index of the layer of menus, sheets and popups, only in a browser without the Popover API ([below](#popovers-above-the-page)) | `50` | as light |
 
@@ -338,7 +338,7 @@ The chart reads these tokens in the current theme:
 | The heatmap | `--pk-heat-low`/`--pk-heat-high` |
 | The title's size and weight | `--pk-chart-title-size`, `--pk-weight-strong` |
 | Its other text: the axes, the legend, the labels on bars, slices and cells, the heatmap's scale | `--pk-chart-text-size` |
-| The text on a treemap's tiles ([treemap](../use/charts.md#treemap)): its colour and the contrast it keeps; its size, the name's weight and the value's, its padding | `--pk-chart-tile-text`, `--pk-chart-tile-contrast`; `--pk-chart-tile-size`, `--pk-chart-tile-weight`, `--pk-weight-normal`, `--pk-chart-tile-padding` |
+| The text on a treemap's tiles ([treemap](../use/charts.md#treemap)): one colour for all and the contrast it keeps, both not set; its size, the name's weight and the value's, its padding | `--pk-chart-tile-text`, `--pk-chart-tile-contrast`; `--pk-chart-tile-size`, `--pk-chart-tile-weight`, `--pk-weight-normal`, `--pk-chart-tile-padding` |
 | The numbers on a heatmap's cells: of the two, the one with the higher contrast on the cell if it reaches 4.5:1, else black or white | `--pk-text`, `--pk-surface` |
 | The labels of high and low points, with an outline around the letters | `--pk-muted`, outlined in `--pk-surface` |
 | The labels of reference lines | `--pk-muted` |
@@ -355,13 +355,15 @@ and of `--pk-muted` on `--pk-surface` is the theme's: the chart does not change 
 translucent text colour, such as `rgba(0, 0, 0, 0.87)`, as drawn on its background. Without a
 `--pk-surface`, the points' labels have no outline.
 
-A treemap writes every tile's text in `--pk-chart-tile-text`, as ECharts does by default. A tile on
-which that colour does not reach `--pk-chart-tile-contrast` (4.6:1) is mixed with black, for a dark
-text with white, only as far as it takes. This holds for the palette and for your own colours
-(`colorMap`, Chart settings › Entries): a pale colour, such as `#d9d9d9`, shows darker on its tile.
-The dot beside a tile in Entries and the tooltip's mark show the tile; the picker opens on your
-colour. Colours are read as the screen draws them, without their alpha. To keep every tile's colour,
-set `--pk-chart-tile-contrast: 0`; the contrast is then yours.
+A treemap's tile keeps its colour: the palette's, or yours (`colorMap`, Chart settings › Entries).
+Its text is white or dark (`#1a1d23`), whichever has the higher contrast on the tile, and black where
+neither reaches 4.5:1.
+
+For one text colour on all tiles, set `--pk-chart-tile-text`. A tile on which it does not reach
+`--pk-chart-tile-contrast` (4.6:1) is then mixed with black, for a dark text with white, only as far as
+it takes. With the contrast alone, the text is white. `0` keeps every tile's colour; the contrast is
+then yours. The dot beside a tile in Entries and the tooltip's mark show the tile as drawn; the picker
+opens on the colour set.
 
 The chart reads these tokens when it draws. It draws again in new tokens when:
 

@@ -460,7 +460,8 @@ function treemapSeries(data, { titleRoom, labels, fmt, valueTitle }, fontSize) {
         left: 0,
         right: 0,
         bottom: 0,
-        // the name and the value on the tile; decorateOption writes it at the tile's top left in the tile text's colour
+        // the name and the value on the tile, a line each (#1905: a line break in a name is a space);
+        // decorateOption writes them at the tile's top left in an ink that reads on it
         label: { show: labels !== "off", formatter: (p) => `${p.name.replace(/\r\n|\r|\n/g, " ")}\n${fmt(p.value)}`, overflow: "truncate", fontSize },
         upperLabel: { show: false },
         itemStyle: { gapWidth: 2 }

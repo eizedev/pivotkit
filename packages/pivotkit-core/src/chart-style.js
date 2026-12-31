@@ -66,10 +66,11 @@ const without = (obj, keys) => Object.fromEntries(Object.entries(obj).filter(([k
  * - A heatmap's cell has one colour of an ordered scale: its number takes labelColorOn's ink for it
  *   (the theme's text or background colour, else black or white), at least 4.5:1. Along the scale the
  *   ink changes once, from dark on light cells to light on dark ones.
- * - A treemap's tiles take any colours of a palette, a host's among them: every label is in one colour
- *   (--pk-chart-tile-text, white), as ECharts writes them, and a tile too light for it is darkened just
- *   as far as the text needs to keep --pk-chart-tile-contrast (tileFill). Every label looks the same,
- *   in both themes and after a switch; an ink chosen per tile would flip between dark and light.
+ * - A treemap's tiles take any colours of a palette, a host's among them, and keep them: a tile has the
+ *   colour its name has in every other chart. Each label is light or dark, whichever reads on its tile
+ *   (labelColorOn). The tile's colour alone decides, so any tile works, whatever gave it its colour. A
+ *   host that sets --pk-chart-tile-text or --pk-chart-tile-contrast gets one text colour for all tiles
+ *   instead, and a tile too light for it is darkened just as far as that contrast needs (tileFill).
  * - A high or low point's label crosses the plot and the bars: an outline in the background colour
  *   around its letters (POINT_HALO).
  */
@@ -135,11 +136,11 @@ const weightOr = (/** @type {string} */ text, /** @type {number} */ fallback) =>
 
 /**
  * A treemap's labels and tiles (see above): each tile's name, and its value below it, at its top left
- * in the tile text's colour, the name in the strong weight; each tile's colour darkened where the text
- * needs it (tileFill). ECharts gives a tile's label a box of the tile's size. With `tileOf` (the tiles
- * of a first draw) each label writes what fits its tile: the name cut short with ELLIPSIS (fitText),
- * the value whole or not at all. Where even a short name has no room, the value can stand alone.
- * Without `tileOf`, ECharts cuts the labels.
+ * in the ink that reads on the tile or in the host's one colour, the name in the strong weight. ECharts
+ * gives a tile's label a box of the tile's size. With `tileOf` (the tiles of a first draw) each label
+ * writes what fits its tile: the name cut short with ELLIPSIS (fitText), the value whole or not at all.
+ * Where even a short name has no room, the value can stand alone. Without `tileOf`, ECharts cuts the
+ * labels.
  * @param {any} s  the treemap's series
  * @param {(name: string) => string} v  a token's value
  * @param {number} base  the chart's font size in px
@@ -154,14 +155,17 @@ function treemapLabels(s, v, base, readColor, parseColor, tileOf) {
         const rgba = parseColor?.(shown.trim());
         return Array.isArray(rgba) && rgba.length >= 3 ? hexOf(rgba.slice(0, 3)) : shown;
     };
-    const ink = v("--pk-chart-tile-text") || DEFAULT_THEME.tileText;
-    const floor = numberOr(v("--pk-chart-tile-contrast"), DEFAULT_THEME.tileContrast);
+    const [ownInk, ownFloor] = [v("--pk-chart-tile-text"), v("--pk-chart-tile-contrast")];
+    // a host's one ink for all tiles, else an ink per tile
+    const oneInk = Boolean(ownInk || ownFloor);
+    const ink = ownInk || DEFAULT_THEME.tileText;
+    const floor = numberOr(ownFloor, DEFAULT_THEME.tileContrast);
     const fontSize = pxOf(v("--pk-chart-tile-size")) ?? base;
     const padding = pxOf(v("--pk-chart-tile-padding")) ?? DEFAULT_THEME.tilePadding;
     const weight = weightOr(v("--pk-chart-tile-weight"), weightOr(v("--pk-weight-strong"), DEFAULT_THEME.strongWeight));
     const format = typeof s.label?.formatter === "function" ? s.label.formatter : null;
     const line = tileLine(fontSize);
-    const style = (/** @type {number} */ fontWeight) => ({ fontSize, lineHeight: line, fontWeight, color: ink });
+    const style = (/** @type {number} */ fontWeight) => ({ fontSize, lineHeight: line, fontWeight });
     const rich = { name: style(weight), value: style(weightOr(v("--pk-weight-normal"), DEFAULT_THEME.normalWeight)) };
     // Give each line its style before taking out a name that did not fit.
     const words = (/** @type {(string | null)[]} */ lines, limit = lines.length) => lines
@@ -173,9 +177,16 @@ function treemapLabels(s, v, base, readColor, parseColor, tileOf) {
     const nameWidth = measureWith(tileOf?.metrics?.("name"), fontSize, weight >= 600 ? BOLD_WIDTH : 1);
     const valueWidth = measureWith(tileOf?.metrics?.("value"), fontSize);
     const shownInk = tileColor(ink);
-    const data = (Array.isArray(s.data) ? s.data : []).map((/** @type {any} */ d, /** @type {number} */ i) => {
+    const inked = (/** @type {any} */ d) => {
         const own = d.itemStyle?.color;
-        const item = typeof own === "string" ? { ...d, itemStyle: { ...d.itemStyle, color: tileFill(tileColor(own), shownInk, floor) } } : d;
+        if (typeof own !== "string") return d;
+        // opaque, as the ink is measured
+        const color = tileColor(own);
+        const itemStyle = { ...d.itemStyle, color: oneInk ? tileFill(color, shownInk, floor) : color };
+        return oneInk ? { ...d, itemStyle } : { ...d, itemStyle, label: { ...d.label, color: labelColorOn(color, [ink, DEFAULT_THEME.tileTextDark]) } };
+    };
+    const data = (Array.isArray(s.data) ? s.data : []).map((/** @type {any} */ d, /** @type {number} */ i) => {
+        const item = inked(d);
         const tile = format && tileOf?.(i, d.name);
         if (!tile || !format) return item;
         const width = tile.width - 2 * padding;
@@ -185,8 +196,8 @@ function treemapLabels(s, v, base, readColor, parseColor, tileOf) {
         const lines = Math.max(0, Math.floor((tile.height - 2 * padding) / line));
         const name = fitText(first, width, nameWidth);
         const text = words([name, ...rest.filter((t) => valueWidth(t) <= width)], lines);
-        if (!text) return { ...item, label: { ...d.label, show: false } };
-        return { ...item, label: { ...d.label, formatter: () => text } };
+        if (!text) return { ...item, label: { ...item.label, show: false } };
+        return { ...item, label: { ...item.label, formatter: () => text } };
     });
     return { label, data };
 }

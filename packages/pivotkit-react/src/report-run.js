@@ -13,18 +13,21 @@ register([SVGRenderer]);
 
 export { render };
 
+/** Tokens without a default that a report takes over where the host sets them. */
+const HOST_TOKENS = Object.freeze(["--pk-scale-mid", "--pk-chart-tile-text", "--pk-chart-tile-contrast"]);
+
 /**
  * The tokens of an HTML report and an SVG, as the report's light theme resolves them (export-run.js):
- * pivotkit-report's colours, font weights and corners, and a host's middle colour of a colour scale.
+ * pivotkit-report's colours, font weights and corners, and what only a host sets (HOST_TOKENS).
  * The chart's lengths in px come from the chart's module (LENGTH_TOKENS).
  */
-export const REPORT_TOKENS = Object.freeze([...Object.keys(WEIGHT_TOKENS), ...Object.keys(SHAPE_TOKENS), ...Object.keys(LIGHT_TOKENS), "--pk-scale-mid"]);
+export const REPORT_TOKENS = Object.freeze([...Object.keys(WEIGHT_TOKENS), ...Object.keys(SHAPE_TOKENS), ...Object.keys(LIGHT_TOKENS), ...HOST_TOKENS]);
 
 /**
  * The colours of an HTML report on a dark screen, as the report's dark theme resolves them
- * (export-run.js): pivotkit-report's dark colours and a host's middle colour of a colour scale.
+ * (export-run.js): pivotkit-report's dark colours and HOST_TOKENS.
  */
-export const REPORT_DARK_TOKENS = Object.freeze([...Object.keys(DARK_TOKENS), "--pk-scale-mid"]);
+export const REPORT_DARK_TOKENS = Object.freeze([...Object.keys(DARK_TOKENS), ...HOST_TOKENS]);
 
 /**
  * The HTML report's font sizes, in px as the report resolves them (export-run.js): its text and

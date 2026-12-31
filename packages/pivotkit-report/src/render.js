@@ -14,7 +14,7 @@ import { reportCss } from "./report-css.js";
 import { chartSvg } from "./svg.js";
 import { TEMPLATE_LIMIT, escapeHtml, fillTemplate, parseTemplate } from "./template.js";
 import { countText, fill, textsFor } from "./texts.js";
-import { BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, conditionalColors, reportTokens, tokenStyle } from "./tokens.js";
+import { BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, conditionalColors, reportTokens, tokenStyle, unsetInDark } from "./tokens.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -266,11 +266,10 @@ function checkKinds(options) {
 async function themesOf(template, { template: own, tokens = {}, darkTokens = {} }) {
     if (template && own !== undefined) {
         const { templateThemes } = await import("./template-style.js");
-        return templateThemes(template, tokens, darkTokens, { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError });
+        return templateThemes(template, tokens, darkTokens, { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, unsetInDark, PivotkitError });
     }
     const light = reportTokens(tokens);
-    // the host's axis colour is a light one: in dark the axis takes the border's, unless darkTokens sets it
-    return { light, dark: template ? reportTokens(darkTokens, { ...light, ...DARK_TOKENS, "--pk-chart-axis": "var(--pk-border)" }) : undefined };
+    return { light, dark: template ? reportTokens(darkTokens, { ...light, ...DARK_TOKENS, ...unsetInDark("") }) : undefined };
 }
 
 /**

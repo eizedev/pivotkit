@@ -1,5 +1,5 @@
-// Text on coloured fills (#913, #914, #984) as ECharts drew it: a treemap's labels in white on tiles darkened where they need it, a heatmap's
-// numbers in the ink that reads on their cell, each at 4.5:1 on what is under it, in both themes; the
+// Text on coloured fills (#913, #914, #984) as ECharts drew it: a treemap's labels and a heatmap's
+// numbers in the ink that reads on their tile or cell, each at 4.5:1 on what is under it, in both themes; the
 // labels of high and low points never across another bar. After a theme switch every label and tile
 // takes the colours a fresh render in that theme gives.
 import { ELLIPSIS } from "../../../packages/pivotkit-core/src/chart-measure.js";
@@ -118,20 +118,17 @@ test("treemap: a name with a line break leaves its value on the second line", as
 });
 
 for (const theme of ["light", "dark"]) {
-    test(`treemap, ${theme} (#984): every label white, 4.5:1 on its tile as drawn; a host's pale colours darkened, its dark one kept`, async ({ page }) => {
+    test(`treemap, ${theme} (#1907): each tile in its colour, a host's too, its label light or dark and 4.5:1 on it`, async ({ page }) => {
         await page.goto("pages/host.html");
         await mountReport(page, { id: "fill-report", rows: REGIONS, view: { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], display: "chart", chart: { type: "treemap" } }, theme, height: 480, props: { colorMap: HOST } });
         const chartEl = await chartOf(page, "fill-report", "treemap");
         const labels = await contrasts(page, await labelsOnMarks(chartEl));
         expect(labels.length).toBeGreaterThanOrEqual(16);
         for (const l of labels) expect(l.ratio, `${l.text}: ${l.ink} on ${l.fill}`).toBeGreaterThanOrEqual(TEXT_MIN);
-        // one colour for every label, as ECharts writes them
-        expect([...new Set(labels.map((l) => l.ink.toLowerCase()))]).toEqual(["#ffffff"]);
-        // the tiles as drawn: the pale grey and gold (a name, through ECharts' parser) darker, the near black as set
+        expect(new Set(labels.map((l) => l.ink.toLowerCase()))).toEqual(new Set(["#ffffff", "#1a1d23"]));
+        // the tiles as drawn: gold, a name, through ECharts' parser
         const fills = await inChart(chartEl, (chart) => Object.fromEntries(chart.getOption().series[0].data.map((d) => [d.name, d.itemStyle?.color])));
-        expect(fills.West).toBe("#1f1f1f");
-        expect(fills.Central).not.toBe("#d9d9d9");
-        expect(fills.North).not.toBe("gold");
+        expect([fills.Central, fills.West, fills.North]).toEqual(["#d9d9d9", "#1f1f1f", "#ffd700"]);
     });
 
     for (const width of [390, 1440]) {

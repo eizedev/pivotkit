@@ -270,10 +270,8 @@
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
     --pk-chart-other: var(--pk-muted);
-    /* the text on a treemap's tiles, in both themes, and the contrast it keeps: a tile too light for
-       it is darkened just that far (0 keeps every tile's colour) */
-    --pk-chart-tile-text: #ffffff;
-    --pk-chart-tile-contrast: 4.6;
+    /* a treemap's text is light or dark, whichever reads on its tile; a host may add
+       --pk-chart-tile-text and --pk-chart-tile-contrast for one text colour on all tiles */
 }
 
 :where(.pk-root[data-pk-theme="dark"]) {

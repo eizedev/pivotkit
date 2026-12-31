@@ -195,19 +195,22 @@ test("a combo and a treemap reach the SVG (#518)", async () => {
     for (const region of ["North", "South", "West"]) {
         assert.ok(tiles.includes(region), `${region}: ${tiles.join(" | ")}`);
     }
-    // each label at its tile's top left (#984): its name in bold, its value below it, both white, the
-    // padding (8 px) from the tile's left edge
+    // each label at its tile's top left (#984): its name in bold, its value below it, both in the ink
+    // that reads on the tile, the padding (8 px) from the tile's left edge
     const lines = [...t.text.matchAll(/<text [^>]*x="([-\d.e]+)" y="([-\d.e]+)" transform="translate\(([^)]+)\)" fill="([^"]+)"[^>]*font-weight="(\d+)">([^<]*)<\/text>/g)].map(([, x, y, at, fill, weight, text]) => ({ x: Number(x), y: Number(y), at, fill, weight, text }));
-    for (const region of ["North", "South", "West"]) {
+    // the first three colours of the palette: white reads on the blue, dark text on the orange and the green
+    const inkOf = { North: "#ffffff", South: "#1a1d23", West: "#1a1d23" };
+    for (const region of /** @type {const} */ (["North", "South", "West"])) {
         const name = lines.find((l) => l.text === region);
         const value = lines.find((l) => l !== name && l.at === name?.at);
         assert.ok(name && value && name.x === 8 && value.x === 8 && name.y < value.y && name.y < 30, `${region}: ${JSON.stringify([name, value])}`);
-        assert.deepEqual([name.fill, name.weight, value.fill, value.weight], ["#ffffff", "600", "#ffffff", "400"]);
+        assert.deepEqual([name.fill, name.weight, value.fill, value.weight], [inkOf[region], "600", inkOf[region], "400"]);
     }
-    // a host's colour in a name, too light for white, drawn darker; the text still white on it
+    // a host's colour in a name: the tile keeps it; with a host's text colour it is drawn darker
     const gold = await render(treemap, SALES, { format: "svg", echarts, ...FIXED, colorMap: { North: "gold" } });
-    assert.ok(!/fill="(?:gold|#ffd700)"/i.test(gold.text), "gold darkened");
-    assert.ok(gold.text.includes('fill="#877200"'), "gold mixed with black to 4.6:1");
+    assert.ok(gold.text.includes('fill="#ffd700"'), "gold kept");
+    const white = await render(treemap, SALES, { format: "svg", echarts, ...FIXED, colorMap: { North: "gold" }, tokens: { "--pk-chart-tile-text": "#ffffff" } });
+    assert.ok(!/fill="(?:gold|#ffd700)"/i.test(white.text) && white.text.includes('fill="#877200"'), "gold mixed with black to 4.6:1");
 });
 
 test("100 % stacked bars and hidden series reach the SVG (#36)", async () => {

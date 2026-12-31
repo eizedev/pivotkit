@@ -33,7 +33,7 @@
  * What this module takes from tokens.js and pivotkit-core, passed in by render(): imported here, it
  * would become a chunk of its own in a bundle that splits this module off (pivotkit-element), loaded
  * with every report.
- * @typedef {{ base: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>>, font: string, maxLength: number, clean: (tokens: Record<string, string>) => Record<string, string>, PivotkitError: typeof import("pivotkit-core").PivotkitError }} TokenKit
+ * @typedef {{ base: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>>, font: string, maxLength: number, clean: (tokens: Record<string, string>) => Record<string, string>, unsetInDark: (value: string) => Record<string, string>, PivotkitError: typeof import("pivotkit-core").PivotkitError }} TokenKit
  */
 
 /** The elements whose values reach the whole report, each the parent of the next. */
@@ -485,10 +485,10 @@ function winning(own, styleAt, report) {
  * @param {import("./template.js").Template} template  from parseTemplate()
  * @param {Record<string, string>} tokens  the host's
  * @param {Record<string, string>} darkTokens  the host's
- * @param {TokenKit} kit  tokens.js's BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH and cleanTokens, and pivotkit-core's PivotkitError
+ * @param {TokenKit} kit  tokens.js's BASE_TOKENS, DARK_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens and unsetInDark, and pivotkit-core's PivotkitError
  * @returns {{ light: Record<string, string>, dark: Record<string, string> | undefined }}
  */
-export function templateThemes(template, tokens, darkTokens, { base, dark: darkBase, font, maxLength, clean, PivotkitError }) {
+export function templateThemes(template, tokens, darkTokens, { base, dark: darkBase, font, maxLength, clean, unsetInDark, PivotkitError }) {
     // the template as one text, its placeholders empty, and where its last {{style}} stands
     let text = "";
     let styleAt = -1;
@@ -510,8 +510,8 @@ export function templateThemes(template, tokens, darkTokens, { base, dark: darkB
         /** @type {Map<string, string | null>} */
         let computed = new Map();
         for (let level = 0; level < LEVELS.length; level++) {
-            // the report's own rules: its tokens on :root (in dark no axis colour, as report-css.js), its font on body
-            const report = level === 0 ? { [PLAIN]: declared(light), [DARK]: declared(over ? { "--pk-chart-axis": "initial", ...over } : {}) } : level === 1 ? { [PLAIN]: [["font-family", host["font-family"] ?? font, false]] } : {};
+            // the report's own rules: its tokens on :root (in dark as report-css.js), its font on body
+            const report = level === 0 ? { [PLAIN]: declared(light), [DARK]: declared(over ? { ...unsetInDark("initial"), ...over } : {}) } : level === 1 ? { [PLAIN]: [["font-family", host["font-family"] ?? font, false]] } : {};
             const won = winning(rules.filter((r) => r.level === level), styleAt, /** @type {any} */ (report));
             if (level === 0 && styleAt === -1) {
                 // no report rules on the page: the defaults stand under the template's own

@@ -8,11 +8,11 @@ import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-re
 import { parseTemplate } from "pivotkit-report/template";
 // internals on purpose: the test compares templateThemes(), which no entry exports, with the browser
 import { templateThemes } from "../../packages/pivotkit-report/src/template-style.js";
-import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens } from "../../packages/pivotkit-report/src/tokens.js";
+import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, unsetInDark } from "../../packages/pivotkit-report/src/tokens.js";
 import { expect, test } from "./fixtures.js";
 
 /** tokens.js's parts, as render() passes them. */
-const KIT = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
+const KIT = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, unsetInDark, PivotkitError };
 
 /** The default template with the template's own CSS before and after {{style}}. */
 const wrap = (before, after) => DEFAULT_TEMPLATE.replace("{{style}}", `${before}{{style}}${after}`);

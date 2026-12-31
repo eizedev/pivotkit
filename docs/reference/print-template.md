@@ -204,8 +204,8 @@ both.
 
 A colour scale whose view names no colours runs through the theme's heat colours (`--pk-scale-low`,
 `--pk-scale-high`), on a dark screen too. So set its dark ends with your other dark colours. A middle
-colour (`--pk-scale-mid`) of your `:root` rule is a light one. It stays out of a dark screen unless
-you set one there too.
+colour (`--pk-scale-mid`) and a treemap's text colour (`--pk-chart-tile-text`) of your `:root` rule are
+light ones. They stay out of a dark screen unless you set them there too.
 
 The chart is light or dark with the page. The report holds it twice, in the light and in the dark
 colours, and `{{style}}` shows the one that fits. A template without `{{style}}`, or with a root that pins light,

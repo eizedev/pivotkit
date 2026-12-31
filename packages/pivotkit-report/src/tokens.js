@@ -32,9 +32,7 @@ export const LIGHT_TOKENS = Object.freeze({
     "--pk-chart-7": "#b280d0",
     "--pk-chart-8": "#817443",
     "--pk-chart-reference": "var(--pk-muted)",
-    "--pk-chart-other": "var(--pk-muted)",
-    "--pk-chart-tile-text": "#ffffff",
-    "--pk-chart-tile-contrast": "4.6"
+    "--pk-chart-other": "var(--pk-muted)"
 });
 
 /** The dark theme, for a report read on a screen in dark mode (never printed: print is light). */
@@ -63,10 +61,15 @@ export const DARK_TOKENS = Object.freeze({
     "--pk-chart-7": "#e4c7f7",
     "--pk-chart-8": "#c2a300",
     "--pk-chart-reference": "var(--pk-muted)",
-    "--pk-chart-other": "#6b7280",
-    "--pk-chart-tile-text": "#ffffff",
-    "--pk-chart-tile-contrast": "4.6"
+    "--pk-chart-other": "#6b7280"
 });
+
+/**
+ * A host's light tokens a dark screen does not take over: they have no dark default, and a light value
+ * would not suit it. Each with `value`, which unsets it, until the host sets a dark one.
+ * @param {string} value
+ */
+export const unsetInDark = (value) => Object.fromEntries(["--pk-chart-axis", "--pk-scale-mid", "--pk-chart-tile-text", "--pk-chart-tile-contrast"].map((name) => [name, value]));
 
 /**
  * The font weights, the same in both themes: pivotkit-react's scale and the weight of a treemap tile's

@@ -1,6 +1,5 @@
-// Text on coloured fills (#913, #914, #984), in both themes: a treemap's labels in white on tiles
-// darkened where they need it, a heatmap's
-// numbers in the ink that reads on their cell, the labels of high and low points and reference lines in
+// Text on coloured fills (#913, #914, #984, #1907), in both themes: a treemap's labels and a heatmap's
+// numbers in the ink that reads on their tile or cell, the labels of high and low points and reference lines in
 // the text colour. Every label reaches 4.5:1 on what is under it (tests/fill-contrast.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +7,7 @@ import { chartThemeFrom, computePivot, encode, toEChartsOption } from "../../src
 import { decorateOption, drawnTiles, labelColorOn } from "../../src/chart-style.js";
 import { contrastOf, tileFill } from "../../src/chart-colors.js";
 import { THEME_TOKENS, contrastOnFill, fillContrasts, unreadable } from "../../../../tests/fill-contrast.js";
+import { cpuClock } from "../../../../tests/cpu-time.js";
 import { MONTH, MONTHLY, REVENUE } from "./fixtures.js";
 
 /** Eight regions, one tile each: every colour of the palette. */
@@ -58,44 +58,45 @@ test("contrast with a translucent ink (#1000): measured as drawn, mixed with wha
 });
 
 /** A tile's colour and its label's, as decorateOption gives them: every tile of the series. */
-const tilesOf = (/** @type {any} */ s) => s.data.map((/** @type {any} */ d) => ({ name: d.name, ink: s.label.color, fill: d.itemStyle.color }));
+const tilesOf = (/** @type {any} */ s) => s.data.map((/** @type {any} */ d) => ({ name: d.name, ink: d.label?.color ?? s.label.color, fill: d.itemStyle.color }));
 /** A style of the light theme's tokens with `extra` over them. */
 const lightWith = (/** @type {Record<string, string>} */ extra = {}) => ({ getPropertyValue: (/** @type {string} */ n) => extra[n] ?? THEME_TOKENS.light[n] ?? "" });
 
-test("treemap, both themes (#984): every label white, in one look; a tile white does not read on darkened to 4.6:1, no further", () => {
+test("treemap, both themes (#1907): each tile keeps its colour, its label light or dark, 4.5:1 on it, by the tile alone", () => {
     const r = computePivot(REGIONS, { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" }, formatting: { locale: "en-US" } });
+    /** @type {Map<string, Set<string>>} the inks each tile colour took, in any place, palette or theme */
+    const inksOf = new Map();
     for (const colorMap of [undefined, HOST]) {
-        const measured = fillContrasts((style) => {
+        const measured = fillContrasts((style, tokens) => {
             const [s] = drawn(r, style, colorMap ? { colorMap } : {}).series;
-            // one look: no plate, no outline, no tile with a label colour of its own
-            assert.equal(s.label.color, "#ffffff");
-            assert.equal(s.label.textBorderWidth, undefined);
             assert.equal(s.label.position, "insideTopLeft");
             assert.deepEqual(Object.keys(s.label.rich).sort(), ["name", "value"]);
             assert.equal(s.label.formatter({ name: "North", value: 3240 }), "{name|North}\n{value|3,240}");
-            return tilesOf(s).map((/** @type {any} */ t) => ({ ...t, name: `${t.name}${colorMap ? " (host colours)" : ""}` }));
+            const tiles = tilesOf(s);
+            // the names sorted: Alps the palette's first colour
+            tiles.forEach((/** @type {any} */ t, /** @type {number} */ i) => {
+                assert.equal(t.fill, /** @type {Record<string, string>} */ (colorMap ?? {})[t.name] ?? PALETTE(tokens)[i], t.name);
+                inksOf.set(t.fill, (inksOf.get(t.fill) ?? new Set()).add(t.ink));
+            });
+            return tiles;
         });
-        assert.deepEqual(unreadable(measured, 4.6), []);
+        assert.deepEqual(unreadable(measured, 4.5), []);
     }
-    // a tile on which white reads keeps its colour; the others are darkened only as far as it takes:
-    // one hundredth less and white would not reach 4.6:1
-    const [s] = drawn(r, lightWith()).series;
-    // the tiles in the palette's order (the names sorted: Alps the first colour)
-    const fills = tilesOf(s).map((/** @type {any} */ t) => t.fill);
-    const palette = PALETTE(THEME_TOKENS.light);
-    palette.forEach((color, i) => {
-        if (/** @type {number} */ (contrastOf("#ffffff", color)) >= 4.6) {
-            assert.equal(fills[i], color, `${color}: white reads on it`);
-        } else {
-            const ratio = /** @type {number} */ (contrastOf("#ffffff", fills[i]));
-            assert.ok(ratio >= 4.6 && ratio < 4.75, `${color} as ${fills[i]}: ${ratio.toFixed(2)}, darkened just enough`);
-        }
-    });
-    // the dark violet reads white as it is; the orange does not
-    assert.equal(fills[5], palette[5]);
-    assert.notEqual(fills[1], palette[1]);
+    for (const [fill, inks] of inksOf) assert.equal(inks.size, 1, `${fill}: ${[...inks]}`);
+    assert.deepEqual([...(inksOf.get(HOST.Central) ?? []), ...(inksOf.get(HOST.West) ?? [])], ["#1a1d23", "#ffffff"]);
     // a "}" in a name would end the name's text in ECharts' markup: it stands between two runs of it
+    const [s] = drawn(r, lightWith()).series;
     assert.equal(s.label.formatter({ name: "A}B", value: 1 }), "{name|A}}{name|B}\n{value|1}");
+});
+
+test("treemap: long names of spaces take no time to draw", () => {
+    const data = Array.from({ length: 30 }, (_, i) => ({ Region: `N${i}`, Revenue: i + 1 }));
+    const [s] = toEChartsOption(computePivot(encode(data), { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" } })).series;
+    const cpu = cpuClock();
+    const texts = s.data.map((/** @type {any} */ d) => s.label.formatter({ ...d, name: `${" ".repeat(32_000)}${d.name}` }));
+    // linear: a few milliseconds; a pattern that starts anew at each space: some 30 s
+    assert.ok(cpu() < 2000);
+    assert.ok(texts.every((/** @type {string} */ t) => t.split("\n").length === 2));
 });
 
 test("tileFill: the tile as it is where the ink reads; else mixed with black for a light ink, white for a dark one; a floor of 0 or a colour it cannot read keeps it", () => {
@@ -111,7 +112,7 @@ test("tileFill: the tile as it is where the ink reads; else mixed with black for
     assert.equal(tileFill("#eda100", "#808080", 21), "#000000");
 });
 
-test("treemap: a host's colour in any form ECharts reads (a name, hsl(), #rgb) is darkened too, through ECharts' parser", () => {
+test("treemap: a host's colour in any form ECharts reads (a name, hsl(), #rgb) is read through ECharts' parser: its tile keeps it, its label reads on it", () => {
     const r = computePivot(REGIONS, { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" }, formatting: { locale: "en-US" } });
     const style = lightWith();
     const colorMap = { Central: "gold", West: "hsl(50, 100%, 50%)", North: "#fc0" };
@@ -119,7 +120,13 @@ test("treemap: a host's colour in any form ECharts reads (a name, hsl(), #rgb) i
     const parsed = /** @type {Record<string, number[]>} */ ({ gold: [255, 215, 0, 1], "hsl(50, 100%, 50%)": [255, 213, 0, 1], "#fc0": [255, 204, 0, 1] });
     const parseColor = (/** @type {string} */ c) => parsed[c] ?? null;
     const [s] = decorateOption(toEChartsOption(r, { theme: chartThemeFrom(style), colorMap }), style, { width: 800, height: 480, parseColor }).series;
-    for (const t of tilesOf(s).filter((/** @type {any} */ t) => t.name in colorMap)) {
+    const host = Object.fromEntries(tilesOf(s).map((/** @type {any} */ t) => [t.name, [t.fill, t.ink]]));
+    assert.deepEqual([host.Central, host.West, host.North], [["#ffd700", "#1a1d23"], ["#ffd500", "#1a1d23"], ["#ffcc00", "#1a1d23"]]);
+    // with a host's text colour, those tiles are darkened for it
+    const white = lightWith({ "--pk-chart-tile-text": "#ffffff" });
+    const [one] = decorateOption(toEChartsOption(r, { theme: chartThemeFrom(white), colorMap }), white, { width: 800, height: 480, parseColor }).series;
+    for (const t of tilesOf(one).filter((/** @type {any} */ t) => t.name in colorMap)) {
+        assert.equal(t.ink, "#ffffff");
         assert.ok(/** @type {number} */ (contrastOf(t.ink, t.fill)) >= 4.6, `${t.name}: ${t.fill}`);
     }
 });
@@ -136,25 +143,26 @@ test("treemap: a named text colour is read through parseColor, so the tiles stil
     assert.equal(s.label.rich.value.fontWeight, plain.label.rich.value.fontWeight);
 });
 
-test("treemap: the tokens set the text's colour, its contrast, size, weights and padding; --pk-chart-tile-contrast 0 keeps every colour", () => {
+test("treemap: the tokens set the text's colour, its contrast, size, weights and padding; --pk-chart-tile-contrast alone makes it white, 0 keeps every colour", () => {
     const r = computePivot(REGIONS, { rows: ["Region"], values: [{ field: "Revenue", agg: "sum" }], chart: { type: "treemap" }, formatting: { locale: "en-US" } });
     const palette = PALETTE(THEME_TOKENS.light);
     const host = lightWith({ "--pk-chart-tile-text": "#111111", "--pk-chart-tile-size": "16px", "--pk-chart-tile-weight": "700", "--pk-weight-normal": "300", "--pk-chart-tile-padding": "4px" });
     const [s] = drawn(r, host).series;
     assert.equal(s.label.color, "#111111");
-    assert.deepEqual(s.label.rich.name, { fontSize: 16, lineHeight: 22, fontWeight: 700, color: "#111111" });
-    assert.deepEqual(s.label.rich.value, { fontSize: 16, lineHeight: 22, fontWeight: 300, color: "#111111" });
+    assert.deepEqual(s.label.rich.name, { fontSize: 16, lineHeight: 22, fontWeight: 700 });
+    assert.deepEqual(s.label.rich.value, { fontSize: 16, lineHeight: 22, fontWeight: 300 });
     assert.equal(s.label.padding, 4);
     // a dark text: a tile too dark for it is lightened
     assert.deepEqual(unreadable(tilesOf(s).map((/** @type {any} */ t) => ({ theme: "light", ...t, ratio: contrastOf(t.ink, t.fill) })), 4.6), []);
     // a higher floor darkens more; 0 keeps the palette's colours as they are
     const [strict] = drawn(r, lightWith({ "--pk-chart-tile-contrast": "7" })).series;
     assert.deepEqual(unreadable(tilesOf(strict).map((/** @type {any} */ t) => ({ theme: "light", ...t, ratio: contrastOf(t.ink, t.fill) })), 7), []);
+    assert.deepEqual([...new Set(tilesOf(strict).map((/** @type {any} */ t) => t.ink))], ["#ffffff"]);
     const [off] = drawn(r, lightWith({ "--pk-chart-tile-contrast": "0" })).series;
     assert.deepEqual(tilesOf(off).map((/** @type {any} */ t) => t.fill), palette);
-    // without any token: DEFAULT_THEME's white, 4.6:1, 8 px and the chart's text size
+    assert.deepEqual([...new Set(tilesOf(off).map((/** @type {any} */ t) => t.ink))], ["#ffffff"]);
+    // without any token: 8 px and the chart's text size
     const [bare] = drawn(r, { getPropertyValue: () => "" }).series;
-    assert.equal(bare.label.color, "#ffffff");
     assert.equal(bare.label.padding, 8);
     assert.equal(bare.label.rich.name.fontSize, 14);
 });
@@ -191,8 +199,8 @@ test("treemap with the tiles of a first draw (tileOf): each label at its tile's 
     assert.equal(byName.North.label.show, false);
     // one line: the name, the value left out whole, not cut
     assert.equal(byName.South.label.formatter(), "{name|South}");
-    // a tile not drawn yet: the series' label
-    assert.equal(byName.East.label, undefined);
+    // a tile not drawn yet: the series' words
+    assert.deepEqual(Object.keys(byName.East.label), ["color"]);
 });
 
 test("treemap: a line break in a name never takes the value's line", () => {

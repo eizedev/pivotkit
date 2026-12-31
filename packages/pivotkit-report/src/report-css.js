@@ -10,7 +10,7 @@
  * and the spacing on screen and on paper (SHAPE_TOKENS).
  */
 
-import { BASE_TOKENS, DARK_TOKENS, cleanTokens, declarations } from "./tokens.js";
+import { BASE_TOKENS, DARK_TOKENS, cleanTokens, declarations, unsetInDark } from "./tokens.js";
 
 /**
  * How much of a colour scale's colour a cell takes over the surface, in % (as pivotkit-react's table):
@@ -43,9 +43,9 @@ export const PRINT_WIDE = Object.freeze({ landscape: 8, small: 16 });
  */
 export function reportCss(columns, options, extra) {
     const light = { ...BASE_TOKENS, ...cleanTokens(options.tokens) };
-    // Keep a light axis and middle colour off a dark screen. Unless the host sets dark ones, use
-    // the dark border for the axis and the point halfway between the dark ends for the scale.
-    const dark = declarations({ ...DARK_TOKENS, "--pk-chart-axis": "initial", "--pk-scale-mid": "initial", ...cleanTokens(options.darkTokens) });
+    // Unless the host sets dark ones, a dark screen uses the dark border for the axis and the point
+    // halfway between the dark ends for the scale.
+    const dark = declarations({ ...DARK_TOKENS, ...unsetInDark("initial"), ...cleanTokens(options.darkTokens) });
     const printSize = columns > PRINT_WIDE.small ? "--pk-print-small" : "--pk-print-size";
     const page = columns > PRINT_WIDE.landscape ? "size:landscape;" : "";
     return `:root{${declarations(light)};color-scheme:light dark}

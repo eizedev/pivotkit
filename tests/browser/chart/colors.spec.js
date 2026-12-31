@@ -182,11 +182,12 @@ test.describe("chart extras (#54)", () => {
         await expect.poll(() => lastChart(page).then((c) => c?.colors)).toEqual([]);
     });
 
-    test("Chart settings › Entries of a treemap (#1009): each dot shows its tile's colour; a pale colour set stays in its field", async ({ page }) => {
+    test("Chart settings › Entries of a treemap (#1009): each dot shows its tile's colour; a colour too pale for a host's text stays in its field", async ({ page }) => {
+        await page.addStyleTag({ content: ".pk-root { --pk-chart-tile-text: #ffffff; }" });
         const chartEl = await mount(page, { type: "treemap", colors: [{ name: "North", color: "#ffd700" }] }, { view: { rows: ["Region"], values: VIEW.values, display: "chart" } });
         const tiles = await inChart(chartEl, tileColors);
         expect(Object.keys(tiles).sort()).toEqual(["East", "North", "South"]);
-        // the gold is too pale for the tiles' text: drawn darker
+        // the gold is too pale for the host's text: drawn darker
         expect(tiles.North).not.toBe("#ffd700");
         const report = page.locator("#color-report");
         await toolbar(report, "view-settings");

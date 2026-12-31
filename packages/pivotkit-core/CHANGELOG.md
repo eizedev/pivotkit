@@ -10,6 +10,13 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 - `DEFAULT_THEME` has new blues: the colour scale runs from `#e6eff8` to `#1771be`, the data bars are
   `#1771be`. They are the colours of the PowerShell Universal modules ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
+  text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
+  `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
+### Fixed
+
+- Treemap: a line break in a name is a space on its tile. It took the value's place before ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
 
 ### Fixed
 

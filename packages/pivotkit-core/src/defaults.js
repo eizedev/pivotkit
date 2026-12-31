@@ -6,7 +6,8 @@
  * high, so it says "more", not "good" or "bad" (Excel's red, yellow, green reads the wrong way round
  * for a temperature or a cost); the data bars its --pk-chart-1; the sizes its --pk-chart-title-size,
  * --pk-chart-text-size, --pk-radius-chart, --pk-radius-card and --pk-chart-tile-padding at the least
- * font size, 14 px; a treemap's text its --pk-chart-tile-text and --pk-chart-tile-contrast.
+ * font size, 14 px. A treemap's text and contrast stand in where a host sets only one of
+ * --pk-chart-tile-text and --pk-chart-tile-contrast.
  */
 
 export const DEFAULT_THEME = Object.freeze({
@@ -18,9 +19,11 @@ export const DEFAULT_THEME = Object.freeze({
     strongWeight: 600,
     /** font weight of plain text in a chart: a treemap tile's value */
     normalWeight: 400,
-    /** colour of the text on a treemap's tiles */
+    /** light text on a treemap's tiles, and the text of all tiles where a host sets the contrast alone */
     tileText: "#ffffff",
-    /** contrast (WCAG 2) the text on a treemap's tiles keeps: a tile too light for it is darkened that far */
+    /** dark text on a treemap's tiles */
+    tileTextDark: "#1a1d23",
+    /** contrast (WCAG 2) a host's text on a treemap's tiles keeps: a tile too light for it is darkened that far */
     tileContrast: 4.6,
     /** room around the text on a treemap's tiles, px */
     tilePadding: 8,
