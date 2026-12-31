@@ -848,6 +848,19 @@ test("check-source: one load with the operator's values, pages, rows and fields 
     assert.throws(() => paramFlags(["--param", "customer=a", "--param=customer=b"]), /--param customer is given twice/);
 });
 
+test("check-source: a content type is shown as other text of the backend is, without control characters", async () => {
+    routes.set("/v1/customers/acme/vms", (_req, res) => {
+        res.writeHead(200, { "content-type": "application/json; a=\u009b31mred" });
+        res.end(JSON.stringify({ items: VMS, generatedAt: "2026-11-14T07:30:00Z", next: null }));
+    });
+    assert.match((await checkSource(optionsOf(), "vms", { customer: "acme" })).text, /\n {2}page 1: 200 application\/json; a=31mred, \d+ bytes\n/);
+    routes.set("/v1/customers/zed/vms", (_req, res) => {
+        res.writeHead(500, { "content-type": "text/\u009bplain" });
+        res.end("no");
+    });
+    assert.match((await checkSource(optionsOf(), "vms", { customer: "zed" })).text, /\n {2}page 1: 500 text\/plain, \d+ bytes\n/);
+});
+
 test("check-source as a command: the configuration file, --param, exit codes", async () => {
     const dir = tempDir();
     const file = join(dir, "pivotkit.json");

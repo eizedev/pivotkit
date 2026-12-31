@@ -46,24 +46,48 @@ const ESCAPES = /\u001b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u00
 /** Characters a text from the document loses: control characters (C0, C1) and line or paragraph separators (as a space). */
 const BREAKS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 
-/** And the invisible format characters (bidi controls, zero-width spaces, Unicode tags), but the joiners ZWNJ and ZWJ a word or an emoji may need. */
-const INVISIBLE = /(?![\u200c\u200d])\p{Cf}/gu;
+/**
+ * The invisible characters: the format characters (bidi controls, zero-width spaces, Unicode tags) and what
+ * Unicode says is drawn as nothing (variation selectors, fillers). Not the joiners ZWNJ and ZWJ (JOINERS),
+ * nor a text or emoji selector in an emoji or a keycap. The exceptions stand behind the character, so they
+ * are looked at only where one is.
+ */
+const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}](?<![\u200c\u200d]|\p{Extended_Pictographic}[\ufe0e\ufe0f]|\ufe0f(?=\u20e3))/gu;
+const JOINERS = /[\u200c\u200d]+/g;
+// not [\ufe0f\p{Emoji_Modifier}]?: Node.js then finds no emoji with a skin tone
+const EMOJI_BEFORE = /\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})?$/u;
+const EMOJI_AFTER = /^\p{Extended_Pictographic}/u;
+/** A letter or mark of a script a joiner can have a meaning in: any but Latin, Greek and Cyrillic. */
+const JOINED = String.raw`(?![\p{scx=Latin}\p{scx=Greek}\p{scx=Cyrillic}\p{scx=Common}\p{scx=Inherited}])[\p{L}\p{M}]`;
+const JOINED_BEFORE = new RegExp(`${JOINED}$`, "u");
+const JOINED_AFTER = new RegExp(`^${JOINED}`, "u");
+
+/**
+ * `text` without its invisible characters. Then, with nothing hidden left beside them, each run of joiners:
+ * a single one stays between two parts of an emoji (ZWJ) or beside a letter of JOINED.
+ * @param {string} text
+ */
+const withoutInvisible = (text) =>
+    text.replace(INVISIBLE, "").replace(JOINERS, (run, /** @type {number} */ at, /** @type {string} */ all) => {
+        if (run.length > 1) return "";
+        const [before, after] = [all.slice(Math.max(0, at - 4), at), all.slice(at + 1, at + 3)];
+        return JOINED_BEFORE.test(before) || JOINED_AFTER.test(after) || (run === "\u200d" && EMOJI_BEFORE.test(before) && EMOJI_AFTER.test(after)) ? run : "";
+    });
 
 /**
  * A text of the document as it may be shown: no terminal escape sequences, control characters and
- * separators as one space, no bidi controls or other invisible format characters, trimmed, at most `max` characters.
+ * separators as one space, no bidi controls or other invisible characters, trimmed, at most `max` characters.
+ * Cleaning it again changes nothing: the cut can part an emoji, so its end is cleaned once more.
  * @param {unknown} text
  * @param {number} [max]
  */
 export const cleanText = (text, max = FIELD_DESCRIPTION_MAX) =>
-    String(text)
-        .replace(ESCAPES, "")
-        .replace(BREAKS, " ")
-        .replace(INVISIBLE, "")
-        .replace(/ {2,}/g, " ")
-        .trim()
-        .slice(0, max)
-        .trim();
+    withoutInvisible(
+        withoutInvisible(String(text).replace(ESCAPES, "").replace(BREAKS, " "))
+            .replace(/ {2,}/g, " ")
+            .trim()
+            .slice(0, max)
+    ).trim();
 
 /** A name of the document in a message: cleaned, short, quoted. */
 export const shown = (text) => JSON.stringify(cleanText(text, 80));

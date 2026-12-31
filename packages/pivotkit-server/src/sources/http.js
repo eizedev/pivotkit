@@ -381,7 +381,7 @@ function pageParams(paging, previous) {
  */
 function checkAnswer(settings, values, how, answer, extra, started) {
     const { id, template } = settings;
-    how.trace?.pages.push({ status: answer.status, type: String(answer.headers["content-type"] ?? "").slice(0, 100), bytes: answer.size });
+    how.trace?.pages.push({ status: answer.status, type: cleanText(String(answer.headers["content-type"] ?? "")).slice(0, 100), bytes: answer.size });
     how.log.debug(`the source ${id}: GET ${loggedPath(template, extra)} answered ${answer.status}`, { source: id, status: answer.status, requestId: requestId() });
     if (answer.status < 200 || answer.status > 299) {
         how.log.warn(`the source ${id}: the backend answered ${answer.status}`, { source: id, status: answer.status, template: template.text, ...upstreamFields(settings, started, "http_status", answer.status) });

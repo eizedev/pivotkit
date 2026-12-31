@@ -20,6 +20,15 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 - With `branding.colors`, the tints the report mixes from the accent are as strong as in the new defaults.
   `check-config` measures on them, so an accent close to 4.5:1 can get a warning it did not get before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
+### Fixed
+
+- `source-from-openapi` takes invisible characters out of a document's texts, variation selectors, fillers
+  and joiners too. These stay: a joiner or selector inside an emoji or a keycap, and a single joiner beside
+  a letter of a script that is not Latin, Greek or Cyrillic, such as Persian or Hindi.
+- `source-from-openapi` checks an example or a list of values for credentials as it would copy it,
+  without invisible characters.
+- `check-source` shows a content type without control and direction characters, as it shows field names.
+
 ## [0.15.0] - 2026-12-29
 
 ### Added

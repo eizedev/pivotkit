@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { validateOptions } from "../src/config.js";
 import { todoPaths } from "../src/options/base.js";
 import { CHECK_FIRST, CHECK_HOST, operatorText, sourceFromOpenApiCommand } from "../src/openapi-command.js";
-import { OPENAPI_LIMITS, OpenApiError, looksSecret, loadDocumentText, readDocument, sourceFromOpenApi } from "../src/openapi-source.js";
+import { OPENAPI_LIMITS, OpenApiError, cleanText, looksSecret, loadDocumentText, readDocument, sourceFromOpenApi } from "../src/openapi-source.js";
 import { createGuardedFetch } from "../src/sources/fetch.js";
 import { tempDir, runBin } from "./helpers.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
@@ -401,12 +401,75 @@ test("source-from-openapi: a refusal prints no terminal escape from the document
     assert.doesNotMatch(res.stderr.slice(0, -1), /[\u0000-\u001f\u007f-\u009f\u202e]/u);
 });
 
-test("source-from-openapi: invisible characters leave a description, the joiners stay", () => {
+test("source-from-openapi: invisible characters leave a description, an emoji's joiner stays", () => {
     const doc = readDocument(JSON.stringify({ openapi: "3.1.0", info: { title: "T", version: "1" }, paths: { "/a": { get: { operationId: "x", parameters: [{ name: "code", in: "query", schema: { type: "string", maxLength: 4096 } }], responses: { 200: { description: "x", content: { "application/json": { schema: { type: "array", items: { type: "object", properties: { n: { type: "string", description: "Na\u200bme\u{e0041}\u{e0042} \u{1f468}\u200d\u{1f4bb} team" } } } } } } } } } } } }));
     const g = generate(doc, "x");
     assert.equal(g.config.sources.x.fields.n.description, "Name \u{1f468}\u200d\u{1f4bb} team");
     assert.equal(g.config.sources.x.params.code.maxLength, 256);
     assert.ok(g.notes.some((n) => n.includes("maxLength 4096 is 256")));
+});
+
+test("source-from-openapi: every invisible character leaves a text, selectors, fillers and joiners too; what an emoji, a keycap or a joining script needs stays", () => {
+    // one of each kind: a variation selector, one of the supplement, the grapheme joiner, Hangul fillers, a Mongolian selector, a tag, a reserved one
+    for (const hidden of ["\ufe00", "\ufe0f", "\u{e0100}", "\u{e01ef}", "\u034f", "\u115f", "\u3164", "\uffa0", "\u180b", "\u{e0041}", "\u{e0fff}", "\u2065", "\u00ad", "\ufeff"]) {
+        assert.equal(cleanText(`Na${hidden}me`), "Name", `U+${hidden.codePointAt(0)?.toString(16)}`);
+    }
+    for (const kept of ["\u2764\ufe0f", "\u2764\ufe0e", "1\ufe0f\u20e3", "\u2764\ufe0f\u200d\u{1f525}", "\u{1f468}\u200d\u{1f4bb}", "\u{1f468}\u{1f3fd}\u200d\u{1f4bb}", "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}\u200d\u{1f466}", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "\u0915\u094d\u200d\u0937", "\u0915\u094d\u200c\u0937"]) {
+        assert.equal(cleanText(kept), kept);
+    }
+    const doc = minimal({ type: "object", properties: { n: { type: "string", description: "Na\u{e0100}me" } } });
+    assert.equal(generate(readDocument(JSON.stringify(doc)), "op").config.sources.op.fields.n.description, "Name");
+});
+
+// words that need a joiner: Persian, also after a Latin word, a digit and a quote; Hindi, Bengali and Malayalam
+// with one at the end; Adlam, Hanifi Rohingya and Tifinagh
+const JOINED_WORDS = ["\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "API\u200c\u0647\u0627", "12\u200c\u0627\u0645", "\u00abA\u00bb\u200c\u0647\u0627", "\u0915\u094d\u200d\u0937", "\u0915\u094d\u200d", "\u09a4\u09cd\u200d", "\u0d28\u0d4d\u200d",
+    "\u{1e900}\u200d\u{1e901}", "\u{10d00}\u200d\u{10d01}", "\u2d30\u200d\u2d31"];
+
+test("source-from-openapi: a single joiner stays beside a letter of a script that needs one, in a text and in a field's name", () => {
+    for (const word of JOINED_WORDS) assert.equal(cleanText(word), word, JSON.stringify(word));
+    const named = minimal({ type: "object", properties: Object.fromEntries(JOINED_WORDS.map((word) => [word, { type: "string", description: `x ${word}` }])) });
+    const { fields } = generate(readDocument(JSON.stringify(named)), "op").config.sources.op;
+    assert.deepEqual(Object.entries(fields).map(([name, f]) => [name, f.description]), JOINED_WORDS.map((word) => [word, `x ${word}`]));
+});
+
+test("source-from-openapi: a joiner that joins nothing goes, whatever invisible stands around it; cleaning again changes nothing", () => {
+    const cases = [
+        ["the\u200c\u200d\u200c\u200c\u200d list", "the list"], ["a\u200db", "ab"], ["1\u200c2", "12"], ["\u200dName\u200c", "Name"], ["e\u0301\u200cb", "e\u0301b"], ["\u03b1\u200d\u03b2 \u0436\u200c\u0437", "\u03b1\u03b2 \u0436\u0437"],
+        ["\u{1f525}\u200d hot", "\u{1f525} hot"], ["a\ufe0f\u200d\u{1f525}", "a\u{1f525}"], ["\u{1f468}\u200c\u{1f4bb}", "\u{1f468}\u{1f4bb}"], ["\u{1f468}\u200d\u200d\u{1f4bb}", "\u{1f468}\u{1f4bb}"],
+        ["\u0645\u06cc\u200c\u200c\u062e", "\u0645\u06cc\u062e"], ["a \u200d b", "a b"],
+        // marks of Khmer and Mongolian that are drawn as nothing, between the joiners
+        ...["\u17b4", "\u17b5", "\u180b", "\u180c", "\u180d", "\u180f"].map((mark) => [`the${`\u200c${mark}\u200d${mark}`.repeat(20)} list`, "the list"])
+    ];
+    for (const [given, clean] of cases) assert.equal(cleanText(given), clean, JSON.stringify(given));
+    // a text cut inside an emoji, a keycap or a word too
+    for (const text of [...cases.flat(), ...JOINED_WORDS, "1\ufe0f\u20e3", "\u{1f468}\u{1f3fd}\u200d\u{1f469}\u200d\u{1f467}"]) {
+        for (let max = 1; max <= 12; max++) assert.equal(cleanText(cleanText(text, max), max), cleanText(text, max), `${JSON.stringify(text)} at ${max}`);
+    }
+});
+
+test("source-from-openapi: a text of a million joiners is cleaned in linear time", () => {
+    const cpu = cpuClock();
+    assert.equal(cleanText(`${"\u200d".repeat(1e6)}a${"\u200c\u17b4".repeat(5e5)}b${"\u0645\u200c".repeat(5e5)}`).slice(0, 4), "ab\u0645\u200c");
+    // some 0.1 s; a search that starts anew at each joiner: minutes
+    assert.ok(cpu() < 10_000);
+});
+
+test("source-from-openapi: an example or list of values is judged as it would be copied, without its invisible characters", () => {
+    const key = ["sk", "live", "AbCdEfGhIjKlMnOpQrStUvWx"].join("_");
+    const doc = minimal({ type: "object" });
+    const hidden = { zeroWidth: "\u200b", selector: "\u{e0100}", joiner: "\u200d", bidi: "\u202e", reset: "\u001b[0m" };
+    doc.paths["/a"].get.parameters = Object.entries(hidden).flatMap(([name, c]) => {
+        const value = key.slice(0, 5) + c + key.slice(5);
+        return [{ name, in: "query", schema: { type: "string" }, example: value }, { name: `${name}List`, in: "query", schema: { type: "string", enum: ["a", value] } }];
+    });
+    const g = generate(readDocument(JSON.stringify(doc)), "op");
+    for (const name of Object.keys(hidden).flatMap((n) => [n, `${n}List`])) {
+        assert.equal(g.config.sources.op.params[name].example, undefined, name);
+        assert.equal(g.config.sources.op.params[name].enum, undefined, name);
+        assert.ok(g.notes.some((n) => n.includes(`"${name}"'s example or list of values looks like a credential, so neither is copied.`)), name);
+    }
+    assertValidates(g);
 });
 
 test("options: a value under httpSources or a source's http that still says TODO is refused with its path; a title may say TODO", () => {

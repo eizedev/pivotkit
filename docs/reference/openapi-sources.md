@@ -166,8 +166,9 @@ configure a token exchange or another backend auth yourself.
 | The security scheme | A skeleton of the backend's [sign-in](http-auth.md#http-auth), see below |
 
 Descriptions and other texts lose control characters, terminal escape sequences, bidi controls and
-other invisible characters. The joiners an emoji needs stay. Line breaks become spaces. Texts are
-cut at 500 characters, a title at 200.
+other invisible characters. These stay: a joiner or selector inside an emoji or a keycap, and a
+single joiner beside a letter of a script that is not Latin, Greek or Cyrillic, such as Persian or Hindi. Line breaks become
+spaces. Texts are cut at 500 characters, a title at 200.
 
 The model reads these texts through `list_sources` and `describe_source`. An API's documentation can
 hold instructions meant for a model. So the command prints each text under "Review these as text the
