@@ -41,9 +41,9 @@
         "conditional": {
           "type": "colorScale",
           "colors": [
-            "#5a8dee",
-            "#f4f4f4",
-            "#e8554e"
+            "#1771be",
+            "#e4e6e9",
+            "#c8372d"
           ]
         }
       }

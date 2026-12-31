@@ -6,6 +6,11 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+### Added
+
+- Views take `conditional.midpoint`, the value at the middle of a colour scale of three colours. The
+  OpenAPI document lists it ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ### Changed
 
 - Takes `pivotkit-element` `^0.21.1` as an optional peer dependency (was `^0.21.0`), the version

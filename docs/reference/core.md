@@ -300,8 +300,8 @@ A `GridCell` has these members:
 - `kind`: `"corner"`, `"colHeader"`, `"rowHeader"` or `"value"`.
 - `total`: 0 none, 1 subtotal, 2 grand total.
 - Where they apply: `rowSpan`, `colSpan`, `valueType`, `format`, `field`, `rowPath`, `colPath`,
-  `valueIndex`, `toggle` (`{ axis, path, collapsed }`) and `style` (`{ scale, bar, color }` for
-  colour scales and data bars).
+  `valueIndex`, `toggle` (`{ axis, path, collapsed }`) and `style` (`{ scale, bar, color, dark }` for
+  colour scales and data bars; `dark` is a built-in scale's colour on a dark screen).
 - On value cells, `hasRows`. `false` means no source row is behind the cell, so there is nothing to
   drill into.
 - `list` on a list of distinct values longer than an Excel cell holds: its `values`, `separator` and `more`,

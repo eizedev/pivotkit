@@ -21,7 +21,7 @@ has the earliest possible date, 1980-01-01.
 | Option | What it does |
 | --- | --- |
 | `sheetName` | Defaults to `"Pivot"`. Excel allows 31 characters. The writer replaces `\ / ? * [ ] :` and controls with spaces, drops apostrophes at either end and uses `"History 1"` for the reserved `"History"`. |
-| `theme` | Supplies `colorScale` (two or three colours, low to high) and `dataBar` in `#rgb` or `#rrggbb` where the view gives no colours. Defaults to `DEFAULT_THEME`. React passes the report's colours. |
+| `theme` | Supplies `colorScale` (two or three colours, low to high) and `dataBar` in `#rgb` or `#rrggbb` where the view gives no colours. A scale's colours are written as 48% over white. Defaults to `DEFAULT_THEME`. React passes the report's colours. A colour the workbook needs in another form throws `INVALID_ARGUMENT`. |
 | `dataAsOf` | Writes the date of the data to the custom property `DataAsOf`. Omit it to leave the property out. An invalid date throws `INVALID_ARGUMENT`. |
 | `onCut` | Called once with `{ cells, first, max }` if cells exceed Excel's limit of 32,767 characters (`max`). It gives the number of cells [cut](../concepts/limits.md#limits) and the address of the first, such as `B2`. |
 | `limits` | Sets the [size limits](../concepts/limits.md#limits). |

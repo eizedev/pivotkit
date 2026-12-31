@@ -121,6 +121,62 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### From 0.21 to 0.22 { #from-0-21 }
+
+The default colours are new: the chart's series, the heatmap, data bars, errors, warnings and the
+built-in colour scales. A treemap's tile keeps its series colour, with light or dark text on it.
+Colours you set yourself stay as they are.
+
+The table lists the changes that need an action.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| New default colours in the UI and in HTML, SVG and Excel | you want to keep the former ones | set the [former values](#former-colours) |
+| `--pk-chart-tile-text` and `--pk-chart-tile-contrast` have no default | you set one of them, or your code reads them from the report | remove them to get the new tiles, each in its own colour. In your code read `null` as "not set" |
+| A view that stores the former colours of a built-in scale is drawn in the new ones | you want the former scale | change one of its colours by a step, such as `#2a78d6` to `#2a78d7`: it is then a scale of your own |
+| Excel draws a colour scale in light tones, and the middle one halfway instead of at the median | you compare workbooks with earlier ones | expect other colours, not other numbers |
+| New texts that start with `scaleMiddle`, and `scaleMidpoint`, the message when a middle value is ignored | your `labels` are in a language of your own | add [the texts](../reference/localisation.md#another-language) |
+
+#### Keep the former colours { #former-colours }
+
+Put this into the page's stylesheet, after pivotkit's:
+
+```css
+.pk-root {
+    --pk-chart-1: #2a78d6;
+    --pk-chart-2: #eb6834;
+    --pk-chart-3: #1baf7a;
+    --pk-chart-4: #eda100;
+    --pk-chart-5: #e87ba4;
+    --pk-chart-6: #008300;
+    --pk-chart-7: #6250d6;
+    --pk-chart-8: #e34948;
+    --pk-heat-low: #eaf1fb;
+    --pk-heat-high: #2a78d6;
+    --pk-danger: #b42318;
+    --pk-warn: #8a5a00;
+    --pk-chart-tile-text: #ffffff;
+}
+.pk-root[data-pk-theme="dark"] {
+    --pk-chart-1: #3987e5;
+    --pk-chart-2: #d95926;
+    --pk-chart-3: #199e70;
+    --pk-chart-4: #c98500;
+    --pk-chart-5: #d55181;
+    --pk-chart-6: #008300;
+    --pk-chart-7: #9085e9;
+    --pk-chart-8: #e66767;
+    --pk-heat-low: #1d2735;
+    --pk-heat-high: #3987e5;
+    --pk-danger: #ff8b80;
+    --pk-warn: #f3c56b;
+    --pk-chart-tile-text: #ffffff;
+}
+```
+
+For reports made without the UI, pass the same names as `tokens` and `darkTokens`
+([report](../reference/report.md)).
+
 ### pivotkit-react and pivotkit-element: from 0.21.0 to 0.21.1 { #from-0-21-0 }
 
 The release fixes a vulnerability, named in the packages' changelogs: [update](#update) every pivotkit
