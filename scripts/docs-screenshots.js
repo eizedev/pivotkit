@@ -19,6 +19,8 @@
 //   2. Open it in Microsoft Excel for Mac at 100 % on a Retina screen. Set Excel's region to one that
 //      writes a decimal point (en_US): Excel formats numbers by its region (AppleLocale).
 //   3. Capture Excel's window only (screencapture -o -l <window id>) and crop it to cells A1:N16.
+//      Or let Excel copy these cells (AppleScript: copy picture, appearance screen) and draw the PDF from
+//      the clipboard at double size. This leaves out the lines of the frozen panes.
 //   4. Replace both PNGs and run node scripts/docs-previews.js for the start page.
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
