@@ -88,6 +88,7 @@ export { DEFAULT_LABELS, GROUPING_NAMES, PLURAL_CATEGORIES, ENGLISH_REPORT_LABEL
 export { REPORT_LABELS, reportLabels } from "./report-labels.js";
 export { fieldDefaultsFromSchema } from "./schema.js";
 export { COLOR_SCALES, DEFAULT_THEME } from "./defaults.js";
+export { builtInScale } from "./scales.js";
 export { ISSUE_CAP, LIMITS, OUTSIDE_LIMITS, outsideLimits } from "./limits.js";
 export { PivotkitError } from "./errors.js";
 export { linkFragment, linkParam } from "./link-fragment.js";

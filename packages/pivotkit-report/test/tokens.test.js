@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEFAULT_THEME } from "pivotkit-core";
+import { CHART_COLORS, DEFAULT_THEME } from "pivotkit-core";
+import { contrastOf } from "pivotkit-core/internal";
 import { DARK_TOKENS, LIGHT_TOKENS, SHAPE_TOKENS, SIZE_TOKENS, WEIGHT_TOKENS, render } from "pivotkit-report";
 import { cleanTokens } from "../src/tokens.js";
 import { SALES } from "./fixtures.js";
@@ -21,9 +22,9 @@ test("the light and the dark tokens are pivotkit-react's, name for name", () => 
     const dark = tokensOf(':where(.pk-root[data-pk-theme="dark"])');
     for (const [name, value] of Object.entries(LIGHT_TOKENS)) assert.equal(value, light[name], `light ${name}`);
     // the colour scale's tokens are declared once, in the light rule: they refer to the heat tokens of
-    // either theme; so is a treemap tile's text, the same in both; every other dark token is declared
+    // either theme; every other dark token is declared
     // in the dark rule
-    const inherited = new Set(["--pk-scale-low", "--pk-scale-high", "--pk-chart-tile-text", "--pk-chart-tile-contrast"]);
+    const inherited = new Set(["--pk-scale-low", "--pk-scale-high"]);
     for (const [name, value] of Object.entries(DARK_TOKENS)) assert.equal(value, inherited.has(name) ? light[name] : dark[name], `dark ${name}`);
     for (const name of inherited) assert.equal(dark[name], undefined, `${name} is not declared again for dark`);
     assert.deepEqual(Object.keys(DARK_TOKENS), Object.keys(LIGHT_TOKENS));
@@ -60,9 +61,15 @@ test("DEFAULT_THEME's chart sizes are the light tokens' at the least font size, 
     assert.equal(DEFAULT_THEME.cardRadius, px("--pk-radius-card", light));
     assert.equal(DEFAULT_THEME.tilePadding, px("--pk-chart-tile-padding", light));
     assert.equal(DEFAULT_THEME.textSize, px("--pk-chart-tile-size", light), "a tile's text at the chart's text size");
-    // a treemap's text and its contrast without tokens: the light ones
-    assert.equal(DEFAULT_THEME.tileText, light["--pk-chart-tile-text"]);
-    assert.equal(String(DEFAULT_THEME.tileContrast), light["--pk-chart-tile-contrast"]);
+    // a treemap's text has no default token: a token would give every tile one ink
+    assert.ok(!("--pk-chart-tile-text" in light) && !("--pk-chart-tile-contrast" in light));
+    // the dark text of a tile is darker than --pk-text: with that, it would be below 4.5:1 on some series colours
+    for (const tokens of [LIGHT_TOKENS, DARK_TOKENS]) {
+        for (let i = 1; i <= CHART_COLORS; i++) {
+            const tile = tokens[`--pk-chart-${i}`];
+            assert.ok(Math.max(contrastOf(tile, DEFAULT_THEME.tileText), contrastOf(tile, DEFAULT_THEME.tileTextDark)) >= 4.5, tile);
+        }
+    }
     assert.equal(String(DEFAULT_THEME.strongWeight), light["--pk-weight-strong"]);
     assert.equal(String(DEFAULT_THEME.normalWeight), light["--pk-weight-normal"]);
 });
@@ -105,10 +112,10 @@ test("the report's stylesheet takes its font weights from the tokens, and a host
 });
 
 // pivotkit-core's DEFAULT_THEME is the light theme's colours, for a workbook or a report without tokens (#212)
-test("DEFAULT_THEME's colour scale and bar colour are the light heat tokens and --pk-chart-1", () => {
+test("DEFAULT_THEME's colour scale and bar colour are the light heat tokens", () => {
     const light = tokensOf(":where(.pk-root)");
     assert.deepEqual(DEFAULT_THEME.colorScale, [light["--pk-heat-low"], light["--pk-heat-high"]]);
-    assert.equal(DEFAULT_THEME.dataBar, light["--pk-chart-1"]);
+    assert.equal(DEFAULT_THEME.dataBar, light["--pk-heat-high"]);
 });
 
 test("a host's tokens go into the report only as --pk-* names with plain values", async () => {
@@ -143,9 +150,9 @@ test("darkTokens: in the rules of a dark screen over the dark theme's, cleaned a
         assert.equal(decls["--pk-surface"], DARK_TOKENS["--pk-surface"]);
         assert.equal((rule.match(/--pk-chart-1:/g) ?? []).length, 1);
     }
-    // no darkTokens: the theme's dark colours and no middle colour
+    // no darkTokens: the theme's dark colours, and none of the light values without a dark default
     const plain = (await render(view, SALES, { format: "html", tokens: { "--pk-scale-mid": "#ffcc00" } })).text;
-    assert.match(plain, /\{:root:not\(\[data-pk-theme="light"\]\)\{[^}]*--pk-scale-mid:initial;color-scheme:dark\}/);
+    assert.match(plain, /\{:root:not\(\[data-pk-theme="light"\]\)\{[^}]*--pk-chart-axis:initial;--pk-scale-mid:initial;--pk-chart-tile-text:initial;--pk-chart-tile-contrast:initial;color-scheme:dark\}/);
 });
 
 test("darkTokens: what could end the rule or load something is left out, and a darkTokens that is no object is refused", async () => {

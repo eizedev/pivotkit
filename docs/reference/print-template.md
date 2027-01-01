@@ -163,8 +163,8 @@ does not check a selector list the browser would refuse as a whole, so write val
 Colours in any form a browser reads reach the chart's marks as they are. The heatmap mixes its scale
 itself. So `--pk-heat-low` and `--pk-heat-high` need a form ECharts reads: `#rrggbb`, `rgb(r, g, b)`
 or `hsl(h, s%, l%)` with commas. Another form, such as `oklch()`, keeps the default scale. A colour
-scale or data bars in the table take `--pk-scale-low`, `--pk-scale-mid`, `--pk-scale-high` and
-`--pk-chart-1` when they resolve to `#rgb` or `#rrggbb`.
+scale in the table takes `--pk-scale-low`, `--pk-scale-mid` and `--pk-scale-high` when they resolve to
+`#rgb` or `#rrggbb`. Data bars take `--pk-heat-high` in any form the browser reads.
 
 ## Dark mode { #dark-mode }
 
@@ -204,8 +204,8 @@ both.
 
 A colour scale whose view names no colours runs through the theme's heat colours (`--pk-scale-low`,
 `--pk-scale-high`), on a dark screen too. So set its dark ends with your other dark colours. A middle
-colour (`--pk-scale-mid`) of your `:root` rule is a light one. It stays out of a dark screen unless
-you set one there too.
+colour (`--pk-scale-mid`) and a treemap's text colour (`--pk-chart-tile-text`) of your `:root` rule are
+light ones. They stay out of a dark screen unless you set them there too.
 
 The chart is light or dark with the page. The report holds it twice, in the light and in the dark
 colours, and `{{style}}` shows the one that fits. A template without `{{style}}`, or with a root that pins light,

@@ -4,23 +4,28 @@
  * are pivotkit-react's light theme (pivotkit-report's test/tokens.test.js keeps them in step with
  * styles.css): the colour scale its --pk-heat-low and --pk-heat-high, light for low and strong for
  * high, so it says "more", not "good" or "bad" (Excel's red, yellow, green reads the wrong way round
- * for a temperature or a cost); the data bars its --pk-chart-1; the sizes its --pk-chart-title-size,
+ * for a temperature or a cost); the data bars its --pk-heat-high; the sizes its --pk-chart-title-size,
  * --pk-chart-text-size, --pk-radius-chart, --pk-radius-card and --pk-chart-tile-padding at the least
- * font size, 14 px; a treemap's text its --pk-chart-tile-text and --pk-chart-tile-contrast.
+ * font size, 14 px. A treemap's text and contrast stand in where a host sets only one of
+ * --pk-chart-tile-text and --pk-chart-tile-contrast.
  */
+
+import { SCALES } from "./scales.js";
 
 export const DEFAULT_THEME = Object.freeze({
     /** colour scale when a view names none: low, high (two or three colours, low to high) */
-    colorScale: Object.freeze(["#eaf1fb", "#2a78d6"]),
+    colorScale: Object.freeze(["#e6eff8", "#1771be"]),
     /** data bar colour when a view names none */
-    dataBar: "#2a78d6",
+    dataBar: "#1771be",
     /** font weight of a chart's title and group labels, and of a treemap tile's name */
     strongWeight: 600,
     /** font weight of plain text in a chart: a treemap tile's value */
     normalWeight: 400,
-    /** colour of the text on a treemap's tiles */
+    /** light text on a treemap's tiles, and the text of all tiles where a host sets the contrast alone */
     tileText: "#ffffff",
-    /** contrast (WCAG 2) the text on a treemap's tiles keeps: a tile too light for it is darkened that far */
+    /** dark text on a treemap's tiles: darker than --pk-text, which is below 4.5:1 on some series colours */
+    tileTextDark: "#1a1d23",
+    /** contrast (WCAG 2) a host's text on a treemap's tiles keeps: a tile too light for it is darkened that far */
     tileContrast: 4.6,
     /** room around the text on a treemap's tiles, px */
     tilePadding: 8,
@@ -45,18 +50,6 @@ export const DEFAULT_THEME = Object.freeze({
 export const EXTREME_INKS = Object.freeze(/** @type {const} */ (["#000000", "#ffffff"]));
 
 /**
- * The colour scales a report builder picks in the value menu (Highlight › Colour scale), low to high,
- * as a view's `conditional.colors`. The theme's own scale (light to dark in its accent) has no colours.
- * Blue to orange first: the pair that people with red-green colour blindness tell apart. A cell mixes
- * its colour into the surface, so the text keeps 4.5:1 on every step (pivotkit-react's contrast test).
- */
-export const COLOR_SCALES = Object.freeze({
-    blueOrange: Object.freeze(["#2a78d6", "#f2f2f2", "#eb6834"]),
-    blueRed: Object.freeze(["#2a78d6", "#f2f2f2", "#e34948"]),
-    redGreen: Object.freeze(["#e34948", "#f2d16b", "#1baf7a"])
-});
-
-/**
  * The margins (px) of a chart's grid that pivotkit-core sets: above the plot (before the title's and
  * the legend's room), and below a heatmap's cells for its colour scale. Internal: toEChartsOption and
  * the label layout (chart-measure.js) share them. Plain numbers, so a bundler writes them in place and
@@ -77,3 +70,12 @@ export function pxOf(text) {
     const m = /^(\d*\.?\d+)(px)?$/.exec(String(text ?? "").trim());
     return m ? Number(m[1]) : null;
 }
+
+/** The built-in colour scales by name, as a view's `conditional.colors`: their light tones, low to high. */
+export const COLOR_SCALES = Object.freeze(/** @type {Record<keyof typeof SCALES, readonly string[]>} */ (Object.fromEntries(Object.entries(SCALES).map(([name, scale]) => [name, scale.light]))));
+
+/** How much of a scale's colour a cell takes over the surface, in %: on a light one and on a dark screen, where the text is light and needs a darker cell. */
+export const SCALE_MIX = Object.freeze({ light: 48, dark: 30 });
+
+/** What a workbook's cells have behind a scale's colour. */
+export const PAPER = "#ffffff";

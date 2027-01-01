@@ -219,6 +219,9 @@ test.describe("what a copy says, and the Export menu's groups", () => {
 test.describe("Excel export: a colour scale in the theme's colours", () => {
     const sumOfRevenue = valueName("Revenue", "sum");
 
+    /** A colour as the workbook has it: 48 % of it over white, as the light report's cells mix it. */
+    const onPaper = (hex) => `#${[1, 3, 5].map((i) => Math.round(255 + (parseInt(hex.slice(i, i + 2), 16) - 255) * 0.48).toString(16).padStart(2, "0")).join("")}`;
+
     /** The colour scale's colours in the downloaded workbook, as #rrggbb, low to high. */
     async function exportedScale(page) {
         await page.keyboard.press("Escape");
@@ -257,7 +260,7 @@ test.describe("Excel export: a colour scale in the theme's colours", () => {
         await page.goto("?data=sales&theme=light");
         await scaleRevenue(page);
         const [low, high] = await tokens(page);
-        expect(await exportedScale(page)).toEqual([low, high]);
+        expect(await exportedScale(page)).toEqual([low, high].map(onPaper));
         // the theme's heat colours: light blue for low, strong blue for high, never Excel's red for low
         expect([low, high]).toEqual([LIGHT_TOKENS["--pk-heat-low"], LIGHT_TOKENS["--pk-heat-high"]]);
         // the report draws the lowest value lighter than the highest
@@ -270,12 +273,12 @@ test.describe("Excel export: a colour scale in the theme's colours", () => {
         await page.goto("?data=sales&theme=light");
         await page.addStyleTag({ content: ".pk-root { --pk-heat-low: #fff5e6; --pk-heat-high: #b34700; }" });
         await scaleRevenue(page);
-        expect(await exportedScale(page)).toEqual(["#fff5e6", "#b34700"]);
+        expect(await exportedScale(page)).toEqual(["#fff5e6", "#b34700"].map(onPaper));
         // a host that sets the scale's own tokens, a middle colour too, gets those
         await page.addStyleTag({ content: ".pk-root { --pk-scale-low: rgb(0, 0, 255); --pk-scale-mid: white; --pk-scale-high: #c00; }" });
-        expect(await exportedScale(page)).toEqual(["#0000ff", "#ffffff", "#cc0000"]);
-        // data bars in the theme's colour: the report's --pk-chart-1
-        await page.addStyleTag({ content: ".pk-root { --pk-chart-1: #6b2fa0; }" });
+        expect(await exportedScale(page)).toEqual(["#0000ff", "#ffffff", "#cc0000"].map(onPaper));
+        // data bars in the theme's colour: the report's --pk-heat-high, not the chart's first colour
+        await page.addStyleTag({ content: ".pk-root { --pk-heat-high: #6b2fa0; --pk-chart-1: #123456; }" });
         await chipMenu(page, sumOfRevenue);
         await page.locator(".pk-chip-menu").getByTestId("cond-dataBar").click();
         await expect(page.locator(".pk-td.pk-has-bar").first()).toBeVisible();
@@ -289,6 +292,6 @@ test.describe("Excel export: a colour scale in the theme's colours", () => {
     test("dark: the workbook gets the light theme's colours, readable with Excel's black text", async ({ page }) => {
         await page.goto("?data=sales&theme=dark");
         await scaleRevenue(page);
-        expect(await exportedScale(page)).toEqual([LIGHT_TOKENS["--pk-heat-low"], LIGHT_TOKENS["--pk-heat-high"]]);
+        expect(await exportedScale(page)).toEqual([LIGHT_TOKENS["--pk-heat-low"], LIGHT_TOKENS["--pk-heat-high"]].map(onPaper));
     });
 });

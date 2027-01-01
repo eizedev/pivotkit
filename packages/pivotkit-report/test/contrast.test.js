@@ -33,7 +33,7 @@ const forcedDark = { ...light, ...declarationsOf('@media screen{:root[data-pk-th
 const SCALE_LIGHT = numberOf(/\.pk-td\.pk-has-scale\{background:color-mix\(in srgb,var\(--pk-cell-bg\) (\d+)%,var\(--pk-surface\)\)\}/, "light scale mix");
 const darkMix = (root) => numberOf(new RegExp(`${root.replace(/[[\]().:"]/g, "\\$&")} \\.pk-td\\.pk-has-scale\\{background:color-mix\\(in srgb,var\\(--pk-cell-dark,var\\(--pk-cell-bg\\)\\) (\\d+)%,var\\(--pk-surface\\)\\)\\}`), `dark scale mix for ${root}`);
 const SCALE_DARK = darkMix(':root:not([data-pk-theme="light"])');
-const BAR = numberOf(/color-mix\(in srgb,var\(--pk-bar-color,var\(--pk-chart-1\)\) (\d+)%,transparent\)/, "data bar mix");
+const BAR = numberOf(/color-mix\(in srgb,var\(--pk-bar-color,var\(--pk-heat-high\)\) (\d+)%,transparent\)/, "data bar mix");
 
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** color-mix(in srgb, a p, b): the sRGB channels mixed. */
@@ -87,7 +87,7 @@ for (const [name, tokens] of Object.entries({ light, dark })) {
         const surface = color(tokens, "--pk-surface");
         for (const name of ["--pk-surface", "--pk-surface-2", "--pk-total", "--pk-total-strong"]) {
             check(`--pk-text on ${name}`, text, color(tokens, name));
-            check(`--pk-text on a data bar over ${name}`, text, mix(color(tokens, "--pk-chart-1"), BAR, color(tokens, name)));
+            check(`--pk-text on a data bar over ${name}`, text, mix(color(tokens, "--pk-heat-high"), BAR, color(tokens, name)));
         }
         check("--pk-muted on --pk-surface", color(tokens, "--pk-muted"), surface);
         check("--pk-muted on --pk-surface-2", color(tokens, "--pk-muted"), color(tokens, "--pk-surface-2"));

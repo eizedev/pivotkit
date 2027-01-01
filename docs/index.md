@@ -72,11 +72,11 @@ An Excel file with the weather of 14 cities is dropped onto the report and loade
 <figure markdown>
 <a href="assets/screenshots/xlsx-result-light.png"><picture>
 <source srcset="assets/previews/xlsx-result-light.webp" media="(max-width: 720px)" type="image/webp">
-![The same report as a workbook in Microsoft Excel: cities down, months across, a blue to red colour scale, Grand Total in bold, numbers as numbers](assets/screenshots/xlsx-result-light.png#only-light){ loading="lazy" width="1296" height="480" }
+![The same report as a workbook in Microsoft Excel: cities down, months across, a blue to red colour scale, Grand Total in bold, numbers as numbers](assets/screenshots/xlsx-result-light.png#only-light){ loading="lazy" width="1176" height="480" }
 </picture></a>
 <a href="assets/screenshots/xlsx-result-dark.png"><picture>
 <source srcset="assets/previews/xlsx-result-dark.webp" media="(max-width: 720px)" type="image/webp">
-![The same report as a workbook in Microsoft Excel: cities down, months across, a blue to red colour scale, Grand Total in bold, numbers as numbers](assets/screenshots/xlsx-result-dark.png#only-dark){ loading="lazy" width="1296" height="480" }
+![The same report as a workbook in Microsoft Excel: cities down, months across, a blue to red colour scale, Grand Total in bold, numbers as numbers](assets/screenshots/xlsx-result-dark.png#only-dark){ loading="lazy" width="1176" height="480" }
 </picture></a>
 <figcaption>The same report as a workbook in Excel, colour scale included.</figcaption>
 </figure>

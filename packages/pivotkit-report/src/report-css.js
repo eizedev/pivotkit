@@ -10,13 +10,8 @@
  * and the spacing on screen and on paper (SHAPE_TOKENS).
  */
 
-import { BASE_TOKENS, DARK_TOKENS, cleanTokens, declarations } from "./tokens.js";
-
-/**
- * How much of a colour scale's colour a cell takes over the surface, in % (as pivotkit-react's table):
- * on a light surface, and on a dark screen, where the text is light and needs a darker cell.
- */
-export const SCALE_MIX = Object.freeze({ light: 48, dark: 30 });
+import { SCALE_MIX } from "pivotkit-core/export";
+import { BASE_TOKENS, DARK_TOKENS, cleanTokens, declarations, unsetInDark } from "./tokens.js";
 
 /** How much of a data bar's colour is drawn over its cell, in %. */
 export const BAR_MIX = 32;
@@ -43,9 +38,9 @@ export const PRINT_WIDE = Object.freeze({ landscape: 8, small: 16 });
  */
 export function reportCss(columns, options, extra) {
     const light = { ...BASE_TOKENS, ...cleanTokens(options.tokens) };
-    // Keep a light axis and middle colour off a dark screen. Unless the host sets dark ones, use
-    // the dark border for the axis and the point halfway between the dark ends for the scale.
-    const dark = declarations({ ...DARK_TOKENS, "--pk-chart-axis": "initial", "--pk-scale-mid": "initial", ...cleanTokens(options.darkTokens) });
+    // Unless the host sets dark ones, a dark screen uses the dark border for the axis and the point
+    // halfway between the dark ends for the scale.
+    const dark = declarations({ ...DARK_TOKENS, ...unsetInDark("initial"), ...cleanTokens(options.darkTokens) });
     const printSize = columns > PRINT_WIDE.small ? "--pk-print-small" : "--pk-print-size";
     const page = columns > PRINT_WIDE.landscape ? "size:landscape;" : "";
     return `:root{${declarations(light)};color-scheme:light dark}
@@ -73,7 +68,7 @@ ${darkScreen((root) => `${root} .pk-chart-light{display:none!important}${root} .
 .pk-scale-lo{--pk-cell-dark:color-mix(in srgb,${SCALE_MID} var(--pk-p),var(--pk-scale-low))}
 .pk-scale-hi{--pk-cell-dark:color-mix(in srgb,var(--pk-scale-high) var(--pk-p),${SCALE_MID})}
 ${darkScreen((root) => `${root} .pk-td.pk-has-scale{background:color-mix(in srgb,var(--pk-cell-dark,var(--pk-cell-bg)) ${SCALE_MIX.dark}%,var(--pk-surface))}`)}
-.pk-td.pk-has-bar{background-image:linear-gradient(90deg,color-mix(in srgb,var(--pk-bar-color,var(--pk-chart-1)) ${BAR_MIX}%,transparent) var(--pk-bar),transparent var(--pk-bar));background-repeat:no-repeat;background-size:calc(100% - 2 * var(--pk-bar-inset)) 64%;background-position:var(--pk-bar-inset) center}
+.pk-td.pk-has-bar{background-image:linear-gradient(90deg,color-mix(in srgb,var(--pk-bar-color,var(--pk-heat-high)) ${BAR_MIX}%,transparent) var(--pk-bar),transparent var(--pk-bar));background-repeat:no-repeat;background-size:calc(100% - 2 * var(--pk-bar-inset)) 64%;background-position:var(--pk-bar-inset) center}
 .pk-report-note{color:var(--pk-muted);margin:var(--pk-space-4) 0}
 .pk-report-details{display:grid;grid-template-columns:max-content 1fr;gap:var(--pk-space-1) var(--pk-space-6);margin:var(--pk-space-8) 0 0;color:var(--pk-muted);font-size:var(--pk-small)}
 .pk-report-details dt{font-weight:var(--pk-weight-strong)}

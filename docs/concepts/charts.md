@@ -130,7 +130,6 @@ shows. A fixed colour per name keeps it the same in every chart.
 - The view's colour wins over the host's. A name in neither keeps the palette's colour.
 - Names match series of bars, lines and areas, slices of a pie or a donut, and tiles of a treemap,
   without regard to case. A heatmap has no series to colour.
-- A treemap draws a colour too pale for its text darker ([Theming](../reference/theming.md#chart-colours)).
 - A view's colour holds for both themes. The host's is hex of 3, 4, 6 or 8 digits, `rgb()`, `rgba()`,
   `hsl()`, `hsla()` or a CSS name, in a browser one it reads. Other values are left out.
 - The chart image, the SVG, the HTML report and a print show the colours, of a pair the light one. An

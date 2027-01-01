@@ -63,8 +63,8 @@ Minimal follows the theme of the site you read this in, its chart too:
    placeholders. The report fills them in its locale.
 3. **Colours.** Change the tokens in the template's `:root` rule. `--pk-accent` is the company
    colour, a token of this template only. The header's line and the "Internal" note use it. The first
-   series and the colour scale's strong end take it with `var(--pk-accent)`. The other tokens are the
-   report's:
+   series, data bars and the colour scale's strong end take it with `var(--pk-accent)`. The other
+   tokens are the report's:
 
     | Token | Where |
     | --- | --- |
@@ -74,11 +74,11 @@ Minimal follows the theme of the site you read this in, its chart too:
     | `--pk-border`, `--pk-border-strong`, `--pk-grid` | The table's lines, the chart's axis and grid |
     | `--pk-chart-axis` (not set) | The chart's axis line apart from the table's lines; `--pk-border` when not set |
     | `--pk-total`, `--pk-total-strong` | Subtotal and grand total rows |
-    | `--pk-chart-1` ... `--pk-chart-8` | The chart's series, and data bars (`--pk-chart-1`) |
+    | `--pk-chart-1` ... `--pk-chart-12` | The chart's series |
     | `--pk-chart-reference` (not set) | A target line and the lines of a stack's total; `--pk-muted` when not set |
     | `--pk-chart-other` (not set) | A pie's slice "Other (n)"; `--pk-muted` when not set |
-    | `--pk-chart-tile-text` | The text on a treemap's tiles; a tile too light for it is drawn darker ([theming](theming.md#chart-colours)) |
-    | `--pk-heat-low`, `--pk-heat-high` | The heatmap |
+    | `--pk-chart-tile-text` (not set) | One text colour for all tiles of a treemap; a tile too light for it is drawn darker. Not set, the text is light or dark by its tile ([theming](theming.md#chart-colours)) |
+    | `--pk-heat-low`, `--pk-heat-high` | The heatmap, and data bars (`--pk-heat-high`) |
     | `--pk-scale-low`, `--pk-scale-high` (and `--pk-scale-mid`, not set) | A colour scale in the table whose view names no colours; Corporate takes the heat colours for them |
 
     Keep text at 4.5:1 against what is behind it, and lines and marks at 3:1

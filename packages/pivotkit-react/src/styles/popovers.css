@@ -82,7 +82,8 @@
 }
 
 .pk-root[data-pk-theme="dark"] .pk-scale-swatch {
-    /* dark: 70 % of the surface over the colours, as the cells mix them */
+    /* dark: a scale's dark tones where it has them, 70 % of the surface over them, as the cells mix them */
+    background: var(--pk-swatch-dark, var(--pk-swatch));
     box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--pk-surface) 70%, transparent);
 }
 

@@ -60,9 +60,9 @@ test.describe("Export menu: HTML report, SVG and print", () => {
         const dark = await inspect("dark", "screen");
         expect(dark.cardBg).toBe(dark.tableBg);
         expect(dark.cardBg).not.toBe("rgb(255, 255, 255)");
-        expect(dark.tableColor).not.toBe("rgb(26, 29, 35)");
+        expect(dark.tableColor).not.toBe("rgb(33, 33, 33)");
         expect(dark.shownDark).toEqual([true]);
-        expect(Buffer.from(dark.shownSrc.split(",")[1], "base64").toString("utf8")).toContain('fill="#16181d"');
+        expect(Buffer.from(dark.shownSrc.split(",")[1], "base64").toString("utf8")).toContain('fill="#1f1f1f"');
         const light = await inspect("light", "screen");
         expect(light.cardBg).toBe(light.tableBg);
         expect(light.cardBg).toBe("rgb(255, 255, 255)");

@@ -6,6 +6,44 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-31
+
+### Added
+
+- Colour scale: **Neutral middle** sets the value that gets the middle colour: automatic, 0 or an own
+  value, which is typed in percent for a percentage. The same distance is equally strong on both sides ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  An own value goes back to automatic when the aggregation or **Show as** changes, since its unit does.
+- New texts in `labels`: `scaleMiddle` and the others that start with it ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.19.0` (was `^0.18.1`) and `pivotkit-report` `^0.15.0` (was
+  `^0.14.0`).
+- New default colours for the chart's series, the heatmap, data bars, errors and warnings, in light and
+  dark. They follow [one colour standard](https://pivotkit.eize.dev/reference/theming/#colour-jobs). A host's own tokens win as before.
+  [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
+  text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
+  `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- New default colours for the interface: surfaces, greys, accent, focus ring and zones, in light and dark.
+  The dark theme is a neutral grey instead of a bluish one. A host's own tokens win as before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Data bars without a colour of their own take the colour of an amount, `--pk-heat-high`, instead of
+  `--pk-chart-1`, also in Excel. A host that set `--pk-chart-1` for them sets `--pk-heat-high` too ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- A chart has twelve series colours: `--pk-chart-9` to `--pk-chart-12` are new. A host with only eight of
+  its own sees these from the ninth series on ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- The built-in colour scales have new colours, in light and dark tones of their own. A view that stores
+  the former ones is drawn in the new ones. Other colours stay as they are on the page ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Excel: a colour scale, also one of your own, has the light tones of the report on white, so black
+  numbers read on them. Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
+### Fixed
+
+- The hint in an empty search field and the focus ring on a message have enough contrast, also in the dark theme.
+- Treemap: a line break in a name is a space on its tile. It took the value's place
+  before ([#1910](https://github.com/eizedev/pivotkit/pull/1910), thanks @9jaDevo).
+- Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
+  as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ## [0.21.1] - 2026-12-30
 
 ### Changed
@@ -2530,7 +2568,9 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.21.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.22.0...HEAD
+[0.22.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.21.1...pivotkit-react@0.22.0
+[0.21.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.21.0...pivotkit-react@0.21.1
 [0.21.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.20.0...pivotkit-react@0.21.0
 [0.20.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.19.1...pivotkit-react@0.20.0
 [0.19.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.19.0...pivotkit-react@0.19.1

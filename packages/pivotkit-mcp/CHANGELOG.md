@@ -6,6 +6,15 @@ All notable changes to `pivotkit-mcp` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-31
+
+### Changed
+
+- Depends on `pivotkit-report` `^0.15.0` (was `^0.14.0`) and `pivotkit-server` `^0.16.0` (was
+  `^0.15.0`).
+- Reports have the new default colours of `pivotkit-report`, and views take `conditional.midpoint`.
+  The page at `/` has the colours of the report ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ## [0.15.0] - 2026-12-29
 
 ### Changed
@@ -619,7 +628,8 @@ First release.
   two `Authorization` headers are refused, also when node:http would keep only the first; an input
   nested deeper than 64 levels is `INVALID_INPUT` before it reaches a worker.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.15.0...pivotkit-mcp@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.14.0...pivotkit-mcp@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.1...pivotkit-mcp@0.14.0
 [0.13.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-mcp@0.13.0...pivotkit-mcp@0.13.1

@@ -508,3 +508,36 @@ test("Highlight › Colour scale offers its colours in a level: the theme's firs
     const de = byId(valueTopics({ view, index: 0, types, labels: MENU.de, locale: "de-DE" }), "scaleColors");
     assert.deepEqual(de.groups.flatMap((g) => g.choices).map((c) => c.text), ["Farben des Designs, hell bis dunkel", "Niedrig blau, hoch orange", "Niedrig blau, hoch rot", "Niedrig rot, hoch grün"]);
 });
+
+test("Highlight › Colour scale: a view with a scale's former tones names the scale, which a pick leaves as it is", () => {
+    const former = norm({ rows: ["Region"], values: [{ ...units, conditional: { type: "colorScale", colors: ["#e34948", "#f2d16b", "#1baf7a"] } }] });
+    const topic = byId(valueTopics({ view: former, index: 0, types, labels: MENU.en, locale: "en-US" }), "scaleColors");
+    assert.equal(topic.state, "Low red, high green");
+    assert.deepEqual(topic.groups.flatMap((g) => g.choices).filter((c) => c.checked).map((c) => c.id), ["scale-redGreen"]);
+    assert.equal(choice(topic, "scale-redGreen").change(), null);
+    assert.equal(choice(topic, "scale-own"), undefined);
+});
+
+test("Neutral middle: for three colours only, kept by another scale of three, gone with the theme's", async () => {
+    const { COLOR_SCALES } = await import("pivotkit-core");
+    const topicsOf = (conditional, spec = {}, lang = "en", locale = "en-US") => valueTopics({ view: norm({ rows: ["Region"], values: [{ ...units, ...spec, conditional: { type: "colorScale", ...conditional } }] }), index: 0, types, labels: MENU[lang], locale });
+    const written = (c) => c.change().view.values[0].conditional;
+    const colors = [...COLOR_SCALES.blueOrange];
+    assert.equal(byId(topicsOf({}), "scaleMiddle"), undefined, "the theme's scale");
+    assert.equal(byId(topicsOf({ colors: ["#000000", "#ffffff"] }), "scaleMiddle"), undefined, "two colours");
+    const auto = byId(topicsOf({ colors }), "scaleMiddle");
+    assert.deepEqual([auto.state, auto.changed], ["Automatic", false]);
+    assert.equal(choice(auto, "middle-auto").change(), null);
+    assert.deepEqual(written(choice(auto, "middle-zero")), { type: "colorScale", colors, midpoint: 0 });
+    const zero = topicsOf({ colors, midpoint: 0 });
+    assert.deepEqual([byId(zero, "scaleMiddle").state, byId(zero, "scaleMiddle").changed], ["At 0", true]);
+    assert.deepEqual(written(choice(byId(zero, "scaleMiddle"), "middle-auto")), { type: "colorScale", colors });
+    assert.deepEqual(written(choice(byId(zero, "scaleColors"), "scale-redGreen")), { type: "colorScale", colors: [...COLOR_SCALES.redGreen], midpoint: 0 });
+    assert.deepEqual(written(choice(byId(zero, "scaleColors"), "scale-theme")), { type: "colorScale", colors: [] });
+    // an own value as the value is shown: a share in percent, German with its comma
+    assert.equal(byId(topicsOf({ colors, midpoint: 1234.5 }), "scaleMiddle").state, "1,234.5");
+    assert.equal(byId(topicsOf({ colors, midpoint: 0.055 }, { format: "percent" }, "de", "de-DE"), "scaleMiddle").state, "5,5\u00a0%");
+    assert.equal(byId(topicsOf({ colors, midpoint: 5 }, { format: "percent100" }), "scaleMiddle").state, "5");
+    assert.equal(byId(topicsOf({ colors, midpoint: 0.05 }, { showAs: { type: "percentOfGrandTotal", axis: "rows" } }), "scaleMiddle").state, "5%");
+    assert.equal(byId(topicsOf({ colors, midpoint: 2 }, { format: "percent", showAs: { type: "rankAscending", axis: "rows" } }), "scaleMiddle").state, "2");
+});

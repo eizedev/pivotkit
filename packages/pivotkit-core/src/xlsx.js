@@ -17,14 +17,16 @@
  */
 
 import { strToU8, zipSync } from "fflate";
-import { DEFAULT_THEME } from "./defaults.js";
+import { DEFAULT_THEME, PAPER, SCALE_MIX } from "./defaults.js";
 import { exportCounter } from "./export-counter.js";
 import { checkLimit, expect } from "./errors.js";
 import { excelNumberFormat } from "./excel-format.js";
 import { isGrid } from "./grid.js";
-import { EXCEL_MAX_TEXT } from "./limits.js";
+import { EXCEL_MAX_TEXT, excelNumber } from "./limits.js";
 import { DEFAULT_LABELS, fill } from "./labels.js";
+import { builtInScale, scaleColor, scaleReach } from "./scales.js";
 import { BIDI_CONTROLS, MS_PER_DAY, hexDigits, optionsOf } from "./util.js";
+import { isColor } from "./view-shape.js";
 
 // Excel's serial day 0 is 1899-12-30; 25569 is 1970-01-01
 const EXCEL_EPOCH_OFFSET = 25569;
@@ -204,6 +206,42 @@ function cellText(cut, ref, text, locale, list) {
 }
 
 /**
+ * The colours of a workbook's scale: a built-in scale's light tones or the colours given, mixed into
+ * white as the light screen mixes them, so black text reads on every step.
+ * @param {readonly string[]} colors
+ */
+function paperTones(colors) {
+    const tones = builtInScale(colors)?.light ?? colors;
+    return tones.map((c) => scaleColor([PAPER, c], SCALE_MIX.light / 100));
+}
+
+/**
+ * The rule of a value's conditional format, over cells from `min` to `max`.
+ * @param {import("./view.js").Conditional} spec
+ * @param {number} min
+ * @param {number} max
+ * @param {{ colorScale: readonly string[], dataBar: string }} theme  for a format without colours
+ * @param {number} priority
+ */
+function conditionalRule(spec, min, max, theme, priority) {
+    const { type } = spec;
+    const scale = type === "colorScale";
+    const given = scale ? (spec.colors[1] ? spec.colors : theme.colorScale) : [spec.color || theme.dataBar];
+    // checked where the workbook takes them: a theme's colour that no rule needs refuses no workbook
+    expect(Array.isArray(given) && given.length < 4 && Array.from(given).every(isColor) && (!scale || given[1]), `toXlsx: theme.${type} must be #rgb or #rrggbb${scale ? ", 2 or 3" : ""}`);
+    const at = (/** @type {number} */ n) => `<cfvo type="num" val="${excelNumber(n)}"/>`;
+    const middle = scale ? spec.midpoint : undefined;
+    // bars start at zero, as in the grid: 0 is the bar's end when all values lie on one side of it
+    // "percent" 50 is halfway from the smallest value to the largest, as the grid has it ("percentile" 50: the median)
+    let bounds = (scale || min <= 0 ? `<cfvo type="min"/>` : at(0)) + (given[2] ? `<cfvo type="percent" val="50"/>` : "") + (scale || max >= 0 ? `<cfvo type="max"/>` : at(0));
+    if (middle !== undefined) {
+        const reach = scaleReach(min, max, middle);
+        bounds = [middle - reach, middle, middle + reach].map(at).join("");
+    }
+    return `<cfRule type="${type}" priority="${priority}"><${type}>${bounds}${(scale ? paperTones(given) : given).map((c) => `<color rgb="${argb(c)}"/>`).join("")}</${type}></cfRule>`;
+}
+
+/**
  * The grid as an .xlsx workbook, the same bytes for the same grid and options.
  * @param {import("./grid.js").Grid} grid  from toGrid()
  * @param {{ sheetName?: string, theme?: { colorScale?: string[], dataBar?: string }, dataAsOf?: string, onCut?: (cut: { cells: number, first: string, max: number }) => void, limits?: Partial<import("./limits.js").Limits> }} [options]
@@ -222,7 +260,7 @@ export function toXlsx(grid, options) {
     // Excel's size is fixed: the message names no setting of `limits`; details.limit names the bound
     checkLimit("xlsxRows", grid.rows.length, EXCEL_MAX_ROWS, "rows", "an Excel sheet");
     checkLimit("xlsxColumns", grid.columnCount, EXCEL_MAX_COLUMNS, "columns", "an Excel sheet");
-    const theme = { ...DEFAULT_THEME, ...(options.theme || {}) };
+    const theme = { ...DEFAULT_THEME, ...options.theme };
     const locale = grid.locale;
     // Styles: one cellXfs entry per (number format, bold, top) triple, created as cells need them.
     // "top": a label merged over several rows; Excel draws a merged cell's text at its bottom, the
@@ -298,20 +336,7 @@ export function toXlsx(grid, options) {
 
     let priority = 1;
     const cfXml = [...conditional.entries()].map(([vi, { cells, min, max }]) => {
-        const spec = grid.conditional[vi];
-        let rule;
-        if (spec.type === "colorScale") {
-            const colors = spec.colors.length >= 2 ? spec.colors : theme.colorScale;
-            const cfvo = colors.length === 3
-                ? `<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/>`
-                : `<cfvo type="min"/><cfvo type="max"/>`;
-            rule = `<cfRule type="colorScale" priority="${priority++}"><colorScale>${cfvo}${colors.map((c) => `<color rgb="${argb(c)}"/>`).join("")}</colorScale></cfRule>`;
-        } else {
-            // bars start at zero, as in the grid: 0 is the bar's end when all values lie on one side of it
-            const low = min > 0 ? `<cfvo type="num" val="0"/>` : `<cfvo type="min"/>`;
-            const high = max < 0 ? `<cfvo type="num" val="0"/>` : `<cfvo type="max"/>`;
-            rule = `<cfRule type="dataBar" priority="${priority++}"><dataBar>${low}${high}<color rgb="${argb(spec.color || theme.dataBar)}"/></dataBar></cfRule>`;
-        }
+        const rule = conditionalRule(grid.conditional[vi], min, max, theme, priority++);
         return `<conditionalFormatting sqref="${sqref(cells)}">${rule}</conditionalFormatting>`;
     });
 

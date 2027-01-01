@@ -183,8 +183,8 @@
     /* the stacking of the menus' layer where the browser has no Popover API (no top layer): a host
        with fixed parts above it (a navigation at z-index 1200) raises it */
     --pk-layer-z: 50;
-    --pk-heat-low: #eaf1fb;
-    --pk-heat-high: #2a78d6;
+    --pk-heat-low: #e6eff8;
+    --pk-heat-high: #1771be;
     /* colour scales a view leaves to the theme: low and high, the heatmap's colours in both themes
        (light for low, strong for high: "more", not "good" or "bad"); a host may add --pk-scale-mid.
        The Excel export writes them as the light theme resolves them (export-run.js) */
@@ -193,30 +193,30 @@
 
     color-scheme: light;
     --pk-surface: #ffffff;
-    --pk-surface-2: #f6f7f9;
-    --pk-surface-3: #eceff3;
+    --pk-surface-2: #f5f6f8;
+    --pk-surface-3: #eaecef;
     --pk-surface-raised: #ffffff;
-    --pk-text: #1a1d23;
-    --pk-muted: #5a6270;
-    --pk-border: #dde1e7;
-    --pk-border-strong: #c3c9d2;
+    --pk-text: #212121;
+    --pk-muted: #616161;
+    --pk-border: #e0e0e0;
+    --pk-border-strong: #c4c4c4;
     /* the edge of a text field or a select in a menu: 3:1 against the surfaces it sits on */
-    --pk-input-border: #7d8592;
+    --pk-input-border: #808080;
     /* the dashed edge of an empty drop zone: 3:1 against --pk-surface-2 */
-    --pk-drop-border: #868e9a;
+    --pk-drop-border: #8a8a8a;
     /* the rule between a menu's groups: 3:1 against the menu, since More's groups have no titles */
-    --pk-rule: #868e9a;
-    --pk-grid: #edf0f3;
-    --pk-accent: #2b5fd9;
+    --pk-rule: #808080;
+    --pk-grid: #eeeeee;
+    --pk-accent: #176bc4;
     --pk-accent-text: #ffffff;
-    --pk-accent-soft: #e9effc;
-    --pk-drop: #dfe8fd;
-    --pk-total: #eef1f5;
-    --pk-total-strong: #e9edf3;
-    --pk-danger: #b42318;
+    --pk-accent-soft: #e3effb;
+    --pk-drop: #d6e7f9;
+    --pk-total: #f5f6f8;
+    --pk-total-strong: #eaecef;
+    --pk-danger: #c62828;
     --pk-danger-soft: #fdecea;
-    --pk-warn: #8a5a00;
-    --pk-focus: #2b5fd9;
+    --pk-warn: #9a5700;
+    --pk-focus: #176bc4;
     --pk-guide-ring: #b54a00;
     /* how much of the guide's ring the origin's takes, the rest the surface: 3.2:1 on --pk-surface-3,
        so it still shows (WCAG 1.4.11). It stands outside the control, on a surface, never on a
@@ -230,7 +230,7 @@
     --pk-shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08);
     --pk-scrim: rgb(10 14 22 / 0.32);
     --pk-scrim-light: rgb(10 14 22 / 0.18);
-    --pk-note: #eef3fd;
+    --pk-note: #eef5fc;
     /* a field's type icon (text, number, date, yes/no): neutral by default; a host may colour each */
     --pk-type-string: var(--pk-muted);
     --pk-type-number: var(--pk-muted);
@@ -238,8 +238,8 @@
     --pk-type-boolean: var(--pk-muted);
     /* the zones' colours: the icon of a zone's title, of its chips' fill and of its fields' names in
        the table, and the field list's mark of a zone. For icons only, never for text */
-    --pk-zone-rows: #1d5fcc;
-    --pk-zone-columns: #a85a00;
+    --pk-zone-rows: #1771be;
+    --pk-zone-columns: #9a5700;
     --pk-zone-values: #0b785c;
     --pk-zone-filters: var(--pk-muted);
     /* the fill of a chip, of a field's name in the table and of a zone's mark in the field list: this
@@ -258,50 +258,52 @@
     /* a field of the field list under the pointer: its background */
     --pk-field-hover: var(--pk-surface);
     /* chart palette, shared with ECharts */
-    --pk-chart-1: #2a78d6;
-    --pk-chart-2: #eb6834;
-    --pk-chart-3: #1baf7a;
-    --pk-chart-4: #eda100;
-    --pk-chart-5: #e87ba4;
-    --pk-chart-6: #008300;
-    --pk-chart-7: #6250d6;
-    --pk-chart-8: #e34948;
+    --pk-chart-1: #1771be;
+    --pk-chart-2: #d97d00;
+    --pk-chart-3: #00a781;
+    --pk-chart-4: #b83186;
+    --pk-chart-5: #933428;
+    --pk-chart-6: #492599;
+    --pk-chart-7: #b280d0;
+    --pk-chart-8: #817443;
+    --pk-chart-9: #245f4b;
+    --pk-chart-10: #688ca0;
+    --pk-chart-11: #74347a;
+    --pk-chart-12: #979653;
     /* the chart's reference lines of no series: a target, a stack's total (a series' own take its colour) */
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
     --pk-chart-other: var(--pk-muted);
-    /* the text on a treemap's tiles, in both themes, and the contrast it keeps: a tile too light for
-       it is darkened just that far (0 keeps every tile's colour) */
-    --pk-chart-tile-text: #ffffff;
-    --pk-chart-tile-contrast: 4.6;
+    /* a treemap's text is light or dark, whichever reads on its tile; a host may add
+       --pk-chart-tile-text and --pk-chart-tile-contrast for one text colour on all tiles */
 }
 
 :where(.pk-root[data-pk-theme="dark"]) {
     color-scheme: dark;
-    --pk-surface: #16181d;
-    --pk-surface-2: #1c1f25;
-    --pk-surface-3: #262a32;
-    --pk-surface-raised: #22262d;
-    --pk-text: #e8eaef;
-    --pk-muted: #a3aab7;
-    --pk-border: #2f343e;
-    --pk-border-strong: #454c58;
-    --pk-input-border: #737b88;
-    --pk-drop-border: #6f7785;
-    --pk-rule: #6f7785;
-    --pk-grid: #23272e;
-    --pk-accent: #84a3ff;
-    --pk-accent-text: #0d1426;
-    --pk-accent-soft: #232d48;
-    --pk-drop: #263a6b;
-    --pk-total: #21252d;
-    --pk-total-strong: #252a33;
-    --pk-danger: #ff8b80;
+    --pk-surface: #1f1f1f;
+    --pk-surface-2: #262626;
+    --pk-surface-3: #333333;
+    --pk-surface-raised: #262626;
+    --pk-text: #e2e2e2;
+    --pk-muted: #aeaeae;
+    --pk-border: #3a3a3a;
+    --pk-border-strong: #535353;
+    --pk-input-border: #858585;
+    --pk-drop-border: #7a7a7a;
+    --pk-rule: #858585;
+    --pk-grid: #2e2e2e;
+    --pk-accent: #90caf9;
+    --pk-accent-text: #0b1a2b;
+    --pk-accent-soft: #253442;
+    --pk-drop: #223d58;
+    --pk-total: #262626;
+    --pk-total-strong: #303030;
+    --pk-danger: #ef9a9a;
     --pk-danger-soft: #3a1f1d;
-    --pk-warn: #f3c56b;
-    --pk-focus: #84a3ff;
+    --pk-warn: #fb8c00;
+    --pk-focus: #90caf9;
     --pk-guide-ring: #ffa65c;
-    /* 3.3:1 on --pk-surface-3 */
+    /* 3.0:1 on --pk-surface-3 */
     --pk-guide-origin-mix: 60%;
     --pk-guide-card-border: #ffa65c;
     --pk-guide-dim: rgb(0 0 0 / 0.5);
@@ -309,21 +311,25 @@
     --pk-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
     --pk-scrim: rgb(0 0 0 / 0.5);
     --pk-scrim-light: rgb(0 0 0 / 0.3);
-    --pk-note: #1e2638;
+    --pk-note: #212c37;
     --pk-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
-    --pk-zone-rows: #8db4ff;
-    --pk-zone-columns: #f2b559;
-    --pk-zone-values: #5fd6ac;
-    --pk-heat-low: #1d2735;
-    --pk-heat-high: #3987e5;
-    --pk-chart-1: #3987e5;
-    --pk-chart-2: #d95926;
-    --pk-chart-3: #199e70;
-    --pk-chart-4: #c98500;
-    --pk-chart-5: #d55181;
-    --pk-chart-6: #008300;
-    --pk-chart-7: #9085e9;
-    --pk-chart-8: #e66767;
+    --pk-zone-rows: #71b7ff;
+    --pk-zone-columns: #ffbc82;
+    --pk-zone-values: #2dac88;
+    --pk-heat-low: #24303c;
+    --pk-heat-high: #4c93d6;
+    --pk-chart-1: #71b7ff;
+    --pk-chart-2: #ffbc82;
+    --pk-chart-3: #2dac88;
+    --pk-chart-4: #f881c4;
+    --pk-chart-5: #da6134;
+    --pk-chart-6: #8a74e5;
+    --pk-chart-7: #e4c7f7;
+    --pk-chart-8: #c2a300;
+    --pk-chart-9: #49e9b8;
+    --pk-chart-10: #688ca0;
+    --pk-chart-11: #bf7bc5;
+    --pk-chart-12: #8a8a57;
     --pk-chart-reference: var(--pk-muted);
     /* the slice "Other (n)" that holds a pie's smallest slices when their labels have no room */
     --pk-chart-other: #6b7280;

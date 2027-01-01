@@ -20,8 +20,8 @@ const code = (text) => `<pre><code>${esc(text)}</code></pre>`;
 
 /** The page's own style: neutral colours that reach 4.5:1 in both schemes. */
 const STYLE = `
-:root { color-scheme: light dark; --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --box: #f6f8fa; --line: #d1d9e0; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --box: #161b22; --line: #3d444d; } }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #212121; --muted: #616161; --box: #f5f6f8; --line: #e0e0e0; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1f1f1f; --fg: #e2e2e2; --muted: #aeaeae; --box: #262626; --line: #3a3a3a; } }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
 h1 { font-size: 1.5rem; margin: 0 0 .25rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }

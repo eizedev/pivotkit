@@ -24,6 +24,8 @@ export function looksSecret(value) {
     }
     return LONG_TOKEN.test(value) && /\d/.test(value) && /[A-Za-z]/.test(value) && !UUID.test(value);
 }
+/** The same for a text as it would be copied (cleanText), read without the joiners and selectors cleaning leaves in it. */
+const copyLooksSecret = (/** @type {unknown} */ value) => looksSecret(typeof value === "string" ? cleanText(value, PARAM_LIMITS.length).replace(/\p{Default_Ignorable_Code_Point}/gu, "") : value);
 const SECRET_PREFIX = /^(?:(?:sk|pk|rk)[-_]|gh[pousr]_|github_pat_|xox[abposr]-|AKIA|ASIA|AIza|glpat-|hf_|ya29\.|SG\.|shpat_|dop_v1_)[A-Za-z0-9+/=_.-]{16,}$/;
 const JWT = /^eyJ[\w-]+\.[\w-]+\./;
 const LONG_TOKEN = /^[A-Za-z0-9+/=_.-]{32,}$/;
@@ -154,7 +156,7 @@ function copyChoices(declaration, parameter, schema, label, note) {
     const secretLooking = SECRET_NAME.test(parameter.name);
     const values = own(schema, "enum");
     const exampleOf = own(parameter, "example") ?? own(schema, "example") ?? (Array.isArray(own(schema, "examples")) ? schema.examples[0] : undefined);
-    const secretValues = (Array.isArray(values) && values.some(looksSecret)) || looksSecret(exampleOf);
+    const secretValues = (Array.isArray(values) && values.some(copyLooksSecret)) || copyLooksSecret(exampleOf);
     if (secretValues && !secretLooking) {
         note(`The ${label}'s example or list of values looks like a credential, so neither is copied.`);
     }

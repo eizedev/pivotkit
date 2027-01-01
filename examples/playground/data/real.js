@@ -41,7 +41,7 @@ export const REAL = {
                     rows: ["City"],
                     cols: ["Date by month of year"],
                     derived: [{ name: "Date by month of year", field: "Date", by: "month" }],
-                    values: [{ field: "Mean °C", agg: "average", format: "number:1", conditional: { type: "colorScale", colors: ["#5a8dee", "#f4f4f4", "#e8554e"] } }],
+                    values: [{ field: "Mean °C", agg: "average", format: "number:1", conditional: { type: "colorScale", colors: ["#1771be", "#e4e6e9", "#c8372d"] } }],
                     totals: { grandTotalRow: false },
                     // a short name for the grouping: the table's corner shows "Month" instead of the long
                     // "Date by month of year · 2023–2025 combined", which wraps over two lines
@@ -273,7 +273,7 @@ export const REAL = {
                     rows: ["Category"],
                     cols: ["Support years (by 2)"],
                     derived: [{ name: "Support years (by 2)", field: "Support years", by: "bin", size: 2, origin: 0 }],
-                    values: [{ field: "Cycle", agg: "count", label: "Release cycles", showAs: { type: "percentOfRowTotal" }, conditional: { type: "colorScale", colors: ["#f4f4f4", "#5a8dee"] } }],
+                    values: [{ field: "Cycle", agg: "count", label: "Release cycles", showAs: { type: "percentOfRowTotal" }, conditional: { type: "colorScale" } }],
                     // a cycle without a known end of life has no support length
                     filters: [{ field: "Support years (by 2)", type: "blank", not: true }],
                     sort: [{ field: "Category", by: "label", order: "asc" }]

@@ -237,7 +237,7 @@ test("styles.css: every --pk-* token a rule uses has a default in the token bloc
     const byRule = new Set(declarations(css).filter((d) => !TOKEN_BLOCKS.has(d.selector) && d.prop.startsWith("--pk-")).map((d) => d.prop));
     // tokens the report sets from code (a cell's colour, a bar's length, a swatch, the split) and the
     // one a host may set (--pk-font: unset, the report inherits the page's font)
-    const fromCode = ["--pk-swatch", "--pk-row-cols", "--pk-row-room", "--pk-cell-bg", "--pk-bar-color", "--pk-bar", "--pk-split"];
+    const fromCode = ["--pk-swatch", "--pk-swatch-dark", "--pk-cell-dark", "--pk-row-cols", "--pk-row-room", "--pk-cell-bg", "--pk-bar-color", "--pk-bar", "--pk-split"];
     const byHost = ["--pk-font"];
     const code = readdirSync(new URL("../src/", import.meta.url))
         .filter((f) => /\.jsx?$/.test(f))

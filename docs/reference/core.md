@@ -300,8 +300,8 @@ A `GridCell` has these members:
 - `kind`: `"corner"`, `"colHeader"`, `"rowHeader"` or `"value"`.
 - `total`: 0 none, 1 subtotal, 2 grand total.
 - Where they apply: `rowSpan`, `colSpan`, `valueType`, `format`, `field`, `rowPath`, `colPath`,
-  `valueIndex`, `toggle` (`{ axis, path, collapsed }`) and `style` (`{ scale, bar, color }` for
-  colour scales and data bars).
+  `valueIndex`, `toggle` (`{ axis, path, collapsed }`) and `style` (`{ scale, bar, color, dark }` for
+  colour scales and data bars; `dark` is a built-in scale's colour on a dark screen).
 - On value cells, `hasRows`. `false` means no source row is behind the cell, so there is nothing to
   drill into.
 - `list` on a list of distinct values longer than an Excel cell holds: its `values`, `separator` and `more`,
@@ -385,7 +385,7 @@ what it was.
 `chartThemeFrom` reads from any object with `getPropertyValue`, such as a report's computed style or a
 map of tokens. It reads the chart's theme:
 
-- `colors` from `--pk-chart-1` to `--pk-chart-8`.
+- `colors` from `--pk-chart-1` to `--pk-chart-12`.
 - The text, axis and grid colours, the heatmap's ends and the font. The axis takes `--pk-chart-axis`,
   else `--pk-border`. The grid takes `--pk-grid`, else `--pk-border`.
 - `strongWeight` from `--pk-weight-strong` when it is a number from 1 to 1000.
@@ -396,9 +396,9 @@ map of tokens. It reads the chart's theme:
 It also reads a workbook's colours, as CSS writes them. Make them `#rrggbb` for `toXlsx`.
 
 - `colorScale` from `--pk-scale-low`, `--pk-scale-mid` when set, and `--pk-scale-high`.
-- `dataBar` from `--pk-chart-1`.
+- `dataBar` from `--pk-heat-high`.
 
-A token that is missing or not readable keeps `DEFAULT_THEME`'s value. `CHART_COLORS` is 8.
+A token that is missing or not readable keeps `DEFAULT_THEME`'s value. `CHART_COLORS` is 12.
 
 ### The chart's marks: `pivotkit-core/chart` { #chart-marks }
 
@@ -454,6 +454,7 @@ See also the [export helpers](core-export.md#export-helpers) [`isDataAsOf`](core
 | `foldText(text, match?)`, `MATCH_DEFAULTS` | [Compare text](#matching-text) as a filter does. |
 | `textKey(value)` | [Use long text as a key](#matching-text) in a `Map` or `Set`. |
 | `COLOR_SCALES` | The colour scales pivotkit-react's value menu offers, low to high, as a view's `conditional.colors`: `blueOrange`, `blueRed` and `redGreen`, each three `#rrggbb` colours. The theme's scale has none. |
+| `builtInScale(colors)` | The built-in scale a view's colours stand for: its `name` and its `light` and `dark` colours. The colours of earlier versions count too. `null` for other colours. |
 | `closest(name, candidates)` | [Find a similar name](#matching-text), or return `null`. |
 | `DEFAULT_LABELS` | The texts the engine writes (blank, totals, value names, aggregator names, "show as" names), to override per call with `labels`. |
 | `REPORT_LABELS`, `reportLabels(locale)` | [Choose the report’s texts](#report-text) by locale. `ENGLISH_REPORT_LABELS` has the English ones alone, for a smaller bundle. |

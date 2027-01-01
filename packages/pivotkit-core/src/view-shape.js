@@ -52,6 +52,8 @@ export const CHART_ZOOMS = Object.freeze(["auto", "on", "off"]);
 
 /** A colour of a conditional format: #rgb or #rrggbb. */
 export const COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+/** A colour a view or a theme may hold: a string of COLOR's form; RegExp.test would read ["#fff"] as "#fff". */
+export const isColor = (/** @type {unknown} */ c) => typeof c === "string" && COLOR.test(c);
 /** The colours a colour scale names at most: low, middle and high. */
 export const COLOR_SCALE_MAX = 3;
 /** The axes a "show values as" and the collapsed groups name. */
@@ -97,7 +99,7 @@ export const VIEW_KEYS = Object.freeze({
     valueRef: Object.freeze(["field", "agg"]),
     color: Object.freeze(["name", "color"]),
     showAs: Object.freeze(["type", "axis"]),
-    conditional: Object.freeze({ colorScale: Object.freeze(["type", "colors"]), dataBar: Object.freeze(["type", "color"]) }),
+    conditional: Object.freeze({ colorScale: Object.freeze(["type", "colors", "midpoint"]), dataBar: Object.freeze(["type", "color"]) }),
     sort: Object.freeze(["field", "by", "order", "items", "value", "column"]),
     totals: Object.freeze(Object.keys(emptyView().totals)),
     collapsed: AXES,

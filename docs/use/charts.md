@@ -82,17 +82,17 @@ report: the report itself, field list included, is at least 1,024 pixels wide.
 ![A treemap of 20 countries by population, each tile named with its value](../assets/screenshots/chart-treemap-light.png#only-light){ loading="lazy" width="1440" height="900" }
 ![A treemap of 20 countries by population, each tile named with its value](../assets/screenshots/chart-treemap-dark.png#only-dark){ loading="lazy" width="1440" height="900" }
 
-- Each tile shows its name in bold and its value below it, at its top left, in one text colour.
+- Each tile shows its name in bold and its value below it, at its top left. The text
+  is light or dark, whichever reads on the tile.
   A line break in the name is shown as a space on the tile.
-- A tile too light for that text is drawn darker, just enough for it to read.
 - A name wider than its tile ends in "…". If even the first letter and "…" are too wide, the tile
   shows just the value when it fits. Values are never shortened. Point at or tap a tile to see its
   full name and value.
 - A row with a total of 0 or less gets no tile.
 - The colours only tell the tiles apart. They do not stand for a value.
-- The text's colour, size and weight, its padding and the contrast are tokens ([Theming](../reference/theming.md#chart-colours)).
-- It has no legend. **Chart settings › Entries** hides a tile or sets its colour. A pale colour is
-  drawn darker: the dot in Entries and the tooltip show the tile, the picker opens on your colour.
+- The text's size and weight and its padding are tokens, and a host can set one text colour for all
+  tiles ([Theming](../reference/theming.md#chart-colours)).
+- It has no legend. **Chart settings › Entries** hides a tile or sets its colour.
 - With a field on Columns, a tile adds up every column, as a pie does.
 - A click on a tile opens no rows.
 

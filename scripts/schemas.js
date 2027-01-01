@@ -174,7 +174,11 @@ function viewParts() {
                     showAs: nullable({ anyOf: [{ enum: [...SHOW_AS_NAMES] }, object({ type: { enum: [...SHOW_AS_NAMES] }, axis: { enum: [...AXES] } }, ["type"])] }),
                     conditional: nullable({
                         oneOf: [
-                            object({ type: { const: "colorScale" }, colors: { type: "array", items: { type: "string", pattern: COLOR.source }, anyOf: [{ maxItems: 0 }, { minItems: 2, maxItems: COLOR_SCALE_MAX }] } }, ["type"]),
+                            object({ type: { const: "colorScale" }, colors: { type: "array", items: { type: "string", pattern: COLOR.source }, anyOf: [{ maxItems: 0 }, { minItems: 2, maxItems: COLOR_SCALE_MAX }] }, midpoint: nullable({ type: "number" }) }, ["type"], {
+                                // a middle needs a middle colour
+                                if: { required: ["midpoint"], properties: { midpoint: { type: "number" } } },
+                                then: { required: ["colors"], properties: { colors: { minItems: COLOR_SCALE_MAX } } }
+                            }),
                             object({ type: { const: "dataBar" }, color: nullable({ type: "string", pattern: COLOR.source }) }, ["type"])
                         ]
                     })

@@ -27,6 +27,7 @@ import { groupingName, sourceFieldName, valueLabel, valueLabels } from "./names.
 import { TOP_COUNTS, axisTopics, filterZoneTopics, valueTopics } from "./menu-topics.js";
 import { filtersOf, groupField, groupingOf, sourceOf } from "./view-ops.js";
 import { binProblem, setFieldLabel, setTopFilter, updateValue } from "./menu-ops.js";
+import { shownAsShare } from "./value-topics.js";
 
 /** How many items of the field the report shows on `axis`, with its limits; null over one (the report says why). */
 function itemsShown(encoded, view, axis, limits) {
@@ -272,6 +273,43 @@ function NameLevel({ view, index, labels, commit, back }) {
 }
 
 /**
+ * The value at the neutral middle of a colour scale, applied a moment after the typing stops. A value
+ * shown as a share is typed in percent: 5 is 5%, stored as 0.05. An empty field keeps the last value;
+ * Automatic, one level up, takes it away.
+ */
+function MiddleLevel({ view, index, labels, locale, commit, back }) {
+    const spec = view.values[index];
+    const share = shownAsShare(spec);
+    // without the noise of a binary fraction: 0.07 * 100 is 7.000000000000001
+    const scaled = (/** @type {number} */ n, /** @type {number} */ by) => (share ? Number((n * by).toPrecision(15)) : n);
+    const read = (/** @type {string} */ t) => readNumber(share || /^percent/.test(spec.format ?? "") ? t.replace(/\s*%\s*$/, "") : t, { required: false, labels, locale });
+    const { midpoint } = spec.conditional ?? {};
+    const text = useAppliedText(midpoint === undefined ? "" : numberText(scaled(midpoint, 100), locale), (t) => {
+        const { value } = read(t);
+        if (value !== null) commit(updateValue(view, index, { conditional: { ...spec.conditional, midpoint: scaled(value, 0.01) } }), { step: "value", field: valueLabel(spec, labels) });
+    });
+    const now = () => {
+        text.flush();
+        back();
+    };
+    return (
+        <div className="pk-inline-form pk-level-form">
+            <NumberField
+                value={text.text}
+                onChange={text.set}
+                onBlur={text.flush}
+                onKeyDown={fieldKeys({ now, restore: text.restore, back })}
+                problem={read(text.text).problem}
+                label={`${labels.scaleMiddle}, ${labels.scaleMiddleOwn}`}
+                hint={share ? `${labels.scaleMiddleHint} ${labels.scaleMiddlePercent}` : labels.scaleMiddleHint}
+                testId="scale-middle"
+                autoFocus
+            />
+        </div>
+    );
+}
+
+/**
  * A field's own name in the report (#158): applies on Enter or when the field is left; the × gives the
  * field its name back at once. The placeholder is the name it has without one.
  */
@@ -436,7 +474,13 @@ export function ValueMenu({ view, index, types, labels, commit, close, onRemove,
             topics={topics}
             close={close}
             onPick={picker(commit, close)}
-            panel={(id, back) => (id === "name" ? <NameLevel view={view} index={index} labels={labels} commit={commit} back={back} /> : null)}
+            panel={(id, back) =>
+                id === "name" ? (
+                    <NameLevel view={view} index={index} labels={labels} commit={commit} back={back} />
+                ) : id === "scaleMiddleOwn" ? (
+                    <MiddleLevel view={view} index={index} labels={labels} locale={locale} commit={commit} back={back} />
+                ) : null
+            }
             search
             // the "i" at the top: the field's description, and (with the explanations on) why a value has no filter
             head={<MenuHead name={name} info={info} extra={explain ? labels.settingInfo.valuesFilter : null} labels={labels} />}

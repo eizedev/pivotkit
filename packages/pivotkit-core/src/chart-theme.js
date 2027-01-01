@@ -55,7 +55,7 @@ export function chartThemeFrom(style) {
     }
     // the colours of a workbook's colour scale and data bars whose view names none (toXlsx), as CSS
     // writes them: a caller that writes a workbook makes them #rrggbb first
-    const [scaleLow, scaleMid, scaleHigh, bar] = ["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-chart-1"].map(v);
+    const [scaleLow, scaleMid, scaleHigh, bar] = ["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-heat-high"].map(v);
     if (scaleLow && scaleHigh) {
         theme.colorScale = scaleMid ? [scaleLow, scaleMid, scaleHigh] : [scaleLow, scaleHigh];
     }

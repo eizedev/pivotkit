@@ -34,7 +34,7 @@ later.
         format: "currency:EUR",
         label: null,                          // default "Sum of Sales"; with showAs "% of row total of Sales"
         showAs: { type: "percentOfRowTotal", axis: "rows" },
-        conditional: { type: "colorScale", colors: ["#f8696b", "#63be7b"] }   // or { type: "dataBar" }
+        conditional: { type: "colorScale", colors: ["#1771be", "#e4e6e9", "#d97d00"], midpoint: 0 }   // or { type: "dataBar" }
     }],
     filters: [
         { field: "Region", type: "in", items: ["North"], not: false, blanks: "include" },   // blanks: the (blank) item
@@ -64,7 +64,7 @@ later.
         hidden: [],                                            // legend entries hidden, by name
         referenceLines: { average: false, trend: false, target: null, extremes: false },  // lines and high and low points
         tooltipShare: false,                                   // the share of the total in the tooltip
-        colors: [{ name: "North", color: "#2a78d6" }]          // a fixed colour per series or slice
+        colors: [{ name: "North", color: "#1771be" }]          // a fixed colour per series or slice
     },
     formatting: { locale: "de-DE", timeZone: null, weekStart: 1 },  // weekStart: 1 Monday to 7 Sunday
     fieldLabels: { cn: "City" }                                    // a name of the report's own for a field
@@ -143,7 +143,7 @@ An issue is `{ path, message, code, severity, params }`:
 | `sortColumn` | A sort's `column` that does not fit: not a sort by a value, not a field on Rows, no field on Columns, or a list of the wrong length. The sort goes by the whole row. |
 | `groupingNoName`, `groupingNameTaken`, `groupingNoSource`, `groupingUnknown`, `binsNeedNumber`, `groupingNeedsDate`, `binSize` | A derived field (grouping) that cannot be made. |
 | `notValueRef`, `unknownAggregator`, `aggregatorNeedsField`, `aggregatorType` | A value or a value a filter or sort goes by. |
-| `unknownFormat`, `badLabel`, `unknownShowAs`, `showAsNotAdditive`, `showAsNotNumber`, `unknownConditional`, `conditionalNotNumber`, `colorScaleColors`, `dataBarColor` | A value's format, name, "show as" and colours. |
+| `unknownFormat`, `badLabel`, `unknownShowAs`, `showAsNotAdditive`, `showAsNotNumber`, `unknownConditional`, `conditionalNotNumber`, `colorScaleColors`, `scaleMidpoint`, `dataBarColor` | A value's format, name, "show as" and colours. |
 | `unknownFilterType`, `filterFieldType`, `filterNoItems`, `filterTextOp`, `filterText`, `filterMatch`, `filterNot`, `filterBlanks`, `filterNotNumber`, `filterCount`, `filterTies`, `filterPrecision`, `filterValue`, `filterValue2`, `filterCompareValue`, `filterRelativeDirection`, `filterRelativeUnit`, `filterRelativeCount`, `filterRelativeAnchor` | A filter. `filterFieldType`: the filter type does not work on the field's type (`params.allowed`, and the type that does in `params.suggestion`). A version-1 type or operator in a version-2 view names version 2's in `params.suggestion`. |
 | `blanksUnspecified`, `filterEmpty` | Warnings of `validate` only: a filter that does not say what happens to blank items, or an `in` filter that keeps nothing. |
 | `sortNoItems` | A warning of `validate` only: a custom sort without `items` on a field the data gives no order of its own. It sorts by label. Needs the encoded data. |

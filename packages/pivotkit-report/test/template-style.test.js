@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
-import { PivotkitError } from "pivotkit-core";
+import { DEFAULT_THEME, PivotkitError } from "pivotkit-core";
 import { TEMPLATE_LIMIT } from "../src/template.js";
 import { templateThemes } from "../src/template-style.js";
-import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens } from "../src/tokens.js";
+import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, unsetInDark } from "../src/tokens.js";
 import { FIXED, SALES, echarts } from "./fixtures.js";
 import { cpuClock } from "../../../tests/cpu-time.js";
 
@@ -91,8 +91,14 @@ test("the chart's axis line takes the template's --pk-chart-axis; the table's li
 });
 
 test("data bars and colour scales of the table take the template's colours", async () => {
-    const bars = await render(BAR_CELLS, SALES, { format: "html", template: withCss("<style>:root{--pk-chart-1:#c0392b}</style>"), ...FIXED });
-    assert.match(bars.text, /--pk-bar-color:#c0392b/);
+    // a bar has the page's --pk-heat-high, which the template sets after the report's own
+    const template = withCss("<style>:root{--pk-heat-high:#c0392b}</style>");
+    const bars = await render(BAR_CELLS, SALES, { format: "html", template, ...FIXED });
+    assert.match(bars.text, /var\(--pk-bar-color,var\(--pk-heat-high\)\)/);
+    assert.doesNotMatch(bars.text, /--pk-bar-color:/);
+    assert.ok(bars.text.lastIndexOf("--pk-heat-high:#c0392b") > bars.text.lastIndexOf(`--pk-heat-high:${LIGHT_TOKENS["--pk-heat-high"]}`));
+    const book = await render(BAR_CELLS, SALES, { format: "xlsx", template, ...FIXED });
+    assert.ok(book.body.length > 0);
     const scale = await render({ rows: ["Region"], values: [{ field: "Units", agg: "sum", conditional: { type: "colorScale" } }] }, SALES, { format: "html", template: withCss("<style>:root{--pk-scale-low:#ffffff;--pk-scale-high:#000000}</style>"), ...FIXED });
     const colours = [...scale.text.matchAll(/--pk-cell-bg:(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
     // grey from white to black: every channel the same
@@ -143,7 +149,7 @@ test("a quoted string is a font's names only: in any other token, the host's or 
     assert.ok(fills(host.text).has(LIGHT_TOKENS["--pk-chart-1"]));
     assert.ok(!host.text.includes("x'y") && !host.text.includes("x&#39;y"));
     const own = await report(withCss(`<style>:root{--pk-muted:"a'b"} .pk-report{font-family:"Brand Sans", serif}</style>`));
-    assert.match(own.text, /<text [^>]*fill="#5a6270"[^>]*font-family="Brand Sans, serif"/);
+    assert.match(own.text, /<text [^>]*fill="#616161"[^>]*font-family="Brand Sans, serif"/);
 });
 
 test("var() is resolved where the page resolves it: a :root property before {{style}}, a font from var(), :root before .pk-report", async () => {
@@ -208,6 +214,17 @@ test("a light axis colour stays out of the dark chart, whose axis takes the dark
     }
 });
 
+test("a light text colour for a treemap's tiles stays out of the dark chart, whose labels read on each tile (#1907)", async () => {
+    const treemap = { rows: ["Region"], values: [{ field: "Units", agg: "sum" }], chart: { type: "treemap" }, display: "chart" };
+    const TILE = { "--pk-chart-tile-text": "#111111" };
+    const inks = (/** @type {string} */ svg) => [...new Set([...svg.matchAll(/<text [^>]*fill="([^"]+)"/g)].map((m) => m[1]))].sort();
+    for (const [template, options] of /** @type {any[]} */ ([[undefined, { tokens: TILE }], [withCss(""), { tokens: TILE }], [withCss("<style>:root{--pk-chart-tile-text:#111111}</style>"), {}]])) {
+        const [light, dark] = (await render(treemap, SALES, { format: "html", echarts, chartEmbed: "inline", template, ...FIXED, ...options })).text.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+        assert.ok(inks(light).includes("#111111"), inks(light).join(" "));
+        assert.ok(!inks(dark).includes("#111111") && inks(dark).includes(DEFAULT_THEME.tileTextDark), inks(dark).join(" "));
+    }
+});
+
 test("a template's @media and @layer rules may nest up to 64 levels; deeper is LIMIT_EXCEEDED", async () => {
     const nested = (/** @type {string} */ rule, /** @type {number} */ levels) => withCss(`<style>${`${rule}{`.repeat(levels)}.pk-report{--pk-chart-1:#ff8888}${"}".repeat(levels)}</style>`);
     for (const rule of ["@media screen", "@layer a"]) {
@@ -229,7 +246,7 @@ test("the root's pin is read from the page's own <html>, its value as the page's
 });
 
 test("a template of many tags that never end is read in time (#988)", () => {
-    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
+    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, unsetInDark, PivotkitError };
     for (const piece of ["<html ", "<html data-pk-theme=", "<html data-pk-theme='x ", "<!-- <html "]) {
         const time = (size) => {
             const template = /** @type {any} */ ({ parts: [piece.repeat(Math.ceil(size / piece.length)), { name: "style" }] });
@@ -244,7 +261,7 @@ test("a template of many tags that never end is read in time (#988)", () => {
 });
 
 test("a long selector list, or a font shorthand of many open calc(, costs no more than its length", () => {
-    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, PivotkitError };
+    const kit = { base: BASE_TOKENS, dark: DARK_TOKENS, font: REPORT_FONT, maxLength: TOKEN_LENGTH, clean: cleanTokens, unsetInDark, PivotkitError };
     const css = (/** @type {string} */ text) => /** @type {any} */ ({ parts: [{ name: "style" }, `<style>${text}</style>`] });
     // twice the same place in one list is one rule, and another place of the list still counts
     const list = templateThemes(css(".pk-report, body, .pk-report { --pk-chart-1: #c0392b }"), {}, {}, kit);

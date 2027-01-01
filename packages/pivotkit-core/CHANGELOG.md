@@ -6,10 +6,39 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-31
+
+### Added
+
+- `conditional.midpoint` of a colour scale with three colours: the value that gets the middle one. Without
+  it, that is halfway between the smallest and the largest value. A midpoint that is no number, or without
+  three colours, is the issue `scaleMidpoint`: an error for the command line, REST and MCP, while the
+  report on a page ignores it ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `builtInScale(colors)` names the built-in scale of a view's colours, with its light and dark ones.
+  `SCALE_MIX` in `pivotkit-core/export` is the share of a scale's colour in a cell ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
+### Changed
+
+- `DEFAULT_THEME` has new blues: the colour scale runs from `#e6eff8` to `#1771be`, the data bars are
+  `#1771be`. `CHART_COLORS` is 12, so `chartThemeFrom` also reads `--pk-chart-9` to `--pk-chart-12` ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `chartThemeFrom` reads `dataBar` from `--pk-heat-high`, the colour of an amount, instead of
+  `--pk-chart-1` ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
+  text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
+  `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `COLOR_SCALES` has new colours. A grid cell of a built-in scale has the light tone in `style.color` and
+  the dark one in `style.dark`. A view that stores the former colours gets the new tones ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Excel: a colour scale, also one of your own, has the light tones of the report on white, so black
+  numbers read on them. Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- `toXlsx` throws `INVALID_ARGUMENT` when a conditional format needs a colour of `theme` that is not
+  `#rgb` or `#rrggbb`, or a `theme.colorScale` without two or three colours. Before, it wrote a wrong colour.
+
 ### Fixed
 
-- A treemap writes a name containing line breaks on one line, leaving the next line for its value
-  ([#1905](https://github.com/eizedev/pivotkit/issues/1905)).
+- Treemap: a line break in a name is a space on its tile. It took the value's place
+  before ([#1910](https://github.com/eizedev/pivotkit/pull/1910), thanks @9jaDevo).
+- Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
+  as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 
 ## [0.18.1] - 2026-12-30
 
@@ -1212,7 +1241,9 @@ First release.
   a cell, so a UI can leave a blank cell without rows unclickable.
 - `grid.showAs`: per value its "show values as" type, or null.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.18.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.19.0...HEAD
+[0.19.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.18.1...pivotkit-core@0.19.0
+[0.18.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.18.0...pivotkit-core@0.18.1
 [0.18.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.17.0...pivotkit-core@0.18.0
 [0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.1...pivotkit-core@0.17.0
 [0.16.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-core@0.16.0...pivotkit-core@0.16.1

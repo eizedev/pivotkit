@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { strFromU8, unzipSync } from "fflate";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { readSheet } from "read-excel-file/node";
-import { DEFAULT_THEME, computePivot, encode, reportLabels, toGrid } from "../src/index.js";
+import { COLOR_SCALES, DEFAULT_THEME, computePivot, encode, reportLabels, toGrid } from "../src/index.js";
 import { toCsv, toCsvBytes, toJson, toTsv, toXlsx } from "../src/export.js";
 import { csvSeparator } from "../src/csv.js";
 import { neutralizeFormula } from "../src/csv-line.js";
@@ -46,7 +46,7 @@ test("merged headers, frozen panes, column widths and native conditional formatt
     const cf = sheet.conditionalFormatting;
     assert.equal(cf.cfRule.type, "colorScale");
     // no colours of its own: the default theme's, low to high
-    assert.deepEqual([].concat(cf.cfRule.colorScale.color).map((c) => c.rgb), DEFAULT_THEME.colorScale.map((c) => `FF${c.slice(1).toUpperCase()}`));
+    assert.deepEqual([].concat(cf.cfRule.colorScale.color).map((c) => c.rgb), DEFAULT_THEME.colorScale.map(onPaper));
 });
 
 test("values are typed numbers and dates; totals are bold; a reader gets them back", async () => {
@@ -404,6 +404,9 @@ test("XLSX theme: default colours of conditional formats can be replaced", () =>
     assert.match(sheetOf(toXlsx(g, { theme: { dataBar: "#123456" } })).sheetXml, /<color rgb="FF123456"\/>/);
 });
 
+/** A scale's colour as a workbook has it: 48 % of it over white, as the light screen shows it. */
+const onPaper = (hex) => `FF${[1, 3, 5].map((i) => Math.round(255 + (parseInt(hex.slice(i, i + 2), 16) - 255) * 0.48).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+
 /** Relative luminance (WCAG) of a #rrggbb colour. */
 const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -414,16 +417,53 @@ const luminance = (hex) => {
 test("XLSX colour scale without colours of its own: a light low end and a strong high end, no red for low", () => {
     const g = gridOf([{ k: "cold", v: -5 }, { k: "mild", v: 10 }, { k: "warm", v: 30 }], { rows: ["k"], values: [{ field: "v", agg: "average", conditional: { type: "colorScale" } }] });
     const rule = (options) => sheetOf(toXlsx(g, options)).sheetXml.match(/<colorScale>(.*?)<\/colorScale>/)[1];
-    const [low, high] = [DEFAULT_THEME.colorScale[0], DEFAULT_THEME.colorScale.at(-1)];
+    const [low, high] = DEFAULT_THEME.colorScale;
     assert.ok(luminance(low) > luminance(high) * 2, `${low} is not lighter than ${high}`);
     assert.ok(!DEFAULT_THEME.colorScale.includes("#f8696b"), "Excel's red is no default low colour");
     // the lowest value (min) gets the first colour
-    assert.equal(rule(), `<cfvo type="min"/><cfvo type="max"/><color rgb="FF${low.slice(1).toUpperCase()}"/><color rgb="FF${high.slice(1).toUpperCase()}"/>`);
+    assert.equal(rule(), `<cfvo type="min"/><cfvo type="max"/><color rgb="${onPaper(low)}"/><color rgb="${onPaper(high)}"/>`);
     // a host's colours (the report's resolved theme) replace them, in their order
-    assert.equal(rule({ theme: { colorScale: ["#0000ff", "#ffffff", "#ff0000"] } }), `<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/><color rgb="FF0000FF"/><color rgb="FFFFFFFF"/><color rgb="FFFF0000"/>`);
+    assert.equal(rule({ theme: { colorScale: ["#0000ff", "#ffffff", "#ff0000"] } }), `<cfvo type="min"/><cfvo type="percent" val="50"/><cfvo type="max"/><color rgb="FF8585FF"/><color rgb="FFFFFFFF"/><color rgb="FFFF8585"/>`);
     // a view's own colours win over the theme's
     const own = gridOf([{ k: "a", v: 1 }, { k: "b", v: 2 }], { rows: ["k"], values: [{ field: "v", agg: "sum", conditional: { type: "colorScale", colors: ["#5a8dee", "#e8554e"] } }] });
-    assert.match(sheetOf(toXlsx(own, { theme: { colorScale: ["#000000", "#111111"] } })).sheetXml, /<color rgb="FF5A8DEE"\/><color rgb="FFE8554E"\/>/);
+    assert.match(sheetOf(toXlsx(own, { theme: { colorScale: ["#000000", "#111111"] } })).sheetXml, /<color rgb="FFB0C8F7"\/><color rgb="FFF4ADAA"\/>/);
+});
+
+test("XLSX colour scale: a built-in scale in its light tones, also from a view with its former ones, readable under black text", () => {
+    const ruleOf = (conditional, values = [-0.04, 0.02]) => sheetOf(toXlsx(gridOf(values.map((v, i) => ({ k: `k${i}`, v })), { rows: ["k"], values: [{ field: "v", agg: "sum", conditional: { type: "colorScale", ...conditional } }] }))).sheetXml.match(/<colorScale>(.*?)<\/colorScale>/)[1];
+    const colors = COLOR_SCALES.blueOrange;
+    const drawn = colors.map((c) => `<color rgb="${onPaper(c)}"/>`).join("");
+    assert.equal(ruleOf({ colors }), `<cfvo type="min"/><cfvo type="percent" val="50"/><cfvo type="max"/>${drawn}`);
+    assert.equal(ruleOf({ colors: ["#2a78d6", "#f2f2f2", "#eb6834"] }), ruleOf({ colors }), "the former tones");
+    for (const c of [...Object.values(COLOR_SCALES).flat(), ...DEFAULT_THEME.colorScale]) {
+        const ratio = (luminance(`#${onPaper(c).slice(2)}`) + 0.05) / 0.05;
+        assert.ok(ratio >= 4.5, `black on ${c} as a workbook shows it: ${ratio.toFixed(2)}`);
+    }
+    // a middle of the view's own: the same distance on both sides, as on the screen
+    assert.equal(ruleOf({ colors, midpoint: 0 }), `<cfvo type="num" val="-0.04"/><cfvo type="num" val="0"/><cfvo type="num" val="0.04"/>${drawn}`);
+    // outside the values: one direction only; every value at the middle: still a scale Excel opens
+    assert.match(ruleOf({ colors, midpoint: 10 }, [2, 4]), /^<cfvo type="num" val="2"\/><cfvo type="num" val="10"\/><cfvo type="num" val="18"\/>/);
+    assert.match(ruleOf({ colors, midpoint: 3 }, [3, 3]), /^<cfvo type="num" val="2"\/><cfvo type="num" val="3"\/><cfvo type="num" val="4"\/>/);
+    // the ends stay numbers Excel holds: up to 9.99999999999999E+307
+    const ends = (midpoint, values) => [...ruleOf({ colors, midpoint }, values).matchAll(/val="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(ends(1e308, [1, 3]), ["0", "9.99999999999999e+307", "9.99999999999999e+307"]);
+    assert.deepEqual(ends(1e308, [-1.7e308, 3]), ["-9.99999999999999e+307", "9.99999999999999e+307", "9.99999999999999e+307"]);
+});
+
+test("XLSX: a colour the workbook needs is #rgb or #rrggbb, else the option is named; one no format needs is not read", () => {
+    const gridWith = (conditional) => gridOf([{ k: "a", v: 1 }, { k: "b", v: 2 }], { rows: ["k"], values: [{ field: "v", agg: "sum", ...(conditional ? { conditional } : {}) }] });
+    const refused = (grid, theme, option) => assert.throws(() => toXlsx(grid, { theme: /** @type {any} */ (theme) }), (e) => e.code === "INVALID_ARGUMENT" && e.message.startsWith(`toXlsx: theme.${option} must be `), JSON.stringify(theme));
+    const scale = gridWith({ type: "colorScale" });
+    for (const colorScale of ["red", ["red", "#ffffff"], ["#1771be"], [], ["#000", "#111", "#222", "#333"], ["#000000", "#ffffff80"], ["#000000", '"/><x'], [["#000"], "#fff"], null, undefined]) refused(scale, { colorScale }, "colorScale");
+    // a list with a gap, and one that is longer than its colours
+    for (const colorScale of [Object.assign(["#000", "#111"], { 3: "#333" }), Object.assign(["#000", "#111"], { length: 3 }), Object.assign(["#000", "#111", "#222"], { length: 5 })]) refused(scale, { colorScale }, "colorScale");
+    const bars = gridWith({ type: "dataBar" });
+    for (const dataBar of ["red", "#12", "", '"/><x', null]) refused(bars, { dataBar }, "dataBar");
+    // a grid whose colours were changed after toGrid()
+    refused({ ...bars, conditional: [{ type: "dataBar", color: "red" }] }, {}, "dataBar");
+    refused({ ...scale, conditional: [{ type: "colorScale", colors: ["red", "blue"] }] }, {}, "colorScale");
+    assert.match(sheetOf(toXlsx(bars, { theme: { dataBar: "#abc", colorScale: ["red"] } })).sheetXml, /<color rgb="FFAABBCC"\/>/);
+    assert.ok(toXlsx(gridWith(null), { theme: { dataBar: "red" } }).length > 0);
 });
 
 // #212: Excel draws a merged cell's text at its bottom, so a group's label stood next to its last row

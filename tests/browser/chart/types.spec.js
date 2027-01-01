@@ -1,6 +1,6 @@
 // Two chart types (#518) picked in Chart settings by real clicks: bars and lines (the first value as
-// bars, the others as lines on an axis of their own) and a treemap (a tile per category, its label in white,
-// the tile darkened where it needs it, fill-labels.spec.js). The drawn marks come from the chart's own model.
+// bars, the others as lines on an axis of their own) and a treemap (a tile per category, its label light or
+// dark by the tile, fill-labels.spec.js). The drawn marks come from the chart's own model.
 import { installContrast } from "../contrast.js";
 import { TEXTS, expect, test } from "../fixtures.js";
 import { mountReport } from "./report.js";
@@ -26,14 +26,14 @@ async function mount(page, view, { theme = "light", width = 1440 } = {}) {
     return page.locator("#types-report");
 }
 
-/** The series ECharts drew: type, value axis and, for a treemap, its tiles and its labels' colour. */
+/** The series ECharts drew: type, value axis and, for a treemap, its tiles with their labels' own settings. */
 const drawnSeries = (report) =>
     report.getByTestId("pivot-chart").evaluate(async (el) => {
         const { getInstanceByDom } = await import("echarts/core");
         const chart = getInstanceByDom(el);
         if (!chart || !chart.getZr().animation.isFinished()) return null;
         const option = chart.getOption();
-        return option.series.map((s) => ({ type: s.type, axis: s.yAxisIndex ?? 0, tiles: s.type === "treemap" ? s.data.map((d) => ({ name: d.name, fill: d.itemStyle?.color, own: d.label ?? null })) : null, ink: s.label?.color ?? null, axes: (option.yAxis ?? []).length }));
+        return option.series.map((s) => ({ type: s.type, axis: s.yAxisIndex ?? 0, tiles: s.type === "treemap" ? s.data.map((d) => ({ name: d.name, fill: d.itemStyle?.color, own: d.label ?? {} })) : null, axes: (option.yAxis ?? []).length }));
     });
 
 /** WCAG contrast of two opaque colours the page resolves. */
@@ -72,20 +72,19 @@ for (const [width, theme] of [
     [390, "light"],
     [390, "dark"]
 ]) {
-    test(`treemap at ${width} px, ${theme}: a tile per region, each label in one colour that reads on its tile`, async ({ page }) => {
+    test(`treemap at ${width} px, ${theme}: a tile per region, each label in a colour that reads on its tile`, async ({ page }) => {
         const report = await mount(page, { values: [TWO[0]], chart: { type: "bar" } }, { theme, width });
         await report.getByTestId("view-settings").click();
         await report.getByTestId("chart-treemap").click();
         await expect.poll(async () => (await drawnSeries(report))?.[0]?.type).toBe("treemap");
-        const [{ tiles, ink }] = await drawnSeries(report);
+        const [{ tiles }] = await drawnSeries(report);
         expect(tiles.map((t) => t.name).sort()).toEqual(["Central", "East", "North", "South", "West"]);
-        // every label the same colour, 4.5:1 on every tile as drawn. A tile's own label sets only its
-        // words cut to the tile, or hides a label that does not fit; never a look of its own
-        // (fill-labels.spec.js)
-        expect(tiles.flatMap((t) => Object.keys(t.own ?? {}).filter((k) => !["formatter", "show"].includes(k)))).toEqual([]);
+        // 4.5:1 on every tile as drawn. A tile's own label sets only its colour and its words cut to
+        // the tile, or hides a label that does not fit (fill-labels.spec.js)
+        expect(tiles.flatMap((t) => Object.keys(t.own).filter((k) => !["color", "formatter", "show"].includes(k)))).toEqual([]);
         for (const t of tiles) {
-            const ratio = await contrast(page, ink, t.fill);
-            expect(ratio, `${t.name}: ${ink} on ${t.fill}`).toBeGreaterThanOrEqual(4.5);
+            const ratio = await contrast(page, t.own.color, t.fill);
+            expect(ratio, `${t.name}: ${t.own.color} on ${t.fill}`).toBeGreaterThanOrEqual(4.5);
         }
         // no tip about pies: a treemap holds many parts
         await expect(report.getByTestId("tip-pieSlices")).toHaveCount(0);

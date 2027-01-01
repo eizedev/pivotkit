@@ -143,11 +143,16 @@ Such a value keeps Summarize by, Name and Move.
 
 `conditional` colours the cells of a value, as Excel's conditional formatting does:
 
-- `{ "type": "colorScale", "colors": ["#5a8dee", "#f4f4f4", "#e8554e"] }`: two or three colours from
+- `{ "type": "colorScale", "colors": ["#1771be", "#e4e6e9", "#c8372d"] }`: two or three colours from
   low to high. Without `colors`, or with an empty list, the report uses the theme's scale:
     - In the UI, `--pk-scale-low` and `--pk-scale-high`. By default they are the heatmap's
       light-to-strong blue, so a scale says "more", not "good" or "bad".
     - In the workbook, the same colours ([theming](../reference/theming.md#the-excel-export)).
+- `"midpoint": 0` beside three `colors`: the value that gets the middle colour. Both ends are as far from
+  it as the farthest value, so the same distance has the same strength. Without it, the middle is
+  halfway between the smallest and the largest value. It is in the value's own unit: 5% is `0.05` for a
+  share and the `percent` format, and `5` for `percent100`.
+- The colours of a [built-in scale](../reference/core.md#helpers) stand for the scale: a dark report draws its dark tones.
 - `{ "type": "dataBar", "color": "#638ec6" }`: a bar in each cell, its length the cell's place between
   the smallest and the largest cell of that value.
 

@@ -9,64 +9,75 @@
 /** The light theme: print, and a screen in light mode. */
 export const LIGHT_TOKENS = Object.freeze({
     "--pk-surface": "#ffffff",
-    "--pk-surface-2": "#f6f7f9",
+    "--pk-surface-2": "#f5f6f8",
     "--pk-surface-raised": "#ffffff",
-    "--pk-text": "#1a1d23",
-    "--pk-muted": "#5a6270",
-    "--pk-border": "#dde1e7",
-    "--pk-border-strong": "#c3c9d2",
-    "--pk-grid": "#edf0f3",
-    "--pk-total": "#eef1f5",
-    "--pk-total-strong": "#e9edf3",
+    "--pk-text": "#212121",
+    "--pk-muted": "#616161",
+    "--pk-border": "#e0e0e0",
+    "--pk-border-strong": "#c4c4c4",
+    "--pk-grid": "#eeeeee",
+    "--pk-total": "#f5f6f8",
+    "--pk-total-strong": "#eaecef",
     "--pk-shadow": "0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08)",
-    "--pk-heat-low": "#eaf1fb",
-    "--pk-heat-high": "#2a78d6",
+    "--pk-heat-low": "#e6eff8",
+    "--pk-heat-high": "#1771be",
     "--pk-scale-low": "var(--pk-heat-low)",
     "--pk-scale-high": "var(--pk-heat-high)",
-    "--pk-chart-1": "#2a78d6",
-    "--pk-chart-2": "#eb6834",
-    "--pk-chart-3": "#1baf7a",
-    "--pk-chart-4": "#eda100",
-    "--pk-chart-5": "#e87ba4",
-    "--pk-chart-6": "#008300",
-    "--pk-chart-7": "#6250d6",
-    "--pk-chart-8": "#e34948",
+    "--pk-chart-1": "#1771be",
+    "--pk-chart-2": "#d97d00",
+    "--pk-chart-3": "#00a781",
+    "--pk-chart-4": "#b83186",
+    "--pk-chart-5": "#933428",
+    "--pk-chart-6": "#492599",
+    "--pk-chart-7": "#b280d0",
+    "--pk-chart-8": "#817443",
+    "--pk-chart-9": "#245f4b",
+    "--pk-chart-10": "#688ca0",
+    "--pk-chart-11": "#74347a",
+    "--pk-chart-12": "#979653",
     "--pk-chart-reference": "var(--pk-muted)",
-    "--pk-chart-other": "var(--pk-muted)",
-    "--pk-chart-tile-text": "#ffffff",
-    "--pk-chart-tile-contrast": "4.6"
+    "--pk-chart-other": "var(--pk-muted)"
 });
 
 /** The dark theme, for a report read on a screen in dark mode (never printed: print is light). */
 export const DARK_TOKENS = Object.freeze({
-    "--pk-surface": "#16181d",
-    "--pk-surface-2": "#1c1f25",
-    "--pk-surface-raised": "#22262d",
-    "--pk-text": "#e8eaef",
-    "--pk-muted": "#a3aab7",
-    "--pk-border": "#2f343e",
-    "--pk-border-strong": "#454c58",
-    "--pk-grid": "#23272e",
-    "--pk-total": "#21252d",
-    "--pk-total-strong": "#252a33",
+    "--pk-surface": "#1f1f1f",
+    "--pk-surface-2": "#262626",
+    "--pk-surface-raised": "#262626",
+    "--pk-text": "#e2e2e2",
+    "--pk-muted": "#aeaeae",
+    "--pk-border": "#3a3a3a",
+    "--pk-border-strong": "#535353",
+    "--pk-grid": "#2e2e2e",
+    "--pk-total": "#262626",
+    "--pk-total-strong": "#303030",
     "--pk-shadow": "0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)",
-    "--pk-heat-low": "#1d2735",
-    "--pk-heat-high": "#3987e5",
+    "--pk-heat-low": "#24303c",
+    "--pk-heat-high": "#4c93d6",
     "--pk-scale-low": "var(--pk-heat-low)",
     "--pk-scale-high": "var(--pk-heat-high)",
-    "--pk-chart-1": "#3987e5",
-    "--pk-chart-2": "#d95926",
-    "--pk-chart-3": "#199e70",
-    "--pk-chart-4": "#c98500",
-    "--pk-chart-5": "#d55181",
-    "--pk-chart-6": "#008300",
-    "--pk-chart-7": "#9085e9",
-    "--pk-chart-8": "#e66767",
+    "--pk-chart-1": "#71b7ff",
+    "--pk-chart-2": "#ffbc82",
+    "--pk-chart-3": "#2dac88",
+    "--pk-chart-4": "#f881c4",
+    "--pk-chart-5": "#da6134",
+    "--pk-chart-6": "#8a74e5",
+    "--pk-chart-7": "#e4c7f7",
+    "--pk-chart-8": "#c2a300",
+    "--pk-chart-9": "#49e9b8",
+    "--pk-chart-10": "#688ca0",
+    "--pk-chart-11": "#bf7bc5",
+    "--pk-chart-12": "#8a8a57",
     "--pk-chart-reference": "var(--pk-muted)",
-    "--pk-chart-other": "#6b7280",
-    "--pk-chart-tile-text": "#ffffff",
-    "--pk-chart-tile-contrast": "4.6"
+    "--pk-chart-other": "#6b7280"
 });
+
+/**
+ * A host's light tokens a dark screen does not take over: they have no dark default, and a light value
+ * would not suit it. Each with `value`, which unsets it, until the host sets a dark one.
+ * @param {string} value
+ */
+export const unsetInDark = (value) => Object.fromEntries(["--pk-chart-axis", "--pk-scale-mid", "--pk-chart-tile-text", "--pk-chart-tile-contrast"].map((name) => [name, value]));
 
 /**
  * The font weights, the same in both themes: pivotkit-react's scale and the weight of a treemap tile's
@@ -212,14 +223,14 @@ const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 /**
  * The colours of a colour scale and of data bars whose view names none, from the report's resolved
  * light values (reportTokens, a template's over them): the scale --pk-scale-low, --pk-scale-mid where
- * set and --pk-scale-high (by default the heat tokens), the bars --pk-chart-1. A value that is no
+ * set and --pk-scale-high (by default the heat tokens), the bars --pk-heat-high. A value that is no
  * plain hex colour keeps pivotkit-core's default.
  * @param {Record<string, string>} theme
  * @returns {{ colorScale?: string[], dataBar?: string }}
  */
 export function conditionalColors(theme) {
     const hex = (/** @type {string} */ name) => (Object.hasOwn(theme, name) && HEX_COLOR.test(theme[name]) ? theme[name] : null);
-    const [low, mid, high, bar] = ["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-chart-1"].map(hex);
+    const [low, mid, high, bar] = ["--pk-scale-low", "--pk-scale-mid", "--pk-scale-high", "--pk-heat-high"].map(hex);
     return {
         ...(low && high ? { colorScale: mid ? [low, mid, high] : [low, high] } : {}),
         ...(bar ? { dataBar: bar } : {})

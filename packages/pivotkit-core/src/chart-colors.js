@@ -122,8 +122,7 @@ export const TEXT_CONTRAST = 4.5;
  * reaches TEXT_CONTRAST (a mid blue between the theme's two), white or black: the one on the best ink's
  * side where it reaches TEXT_CONTRAST, else the other. One of them always reaches 4.58:1 on an opaque
  * colour. A fill it cannot read (not hex or rgb()) gives
- * the first candidate. Used for a heatmap's cell numbers; a treemap keeps one text colour and darkens its
- * tiles instead (tileFill).
+ * the first candidate. Used for a heatmap's cell numbers and a treemap's tiles.
  * @param {string} fill
  * @param {string[]} candidates
  */
@@ -149,11 +148,12 @@ export function labelColorOn(fill, candidates) {
 export const hexOf = (/** @type {number[]} */ rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
 /**
- * The colour a treemap's tile is drawn in so that its text in `ink` reads `floor`:1 on it (#984): the
- * tile's own colour where the ink reaches it, else that colour mixed, a hundredth at a time, with black
- * (a light ink) or white (a dark ink), only as far as the ink needs. Where no mix reaches `floor` (a
- * grey ink and a high floor), black or white. A floor of 1 or less, and a colour or ink it cannot read
- * (not hex or rgb()), keep the tile's colour; alpha is not read, so both count as opaque.
+ * The colour a treemap's tile is drawn in where the host sets one text colour for all tiles, so that
+ * the text in `ink` reads `floor`:1 on it (#984): the tile's own colour where the ink reaches it, else
+ * that colour mixed, a hundredth at a time, with black (a light ink) or white (a dark ink), only as far
+ * as the ink needs. Where no mix reaches `floor` (a grey ink and a high floor), black or white. A floor
+ * of 1 or less, and a colour or ink it cannot read (not hex or rgb()), keep the tile's colour; alpha is
+ * not read, so both count as opaque.
  * @param {string} tile
  * @param {string} ink
  * @param {number} floor

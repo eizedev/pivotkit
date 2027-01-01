@@ -126,6 +126,31 @@ test("a new aggregator keeps the host's format for the field, a user's own forma
     assert.equal(updateValue(counted, 0, { agg: "countUnique" }, { defaults: { agg: "count", format: "integer" } }).values[0].format, "integer");
 });
 
+test("a middle of its own goes back to automatic when the value's unit can change; 0 and every other setting stay", () => {
+    const at = (midpoint, more = {}) => norm({ rows: ["Region"], values: [{ field: "Units", agg: "sum", conditional: { type: "colorScale", colors: ["#1771be", "#e4e6e9", "#d97d00"], midpoint }, ...more }] });
+    const middle = (view, patch) => updateValue(view, 0, patch).values[0].conditional.midpoint;
+    const share = { type: "percentOfGrandTotal", axis: "rows" };
+    assert.equal(middle(at(250), { showAs: share }), undefined);
+    assert.equal(middle(at(250), { agg: "average" }), undefined);
+    assert.equal(middle(at(0.25, { showAs: share }), { showAs: null }), undefined);
+    assert.equal(middle(at(0), { showAs: share }), 0);
+    assert.equal(middle(at(0), { agg: "count" }), 0);
+    // nothing about the unit: another name, the same calculation picked again
+    assert.equal(middle(at(250), { label: "Sold" }), 250);
+    assert.equal(middle(at(250), { agg: "sum" }), 250);
+    assert.equal(middle(at(0.25, { showAs: share }), { showAs: share }), 0.25);
+    // no calculation is null or missing: the same
+    const plain = { ...at(250), values: [{ field: "Units", agg: "sum", conditional: { type: "colorScale", colors: ["#1771be", "#e4e6e9", "#d97d00"], midpoint: 250 } }] };
+    assert.equal(middle(plain, { showAs: null }), 250);
+    assert.equal(middle(at(250, { showAs: null }), { showAs: undefined }), 250);
+    // the colours stay, the view given is not changed (Undo goes back to it), and normalize has nothing to say
+    const view = at(250);
+    const next = updateValue(view, 0, { showAs: share });
+    assert.deepEqual(next.values[0].conditional, { type: "colorScale", colors: ["#1771be", "#e4e6e9", "#d97d00"] });
+    assert.equal(view.values[0].conditional.midpoint, 250);
+    assert.deepEqual(normalize(next, data).issues, []);
+});
+
 test("every result is a view normalize accepts without issues", () => {
     let v = empty;
     const steps = [

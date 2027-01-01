@@ -108,8 +108,23 @@ With a colour scale, **Colours** offers other colours, each shown as a strip:
 | Low red, high green | bad to good; some people cannot tell red and green apart |
 
 Every choice keeps the text readable in the standard light and dark themes. Totals get no colour.
-The **Excel export** keeps colour scales and data bars as Excel's own conditional formats, in the
-colours the report shows.
+
+### Set the neutral middle { #neutral-middle }
+
+A scale of three colours has a neutral one in the middle. **Neutral middle** says which value gets it:
+
+- **Automatic**: halfway between the smallest and the largest value.
+- **At 0**: below 0 one colour, above 0 the other. Use it for differences and deviations.
+- **Own value**: a target or a limit. For a percentage, type 5 for 5%. It goes back to **Automatic**
+  when you change **Summarize by** or **Show values as**.
+
+The same distance from the middle is equally strong on both sides. When every value lies on one
+side, the cells show one colour only.
+
+### In Excel { #highlight-excel }
+
+The **Excel export** keeps colour scales and data bars as Excel's own conditional formats, with the
+same middle. A scale has the light tones of the report, also when the report is dark.
 
 ## Give a value a name { #name }
 

@@ -443,7 +443,7 @@ test.describe("shelves", () => {
         // style and colour, so nothing moves (#605)
         const rest = await page.locator('[data-zone="filters"]').evaluate((el) => ({ style: getComputedStyle(el).borderTopStyle, color: getComputedStyle(el).borderTopColor, width: getComputedStyle(el).borderTopWidth }));
         // its width stays the same during a drag (the drag test below)
-        expect(rest).toMatchObject({ style: "solid", color: "rgb(195, 201, 210)" });
+        expect(rest).toMatchObject({ style: "solid", color: "rgb(196, 196, 196)" });
         // an empty shelf still says what it is for
         await expect(page.locator('[data-zone="filters"] .pk-zone-hint')).toBeVisible();
         // the section's hint mentions Add

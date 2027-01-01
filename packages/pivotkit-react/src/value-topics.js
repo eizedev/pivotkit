@@ -1,5 +1,5 @@
 // A value's formats, calculations, colours and other menu topics.
-import { CATALOG, COLOR_SCALES, aggregatorsFor, formatter, isFormat } from "pivotkit-core";
+import { CATALOG, COLOR_SCALES, aggregatorsFor, builtInScale, formatter, isFormat } from "pivotkit-core";
 import { plural } from "./labels.js";
 import { valueLabels } from "./names.js";
 import { numericResult } from "./view-ops.js";
@@ -71,21 +71,66 @@ const THEME_SCALE = Object.freeze(["var(--pk-scale-low)", "var(--pk-scale-mid, c
  * @returns {Topic}
  */
 function scaleTopic(colors, write, labels) {
-    const same = (list) => list.length === colors.length && list.every((c, i) => c.toLowerCase() === colors[i].toLowerCase());
-    const presets = Object.entries(COLOR_SCALES);
-    const own = colors.length > 0 && !presets.some(([, list]) => same(list));
+    const now = builtInScale(colors)?.name;
     /** @type {Choice[]} */
     const choices = [
         { id: "scale-theme", text: labels.scaleNames.theme, scale: [...THEME_SCALE], checked: colors.length === 0, change: colors.length === 0 ? () => null : write([]) },
-        ...presets.map(([key, colors]) => {
-            const list = [...colors];
-            const checked = same(list);
-            return { id: `scale-${key}`, text: labels.scaleNames[key], note: key === "redGreen" ? labels.scaleRedGreenHint : undefined, scale: list, checked, change: checked ? () => null : write(list) };
+        ...Object.entries(COLOR_SCALES).map(([key, light]) => {
+            const checked = key === now;
+            return { id: `scale-${key}`, text: labels.scaleNames[key], note: key === "redGreen" ? labels.scaleRedGreenHint : undefined, scale: [...light], scaleDark: builtInScale(light)?.dark, checked, change: checked ? () => null : write([...light]) };
         }),
-        ...(own ? [{ id: "scale-own", text: labels.scaleOwn, scale: colors, checked: true, change: () => null }] : [])
+        ...(colors.length > 0 && !now ? [{ id: "scale-own", text: labels.scaleOwn, scale: colors, checked: true, change: () => null }] : [])
     ];
     const current = choices.find((c) => c.checked);
     return { id: "scaleColors", title: labels.scaleColors, kind: "menu", icon: "heatmap", state: current?.text, changed: colors.length > 0, keywords: labels.scaleKeywords, groups: [{ choices }] };
+}
+
+/**
+ * Whether a value is shown as a percentage of its number (0.05 as "5%"), so a middle is typed in
+ * percent: by its calculation, else by its format. A rank keeps its own format.
+ * @param {any} spec  a view's value
+ */
+export function shownAsShare(spec) {
+    const showAs = spec.showAs?.type ?? "";
+    return /^percent/.test(showAs) || (!/^rank/.test(showAs) && /^percent(?!100)/.test(spec.format ?? ""));
+}
+
+/**
+ * The neutral middle of a scale of three colours: automatic, at 0, or a value typed in a level of its
+ * own (chip-menus.jsx MiddleLevel).
+ * @param {number | undefined} midpoint
+ * @param {(midpoint: number | undefined) => () => { view: any, note: any }} write
+ * @param {{ share: boolean, labels: any, locale: string }} how
+ * @returns {Topic[]}
+ */
+function middleTopics(midpoint, write, { share, labels, locale }) {
+    const own = midpoint ? midpoint.toLocaleString(locale, { style: share ? "percent" : "decimal", maximumFractionDigits: 10 }) : undefined;
+    const choice = (id, text, value, note) => {
+        const checked = midpoint === value;
+        return { id, text, note, checked, change: checked ? () => null : write(value) };
+    };
+    const title = labels.scaleMiddle;
+    return [
+        {
+            id: "scaleMiddle",
+            title,
+            kind: "menu",
+            icon: "heatmap",
+            state: own ?? (midpoint === 0 ? labels.scaleMiddleZero : labels.scaleMiddleAuto),
+            changed: midpoint !== undefined,
+            keywords: labels.scaleMiddleKeywords,
+            groups: [
+                {
+                    choices: [
+                        choice("middle-auto", labels.scaleMiddleAuto, undefined, labels.scaleMiddleAutoNote),
+                        choice("middle-zero", labels.scaleMiddleZero, 0, labels.scaleMiddleZeroNote),
+                        { id: "middle-own", text: labels.scaleMiddleOwn, hint: own, note: labels.scaleMiddleOwnNote, checked: Boolean(own), open: "scaleMiddleOwn" }
+                    ]
+                }
+            ]
+        },
+        { id: "scaleMiddleOwn", title: labels.scaleMiddleOwn, kind: "panel", hidden: true, levelTitle: `${title} › ${labels.scaleMiddleOwn}` }
+    ];
 }
 
 /**
@@ -202,7 +247,13 @@ export function valueTopics({ view, index, types, labels, locale, defaultsOf, ea
         });
     }
     if (spec.conditional?.type === "colorScale") {
-        topics.push(scaleTopic(spec.conditional.colors ?? [], (colors) => set({ conditional: { type: "colorScale", colors } }), labels));
+        const { colors = [], midpoint } = spec.conditional;
+        // only three colours have a middle
+        const scale = (list, middle) => set({ conditional: { type: "colorScale", colors: list, ...(middle !== undefined && list.length === 3 ? { midpoint: middle } : {}) } });
+        topics.push(scaleTopic(colors, (list) => scale(list, midpoint), labels));
+        if (colors.length === 3) {
+            topics.push(...middleTopics(midpoint, (middle) => scale(colors, middle), { share: shownAsShare(spec), labels, locale }));
+        }
     }
     topics.push({ id: "name", title: labels.rename, kind: "panel", icon: "text", state: name, changed: Boolean(spec.label), keywords: labels.nameKeywords });
     topics.push(moveTopic(view, "values", index, view.values.length, labels, name, type));

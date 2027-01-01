@@ -316,6 +316,17 @@ export const en = {
     scaleNames: { theme: "Theme colours, light to dark", blueOrange: "Low blue, high orange", blueRed: "Low blue, high red", redGreen: "Low red, high green" },
     scaleRedGreenHint: "Some people cannot tell red and green apart. Blue and orange are easier.",
     scaleOwn: "The view's own colours",
+    // Highlight › Colour scale of three colours: the value that gets the middle one
+    scaleMiddle: "Neutral middle",
+    scaleMiddleKeywords: "middle centre center midpoint zero target threshold diverging",
+    scaleMiddleAuto: "Automatic",
+    scaleMiddleAutoNote: "Halfway between the smallest and the largest value",
+    scaleMiddleZero: "At 0",
+    scaleMiddleZeroNote: "Below 0 one colour, above 0 the other",
+    scaleMiddleOwn: "Own value",
+    scaleMiddleOwnNote: "Such as a target or a limit",
+    scaleMiddleHint: "This value gets the neutral colour. The same distance is equally strong on both sides.",
+    scaleMiddlePercent: "Type 5 for 5%.",
     // the small menu at a clicked bar, point or slice of the chart (#53)
     pointMenu: "Filter or open {name}",
     pointRows: "Show the rows",

@@ -6,6 +6,35 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-31
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.19.0` (was `^0.18.0`).
+- New default colours for the chart's series, the heatmap and data bars, in `LIGHT_TOKENS` and
+  `DARK_TOKENS`, and four more series: `--pk-chart-9` to `--pk-chart-12`. A host with only eight of its
+  own sees these from the ninth series on. A host's own tokens win as before. [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- New default surfaces, texts and lines in `LIGHT_TOKENS` and `DARK_TOKENS`. The dark theme is a neutral
+  grey instead of a bluish one ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Data bars without a colour of their own take the colour of an amount, `--pk-heat-high`, instead of
+  `--pk-chart-1`, in HTML and Excel. A host that set `--pk-chart-1` for them sets `--pk-heat-high` too ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
+  text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
+  `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- The built-in colour scales have new colours, in light and dark tones of their own. A view that stores
+  the former ones is drawn in the new ones. Other colours stay as they are on the page ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Excel: a colour scale, also one of your own, has the light tones of the report on white, so black
+  numbers read on them. Before, it had the full colours ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
+### Fixed
+
+- HTML: data bars without a colour of their own have the dark theme's colour on a dark screen. Before, they
+  had the light one there ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+- Treemap: a line break in a name is a space on its tile. It took the value's place
+  before ([#1910](https://github.com/eizedev/pivotkit/pull/1910), thanks @9jaDevo).
+- Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value,
+  as in the report. It stood at the median before ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+
 ## [0.14.0] - 2026-12-29
 
 ### Added
@@ -544,7 +573,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.14.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.15.0...HEAD
+[0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.14.0...pivotkit-report@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.13.0...pivotkit-report@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.1...pivotkit-report@0.13.0
 [0.12.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.0...pivotkit-report@0.12.1

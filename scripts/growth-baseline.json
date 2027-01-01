@@ -1,7 +1,7 @@
 {
     "docs": {
         "pages": {},
-        "totalLines": 27125
+        "totalLines": 27464
     },
     "functions": {
         "complexity": {
@@ -184,7 +184,6 @@
         "packages/pivotkit-react/src/use-theme.js exports hostTheme",
         "packages/pivotkit-report/src/report-css.js exports BAR_MIX",
         "packages/pivotkit-report/src/report-css.js exports PRINT_WIDE",
-        "packages/pivotkit-report/src/report-css.js exports SCALE_MIX",
         "packages/pivotkit-server/src/branding.js exports ICON_MAX_BYTES",
         "packages/pivotkit-server/src/branding.js exports pngOf",
         "packages/pivotkit-server/src/branding.js exports slugOf",

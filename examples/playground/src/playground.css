@@ -1,10 +1,10 @@
 /* The page around the report: the report itself only gets a height and inherits the font. */
 :root {
     color-scheme: light;
-    --pg-bg: #eef1f5;
-    --pg-text: #1a1d23;
-    --pg-muted: #5a6270;
-    --pg-line: #d7dce3;
+    --pg-bg: #f5f6f8;
+    --pg-text: #212121;
+    --pg-muted: #616161;
+    --pg-line: #e0e0e0;
     --pg-card: #ffffff;
     /* secondary text (labels, credit, footer): the report's floor of 14 px */
     --pg-small: max(14px, 0.875rem);
@@ -14,20 +14,20 @@
     :root:not([data-theme="light"]) {
         color-scheme: dark;
         --pg-bg: #0f1115;
-        --pg-text: #e8eaef;
-        --pg-muted: #a3aab7;
-        --pg-line: #2f343e;
-        --pg-card: #16181d;
+        --pg-text: #e2e2e2;
+        --pg-muted: #aeaeae;
+        --pg-line: #3a3a3a;
+        --pg-card: #1f1f1f;
     }
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
     --pg-bg: #0f1115;
-    --pg-text: #e8eaef;
-    --pg-muted: #a3aab7;
-    --pg-line: #2f343e;
-    --pg-card: #16181d;
+    --pg-text: #e2e2e2;
+    --pg-muted: #aeaeae;
+    --pg-line: #3a3a3a;
+    --pg-card: #1f1f1f;
 }
 
 * {

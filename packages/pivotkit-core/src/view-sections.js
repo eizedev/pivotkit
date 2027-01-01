@@ -11,11 +11,8 @@ import { canonicalTimeZone } from "./time.js";
 import { canonicalLocale, cut, finite, get, isPlainObject, quoted, shown } from "./util.js";
 import {
     AXES, CHART_AXIS_LABELS, CHART_GROUP_LABELS, CHART_LABEL_POSITIONS, CHART_LEGENDS, CHART_TOOLTIPS,
-    CHART_TYPES, CHART_VALUE_LABELS, CHART_ZOOMS, COLOR, COLOR_SCALE_MAX, DISPLAY_MODES, SORT_BY, SORT_ORDERS, VIEW_KEYS
+    CHART_TYPES, CHART_VALUE_LABELS, CHART_ZOOMS, COLOR_SCALE_MAX, DISPLAY_MODES, SORT_BY, SORT_ORDERS, VIEW_KEYS, isColor
 } from "./view-shape.js";
-
-/** A colour a view may hold: a string of COLOR's form; RegExp.test would read ["#fff"] as "#fff". */
-const isColor = (c) => typeof c === "string" && COLOR.test(c);
 
 function oneOf(value, allowed, fallback) {
     return typeof value === "string" && allowed.includes(value) ? value : fallback;
@@ -144,7 +141,13 @@ function conditionalOf(cond, path, ctx) {
         if (Array.isArray(colors) && colors.length > 0 && (list.length !== colors.length || list.length < 2)) {
             ctx.issue(`${path}.colors`, "two or three colours as #rgb or #rrggbb", "colorScaleColors");
         }
-        return { type, colors: list.length >= 2 ? list : [] };
+        // the middle colour has a value only where there are three
+        const midpoint = get(cond, "midpoint");
+        const ok = Number.isFinite(midpoint) && list.length === 3;
+        if (midpoint !== undefined && midpoint !== null && !ok) {
+            ctx.issue(`${path}.midpoint`, "a number, for a view that names three colours", "scaleMidpoint");
+        }
+        return { type, colors: list.length >= 2 ? list : [], ...(ok ? { midpoint } : {}) };
     }
     if (type === "dataBar") {
         const color = get(cond, "color");

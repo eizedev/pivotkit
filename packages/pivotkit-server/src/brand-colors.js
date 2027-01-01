@@ -19,22 +19,19 @@ import { contrastOf, TEXT_CONTRAST } from "pivotkit-core/internal";
 export const SCHEMES = Object.freeze(/** @type {const} */ (["light", "dark"]));
 
 /**
- * The backgrounds the accent sits on as text, per scheme: the pages' (viewer.css, the download and
- * MCP pages) and the report's surface (pivotkit-react's --pk-surface). test/brand-colors.test.js
- * checks them against those files.
+ * What the accent sits on as text, per scheme: the ground of the pages (viewer.css, the download and
+ * MCP pages) and of the report (pivotkit-react's --pk-surface), which is the same colour, and what the
+ * tokens mixed from the accent are mixed into. Written by scripts/colours.js.
  */
-export const BACKGROUNDS = Object.freeze({ light: Object.freeze(["#ffffff"]), dark: Object.freeze(["#0d1117", "#16181d"]) });
-
-/** The report's surface per scheme: what the tokens mixed from the accent are mixed into. */
-const REPORT_SURFACE = Object.freeze({ light: "#ffffff", dark: "#16181d" });
+export const BACKGROUND = Object.freeze({ light: "#ffffff", dark: "#1f1f1f" });
 
 /**
  * The share of the accent in each token mixed from it, per scheme: about the share of the report's
  * own blue in its defaults, so the operator's accent tints them as much as the blue does.
  */
 const MIXED = Object.freeze({
-    light: Object.freeze({ "--pk-accent-soft": 0.1, "--pk-drop": 0.15, "--pk-note": 0.08 }),
-    dark: Object.freeze({ "--pk-accent-soft": 0.16, "--pk-drop": 0.28, "--pk-note": 0.1 })
+    light: Object.freeze({ "--pk-accent-soft": 0.12, "--pk-drop": 0.18, "--pk-note": 0.07 }),
+    dark: Object.freeze({ "--pk-accent-soft": 0.12, "--pk-drop": 0.19, "--pk-note": 0.08 })
 });
 
 /**
@@ -100,7 +97,7 @@ export function reportColorsCss(colors) {
     const selectors = { light: 'pivot-report:not([data-pk-theme="dark"])', dark: 'pivot-report[data-pk-theme="dark"]' };
     return given(colors)
         .map(([s, { accent, accentText }]) => {
-            const mixed = Object.fromEntries(Object.entries(MIXED[s]).map(([token, share]) => [token, mix(accent, REPORT_SURFACE[s], share)]));
+            const mixed = Object.fromEntries(Object.entries(MIXED[s]).map(([token, share]) => [token, mix(accent, BACKGROUND[s], share)]));
             return rule(selectors[s], { "--pk-accent": accent, "--pk-accent-text": accentText, "--pk-focus": accent, ...mixed });
         })
         .join("");
@@ -112,7 +109,7 @@ const ratioText = (ratio) => `${Math.floor(ratio * 10) / 10}:1`;
 /**
  * What check-config and the start say about colours that are hard to read: per scheme, the text on
  * the accent (the buttons) and the accent on the backgrounds (links, the report's accent text) below
- * 4.5:1. The backgrounds are the pages' and the report's, and the report's tint mixed from the accent
+ * 4.5:1. The backgrounds are that of the pages and the report, and the report's tint mixed from the accent
  * (--pk-accent-soft), on which the report writes accent text too (a chosen tab, a badge). Warnings
  * only: the server starts with them.
  * @param {BrandColors | null} colors
@@ -126,7 +123,7 @@ export function colorWarnings(colors) {
         if (onAccent < TEXT_CONTRAST) {
             warnings.push(`branding.colors.${scheme}: accentText ${set.accentText} on accent ${set.accent} is ${ratioText(onAccent)}, below ${TEXT_CONTRAST}:1; the buttons' text is hard to read`);
         }
-        const backgrounds = [...BACKGROUNDS[scheme].map((b) => [b, "the background"]), [mix(set.accent, REPORT_SURFACE[scheme], MIXED[scheme]["--pk-accent-soft"]), "the report's tint"]];
+        const backgrounds = [[BACKGROUND[scheme], "the background"], [mix(set.accent, BACKGROUND[scheme], MIXED[scheme]["--pk-accent-soft"]), "the report's tint"]];
         const [lowest, background, what] = backgrounds.map(([b, words]) => /** @type {[number, string, string]} */ ([/** @type {number} */ (contrastOf(set.accent, b)), b, words])).sort((x, y) => x[0] - y[0])[0];
         if (lowest < TEXT_CONTRAST) {
             warnings.push(`branding.colors.${scheme}: accent ${set.accent} on ${what} ${background} is ${ratioText(lowest)}, below ${TEXT_CONTRAST}:1; links and the report's accent text are hard to read`);

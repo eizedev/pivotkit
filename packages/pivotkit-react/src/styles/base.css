@@ -47,6 +47,12 @@
     color: inherit;
 }
 
+/* the hint in an empty field: the browser's grey is too dark on a dark field, and Firefox fades it */
+.pk-root ::placeholder {
+    color: var(--pk-muted);
+    opacity: 1;
+}
+
 .pk-root :is(h2, h3, p, ul, ol) {
     margin: 0;
 }

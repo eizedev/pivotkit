@@ -21,7 +21,7 @@ and `tooltipShare`.
 ## Default theme
 
 `DEFAULT_THEME` uses pivotkit-react’s light colours for conditional formats. Its `colorScale` runs from
-`#eaf1fb` for low values to `#2a78d6` for high values. Its `dataBar` is `#2a78d6`.
+`#e6eff8` for low values to `#1771be` for high values. Its `dataBar` is `#1771be`.
 
 The chart title uses `strongWeight` (600) and `titleSize` (16 px). Other text uses `textSize` (14 px).
 Marks use `markRadius` (4 px) for their corners, tooltips use `cardRadius` (8 px), and the theme also
@@ -92,7 +92,7 @@ total. The codes in `notes` explain which rules applied.
 | `categoryNames` | The categories' whole names: the tooltip's title where the axis writes them shorter. |
 | `axisLabels` | The view's `chart.axisLabels`. |
 | `tooltipFormatter` | Builds the tooltip's formatter. Leave it out for a chart without a tooltip, such as an SVG. |
-| `readColor`, `parseColor` | `readColor`: `(color) => color \| null`: a heatmap colour as ECharts can mix it. ECharts reads hex, `rgb()`, `hsl()` and some names only, and another form, such as `oklch()`, turns the cells black. An end with `null` takes `DEFAULT_THEME.colorScale`'s colour. `parseColor`: `(color) => [r, g, b, a] \| null`, such as ECharts' `color.parse`: a treemap's tile in a name or `hsl()` is then darkened for its text too. Without it, only hex and `rgb()` tiles are. |
+| `readColor`, `parseColor` | `readColor`: `(color) => color \| null`: a heatmap colour as ECharts can mix it. ECharts reads hex, `rgb()`, `hsl()` and some names only, and another form, such as `oklch()`, turns the cells black. An end with `null` takes `DEFAULT_THEME.colorScale`'s colour. `parseColor`: `(color) => [r, g, b, a] \| null`, such as ECharts' `color.parse`: a treemap's text then reads on a tile in a name or `hsl()` too. Without it, only on hex and `rgb()` tiles. |
 | `zoom`, `zoomAt`, `timeline`, `touch` | The zoom slider of a chart on a screen. See below. |
 | `metrics` | An optional text model with `getTextRect(text)` returning a `width` in px, such as `new echarts.Model(option.textStyle)`. Used for reference lines and high and low points. Without it, `decorateOption` estimates the width from the characters and the font size. |
 | `barModel` | After a first draw: the ECharts model (`chart.getModel()`), for the width and position of grouped bars. The labels of high and low points on grouped bars use it. Without it, `decorateOption` estimates the bars. |

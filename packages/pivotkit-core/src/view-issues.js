@@ -28,7 +28,7 @@ export const VIEW_ISSUES = /* @__PURE__ */ issueTable({
     binsNeedNumber: "error", groupingNeedsDate: "error", binSize: "error schema",
     notValueRef: "error schema", unknownAggregator: "error schema", aggregatorNeedsField: "error schema", aggregatorType: "error",
     unknownFormat: "error", badLabel: "error schema", unknownShowAs: "error schema", showAsNotAdditive: "error", showAsNotNumber: "error",
-    unknownConditional: "error schema", conditionalNotNumber: "error", colorScaleColors: "error schema", dataBarColor: "error schema",
+    unknownConditional: "error schema", conditionalNotNumber: "error", colorScaleColors: "error schema", scaleMidpoint: "error schema", dataBarColor: "error schema",
     unknownFilterType: "error schema", filterFieldType: "error", filterNoItems: "error schema", filterTextOp: "error schema", filterText: "error schema",
     filterMatch: "error schema", filterNot: "error schema", filterBlanks: "error schema", blanksUnspecified: "warning", filterEmpty: "warning",
     filterNotNumber: "error", filterCount: "error schema", filterTies: "error schema", filterPrecision: "error", filterValue: "error schema", filterValue2: "error schema",
