@@ -15,7 +15,7 @@
 # pivotkit-element, built from the packages here: pivotkit-server serves its dist/ to the viewer page
 # (/live/). Only the dist and the package.json go into the image, none of what builds them. Built on
 # the build machine's platform: the files are the same JavaScript on every platform
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS element
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS element
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/ packages/
@@ -38,7 +38,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --include-workspace-root --work
 # site_url), sitemap or robots.txt. The live demo stays out (scripts/docs-demo.js --image).
 # Python only lives in this stage. Built on the build machine's platform: the pages are the same on
 # every platform.
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS docs
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS docs
 ARG BRAND_COMMIT=9ed6cf52f6f822a7d12b2862dcde0902696b666f
 WORKDIR /tmp/brand
 RUN apt-get update \
@@ -90,7 +90,7 @@ RUN cp /tmp/brand/site.css /tmp/brand/image-zoom.js docs/assets/ \
         echo 'the placeholder site_url or an empty link is left in these files' >&2; exit 1; \
     fi
 
-FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS build
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS build
 WORKDIR /src
 COPY package.json package-lock.json LICENSE ./
 COPY packages/ packages/
