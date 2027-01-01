@@ -19,9 +19,9 @@
  * dialog in that tab was cancelled. A load from the browser itself (address bar, bookmark,
  * back/forward) starts the tab over.
  *
- * The frame stays until the dialog is closed (afterprint) or the next print. WebKit runs no event
- * listener in a frame without scripts, not even the page's own: there the page's afterprint removes
- * it, and if that does not come either, the next print does. A ready frame no print took goes with
+ * The frame stays until the dialog is closed (afterprint) or the next print. Some WebKit versions run
+ * no event listener in a frame without scripts, not even the page's own: there the page's afterprint
+ * removes it, and if that does not come either, the next print does. A ready frame no print took goes with
  * the menu (releasePrintFrame).
  */
 

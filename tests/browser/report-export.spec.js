@@ -121,7 +121,7 @@ test.describe("Export menu: HTML report, SVG and print", () => {
         await viewer.close();
     });
 
-    test("Print or save as PDF: the report in a sandboxed frame, styles adopted, the chart inline; the frame goes after printing", async ({ page, browserName }) => {
+    test("Print or save as PDF: the report in a sandboxed frame, styles adopted, the chart inline; the frame goes after printing", async ({ page }) => {
         await page.goto("?data=tickets");
         await capturePrint(page);
         await page.getByTestId("show-chart").click();
@@ -152,17 +152,17 @@ test.describe("Export menu: HTML report, SVG and print", () => {
         await page.getByTestId("export-print").click();
         await expect.poll(() => printed(page)).not.toBeNull();
         await expect(frames).toHaveCount(1);
-        // the dialog closed (afterprint in the frame): the frame goes. WebKit runs no listener in a
-        // frame without scripts (checked: not even one the page adds), so there it stays for the page's
+        // the dialog closed (afterprint in the frame): the frame goes
         await page.evaluate(() => document.querySelector("iframe.pk-print-frame").contentWindow.dispatchEvent(new Event("afterprint")));
-        if (browserName !== "webkit") {
-            await expect(frames).toHaveCount(0);
-            await toolbar(page, "export");
-            await page.getByTestId("export-print").click();
-            await expect(frames).toHaveCount(1);
-        }
+        await expect(frames).toHaveCount(0);
+        await page.evaluate(() => {
+            /** @type {any} */ (window).__printed = null;
+        });
+        await toolbar(page, "export");
+        await page.getByTestId("export-print").click();
+        await expect.poll(() => printed(page)).not.toBeNull();
         await expect(frames).toHaveCount(1);
-        // afterprint of the page: the frame goes in every browser
+        // afterprint of the page: the frame goes too, for a browser that runs no listener in the frame
         await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
         await expect(frames).toHaveCount(0);
     });
