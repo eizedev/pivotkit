@@ -6,6 +6,15 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.23.0] - 2027-01-02
+
+### Changed
+
+- New default sizes, shadows and line colours, as in
+  [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md).
+  [Keep the former values](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-22)
+  ([#1916](https://github.com/eizedev/pivotkit/issues/1916)).
+
 ## [0.22.0] - 2026-12-31
 
 ### Added
@@ -19,7 +28,7 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - New default colours for the chart's series, the heatmap, data bars, errors and warnings, in light and
   dark. They follow [one colour standard](https://pivotkit.eize.dev/reference/theming/#colour-jobs). A host's own tokens win as before.
-  [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  [Upgrading](https://github.com/eizedev/pivotkit/blob/a8adfeabea143dc9598a6869fbd7a1e3cd21b5c6/docs/getting-started/upgrading.md?plain=1#L124) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
@@ -1405,7 +1414,8 @@ First release.
   thousands separators, CSV percentages and calculations as the table shows them, heatmaps without
   grey empty cells.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.22.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.23.0...HEAD
+[0.23.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.22.0...pivotkit-element@0.23.0
 [0.22.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.21.1...pivotkit-element@0.22.0
 [0.21.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.21.0...pivotkit-element@0.21.1
 [0.21.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-element@0.20.0...pivotkit-element@0.21.0

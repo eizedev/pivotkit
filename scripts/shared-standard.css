@@ -1,0 +1,157 @@
+/* A copy. Do not edit it: node scripts/shared-standard.js --update takes it from https://raw.githubusercontent.com/eizedev/powershell-universal-components/main/shared/css/base-values.css */
+/*
+ * The default look the modules share, once per theme. `node build/base-values.js` writes the values a module
+ * uses into its stylesheet, under the module's own names (--psu-default-gantt-text), so each module stays
+ * installable on its own. No bundle loads this file. A name stands here when it means the same in every module.
+ */
+
+/* ---- light, and what is the same in both themes ------------------------------------------------ */
+:root {
+    /* the ground a component stands on: in dark the grey of PSU's cards */
+    --psu-default-background: #ffffff;
+    /* a toolbar's band on it */
+    --psu-default-surface: #f5f6f8;
+    --psu-default-surface-hover: #eaecef;
+    --psu-default-hover: #f3f5f8;
+    /* what the reader fills in, and the place of a picture that loads */
+    --psu-default-field: #f5f6f8;
+    --psu-default-text: rgba(0, 0, 0, 0.87);
+    --psu-default-muted: rgba(0, 0, 0, 0.62);
+    --psu-default-border: #e0e0e0;
+    --psu-default-border-strong: #c4c4c4;
+    /* the edge of a text field or a select, which needs 3:1; the borders above are for frames */
+    --psu-default-border-field: #808080;
+    --psu-default-accent: #176bc4;
+    /* text and icons on an accent fill, such as the active view */
+    --psu-default-on-accent: #ffffff;
+    --psu-default-danger: #c62828;
+    /* the line at the current time or day */
+    --psu-default-now: #d84315;
+    /* orange and green as text or as a symbol on a tint of themselves; status-* and type-* are for areas */
+    --psu-default-orange-text: #9a5700;
+    --psu-default-green-text: #0b785c;
+    --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    /* the colours of entry types, by position. The first eight stay apart in both modes, also with a colour
+       vision deficiency: tests/js/base-values.test.js measures it */
+    --psu-default-type-1: #1771be;
+    --psu-default-type-2: #d97d00;
+    --psu-default-type-3: #00a781;
+    --psu-default-type-4: #b83186;
+    --psu-default-type-5: #933428;
+    --psu-default-type-6: #492599;
+    --psu-default-type-7: #b280d0;
+    --psu-default-type-8: #817443;
+    --psu-default-type-9: #245f4b;
+    --psu-default-type-10: #688ca0;
+    --psu-default-type-11: #74347a;
+    --psu-default-type-12: #979653;
+    /* dark text on a fill of these colours; white is the light one. One of the two reaches 4.5:1 on every type */
+    --psu-default-on-fill: #1a1d23;
+    /* an amount, from few to many, for heatmaps and coloured table cells. A component that mixes them into its
+       surface, under text, stops at the third: the fourth is too strong or too pale there */
+    --psu-default-amount-1: #e6eff8;
+    --psu-default-amount-2: #8bb8de;
+    --psu-default-amount-3: #1771be;
+    --psu-default-amount-4: #0c3a63;
+    /* two directions, such as a temperature: blue over a neutral middle to orange or red */
+    --psu-default-direction-blue: #1771be;
+    --psu-default-direction-middle: #e4e6e9;
+    --psu-default-direction-orange: #d97d00;
+    --psu-default-direction-red: #c8372d;
+    /* good, warning and bad as fills and lines, always beside text or a symbol. Text about an error takes danger,
+       which has the contrast for it */
+    --psu-default-status-good: #157554;
+    --psu-default-status-warning: #d97d00;
+    --psu-default-status-bad: #c62828;
+    /* sizes in pixels, as pivotkit's, so they do not grow with a page's root font size */
+    --psu-default-font-size: max(14px, 1em);
+    --psu-default-font-size-small: 13px;
+    --psu-default-font-size-title: 18px;
+    /* a component up to 520 px wide: its text, text in a dense drawing such as a tree or a gauge, its title */
+    --psu-default-font-size-narrow: 12px;
+    --psu-default-font-size-dense: 11px;
+    --psu-default-font-size-title-narrow: 16px;
+    /* one large number, such as on a tile or in a gauge, in three sizes, and in a narrow drawing */
+    --psu-default-font-size-figure-small: 24px;
+    --psu-default-font-size-figure: 32px;
+    --psu-default-font-size-figure-large: 48px;
+    --psu-default-font-size-figure-narrow: 18px;
+    --psu-default-line-height: 1.5;
+    --psu-default-weight-strong: 600;
+    --psu-default-radius: 8px;
+    --psu-default-radius-small: 4px;
+    /* chips, lighter than the buttons */
+    --psu-default-filter-radius: 999px;
+    /* the steps of every distance: 2, 4, 6, 8, 12, 16, 24 and 32 px */
+    --psu-default-space-hairline: 2px;
+    --psu-default-space-tight: 6px;
+    --psu-default-space-1: 4px;
+    --psu-default-space-2: 8px;
+    --psu-default-space-3: 12px;
+    --psu-default-space-4: 16px;
+    --psu-default-space-5: 24px;
+    --psu-default-space-6: 32px;
+    --psu-default-control-height: 36px;
+    /* the room a finger gets on a touch screen; a toolbar's button keeps its height and takes the gaps around it */
+    --psu-default-touch-size: 44px;
+    --psu-default-icon-size: 16px;
+    --psu-default-swatch-size: 0.75em;
+    /* text over a drawing or a picture: how much of it the ground behind the text covers */
+    --psu-default-ground-opacity: 0.75;
+    --psu-default-line-width: 1px;
+    --psu-default-focus-width: 2px;
+    --psu-default-selected-width: 2px;
+    --psu-default-scrollbar-size: 8px;
+    --psu-default-panel-width: 340px;
+    --psu-default-label-width: 6em;
+    /* the search field: its width where the row has room, and how far it shrinks and grows */
+    --psu-default-search-width: 22em;
+    --psu-default-search-min-width: 10em;
+    --psu-default-search-max-width: 28em;
+    /* above PSU's app bar and navigation (MUI 1100, 1200), below its modals and toasts (1300 and up) */
+    --psu-default-enlarged-layer: 1250;
+}
+
+/* ---- dark --------------------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+    --psu-default-background: #1f1f1f;
+    --psu-default-surface: #262626;
+    --psu-default-surface-hover: #333333;
+    --psu-default-hover: #303030;
+    --psu-default-field: #2a2a2a;
+    --psu-default-text: rgba(255, 255, 255, 0.87);
+    --psu-default-muted: rgba(255, 255, 255, 0.64);
+    --psu-default-border: #3a3a3a;
+    --psu-default-border-strong: #535353;
+    --psu-default-border-field: #858585;
+    --psu-default-accent: #90caf9;
+    --psu-default-on-accent: #0b1a2b;
+    --psu-default-danger: #ef9a9a;
+    --psu-default-now: #ff8a65;
+    --psu-default-orange-text: #ffbc82;
+    --psu-default-green-text: #2fb08c;
+    --psu-default-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --psu-default-type-1: #71b7ff;
+    --psu-default-type-2: #ffbc82;
+    --psu-default-type-3: #2dac88;
+    --psu-default-type-4: #f881c4;
+    --psu-default-type-5: #da6134;
+    --psu-default-type-6: #8a74e5;
+    --psu-default-type-7: #e4c7f7;
+    --psu-default-type-8: #c2a300;
+    --psu-default-type-9: #49e9b8;
+    --psu-default-type-10: #688ca0;
+    --psu-default-type-11: #bf7bc5;
+    --psu-default-type-12: #8a8a57;
+    --psu-default-amount-1: #24303c;
+    --psu-default-amount-2: #2f5f8c;
+    --psu-default-amount-3: #4c93d6;
+    --psu-default-amount-4: #a9d3ff;
+    --psu-default-direction-blue: #4c93d6;
+    --psu-default-direction-middle: #3a3d42;
+    --psu-default-direction-orange: #f09a3e;
+    --psu-default-direction-red: #e8605a;
+    --psu-default-status-good: #31bf6a;
+    --psu-default-status-warning: #fb8c00;
+    --psu-default-status-bad: #e53935;
+}

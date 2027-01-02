@@ -6,6 +6,14 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-02
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.20.0` (was `^0.19.0`).
+- The grid lines and the axis line of a chart have the shared standard's greys, and the shadow of the tooltip is neutral
+  ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
+
 ## [0.15.0] - 2026-12-31
 
 ### Changed
@@ -13,7 +21,7 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 - Depends on `pivotkit-core` `^0.19.0` (was `^0.18.0`).
 - New default colours for the chart's series, the heatmap and data bars, in `LIGHT_TOKENS` and
   `DARK_TOKENS`, and four more series: `--pk-chart-9` to `--pk-chart-12`. A host with only eight of its
-  own sees these from the ninth series on. A host's own tokens win as before. [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  own sees these from the ninth series on. A host's own tokens win as before. [Upgrading](https://github.com/eizedev/pivotkit/blob/a8adfeabea143dc9598a6869fbd7a1e3cd21b5c6/docs/getting-started/upgrading.md?plain=1#L124) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - New default surfaces, texts and lines in `LIGHT_TOKENS` and `DARK_TOKENS`. The dark theme is a neutral
   grey instead of a bluish one ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Data bars without a colour of their own take the colour of an amount, `--pk-heat-high`, instead of
@@ -573,7 +581,8 @@ First release.
   (`chart`, `chartEmbed`, `bom`, `strict`, `trusted`) takes only those, and `chart: true` without
   `echarts` is an error. `bom: false` writes CSV without a byte order mark.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.15.0...pivotkit-report@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.14.0...pivotkit-report@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.13.0...pivotkit-report@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-report@0.12.1...pivotkit-report@0.13.0

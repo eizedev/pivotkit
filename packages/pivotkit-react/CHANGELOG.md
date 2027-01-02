@@ -6,6 +6,28 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.23.0] - 2027-01-02
+
+### Added
+
+- `--pk-toolbar-button-h`, the height of the toolbar's buttons
+  ([#1916](https://github.com/eizedev/pivotkit/issues/1916)).
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.20.0` (was `^0.19.0`) and `pivotkit-report` `^0.16.0` (was `^0.15.0`).
+- Corners, distances and the toolbar's buttons follow the shared standard, so a report fits what stands
+  beside it. Buttons, chips and fields have corners of 8 px (was 7), small parts of 4 px, and the
+  toolbar's buttons are 36 px high (was 33). `--pk-space-5`, `-7` and `-10` are 8, 12 and 16 px (were 10,
+  14 and 20). The room this saves goes to the table: `--pk-result-least` is 252 px (was 240).
+  [Keep the former sizes](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-22)
+  ([#1916](https://github.com/eizedev/pivotkit/issues/1916)).
+- `--pk-radius-xs`, `-mark` and `-icon` are half of `--pk-radius-sm`.
+- The shadows are neutral instead of bluish. A chart's axis and grid lines and the table's lines have the
+  standard's greys. The green of the values in the dark theme is a little lighter.
+  [Keep the former values](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-22)
+  ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
+
 ## [0.22.0] - 2026-12-31
 
 ### Added
@@ -21,7 +43,7 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   `^0.14.0`).
 - New default colours for the chart's series, the heatmap, data bars, errors and warnings, in light and
   dark. They follow [one colour standard](https://pivotkit.eize.dev/reference/theming/#colour-jobs). A host's own tokens win as before.
-  [Upgrading](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-21) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
+  [Upgrading](https://github.com/eizedev/pivotkit/blob/a8adfeabea143dc9598a6869fbd7a1e3cd21b5c6/docs/getting-started/upgrading.md?plain=1#L124) has the former values ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
 - Treemap: a tile keeps its colour, and its text is light or dark, whichever reads on it. Before, the
   text was white and a light tile was drawn darker. A host that sets `--pk-chart-tile-text` or
   `--pk-chart-tile-contrast` keeps the former look; neither has a default any more ([#1907](https://github.com/eizedev/pivotkit/issues/1907)).
@@ -2568,7 +2590,8 @@ First release.
   weather (Open-Meteo), countries (World Bank), earthquakes (USGS), Nobel laureates and the release
   cycles of software products (endoflife.date).
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.22.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.23.0...HEAD
+[0.23.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.22.0...pivotkit-react@0.23.0
 [0.22.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.21.1...pivotkit-react@0.22.0
 [0.21.1]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.21.0...pivotkit-react@0.21.1
 [0.21.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-react@0.20.0...pivotkit-react@0.21.0

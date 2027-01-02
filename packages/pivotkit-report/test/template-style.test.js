@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DARK_TOKENS, DEFAULT_TEMPLATE, LIGHT_TOKENS, render } from "pivotkit-report";
 import { DEFAULT_THEME, PivotkitError } from "pivotkit-core";
+import { DEFAULT_AXES } from "../../pivotkit-core/src/defaults.js";
 import { TEMPLATE_LIMIT } from "../src/template.js";
 import { templateThemes } from "../src/template-style.js";
 import { BASE_TOKENS, REPORT_FONT, TOKEN_LENGTH, cleanTokens, unsetInDark } from "../src/tokens.js";
@@ -196,13 +197,14 @@ test("the dark chart takes what a dark screen shows: @media screen too, not a qu
     assert.ok(fills(dark).has("#ff8888") && fills(dark).has(DARK_TOKENS["--pk-chart-2"]), [...fills(dark)].join(" "));
 });
 
-test("a light axis colour stays out of the dark chart, whose axis takes the dark border's or the dark colour set for it (#988)", async () => {
+test("a light axis colour stays out of the dark chart, whose axis takes the dark default or the dark colour set for it (#988)", async () => {
     const LIGHT_AXIS = { "--pk-chart-axis": "#ab1234" };
+    const DARK_AXIS = DEFAULT_AXES[DARK_TOKENS["--pk-border"]];
     const darkRule = (/** @type {string} */ css) => `@media screen and (prefers-color-scheme:dark){:root:not([data-pk-theme="light"]){${css}}}`;
     const cases = {
-        "the host's, default template": [undefined, { tokens: LIGHT_AXIS }, DARK_TOKENS["--pk-border"]],
-        "the host's, own template": [withCss(""), { tokens: LIGHT_AXIS }, DARK_TOKENS["--pk-border"]],
-        "the template's": [withCss("<style>:root{--pk-chart-axis:#ab1234}</style>"), {}, DARK_TOKENS["--pk-border"]],
+        "the host's, default template": [undefined, { tokens: LIGHT_AXIS }, DARK_AXIS],
+        "the host's, own template": [withCss(""), { tokens: LIGHT_AXIS }, DARK_AXIS],
+        "the template's": [withCss("<style>:root{--pk-chart-axis:#ab1234}</style>"), {}, DARK_AXIS],
         "darkTokens, default template": [undefined, { tokens: LIGHT_AXIS, darkTokens: { "--pk-chart-axis": "#12cd56" } }, "#12cd56"],
         "darkTokens, own template": [withCss(""), { tokens: LIGHT_AXIS, darkTokens: { "--pk-chart-axis": "#12cd56" } }, "#12cd56"],
         "the template's dark rule": [withCss(`<style>:root{--pk-chart-axis:#ab1234}${darkRule("--pk-chart-axis:#12cd56")}</style>`), {}, "#12cd56"]

@@ -6,7 +6,7 @@
  */
 
 import { CHART_COLORS } from "./chart-plan.js";
-import { pxOf } from "./defaults.js";
+import { DEFAULT_AXES, pxOf } from "./defaults.js";
 
 /**
  * The theme of toEChartsOption and toXlsx from the --pk-* tokens of a report: the computed style of a
@@ -18,6 +18,7 @@ import { pxOf } from "./defaults.js";
  */
 export function chartThemeFrom(style) {
     const v = (name) => style.getPropertyValue(name).trim();
+    const border = v("--pk-border");
     const colors = [];
     for (let i = 1; i <= CHART_COLORS; i++) {
         const c = v(`--pk-chart-${i}`);
@@ -29,8 +30,8 @@ export function chartThemeFrom(style) {
     const theme = {
         colors,
         textColor: v("--pk-muted") || undefined,
-        axisColor: v("--pk-chart-axis") || v("--pk-border") || undefined,
-        gridColor: v("--pk-grid") || v("--pk-border") || undefined,
+        axisColor: v("--pk-chart-axis") || (Object.hasOwn(DEFAULT_AXES, border) ? DEFAULT_AXES[border] : border) || undefined,
+        gridColor: v("--pk-grid") || border || undefined,
         fontFamily: v("font-family") || undefined,
         backgroundColor: "transparent",
         referenceColor: v("--pk-chart-reference") || undefined

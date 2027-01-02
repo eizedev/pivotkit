@@ -252,9 +252,11 @@ test.describe("a date's quick choices on dates past today (endoflife, EOL date b
 
     test("scrolling inside the open menu does not move it: a click lands where it was aimed (#222)", async ({ page }) => {
         // a window low enough that the level grows past the menu's room (the rule buttons fit one line,
-        // so the level needs a window lower than 900 px for that)
-        await page.setViewportSize({ width: 1280, height: 820 });
+        // so the level needs a window lower than 900 px for that), and high enough that the menu does
+        // not fill it: a menu as tall as the window has no room to move
+        await page.setViewportSize({ width: 1280, height: 880 });
         await openView(page, "endoflife", view());
+        await openZones(page);
         await chipMenu(page, EOL, "filter");
         const menu = page.locator(".pk-chip-menu");
         // Last, then More choices and Before the last: the level grows past the room the menu was

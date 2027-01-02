@@ -303,10 +303,10 @@ The start state of the zones: open, or folded to the heading row "Fields in the 
 - With `zones`, the user can still fold or open them until the page is loaded again. The report does
   not store that.
 - `"open"` keeps the zones open even in a box too low for them. In a box of the host's height the
-  result then gets less than its least height of 240 px, and the table scrolls in what is left.
-  Measured with three fields placed: a desktop card of 600 px leaves the table 206 px (three rows),
-  152 px while a tip shows. Where no row has room, the zones scroll, and **Show table** folds
-  them. Without `zones`, that desktop card folds the zones and leaves 347 px (six rows).
+  result then gets less than its least height of 252 px, and the table scrolls in what is left.
+  Measured with three fields placed: a card 1060 px wide and 600 px high leaves the table about 175 px (two
+  rows). Where no row has room, the zones scroll, and **Show table** folds
+  them. Without `zones`, that card folds the zones and leaves about 370 px (eight rows).
 - Use `"open"` where the report has room: a desktop box of about 700 px or more, or no fixed
   height, so the report grows.
 - A new value from the host sets the start state again.

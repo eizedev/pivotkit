@@ -175,7 +175,7 @@ In the compact layout, the zones start folded, so the table keeps its room. At m
 The user's choice is state of the mounted report. It survives the host's renders. It is not part of
 the view, so a saved view does not carry it.
 
-The result keeps a least height: 240 px, 280 px in the narrow layout. The box may be lower than
+The result keeps a least height: 252 px, 280 px in the narrow layout. The box may be lower than
 what the toolbar, the zones (or their heading row), the tips, the notes, the result's least height and the
 status line need. What happens then depends on whether the host gives a height:
 

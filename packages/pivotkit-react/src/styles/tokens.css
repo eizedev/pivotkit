@@ -29,30 +29,31 @@
     /* corners: containers (panels, zones and popovers); controls (buttons, chips, fields and a field's
        name in the table) */
     --pk-radius: 8px;
-    --pk-radius-sm: 7px;
-    /* smaller corners, in step with --pk-radius-sm (4, 5 and 6 px by default): links, a picker's
-       options, a column's sort button and keys; small parts inside a chip, a cell or a list (a field's
-       grip, a badge, a filter's value, a group's fold button); a field's type icon */
-    --pk-radius-xs: calc(var(--pk-radius-sm) * 4 / 7);
-    --pk-radius-mark: calc(var(--pk-radius-sm) * 5 / 7);
-    --pk-radius-icon: calc(var(--pk-radius-sm) * 6 / 7);
+    --pk-radius-sm: 8px;
+    /* smaller corners, half of a control's: links, a picker's options, a column's sort button and keys;
+       small parts inside a chip, a cell or a list (a field's grip, a badge, a filter's value, a group's
+       fold button); a field's type icon */
+    --pk-radius-xs: calc(var(--pk-radius-sm) / 2);
+    --pk-radius-mark: calc(var(--pk-radius-sm) / 2);
+    --pk-radius-icon: calc(var(--pk-radius-sm) / 2);
     /* the chart's tooltip and the HTML report's chart card; the chart's bars and slices (a heatmap's
        cells three quarters of it), which the chart reads as a length in px (chart-decorate.js
        resolves it) */
     --pk-radius-card: 8px;
     --pk-radius-chart: var(--pk-radius-xs);
     /* the spacing scale: the padding, gaps, margins and offsets of the rules are its steps, or a
-       multiple of one. A step's number is its default in px, halved; the scale has room for steps
-       between. A host sets the steps in em to let the spacing grow with the text */
+       multiple of one. The defaults are the shared standard's steps (docs/decisions/0033), so 5, 7 and
+       10 are as large as the step before; a host can set them apart. A host sets the steps in em to let
+       the spacing grow with the text */
     --pk-space-1: 2px;
     --pk-space-2: 4px;
     --pk-space-3: 6px;
     --pk-space-4: 8px;
-    --pk-space-5: 10px;
+    --pk-space-5: 8px;
     --pk-space-6: 12px;
-    --pk-space-7: 14px;
+    --pk-space-7: 12px;
     --pk-space-8: 16px;
-    --pk-space-10: 20px;
+    --pk-space-10: 16px;
     --pk-space-12: 24px;
     --pk-space-16: 32px;
     /* lines heavier than a 1 px hairline: a zone's frame, the remove hint's dashed frame, a picker's
@@ -63,7 +64,7 @@
     /* the report's least height until it is measured; the result's least height, wide and narrow,
        which the report reads in px (use-fit-height.js): it grows to keep it, or folds its zones */
     --pk-min-h: 320px;
-    --pk-result-least: 240px;
+    --pk-result-least: 252px;
     --pk-result-least-narrow: 280px;
     /* the widths of the menus: any menu at least and at most (narrower than the window by
        --pk-space-8); a chip's menu, the filter, the chart's settings, a date picker, a setting's "i",
@@ -139,6 +140,8 @@
     --pk-chip-h: 2.2em;
     --pk-add-gap: var(--pk-space-6);
     --pk-add-hover: var(--pk-accent-soft);
+    /* the height of the toolbar's buttons: 36 px, more where the text is larger */
+    --pk-toolbar-button-h: max(36px, 2.35em);
     /* the line on top of the tab shown (Table, Chart): its height and its colour */
     --pk-tab-mark: 3px;
     --pk-tab-mark-color: var(--pk-accent);
@@ -206,7 +209,7 @@
     --pk-drop-border: #8a8a8a;
     /* the rule between a menu's groups: 3:1 against the menu, since More's groups have no titles */
     --pk-rule: #808080;
-    --pk-grid: #eeeeee;
+    --pk-grid: #eaecef;
     --pk-accent: #176bc4;
     --pk-accent-text: #ffffff;
     --pk-accent-soft: #e3effb;
@@ -225,9 +228,9 @@
     --pk-guide-card-border: #b54a00;
     /* the report around what "Show me" marks, dimmed */
     --pk-guide-dim: rgb(10 14 22 / 0.3);
-    --pk-shadow-sm: 0 1px 1px rgb(16 24 40 / 0.04);
-    --pk-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
-    --pk-shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08);
+    --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.04);
+    --pk-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.08);
+    --pk-shadow-lg: 0 4px 16px rgb(0 0 0 / 0.14);
     --pk-scrim: rgb(10 14 22 / 0.32);
     --pk-scrim-light: rgb(10 14 22 / 0.18);
     --pk-note: #eef5fc;
@@ -291,7 +294,7 @@
     --pk-input-border: #858585;
     --pk-drop-border: #7a7a7a;
     --pk-rule: #858585;
-    --pk-grid: #2e2e2e;
+    --pk-grid: #2a2a2a;
     --pk-accent: #90caf9;
     --pk-accent-text: #0b1a2b;
     --pk-accent-soft: #253442;
@@ -312,10 +315,10 @@
     --pk-scrim: rgb(0 0 0 / 0.5);
     --pk-scrim-light: rgb(0 0 0 / 0.3);
     --pk-note: #212c37;
-    --pk-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+    --pk-shadow-lg: 0 4px 16px rgb(0 0 0 / 0.6);
     --pk-zone-rows: #71b7ff;
     --pk-zone-columns: #ffbc82;
-    --pk-zone-values: #2dac88;
+    --pk-zone-values: #2fb08c;
     --pk-heat-low: #24303c;
     --pk-heat-high: #4c93d6;
     --pk-chart-1: #71b7ff;

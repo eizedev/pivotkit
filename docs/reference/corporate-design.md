@@ -72,7 +72,7 @@ Minimal follows the theme of the site you read this in, its chart too:
     | `--pk-surface-2`, `--pk-muted` | Header cells; secondary text (the company name, the footer) |
     | `--pk-surface-raised` | Not drawn by the HTML report (the report on a page draws its menus and the chart's tooltip with it); set so the block works there too |
     | `--pk-border`, `--pk-border-strong`, `--pk-grid` | The table's lines, the chart's axis and grid |
-    | `--pk-chart-axis` (not set) | The chart's axis line apart from the table's lines; `--pk-border` when not set |
+    | `--pk-chart-axis` (not set) | The chart's axis line apart from the table's lines; when not set, a `--pk-border` other than `#e0e0e0` and `#3a3a3a` |
     | `--pk-total`, `--pk-total-strong` | Subtotal and grand total rows |
     | `--pk-chart-1` ... `--pk-chart-12` | The chart's series |
     | `--pk-chart-reference` (not set) | A target line and the lines of a stack's total; `--pk-muted` when not set |
