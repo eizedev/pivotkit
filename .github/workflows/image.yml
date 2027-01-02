@@ -242,7 +242,7 @@ jobs:
           before_check 1 started pivotkit
           docker logs pivotkit 2>&1 | grep '"started"' | grep -q '"docs":"served"' || { docker logs pivotkit; exit 1; }
           docker run --rm --network pk-docs --ipc=host -v "$PWD:/repo:ro" -w /repo --user "$(id -u):$(id -g)" -e HOME=/tmp \
-            mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 \
+            mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 \
             node docker/docs-check.mjs http://pivotkit:3333
           work="$RUNNER_TEMP/docs-named"
           mkdir -p "$work"
