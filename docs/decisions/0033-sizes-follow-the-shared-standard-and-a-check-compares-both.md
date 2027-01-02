@@ -40,5 +40,7 @@ Chosen option: the sizes that cost the table no room, and a check.
 - Good: a changed value that pivotkit takes from the standard is named, by a test or by the weekly run.
 - Good: a pull request needs no other repository, since it is compared with the copy.
 - Bad: the standard's file has no value of its own for a chart's grid and axis. The ECharts module draws them in
-  other colours of that file, and a test compares those. When the module chooses others, no check says so.
+  other colours of that file, and a test compares those. When the module chooses others, no check says so, and
+  when one of those colours changes alone, the test fails although the module's lines stay. Shared values for the
+  lines would end both ([proposal](https://github.com/eizedev/powershell-universal-components/issues/875)).
 - Bad: a change of the standard is noticed up to a week later, and somebody has to take it over.

@@ -139,7 +139,7 @@ size through the element.
 | `--pk-sort-arrow`<br>`--pk-sort-arrow-rest` | The sort colour: the bold mark of the sorted header and of its chip, for every kind of sort ([below](#sort-arrows)). The grey up-down mark of every other header that sorts; on hover and focus it takes `--pk-text`. Each keeps 3:1 on the header and on every zone's fill | `var(--pk-accent)`<br>`var(--pk-muted)` | as light |
 | `--pk-field-hover` | A field's background in the field list on hover | `var(--pk-surface)` | as light |
 | `--pk-chart-1` ... `--pk-chart-12` | Chart series colours, in this order; read by ECharts. From the thirteenth series on they repeat | `#1771be`<br>`#d97d00`<br>`#00a781`<br>`#b83186`<br>`#933428`<br>`#492599`<br>`#b280d0`<br>`#817443`<br>`#245f4b`<br>`#688ca0`<br>`#74347a`<br>`#979653` | `#71b7ff`<br>`#ffbc82`<br>`#2dac88`<br>`#f881c4`<br>`#da6134`<br>`#8a74e5`<br>`#e4c7f7`<br>`#c2a300`<br>`#49e9b8`<br>`#688ca0`<br>`#bf7bc5`<br>`#8a8a57` |
-| `--pk-chart-axis` | The chart's axis line, apart from the table's lines. Not set, it is a `--pk-border` other than the default, else a grey of its own | not set (`#c4c4c4`) | not set (`#535353`) |
+| `--pk-chart-axis` | The chart's axis line, apart from the table's lines. Not set, it is a `--pk-border` other than `#e0e0e0` and `#3a3a3a`, the defaults of the two themes, else a grey of its own | not set (`#c4c4c4`) | not set (`#535353`) |
 | `--pk-chart-reference` | The chart's reference lines of no series: a target, the lines of a stack's total. A series' own lines take its colour | `var(--pk-muted)` | `var(--pk-muted)` |
 | `--pk-chart-other` | The slice "Other (n)" that holds a pie's smallest slices when their labels have no room | `var(--pk-muted)` | `#6b7280` |
 | `--pk-chart-tile-text`<br>`--pk-chart-tile-contrast` | One text colour for all tiles of a treemap; the contrast it keeps, 4.6 when only the text is set. Not set, each tile keeps its colour and its text is light or dark ([below](#chart-colours)) | not set | not set |
@@ -394,7 +394,7 @@ The chart reads these tokens in the current theme:
 | The tooltip's total line and the series under the pointer | `--pk-border`, `--pk-weight-strong` |
 | A target line and the lines of a stack's total ([reference lines](../use/chart-settings.md#reference-lines)) | `--pk-chart-reference` |
 | The slice "Other (n)" of a pie without a legend ([many slices](../use/charts.md#many-slices)) | `--pk-chart-other` |
-| The axis line | `--pk-chart-axis`, else a `--pk-border` other than the default, else `#c4c4c4` (dark `#535353`) |
+| The axis line | `--pk-chart-axis`, else a `--pk-border` other than `#e0e0e0` and `#3a3a3a`, else `#c4c4c4` (dark `#535353`) |
 | The grid | `--pk-grid`, else `--pk-border` |
 
 Black (`#000000`) and white (`#ffffff`) are fixed values, not tokens. The contrast of `--pk-text`
