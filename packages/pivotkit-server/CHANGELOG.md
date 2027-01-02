@@ -6,6 +6,17 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-02
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.20.0` (was `^0.19.0`), `pivotkit-node` `^0.11.0` (was `^0.10.0`),
+  `pivotkit-report` `^0.16.0` (was `^0.15.0`), `pivotkit-xlsx` `^0.17.0` (was `^0.16.0`) and
+  `pivotkit-element` `^0.23.0` (was `^0.22.0`).
+- The chart in an HTML report and in an SVG file has the shared standard's greys for its axis and grid lines.
+  [Keep the former values](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-22)
+  ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
+
 ## [0.16.0] - 2026-12-31
 
 ### Added
@@ -1773,7 +1784,8 @@ First release.
 - The container image `ghcr.io/eizedev/pivotkit` (distroless Node 22, non-root, read-only), built
   and signed on each release of this package.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.16.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.17.0...HEAD
+[0.17.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.16.0...pivotkit-server@0.17.0
 [0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.15.0...pivotkit-server@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.14.0...pivotkit-server@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-server@0.13.1...pivotkit-server@0.14.0

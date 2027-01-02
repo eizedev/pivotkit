@@ -6,6 +6,16 @@ All notable changes to `pivotkit-cli` are documented in this file. The format is
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-02
+
+### Changed
+
+- Depends on `pivotkit-core` `^0.20.0` (was `^0.19.0`), `pivotkit-node` `^0.11.0` (was `^0.10.0`),
+  `pivotkit-report` `^0.16.0` (was `^0.15.0`) and `pivotkit-xlsx` `^0.17.0` (was `^0.16.0`).
+- The chart in an HTML report and in an SVG file has the shared standard's greys for its axis and grid lines.
+  [Keep the former values](https://pivotkit.eize.dev/getting-started/upgrading/#from-0-22)
+  ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
+
 ## [0.15.0] - 2026-12-31
 
 ### Changed
@@ -572,7 +582,8 @@ First release.
   usage error instead of HTML in a `.pdf`.
 - An option that does nothing in the chosen format (`--width` with `csv`) is a warning `ignoredOption`.
 
-[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.15.0...HEAD
+[Unreleased]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.16.0...HEAD
+[0.16.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.15.0...pivotkit-cli@0.16.0
 [0.15.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.14.0...pivotkit-cli@0.15.0
 [0.14.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.13.0...pivotkit-cli@0.14.0
 [0.13.0]: https://github.com/eizedev/pivotkit/compare/pivotkit-cli@0.12.1...pivotkit-cli@0.13.0
