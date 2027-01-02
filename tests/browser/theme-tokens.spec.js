@@ -47,9 +47,9 @@ test.describe("a host's tokens for corners, the code font, the focus ring and th
     test("the default look: the corners, the code font and the ring widths", async ({ page, browserName }) => {
         await page.goto("?data=sales&theme=light");
         const radius = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-        expect(await radius(".pk-type")).toBe("6px");
-        expect(await radius(".pk-handle")).toBe("5px");
-        expect(await radius(".pk-btn")).toBe("7px");
+        expect(await radius(".pk-type")).toBe("4px");
+        expect(await radius(".pk-handle")).toBe("4px");
+        expect(await radius(".pk-btn")).toBe("8px");
         await toolbar(page, "views");
         await page.getByTestId("load-view").click();
         const text = page.getByTestId("load-view-text");
@@ -64,10 +64,10 @@ test.describe("a host's tokens for corners, the code font, the focus ring and th
         await page.goto("?data=sales&theme=light");
         await page.addStyleTag({ content: '.pk-root { --pk-radius-sm: 14px; --pk-font-mono: "Courier New", monospace; --pk-focus-width: 4px; --pk-glow-width: 5px; }' });
         const radius = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
-        // the small corners follow --pk-radius-sm: 4, 5 and 6 sevenths of it
+        // the small corners follow --pk-radius-sm: half of it
         expect(await radius(".pk-btn")).toBe("14px");
-        expect(await radius(".pk-type")).toBe("12px");
-        expect(await radius(".pk-handle")).toBe("10px");
+        expect(await radius(".pk-type")).toBe("7px");
+        expect(await radius(".pk-handle")).toBe("7px");
         await page.addStyleTag({ content: ".pk-root { --pk-radius-sm: 0px; }" });
         expect(await radius(".pk-type")).toBe("0px");
         expect(await radius(".pk-handle")).toBe("0px");

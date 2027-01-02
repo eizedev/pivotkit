@@ -121,6 +121,35 @@ claude plugin update pivotkit-mcp@pivotkit
 
 ## What changed { #changes }
 
+### In the next release { #next }
+
+The report's corners, distances and toolbar follow [the shared standard](../reference/theming.md#sizes-standard).
+Values you set yourself stay as they are.
+
+| Change | Applies to you when | Action |
+| --- | --- | --- |
+| New default sizes in pivotkit-react and pivotkit-element | you want to keep the former ones | set the [former values](#former-sizes) |
+| `--pk-radius-xs`, `--pk-radius-mark` and `--pk-radius-icon` are half of `--pk-radius-sm` | you set `--pk-radius-sm` without them | look at the small corners. Set the three to give them a size of their own |
+
+#### Keep the former sizes { #former-sizes }
+
+Put this into the page's stylesheet, after pivotkit's:
+
+```css
+.pk-root,
+pivot-report {
+    --pk-radius-sm: 7px;
+    --pk-radius-xs: 4px;
+    --pk-radius-mark: 5px;
+    --pk-radius-icon: 6px;
+    --pk-space-5: 10px;
+    --pk-space-7: 14px;
+    --pk-space-10: 20px;
+    --pk-toolbar-button-h: 2.35em;
+    --pk-result-least: 240px;
+}
+```
+
 ### From 0.21 to 0.22 { #from-0-21 }
 
 Every package moves one minor with this release, because pivotkit-core does: pivotkit-react and

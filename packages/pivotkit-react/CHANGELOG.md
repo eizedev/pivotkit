@@ -6,6 +6,22 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- `--pk-toolbar-button-h`, the height of the toolbar's buttons
+  ([#1916](https://github.com/eizedev/pivotkit/issues/1916)).
+
+### Changed
+
+- Corners, distances and the toolbar's buttons follow the shared standard, so a report fits what stands
+  beside it. Buttons, chips and fields have corners of 8 px (was 7), small parts of 4 px, and the
+  toolbar's buttons are 36 px high (was 33). `--pk-space-5`, `-7` and `-10` are 8, 12 and 16 px (were 10,
+  14 and 20). The room this saves goes to the table: `--pk-result-least` is 252 px (was 240). [Keep the former sizes](https://pivotkit.eize.dev/getting-started/upgrading/#next)
+  ([#1916](https://github.com/eizedev/pivotkit/issues/1916)).
+- `--pk-radius-xs`, `-mark` and `-icon` are half of `--pk-radius-sm`.
+- The shadows are neutral instead of bluish, a chart's axis and grid lines and the table's lines have the standard's greys, and
+  the green of the values in the dark theme is a little lighter ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
+
 ## [0.22.0] - 2026-12-31
 
 ### Added

@@ -4,8 +4,8 @@
 //
 // A colour is chosen by its job, then the shared value is taken (docs/decisions/0032). SHARED is the
 // standard; ROLES says what pivotkit uses each value for. A role that needs another value has it in
-// `own`, with the reason in `why`, or that it is not aligned yet: the theming page lists the same differences
-// for readers. OWN has the colours pivotkit chose itself.
+// `own`, with the reason in `why`: the theming page lists the same differences for readers. OWN has the
+// colours pivotkit chose itself. tests/shared-standard.test.js compares SHARED with a copy of the standard.
 
 /**
  * The shared standard, by its own names. The PowerShell Universal components follow it too
@@ -24,11 +24,13 @@ export const SHARED = Object.freeze({
     muted: { light: "#616161", dark: "#aeaeae" },
     border: { light: "#e0e0e0", dark: "#3a3a3a" },
     "border-strong": { light: "#c4c4c4", dark: "#535353" },
+    // the edge of a text field, 3:1 on the surfaces
+    "border-field": { light: "#808080", dark: "#858585" },
     accent: { light: "#176bc4", dark: "#90caf9" },
     "on-accent": { light: "#ffffff", dark: "#0b1a2b" },
     // orange and green as text or a symbol: in the light theme darker than type-2 and type-3, which are fills
     "text-orange": { light: "#9a5700", dark: "#ffbc82" },
-    "text-green": { light: "#0b785c", dark: "#2dac88" },
+    "text-green": { light: "#0b785c", dark: "#2fb08c" },
     // telling things apart, in this order
     "type-1": { light: "#1771be", dark: "#71b7ff" },
     "type-2": { light: "#d97d00", dark: "#ffbc82" },
@@ -57,15 +59,16 @@ export const SHARED = Object.freeze({
     // a status as text
     danger: { light: "#c62828", dark: "#ef9a9a" },
     warning: { light: "#9a5700", dark: "#fb8c00" },
-    // a chart's grid lines: from the chart module, the standard's file has none
+    // a chart's grid lines and its axis line: from the chart module, the standard's file has none
     "chart-grid": { light: "#e8eaef", dark: "#2a2d33" },
+    "chart-axis": { light: "#c9cdd4", dark: "#4b5058" },
+    // dark text on a fill of the type colours
+    "on-fill": { light: "#1a1d23", dark: "#1a1d23" },
     // what floats over the page
-    shadow: { light: "0 4px 16px rgba(0, 0, 0, 0.14)", dark: "0 4px 16px rgba(0, 0, 0, 0.6)" }
+    shadow: { light: "0 4px 16px rgb(0 0 0 / 0.14)", dark: "0 4px 16px rgb(0 0 0 / 0.6)" }
 });
 
-/** The `why` of a value without a reason of its own. */
-const NOT_ALIGNED = "not aligned yet: https://github.com/eizedev/pivotkit/issues/1911";
-const SHADOW_LEVELS = `three levels, since a chip, a message and a menu lie at different heights; their colours are ${NOT_ALIGNED}`;
+const SHADOW_LEVELS = "a chip and a message lie lower over the report than a menu";
 
 export const ROLES = Object.freeze({
     /** The series of a chart, in this order. Another one also needs its token in each file and CHART_COLORS. */
@@ -77,15 +80,17 @@ export const ROLES = Object.freeze({
      */
     amountLow: { shared: "amount-1" },
     amountHigh: { shared: "amount-3" },
+    /** A chart's axis line, where the host sets neither --pk-chart-axis nor --pk-border (pivotkit-core's DEFAULT_AXES). */
+    axis: { shared: "chart-axis" },
     /** Text and icons of an error or a removal. */
     danger: { shared: "danger" },
     /** Text of a warning. */
     warningText: { shared: "warning" },
     /**
      * The interface, by the token's name. The raised surface of menus is a band in the dark theme, so it stands out.
-     * Not aligned yet (#1911), without an entry, since these use a token of another job: what the pointer is on
-     * takes surface-3 (the standard's: #f3f5f8, #303030), the ground of a text field surface (#f5f6f8, #2a2a2a), a
-     * chart's axis line border (the chart module's: #c9cdd4, #4b5058).
+     * Two differences have no entry, since they use a token of another job: what the pointer is on takes
+     * surface-3 (the standard's: #f3f5f8, #303030), the ground of a text field surface (#f5f6f8, #2a2a2a).
+     * The theming page has the reasons.
      */
     interface: {
         surface: { shared: "background" },
@@ -95,6 +100,7 @@ export const ROLES = Object.freeze({
         muted: { shared: "muted" },
         border: { shared: "border" },
         "border-strong": { shared: "border-strong" },
+        "input-border": { shared: "border-field" },
         accent: { shared: "accent" },
         "accent-text": { shared: "on-accent" },
         focus: { shared: "accent" },
@@ -102,11 +108,11 @@ export const ROLES = Object.freeze({
         "zone-columns": { shared: "text-orange" },
         "zone-values": { shared: "text-green" },
         // the chart's grid lines and the lines between the table's rows
-        grid: { shared: "chart-grid", own: { light: "#eeeeee", dark: "#2e2e2e" }, why: NOT_ALIGNED },
-        // a chip, a message, a menu: stronger on a dark ground, where a weak shadow is not seen
-        "shadow-sm": { shared: "shadow", own: { light: "0 1px 1px rgb(16 24 40 / 0.04)", dark: "0 1px 1px rgb(0 0 0 / 0.3)" }, why: SHADOW_LEVELS },
-        shadow: { shared: "shadow", own: { light: "0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08)", dark: "0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)" }, why: SHADOW_LEVELS },
-        "shadow-lg": { shared: "shadow", own: { light: "0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08)", dark: "0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4)" }, why: SHADOW_LEVELS }
+        grid: { shared: "chart-grid" },
+        // a chip, a message, a menu
+        "shadow-sm": { shared: "shadow", own: { light: "0 1px 1px rgb(0 0 0 / 0.04)", dark: "0 1px 1px rgb(0 0 0 / 0.3)" }, why: SHADOW_LEVELS },
+        shadow: { shared: "shadow", own: { light: "0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.08)", dark: "0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)" }, why: SHADOW_LEVELS },
+        "shadow-lg": { shared: "shadow" }
     },
     /**
      * The pages pivotkit-server and pivotkit-mcp serve around a report, by their CSS variables. An operator's
@@ -147,8 +153,7 @@ export const OWN = Object.freeze({
     "accent-soft": { light: "#e3effb", dark: "#253442" },
     drop: { light: "#d6e7f9", dark: "#223d58" },
     note: { light: "#eef5fc", dark: "#212c37" },
-    // lines of 3:1 on the surfaces: a text field, a menu's groups, an empty zone while something is dragged
-    "input-border": { light: "#808080", dark: "#858585" },
+    // lines of 3:1 on the surfaces: a menu's groups, an empty zone while something is dragged
     rule: { light: "#808080", dark: "#858585" },
     "drop-border": { light: "#8a8a8a", dark: "#7a7a7a" },
     // subtotals and grand totals
@@ -176,7 +181,7 @@ export const DRAWN = Object.freeze({
     /** Light text on a treemap's tile. */
     tileText: "#ffffff",
     /** Dark text on a tile. The standard's text (#212121) is below 4.5:1 on some series colours. */
-    tileTextDark: "#1a1d23",
+    tileTextDark: SHARED["on-fill"].light,
     /** The last resort for text on a colour of the host's own: one of black and white always reads. */
     EXTREME_INKS: ["#000000", "#ffffff"],
     /** What a workbook has behind a cell's colour. */
@@ -192,7 +197,7 @@ export const COLOURS = Object.freeze({
     series: series.map(colourOf),
     interface: { ...coloursOf(ui), ...OWN },
     page: coloursOf(page),
-    .../** @type {Record<"amountLow" | "amountHigh" | "danger" | "warningText", { light: string, dark: string }>} */ (coloursOf(single)),
+    .../** @type {Record<"amountLow" | "amountHigh" | "axis" | "danger" | "warningText", { light: string, dark: string }>} */ (coloursOf(single)),
     scales: Object.fromEntries(
         Object.entries(scales).map(([name, { shared, former }]) => [name, { light: shared.map((s) => SHARED[s].light), dark: shared.map((s) => SHARED[s].dark), former }])
     )

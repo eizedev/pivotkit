@@ -83,6 +83,7 @@ test("chartThemeFrom: the axis line takes --pk-chart-axis, else --pk-border, so 
     const themeOf = (tokens) => chartThemeFrom({ getPropertyValue: (n) => tokens[n] ?? "" });
     assert.equal(themeOf({ "--pk-border": "#444444", "--pk-chart-axis": " #222222 " }).axisColor, "#222222");
     assert.equal(themeOf({ "--pk-border": "#444444" }).axisColor, "#444444");
+    assert.deepEqual(["#e0e0e0", "#3a3a3a"].map((border) => themeOf({ "--pk-border": border }).axisColor), ["#c9cdd4", "#4b5058"], "the default borders have an axis colour of their own");
     assert.equal(themeOf({ "--pk-border": "#444444", "--pk-chart-axis": "#222222" }).gridColor, "#444444", "the grid keeps its own tokens");
 });
 

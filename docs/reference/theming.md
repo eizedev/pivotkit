@@ -85,7 +85,7 @@ size through the element.
 | `--pk-weight-normal`<br>`--pk-weight-medium`<br>`--pk-weight-strong`<br>`--pk-weight-bold` | Font weights, the only ones the report uses: plain text inside a bolder part (hints, table cells); a light emphasis (row labels, the Table/Chart switch); titles, field chips and emphasis (buttons, links, chosen options, subtotals, the chart's title and group labels); grand totals and step numbers ([below](#font-weights)) | `400`<br>`500`<br>`600`<br>`700` | as light |
 | `--pk-surface`<br>`--pk-surface-2`<br>`--pk-surface-3`<br>`--pk-surface-raised` | Background, panels and zones, hover, popovers | `#ffffff`<br>`#f5f6f8`<br>`#eaecef`<br>`#ffffff` | `#1f1f1f`<br>`#262626`<br>`#333333`<br>`#262626` |
 | `--pk-text`<br>`--pk-muted` | Text; secondary text, the icon buttons until hovered (×, "i", a field's menu) and an action that would change nothing | `#212121`<br>`#616161` | `#e2e2e2`<br>`#aeaeae` |
-| `--pk-border`<br>`--pk-border-strong`<br>`--pk-grid` | Borders, table lines (`--pk-border-strong` also the line before a subtotal column) | `#e0e0e0`<br>`#c4c4c4`<br>`#eeeeee` | `#3a3a3a`<br>`#535353`<br>`#2e2e2e` |
+| `--pk-border`<br>`--pk-border-strong`<br>`--pk-grid` | Borders, table lines (`--pk-border-strong` also the line before a subtotal column) | `#e0e0e0`<br>`#c4c4c4`<br>`#e8eaef` | `#3a3a3a`<br>`#535353`<br>`#2a2d33` |
 | `--pk-input-border` | The edge of a text field, a search and a select in a menu (3:1 against the surfaces) | `#808080` | `#858585` |
 | `--pk-accent`<br>`--pk-accent-text`<br>`--pk-accent-soft` | Primary buttons, selection, the text actions of the menus (Back, Reset filter, Clear, Select all, Swap rows and columns), text on the accent, soft highlight | `#176bc4`<br>`#ffffff`<br>`#e3effb` | `#90caf9`<br>`#0b1a2b`<br>`#253442` |
 | `--pk-drop`<br>`--pk-drop-border` | A zone while something is dragged over it; the dashed edge every zone shows while something is dragged (3:1) | `#d6e7f9`<br>`#8a8a8a` | `#223d58`<br>`#7a7a7a` |
@@ -97,8 +97,8 @@ size through the element.
 | `--pk-shadow-sm`<br>`--pk-scrim`<br>`--pk-scrim-light` | Chip shadow; behind sheets and the drawer; behind the drill-down | see `styles.css` | see `styles.css` |
 | `--pk-total`<br>`--pk-total-strong` | Subtotal and grand total rows and columns | `#f5f6f8`<br>`#eaecef` | `#262626`<br>`#303030` |
 | `--pk-danger`<br>`--pk-danger-soft`<br>`--pk-warn`<br>`--pk-focus` | Remove and errors; the card of a filter that shows nothing; a warning in a line of text (the days of a range without data); the focus ring | `#c62828`<br>`#fdecea`<br>`#9a5700`<br>`#176bc4` | `#ef9a9a`<br>`#3a1f1d`<br>`#fb8c00`<br>`#90caf9` |
-| `--pk-radius`<br>`--pk-radius-sm` | Corners of panels, zones and popovers; of buttons, chips, fields and a field's name in the table's header | `8px`<br>`7px` | as light |
-| `--pk-radius-xs`<br>`--pk-radius-mark`<br>`--pk-radius-icon` | Smaller corners, in step with `--pk-radius-sm` (set that one and these follow): links, a list's options, a column's sort button and keys; small parts inside a chip, a cell or a list (a field's grip, a badge, a filter's value, the fold button of a group in the table); a field's type icon | `calc(var(--pk-radius-sm) * 4 / 7)` (4 px)<br>`calc(var(--pk-radius-sm) * 5 / 7)` (5 px)<br>`calc(var(--pk-radius-sm) * 6 / 7)` (6 px) | as light |
+| `--pk-radius`<br>`--pk-radius-sm` | Corners of panels, zones and popovers; of buttons, chips, fields and a field's name in the table's header | `8px`<br>`8px` | as light |
+| `--pk-radius-xs`<br>`--pk-radius-mark`<br>`--pk-radius-icon` | Smaller corners, half of `--pk-radius-sm` (set that one and these follow): links, a list's options, a column's sort button and keys; small parts inside a chip, a cell or a list (a field's grip, a badge, a filter's value, the fold button of a group in the table); a field's type icon | `calc(var(--pk-radius-sm) / 2)` (4 px), each | as light |
 | `--pk-radius-card`<br>`--pk-radius-chart` | The chart's tooltip and the HTML report's chart card; the chart's bars and pie slices (a heatmap's cells three quarters of it) | `8px`<br>`var(--pk-radius-xs)` (4 px) | as light |
 | `--pk-font-mono` | The code font of the text field a view's JSON is pasted into | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | as light |
 | `--pk-chart-title-size`<br>`--pk-chart-text-size` | The chart's title; its other text: the axes, the legend and the labels on the marks ([below](#chart-colours)) | `max(16px, var(--pk-font-size))`<br>`var(--pk-small)` | as light |
@@ -114,6 +114,7 @@ size through the element.
 | `--pk-shelf-gap`<br>`--pk-shelf-pad`<br>`--pk-shelf-pad-block` | The zones as shelves in a grid: the room between shelves; a shelf's padding at its sides; its padding at its top and bottom | `var(--pk-space-2)` (4 px)<br>`var(--pk-space-2)` (4 px)<br>`calc(var(--pk-shelf-pad) + var(--pk-space-1))` (6 px) | as light |
 | `--pk-shelf-min` | The least width of a half of the zones' grid. Where a half would be narrower, the shelves stand in one column | `17em`, on a touch screen `calc(3 * var(--pk-target-touch) + 14em)` | as light |
 | `--pk-zone-border` | The frame of each zone at rest. While something is dragged it turns into the dashed `--pk-drop-border` | `var(--pk-border-strong)` | `var(--pk-border-strong)` |
+| `--pk-toolbar-button-h` | The height of the toolbar's buttons. On a touch screen they are at least `--pk-target-touch` high | `max(36px, 2.35em)` | as light |
 | `--pk-chip-gap`<br>`--pk-chip-h` | The room between chips and between a shelf's title and its chips; a chip's height, also the least height of a shelf's title row | `var(--pk-space-3)` (6 px)<br>`2.2em` | as light |
 | `--pk-add-gap`<br>`--pk-add-hover` | "+ Add" in each zone: its distance from the zone's title and "i"; its background on hover and while its menu is open (its text is `--pk-accent`, and `--pk-text` in a zone a field is dragged over) | `var(--pk-space-6)` (12 px)<br>`var(--pk-accent-soft)` | as light |
 | `--pk-tab-mark`<br>`--pk-tab-mark-color` | The line on top of the tab shown (Table, Chart): its height and its colour | `3px`<br>`var(--pk-accent)` | as light |
@@ -132,13 +133,13 @@ size through the element.
 | `--pk-tooltip-name-w` | Widest series name in the chart's tooltip; a longer one ends in "…" | `12em` | as light |
 | `--pk-duration`<br>`--pk-ease` | Animations; `0ms` with `prefers-reduced-motion: reduce` | `180ms`<br>`cubic-bezier(0.2, 0.8, 0.2, 1)` | as light |
 | `--pk-type-string`<br>`--pk-type-number`<br>`--pk-type-date`<br>`--pk-type-boolean` | Field type icons in the field list and on chips. Neutral, so that colour marks the zones only; set one to colour a type | `var(--pk-muted)` each | as light |
-| `--pk-zone-rows`<br>`--pk-zone-columns`<br>`--pk-zone-values`<br>`--pk-zone-filters` | Each zone's colour: its title's icon, its mark in the field list, the icon before a field's name in the table's header, and the tint of its chips and of that name. For icons only, never for text: each keeps 4.6:1 on `--pk-surface-2` (the values colour also on the Grand Total header, `--pk-total-strong`) and 3:1 on its own fill | `#1771be`<br>`#9a5700`<br>`#0b785c`<br>`var(--pk-muted)` | `#71b7ff`<br>`#ffbc82`<br>`#2dac88`<br>`var(--pk-muted)` |
+| `--pk-zone-rows`<br>`--pk-zone-columns`<br>`--pk-zone-values`<br>`--pk-zone-filters` | Each zone's colour: its title's icon, its mark in the field list, the icon before a field's name in the table's header, and the tint of its chips and of that name. For icons only, never for text: each keeps 4.6:1 on `--pk-surface-2` (the values colour also on the Grand Total header, `--pk-total-strong`) and 3:1 on its own fill | `#1771be`<br>`#9a5700`<br>`#0b785c`<br>`var(--pk-muted)` | `#71b7ff`<br>`#ffbc82`<br>`#2fb08c`<br>`var(--pk-muted)` |
 | `--pk-zone-tint`<br>`--pk-zone-tint-base` | The fill of a zone's chips, of its marks in the field list and of a field's name in the table's header: an opaque mix of this share of the zone's colour into this base. A filter's chip has no fill. Where the browser has no `color-mix()`, the fill is `--pk-surface-3`; in forced colours it is a frame | `16%`<br>`var(--pk-surface)` | as light |
 | `--pk-control-icon` | A chip's grip, menu arrow and ×. They keep 3:1 on every zone's fill with the default `--pk-muted`, as do a filter's chip and the type icons: a host that lightens `--pk-muted` or this token must check that | `var(--pk-muted)` | as light |
 | `--pk-sort-arrow`<br>`--pk-sort-arrow-rest` | The sort colour: the bold mark of the sorted header and of its chip, for every kind of sort ([below](#sort-arrows)). The grey up-down mark of every other header that sorts; on hover and focus it takes `--pk-text`. Each keeps 3:1 on the header and on every zone's fill | `var(--pk-accent)`<br>`var(--pk-muted)` | as light |
 | `--pk-field-hover` | A field's background in the field list on hover | `var(--pk-surface)` | as light |
 | `--pk-chart-1` ... `--pk-chart-12` | Chart series colours, in this order; read by ECharts. From the thirteenth series on they repeat | `#1771be`<br>`#d97d00`<br>`#00a781`<br>`#b83186`<br>`#933428`<br>`#492599`<br>`#b280d0`<br>`#817443`<br>`#245f4b`<br>`#688ca0`<br>`#74347a`<br>`#979653` | `#71b7ff`<br>`#ffbc82`<br>`#2dac88`<br>`#f881c4`<br>`#da6134`<br>`#8a74e5`<br>`#e4c7f7`<br>`#c2a300`<br>`#49e9b8`<br>`#688ca0`<br>`#bf7bc5`<br>`#8a8a57` |
-| `--pk-chart-axis` | The chart's axis line, apart from the table's lines. Not set, it is `--pk-border` | not set | not set |
+| `--pk-chart-axis` | The chart's axis line, apart from the table's lines. Not set, it is a `--pk-border` other than the default, else a grey of its own | not set (`#c9cdd4`) | not set (`#4b5058`) |
 | `--pk-chart-reference` | The chart's reference lines of no series: a target, the lines of a stack's total. A series' own lines take its colour | `var(--pk-muted)` | `var(--pk-muted)` |
 | `--pk-chart-other` | The slice "Other (n)" that holds a pie's smallest slices when their labels have no room | `var(--pk-muted)` | `#6b7280` |
 | `--pk-chart-tile-text`<br>`--pk-chart-tile-contrast` | One text colour for all tiles of a treemap; the contrast it keeps, 4.6 when only the text is set. Not set, each tile keeps its colour and its text is light or dark ([below](#chart-colours)) | not set | not set |
@@ -170,12 +171,20 @@ every pair of the defaults. When you change colours, keep those ratios.
 | --- | --- | --- |
 | The scale red to green | The standard has scales only for an amount and for two directions. pivotkit also offers one from bad to good, between the standard's colours for bad (`#c62828`, dark `#e53935`) and good (`#157554`, dark `#31bf6a`) | People know it from spreadsheets, and saved views use it. It is never the default. It is hard to read with a red-green colour deficiency, and the menu says so |
 | Text and secondary text | Solid colours instead of the standard's transparent black and white. On `--pk-surface` they look the same | A workbook and an SVG file take no transparent colour, and a report has the same colours in every output |
-| What the pointer is on: a row or a button | `--pk-surface-3`, `#eaecef` (dark `#333333`). The standard has `#f3f5f8` (dark `#303030`) for it | None: [not aligned yet](https://github.com/eizedev/pivotkit/issues/1911) |
-| The ground of a text field | `--pk-surface`, `#ffffff` (dark `#1f1f1f`). The standard has `#f5f6f8` (dark `#2a2a2a`) | None: [not aligned yet](https://github.com/eizedev/pivotkit/issues/1911) |
-| Shadows | Three levels: `--pk-shadow-sm` `0 1px 1px rgb(16 24 40 / 0.04)` (dark `0 1px 1px rgb(0 0 0 / 0.3)`), `--pk-shadow` `0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08)` (dark `0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)`) and `--pk-shadow-lg` `0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08)` (dark `0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4)`). The standard has one, `0 4px 16px rgba(0, 0, 0, 0.14)` (dark `0 4px 16px rgba(0, 0, 0, 0.6)`) | A chip, a message and a menu lie at different heights over the report. Their colours have no reason: they are [not aligned yet](https://github.com/eizedev/pivotkit/issues/1911) |
-| The grid lines of a chart, and the lines between the table's rows | `--pk-grid`, `#eeeeee` (dark `#2e2e2e`). The ECharts module of the PowerShell Universal components has `#e8eaef` (dark `#2a2d33`) for a chart's grid | None: [not aligned yet](https://github.com/eizedev/pivotkit/issues/1911) |
-| The axis line of a chart | `--pk-border`, `#e0e0e0` (dark `#3a3a3a`), where `--pk-chart-axis` is not set. The ECharts module has `#c9cdd4` (dark `#4b5058`) | None: [not aligned yet](https://github.com/eizedev/pivotkit/issues/1911) |
+| What the pointer is on: a row or a button | `--pk-surface-3`, `#eaecef` (dark `#333333`). The standard has `#f3f5f8` (dark `#303030`) for it | In a long menu the standard's is hardly seen |
+| The ground of a text field | `--pk-surface`, `#ffffff` (dark `#1f1f1f`). The standard has `#f5f6f8` (dark `#2a2a2a`) | The field list has the standard's grey as its ground, and its search field would not stand out |
+| Shadows | Menus and dialogs have the standard's, `0 4px 16px rgb(0 0 0 / 0.14)` (dark `0 4px 16px rgb(0 0 0 / 0.6)`). What lies lower has a weaker one: a chip `--pk-shadow-sm`, `0 1px 1px rgb(0 0 0 / 0.04)` (dark `0 1px 1px rgb(0 0 0 / 0.3)`), and a message, a chart's tooltip, the chosen one of several buttons and a chip or field under the pointer `--pk-shadow`, `0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.08)` (dark `0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3)`) | A chip and a message lie lower over the report than a menu |
 | The heatmap of a chart | A blend of two colours, the first and the third of the standard's four steps for an amount. The standard also has `#8bb8de` between them and `#0c3a63` after them (dark `#2f5f8c` and `#a9d3ff`) | The table and the chart have one scale, `--pk-heat-low` to `--pk-heat-high`. In a table the colour lies under text, and the fourth step is too strong or too pale there |
+
+#### Sizes { #sizes-standard }
+
+Corners, distances and the toolbar's buttons follow the same standard. Where pivotkit differs:
+
+| Where | What differs | Why |
+| --- | --- | --- |
+| Small text | `--pk-small`, at least 14 px. The standard has 13 px | The table's headings use it and would be smaller than the values under them |
+| The corners of the fields' chips | `--pk-radius-sm`, 8 px. The standard's filter chips are round | A field's chip holds buttons and lies in rows with other controls, whose corners it shares |
+| The buttons over the table, the fields' chips, the icon buttons | Lower than the standard's 36 px | The table keeps its room. On a touch screen they are 44 px high, as the standard asks |
 
 #### Colours of pivotkit's own { #colour-own }
 
@@ -185,15 +194,14 @@ pivotkit chose these colours itself. The standard can take one over for every pr
 | --- | --- |
 | `--pk-surface-raised` | Menus and cards over the report |
 | `--pk-accent-soft`, `--pk-drop`, `--pk-note` | Tints of the accent: something chosen, a zone a field is dragged over, a note |
-| `--pk-input-border`, `--pk-rule`, `--pk-drop-border` | Lines that keep 3:1: a text field, a menu's groups, an empty zone while something is dragged |
+| `--pk-rule`, `--pk-drop-border` | Lines that keep 3:1: a menu's groups, an empty zone while something is dragged |
 | `--pk-total`, `--pk-total-strong` | Subtotals and grand totals |
 | `--pk-danger-soft` | The card of a filter that shows nothing: pale, so text and `--pk-danger` read on it |
 | `--pk-chart-other` | The slice "Other (n)": grey, so it is no series. In the dark theme it is darker than secondary text, so it stays behind the other slices |
 | `--pk-guide-ring`, `--pk-guide-card-border` | "Show me" in the help: an orange no control has, so nobody takes it for the focus ring |
 | `--pk-scrim`, `--pk-scrim-light`, `--pk-guide-dim` | What dims the report behind a menu, a sheet or "Show me": transparent |
 
-The dark text on a treemap's tile is `#1a1d23`, and no token. The standard's text colour is below 4.5:1
-on some series colours.
+The dark text on a treemap's tile is the standard's `#1a1d23`, and no token.
 
 ### Sort arrows { #sort-arrows }
 
@@ -280,8 +288,9 @@ has, or use a variable font.
 
 ### Spacing { #spacing }
 
-The report's CSS uses one scale for padding, gaps, margins and offsets. A step's number is half its
-default in px. For example, `--pk-space-4` is 8 px. A length between two steps is a multiple of one,
+The report's CSS uses one scale for padding, gaps, margins and offsets. Its defaults are the
+distances of the [shared standard](#sizes-standard): 2, 4, 6, 8, 12, 16, 24 and 32 px. Steps 5, 7 and
+10 are as large as the step before them. They are steps of their own, so you can set them apart. A length between two steps is a multiple of one,
 such as `calc(var(--pk-space-1) * 1.5)` for 3 px.
 
 Some space inside a control is part of its shape. Padding set in `em` on buttons, chips and table
@@ -295,11 +304,11 @@ the same. There is no separate token for the padding around a chip's name.
 | `--pk-space-2` | `4px` |
 | `--pk-space-3` | `6px` |
 | `--pk-space-4` | `8px` |
-| `--pk-space-5` | `10px` |
+| `--pk-space-5` | `8px` |
 | `--pk-space-6` | `12px` |
-| `--pk-space-7` | `14px` |
+| `--pk-space-7` | `12px` |
 | `--pk-space-8` | `16px` |
-| `--pk-space-10` | `20px` |
+| `--pk-space-10` | `16px` |
 | `--pk-space-12` | `24px` |
 | `--pk-space-16` | `32px` |
 
@@ -318,7 +327,7 @@ On paper they use `--pk-space-1` and `--pk-space-3`.
 .pk-root {
     --pk-space-3: 4px;
     --pk-space-4: 6px;
-    --pk-space-5: 8px;
+    --pk-space-5: 6px;
 }
 
 /* spacing that grows with the text */
@@ -335,7 +344,7 @@ On paper they use `--pk-space-1` and `--pk-space-3`.
 | `--pk-stroke` | A line heavier than a hairline: a zone's frame, the dashed frame that shows where a dropped field is removed, a picker's arrow | `1.5px` |
 | `--pk-stroke-thick` | A heavier line still: the line beside a date filter's More choices, the loading spinner's ring, the frame of a file drop, and in forced colours the frame of the tab shown | `2px` |
 | `--pk-min-h` | The report's least height until it is measured | `320px` |
-| `--pk-result-least`<br>`--pk-result-least-narrow` | The result's least height; on a narrow report. The report grows to keep it, or folds its zones. In px | `240px`<br>`280px` |
+| `--pk-result-least`<br>`--pk-result-least-narrow` | The result's least height; on a narrow report. The report grows to keep it, or folds its zones. In px | `252px`<br>`280px` |
 | `--pk-panel-w-medium`<br>`--pk-drawer-w` | The field list's width in the medium layout, at most; on a narrow report, where it opens as a drawer (at most 88 % of the report) | `284px`<br>`320px` |
 | `--pk-menu-min-w`<br>`--pk-menu-max-w` | A menu's minimum and maximum widths. Some menus have their own widths (below) | `220px`<br>`380px` |
 | `--pk-chip-menu-w`<br>`--pk-filter-menu-w`<br>`--pk-chart-menu-w` | The menu of a field's chip; the filter; Chart settings | `420px`<br>`340px`<br>`340px` |
@@ -385,7 +394,7 @@ The chart reads these tokens in the current theme:
 | The tooltip's total line and the series under the pointer | `--pk-border`, `--pk-weight-strong` |
 | A target line and the lines of a stack's total ([reference lines](../use/chart-settings.md#reference-lines)) | `--pk-chart-reference` |
 | The slice "Other (n)" of a pie without a legend ([many slices](../use/charts.md#many-slices)) | `--pk-chart-other` |
-| The axis line | `--pk-chart-axis`, else `--pk-border` |
+| The axis line | `--pk-chart-axis`, else a `--pk-border` other than the default, else `#c9cdd4` (dark `#4b5058`) |
 | The grid | `--pk-grid`, else `--pk-border` |
 
 Black (`#000000`) and white (`#ffffff`) are fixed values, not tokens. The contrast of `--pk-text`

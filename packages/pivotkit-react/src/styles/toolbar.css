@@ -31,6 +31,7 @@
 /* a little tighter than elsewhere: a wide report keeps every button in one line */
 .pk-toolbar .pk-btn {
     gap: 0.4em;
+    height: var(--pk-toolbar-button-h);
     padding-inline: 0.6em;
 }
 

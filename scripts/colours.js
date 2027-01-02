@@ -2,7 +2,7 @@
 // is installed on its own:
 //   packages/pivotkit-react/src/styles/tokens.css   the light and the dark tokens
 //   packages/pivotkit-report/src/tokens.js          LIGHT_TOKENS and DARK_TOKENS
-//   packages/pivotkit-core/src/defaults.js          DEFAULT_THEME, light
+//   packages/pivotkit-core/src/defaults.js          DEFAULT_THEME, light, and DEFAULT_AXES
 //   packages/pivotkit-core/src/scales.js            SCALES, the built-in colour scales
 //   packages/pivotkit-server/viewer/viewer.css      the viewer page's own colours
 //   packages/pivotkit-server/src/downloads/pages.js the download pages' PAGE_STYLE
@@ -91,7 +91,9 @@ const COPIES = Object.freeze({
         const scale = replaceIn(text, theme[0], theme[1], /(colorScale: Object\.freeze\(\[")([^\]]*)(?="\])/, `${COLOURS.amountLow.light}", "${COLOURS.amountHigh.light}`);
         const bar = replaceIn(scale, theme[0], theme[1], /(dataBar: ")([^"]*)/, COLOURS.amountHigh.light);
         const light = replaceIn(bar, theme[0], theme[1], /(tileText: ")([^"]*)/, DRAWN.tileText);
-        return replaceIn(light, theme[0], theme[1], /(tileTextDark: ")([^"]*)/, DRAWN.tileTextDark);
+        const dark = replaceIn(light, theme[0], theme[1], /(tileTextDark: ")([^"]*)/, DRAWN.tileTextDark);
+        const { interface: { border }, axis } = COLOURS;
+        return replaceIn(dark, "DEFAULT_AXES = ", "\n", /(Object\.freeze\(\{ )([^}]*)(?= \}\);)/, `"${border.light}": "${axis.light}", "${border.dark}": "${axis.dark}"`);
     },
     "packages/pivotkit-core/src/scales.js": (text) => replaceIn(text, "const SCALES = ", "\n});", /(Object\.freeze\(\{)([^]*)/, `\n${scaleLines()}`),
     "packages/pivotkit-server/viewer/viewer.css": (text) => withPage(text, ["fg", "bg", "muted", "line", "accent", "on-accent"]),

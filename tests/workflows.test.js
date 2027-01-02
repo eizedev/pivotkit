@@ -710,6 +710,16 @@ test("the image's scan uploads findings only from the weekly run and fails only 
     }
 });
 
+// The weekly look at the shared standard (shared-standard.yml) reads a file of another repository
+test("the comparison with the shared standard may only read", () => {
+    const standard = workflow("shared-standard.yml");
+    assert.deepEqual(standard.permissions, { contents: "read" });
+    assert.deepEqual(Object.keys(standard.jobs), ["compare"]);
+    const compare = jobOf("shared-standard.yml", "compare");
+    assert.equal(compare.permissions, undefined);
+    assert.equal(compare.steps.find((step) => String(step.uses).startsWith("actions/checkout@")).with["persist-credentials"], false);
+});
+
 // The docs screenshots (#1201, screenshots.yml): the job that installs the dependencies and runs a
 // browser holds no write permission; it reads the open issue, whose list it carries on. The one job that may write, and only issues, runs no code of the
 // repository and gets the list only through env. A changed picture opens or updates the issue and never

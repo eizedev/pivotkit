@@ -6,6 +6,11 @@ All notable changes to `pivotkit-report` are documented in this file. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The grid lines and the axis line of a chart have the shared standard's greys, and the shadow of the tooltip is neutral
+  ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
+
 ## [0.15.0] - 2026-12-31
 
 ### Changed

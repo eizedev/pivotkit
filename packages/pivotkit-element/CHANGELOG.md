@@ -6,6 +6,13 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- New default sizes, shadows and line colours, as in
+  [pivotkit-react](https://github.com/eizedev/pivotkit/blob/main/packages/pivotkit-react/CHANGELOG.md).
+  [Keep the former sizes](https://pivotkit.eize.dev/getting-started/upgrading/#next)
+  ([#1916](https://github.com/eizedev/pivotkit/issues/1916)).
+
 ## [0.22.0] - 2026-12-31
 
 ### Added

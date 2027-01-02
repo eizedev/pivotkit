@@ -54,3 +54,4 @@ link each other. [0001](0001-record-decisions.md) has the rules.
 | [0030](0030-log-fields-are-public-interface.md) | The server's log fields are public interface | accepted | 2026-12-19 |
 | [0031](0031-a-release-of-some-packages-keeps-the-others-sections.md) | A release of some packages keeps the other packages' sections on the upgrading page | accepted | 2026-12-19 |
 | [0032](0032-default-colours-follow-a-shared-standard.md) | The default colours follow a shared standard | accepted | 2026-12-31 |
+| [0033](0033-sizes-follow-the-shared-standard-and-a-check-compares-both.md) | Sizes follow the shared standard, and a check compares both | accepted | 2027-01-02 |

@@ -19,6 +19,8 @@ test("the chart theme comes from the --pk-* tokens", () => {
     assert.deepEqual([theme.textColor, theme.gridColor, theme.fontFamily], ["#555", "#ddd", "Inter"]);
     assert.deepEqual(theme.heatmapColors, ["#eee", "#00f"]);
     // the chart's title and group labels take --pk-weight-strong; a keyword or no token leaves the core's default
+    // a border of the host's own draws the axis, whatever its text is
+    assert.equal(chartThemeFrom({ getPropertyValue: (n) => ({ "--pk-border": "constructor" })[n] ?? "" }).axisColor, "constructor");
     assert.equal(chartThemeFrom({ getPropertyValue: (n) => ({ ...tokens, "--pk-weight-strong": " 520" })[n] ?? "" }).strongWeight, 520);
     assert.equal(chartThemeFrom({ getPropertyValue: (n) => ({ ...tokens, "--pk-weight-strong": "bold" })[n] ?? "" }).strongWeight, undefined);
     assert.equal(chartThemeFrom({ getPropertyValue: (n) => ({ ...tokens, "--pk-weight-strong": "5000" })[n] ?? "" }).strongWeight, undefined);

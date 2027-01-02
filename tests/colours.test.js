@@ -12,7 +12,8 @@ test("every copy of the shared colours is what scripts/colours.js writes", () =>
     const copies = colourCopies();
     assert.equal(copies.length, 8);
     for (const { file, committed, written } of copies) {
-        assert.ok(written === committed, `${file} differs from scripts/colour-values.js: node scripts/colours.js`);
+        const line = committed.split("\n").find((text, i) => text !== written.split("\n")[i])?.trim();
+        assert.ok(written === committed, `${file} differs from scripts/colour-values.js in "${line}": node scripts/colours.js`);
     }
 });
 
@@ -40,9 +41,9 @@ test("a changed value in a copy is noticed, in the light and in the dark theme",
 test("the colours are complete: a light and a dark #rrggbb each, a token for every series colour", () => {
     for (const [name, value] of Object.entries({ ...COLOUR_TOKENS, ...COLOURS.page })) {
         assert.deepEqual(Object.keys(value), ["light", "dark"], name);
-        // only a value of pivotkit's own is a transparent colour, a shadow of such or another token's colour
+        // only a shadow or a value of pivotkit's own is a transparent colour or another token's colour
         const token = name.replace("--pk-", "");
-        const own = token in OWN || ROLES.interface[token]?.own;
+        const own = token in OWN || token.startsWith("shadow");
         for (const colour of Object.values(value)) assert.match(colour, own ? /^(#[0-9a-f]{6}|var\(--pk-[a-z-]+\)|[^#]*rgb\([\d ]+\/ 0\.\d+\))$/ : /^#[0-9a-f]{6}$/, name);
     }
     assert.equal(COLOURS.series.length, CHART_COLORS);
@@ -57,7 +58,7 @@ test("no colour stands in the token files without a role in the colour file", ()
         for (const [, name, value] of set) assert.ok(name in COLOUR_TOKENS, `${file}: ${name} (${value}) has no role in scripts/colour-values.js`);
         assert.equal(code(file).match(COLOUR)?.length, set.flatMap(([, , value]) => value.match(COLOUR)).length, `${file}: a colour outside a token`);
     }
-    const known = new Set([...Object.values(DRAWN).flat(), COLOURS.amountLow.light, COLOURS.amountHigh.light]);
+    const known = new Set([...Object.values(DRAWN).flat(), COLOURS.amountLow.light, COLOURS.amountHigh.light, ...Object.values(COLOURS.interface.border), ...Object.values(COLOURS.axis)]);
     const drawn = code("pivotkit-core/src/defaults.js").match(COLOUR) ?? [];
     assert.ok(drawn.length >= known.size);
     for (const colour of drawn) assert.ok(known.has(colour), `defaults.js: ${colour} has no role in scripts/colour-values.js`);
@@ -96,5 +97,5 @@ test("a colour of pivotkit's own has no shared role too, and the theming page na
         assert.ok(!(name in ROLES.interface), name);
         assert.ok(own.includes(`\`--pk-${name}\``), `--pk-${name} is not in the theming page's list`);
     }
-    assert.ok(own.includes(DRAWN.tileTextDark), "the dark text of a tile is not in the theming page's list");
+    assert.ok(own.includes(DRAWN.tileTextDark), "the dark text of a tile is not on the theming page");
 });

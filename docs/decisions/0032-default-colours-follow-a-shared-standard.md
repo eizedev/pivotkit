@@ -9,6 +9,8 @@ date: 2026-12-31
 
 Source: [#1907](https://github.com/eizedev/pivotkit/issues/1907)
 
+Amended by [0033](0033-sizes-follow-the-shared-standard-and-a-check-compares-both.md) for sizes and the check.
+
 ## Context and Problem Statement
 
 pivotkit had picked its default colours one by one. A report beside other charts on a page looked

@@ -610,7 +610,7 @@ test.describe("theme and styles", () => {
             return { radius: getComputedStyle(b).borderTopLeftRadius, border: getComputedStyle(d).borderTopStyle };
         });
         expect(outside.border).toBe("none");
-        expect(outside.radius).not.toBe("7px");
+        expect(outside.radius).not.toBe("8px");
     });
 });
 

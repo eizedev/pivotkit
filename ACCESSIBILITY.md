@@ -9,7 +9,7 @@ reader or a touch screen. A barrier in the report is a bug.
 - The field list, the menus, the field chips and the table work with the keyboard.
 - Controls have names, and moves and status messages are announced.
 - The chart has a text alternative with its numbers.
-- The default colours have a contrast of 4.5:1 for text and 3:1 for borders and the focus ring.
+- The default colours have a contrast of 4.5:1 for text and 3:1 for the edge of a text field and the focus ring.
 - Reduced motion switches the animations off.
 
 [Keyboard and screen readers](https://pivotkit.eize.dev/use/keyboard/) has the details.
