@@ -209,7 +209,7 @@
     --pk-drop-border: #8a8a8a;
     /* the rule between a menu's groups: 3:1 against the menu, since More's groups have no titles */
     --pk-rule: #808080;
-    --pk-grid: #e8eaef;
+    --pk-grid: #eaecef;
     --pk-accent: #176bc4;
     --pk-accent-text: #ffffff;
     --pk-accent-soft: #e3effb;
@@ -294,7 +294,7 @@
     --pk-input-border: #858585;
     --pk-drop-border: #7a7a7a;
     --pk-rule: #858585;
-    --pk-grid: #2a2d33;
+    --pk-grid: #2a2a2a;
     --pk-accent: #90caf9;
     --pk-accent-text: #0b1a2b;
     --pk-accent-soft: #253442;

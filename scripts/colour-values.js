@@ -59,9 +59,10 @@ export const SHARED = Object.freeze({
     // a status as text
     danger: { light: "#c62828", dark: "#ef9a9a" },
     warning: { light: "#9a5700", dark: "#fb8c00" },
-    // a chart's grid lines and its axis line: from the chart module, the standard's file has none
-    "chart-grid": { light: "#e8eaef", dark: "#2a2d33" },
-    "chart-axis": { light: "#c9cdd4", dark: "#4b5058" },
+    // a chart's grid lines and its axis line, as the standard's chart module draws them: the axis is border-strong,
+    // the grid surface-hover in the light theme and field in the dark one
+    "chart-grid": { light: "#eaecef", dark: "#2a2a2a" },
+    "chart-axis": { light: "#c4c4c4", dark: "#535353" },
     // dark text on a fill of the type colours
     "on-fill": { light: "#1a1d23", dark: "#1a1d23" },
     // what floats over the page

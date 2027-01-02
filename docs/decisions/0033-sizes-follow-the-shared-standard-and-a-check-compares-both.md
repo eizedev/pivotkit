@@ -39,6 +39,6 @@ Chosen option: the sizes that cost the table no room, and a check.
 
 - Good: a changed value that pivotkit takes from the standard is named, by a test or by the weekly run.
 - Good: a pull request needs no other repository, since it is compared with the copy.
-- Bad: the greys of a chart's grid and axis come from the ECharts module, not from the standard's file. They are
-  compared by hand.
+- Bad: the standard's file has no value of its own for a chart's grid and axis. The ECharts module draws them in
+  other colours of that file, and a test compares those. When the module chooses others, no check says so.
 - Bad: a change of the standard is noticed up to a week later, and somebody has to take it over.

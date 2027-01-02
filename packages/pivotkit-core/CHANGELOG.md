@@ -10,7 +10,7 @@ All notable changes to `pivotkit-core` are documented in this file. The format i
 
 ### Changed
 
-- `chartThemeFrom`: a chart's axis line is `#c9cdd4`, in the dark theme `#4b5058`, where `--pk-border` has its
+- `chartThemeFrom`: a chart's axis line is `#c4c4c4`, in the dark theme `#535353`, where `--pk-border` has its
   default and `--pk-chart-axis` is not set. A border colour of your own still draws the axis too
   ([#1911](https://github.com/eizedev/pivotkit/issues/1911)).
 

@@ -47,7 +47,7 @@ export const DEFAULT_THEME = Object.freeze({
  * A chart's axis line by the default --pk-border of each theme, light and dark: a little stronger than
  * the table's lines. A border of the host's own is not in here and draws the axis too (chartThemeFrom).
  */
-export const DEFAULT_AXES = Object.freeze({ "#e0e0e0": "#c9cdd4", "#3a3a3a": "#4b5058" });
+export const DEFAULT_AXES = Object.freeze({ "#e0e0e0": "#c4c4c4", "#3a3a3a": "#535353" });
 
 /**
  * Black and white: the inks text on a coloured fill falls back to where neither of the theme's reaches

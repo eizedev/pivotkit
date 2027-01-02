@@ -7,9 +7,9 @@ import { changedValues, standardValues } from "../scripts/shared-standard.js";
 
 const STANDARD = standardValues();
 /** The standard's name where it is not pivotkit's. */
-const NAMES = { "text-orange": "orange-text", "text-green": "green-text", warning: "orange-text" };
-/** Values of the ECharts module, which the standard's file does not have. */
-const CHART_MODULE = ["chart-grid", "chart-axis"];
+const NAMES = { "text-orange": "orange-text", "text-green": "green-text", warning: "orange-text", "chart-axis": "border-strong", "chart-grid": "surface-hover" };
+/** The same for the dark theme, where it is another one: a warning as text is the standard's fill, which reads there. */
+const DARK_NAMES = { warning: "status-warning", "chart-grid": "field" };
 
 /** The step of the standard each --pk-space-N has; 5, 7 and 10 repeat the one before (theming.md, Spacing). */
 const STEPS = { 1: "hairline", 2: "1", 3: "tight", 4: "2", 5: "2", 6: "3", 7: "3", 8: "4", 10: "4", 12: "5", 16: "6" };
@@ -24,10 +24,8 @@ function plain(/** @type {string} */ value, /** @type {string} */ ground) {
 
 test("every shared colour has the standard's value, light and dark", () => {
     for (const [name, value] of Object.entries(SHARED)) {
-        if (CHART_MODULE.includes(name)) continue;
         for (const theme of /** @type {const} */ (["light", "dark"])) {
-            // in the dark theme a warning as text is the standard's fill, which reads there
-            const key = name === "warning" && theme === "dark" ? "status-warning" : (NAMES[name] ?? name);
+            const key = (theme === "dark" && DARK_NAMES[name]) || (NAMES[name] ?? name);
             const standard = STANDARD[theme][key] ?? STANDARD.light[key];
             assert.ok(standard, `${name}: the standard has no ${key}`);
             assert.equal(value[theme], plain(standard, SHARED.background[theme]), `${name}, ${theme}`);
