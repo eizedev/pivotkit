@@ -78,7 +78,7 @@
     "prepack": "npm run types && node ../../scripts/finish-pack.js"
   },
   "dependencies": {
-    "fflate": "0.8.3"
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "fast-xml-parser": "5.12.1",
